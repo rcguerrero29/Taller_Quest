@@ -3181,7 +3181,7 @@ function dogBarrelBend(B,A,sd){let m=null;B.traverse(o=>{if(o.isMesh&&o.userData
    is posed twice in its check).
    DOGSPINE: how many rings the skin has (its rump's cap, his trunk, his neck), how many points a ring, how finely the curve is
    walked, and how many rings his cape has along him */
-const DOGSPINE=Object.freeze({cap:6,trunk:20,neck:18,round:24,steps:240,cape:8});
+const DOGSPINE=Object.freeze({cap:6,trunk:20,neck:18,round:32,steps:240,cape:8});   /* 32 points a ring from the ring's third iteration, so his skin laid over his haunch is fine enough that the haunch never shows through it */
 /* HIS NECK, CURLED IN THE RING (its third iteration; the owner's confirmed goal of 2026-11-28 on the ring's anatomy). A dog curled up
    asleep has almost no neck to see: his head lies against his shoulder, the neck short and as thick as his shoulders where it leaves
    them. Where the ring's table names an anatomy (RINGANATOMY, engine/engine.js), the neck laid on the curve is no longer his standing
@@ -3200,12 +3200,12 @@ function dogSpineLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,sp=C.spine,b
   const num=(v,d)=>typeof v==="number"&&isFinite(v)?v:d,arr=(v,d)=>Array.isArray(v)&&v.length&&v.every(x=>typeof x==="number"&&isFinite(x))?v:d;
   const lo=S.joints.spine[3],L=S.joints.chest[3],T=lo+L,e=(bar.userData.len-T)/2,r=Lm.barrel,len=T+2*e,
     N0=Math.hypot(S.joints.neck[2]+S.joints.head[2],S.joints.neck[3]+S.joints.head[3]),A=C.anatomy&&typeof C.anatomy==="object"?C.anatomy:null,
-    N=A&&typeof A.neckShow==="number"&&isFinite(A.neckShow)?Math.min(N0,S.head+NECKLAY*Math.max(0,A.neckShow)*Math.max(0,N0-S.head)):N0,   /* the neck laid on the curve: his standing neck, or as short as the ring's anatomy holds it (RINGNECK) */
+    N=A&&typeof A.neckShow==="number"&&isFinite(A.neckShow)?Math.min(N0,S.head+NECKLAY*Math.max(0,A.neckShow)*Math.max(0,N0-S.head)):N0,   /* the neck laid on the curve: his standing neck, or as short as the ring's anatomy holds it (NECKLAY, RINGANATOMY.neckShow) */
     tb=arr(sp.trunk,[0.5,0.5,0.5,0.5]),nb=arr(sp.neck,[0.5,0.5]),rump=num(sp.rump,1),sl=arr(sp.slump,[1,1]),nR=arr(sp.neckR,[0.9,1.25]),arch=Math.max(0.5,Math.min(4,num(sp.arch,1))),
     g=Math.max(0,Math.min(0.95,num(C.gather,0.6))),tw=num(C.twist,0),ntw=num(sp.neckTwist,tw),headY=S.head*num(C.rest,0.75),sx=bar.scale.x||1,
     tk=Array.isArray(b.tuck)&&b.tuck.length===2&&b.tuck.every(v=>typeof v==="number"&&isFinite(v)&&v>0)?b.tuck:DOGTUCK,
     ch=typeof b.chest==="number"&&isFinite(b.chest)?Math.max(0.6,Math.min(1.4,b.chest)):1;
-  const key=[sd,sx,g,tw,ntw,headY,rump,arch,tb,nb,sl,nR,N].join("|"),skin=dogSpineSkin(B,bar);
+  const HF=dogHaunchFrame(U,A,sd),key=[sd,sx,g,tw,ntw,headY,rump,arch,tb,nb,sl,nR,N,HF?HF.key:""].join("|"),skin=dogSpineSkin(B,bar);
   if(U.spineKey!==key){
     /* the curve, walked from his rump's end to his head: how far round he has turned (th), and where he is (u toward the side
        he curls to, z ahead), with his hips at its start */
@@ -3234,6 +3234,7 @@ function dogSpineLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,sp=C.spine,b
     const cAt=s=>{if(s<=st[j0])return cy[j0];for(let a=j0;a<st.length-1;a++)if(s<=st[a+1])return cy[a]+(cy[a+1]-cy[a])*(s-st[a])/(st[a+1]-st[a]);return cy[st.length-1];},hy=cAt(0);
     st.forEach((s,a)=>{const [t,u,z]=at(s),c=Math.cos(t),n=Math.sin(t);
       for(let i=0;i<W;i++){const x=xa[a*W+i];P.setXYZ(a*W+i,sd*u+x*c,cy[a]-zd[a*W+i]-hy,z-x*sd*n);V.setXY(a*W+i,i/G.round,Math.max(0,Math.min(1,(s+e)/len)));}});
+    if(HF)dogHaunchSkin(P,st.slice(0,j1+1).map((s,a)=>{const [t,u,z]=at(s);return [sd*Math.sin(t),Math.cos(t),sd*u,cy[a]-hy,z,sd];}),W,HF,r);   /* his skin laid over his haunch: his rump and his trunk, not his neck */
     P.needsUpdate=true;V.needsUpdate=true;skin.geometry.computeVertexNormals();skin.geometry.computeBoundingSphere();
     const [tT,uT,zT]=at(T),[tE,uE,zE]=at(s1);
     /* his collar and his bandana go with his neck: where they sat on his neck standing (a share of the way up it, across it,
@@ -3291,8 +3292,8 @@ function dogTailLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,G=DOGTAILSKIN
     tl=C.spine&&C.spine.tail&&typeof C.spine.tail==="object"&&!Array.isArray(C.spine.tail)?C.spine.tail:{},
     num=(v,d,a,b)=>Math.max(a,Math.min(b,typeof v==="number"&&isFinite(v)?v:d)),sm=x=>{const q=Math.max(0,Math.min(1,x));return q*q*(3-2*q);},
     hide=tl.hide===true,lead=num(tl.lead,0.3,0.05,0.9),past=num(tl.past,3,-1,3),gap=num(tl.gap,0.1,0,2);
-  const key=[U.spineKey,hide,lead,past,gap,C.head,C.nod,C.cheek,C.fore,C.hind,C.anatomy?JSON.stringify(C.anatomy):""].join("|"),tj=[J.tail_1,J.tail_2,J.tail_tip];
-  if(U.tailKey!==key){dogTailDrop(B);tj.forEach(j=>j.children.forEach(o=>{if(o.isMesh)o.visible=false;}));
+  const key=[U.spineKey,hide,lead,past,gap,C.head,C.nod,C.cheek,C.fore,C.hind].join("|"),tj=[J.tail_1,J.tail_2,J.tail_tip];
+  if(U.tailKey!==key||U.tailAnat!==C.anatomy){U.tailAnat=C.anatomy;dogTailDrop(B);tj.forEach(j=>j.children.forEach(o=>{if(o.isMesh)o.visible=false;}));
     const V=THREE.Vector3,root=J.tail_1.position.clone(),R=J.tail_1.userData.round,L1=new V(...S.joints.tail_2.slice(1)).length(),L2=new V(...S.joints.tail_tip.slice(1)).length(),Lt=L1+L2;
     let seat=[new V(0,0,0),new V(0,0,0)];
     if(!hide&&Array.isArray(R)&&Lt>1e-6){
@@ -3363,18 +3364,49 @@ function dogSpineOff(B){const U=B.userData;if(!U.spined)return;const S=U.skel,J=
   U.spineFore=null;U.hindFold=null;U.spined=false;}
 /* HIS HAUNCH, CURLED IN THE RING (its third iteration; the owner's confirmed goal of 2026-11-28, worked from a dog's skeleton with his
    two photographs as the reference). A dog curled up lies on his side, and the thigh of his upper hind leg is the biggest rounded
-   mass of him: the haunch, on his hip, its round showing on the outside of the ring, the line of his thigh where it meets his flank.
-   Standing, sitting and lying stretched out his barrel carries it; only the ring needs it, so it is a part of its own, made the
-   first frame he lies curled in the ring and thrown away when he gets up (dogSpineOff), as his skin is: a body that never curled
-   carries nothing of it. It hangs on his hip joint (the top joint of his upper hind leg), placed in his hips' own frame by the
-   ring's anatomy (RINGANATOMY's `haunch`: its size along his thigh, how far out toward the ring's outside, how far ahead along
-   his thigh and how high, in barrel radii) and HAUNCHSHAPE (its width and its height against its length); its long axis lies
-   along his thigh, forward from his hip and turned in toward his belly by HAUNCHSHAPE's last number. It is painted as his coat is
-   where his thigh is: the beagle's lemon over its top and his white under it, every other breed and the cat in his own coat */
-const HAUNCHSHAPE=Object.freeze([0.86,0.84,0.35]);
-function dogHaunch(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anatomy,H=A&&Array.isArray(A.haunch)?A.haunch:null;
+   mass of him: the haunch, the muscle over his pelvis and the top of his thigh bone, long along his thigh, its round showing on
+   the outside of the ring, the line of his thigh where it meets his belly. Standing, sitting and lying stretched out his barrel
+   carries it; only the ring needs it, so it is a part of its own, made the first frame he lies curled in the ring and thrown away
+   when he gets up (dogSpineOff), as his skin is: a body that never curled carries nothing of it. It hangs on his hip joint (the top
+   joint of his upper hind leg) and is placed in his hips' own frame (dogHaunchFrame) by the ring's anatomy (RINGANATOMY's `haunch`:
+   its half length, how far out toward the ring's outside, how far ahead of his hip and how high, in barrel radii) and HAUNCHSHAPE
+   (its width and its height against its length, and how far its long axis turns in toward his belly): its long axis runs forward
+   from his hip in his hips' frame and turned in by that much, which is where his thigh lies under it; it does not follow the bones
+   of his leg, which are folded on their own (dogHindFold). His skin is laid over it (dogHaunchSkin), so what shows of it is his own
+   coat running on from his back and his rump; the part itself lies just under that skin, painted as his coat is where his thigh is
+   should any of it show: the beagle's lemon over its top and his white under it, every other breed and the cat in his own coat */
+const HAUNCHSHAPE=Object.freeze([0.75,0.62,0.35]);
+function dogHaunchFrame(U,A,sd){const H=A&&Array.isArray(A.haunch)?A.haunch:null;
   if(!H||!(H.length>=3)||!H.every(v=>typeof v==="number"&&isFinite(v)))return null;
-  const n=sd>0?"hind_l":"hind_r",j=J[n];if(!j)return null;   /* his upper hind leg: lying on his side, the flank toward the ring's middle is turned up */
+  if(U.haunchFrame&&U.haunchFrame[0]===A&&U.haunchFrame[1]===sd)return U.haunchFrame[2];
+  const b=U.skel.limb.barrel,sh=HAUNCHSHAPE,a=sh[2],L=Math.max(0.2,Math.min(2,H[0]))*b,V=THREE.Vector3,   /* its half length held to a size a thigh can be */
+    e1=new V(sd*Math.sin(a),0,Math.cos(a)),e3=new V(0,1,0),e2=new V().crossVectors(e3,e1),
+    c=new V(-sd*H[1]*b,(H.length>3?H[3]:0)*b,0).addScaledVector(e1,H[2]*b),   /* in his hips' frame, from his spine's line */
+    F={c,e:[e2,e3,e1],r:[L*sh[0],L*sh[1],L],key:[sd,b,H.join(","),sh.join(",")].join("/")};
+  U.haunchFrame=[A,sd,F];return F;}
+/* HIS SKIN OVER HIS HAUNCH. Each point of his skin within HAUNCHBLEND[0] barrel radii of the haunch, or inside it, is let out from
+   the haunch across his ring (along the haunch's own round, less what of it runs along him) until it lies HAUNCHBLEND[1] off it: a rounded union of the two, so his back and his rump
+   run on over his thigh and the round of him reads as one, with no edge where they meet; the line of his thigh is where his head
+   lies against it, at the ring's inner edge, as in the photographs. Where his skin faces the ring's middle it is let out less and
+   less, not at all as it faces it HAUNCHBLEND[2] or more (the cosine of its turn toward it): there his rings are gathered, and let
+   out one would pass the next. His neck's skin is left as it is */
+const HAUNCHBLEND=Object.freeze([0.45,0.16,0.6]);
+function dogHaunchSkin(P,tan,W,HF,r){const V=THREE.Vector3,[e2,e3,e1]=HF.e,c=HF.c,k=HAUNCHBLEND[0]*r,off=HAUNCHBLEND[1]*r,R=HF.r,
+    p=new V(),d=new V(),g=new V(),u=new V(),
+    far=q=>{d.copy(q).sub(c);const q0=d.dot(e2)/R[0],q1=d.dot(e3)/R[1],q2=d.dot(e1)/R[2],k0=Math.hypot(q0,q1,q2),k1=Math.hypot(q0/R[0],q1/R[1],q2/R[2]);
+      if(!(k1>1e-9))return null;g.set(0,0,0).addScaledVector(e2,q0/R[0]).addScaledVector(e3,q1/R[1]).addScaledVector(e1,q2/R[2]);if(g.lengthSq()<1e-18)return null;g.normalize();
+      return k0*(k0-1)/k1-off;};   /* how far off the haunch (less what his skin stands off it), near enough, and its outward round there (g) */
+  for(let a=0;a<tan.length;a++){const T=tan[a],t=new V(T[0],0,T[1]),inw=new V(T[5]*T[1],0,-T[5]*T[0]),mid=new V(T[2],T[3],T[4]);
+    for(let i=0;i<W;i++){const j=a*W+i;p.fromBufferAttribute(P,j);const d0=far(p);if(d0===null||!(d0<k))continue;   /* far enough off it that his skin is as it was */
+      const ra=p.clone().sub(mid);ra.addScaledVector(t,-ra.dot(t));const rl=ra.length(),q=rl>1e-9?Math.max(0,Math.min(1,ra.dot(inw)/rl/HAUNCHBLEND[2])):0,wIn=1-q*q*(3-2*q);
+      if(!(wIn>0))continue;const p0=p.clone();   /* the side of his ring that faces its middle is gathered, never let out: there one ring of him would pass the next */
+      const h=Math.max(k-Math.abs(d0),0)/k,want=Math.max(d0,0)+h*h*k/4;   /* how far off it the union lies */
+      /* out along its round, but only across his ring (never along him, so one ring of his skin never passes the next), until it is that far off it */
+      for(let it=0;it<6;it++){const dn=it?far(p):d0;if(dn===null)break;const need=want-dn;if(!(need>1e-7))break;
+        u.copy(g).addScaledVector(t,-g.dot(t));const gu=u.dot(g);if(!(gu>0.2))break;p.addScaledVector(u,need/gu);}
+      p.sub(p0).multiplyScalar(wIn).add(p0);P.setXYZ(j,p.x,p.y,p.z);}}}
+function dogHaunch(B,C,sd){const U=B.userData,J=U.joints,HF=dogHaunchFrame(U,C&&C.anatomy,sd);if(!HF)return null;
+  const j=J[sd>0?"hind_l":"hind_r"];if(!j)return null;   /* his upper hind leg: lying on his side, the flank toward the ring's middle is turned up */
   let m=U.haunch;
   if(!m){const lk=U.look||{},cp=DOGCARDPAINT[lk.kind],top=cp?cp.coat:lk.coat,under=cp?cp.body:lk.coat,g=new THREE.SphereGeometry(1,24,16);let mat;
     if(top!==under){const c=document.createElement("canvas");c.width=16;c.height=64;const x=c.getContext("2d"),gr=x.createLinearGradient(0,0,0,64);
@@ -3382,17 +3414,21 @@ function dogHaunch(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anatomy
       const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;mat=new THREE.MeshLambertMaterial({color:new THREE.Color("#FFFFFF"),map:t});}
     else mat=new THREE.MeshLambertMaterial({color:new THREE.Color(top||"#E8C46A")});
     m=new THREE.Mesh(g,mat);m.userData={wears:"coat",base:mat.color.clone(),haunch:true};U.haunch=m;}
-  if(m.parent!==j){if(m.parent)m.parent.remove(m);j.add(m);}
-  const b=S.limb.barrel,sh=HAUNCHSHAPE,a=sh[2],e1=new THREE.Vector3(sd*Math.sin(a),0,Math.cos(a)),e3=new THREE.Vector3(0,1,0),e2=new THREE.Vector3().crossVectors(e3,e1);
-  const c=new THREE.Vector3(-sd*H[1]*b,(H.length>3?H[3]:0)*b,0).addScaledVector(e1,H[2]*b);   /* in his hips' frame, from his spine's line */
-  const qd=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(e2,e3,e1)),qi=j.quaternion.clone().invert();
-  m.position.copy(c.sub(j.position).applyQuaternion(qi));m.quaternion.copy(qi.multiply(qd));m.scale.set(H[0]*b*sh[0],H[0]*b*sh[1],H[0]*b);m.visible=true;return m;}
-/* HIS UPPER HIND LEG FOLDED, ITS PAW BY HIS NOSE (the ring's third iteration). The leg under his haunch is folded at his knee and his
-   hock, its thigh forward and down from his hip under the haunch, its knee forward, its shin back, and its paw on the ground beside
-   his nose (HINDFOLD of the farthest the ring's anatomy lets it lie, `pawNose`, in head sizes, from his nose toward his hip), its toes
-   on toward his nose: two bones of his own length turned at their joints, nothing moved or made longer. Worked once for each way he
-   lies (his spine's key, the side), then only set */
-const HINDFOLD=0.5;
+  if(m.parent!==j){if(m.parent)m.parent.remove(m);j.add(m);U.haunchKey=null;}
+  /* placed in his hips' frame through his hip joint as his leg is folded: worked again only when that changes */
+  const key=[HF.key,j.position.x,j.position.y,j.position.z,j.quaternion.x,j.quaternion.y,j.quaternion.z,j.quaternion.w].join("|");
+  if(U.haunchKey!==key){const [e2,e3,e1]=HF.e,qi=j.quaternion.clone().invert();
+    m.position.copy(HF.c).sub(j.position).applyQuaternion(qi);m.quaternion.copy(qi.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(e2,e3,e1))));
+    m.scale.set(HF.r[0],HF.r[1],HF.r[2]);U.haunchKey=key;}
+  m.visible=true;return m;}
+/* HIS UPPER HIND LEG FOLDED, ITS PAW BY HIS NOSE (the ring's third iteration). His leg is two bones in this skeleton (from his hip
+   joint to its middle joint, `hock_l` or `hock_r`, and from there to his paw's joint), so it is folded at that one middle joint: a
+   two-bone fold whose bend points ahead of his hip and a little up, its paw's joint on the ground beside his nose (HINDFOLD of the
+   farthest the ring's anatomy lets it lie, `pawNose`, in head sizes, from his nose toward his hip), and his paw turned flat on the
+   ground with its toes on toward his nose. The bones keep their own length: only turned at their joints, nothing moved or made
+   longer. A knee and a hock of their own would need a joint this skeleton does not have. Worked once for each way he lies (his
+   spine's key, the side), then only set */
+const HINDFOLD=0.3;
 function dogHindFold(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anatomy;
   if(!A||typeof A.pawNose!=="number"||!isFinite(A.pawNose))return;
   const up=sd>0?["hind_l","hock_l","hpaw_l"]:["hind_r","hock_r","hpaw_r"],[h,k,p]=up.map(n=>J[n]);if(!h||!k||!p)return;
@@ -3403,7 +3439,7 @@ function dogHindFold(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anato
       H=h.position.clone(),L1=k.position.length(),L2=p.position.length(),gy=-J.hips.position.y+S.joints.hips[2]+S.joints[up[0]][2]+S.joints[up[1]][2]+S.joints[up[2]][2];   /* the ground in his hips' frame, his paw's joint its standing height over it */
     const toward=new V(H.x-nose.x,0,H.z-nose.z).normalize(),P=new V(nose.x,gy,nose.z).addScaledVector(toward,HINDFOLD*A.pawNose*S.head);
     let d=P.clone().sub(H);const dl=Math.max(Math.abs(L1-L2)+1e-4,Math.min(L1+L2-1e-4,d.length()));d.setLength(dl);P.copy(H).add(d);
-    /* his knee: in the plane of his hip, his paw and the way ahead of his hip, on the side ahead */
+    /* the middle joint: in the plane of his hip, his paw and the way ahead of his hip, on the side ahead */
     const dn=d.clone().normalize(),pole=new V(0,0.35,1).addScaledVector(dn,-new V(0,0.35,1).dot(dn)).normalize(),
       ca=Math.max(-1,Math.min(1,(L1*L1+dl*dl-L2*L2)/(2*L1*dl))),knee=H.clone().addScaledVector(dn,L1*ca).addScaledVector(pole,L1*Math.sqrt(1-ca*ca));
     const dn0=new V(0,-1,0),q1=new THREE.Quaternion().setFromUnitVectors(dn0,knee.clone().sub(H).normalize()),
@@ -3412,7 +3448,7 @@ function dogHindFold(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anato
       q3=q1.clone().multiply(q2).invert().multiply(qp);   /* his paw flat on the ground, its toes on toward his nose */
     U.hindFold=[key,q1,q2,q3];}
   h.quaternion.copy(U.hindFold[1]);k.quaternion.copy(U.hindFold[2]);p.quaternion.copy(U.hindFold[3]);}
-function dogHaunchDrop(B){const U=B.userData,m=U.haunch;if(!m)return;if(m.parent)m.parent.remove(m);m.geometry.dispose();if(m.material.map)m.material.map.dispose();m.material.dispose();U.haunch=null;}
+function dogHaunchDrop(B){const U=B.userData,m=U.haunch;U.haunchKey=null;if(!m)return;if(m.parent)m.parent.remove(m);m.geometry.dispose();if(m.material.map)m.material.map.dispose();m.material.dispose();U.haunch=null;}
 function dogCurlHold(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData,C=dogCurlAngles(B),sd=U.curlSide===-1?-1:1;
   /* laid on his spine (the closed ring, from its second iteration): his trunk, his chest, his neck, his head and his tail are set there */
   const spine=!!(C.spine&&typeof C.spine==="object")&&dogSpineLay(B,C,sd);
@@ -3433,7 +3469,7 @@ function dogCurlHold(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData
   S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){J[hp].rotation.set(C.fore[0],0,0);J[kn].rotation.set(C.fore[1],0,0);J[an].rotation.set(0,0,0);}});
   /* the ring (`hind`, none in the first version): his hind legs folded forward under his belly and in toward the ring's middle,
      [the thigh's swing forward, the hock's fold, the paw's, and how far in toward the middle]; laid on his spine, the leg under his
-     haunch is then folded again by his own bones until its paw lies by his nose (dogHindFold), and his haunch is set on it (dogHaunch) */
+     haunch is then folded again by his own two bones until its paw lies by his nose (dogHindFold), and his haunch is set on it (dogHaunch) */
   if(Array.isArray(C.hind)&&C.hind.length===4)S.legs.forEach(([hp,kn,an])=>{if(/^hind/.test(hp)){J[hp].rotation.set(C.hind[0],0,sd*C.hind[3],"XYZ");J[kn].rotation.set(C.hind[1],0,0);J[an].rotation.set(C.hind[2],0,0);}});
   if(spine){dogHindFold(B,C,sd);dogHaunch(B,C,sd);dogTailLay(B,C,sd);}   /* his haunch before his tail, which goes round the outside of all of him */
   /* the round of him over the middle of his square: the middle of what his hips, chest, head, nose and tail cover, measured
@@ -3443,6 +3479,7 @@ function dogCurlHold(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData
         take=(v,r)=>{v.applyMatrix4(inv);lo[0]=Math.min(lo[0],v.x-r);hi[0]=Math.max(hi[0],v.x+r);lo[1]=Math.min(lo[1],v.z-r);hi[1]=Math.max(hi[1],v.z+r);};
       [["hips",S.limb.barrel],["chest",S.limb.barrel],["head",S.head],["tail_2",S.limb.tail],["tail_tip",S.limb.tail]].forEach(([n,r])=>take(J[n].getWorldPosition(new THREE.Vector3()),r));
       take(new THREE.Vector3(0,0,S.head*1.4).applyMatrix4(J.head.matrixWorld),S.head*0.3);   /* his nose */
+      if(U.haunch&&U.haunch.visible){const HF=dogHaunchFrame(U,C.anatomy,sd);if(HF)HF.e.forEach((e,i)=>[-1,1].forEach(q=>take(HF.c.clone().addScaledVector(e,q*HF.r[i]).applyMatrix4(J.hips.matrixWorld),0)));}   /* his haunch, by the ends of its axes */
       U.curlMid=[key,(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,Math.max(hi[0]-lo[0],hi[1]-lo[1])/2];}
     J.hips.position.x=-U.curlMid[1];J.hips.position.z=S.joints.hips[3]-U.curlMid[2];}
   B.children.forEach(o=>{const u=o.userData;if(!u||!u.shadow)return;if(!u.restScale){u.restScale=o.scale.clone();u.restPos=o.position.clone();}
