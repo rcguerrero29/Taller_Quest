@@ -8574,6 +8574,80 @@ function findChromium() {
     return { P, out }; });
   curlTwo.out.forEach(l => console.log('  CURL TWO: ' + l));
   fails.push(...curlTwo.P.map(m => 'the curl, second version: ' + m));
+  /* ---- THE RING'S THIRD ITERATION: THE ANIMAL'S ANATOMY (the owner's confirmed goal of 2026-11-28 on the closed ring's third
+     iteration, worked from a dog's skeleton with his two photographs as the reference) ----
+     What he asked, each a sentence below, of every dog kind and of the cat, curled in the closed ring:
+       A1 · THE NECK IS SHORT: the neck that shows between his shoulder and his head is no longer than the neck that shows when he
+            stands, and no more than the table's `neckShow` of it;
+       A2 · THE HEAD LIES AGAINST THE SHOULDER: the gap between his skull and his chest is at most the table's `headTouch` of his
+            head's size;
+       A3 · THE HAUNCH: his thigh is a rounded mass on his hip (a part of its own, `haunch`), as big as the table's `haunch[0]` of
+            his barrel's radius, and it lies on the outer half of the ring, where it may show, as in the photographs;
+       A4 · NO LEG IS MADE LONGER: every joint of every leg stands where his skeleton puts it, unscaled, as when he stands;
+       A5 · THE PAWS BY THE NOSE: a hind paw lies within the table's `pawNose` head sizes of his nose.
+     The table's numbers are the curl table's `anatomy` (DOGCURL2, its breeds' own rows, and CATCURL; engine/engine.js). Red on the
+     second iteration as it stands: it has no haunch, and his neck shows. Measured in his own frame, the body made and posed exactly
+     as the game poses it, one body at a time, its renderer never asked */
+  const ringThree = await page.evaluate(() => {
+    const P = [], out = [];
+    if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof t3DogPose !== 'function' || typeof dogCurlAngles !== 'function' || typeof DOGCURL2 === 'undefined' || typeof CATCURL === 'undefined')
+      return { P: ['ABSENT animals: the curl\'s third iteration could not be asked (no 3D body, or no closed ring\'s table)'], out };
+    const T0 = 5e6, D0 = 7e6, kinds = [...DOGK].concat(typeof CATK !== 'undefined' ? ['gato'] : []);
+    const rec = (k, curled) => k === 'gato'
+      ? { kind: 'gato', coat: 'grey', x: 0, y: 0, face: 1, dx: 0, dy: 0, sit: curled, moving: false, curlT: curled ? wNow() + 6e4 : 0, catCurlT: curled ? wNow() + 6e4 : 0, backT: 0, greetT: 0, groomT: 0, metT: 1 }
+      : { kind: k, x: 0, y: 0, face: 1, dx: 0, dy: 0, sit: false, layT: curled ? T0 + 6e4 : 0, curlT: curled ? T0 + 6e4 : 0, curlV: 1, howlT: 0, happyT: 0, loveT: 0, digT: 0, sniffT: 0, moving: false };
+    const pose = (B, k, curled) => { const r = rec(k, curled); t3DogPose(B, k === 'gato' ? dogPose(r) : dogPose(r, T0, D0), 0, false, () => 0); B.updateWorldMatrix(true, true); };
+    for (const k of kinds) {
+      const who = k === 'gato' ? 'the cat' : 'the ' + k, B = dogMake(dogSkeleton(k), k === 'gato' ? catLookOf({ kind: 'gato', coat: 'grey' }) : dogLookOf({ kind: k }));
+      const S = B.userData.skel, J = B.userData.joints, inv = () => new THREE.Matrix4().copy(B.matrixWorld).invert();
+      const at = n => J[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv());
+      /* standing, his neck is straight: what shows of it is from his chest joint to his skull */
+      pose(B, k, false); const stand = Math.max(1e-6, at('chest').distanceTo(at('head')) - S.head);
+      pose(B, k, true); const C = dogCurlAngles(B), A = C && C.anatomy;
+      /* curled, his neck is the skin laid on his spine (THE CLOSED RING, H): what shows of it is the length ALONG that skin, from the
+         ring nearest his chest joint to the first ring inside his skull; a curved neck measured straight reads as none at all */
+      const skins = []; B.traverse(o => { if (o.isMesh && o.userData && o.userData.trunk === 'spine' && o.visible) skins.push(o); });
+      if (skins.length !== 1) { P.push(who + ' curled in the ring has ' + skins.length + ' skin(s) laid on his spine, so his neck could not be measured along it'); continue; }
+      const sk = skins[0], W = DOGSPINE.round + 1, Q = sk.geometry.attributes.position, nR = Q.count / W, iv = inv(), v = new THREE.Vector3(), cen = [], rad = [];
+      for (let a = 0; a < nR; a++) { const c = new THREE.Vector3(), pts = []; for (let i = 0; i < W; i++) { v.fromBufferAttribute(Q, a * W + i).applyMatrix4(sk.matrixWorld).applyMatrix4(iv); pts.push(v.clone()); c.add(v); }
+        c.multiplyScalar(1 / W); cen.push(c); rad.push(pts.reduce((q, w) => q + w.distanceTo(c), 0) / W); }
+      const hc = at('head'), ch = at('chest'); let ic = 0; cen.forEach((c, i) => { if (c.distanceTo(ch) < cen[ic].distanceTo(ch)) ic = i; });
+      let ih = cen.findIndex((c, i) => i > ic && c.distanceTo(hc) <= S.head); if (ih < 0) ih = nR - 1;
+      let shows = 0; for (let i = ic; i < ih; i++) shows += cen[i].distanceTo(cen[i + 1]);
+      /* his shoulder: the nearest his skull comes to the skin of his trunk (the rings before his chest joint's, a few rings short of
+         it so his own neck's root is not counted) */
+      let touch = Infinity; for (let i = 0; i < Math.max(0, ic - 2); i++) touch = Math.min(touch, cen[i].distanceTo(hc) - rad[i] - S.head);
+      touch = Math.max(0, touch);
+      if (!A || typeof A !== 'object') { P.push(who + ': the closed ring\'s table names no anatomy (neckShow, headTouch, haunch, pawNose), so its third iteration has nothing to hold it to'); continue; }
+      const num = f => typeof A[f] === 'number' && isFinite(A[f]) ? A[f] : null;
+      /* A1, A2: the neck */
+      if (!(shows <= stand + 1e-6)) P.push(who + '\'s neck shows ' + (shows / Math.max(1e-6, stand)).toFixed(2) + ' of its standing length in the ring, measured along it: no more than standing (A1)');
+      else if (num('neckShow') !== null && !(shows <= num('neckShow') * stand + 1e-6)) P.push(who + '\'s neck shows ' + (shows / Math.max(1e-6, stand)).toFixed(2) + ' of its standing length in the ring, where the table holds it to ' + num('neckShow') + ' (A1)');
+      if (num('headTouch') === null || !(touch <= num('headTouch') * S.head + 1e-6)) P.push(who + '\'s head lies ' + (touch / S.head).toFixed(2) + ' of a head\'s size off his shoulder in the ring' + (num('headTouch') === null ? ', and the table names no headTouch' : ', where ' + num('headTouch') + ' was asked') + ' (A2)');
+      /* A3: the haunch */
+      const hs = []; B.traverse(o => { if (o.isMesh && o.userData && o.userData.haunch && o.visible) hs.push(o); });
+      const mid = B.userData.curlMid;
+      if (!hs.length) P.push(who + ' has no haunch in the ring: his thigh is not a rounded mass on his hip (A3)');
+      else { const big = hs.map(m => { m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv()), sc = new THREE.Vector3(); m.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc);
+          return { r: m.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z), c }; }).sort((a, b) => b.r - a.r)[0];
+        const want = Array.isArray(A.haunch) && typeof A.haunch[0] === 'number' ? A.haunch[0] * S.limb.barrel : null;
+        if (want === null || !(big.r >= want * 0.8)) P.push(who + '\'s haunch is ' + (big.r / S.limb.barrel).toFixed(2) + ' of his barrel\'s radius' + (want === null ? ', and the table names no haunch size' : ', where ' + A.haunch[0] + ' was asked') + ' (A3)');
+        if (!mid || !(Math.hypot(big.c.x, big.c.z) >= 0.5 * mid[3])) P.push(who + '\'s haunch lies in the inner half of the ring (' + (mid ? (Math.hypot(big.c.x, big.c.z) / mid[3]).toFixed(2) : '?') + ' of its radius from its middle), where it should round its outside (A3)');
+        out.push(who + '\'s haunch: ' + (big.r / S.limb.barrel).toFixed(2) + ' of his barrel\'s radius, ' + (mid ? (Math.hypot(big.c.x, big.c.z) / mid[3]).toFixed(2) : '?') + ' of the ring\'s radius from its middle'); }
+      /* A4: no leg made longer */
+      const long = []; S.legs.forEach(chain => chain.slice(0, 3).forEach(n => { const j = J[n], s0 = S.joints[n];
+        if (!j || !s0) return; const d = Math.hypot(j.position.x - s0[1], j.position.y - s0[2], j.position.z - s0[3]);
+        if (d > 1e-6 || Math.abs(j.scale.x - 1) + Math.abs(j.scale.y - 1) + Math.abs(j.scale.z - 1) > 1e-6) long.push(n); }));
+      if (long.length) P.push(who + '\'s legs are not his own length in the ring: ' + long.join(', ') + ' moved or scaled off the skeleton (A4)');
+      /* A5: the paws by the nose */
+      const nose = new THREE.Vector3(0, 0, S.head * 1.4).applyMatrix4(J.head.matrixWorld).applyMatrix4(inv());
+      const paws = ['hpaw_l', 'hpaw_r'].filter(n => J[n]).map(n => at(n).distanceTo(nose) / S.head), near = paws.length ? Math.min(...paws) : Infinity;
+      if (num('pawNose') === null || !(near <= num('pawNose'))) P.push(who + '\'s nearest hind paw is ' + near.toFixed(2) + ' head sizes from his nose in the ring' + (num('pawNose') === null ? ', and the table names no pawNose' : ', where ' + num('pawNose') + ' was asked') + ' (A5)');
+      out.push(who + ' in the ring: neck shows ' + (shows / stand).toFixed(2) + ' of standing (' + shows.toFixed(3) + ' along the skin against ' + stand.toFixed(3) + '), his skull ' + (touch / S.head).toFixed(2) + ' head sizes off his shoulder; nearest hind paw ' + near.toFixed(2) + ' head sizes from his nose');
+    }
+    return { P, out }; });
+  ringThree.out.forEach(l => console.log('  RING THREE: ' + l));
+  fails.push(...ringThree.P.map(m => /^ABSENT /.test(m) ? m : 'the ring\'s anatomy: ' + m));
   /* the long seeded run (sentences 1 and 5): one cat alone among the critters, its every roll a fresh roll (put back on its home
      square, its last pose ended), each tick's numbers seeded by the tick, and each tick asked four ways from the same numbers:
      taking neither pose, the greeting only, the sleep only, and both. Taking neither, every tick draws exactly the numbers a
