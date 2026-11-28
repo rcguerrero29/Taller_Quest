@@ -6344,6 +6344,46 @@ const CANDIDATES = [
   });
   fails.push(...under);
 
+  /* ---- THE OLD PIGEON ON THE SECOND STREET (the fault found on 2026-11-25, in the game since 2026-11-23) ----
+     The engine's own pigeon stands nowhere in Meridian now; her animals are the program's. But her tick still ran, and her
+     tram dodge asked for the line of "her" world, which, being no world, fell back to the world you stand in. On the second
+     street, whose rails are the row her old default puts her on, every frame with a tram near threw: about a second of a
+     stopped picture at each pass, 74 errors in 40 seconds. Asked two ways: every tram position on every line, both ways,
+     with you standing in that line's world; then three passes of the tram through the game's own two ticks, the tram's and
+     the pigeons', a sixtieth of a second at a time, without waiting on the clock. */
+  const oldPig = await page.evaluate(() => {
+    const P = [];
+    if (typeof pigUpdate !== 'function' || typeof troTick !== 'function' || typeof TRO !== 'object' || typeof PIG !== 'object' || typeof TROLLEYAT === 'undefined' || !TROLLEYAT.length)
+      return ['ABSENT trolley: the old pigeon was not asked to keep still while a tram passes (no line, or no tram or pigeon tick)'];
+    const keep = { world, px, py, TRO: { ...TRO }, PIG: { ...PIG } }, errs = [];
+    const back = () => { Object.assign(TRO, keep.TRO); Object.keys(PIG).forEach(k => { if (!(k in keep.PIG)) delete PIG[k]; }); Object.assign(PIG, keep.PIG); };
+    let t = 1e9;
+    try {
+      TROLLEYAT.forEach(L => {
+        if (!WORLDS[L.world]) return;
+        world = L.world; const a = Math.min(L.from, L.to) - 4, b = Math.max(L.from, L.to) + 4;
+        for (const dir of [1, -1]) for (let x = a; x <= b; x += 0.5) {
+          back(); TRO.x = x; TRO.dir = dir; TRO.state = 'run';
+          try { pigUpdate(16, t += 16); } catch (e) { errs.push(L.world + ', the tram at ' + x + ' going ' + (dir > 0 ? 'east' : 'west') + ': ' + e.message); return; } } });
+      const ex = TROLLEYAT.find(L => L.world !== TROLLEYAT[0].world) || TROLLEYAT[0];
+      back(); world = ex.world; let passes = 0, was = TRO.state, n = 0;
+      { const w = WORLDS[ex.world], st = troStops(ex); let best = null, far = -1;   /* you stand off the rails and away from its stop */
+        for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) { if (y === ex.row || SOLID.has(w.grid[y][x])) continue;
+          const d = Math.min(...st.map(q => Math.abs(q.x - x) + Math.abs(q.y - y)), 99); if (d > far) { far = d; best = [x, y]; } }
+        if (best) { px = fx = best[0]; py = fy = best[1]; } }
+      TRO.called = true;
+      while (passes < 3 && n++ < 60 * 600) {
+        try { troTick(1000 / 60); pigUpdate(1000 / 60, t += 1000 / 60); if (typeof critUpdate === 'function') critUpdate(1000 / 60, t); } catch (e) { errs.push('standing on ' + ex.world + ' as the tram ran: ' + e.message); break; }
+        if (was !== 'away' && TRO.state === 'away') passes++;
+        if (TRO.state === 'away') TRO.called = true;
+        was = TRO.state; }
+      if (!errs.length && passes < 3) P.push('the tram made ' + passes + ' passes of ' + ex.world + ' in ten minutes of the game\'s own ticks, so three passes with the old pigeon could not be asked');
+    } finally { back(); world = keep.world; px = fx = keep.px; py = fy = keep.py; }
+    if (errs.length) P.push('the old pigeon throws while a tram passes, so the picture stops for as long as the tram is near: ' + errs.slice(0, 3).join(' | ') + (errs.length > 3 ? ' (and ' + (errs.length - 3) + ' more)' : ''));
+    return P;
+  });
+  fails.push(...oldPig);
+
   /* ---- the small things keep off the rails, and the tram does not have to stop for them ----
      The owner asked that she be small and smart enough to keep away from the
      tram. She is the colibri. CRITTERS declares her at st(16,4) and the engine lets a

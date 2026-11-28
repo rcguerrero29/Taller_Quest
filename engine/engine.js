@@ -3756,7 +3756,8 @@ function pigFree(P,x,y){const wo=pigWorld(P),w=WORLDS[wo];if(!w)return false;ret
 const PIGLIFT=560;
 function pigFlee(P,now){
   if(P.lift)return;
-  const L=(typeof troLine==="function")?troLine(pigWorld(P)):null;
+  const wo=pigWorld(P);if(!wo||!WORLDS[wo])return;   /* a pigeon who stands nowhere hears no tram: asked of no world, the line was the one you stand in (the old pigeon on the second street, 2026-11-25) */
+  const L=(typeof troLine==="function")?troLine(wo):null;
   if(!L||TRO.state==="away"||Math.round(P.y)!==L.row)return;  /* a car on the line is a car on the line, whatever it is doing */
   const sp=troSpan(L),nose=TRO.x+(TRO.dir>0?sp:0),d=(P.x-nose)*TRO.dir;
   /* She must be GOING before the brake window, or the tram stops for her and she never learns why.
