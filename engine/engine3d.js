@@ -3491,8 +3491,9 @@ function dogHindFold(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anato
    ring carries nothing of it. `map` is the sheet's size (round him, along him) */
 const FOLDVIEW=0.698;
 const RINGFOLD=Object.freeze({map:Object.freeze([256,512]),soft:Object.freeze([0.04,0.03]),tone:Object.freeze([0.34,0.22,1.6]),
-  thigh:Object.freeze({at:Object.freeze([0.35,0.1]),knee:3.6,size:Object.freeze([1.45,0.8,0.4]),wide:0.06,dark:0.8,under:0.7,reach:0.35,shade:0.35,arc:Object.freeze([1.4,2.0,4.7,5.5]),fold:Object.freeze([0.2,0.3,2.9,3.7])}),
-  kinds:Object.freeze({beagle:Object.freeze({at:Object.freeze([0.6,0.1])}),chi:Object.freeze({at:Object.freeze([0.65,0.1])}),gato:Object.freeze({at:Object.freeze([0.65,0.1])})}),
+  thigh:Object.freeze({at:Object.freeze([0.35,0.26]),knee:3.6,size:Object.freeze([1.35,0.66,0.22]),wide:0.06,dark:0.8,under:0.7,reach:0.35,shade:0.35,arc:Object.freeze([0.4,1.0,4.7,5.5]),fold:Object.freeze([0.2,0.3,2.9,3.7])}),
+  kinds:Object.freeze({beagle:Object.freeze({at:Object.freeze([0.6,0.26])}),chi:Object.freeze({at:Object.freeze([0.65,0.26])}),gato:Object.freeze({at:Object.freeze([0.65,0.26])})}),
+  foot:Object.freeze({hock:Object.freeze([-0.85,1.2]),paw:Object.freeze([1.6,0.8]),r:Object.freeze([0.32,0.24]),wide:0.055,dark:0.75}),
   head:Object.freeze({reach:0.4,line:0.1,dark:0.85}),
   neck:Object.freeze([Object.freeze([-0.12,0.05,0.5]),Object.freeze([0.3,0.045,0.45])]),
   rim:0.07,
@@ -3543,7 +3544,13 @@ function dogFoldLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,skin=U.spineS
           sdf=(rho-1)/Math.hypot(t/(rho*ea),u/(rho*be)),th=Math.atan2(qy,qx),on=sm(fv[k]/0.25)*sm((fd[k]+1.2)/0.5),
           dk=Math.atan2(Math.sin(th-T.knee),Math.cos(th-T.knee)),kn=Math.exp(-dk*dk/0.8),line=1-sm(Math.abs(sdf)/(T.wide*(0.55+0.9*kn))),shade=(sdf>0?1-sm(sdf/T.reach):line)*Math.sqrt(0.4+0.6*kn),   /* deepest by his knee, thinning out toward his back */
           line2=1-sm(Math.abs(sdf+T.fold[0])/(T.wide*0.8)),w=arc(th,T.arc)*on*(1-(1-T.under)*sm(dk/0.6));   /* lighter along its under edge than up its front */
-        keep*=(1-T.dark*line*w)*(1-T.shade*shade*shade*w)*(1-T.fold[1]*line2*on*arc(th,[T.fold[2],T.fold[2]+0.35,T.fold[3]-0.35,T.fold[3]]));}
+        keep*=(1-T.dark*line*w)*(1-T.shade*shade*shade*w)*(1-T.fold[1]*line2*on*arc(th,[T.fold[2],T.fold[2]+0.35,T.fold[3]-0.35,T.fold[3]]));
+        /* his hind foot under his thigh (the owner's word on the ring's polished pictures: the leg's outline was missing, a crease
+           alone reads as a rump): from his hock, behind and below his thigh, forward along the ground to his paw by his chin; its
+           outline drawn where it is not behind his thigh. `hock` and `paw` along his thigh's line and across it, in barrel radii */
+        if(F.foot){const Ft=F.foot,L=qx*kc+qy*ks,Mu=-qx*ks+qy*kc,[hL,hM]=Ft.hock,[pL,pM]=Ft.paw,ex=pL-hL,ey=pM-hM,tt=Math.max(0,Math.min(1,((L-hL)*ex+(Mu-hM)*ey)/(ex*ex+ey*ey))),
+            sF=Math.hypot(L-hL-ex*tt,Mu-hM-ey*tt)-(Ft.r[0]+(Ft.r[1]-Ft.r[0])*tt);
+          keep*=1-Ft.dark*(1-sm(Math.abs(sF)/Ft.wide))*on*sm((sdf+0.02)/0.08);}}
       /* his head lying against him */
       {let dh=Infinity;for(let q=0;q<forms.length;q++){v.set(px[k],py[k],pz[k]).applyMatrix4(forms[q][0]);dh=Math.min(dh,(v.length()/forms[q][1]-1)*forms[q][1]*forms[q][2]);}
         const t=1-sm(dh/(F.head.reach*hd)),core=1-sm(dh/(F.head.line*hd));keep*=1-F.head.dark*(0.55*t*t+0.45*core);}
