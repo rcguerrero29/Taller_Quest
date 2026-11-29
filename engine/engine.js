@@ -5198,7 +5198,9 @@ const DOGCURL=Object.freeze({back:1.2,chest:0.9,head:0.75,nod:0.2,cheek:0.2,rest
                tail: his tail laid on a curve of its own round the outside of him (dogTailLay): lead, the share of its length it
                takes to come out from under his rump to his outline; gap, how far off his outline it lies, in tail thicknesses;
                past, how far past his nose it may reach, in head sizes (none named: its whole length); hide, a bobbed tail tucked
-               out of sight, as on his card.
+               out of sight, as on his card; slim, how thick it lies against his standing tail (1 where none is named, never
+               more); under, how far in under his rump's edge it starts, in tail thicknesses. From the ring's fourth look his
+               tail is slim and tucked close (gap under 0: in under the edge of him), ending by his nose.
      gather — the inner side of him gathered, a share of the curve's radius there, so a tight bend creases and never passes
               through itself; twist — his trunk turned about its own length, his back to the outside, so his coat's two colours
               follow the ring; rest — how high his head's middle rests, in head sizes; head, nod, cheek — his head turned on past

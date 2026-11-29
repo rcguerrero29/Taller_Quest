@@ -3286,7 +3286,10 @@ function dogSpineLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,sp=C.spine,b
    share of its length it takes to come down from its root to the ground and out to the outline. A bobbed tail is tucked out of
    sight, as on his card (`hide`). His tail's own parts are put away while he is curled and his tail's joints stand on the line
    (its middle joint where it is jointed, its tip at the end), so what reads them finds his tail where it is drawn. Made when
-   something that shapes it changes and thrown away on getting up, as his skin is. */
+   something that shapes it changes and thrown away on getting up, as his skin is.
+   From the ring's fourth look it is laid SLIM and close in (the owner's first point on the third's pictures: his tail read as a
+   banana lying in front of him): `slim`, how thick it is against his standing tail (never thicker); `gap` may be under 0, his
+   tail tucked in under the edge of him; `under`, how far in under his rump's edge it starts, in tail thicknesses. */
 const DOGTAILSKIN=Object.freeze({rings:24,round:10,bins:96,steps:160,ease:300});   /* its rings, the points of a ring, how finely his outline is read round him, how finely its line is walked, and how many times that line is eased */
 function dogTailDrop(B){const U=B.userData;if(U.tailSkins)U.tailSkins.forEach(m=>{if(m.parent)m.parent.remove(m);m.geometry.dispose();});U.tailSkins=null;U.tailKey=null;U.tailSeat=null;}
 function dogTailLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,G=DOGTAILSKIN,
@@ -3371,7 +3374,8 @@ function dogSpineOff(B){const U=B.userData;if(!U.spined)return;const S=U.skel,J=
    when he gets up (dogSpineOff), as his skin is: a body that never curled carries nothing of it. It hangs on his hip joint (the top
    joint of his upper hind leg) and is placed in his hips' own frame (dogHaunchFrame) by the ring's anatomy (RINGANATOMY's `haunch`:
    its half length, how far out toward the ring's outside, how far ahead of his hip and how high, in barrel radii) and HAUNCHSHAPE
-   (its width and its height against its length, and how far its long axis turns in toward his belly): its long axis runs forward
+   (its width and its height against its length, how far its long axis turns in toward his belly, and how much narrower it is
+   toward his knee than at its middle, a teardrop): its long axis runs forward
    from his hip in his hips' frame and turned in by that much, which is where his thigh lies under it; it does not follow the bones
    of his leg, which are folded on their own (dogHindFold). His skin is laid over it (dogHaunchSkin), so what shows of it is his own
    coat running on from his back and his rump; the part itself lies just under that skin, painted as his coat is where his thigh is
@@ -3430,7 +3434,7 @@ function dogHaunch(B,C,sd){const U=B.userData,J=U.joints,HF=dogHaunchFrame(U,C&&
    ground with its toes on toward his nose. The bones keep their own length: only turned at their joints, nothing moved or made
    longer. A knee and a hock of their own would need a joint this skeleton does not have. Worked once for each way he lies (his
    spine's key, the side), then only set */
-const HINDFOLD=0.35;
+const HINDFOLD=0.35;   /* 0.3 until his tail was laid slim (the ring's fourth look): the thick tail hid his folded leg, the slim one shows it, so his paw lies a little nearer his hip, still by his nose */
 function dogHindFold(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anatomy;
   if(!A||typeof A.pawNose!=="number"||!isFinite(A.pawNose))return;
   const up=sd>0?["hind_l","hock_l","hpaw_l"]:["hind_r","hock_r","hpaw_r"],[h,k,p]=up.map(n=>J[n]);if(!h||!k||!p)return;
@@ -3453,40 +3457,54 @@ function dogHindFold(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anato
 /* THE RING'S FOLDS, DRAWN (the ring's fourth look; the owner's four points on the third's pictures). One smooth skin in one colour
    melts into one mass: a curled animal reads by its folds, the line where his thigh lies on his flank and his belly, the line
    where his head lies against his body, the soft creases of his neck. A coat is painted, not built, and so are these. Curled in
-   the ring with an anatomy, his skin wears a sheet of its own: his barrel's own sheet (or his plain coat) with the folds painted
-   darker into it, worked from where each point of his skin lies.
+   the ring with an anatomy, his skin wears a sheet of its own: his barrel's own sheet (or his plain coat) run on along his neck,
+   with the folds painted darker into it, worked from where each point of his skin lies (dogFoldLay).
    The game always looks at a curled animal from the same side (he curls toward the side his card faces, and the camera is south
    of him, FOLDVIEW radians down), so his thigh is drawn as that camera sees it and laid on his skin along that line of sight: it
    is paint on him all the same, and from above it is the front edge of his thigh across his flank.
-     thigh — a teardrop on his rump: its round at his hip (`hip`: where, from his haunch's middle, and how big) narrowing to his
-             knee (`knee`: the same), toward his head; a crease `wide` and `dark` along its lower and its front edge, where it
-             meets his belly, with a shade `reach` wide beyond it; none along its top (`top`: the edge fades as it turns up and
-             back, where his thigh runs into his back and nothing folds); `fold`, a second, fainter crease under it, where his
-             leg is folded [how far under, how dark]. In barrel radii, x toward his chest, y up, as the camera sees him;
-     head  — a shade on his skin where his skull, his muzzle and his jaw lie against it, darkest where they touch;
-     neck  — soft creases across his neck and his shoulder, each [where along him from his chest joint, in neck lengths (under 0
-             is on his shoulder), how wide in barrel radii, how dark];
+     tone  — what full dark leaves of his coat: [of every colour, and more of each as his coat has more of it], so a fold is his
+             own coat darker and a little deeper, never grey on a warm coat;
+     thigh — a teardrop on his rump, an egg whose small end is his knee: `at`, its middle from his haunch's middle; `knee`, which
+             way its knee points (radians round from his chest's way, in the camera's picture: down toward his head); `size`, its
+             half length, its half width and how much narrower it is at his knee; in barrel radii, x toward his chest, y up, as
+             the camera sees him. A crease `wide` and `dark` round its front, its knee and (`under`, that much of it) its under
+             edge, where it meets his belly, widest and deepest by his knee, with a shade `reach` wide beyond it; `arc` is the part
+             of its round that is drawn [in from, full from, full to, out by; radians round its middle], none over its top and
+             its back, where his thigh runs into his hip and nothing folds; `fold`, a second, short, fainter crease inside it by
+             his knee [how far inside, how dark, from, to];
+     kinds — a breed's own place for it (how much of his rump his head covers differs by breed);
+     head  — a shade on his skin where his skull, his muzzle and his jaw lie against it: `reach` wide, with a `line` of full dark
+             where they touch (in head sizes);
+     neck  — soft creases across the top of his neck and his shoulder, each [where along him from his chest joint, in neck lengths
+             (under 0 is on his shoulder), how wide in barrel radii, how dark];
      rim   — the line of his head against his body: a thin darker shell just outside his skull and his muzzle (`rim` of their
-             size at most), only on the side of his head that lies toward the ring's middle and up, and drawn only from inside
-             (its far side), so it shows as a line where his head ends over his body and nowhere over the ground.
+             size at most), only on the side of his head that lies toward the ring's middle, not over its very top, and turned
+             inside out, so only its far side is drawn: a line where his head ends over his body, and nothing over the ground;
+     tail  — his tail, laid along him, a little darker than he is (`dark`), darker down the side of it that lies against him
+             (`side`) and where it runs under his chin (`head`, within `reach` head sizes), so it is a slim form of its own;
+     lines — the small folds of his head, thin darker arcs lying in his skull: each [the middle of its circle on his skull (x to
+             his side, y up, z to his nose), how wide the circle is (radians), where the arc starts and how long it is (radians),
+             how thick (head sizes), 1 for one on each side]: over each shut eye, and two at his nape; a cat's, one at its nape.
    Made when something that shapes it changes, and thrown away with his skin when he gets up (dogFoldDrop), so a body up from the
-   ring carries nothing of it. `map` is the sheet's size (round him, along him) and `tone` what full dark leaves of each colour */
+   ring carries nothing of it. `map` is the sheet's size (round him, along him) */
 const FOLDVIEW=0.698;
 const RINGFOLD=Object.freeze({map:Object.freeze([256,512]),tone:Object.freeze([0.36,0.18]),
-  thigh:Object.freeze({at:Object.freeze([0.25,-0.15]),knee:3.65,size:Object.freeze([1.75,1.1,0.3]),wide:0.06,dark:0.8,reach:0.35,shade:0.35,arc:Object.freeze([1.5,2.3,4.4,5.0]),fold:Object.freeze([0.2,0.3,2.75,3.5])}),
-  kinds:Object.freeze({beagle:Object.freeze({at:Object.freeze([0.5,-0.15])}),chi:Object.freeze({at:Object.freeze([0.55,-0.15])}),gato:Object.freeze({at:Object.freeze([0.55,-0.15])})}),
+  thigh:Object.freeze({at:Object.freeze([0.35,0.1]),knee:3.6,size:Object.freeze([1.45,0.8,0.4]),wide:0.06,dark:0.8,under:0.7,reach:0.35,shade:0.35,arc:Object.freeze([1.4,2.0,5.0,5.8]),fold:Object.freeze([0.2,0.3,2.9,3.7])}),
+  kinds:Object.freeze({beagle:Object.freeze({at:Object.freeze([0.6,0.1])}),chi:Object.freeze({at:Object.freeze([0.65,0.1])}),gato:Object.freeze({at:Object.freeze([0.65,0.1])})}),
   head:Object.freeze({reach:0.4,line:0.1,dark:0.85}),
   neck:Object.freeze([Object.freeze([-0.12,0.05,0.5]),Object.freeze([0.3,0.045,0.45])]),
   rim:0.07,
+  tail:Object.freeze({dark:0.25,side:0.55,reach:0.45,head:0.8}),
   lines:Object.freeze({dog:Object.freeze([Object.freeze([0.5,0.16,0.82,0.27,0.5,1.5,0.02,1]),Object.freeze([0,0.72,-0.69,0.5,0.6,1.94,0.026,0]),Object.freeze([0,0.45,-0.89,0.6,0.75,1.64,0.024,0])]),cat:Object.freeze([Object.freeze([0,0.72,-0.69,0.5,0.9,1.34,0.018,0])])})});
-function dogFoldDrop(B){const U=B.userData;if(U.foldMat){if(U.spineSkin&&U.spineSkin.material===U.foldMat&&U.foldSrc)U.spineSkin.material=U.foldSrc;if(U.foldMat.map)U.foldMat.map.dispose();U.foldMat.dispose();}
+function dogFoldDrop(B){const U=B.userData;if(U.foldTail)U.foldTail.forEach(([m,src,mat])=>{if(m.material===mat)m.material=src;mat.dispose();});U.foldTail=null;
+  if(U.foldMat){if(U.spineSkin&&U.spineSkin.material===U.foldMat&&U.foldSrc)U.spineSkin.material=U.foldSrc;if(U.foldMat.map)U.foldMat.map.dispose();U.foldMat.dispose();}
   if(U.foldRims)U.foldRims.forEach(m=>{if(m.parent)m.parent.remove(m);m.geometry.dispose();m.material.dispose();});
   U.foldMat=null;U.foldSrc=null;U.foldKey=null;U.foldRims=null;}
 function dogFoldLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,skin=U.spineSkin,RG=U.spineRings,A=C&&C.anatomy,F=RINGFOLD;if(!skin||!RG)return;
   let bar=null;B.traverse(o=>{if(o.isMesh&&o.userData.trunk==="barrel")bar=o;});if(!bar)return;
   const src=bar.material,HF=A&&typeof A==="object"?dogHaunchFrame(U,A,sd):null;
   if(!HF){dogFoldDrop(B);return;}   /* a ring with no anatomy wears his barrel's own sheet, as before */
-  const key=[U.spineKey,U.haunchKey,U.hindFold?U.hindFold[0]:"",C.head,C.nod,C.cheek,U.curlMid?U.curlMid[1]+","+U.curlMid[2]:"",src.uuid,src.map?src.map.uuid:""].join("|");   /* the ring's middle too: his head's line is drawn on the side of his head toward it */
+  const key=[U.spineKey,U.haunchKey,U.hindFold?U.hindFold[0]:"",C.head,C.nod,C.cheek,U.curlMid?U.curlMid[1]+","+U.curlMid[2]:"",U.tailKey||"",src.uuid,src.map?src.map.uuid:""].join("|");   /* the ring's middle too: his head's line is drawn on the side of his head toward it */
   if(U.foldKey!==key){dogFoldDrop(B);
     const V=THREE.Vector3,[TW,TH]=F.map,G=DOGSPINE,W=G.round+1,P=skin.geometry.attributes.position,Nn=skin.geometry.attributes.normal,UV=skin.geometry.attributes.uv,st=RG.st,s0=RG.s0,s1=RG.s1,n=TW*TH,r=S.limb.barrel,hd=S.head,
       sm=x=>{const q=Math.max(0,Math.min(1,x));return q*q*(3-2*q);};
@@ -3514,7 +3532,7 @@ function dogFoldLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,skin=U.spineS
       {const qx=fx[k]-ax,qy=fy[k]-ay,t=(qx*kc+qy*ks)/ea,be=eb*(1-ek*Math.max(-1,Math.min(1,t))),u=(-qx*ks+qy*kc)/be,rho=Math.hypot(t,u)||1e-6,
           sdf=(rho-1)/Math.hypot(t/(rho*ea),u/(rho*be)),th=Math.atan2(qy,qx),on=sm(fv[k]/0.25)*sm((fd[k]+1.2)/0.5),
           dk=Math.atan2(Math.sin(th-T.knee),Math.cos(th-T.knee)),kn=Math.exp(-dk*dk/0.8),line=1-sm(Math.abs(sdf)/(T.wide*(0.55+0.9*kn))),shade=(sdf>0?1-sm(sdf/T.reach):line)*Math.sqrt(0.4+0.6*kn),   /* deepest by his knee, thinning out toward his back */
-          line2=1-sm(Math.abs(sdf+T.fold[0])/(T.wide*0.8)),w=arc(th,T.arc)*on;
+          line2=1-sm(Math.abs(sdf+T.fold[0])/(T.wide*0.8)),w=arc(th,T.arc)*on*(1-(1-T.under)*sm(dk/0.6));   /* lighter along its under edge than up its front */
         keep*=(1-T.dark*line*w)*(1-T.shade*shade*shade*w)*(1-T.fold[1]*line2*on*arc(th,[T.fold[2],T.fold[2]+0.35,T.fold[3]-0.35,T.fold[3]]));}
       /* his head lying against him */
       {let dh=Infinity;for(let q=0;q<forms.length;q++){v.set(px[k],py[k],pz[k]).applyMatrix4(forms[q][0]);dh=Math.min(dh,(v.length()/forms[q][1]-1)*forms[q][1]*forms[q][2]);}
@@ -3535,6 +3553,18 @@ function dogFoldLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,skin=U.spineS
         {const ix=gm.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t;}}   /* turned inside out, so only its far side is ever drawn, whatever it is painted with */
         gm.computeVertexNormals();const rm=new THREE.Mesh(gm,lineMat());
         rm.position.copy(o.position);rm.quaternion.copy(o.quaternion);rm.scale.copy(o.scale);rm.userData={wears:"fold",base:col.clone(),fold:true};o.parent.add(rm);U.foldRims.push(rm);});}
+    /* his tail where it lies along him: a little darker than he is, darker still down the side of it that lies against him and where it
+       runs under his chin, so it is a slim form of its own beside him. Painted in its points; its own paint is kept for when he gets up */
+    U.foldTail=[];
+    if(U.tailSkins&&F.tail){const TW2=DOGTAILSKIN.round+1,mid=new V(0,0,0).applyMatrix4(B.matrixWorld).applyMatrix4(inv),cen=new V(),w=new V();
+      U.tailSkins.forEach(m=>{const Q=m.geometry.attributes.position,M=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld),cl=new Float32Array(Q.count*3);
+        for(let a=0;a*TW2<Q.count;a++){cen.set(0,0,0);for(let i=0;i<TW2-1;i++)cen.add(v.fromBufferAttribute(Q,a*TW2+i));cen.multiplyScalar(1/(TW2-1)).applyMatrix4(M);
+          const tin=w.copy(mid).sub(cen).setY(0).normalize().clone();
+          for(let i=0;i<TW2;i++){const k=a*TW2+i;v.fromBufferAttribute(Q,k).applyMatrix4(M);const side=Math.max(0,w.copy(v).sub(cen).normalize().dot(tin));
+            let dh=Infinity;for(let q=0;q<forms.length;q++){w.copy(v).applyMatrix4(forms[q][0]);dh=Math.min(dh,(w.length()/forms[q][1]-1)*forms[q][1]*forms[q][2]);}
+            const t=1-sm(dh/(F.tail.reach*hd)),dark=1-(1-F.tail.dark)*(1-F.tail.side*side*side)*(1-F.tail.head*t*t);
+            cl[k*3]=1-dark*(1-tone[0]);cl[k*3+1]=1-dark*(1-tone[1]);cl[k*3+2]=1-dark*(1-tone[2]);}}
+        m.geometry.setAttribute("color",new THREE.BufferAttribute(cl,3));const mat=m.material.clone();mat.vertexColors=true;U.foldTail.push([m,m.material,mat]);m.material=mat;});}
     /* the small folds of his head: thin darker arcs lying in his skull, each a part of a small circle on it */
     {const sk=heads.find(o=>o.geometry.parameters.radius===hd),L=F.lines[CATK.has(S.kind)?"cat":"dog"]||[];
       if(sk)L.forEach(([nx,ny,nz,al,a0,aw,tb,both])=>(both?[1,-1]:[1]).forEach(q=>{const nn=new V(q*nx,ny,nz).normalize(),xx=new V().crossVectors(new V(0,1,0),nn).normalize(),yy=new V().crossVectors(nn,xx),
