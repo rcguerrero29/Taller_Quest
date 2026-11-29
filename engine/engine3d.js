@@ -3488,7 +3488,7 @@ function dogHindFold(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anato
    Made when something that shapes it changes, and thrown away with his skin when he gets up (dogFoldDrop), so a body up from the
    ring carries nothing of it. `map` is the sheet's size (round him, along him) */
 const FOLDVIEW=0.698;
-const RINGFOLD=Object.freeze({map:Object.freeze([256,512]),tone:Object.freeze([0.34,0.22,1.6]),
+const RINGFOLD=Object.freeze({map:Object.freeze([256,512]),soft:Object.freeze([0.04,0.03]),tone:Object.freeze([0.34,0.22,1.6]),
   thigh:Object.freeze({at:Object.freeze([0.35,0.1]),knee:3.6,size:Object.freeze([1.45,0.8,0.4]),wide:0.06,dark:0.8,under:0.7,reach:0.35,shade:0.35,arc:Object.freeze([1.4,2.0,4.7,5.5]),fold:Object.freeze([0.2,0.3,2.9,3.7])}),
   kinds:Object.freeze({beagle:Object.freeze({at:Object.freeze([0.6,0.1])}),chi:Object.freeze({at:Object.freeze([0.65,0.1])}),gato:Object.freeze({at:Object.freeze([0.65,0.1])})}),
   head:Object.freeze({reach:0.4,line:0.1,dark:0.85}),
@@ -3527,6 +3527,14 @@ function dogFoldLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,skin=U.spineS
     const im=g.getImageData(0,0,TW,TH),D=im.data,T=F.thigh,T0=RG.T,N=RG.N,
       [ax,ay]=(F.kinds[S.kind]&&F.kinds[S.kind].at)||T.at,kc=Math.cos(T.knee),ks=Math.sin(T.knee),[ea,eb,ek]=T.size,TAU=Math.PI*2,
       arc=(th,A)=>{const t=((th%TAU)+TAU)%TAU;return sm((t-A[0])/Math.max(1e-6,A[1]-A[0]))*(1-sm((t-A[2])/Math.max(1e-6,A[3]-A[2])));};
+    /* a cat's bars lie soft-edged in the ring (the grey cat, the ring's fourth look): across a body bent round and let out over
+       its thigh a bar's hard edge reads as a seam in the animal, so its sheet is eased along it and round it (`soft`, the share
+       of the sheet each way) before its folds are drawn. A coat with no bars is left as it is */
+    if(lk.cat&&lk.cat.bar&&Array.isArray(F.soft)){const ease=(len,rad,at,wrap)=>{if(rad<1)return;const tmp=new Float32Array(len),ix=q=>wrap?((q%len)+len)%len:Math.max(0,Math.min(len-1,q));
+        for(let o=0;o<n/len;o++)for(let ch=0;ch<3;ch++)for(let pass=0;pass<2;pass++){let acc=0;for(let q=-rad;q<=rad;q++)acc+=D[at(o,ix(q))*4+ch];
+          for(let q=0;q<len;q++){tmp[q]=acc/(2*rad+1);acc+=D[at(o,ix(q+rad+1))*4+ch]-D[at(o,ix(q-rad))*4+ch];}
+          for(let q=0;q<len;q++)D[at(o,q)*4+ch]=tmp[q];}};
+      ease(TH,Math.round(TH*F.soft[1]),(i,j)=>j*TW+i,false);ease(TW,Math.round(TW*F.soft[0]),(j,i)=>j*TW+i,true);}
     for(let j=0;j<TH;j++)for(let i=0;i<TW;i++){const k=j*TW+i;let keep=1;
       /* his thigh: an egg's edge, its small end his knee; its crease and its shade round the part of it that folds */
       {const qx=fx[k]-ax,qy=fy[k]-ay,t=(qx*kc+qy*ks)/ea,be=eb*(1-ek*Math.max(-1,Math.min(1,t))),u=(-qx*ks+qy*kc)/be,rho=Math.hypot(t,u)||1e-6,
