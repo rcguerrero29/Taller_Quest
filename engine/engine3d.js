@@ -3289,14 +3289,16 @@ function dogSpineLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,sp=C.spine,b
    something that shapes it changes and thrown away on getting up, as his skin is.
    From the ring's fourth look it is laid SLIM and close in (the owner's first point on the third's pictures: his tail read as a
    banana lying in front of him): `slim`, how thick it is against his standing tail (never thicker); `gap` may be under 0, his
-   tail tucked in under the edge of him; `under`, how far in under his rump's edge it starts, in tail thicknesses. */
+   tail tucked in under the edge of him; `under`, how far in under his rump's edge it starts, in his standing tail's thicknesses
+   (so a slimmer tail is tucked no less); `least`, the least share of its length that is laid, however soon it reaches where it
+   stops (`past`, which may be under 0: it stops short of his nose, a small tip by his chin). */
 const DOGTAILSKIN=Object.freeze({rings:24,round:10,bins:96,steps:160,ease:300});   /* its rings, the points of a ring, how finely his outline is read round him, how finely its line is walked, and how many times that line is eased */
 function dogTailDrop(B){const U=B.userData;if(U.tailSkins)U.tailSkins.forEach(m=>{if(m.parent)m.parent.remove(m);m.geometry.dispose();});U.tailSkins=null;U.tailKey=null;U.tailSeat=null;}
 function dogTailLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,G=DOGTAILSKIN,
     tl=C.spine&&C.spine.tail&&typeof C.spine.tail==="object"&&!Array.isArray(C.spine.tail)?C.spine.tail:{},
     num=(v,d,a,b)=>Math.max(a,Math.min(b,typeof v==="number"&&isFinite(v)?v:d)),sm=x=>{const q=Math.max(0,Math.min(1,x));return q*q*(3-2*q);},
-    hide=tl.hide===true,lead=num(tl.lead,0.3,0.05,0.9),past=num(tl.past,3,-1,3),gap=num(tl.gap,0.1,-1.5,2),slim=num(tl.slim,1,0.3,1),under=num(tl.under,2,0,8);
-  const key=[U.spineKey,hide,lead,past,gap,slim,under,C.head,C.nod,C.cheek,C.fore,C.hind].join("|"),tj=[J.tail_1,J.tail_2,J.tail_tip];
+    hide=tl.hide===true,lead=num(tl.lead,0.3,0.05,0.9),past=num(tl.past,3,-1,3),gap=num(tl.gap,0.1,-1.5,2),slim=num(tl.slim,1,0.3,1),under=num(tl.under,2,0,8),least=num(tl.least,0.3,0.05,0.9);
+  const key=[U.spineKey,hide,lead,past,gap,slim,under,least,C.head,C.nod,C.cheek,C.fore,C.hind].join("|"),tj=[J.tail_1,J.tail_2,J.tail_tip];
   if(U.tailKey!==key||U.tailAnat!==C.anatomy){U.tailAnat=C.anatomy;dogTailDrop(B);tj.forEach(j=>j.children.forEach(o=>{if(o.isMesh)o.visible=false;}));
     const V=THREE.Vector3,root=J.tail_1.position.clone(),R0=J.tail_1.userData.round,R=Array.isArray(R0)?[R0[0]*slim,R0[1]*slim,R0[2]*slim,R0[3]*slim,R0[4]]:R0,L1=new V(...S.joints.tail_2.slice(1)).length(),L2=new V(...S.joints.tail_tip.slice(1)).length(),Lt=L1+L2;
     let seat=[new V(0,0,0),new V(0,0,0)];
@@ -3328,7 +3330,7 @@ function dogTailLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,G=DOGTAILSKIN
       for(let i=0;i<=M;i++){const f=i/M,rt=rad(f),w=sm(f/lead),tv=sg*(a-a0);
         const rr=r0+(rimAt(a)+rt*(1+gap)-r0)*w,yy=gy+rt;
         line.push(new V(ox+rr*Math.sin(a),yy,oz+rr*Math.cos(a)));if(i)went+=line[i].distanceTo(line[i-1]);
-        if(went>=Lt||(i>M*0.15&&tv>=dN+past*S.head/Math.max(rr,1e-3)))break;   /* no longer than his own tail, its way out from under him counted */
+        if(went>=Lt||(i>M*least&&tv>=dN+past*S.head/Math.max(rr,1e-3)))break;   /* no longer than his own tail, its way out from under him counted */
         a+=sg*ds/Math.max(rr,0.2*S.head);}
       /* his outline has corners (where his chin meets his muzzle, where his rump ends); his tail rounds them: the line eased over
          about two of its rings' lengths, its two ends where they are */
