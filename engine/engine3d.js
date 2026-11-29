@@ -3462,8 +3462,8 @@ function dogHindFold(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anato
    The game always looks at a curled animal from the same side (he curls toward the side his card faces, and the camera is south
    of him, FOLDVIEW radians down), so his thigh is drawn as that camera sees it and laid on his skin along that line of sight: it
    is paint on him all the same, and from above it is the front edge of his thigh across his flank.
-     tone  — what full dark leaves of his coat: [of every colour, and more of each as his coat has more of it], so a fold is his
-             own coat darker and a little deeper, never grey on a warm coat;
+     tone  — what full dark leaves of his coat: [of every colour, more of each as his coat has more of it, and how steeply], so
+             a fold is his own coat darker and a little deeper, never grey on a warm coat;
      thigh — a teardrop on his rump, an egg whose small end is his knee: `at`, its middle from his haunch's middle; `knee`, which
              way its knee points (radians round from his chest's way, in the camera's picture: down toward his head); `size`, its
              half length, its half width and how much narrower it is at his knee; in barrel radii, x toward his chest, y up, as
@@ -3488,8 +3488,8 @@ function dogHindFold(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,A=C&&C.anato
    Made when something that shapes it changes, and thrown away with his skin when he gets up (dogFoldDrop), so a body up from the
    ring carries nothing of it. `map` is the sheet's size (round him, along him) */
 const FOLDVIEW=0.698;
-const RINGFOLD=Object.freeze({map:Object.freeze([256,512]),tone:Object.freeze([0.36,0.18]),
-  thigh:Object.freeze({at:Object.freeze([0.35,0.1]),knee:3.6,size:Object.freeze([1.45,0.8,0.4]),wide:0.06,dark:0.8,under:0.7,reach:0.35,shade:0.35,arc:Object.freeze([1.4,2.0,5.0,5.8]),fold:Object.freeze([0.2,0.3,2.9,3.7])}),
+const RINGFOLD=Object.freeze({map:Object.freeze([256,512]),tone:Object.freeze([0.34,0.22,1.6]),
+  thigh:Object.freeze({at:Object.freeze([0.35,0.1]),knee:3.6,size:Object.freeze([1.45,0.8,0.4]),wide:0.06,dark:0.8,under:0.7,reach:0.35,shade:0.35,arc:Object.freeze([1.4,2.0,4.7,5.5]),fold:Object.freeze([0.2,0.3,2.9,3.7])}),
   kinds:Object.freeze({beagle:Object.freeze({at:Object.freeze([0.6,0.1])}),chi:Object.freeze({at:Object.freeze([0.65,0.1])}),gato:Object.freeze({at:Object.freeze([0.65,0.1])})}),
   head:Object.freeze({reach:0.4,line:0.1,dark:0.85}),
   neck:Object.freeze([Object.freeze([-0.12,0.05,0.5]),Object.freeze([0.3,0.045,0.45])]),
@@ -3523,7 +3523,7 @@ function dogFoldLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,skin=U.spineS
           px[k]=x;py[k]=y;pz[k]=z;fx[k]=(z-X0)/r;fy[k]=(x*sd*sn+y*cs-Y0)/r;fd[k]=(-x*sd*cs+y*sn-D0)/r;fv[k]=-nx*sd*cs+ny*sn;fu[k]=ny;}}}
     const c=document.createElement("canvas");c.width=TW;c.height=TH;const g=c.getContext("2d"),img=src.map&&src.map.image,nH=Math.max(0,Math.min(TH,Math.round(TH*(1-RG.len/(s1-s0)))));
     if(img&&img.width){g.drawImage(img,0,0,img.width,1,0,0,TW,nH);g.drawImage(img,0,0,img.width,img.height,0,nH,TW,TH-nH);}else{g.fillStyle="#FFFFFF";g.fillRect(0,0,TW,TH);}
-    const lk=U.look||{},cp=DOGCARDPAINT[lk.kind],coat=new THREE.Color((cp?cp.coat:lk.coat)||"#E8C46A"),cm=Math.max(coat.r,coat.g,coat.b,1e-6),tone=[coat.r,coat.g,coat.b].map(x=>F.tone[0]+F.tone[1]*x/cm);   /* what full dark leaves of each colour: darker, and a little deeper in his coat's own colour */
+    const lk=U.look||{},cp=DOGCARDPAINT[lk.kind],coat=new THREE.Color((cp?cp.coat:lk.coat)||"#E8C46A"),cm=Math.max(coat.r,coat.g,coat.b,1e-6),tone=[coat.r,coat.g,coat.b].map(x=>F.tone[0]+F.tone[1]*Math.pow(x/cm,F.tone[2]));   /* what full dark leaves of each colour: darker, and a little deeper in his coat's own colour */
     const im=g.getImageData(0,0,TW,TH),D=im.data,T=F.thigh,T0=RG.T,N=RG.N,
       [ax,ay]=(F.kinds[S.kind]&&F.kinds[S.kind].at)||T.at,kc=Math.cos(T.knee),ks=Math.sin(T.knee),[ea,eb,ek]=T.size,TAU=Math.PI*2,
       arc=(th,A)=>{const t=((th%TAU)+TAU)%TAU;return sm((t-A[0])/Math.max(1e-6,A[1]-A[0]))*(1-sm((t-A[2])/Math.max(1e-6,A[3]-A[2])));};
