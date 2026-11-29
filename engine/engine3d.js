@@ -3321,14 +3321,14 @@ function dogTailLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,G=DOGTAILSKIN
         ang=(x,z)=>Math.atan2(x-ox,z-oz),wrap=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI,
         rad=f=>{const f1=L1/Lt,f2=(L1+R[4]*L2)/Lt;return f<f1?R[0]+(R[1]-R[0])*f/f1:f<f2?R[1]+(R[2]-R[1])*(f-f1)/(f2-f1):R[2]+(R[3]-R[2])*(f-f2)/(1-f2);};
       /* which way round: away from where his back goes on from his hips */
-      const a0=ang(root.x,root.z),r0=Math.max(Math.hypot(root.x-ox,root.z-oz),rimAt(ang(root.x,root.z))-under*R[0]),   /* it starts under his rump's edge, where his tail is rooted round him, so what shows of it already runs along him */
+      const a0=ang(root.x,root.z),r0=Math.max(Math.hypot(root.x-ox,root.z-oz),rimAt(ang(root.x,root.z))-under*R0[0]),   /* it starts under his rump's edge, where his tail is rooted round him, so what shows of it already runs along him */
         fo=U.spineFore||[0,1],sg=wrap(ang(fo[0],fo[1])-ang(0,0))>=0?-1:1,
         an=ang(nose.x,nose.z);let dN=((sg*(an-a0))%TAU+TAU)%TAU;if(dN>1.5*Math.PI)dN=0;
       const M=G.steps,ds=Lt/M,line=[];let a=a0,went=0;
       for(let i=0;i<=M;i++){const f=i/M,rt=rad(f),w=sm(f/lead),tv=sg*(a-a0);
         const rr=r0+(rimAt(a)+rt*(1+gap)-r0)*w,yy=gy+rt;
         line.push(new V(ox+rr*Math.sin(a),yy,oz+rr*Math.cos(a)));if(i)went+=line[i].distanceTo(line[i-1]);
-        if(went>=Lt||(i>M*0.3&&tv>=dN+past*S.head/Math.max(rr,1e-3)))break;   /* no longer than his own tail, its way out from under him counted */
+        if(went>=Lt||(i>M*0.15&&tv>=dN+past*S.head/Math.max(rr,1e-3)))break;   /* no longer than his own tail, its way out from under him counted */
         a+=sg*ds/Math.max(rr,0.2*S.head);}
       /* his outline has corners (where his chin meets his muzzle, where his rump ends); his tail rounds them: the line eased over
          about two of its rings' lengths, its two ends where they are */
