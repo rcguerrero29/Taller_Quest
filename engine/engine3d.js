@@ -3422,10 +3422,10 @@ function dogUncurl(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData;
   U.curled=false;}
 const DOGJAW=0.8;   /* how far his jaw drops for a howl, in radians: far enough that the dark of his mouth shows under his muzzle from the side */
 /* A DOG'S CHEST IS A CHEST, NOT A BALL (mq-v311; mended after the owner looked at the sitting pictures of 2026-11-30):
-   the round part under the front of his trunk is flattened from front to back and a little narrower and deeper [across, down,
+   the round part under the front of his trunk is flattened from front to back and a little narrower, no deeper than it was [across, down,
    front to back], as a cat's already is (CATBUILDS chestShape), so sitting it is the front of his chest between his fore legs
    and not a ball held there. A build that names its own chestShape keeps it */
-const DOGCHEST=Object.freeze([0.9,1.12,0.55]);
+const DOGCHEST=Object.freeze([0.9,1.05,0.55]);
 const DOGSIT=0.55,DOGLAY=0.72;
 /* A SITTING DOG'S HIND LEG (mq-v311; the owner's confirmed goal of 2026-11-30, the skeleton's second step), folded on its own
    bones as a dog folds it: his thigh out beside his flank and forward to his knee, his lower leg back and down from his knee to

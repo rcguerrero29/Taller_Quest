@@ -7946,7 +7946,7 @@ function findChromium() {
          drawn on the engine before and after, from the game's camera and from his side, the same picture pixel for pixel.
          And again at mq-v311, when each hind leg got its haunch (a part more, put away in this pose), shown the same way first;
          and when a dog's chest was flattened from a ball to a chest in every pose at the owner's word, which this pose shows too */
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [3666176925, 2748136434] }, lab: { card: [2561210919, 1631490256], body: [3927086401, 3946117098] }, chi: { card: [1995067204, 3785211107], body: [130656638, 1562492879] }, aussie: { card: [3788417575, 3389530574], body: [3395796530, 2851094357] } };
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [185722029, 3198912022] }, lab: { card: [2561210919, 1631490256], body: [1959224473, 1553582490] }, chi: { card: [1995067204, 3785211107], body: [4222994094, 1472500627] }, aussie: { card: [3788417575, 3389530574], body: [1992621034, 1869596837] } };
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
