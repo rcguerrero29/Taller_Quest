@@ -37,6 +37,34 @@ identifier, not the line.
 | Head across against the trunk's length | About 0.4 | 0.61 to 0.80 | unchanged: a toy's head, on purpose | `head` in `DOGBUILDS` | `[CODE]` |
 | Leg below the belly against height | About half | about a third | unchanged: a toy's legs, on purpose | `legs` in `DOGBUILDS` | `[CODE]` |
 
+## Paws
+
+*Added at mq-v313, when a lying dog's hind feet read as balls: the owner asked for paw anatomy to be
+looked up and the pose built again from it.*
+
+| What | A real dog | Tag |
+|---|---|---|
+| Toes and pads | Four toes on each foot that bear weight, a small pad under each (digital pads), and one large pad behind them in the middle (metacarpal on a fore foot, metatarsal on a hind foot) | `[WEB]` Dogster; Outward Hound; University of Illinois Extension |
+| Fore against hind | A fore foot also has a dewclaw on the inside of the leg and a carpal pad higher up at the wrist that does not touch the ground; a hind foot usually has neither. Hind feet are built the same and are a little smaller | `[WEB]` the same; the English Springer Spaniel standard as quoted by National Purebred Dog Day |
+| Shape from above | Oval. A "cat foot" is round and compact; a "hare foot" has its two middle toes longer. The beagle's are asked "close and firm" | `[WEB]` Dogster; National Beagle Club |
+| How he stands on it | On his toes: his heel (the hock) does not touch the ground | `[WEB]` Colorado State University Extension 4-H guide |
+| The hock's height | A fifth to a quarter of his height at the withers (the Dalmatian's standard gives 20 to 25%); the part below it stands upright, and is longer on a hind leg than on a fore leg | `[WEB]` FCI standards: Dalmatian, Lagotto; AKC Great Pyrenees |
+| Thigh against lower leg | About the same length | `[WEB]` AKC Great Pyrenees standard |
+| A paw's height | Low: about a third of the height his hock stands at | `[TRAINING]` no page cited |
+| Lying down | Straight ("sphinx"): both hips under him, the hind legs folded beneath, ready to get up. Relaxed: rolled onto one hip, both hind legs out to one side. Either way a hind foot rests on the ground from hock to toes, its sole down or half turned, its toes ahead | `[WEB]` for the two lies (a training guide and a breed forum, through a search's summaries); `[TRAINING]` for how the foot rests |
+
+| Measure | Real | Ours, before | Ours, now | Where | Tag |
+|---|---|---|---|---|---|
+| Paw's top against the hock's height (hind) | About a third | 1.11: the foot's lower bone was inside the paw | 0.93 | `DOGPAW.tall` | `[CODE]`, measured by the paw check |
+| Paw's length against its width | Oval, a little longer than wide | 1.45, an egg | 1.32 | `DOGPAW.long`, `lead` | `[CODE]` |
+| Toes | Four, the middle two ahead | none | four, the middle two ahead | `dogPawGeo` | `[CODE]` |
+| Heel against toes, across | Narrower at the heel | the same | 0.64 | `DOGPAW.heel` | `[CODE]` |
+| Hind paw against fore paw | A little smaller | the same | 0.92 | `DOGPAW.hind` | `[CODE]` |
+| Lower leg against thigh | About the same | 0.56 | unchanged: a toy's legs, on purpose | `knee_l`, `hock_l` in `SKELETONS.dog` | `[CODE]` |
+
+A paw is still tall for a real one (0.93 of the hock's height, where a third is real): the toy's legs
+are short, and a paw a third as high would be a sliver at the size a dog is seen at.
+
 ## What is still owed to a real dog
 
 - **A tail is curved, not two straight lengths.** Ours is two straight parts and a tip; a real tail
@@ -56,6 +84,9 @@ identifier, not the line.
 - Chihuahua: Chihuahua Club of America, <https://www.chihuahuaclubofamerica.org/thechihuahua/breedstandard>
 - Australian Shepherd: The Kennel Club, <https://www.thekennelclub.org.uk/breed-standards/pastoral/australian-shepherd>; Australian Shepherd Health and Genetics Institute on tails, <https://ashgi.org/?p=5084>
 - Measured dogs: Sutter and others, 2008, <https://pmc.ncbi.nlm.nih.gov/articles/PMC2748280>
+- Paws: Dogster, <https://www.dogster.com/lifestyle/dog-paw-anatomy/>; Outward Hound, <https://outwardhound.com/furtropolis/dogs/dog-paw-anatomy>; University of Illinois Extension, <https://web.extension.illinois.edu/dogs/parts.cfm?slide=15>; National Purebred Dog Day on fore and hind feet, <https://nationalpurebreddogday.com/?p=52968>; Colorado State University Extension 4-H leader guide, <https://co4h.colostate.edu/wp-content/uploads/sites/27/2026/04/15.2-Leader-Guide-Anatomy-and-Physiology-.docx>
+- The hock and the leg's bones: FCI Dalmatian, <https://www.fci.be/Nomenclature/Standards/153g06-en.pdf>; FCI Lagotto, <https://www.fci.be/Nomenclature/Standards/298g08-en.pdf>; AKC Great Pyrenees as quoted, <https://impyrial.com/akc-breed-standard/>
+- Lying down: a training guide on the two lies, <https://spiritdogtraining.com/teach-your-dog-to-roll-over/>; a breed forum on the straight lie, <https://www.germanshepherds.com/threads/sphinx-down.147256/>
 
 Read on 2026-11-30 through a search's summaries, not page by page: before a number here is leaned on
 hard, open its standard.

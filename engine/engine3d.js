@@ -2949,7 +2949,10 @@ function dogMake(skel,lk){
       {const f=at(kn).length(),[ha,hd,hw]=DOGSITLEG.haunch,rb=Lm.barrel,m=part(hp,ball(1,16,12),bw,paint.body,0,-f*DOGSITLEG.seat,rb*hd*DOGSITLEG.lift,[rb*hw,rb*ha,rb*hd]);m.userData.haunch=true;m.visible=false;coat(m,"barrel",64,64);}}   /* his haunch wears his trunk's own markings, so a marked coat runs on over his thigh */
     else span(kn,at(an),Lm.shin,bw,paint.body,Lm.shin*0.3);
     const rest=skel.joints.hips[2]+skel.joints[hp][2]+skel.joints[kn][2]+legDrop(skel,kn,an);
-    part(an,ball(1,12,8),bw,paint.body,0,0,Lm.paw*0.35,[Lm.paw,Math.max(rest,0.01),Lm.paw*1.45]);});
+    /* his paw (DOGPAW, dogPawGeo): low, longer than wide, its toes at the front; it stands on the ground under its joint as
+       the round one did, and a hind paw is a little smaller than a fore paw */
+    {const pr=Math.max(rest,0.01),ph=pr*DOGPAW.tall,pk=/^fore/.test(hp)?1:DOGPAW.hind;
+      part(an,dogPawGeo(),bw,paint.body,0,ph-pr,Lm.paw*DOGPAW.ahead,[Lm.paw*pk,ph,Lm.paw*DOGPAW.long*pk]);}});
   /* the tail in two parts and its tip: the beagle's sickle carried up ("up"), the lab's otter tail carried out behind
      ("out"), the chi's thin tail curled over ("curl"). In the coat; the tip is the breed's (DOGPART paints the beagle's white) */
   {const t1=J.tail_1,t2=J.tail_2;
@@ -3124,7 +3127,7 @@ function t3DogPose(B,P,phase,moving,groundAt){
   if(B.userData.spined&&held!=="curl")dogUncurl(B);
   /* and his hips, rolled onto one side lying down, are put back before he is stood, so each hind foot is set down under its hip
      where that hip stands (the walk reads the hip's place) */
-  B.userData.skel.legs.forEach(([hp])=>dogHipBack(B.userData.skel,B.userData.joints,hp));
+  B.userData.skel.legs.forEach(([hp,,an])=>dogHipBack(B.userData.skel,B.userData.joints,hp,an));
   t3BodyPose(B,phase,moving&&held==="stand",groundAt);
   if(P&&(P.face===1||P.face===-1))B.userData.curlSide=P.face;   /* curled up, he curls toward the side his card faces */
   B.userData.curlVer=held==="curl"&&P&&Number.isInteger(P.ver)?P.ver:0;   /* and in the version of the curl his record keeps (dogPose's `ver`) */
@@ -3458,14 +3461,19 @@ const DOGSIT=0.55,DOGLAY=0.72;
    where they stand) and up (`lift`, in barrel radii): the upper one comes to rest on his flank, the under one beneath his
    middle, raised so its leg lies on the ground and not in it. `lean` is how far each leg's own plane is laid over from
    upright toward that side (radians): the upper leg comes down over his flank to the ground, the under one lies flat along it,
-   reaching out past his belly. Then each leg's own fold: `thigh` forward from straight down its plane, `knee`, `hock`, `paw`.
+   reaching out past his belly. Then each leg's own fold: `thigh` forward from straight down its plane, `knee`, `hock`; and
+   his paw is laid flat on the ground, its toes ahead and turned out by `toes` (radians).
    His upper thigh's haunch shows; the under one is beneath him. Only his hip joints are turned: his trunk, his tail and his
    fore quarters are as they lie */
-const DOGLIE=Object.freeze({roll:Object.freeze([0.6,1.5]),out:Object.freeze([1.3,1.0]),lift:Object.freeze([0,0.15]),lean:Object.freeze([0.45,Math.PI/2]),thigh:Object.freeze([-0.85,-0.9]),knee:Object.freeze([1.45,0.7]),hock:Object.freeze([-2.1,-0.4]),paw:Object.freeze([1.5,0.6])});
+const DOGLIE=Object.freeze({roll:Object.freeze([0.6,1.5]),out:Object.freeze([1.3,1.0]),lift:Object.freeze([0,0.15]),lean:Object.freeze([0.45,Math.PI/2]),thigh:Object.freeze([-0.85,-1.3]),knee:Object.freeze([1.45,0.5]),hock:Object.freeze([-2.1,-0.2]),toes:Object.freeze([0.2,0.45])});
 function dogHindLie(B,S,J,hp,kn,an,mid){const G=DOGLIE,sd=/_l$/.test(hp)?1:-1,side=B.userData.curlSide===-1?1:-1,   /* his legs lie out to the side the camera sees: his right when his card faces right */
     up=sd===side?0:1,ph=side*G.roll[up],r0=S.joints[hp],c=Math.cos(ph),n=Math.sin(ph);
   J[hp].position.set((r0[1]*c-r0[2]*n)*G.out[up],(r0[1]*n+r0[2]*c)*G.out[up]+G.lift[up]*S.limb.barrel,r0[3]);J[hp].rotation.set(G.thigh[up],0,side*G.lean[up],"ZXY");J[hp].userData.rolled=true;
-  J[kn].rotation.set(G.knee[up],0,0);J[mid].rotation.set(G.hock[up],0,0);J[an].rotation.set(G.paw[up],0,0);
+  J[kn].rotation.set(G.knee[up],0,0);J[mid].rotation.set(G.hock[up],0,0);
+  /* his paw lies flat on the ground whatever way his leg is laid over, its toes ahead and turned a little out (`toes`): the
+     turn that takes his foot's own lie back out, then the turn out */
+  {const T=dogHindLie.t||(dogHindLie.t=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Euler()]),[qa,qb,e]=T;
+    qa.setFromEuler(e.set(G.thigh[up]+G.knee[up]+G.hock[up],0,side*G.lean[up],"ZXY")).invert();qb.setFromEuler(e.set(0,side*G.toes[up],0,"XYZ"));J[an].quaternion.copy(qa.multiply(qb));}
   if(!up)J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=true;});}
 const DOGSITLEG=Object.freeze({ahead:0.45,splay:0.55,haunch:Object.freeze([0.78,0.62,0.42]),seat:0.42,lift:0.55});
 function dogHindSit(S,J,hp,kn,an,mid,pitch,hy){const sd=/_l$/.test(hp)?1:-1,G=DOGSITLEG,f=-S.joints[kn][2],t=-S.joints[mid][2],
@@ -3476,16 +3484,37 @@ function dogHindSit(S,J,hp,kn,an,mid,pitch,hy){const sd=/_l$/.test(hp)?1:-1,G=DO
   J[hp].rotation.set(wf+pitch,0,sd*G.splay,"XYZ");J[kn].rotation.set(Math.PI-be,0,0);J[mid].rotation.set(-Math.PI/2-wt,0,0);J[an].rotation.set(Math.PI/2,0,0);
   J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=true;});}
 const CATLICK=1800;   /* ms a turn of a cat's grooming takes: licking its paw, then the paw over its ear (mq-v296) */   /* how high his hips are held, in barrel radii, sitting and lying */
-/* a hip rolled onto his side (dogHindLie) is put back where his skeleton keeps it, turned as it stands */
-function dogHipBack(S,J,hp){if(!J[hp]||!J[hp].userData.rolled)return;const r0=S.joints[hp];J[hp].position.set(r0[1],r0[2],r0[3]);J[hp].rotation.set(J[hp].rotation.x,0,0,"XYZ");J[hp].userData.rolled=false;}
+/* A PAW IS A PAW'S SHAPE (mq-v313; docs/ANATOMY.md, "Paws"): four toes side by side at the front, the two middle ones ahead of
+   the two outer ones, over one large pad; the whole of it oval, longer than wide, low (a real paw is about a third as high as
+   his hock stands), narrower at the heel than across the toes; a hind paw a little smaller than a fore paw. Until mq-v313 it
+   was an egg as tall as his leg is thick, with his foot's lower bone inside it, so a foot laid on the ground read as a ball.
+   `tall`: its height, of the height its joint stands at (the egg was twice that); `long`: its length against its width;
+   `ahead`: how far its middle lies ahead of its joint (widths); `hind`: a hind paw against a fore paw; `toe`: how far each toe
+   stands out past the grooves between them; `lead`: how far the middle toes lead; `heel`: its width at the heel against its
+   toes; `arch`: how far the toes' knuckles stand over the pad behind them */
+const DOGPAW=Object.freeze({tall:0.78,long:1.22,ahead:0.36,hind:0.92,toe:0.1,lead:0.1,heel:0.82,arch:0.2});
+function dogPawGeo(){const W=24,H=10,g=new THREE.SphereGeometry(1,W,H),p=g.attributes.position,T=DOGPAW,v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(Math.hypot(v.x,v.z)<1e-6)continue;
+    const a=Math.atan2(v.x,v.z),aa=Math.abs(a),w=aa<=Math.PI/3?1:Math.max(0,1-(aa-Math.PI/3)/(Math.PI/12)),   /* a: round from straight ahead; his toes fill the front third each side of it */
+      k=(1+T.toe*-Math.cos(12*a)*w)*(1+T.lead*Math.max(0,Math.cos(1.5*a))*(aa<Math.PI/3?1:0));   /* four toes at 15 and 45 degrees each side, a groove between each pair; the middle two lead */
+    v.x*=k*(1-(1-T.heel)*Math.max(0,-Math.cos(a)));v.z*=k;
+    if(v.y>0)v.y*=1+T.arch*w*Math.max(0,Math.cos(a))-T.arch*Math.max(0,-Math.cos(a));   /* his knuckles stand a little over the pad; his heel is lower */
+    p.setXYZ(i,v.x,v.y,v.z);}
+  g.computeVertexNormals();
+  /* the ball's seam: its first and last column are the same places, so their normals are made the same and no line shows */
+  {const n=g.attributes.normal,x=new THREE.Vector3(),y=new THREE.Vector3();
+    for(let r=0;r<=H;r++){const i0=r*(W+1),i1=i0+W;x.fromBufferAttribute(n,i0).add(y.fromBufferAttribute(n,i1)).normalize();n.setXYZ(i0,x.x,x.y,x.z);n.setXYZ(i1,x.x,x.y,x.z);}}
+  return g;}
+/* a hip rolled onto his side (dogHindLie) is put back where his skeleton keeps it, turned as it stands, and his paw's turn with it */
+function dogHipBack(S,J,hp,an){if(!J[hp]||!J[hp].userData.rolled)return;const r0=S.joints[hp];J[hp].position.set(r0[1],r0[2],r0[3]);J[hp].rotation.set(J[hp].rotation.x,0,0,"XYZ");if(J[an])J[an].rotation.set(0,0,0);J[hp].userData.rolled=false;}
 function dogHold(B,held,howl,t){
   const S=B.userData.skel,J=B.userData.joints,b=S.build||DOGBUILDS.beagle,A=S.joints.hips[2],zc=S.joints.spine[3]+S.joints.chest[3];
   const rest=j=>(j.userData.rest||0);
   /* a body that was curled is put back first, before this hold sets him, so nothing the hold sets (a cat's hind legs splayed
      on its back, the first frame after a curl) is taken back after it; a body that was never curled is not touched */
   if(held!=="curl"&&B.userData.curled)dogUncurl(B);
-  S.legs.forEach(([hp,,,,mid])=>{if(!mid||!J[mid])return;J[mid].rotation.set(0,0,0);J[hp].rotation.z=0;J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});
-    dogHipBack(S,J,hp);});   /* a hold that folds his hind leg on its own bones (sitting, lying) sets these again below */
+  S.legs.forEach(([hp,,an,,mid])=>{if(!mid||!J[mid])return;J[mid].rotation.set(0,0,0);J[hp].rotation.z=0;J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});
+    dogHipBack(S,J,hp,an);});   /* a hold that folds his hind leg on its own bones (sitting, lying) sets these again below */
   let pitch=0,neck=0,head=0,roll=0,tail=rest(J.tail_1),tail2=rest(J.tail_2),shut=false,wide=1;
   const groom=held==="groom";   /* a cat grooming sits as it sits, then its head and a fore paw groom (below) (mq-v296; the owner's confirmed goal of 2026-11-22 on the cats) */
   if(held==="sit"||groom){const hy=S.limb.barrel*DOGSIT;pitch=Math.asin(Math.max(0,Math.min(0.95,(A-hy)/Math.max(0.01,zc))));
