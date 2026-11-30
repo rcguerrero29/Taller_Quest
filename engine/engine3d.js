@@ -2654,7 +2654,11 @@ function dogBodyMax(n){if(n===undefined&&typeof ANIMALMAX!=="undefined")n=ANIMAL
 const DOGCOLLARLIE=0.55;   /* how far his collar tips down toward his throat, in radians */
 const DOGTUCK=[0.62,0.86];   /* at his hips: the share of his chest's depth below the spine, and of his ribs' width */
 const DOGUNDER=0.8;    /* how much of his barrel's roundness is left under his spine, standing: his legs are mostly in view under a little chest */
-const DOGTAIL=[1.45,1.0,0.72,0.34];   /* a tail's thickness at its root, its middle joint, where its tip begins and its end */
+/* A TAIL'S THICKNESS at its root, its middle joint, where its tip begins and its end. From mq-v312 a real dog's (the owner's
+   confirmed goal of 2026-11-30; docs/ANATOMY.md): it was 1.45, 1.0, 0.72, 0.34, a root 0.43 of his trunk's depth; it is now about
+   a fifth of it, thick at its root and tapering, the lab's otter tail a little thicker and the chihuahua's thinner by their own
+   factors (dogMake). A build that names its own tailShape (a cat's) keeps it */
+const DOGTAIL=[0.72,0.56,0.42,0.2];
 const DOGREST=0.22;       /* seconds after his last step for which he is still walking: longer than the pause between two steps of one walk */
 const DOGSTEPS=[3,8];     /* steps a second, fewest and most: a dog's legs are shorter than a person's, and quicker. His card's legs stand
                              still while he goes a square every 160 ms, so the body's pace is a trot's: at his speed his paws would have to
@@ -2703,10 +2707,13 @@ SKELETONS.dog={
      · the chi (drawChi): a body 9.5 px by 5.5, so 0.7 of him, on legs a little long for it; an apple head 4.2 px round
        (1.35 of the beagle's at her size), carried as high as the beagle carries his, so a long neck under it; ears that
        stand up 3.5 px over her head; a thin tail that curls over */
+/* A TAIL'S LENGTH IS A REAL DOG'S (mq-v312; docs/ANATOMY.md): let down from its root it reaches his hock at most, as the breed
+   standards have it (`tailLen`, the share of the skeleton's tail: the beagle's short for his size, the lab's to his hock, the
+   chihuahua's moderately long). It was half as long again as that for every dog. Read docs/ANATOMY.md before a body is shaped */
 const DOGBUILDS=Object.freeze({
-  beagle:Object.freeze({size:1,length:1,legs:1,head:1,neck:1,chest:1,lie:1.12,ear:"drop",tail:"up"}),
-  lab:Object.freeze({size:1.12,length:0.85,legs:1,head:0.92,neck:1,chest:1.1,lie:1.18,jaw:1.25,ear:"drop",tail:"out"}),
-  chi:Object.freeze({size:0.7,length:1,legs:1.05,head:1.2,neck:1.4,chest:0.9,lie:1.06,jaw:0.85,ear:"up",tail:"curl"}),
+  beagle:Object.freeze({size:1,length:1,legs:1,head:1,neck:1,chest:1,lie:1.12,ear:"drop",tail:"up",tailLen:0.62}),
+  lab:Object.freeze({size:1.12,length:0.85,legs:1,head:0.92,neck:1,chest:1.1,lie:1.18,jaw:1.25,ear:"drop",tail:"out",tailLen:0.68}),
+  chi:Object.freeze({size:0.7,length:1,legs:1.05,head:1.2,neck:1.4,chest:0.9,lie:1.06,jaw:0.85,ear:"up",tail:"curl",tailLen:0.7}),
   /* the aussie, the office dog (mq-v295; the owner's confirmed goal of 2026-11-22 on the office dog), read off his card (drawAussie):
      a body 16 px by 9, so 1.1 of the beagle, on legs 4.5 px long; his head 4.6 px round, the beagle's, so a little smaller
      against him, and carried 2.5 px higher, so a longer neck; two upright pointed ears ("up") over a muzzle of a dog's
@@ -2953,7 +2960,7 @@ function dogMake(skel,lk){
        a ball on it. Each stretch is a cone cut short (DOGTAIL: its thickness at the root, the middle joint, where the tip
        begins and the very end, against the breed's own tail), rounded at each joint so a bend stays whole; the last
        half of its second stretch is the tip, a part of its own on the tip's joint, which the beagle wears white */
-    const tr=Lm.tail*(b.tail==="out"?1.15:b.tail==="curl"?0.75:b.tail==="bob"?1.6:1),[k0,k1,k2,k3]=Array.isArray(b.tailShape)&&b.tailShape.length===4?b.tailShape:DOGTAIL;   /* a bob is short and thick (mq-v295) */
+    const tr=Lm.tail*(b.tail==="out"?1.15:b.tail==="curl"?0.75:b.tail==="bob"?3.22:1),[k0,k1,k2,k3]=Array.isArray(b.tailShape)&&b.tailShape.length===4?b.tailShape:DOGTAIL;   /* a bob is short and thick (mq-v295); its factor went from 1.6 to 3.22 when the tails got thinner (mq-v312), so the office dog's bob is as thick as it was */
     const taper=(j,v,r0,r1,wears)=>{const L=v.length(),m=part(j,new THREE.CylinderGeometry(r1,r0,L,12,1),wears,paint.coat,v.x/2,v.y/2,v.z/2);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().normalize());return m;};
     const v1=at("tail_2"),v2=at("tail_tip"),cut=v2.clone().multiplyScalar(0.45);t1.userData.round=[tr*k0,tr*k1,tr*k2,tr*k3,0.45];   /* how thick it is at its root, its joint, where its tip begins and its end, and where along its second stretch the tip begins: what his tail laid on a curve is made to (dogTailLay) */

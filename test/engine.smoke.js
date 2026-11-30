@@ -7946,8 +7946,9 @@ function findChromium() {
          drawn on the engine before and after, from the game's camera and from his side, the same picture pixel for pixel.
          And again at mq-v311, when each hind leg got its haunch (a part more, put away in this pose), shown the same way first;
          and when a dog's chest was flattened from a ball to a chest in every pose at the owner's word, which this pose shows too;
-         the office dog's once more in the same step, when his neck, ears and legs were brought into the other dogs' proportions */
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [185722029, 3198912022] }, lab: { card: [2561210919, 1631490256], body: [1959224473, 1553582490] }, chi: { card: [1995067204, 3785211107], body: [4222994094, 1472500627] }, aussie: { card: [3788417575, 3389530574], body: [4224690568, 1832032125] } };
+         the office dog's once more in the same step, when his neck, ears and legs were brought into the other dogs' proportions.
+         The beagle's, the lab's and the chihuahua's at mq-v312, when their tails were made a real dog's length: the tail's joints moved */
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [936806579, 4186217890] }, lab: { card: [2561210919, 1631490256], body: [4232535646, 1383886561] }, chi: { card: [1995067204, 3785211107], body: [3050536147, 1278341100] }, aussie: { card: [3788417575, 3389530574], body: [4224690568, 1832032125] } };
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
@@ -8630,6 +8631,35 @@ function findChromium() {
         if (!cat && haunches().some(o => o.visible)) P.push(who + '\'s haunch shows lying down: that pose is not folded on his bones yet, and his haunch belongs to the poses that are (S5)');
       } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } }
     return { P, out }; });
+  /* ---- A DOG'S TAIL IS A REAL DOG'S SIZE (the owner's confirmed goal of 2026-11-30; docs/ANATOMY.md) ----
+     Of every dog kind whose tail is not a bob:
+       T1 · let down from its root, his tail reaches his hock at most (its length no more than 1.05 of the drop from its root to his
+            hock, standing), and it is a tail, not a stub (half that drop at least);
+       T2 · it is thick at its root and tapers to its end, and its root is between a tenth and three tenths of his trunk's depth.
+     Red on the tails as they were: half as long again as the drop to the hock, their roots 0.43 of the trunk's depth and more */
+  const tailSize = await page.evaluate(() => {
+    const P = [], out = [];
+    if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof t3DogPose !== 'function' || typeof dogSkeleton !== 'function')
+      return { P: ['ABSENT animals: a dog\'s tail could not be measured (no 3D body)'], out };
+    for (const k of [...DOGK]) { const who = 'the ' + k, B = dogMake(dogSkeleton(k), dogLookOf({ kind: k })), S = B.userData.skel, J = B.userData.joints;
+      try {
+        if (S.build && S.build.tail === 'bob') { out.push(who + '\'s tail is a bob: not asked'); continue; }
+        t3DogPose(B, dogPose({ kind: k, x: 0, y: 0, face: 1, dx: 0, dy: 0, sit: false, layT: 0, curlT: 0, howlT: 0, happyT: 0, loveT: 0, digT: 0, sniffT: 0, moving: false }, 5e6, 7e6), 0, false, () => 0); B.updateWorldMatrix(true, true);
+        const inv = new THREE.Matrix4().copy(B.matrixWorld).invert(), at = n => J[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+        const hock = S.legs.filter(l => /^hind/.test(l[0]) && l[4] && J[l[4]]).map(l => at(l[4]).y)[0];
+        if (!(hock > 0)) { P.push(who + ' has no hock to measure his tail against'); continue; }
+        const len = new THREE.Vector3(...S.joints.tail_2.slice(1)).length() + new THREE.Vector3(...S.joints.tail_tip.slice(1)).length(), drop = at('tail_1').y - hock;
+        if (!(len <= 1.05 * drop)) P.push(who + '\'s tail is ' + (len / drop).toFixed(2) + ' of the drop from its root to his hock: let down it reaches his hock at most (T1)');
+        if (!(len >= 0.5 * drop)) P.push(who + '\'s tail is ' + (len / drop).toFixed(2) + ' of the drop from its root to his hock: half of it at least, or it is a stub (T1)');
+        const R = J.tail_1.userData.round, depth = 2 * S.limb.barrel;
+        if (!Array.isArray(R) || R.length < 4) { P.push(who + '\'s tail keeps no measure of how thick it is, so its thickness could not be asked (T2)'); continue; }
+        if (!(R[0] > R[1] && R[1] > R[2] && R[2] > R[3])) P.push(who + '\'s tail does not taper from its root to its end (' + R.slice(0, 4).map(x => x.toFixed(3)).join(', ') + ') (T2)');
+        if (!(2 * R[0] <= 0.3 * depth && 2 * R[0] >= 0.1 * depth)) P.push(who + '\'s tail is ' + (2 * R[0] / depth).toFixed(2) + ' of his trunk\'s depth thick at its root: between a tenth and three tenths (T2)');
+        out.push(who + '\'s tail: ' + (len / drop).toFixed(2) + ' of the drop to his hock long, ' + (2 * R[0] / depth).toFixed(2) + ' of his trunk\'s depth thick at its root');
+      } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } }
+    return { P, out }; });
+  tailSize.out.forEach(l => console.log('  TAIL SIZE: ' + l));
+  fails.push(...tailSize.P.map(m => /^ABSENT /.test(m) ? m : 'a dog\'s tail: ' + m));
   sitLeg.out.forEach(l => console.log('  SITTING LEG: ' + l));
   fails.push(...sitLeg.P.map(m => /^ABSENT /.test(m) ? m : 'a sitting dog\'s hind leg: ' + m));
   /* the long seeded run (sentences 1 and 5): one cat alone among the critters, its every roll a fresh roll (put back on its home
