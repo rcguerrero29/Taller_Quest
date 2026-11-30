@@ -7943,8 +7943,9 @@ function findChromium() {
       /* the cards' taken on main at mq-v299, 2026-11-24, before the ring. The bodies' taken again at mq-v310, 2026-11-30, when the hind
          leg got its knee and hock: the fingerprint reads every joint and part of him by name and place, so two joints and a part more
          in each hind leg move it though he lies exactly as he lay. Shown before they were taken again: the first curl of every kind
-         drawn on the engine before and after, from the game's camera and from his side, the same picture pixel for pixel */
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [3997368002, 307591611] }, lab: { card: [2561210919, 1631490256], body: [992521177, 3386799322] }, chi: { card: [1995067204, 3785211107], body: [2220879735, 1731538060] }, aussie: { card: [3788417575, 3389530574], body: [3051479825, 2758012258] } };
+         drawn on the engine before and after, from the game's camera and from his side, the same picture pixel for pixel.
+         And again at mq-v311, when each hind leg got its haunch (a part more, put away in this pose): shown the same way first */
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [2266969832, 2315561175] }, lab: { card: [2561210919, 1631490256], body: [4131900346, 49136325] }, chi: { card: [1995067204, 3785211107], body: [3707809831, 1342411992] }, aussie: { card: [3788417575, 3389530574], body: [3699608499, 531574936] } };
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
@@ -8578,6 +8579,57 @@ function findChromium() {
     return { P, out }; });
   curlTwo.out.forEach(l => console.log('  CURL TWO: ' + l));
   fails.push(...curlTwo.P.map(m => 'the curl, second version: ' + m));
+  /* ---- THE SKELETON, SECOND STEP: A SITTING DOG'S HIND LEG (the owner's confirmed goal of 2026-11-30: the dog's skeleton pose by
+     pose, sitting first) ----
+     Sitting, his hind leg is folded on its own bones as a dog folds it, for every dog kind and the cat, both hind legs:
+       S1 · his knee is forward of his hip and out beside him (a third of his thigh ahead at least, a tenth of it out);
+       S2 · his lower leg runs back and down from his knee to his hock, and his hock is on the ground (as high as his paw stands);
+       S3 · his foot lies level, forward from his hock to his paw;
+       S4 · no bone is longer or shorter: his thigh, his lower leg and his foot are his skeleton's own lengths;
+       S5 · his haunch, his thigh's muscle, shows beside him, stands on the ground and does not sink into it; standing, lying
+            and walking it does not show;
+       S6 · up from sitting he stands as he stood: his hock straight, his thigh unturned, every hind joint where standing puts it.
+     Red on the sit as it was: his leg lay straight forward along the ground inside his body, with no knee and no haunch */
+  const sitLeg = await page.evaluate(() => {
+    const P = [], out = [];
+    if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof t3DogPose !== 'function' || typeof dogSkeleton !== 'function')
+      return { P: ['ABSENT animals: a sitting dog\'s hind leg could not be asked (no 3D body)'], out };
+    const T0 = 5e6, D0 = 7e6, kinds = [...DOGK].concat(typeof CATK !== 'undefined' ? [...CATK] : []);
+    const rec = (k, sit) => ({ kind: k, coat: 'grey', x: 0, y: 0, face: 1, dx: 0, dy: 0, sit, layT: 0, curlT: 0, curlV: 0, howlT: 0, happyT: 0, loveT: 0, digT: 0, sniffT: 0, moving: false, backT: 0, greetT: 0, groomT: 0, catCurlT: 0, metT: 1 });
+    for (const k of kinds) { const cat = typeof CATK !== 'undefined' && CATK.has(k), who = cat ? 'the cat' : 'the ' + k;
+      const B = dogMake(dogSkeleton(k), cat ? catLookOf({ kind: k, coat: 'grey' }) : dogLookOf({ kind: k })), S = B.userData.skel, J = B.userData.joints;
+      try {
+        const pose = sit => { t3DogPose(B, dogPose(rec(k, sit), T0, D0), 0, false, () => 0); B.updateWorldMatrix(true, true); };
+        const inv = () => new THREE.Matrix4().copy(B.matrixWorld).invert(), at = n => J[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv());
+        const hinds = S.legs.filter(l => /^hind/.test(l[0]));
+        if (!hinds.length || hinds.some(l => !l[4] || !J[l[4]])) { P.push(who + '\'s hind leg has no hock between its knee and its paw, so it cannot fold as a dog\'s does'); continue; }
+        const haunches = () => { const a = []; B.traverse(o => { if (o.isMesh && o.userData && o.userData.haunch) a.push(o); }); return a; };
+        pose(false); const stood = {}; hinds.forEach(l => [l[0], l[1], l[4], l[2]].forEach(n => { stood[n] = at(n); }));
+        if (haunches().some(o => o.visible)) P.push(who + '\'s haunch shows standing: his thigh\'s muscle lies inside his body there (S5)');
+        pose(true); const hs = haunches();
+        for (const [hp, kn, an, , mid] of hinds) { const sd = /_l$/.test(hp) ? 1 : -1, side = sd > 0 ? 'left' : 'right', H = at(hp), K = at(kn), O = at(mid), W = at(an),
+            f = -S.joints[kn][2], t = -S.joints[mid][2], m = -S.joints[an][2], stand = stood[an].y;
+          if (!(K.z - H.z >= f / 3)) P.push(who + '\'s ' + side + ' knee is ' + ((K.z - H.z) / f).toFixed(2) + ' of his thigh ahead of his hip sitting: a third at least (S1)');
+          if (!(sd * (K.x - H.x) >= f / 10)) P.push(who + '\'s ' + side + ' knee is ' + (sd * (K.x - H.x) / f).toFixed(2) + ' of his thigh out from his hip sitting: a tenth at least, so his haunch shows beside him (S1)');
+          if (!(O.z < K.z - t / 10 && O.y < K.y)) P.push(who + '\'s ' + side + ' lower leg does not run back and down from his knee to his hock sitting (his hock ' + ((O.z - K.z) / t).toFixed(2) + ' of it ahead and ' + ((O.y - K.y) / t).toFixed(2) + ' of it up) (S2)');
+          if (!(Math.abs(O.y - stand) <= 0.35 * stand)) P.push(who + '\'s ' + side + ' hock is ' + (O.y / stand).toFixed(2) + ' as high as his paw stands, sitting: on the ground, so about 1 (S2)');
+          if (!(W.z > O.z && Math.abs(W.y - O.y) <= 0.25 * m)) P.push(who + '\'s ' + side + ' foot does not lie level and forward from his hock sitting (his paw ' + ((W.z - O.z) / m).toFixed(2) + ' of it ahead, ' + ((W.y - O.y) / m).toFixed(2) + ' of it up) (S3)');
+          [[H, K, f, 'thigh'], [K, O, t, 'lower leg'], [O, W, m, 'foot']].forEach(([a, b, L, nm]) => { if (Math.abs(a.distanceTo(b) - L) > 1e-4) P.push(who + '\'s ' + side + ' ' + nm + ' is ' + (a.distanceTo(b) / L).toFixed(3) + ' of its own length sitting (S4)'); });
+          const h = hs.find(o => o.parent === J[hp]);
+          if (!h || !h.visible) P.push(who + '\'s ' + side + ' haunch does not show sitting (S5)');
+          else { const Q = h.geometry.attributes.position, v = new THREE.Vector3(), iv = inv(); let low = Infinity, far = -Infinity; for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i).applyMatrix4(h.matrixWorld).applyMatrix4(iv); low = Math.min(low, v.y); far = Math.max(far, sd * v.x); }
+            if (!(low >= -0.15 * stand)) P.push(who + '\'s ' + side + ' haunch sinks ' + (-low / stand).toFixed(2) + ' of his paw\'s height into the ground sitting (S5)');
+            if (!(low <= 1.2 * stand)) P.push(who + '\'s ' + side + ' haunch hangs ' + (low / stand).toFixed(2) + ' of his paw\'s height over the ground sitting: it stands on it (S5)');
+            if (sd > 0) out.push(who + ' sitting: his knee ' + ((K.z - H.z) / f).toFixed(2) + ' of his thigh ahead of his hip and ' + ((K.x - H.x) / f).toFixed(2) + ' out, his hock ' + (O.y / stand).toFixed(2) + ' of his paw\'s standing height, his haunch\'s lowest point ' + (low / stand).toFixed(2) + ' of it and ' + (far / S.limb.barrel).toFixed(2) + ' barrel radii out from his middle'); } }
+        pose(false);
+        if (haunches().some(o => o.visible)) P.push(who + '\'s haunch still shows when he stands up from sitting (S6)');
+        hinds.forEach(l => [l[0], l[1], l[4], l[2]].forEach(n => { const d = at(n).distanceTo(stood[n]); if (d > 1e-6) P.push(who + '\'s ' + n + ' stands ' + d.toFixed(4) + ' from where it stood, up from sitting (S6)'); }));
+        t3DogPose(B, dogPose(Object.assign(rec(k, false), { layT: T0 + 6e4 }), T0, D0), 0, false, () => 0);
+        if (!cat && haunches().some(o => o.visible)) P.push(who + '\'s haunch shows lying down: that pose is not folded on his bones yet, and his haunch belongs to the poses that are (S5)');
+      } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } }
+    return { P, out }; });
+  sitLeg.out.forEach(l => console.log('  SITTING LEG: ' + l));
+  fails.push(...sitLeg.P.map(m => /^ABSENT /.test(m) ? m : 'a sitting dog\'s hind leg: ' + m));
   /* the long seeded run (sentences 1 and 5): one cat alone among the critters, its every roll a fresh roll (put back on its home
      square, its last pose ended), each tick's numbers seeded by the tick, and each tick asked four ways from the same numbers:
      taking neither pose, the greeting only, the sleep only, and both. Taking neither, every tick draws exactly the numbers a

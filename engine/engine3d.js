@@ -2931,7 +2931,11 @@ function dogMake(skel,lk){
         e=Math.max(o0,Math.min(o1,h)),u=a.clone().normalize(),w=c.clone().normalize(),
         pill=(j,d,s0,s1)=>{const m=part(j,new THREE.CapsuleGeometry(rr,Math.max(0.001,s1-s0),4,12),bw,paint.body,d.x*(s0+s1)/2,d.y*(s0+s1)/2,d.z*(s0+s1)/2);
           m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);return m;};
-      pill(kn,u,o0,e);pill(mid,w,e-h,o1-h);}
+      pill(kn,u,o0,e);pill(mid,w,e-h,o1-h);
+      /* HIS HAUNCH (mq-v311; the skeleton's second step, sitting): the muscle of his thigh, an egg along it from his hip to his
+         knee, wider at his hip. Standing it would lie inside his barrel, so it is not shown; a pose that folds his leg out
+         beside him (dogHindSit) shows it. Its size is the table's (DOGSITLEG.haunch, in barrel radii) */
+      {const f=at(kn).length(),[ha,hd,hw]=DOGSITLEG.haunch,rb=Lm.barrel,m=part(hp,ball(1,16,12),bw,paint.body,0,-f*DOGSITLEG.seat,rb*hd*DOGSITLEG.lift,[rb*hw,rb*ha,rb*hd]);m.userData.haunch=true;m.visible=false;}}
     else span(kn,at(an),Lm.shin,bw,paint.body,Lm.shin*0.3);
     const rest=skel.joints.hips[2]+skel.joints[hp][2]+skel.joints[kn][2]+legDrop(skel,kn,an);
     part(an,ball(1,12,8),bw,paint.body,0,0,Lm.paw*0.35,[Lm.paw,Math.max(rest,0.01),Lm.paw*1.45]);});
@@ -3046,7 +3050,7 @@ const DOGPART={
   chi(M){},
   /* the aussie's (mq-v295): his legs and his upright ears his card's darker grey, his chest white, as on his card */
   aussie(M){const{J}=M,tint=(o,c)=>{o.userData.base=new THREE.Color(c);o.material.color.set(c);},leg=/^(hind|knee|hock|hpaw|fore|wrist|fpaw)_/;
-    Object.keys(J).forEach(n=>{if(!leg.test(n))return;J[n].children.forEach(o=>{if(o.isMesh)tint(o,"#4C4F58");});});
+    Object.keys(J).forEach(n=>{if(!leg.test(n))return;J[n].children.forEach(o=>{if(o.isMesh&&!o.userData.haunch)tint(o,"#4C4F58");});});   /* his haunch is his body's grey: his thigh wears his coat, his legs below it their darker grey */
     J.head.children.forEach(o=>{if(o.isMesh&&o.userData.wears==="ear"&&!o.userData.inside)tint(o,"#4C4F58");});
     J.chest.children.forEach(o=>{if(o.isMesh&&o.userData.trunk==="chest")tint(o,"#EDEDE8");});}};
 /* THE CAT'S COAT AND PARTS (mq-v296; the owner's confirmed goal of 2026-11-22 on the cats), from its card (drawGato): the two darker bars across its back, behind its middle, in the
@@ -3418,6 +3422,23 @@ function dogUncurl(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData;
   U.curled=false;}
 const DOGJAW=0.8;   /* how far his jaw drops for a howl, in radians: far enough that the dark of his mouth shows under his muzzle from the side */
 const DOGSIT=0.55,DOGLAY=0.72;
+/* A SITTING DOG'S HIND LEG (mq-v311; the owner's confirmed goal of 2026-11-30, the skeleton's second step), folded on its own
+   bones as a dog folds it: his thigh out beside his flank and forward to his knee, his lower leg back and down from his knee to
+   his hock on the ground, his foot forward from his hock flat on the ground, his paw under his knee. Worked out, not set by
+   hand: his hock is put on the ground a little ahead of his hip (`ahead`, in thigh lengths) and his thigh and lower leg are
+   the two bones that reach it, his knee forward; his foot is then laid level and his paw stands as it stands. `splay` is how
+   far his thigh is turned out from his body (radians), so his haunch shows beside him; `haunch` is his thigh's muscle
+   [along his thigh, front to back, across], in barrel radii, `seat` where its middle lies along his thigh, and `lift` how far
+   it lies to the upper side of his thigh's bone (a share of its depth): his thigh's muscle lies over the bone, so sitting it
+   stands on the ground and does not sink into it */
+const DOGSITLEG=Object.freeze({ahead:0.45,splay:0.55,haunch:Object.freeze([0.78,0.62,0.42]),seat:0.42,lift:0.55});
+function dogHindSit(S,J,hp,kn,an,mid,pitch,hy){const sd=/_l$/.test(hp)?1:-1,G=DOGSITLEG,f=-S.joints[kn][2],t=-S.joints[mid][2],
+    rest=S.joints.hips[2]+S.joints[hp][2]+S.joints[kn][2]+legDrop(S,kn,an),Hy=hy+S.joints[hp][2]*Math.cos(pitch),
+    dy=(rest-Hy)/Math.cos(G.splay),dz=G.ahead*f,D=Math.max(Math.abs(f-t)+1e-4,Math.min(f+t-1e-4,Math.hypot(dy,dz))),th=Math.atan2(dz,-dy),   /* his leg leans out, so it reaches a little further down its own line */
+    al=Math.acos(Math.max(-1,Math.min(1,(f*f+D*D-t*t)/(2*f*D)))),be=Math.acos(Math.max(-1,Math.min(1,(f*f+t*t-D*D)/(2*f*t)))),
+    wf=-(th+al),wt=wf+Math.PI-be;   /* how far round from straight down his thigh and his lower leg point, forward under 0 */
+  J[hp].rotation.set(wf+pitch,0,sd*G.splay,"XYZ");J[kn].rotation.set(Math.PI-be,0,0);J[mid].rotation.set(-Math.PI/2-wt,0,0);J[an].rotation.set(Math.PI/2,0,0);
+  J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=true;});}
 const CATLICK=1800;   /* ms a turn of a cat's grooming takes: licking its paw, then the paw over its ear (mq-v296) */   /* how high his hips are held, in barrel radii, sitting and lying */
 function dogHold(B,held,howl,t){
   const S=B.userData.skel,J=B.userData.joints,b=S.build||DOGBUILDS.beagle,A=S.joints.hips[2],zc=S.joints.spine[3]+S.joints.chest[3];
@@ -3425,6 +3446,7 @@ function dogHold(B,held,howl,t){
   /* a body that was curled is put back first, before this hold sets him, so nothing the hold sets (a cat's hind legs splayed
      on its back, the first frame after a curl) is taken back after it; a body that was never curled is not touched */
   if(held!=="curl"&&B.userData.curled)dogUncurl(B);
+  S.legs.forEach(([hp,,,,mid])=>{if(!mid||!J[mid])return;J[mid].rotation.set(0,0,0);J[hp].rotation.z=0;J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});});   /* a hold that folds his hind leg on its own bones (sitting) sets these again below */
   let pitch=0,neck=0,head=0,roll=0,tail=rest(J.tail_1),tail2=rest(J.tail_2),shut=false,wide=1;
   const groom=held==="groom";   /* a cat grooming sits as it sits, then its head and a fore paw groom (below) (mq-v296; the owner's confirmed goal of 2026-11-22 on the cats) */
   if(held==="sit"||groom){const hy=S.limb.barrel*DOGSIT;pitch=Math.asin(Math.max(0,Math.min(0.95,(A-hy)/Math.max(0.01,zc))));
@@ -3433,7 +3455,8 @@ function dogHold(B,held,howl,t){
        shut. Fields of its build (CATBUILDS: sitTail, sitShut); no dog names them, so every dog sits as before */
     if(b.sitTail==="up"){tail=rest(J.tail_1)+pitch;tail2=rest(J.tail_2);}
     if(b.sitShut===true)shut=!howl;
-    S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){J[hp].rotation.set(pitch,0,0);J[kn].rotation.set(0,0,0);J[an].rotation.set(0,0,0);}
+    S.legs.forEach(([hp,kn,an,,mid])=>{if(/^fore/.test(hp)){J[hp].rotation.set(pitch,0,0);J[kn].rotation.set(0,0,0);J[an].rotation.set(0,0,0);}
+      else if(mid&&J[mid])dogHindSit(S,J,hp,kn,an,mid,pitch,hy);
       else{J[hp].rotation.set(pitch-Math.PI/2,0,0);J[kn].rotation.set(0.5,0,0);J[an].rotation.set(Math.PI/2-0.5,0,0);}});}
   else if(dogDown(held)){J.hips.position.y=S.limb.barrel*DOGLAY;neck=0.7;head=-0.4;tail=-1.3;tail2=0.45;shut=!howl;wide=typeof b.lie==="number"&&isFinite(b.lie)?Math.max(1,Math.min(1.4,b.lie)):1;
     S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){J[hp].rotation.set(-Math.PI/2+0.22,0,0);J[kn].rotation.set(0,0,0);J[an].rotation.set(Math.PI/2-0.22,0,0);}
