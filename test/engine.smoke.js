@@ -21521,10 +21521,15 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                   K.unplant(cr); cr = K.plant(kind, at, { collar: '#0FA8B4', band: null }); K.at(12); K.face(cr, 'right');
                   /* each hold, howling and not, once: his shape; side on, him against the street alone, the dark of his mouth (its
                      part painted for one frame) and his note */
-                  const M = {}, F = {}, ok = {}, mouth = {}, notes = {}, E0 = K.street(cr);
+                  const M = {}, F = {}, FB = {}, ok = {}, mouth = {}, notes = {}, E0 = K.street(cr);
+                  /* his trunk and legs alone, his head, neck and tail left out, for the one measure that is of his back (below). Read
+                     of all of him, that measure moved with his tail's size and not with how he sits: a tail laid out behind a
+                     sitting dog was the back third of him, and with it left out a small dog's head stands over all three thirds (mq-v312) */
+                  const trunkOnly = B => { const J = B.userData.joints, hid = []; [J.tail_1, J.neck].forEach(j => { if (j) j.traverse(o => { if (o.isMesh && o.visible) { o.visible = false; hid.push(o); } }); });
+                    try { return K.only(cr, E0); } finally { hid.forEach(o => { o.visible = true; }); } };
                   for (const h of ['stand', 'sit', 'lay']) for (const hw of [false, true]) { const s0 = put(h, hw), B = K.bodyOf(cr), k = h + (hw ? '+howl' : '');
                     ok[k] = s0.body && !!B; if (!ok[k]) { said(word[h] + (hw ? ' and howling' : '') + ', the ' + kind + ' is not a body up close, so how he is held could not be asked'); continue; }
-                    M[k] = shape(B); if (!hw) F[h] = K.only(cr, E0);
+                    M[k] = shape(B); if (!hw) { F[h] = K.only(cr, E0); FB[h] = trunkOnly(B); }
                     mouth[k] = K.probe(cr, o => o.userData.wears === 'mouth', () => ({ n: K.magenta(K.only(cr, E0)).length }));
                     notes[k] = K.note(cr, M[k].topW); }
                   if (!ok.stand || !ok.sit || !ok.lay) continue;
@@ -21548,14 +21553,15 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                   const bx = { stand: K.box(F.stand), sit: K.box(F.sit), lay: K.box(F.lay) };
                   if (Object.values(F).some(P => P.length < 50)) { said('side on, fewer than 50 pixels of the ' + kind + ' show in a hold, so how he sits and lies could not be seen'); continue; }
                   N.push('the ' + kind + ' side on at noon: standing ' + bx.stand.w + ' by ' + bx.stand.h + ' pixels, sitting ' + bx.sit.w + ' by ' + bx.sit.h + ', lying ' + bx.lay.w + ' by ' + bx.lay.h);
-                  /* sitting, he is taller at the front than at the back: the top of the front third of him over the top of the back
-                     third, against the same standing (facing right, his front is the right of the screen; the screen's rows count up) */
-                  const rise = P => { const b = { x0: Math.min(...P.map(q => q[0])), x1: Math.max(...P.map(q => q[0])), y0: Math.min(...P.map(q => q[1])) }, w = b.x1 - b.x0 + 1;
-                    const top = (a, z) => Math.max(...P.filter(q => q[0] >= b.x0 + a * w && q[0] < b.x0 + z * w).map(q => q[1]));
-                    return (top(2 / 3, 1.01) - top(0, 1 / 3)) / Math.max(1, Math.max(...P.map(q => q[1])) - b.y0 + 1); };
-                  const rs = { stand: rise(F.stand), sit: rise(F.sit) };
-                  N.push('the ' + kind + ', side on, his front over his back: ' + pct(rs.stand) + ' of his height standing, ' + pct(rs.sit) + ' sitting');
-                  if (!(rs.sit > rs.stand + 0.15)) said('side on, the sitting ' + kind + ' has a standing dog\'s outline: his front stands ' + pct(rs.sit) + ' of his height over his back, where standing it stands ' + pct(rs.stand));
+                  /* sitting, his trunk is tipped up, so side on he is taller for his length than standing: the height of his trunk and
+                     legs over their length on the screen, against the same standing. His head, neck and tail are left out (trunkOnly).
+                     Until mq-v312 this was the top of the front third of all of him over the top of the back third, which moved with
+                     his tail and not with how he sits. Measured at mq-v312, in this game and the three other worlds: a sitting dog 1.25 to
+                     1.38 times as tall for his length as standing; a dog whose sit is not posed, 1.00 (planted in a copy) */
+                  if (FB.stand.length < 50 || FB.sit.length < 50) { said('side on, fewer than 50 pixels of the ' + kind + '\'s trunk and legs show, so how tall he sits for his length could not be measured'); continue; }
+                  const tb = { stand: K.box(FB.stand), sit: K.box(FB.sit) }, rs = { stand: tb.stand.h / tb.stand.w, sit: tb.sit.h / tb.sit.w };
+                  N.push('the ' + kind + ', side on, his trunk and legs alone: standing ' + tb.stand.w + ' long by ' + tb.stand.h + ' tall, sitting ' + tb.sit.w + ' by ' + tb.sit.h + '; ' + (rs.sit / rs.stand).toFixed(2) + ' times as tall for his length sitting');
+                  if (!(rs.sit >= rs.stand * 1.12)) said('side on, the sitting ' + kind + ' has a standing dog\'s outline: his trunk and legs are ' + rs.sit.toFixed(2) + ' as tall as they are long, where standing they are ' + rs.stand.toFixed(2) + ' and 1.12 times that at least was asked');
                   N.push('the ' + kind + ' in his own frame (hips, chest, head; belly and trunk\'s lowest; paws): standing ' + [st.hips, st.chest, st.head].map(f3).join(', ') + '; sitting ' + [si.hips, si.chest, si.head].map(f3).join(', ') + ', paws ' + Object.values(si.paws).map(f3).join(' ') + '; lying ' + [la.hips, la.chest, la.head, la.belly, la.sink].map(f3).join(', ') + ', paws ' + Object.values(la.paws).map(f3).join(' ') + '; trunk ' + f3(st.wide) + ' wide standing, ' + f3(la.wide) + ' lying');
                   if (!(bx.lay.h < bx.stand.h * 0.85)) said('side on, the ' + kind + ' lying down is not lower than standing: ' + bx.lay.h + ' pixels high, against ' + bx.stand.h);
                   if (!(bx.lay.h < bx.sit.h)) said('side on, the ' + kind + ' lying down is not lower than sitting: ' + bx.lay.h + ' pixels high, against ' + bx.sit.h);
