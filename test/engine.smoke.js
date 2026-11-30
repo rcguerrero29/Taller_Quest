@@ -7940,7 +7940,11 @@ function findChromium() {
         if (!(len <= own2 * 1.05 && len >= own2 * 0.5)) bad.push(who + '\'s tail is ' + (len / own2).toFixed(2) + ' of its own length in the closed ring: no longer than his tail is, and half of it at least');
         if (!(j2 <= rads[0] && jt <= 1e-3)) bad.push(who + '\'s tail\'s joints are not on his tail in the closed ring: its middle joint ' + j2.toFixed(3) + ' from its line and its tip\'s ' + jt.toFixed(3) + ' from its end, so what reads them reads another tail than the one drawn');
         return { bad, say: 'one skin and its tip of ' + (n + 1) + ' rings, ' + (len / own2).toFixed(2) + ' of its own length, turning ' + deg(kink) + ' degrees at most from ring to ring, ' + off + ' ring(s) off the ground, ' + inside + ' of its outer half inside the line of his back, ' + onFace + ' on his face' }; };
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [1940648706, 3444495083] }, lab: { card: [2561210919, 1631490256], body: [2512539561, 2980527494] }, chi: { card: [1995067204, 3785211107], body: [677835041, 3561337710] }, aussie: { card: [3788417575, 3389530574], body: [3780052539, 2474611444] } };   /* taken on main at mq-v299, 2026-11-24, before the ring */
+      /* the cards' taken on main at mq-v299, 2026-11-24, before the ring. The bodies' taken again at mq-v310, 2026-11-30, when the hind
+         leg got its knee and hock: the fingerprint reads every joint and part of him by name and place, so two joints and a part more
+         in each hind leg move it though he lies exactly as he lay. Shown before they were taken again: the first curl of every kind
+         drawn on the engine before and after, from the game's camera and from his side, the same picture pixel for pixel */
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [3997368002, 307591611] }, lab: { card: [2561210919, 1631490256], body: [992521177, 3386799322] }, chi: { card: [1995067204, 3785211107], body: [2220879735, 1731538060] }, aussie: { card: [3788417575, 3389530574], body: [3051479825, 2758012258] } };
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
@@ -8036,7 +8040,7 @@ function findChromium() {
       const groupOf = m => { const n = m.parent ? m.parent.name : ''; if (m.userData.trunk) return m.userData.trunk === 'chest' ? 'chest' : 'barrel';
         if (m.userData.wears === 'ear' || (m.parent && m.parent.userData && m.parent.userData.earRoot !== undefined)) return 'ear';
         if (n === 'head' || n === 'jaw') return 'head'; if (n === 'neck' || (n === 'chest' && !m.userData.trunk && m.userData.wears !== 'collar' && m.userData.wears !== 'band')) return 'neck';
-        if (/^(hind|hock|hpaw)/.test(n)) return 'hip'; if (/^(fore|wrist|fpaw)/.test(n)) return 'shoulder'; if (/^tail/.test(n)) return 'tail'; return n || 'other'; };
+        if (/^(hind|knee|hock|hpaw)/.test(n)) return 'hip'; if (/^(fore|wrist|fpaw)/.test(n)) return 'shoulder'; if (/^tail/.test(n)) return 'tail'; return n || 'other'; };
       /* what the checks read off a posed body, in his own frame: how much of each kind of part is where */
       const read = B => { B.updateWorldMatrix(true, true); const S = B.userData.skel, J = B.userData.joints, inv = new THREE.Matrix4().copy(B.matrixWorld).invert(), at = n => J[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), v = new THREE.Vector3();
         const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity], tops = {}, pts = []; let low = Infinity, nose = null, earR = 0, eyes = [], shine = 0, tailTop = -Infinity;
@@ -8059,7 +8063,7 @@ function findChromium() {
         const fwd = n => { const q = new THREE.Vector3(1, 0, 0).transformDirection(J[n].matrixWorld).transformDirection(inv); return Math.atan2(-q.z, q.x); }, sd = B.userData.curlSide === -1 ? -1 : 1;
         const turn = (((fwd('chest') - fwd('hips')) * sd) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
         const line = (dm(at('hips')) + dm(at('spine')) + dm(at('chest'))) / 3, tip = at('tail_tip');
-        const near = nose ? Math.min(...['hind_l', 'hind_r', 'hock_l', 'hock_r', 'hpaw_l', 'hpaw_r', 'tail_1'].filter(n => J[n]).map(n => at(n).distanceTo(nose))) : Infinity;
+        const near = nose ? Math.min(...['hind_l', 'hind_r', 'knee_l', 'knee_r', 'hock_l', 'hock_r', 'hpaw_l', 'hpaw_r', 'tail_1'].filter(n => J[n]).map(n => at(n).distanceTo(nose))) : Infinity;
         const tipNear = nose ? Math.min(tip.distanceTo(nose), ...['fpaw_l', 'fpaw_r'].map(n => at(n).distanceTo(tip))) : Infinity;
         const topG = Object.entries(tops).sort((a, b) => b[1] - a[1]);
         return { S, J, round: Math.min(...ex) / Math.max(...ex), turn, near, headMid: at('head').y, barrelTop: tops.barrel, tipOut: dm(tip) - line, tipNear, pawsIn, paws: paws.length, top: topG[0][1], topWho: topG[0][0], tops, low, earR, eyes, shine,
@@ -8071,7 +8075,7 @@ function findChromium() {
         if (!ear || !eye) return null; const e = eye.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), c = ear.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), o = root.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
         let gap = Infinity; const Q = ear.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i).applyMatrix4(ear.matrixWorld).applyMatrix4(inv); gap = Math.min(gap, v.distanceTo(e)); }
         return { below: (e.y - c.y) / r, ahead: (c.z - o.z) / r, gap: gap / r }; };
-      const PAWS = new Set(['fpaw_l', 'fpaw_r', 'hpaw_l', 'hpaw_r', 'wrist_l', 'wrist_r', 'hock_l', 'hock_r']);
+      const PAWS = new Set(['fpaw_l', 'fpaw_r', 'hpaw_l', 'hpaw_r', 'wrist_l', 'wrist_r', 'knee_l', 'knee_r', 'hock_l', 'hock_r']);
       /* a picture of him from the game's camera (40 degrees down, side on), counting the pixels of his paws and shins against all of him */
       const pawShare = (B, face) => { const sc = new THREE.Scene(), was = new Map(); sc.add(B); const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), grey = new THREE.MeshBasicMaterial({ color: 0x404040 });
         B.traverse(m => { if (!m.isMesh) return; was.set(m, m.material); m.material = m.userData.shadow || m.userData.note || m.userData.heart || m.userData.bubble ? m.material : (PAWS.has(m.parent && m.parent.name) ? white : grey); });
@@ -21009,8 +21013,8 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
     const say = (k, m) => (k ? DN : DP).push((k ? 'COUNT-ONLY: ' : '') + 'the dog\'s body: ' + m);
     const OWED = [];   /* every sentence A to R is asked below; a sentence that is not would be listed here and stay a red */
     OWED.forEach(([k, s]) => DP.push('the dog\'s body, ' + k + ', is not asked yet: ' + s));
-    const DOGJOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'mouth', 'jaw', 'tail_1', 'tail_2', 'tail_tip', 'hind_l', 'hock_l', 'hpaw_l',
-      'hind_r', 'hock_r', 'hpaw_r', 'fore_l', 'wrist_l', 'fpaw_l', 'fore_r', 'wrist_r', 'fpaw_r'];
+    const DOGJOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'mouth', 'jaw', 'tail_1', 'tail_2', 'tail_tip', 'hind_l', 'knee_l', 'hock_l', 'hpaw_l',
+      'hind_r', 'knee_r', 'hock_r', 'hpaw_r', 'fore_l', 'wrist_l', 'fpaw_l', 'fore_r', 'wrist_r', 'fpaw_r'];
     /* THE KIT, put on each page: a dog planted beside you, the clocks held, a frame drawn and read */
     const kit = () => {
       const RD = window.__dkRD || Date; window.__dkRD = RD;
