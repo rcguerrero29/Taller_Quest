@@ -7243,7 +7243,7 @@ function findChromium() {
                   const grab = () => { for (let k = 0; k < 3; k++) draw3d(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, a = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
                   /* how much of him each piece must show, as a share of his whole picture (the pixels he changes against the room
                      without him), so the size of the window does not matter; each about half what the pieces show today */
-                  const PIECES = [['cape', '#FF00FF', (r, g, b) => r > g + 60 && b > g + 60, 0.11], ['bandana', '#00E5FF', (r, g, b) => g > r + 60 && b > r + 60, 0.06], ['collar', '#FFE500', (r, g, b) => r > b + 60 && g > b + 60, 0.04]];   /* today 23%, 13% and 8% of him */
+                  const PIECES = [['cape', '#FF00FF', (r, g, b) => r > g + 60 && b > g + 60, 0.07], ['bandana', '#00E5FF', (r, g, b) => g > r + 60 && b > r + 60, 0.03], ['collar', '#FFE500', (r, g, b) => r > b + 60 && g > b + 60, 0.025]];   /* today 14.8%, 5.9% and 5.0% of him. They were 23%, 13% and 8% (asked: 0.11, 0.06, 0.04) until mq-v311 brought his neck, ears and legs into the other dogs' proportions: his head is carried lower over what he wears, so less of it shows from the game's camera, and his bandana stood at 20 pixels where 21 were asked. Measured again at mq-v312 and each set to about half, as before */
                   const diffN = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) n++; return n; };
                   try { Date.now = () => 1.7e12; performance.now = () => 1e6; Object.assign(wear, NONE); hold(od); const base = grab(), again = grab();
                     let noise = 0; for (let i = 0; i < base.length; i += 4) if (Math.abs(base[i] - again[i]) + Math.abs(base[i + 1] - again[i + 1]) + Math.abs(base[i + 2] - again[i + 2]) > 30) noise++;
@@ -7946,8 +7946,9 @@ function findChromium() {
          drawn on the engine before and after, from the game's camera and from his side, the same picture pixel for pixel.
          And again at mq-v311, when each hind leg got its haunch (a part more, put away in this pose), shown the same way first;
          and when a dog's chest was flattened from a ball to a chest in every pose at the owner's word, which this pose shows too;
-         the office dog's once more in the same step, when his neck, ears and legs were brought into the other dogs' proportions */
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [185722029, 3198912022] }, lab: { card: [2561210919, 1631490256], body: [1959224473, 1553582490] }, chi: { card: [1995067204, 3785211107], body: [4222994094, 1472500627] }, aussie: { card: [3788417575, 3389530574], body: [4224690568, 1832032125] } };
+         the office dog's once more in the same step, when his neck, ears and legs were brought into the other dogs' proportions.
+         The beagle's, the lab's and the chihuahua's at mq-v312, when their tails were made a real dog's length: the tail's joints moved */
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [936806579, 4186217890] }, lab: { card: [2561210919, 1631490256], body: [4232535646, 1383886561] }, chi: { card: [1995067204, 3785211107], body: [3050536147, 1278341100] }, aussie: { card: [3788417575, 3389530574], body: [4224690568, 1832032125] } };
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
@@ -8630,6 +8631,35 @@ function findChromium() {
         if (!cat && haunches().some(o => o.visible)) P.push(who + '\'s haunch shows lying down: that pose is not folded on his bones yet, and his haunch belongs to the poses that are (S5)');
       } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } }
     return { P, out }; });
+  /* ---- A DOG'S TAIL IS A REAL DOG'S SIZE (the owner's confirmed goal of 2026-11-30; docs/ANATOMY.md) ----
+     Of every dog kind whose tail is not a bob:
+       T1 · let down from its root, his tail reaches his hock at most (its length no more than 1.05 of the drop from its root to his
+            hock, standing), and it is a tail, not a stub (half that drop at least);
+       T2 · it is thick at its root and tapers to its end, and its root is between a tenth and three tenths of his trunk's depth.
+     Red on the tails as they were: half as long again as the drop to the hock, their roots 0.43 of the trunk's depth and more */
+  const tailSize = await page.evaluate(() => {
+    const P = [], out = [];
+    if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof t3DogPose !== 'function' || typeof dogSkeleton !== 'function')
+      return { P: ['ABSENT animals: a dog\'s tail could not be measured (no 3D body)'], out };
+    for (const k of [...DOGK]) { const who = 'the ' + k, B = dogMake(dogSkeleton(k), dogLookOf({ kind: k })), S = B.userData.skel, J = B.userData.joints;
+      try {
+        if (S.build && S.build.tail === 'bob') { out.push(who + '\'s tail is a bob: not asked'); continue; }
+        t3DogPose(B, dogPose({ kind: k, x: 0, y: 0, face: 1, dx: 0, dy: 0, sit: false, layT: 0, curlT: 0, howlT: 0, happyT: 0, loveT: 0, digT: 0, sniffT: 0, moving: false }, 5e6, 7e6), 0, false, () => 0); B.updateWorldMatrix(true, true);
+        const inv = new THREE.Matrix4().copy(B.matrixWorld).invert(), at = n => J[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+        const hock = S.legs.filter(l => /^hind/.test(l[0]) && l[4] && J[l[4]]).map(l => at(l[4]).y)[0];
+        if (!(hock > 0)) { P.push(who + ' has no hock to measure his tail against'); continue; }
+        const len = new THREE.Vector3(...S.joints.tail_2.slice(1)).length() + new THREE.Vector3(...S.joints.tail_tip.slice(1)).length(), drop = at('tail_1').y - hock;
+        if (!(len <= 1.05 * drop)) P.push(who + '\'s tail is ' + (len / drop).toFixed(2) + ' of the drop from its root to his hock: let down it reaches his hock at most (T1)');
+        if (!(len >= 0.5 * drop)) P.push(who + '\'s tail is ' + (len / drop).toFixed(2) + ' of the drop from its root to his hock: half of it at least, or it is a stub (T1)');
+        const R = J.tail_1.userData.round, depth = 2 * S.limb.barrel;
+        if (!Array.isArray(R) || R.length < 4) { P.push(who + '\'s tail keeps no measure of how thick it is, so its thickness could not be asked (T2)'); continue; }
+        if (!(R[0] > R[1] && R[1] > R[2] && R[2] > R[3])) P.push(who + '\'s tail does not taper from its root to its end (' + R.slice(0, 4).map(x => x.toFixed(3)).join(', ') + ') (T2)');
+        if (!(2 * R[0] <= 0.3 * depth && 2 * R[0] >= 0.1 * depth)) P.push(who + '\'s tail is ' + (2 * R[0] / depth).toFixed(2) + ' of his trunk\'s depth thick at its root: between a tenth and three tenths (T2)');
+        out.push(who + '\'s tail: ' + (len / drop).toFixed(2) + ' of the drop to his hock long, ' + (2 * R[0] / depth).toFixed(2) + ' of his trunk\'s depth thick at its root');
+      } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } }
+    return { P, out }; });
+  tailSize.out.forEach(l => console.log('  TAIL SIZE: ' + l));
+  fails.push(...tailSize.P.map(m => /^ABSENT /.test(m) ? m : 'a dog\'s tail: ' + m));
   sitLeg.out.forEach(l => console.log('  SITTING LEG: ' + l));
   fails.push(...sitLeg.P.map(m => /^ABSENT /.test(m) ? m : 'a sitting dog\'s hind leg: ' + m));
   /* the long seeded run (sentences 1 and 5): one cat alone among the critters, its every roll a fresh roll (put back on its home
@@ -21491,10 +21521,15 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                   K.unplant(cr); cr = K.plant(kind, at, { collar: '#0FA8B4', band: null }); K.at(12); K.face(cr, 'right');
                   /* each hold, howling and not, once: his shape; side on, him against the street alone, the dark of his mouth (its
                      part painted for one frame) and his note */
-                  const M = {}, F = {}, ok = {}, mouth = {}, notes = {}, E0 = K.street(cr);
+                  const M = {}, F = {}, FB = {}, ok = {}, mouth = {}, notes = {}, E0 = K.street(cr);
+                  /* his trunk and legs alone, his head, neck and tail left out, for the one measure that is of his back (below). Read
+                     of all of him, that measure moved with his tail's size and not with how he sits: a tail laid out behind a
+                     sitting dog was the back third of him, and with it left out a small dog's head stands over all three thirds (mq-v312) */
+                  const trunkOnly = B => { const J = B.userData.joints, hid = []; [J.tail_1, J.neck].forEach(j => { if (j) j.traverse(o => { if (o.isMesh && o.visible) { o.visible = false; hid.push(o); } }); });
+                    try { return K.only(cr, E0); } finally { hid.forEach(o => { o.visible = true; }); } };
                   for (const h of ['stand', 'sit', 'lay']) for (const hw of [false, true]) { const s0 = put(h, hw), B = K.bodyOf(cr), k = h + (hw ? '+howl' : '');
                     ok[k] = s0.body && !!B; if (!ok[k]) { said(word[h] + (hw ? ' and howling' : '') + ', the ' + kind + ' is not a body up close, so how he is held could not be asked'); continue; }
-                    M[k] = shape(B); if (!hw) F[h] = K.only(cr, E0);
+                    M[k] = shape(B); if (!hw) { F[h] = K.only(cr, E0); FB[h] = trunkOnly(B); }
                     mouth[k] = K.probe(cr, o => o.userData.wears === 'mouth', () => ({ n: K.magenta(K.only(cr, E0)).length }));
                     notes[k] = K.note(cr, M[k].topW); }
                   if (!ok.stand || !ok.sit || !ok.lay) continue;
@@ -21518,14 +21553,15 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                   const bx = { stand: K.box(F.stand), sit: K.box(F.sit), lay: K.box(F.lay) };
                   if (Object.values(F).some(P => P.length < 50)) { said('side on, fewer than 50 pixels of the ' + kind + ' show in a hold, so how he sits and lies could not be seen'); continue; }
                   N.push('the ' + kind + ' side on at noon: standing ' + bx.stand.w + ' by ' + bx.stand.h + ' pixels, sitting ' + bx.sit.w + ' by ' + bx.sit.h + ', lying ' + bx.lay.w + ' by ' + bx.lay.h);
-                  /* sitting, he is taller at the front than at the back: the top of the front third of him over the top of the back
-                     third, against the same standing (facing right, his front is the right of the screen; the screen's rows count up) */
-                  const rise = P => { const b = { x0: Math.min(...P.map(q => q[0])), x1: Math.max(...P.map(q => q[0])), y0: Math.min(...P.map(q => q[1])) }, w = b.x1 - b.x0 + 1;
-                    const top = (a, z) => Math.max(...P.filter(q => q[0] >= b.x0 + a * w && q[0] < b.x0 + z * w).map(q => q[1]));
-                    return (top(2 / 3, 1.01) - top(0, 1 / 3)) / Math.max(1, Math.max(...P.map(q => q[1])) - b.y0 + 1); };
-                  const rs = { stand: rise(F.stand), sit: rise(F.sit) };
-                  N.push('the ' + kind + ', side on, his front over his back: ' + pct(rs.stand) + ' of his height standing, ' + pct(rs.sit) + ' sitting');
-                  if (!(rs.sit > rs.stand + 0.15)) said('side on, the sitting ' + kind + ' has a standing dog\'s outline: his front stands ' + pct(rs.sit) + ' of his height over his back, where standing it stands ' + pct(rs.stand));
+                  /* sitting, his trunk is tipped up, so side on he is taller for his length than standing: the height of his trunk and
+                     legs over their length on the screen, against the same standing. His head, neck and tail are left out (trunkOnly).
+                     Until mq-v312 this was the top of the front third of all of him over the top of the back third, which moved with
+                     his tail and not with how he sits. Measured at mq-v312, in this game and the three other worlds: a sitting dog 1.25 to
+                     1.38 times as tall for his length as standing; a dog whose sit is not posed, 1.00 (planted in a copy) */
+                  if (FB.stand.length < 50 || FB.sit.length < 50) { said('side on, fewer than 50 pixels of the ' + kind + '\'s trunk and legs show, so how tall he sits for his length could not be measured'); continue; }
+                  const tb = { stand: K.box(FB.stand), sit: K.box(FB.sit) }, rs = { stand: tb.stand.h / tb.stand.w, sit: tb.sit.h / tb.sit.w };
+                  N.push('the ' + kind + ', side on, his trunk and legs alone: standing ' + tb.stand.w + ' long by ' + tb.stand.h + ' tall, sitting ' + tb.sit.w + ' by ' + tb.sit.h + '; ' + (rs.sit / rs.stand).toFixed(2) + ' times as tall for his length sitting');
+                  if (!(rs.sit >= rs.stand * 1.12)) said('side on, the sitting ' + kind + ' has a standing dog\'s outline: his trunk and legs are ' + rs.sit.toFixed(2) + ' as tall as they are long, where standing they are ' + rs.stand.toFixed(2) + ' and 1.12 times that at least was asked');
                   N.push('the ' + kind + ' in his own frame (hips, chest, head; belly and trunk\'s lowest; paws): standing ' + [st.hips, st.chest, st.head].map(f3).join(', ') + '; sitting ' + [si.hips, si.chest, si.head].map(f3).join(', ') + ', paws ' + Object.values(si.paws).map(f3).join(' ') + '; lying ' + [la.hips, la.chest, la.head, la.belly, la.sink].map(f3).join(', ') + ', paws ' + Object.values(la.paws).map(f3).join(' ') + '; trunk ' + f3(st.wide) + ' wide standing, ' + f3(la.wide) + ' lying');
                   if (!(bx.lay.h < bx.stand.h * 0.85)) said('side on, the ' + kind + ' lying down is not lower than standing: ' + bx.lay.h + ' pixels high, against ' + bx.stand.h);
                   if (!(bx.lay.h < bx.sit.h)) said('side on, the ' + kind + ' lying down is not lower than sitting: ' + bx.lay.h + ' pixels high, against ' + bx.sit.h);
