@@ -3453,11 +3453,14 @@ const DOGSIT=0.55,DOGLAY=0.72;
 /* LYING DOWN, HIS HIPS ROLLED ONTO ONE SIDE (mq-v313; the owner's confirmed goal of 2026-11-30, the skeleton's third step, and his
    answer that the hips roll to one side since the curl grows from it): his chest stays down as a lying dog's, his fore legs out
    in front, and his hind quarters are rolled onto the hip away from the camera, so both hind legs lie out to the side he is
-   seen from, folded as they fold sitting but laid over: thigh forward, lower leg back, foot forward. His two hips are turned
-   about his spine (`roll`, radians), the upper leg's a little less so it comes down over his flank to the ground and the under
-   leg's a little more so it lies on the ground and not in it [upper, under]; then each leg's own fold, [upper, under]: `thigh`
-   forward from straight out, `knee`, `hock`, `paw`. His upper thigh's haunch shows; the under one is beneath him. Only his
-   hip joints are turned: his trunk, his tail and his fore quarters are as they lie */
+   seen from, folded as they fold sitting but laid over: thigh forward, lower leg back, foot forward. Each number is a pair,
+   [his upper leg, the one beneath him]. His two hips are turned about his spine (`roll`, radians) and set `out` from it (times
+   where they stand) and up (`lift`, in barrel radii): the upper one comes to rest on his flank, the under one beneath his
+   middle, raised so its leg lies on the ground and not in it. `lean` is how far each leg's own plane is laid over from
+   upright toward that side (radians): the upper leg comes down over his flank to the ground, the under one lies flat along it,
+   reaching out past his belly. Then each leg's own fold: `thigh` forward from straight down its plane, `knee`, `hock`, `paw`.
+   His upper thigh's haunch shows; the under one is beneath him. Only his hip joints are turned: his trunk, his tail and his
+   fore quarters are as they lie */
 const DOGLIE=Object.freeze({roll:Object.freeze([0.6,1.5]),out:Object.freeze([1.3,1.0]),lift:Object.freeze([0,0.15]),lean:Object.freeze([0.45,Math.PI/2]),thigh:Object.freeze([-0.85,-0.9]),knee:Object.freeze([1.45,0.7]),hock:Object.freeze([-2.1,-0.4]),paw:Object.freeze([1.5,0.6])});
 function dogHindLie(B,S,J,hp,kn,an,mid){const G=DOGLIE,sd=/_l$/.test(hp)?1:-1,side=B.userData.curlSide===-1?1:-1,   /* his legs lie out to the side the camera sees: his right when his card faces right */
     up=sd===side?0:1,ph=side*G.roll[up],r0=S.joints[hp],c=Math.cos(ph),n=Math.sin(ph);
