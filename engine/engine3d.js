@@ -2829,7 +2829,7 @@ function dogMake(skel,lk){
         if(z>0)ps.setZ(i,z*(tk[0]+(1-tk[0])*s)*DOGUNDER*ch);ps.setX(i,ps.getX(i)*(tk[1]+(1-tk[1])*s));}
       ps.needsUpdate=true;g.computeVertexNormals();}
     m.rotation.x=Math.PI/2;m.scale.set(1.02,1,1);M.barrelLen=len;coat(m,"barrel",128,128);m.userData.trunk="barrel";m.userData.len=len;}
-  {const cs=Array.isArray(b.chestShape)&&b.chestShape.length===3&&b.chestShape.every(v=>typeof v==="number"&&isFinite(v)&&v>0)?b.chestShape:[0.95,1.05,0.9];   /* a build may shape its own chest (a cat's, flatter and narrower: a chest, not a ball) */
+  {const cs=Array.isArray(b.chestShape)&&b.chestShape.length===3&&b.chestShape.every(v=>typeof v==="number"&&isFinite(v)&&v>0)?b.chestShape:DOGCHEST;   /* a build may shape its own chest (a cat's, flatter and narrower: a chest, not a ball) */
   part("chest",ball(Lm.barrel*0.64*ch),bw,paint.body,0,-Lm.barrel*0.16,Lm.barrel*0.1,cs).userData.trunk="chest";}
   /* the neck, from the chest up to the head, and the collar round it under his jaw: a thin band lying on the neck, where
      the card paints it under his head */
@@ -2935,7 +2935,7 @@ function dogMake(skel,lk){
       /* HIS HAUNCH (mq-v311; the skeleton's second step, sitting): the muscle of his thigh, an egg along it from his hip to his
          knee, wider at his hip. Standing it would lie inside his barrel, so it is not shown; a pose that folds his leg out
          beside him (dogHindSit) shows it. Its size is the table's (DOGSITLEG.haunch, in barrel radii) */
-      {const f=at(kn).length(),[ha,hd,hw]=DOGSITLEG.haunch,rb=Lm.barrel,m=part(hp,ball(1,16,12),bw,paint.body,0,-f*DOGSITLEG.seat,rb*hd*DOGSITLEG.lift,[rb*hw,rb*ha,rb*hd]);m.userData.haunch=true;m.visible=false;}}
+      {const f=at(kn).length(),[ha,hd,hw]=DOGSITLEG.haunch,rb=Lm.barrel,m=part(hp,ball(1,16,12),bw,paint.body,0,-f*DOGSITLEG.seat,rb*hd*DOGSITLEG.lift,[rb*hw,rb*ha,rb*hd]);m.userData.haunch=true;m.visible=false;coat(m,"barrel",64,64);}}   /* his haunch wears his trunk's own markings, so a marked coat runs on over his thigh */
     else span(kn,at(an),Lm.shin,bw,paint.body,Lm.shin*0.3);
     const rest=skel.joints.hips[2]+skel.joints[hp][2]+skel.joints[kn][2]+legDrop(skel,kn,an);
     part(an,ball(1,12,8),bw,paint.body,0,0,Lm.paw*0.35,[Lm.paw,Math.max(rest,0.01),Lm.paw*1.45]);});
@@ -3421,6 +3421,11 @@ function dogUncurl(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData;
   B.children.forEach(o=>{const u=o.userData;if(u&&u.shadow&&u.restScale){o.scale.copy(u.restScale);o.position.copy(u.restPos);}});
   U.curled=false;}
 const DOGJAW=0.8;   /* how far his jaw drops for a howl, in radians: far enough that the dark of his mouth shows under his muzzle from the side */
+/* A DOG'S CHEST IS A CHEST, NOT A BALL (mq-v311; mended after the owner looked at the sitting pictures of 2026-11-30):
+   the round part under the front of his trunk is flattened from front to back and a little narrower and deeper [across, down,
+   front to back], as a cat's already is (CATBUILDS chestShape), so sitting it is the front of his chest between his fore legs
+   and not a ball held there. A build that names its own chestShape keeps it */
+const DOGCHEST=Object.freeze([0.9,1.12,0.55]);
 const DOGSIT=0.55,DOGLAY=0.72;
 /* A SITTING DOG'S HIND LEG (mq-v311; the owner's confirmed goal of 2026-11-30, the skeleton's second step), folded on its own
    bones as a dog folds it: his thigh out beside his flank and forward to his knee, his lower leg back and down from his knee to
