@@ -3122,6 +3122,9 @@ function t3DogPose(B,P,phase,moving,groundAt){
   /* up from his spine, all of him is put back before he is stood, so his chest hangs where it does when his fore legs are stood
      under it (dogHold would put him back too, but after the walk has stood his legs) */
   if(B.userData.spined&&held!=="curl")dogUncurl(B);
+  /* and his hips, rolled onto one side lying down, are put back before he is stood, so each hind foot is set down under its hip
+     where that hip stands (the walk reads the hip's place) */
+  B.userData.skel.legs.forEach(([hp])=>dogHipBack(B.userData.skel,B.userData.joints,hp));
   t3BodyPose(B,phase,moving&&held==="stand",groundAt);
   if(P&&(P.face===1||P.face===-1))B.userData.curlSide=P.face;   /* curled up, he curls toward the side his card faces */
   B.userData.curlVer=held==="curl"&&P&&Number.isInteger(P.ver)?P.ver:0;   /* and in the version of the curl his record keeps (dogPose's `ver`) */
@@ -3447,6 +3450,20 @@ const DOGSIT=0.55,DOGLAY=0.72;
    [along his thigh, front to back, across], in barrel radii, `seat` where its middle lies along his thigh, and `lift` how far
    it lies to the upper side of his thigh's bone (a share of its depth): his thigh's muscle lies over the bone, so sitting it
    stands on the ground and does not sink into it */
+/* LYING DOWN, HIS HIPS ROLLED ONTO ONE SIDE (mq-v313; the owner's confirmed goal of 2026-11-30, the skeleton's third step, and his
+   answer that the hips roll to one side since the curl grows from it): his chest stays down as a lying dog's, his fore legs out
+   in front, and his hind quarters are rolled onto the hip away from the camera, so both hind legs lie out to the side he is
+   seen from, folded as they fold sitting but laid over: thigh forward, lower leg back, foot forward. His two hips are turned
+   about his spine (`roll`, radians), the upper leg's a little less so it comes down over his flank to the ground and the under
+   leg's a little more so it lies on the ground and not in it [upper, under]; then each leg's own fold, [upper, under]: `thigh`
+   forward from straight out, `knee`, `hock`, `paw`. His upper thigh's haunch shows; the under one is beneath him. Only his
+   hip joints are turned: his trunk, his tail and his fore quarters are as they lie */
+const DOGLIE=Object.freeze({roll:Object.freeze([0.6,1.5]),out:Object.freeze([1.3,1.0]),lift:Object.freeze([0,0.15]),lean:Object.freeze([0.45,Math.PI/2]),thigh:Object.freeze([-0.85,-0.9]),knee:Object.freeze([1.45,0.7]),hock:Object.freeze([-2.1,-0.4]),paw:Object.freeze([1.5,0.6])});
+function dogHindLie(B,S,J,hp,kn,an,mid){const G=DOGLIE,sd=/_l$/.test(hp)?1:-1,side=B.userData.curlSide===-1?1:-1,   /* his legs lie out to the side the camera sees: his right when his card faces right */
+    up=sd===side?0:1,ph=side*G.roll[up],r0=S.joints[hp],c=Math.cos(ph),n=Math.sin(ph);
+  J[hp].position.set((r0[1]*c-r0[2]*n)*G.out[up],(r0[1]*n+r0[2]*c)*G.out[up]+G.lift[up]*S.limb.barrel,r0[3]);J[hp].rotation.set(G.thigh[up],0,side*G.lean[up],"ZXY");J[hp].userData.rolled=true;
+  J[kn].rotation.set(G.knee[up],0,0);J[mid].rotation.set(G.hock[up],0,0);J[an].rotation.set(G.paw[up],0,0);
+  if(!up)J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=true;});}
 const DOGSITLEG=Object.freeze({ahead:0.45,splay:0.55,haunch:Object.freeze([0.78,0.62,0.42]),seat:0.42,lift:0.55});
 function dogHindSit(S,J,hp,kn,an,mid,pitch,hy){const sd=/_l$/.test(hp)?1:-1,G=DOGSITLEG,f=-S.joints[kn][2],t=-S.joints[mid][2],
     rest=S.joints.hips[2]+S.joints[hp][2]+S.joints[kn][2]+legDrop(S,kn,an),Hy=hy+S.joints[hp][2]*Math.cos(pitch),
@@ -3456,13 +3473,16 @@ function dogHindSit(S,J,hp,kn,an,mid,pitch,hy){const sd=/_l$/.test(hp)?1:-1,G=DO
   J[hp].rotation.set(wf+pitch,0,sd*G.splay,"XYZ");J[kn].rotation.set(Math.PI-be,0,0);J[mid].rotation.set(-Math.PI/2-wt,0,0);J[an].rotation.set(Math.PI/2,0,0);
   J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=true;});}
 const CATLICK=1800;   /* ms a turn of a cat's grooming takes: licking its paw, then the paw over its ear (mq-v296) */   /* how high his hips are held, in barrel radii, sitting and lying */
+/* a hip rolled onto his side (dogHindLie) is put back where his skeleton keeps it, turned as it stands */
+function dogHipBack(S,J,hp){if(!J[hp]||!J[hp].userData.rolled)return;const r0=S.joints[hp];J[hp].position.set(r0[1],r0[2],r0[3]);J[hp].rotation.set(J[hp].rotation.x,0,0,"XYZ");J[hp].userData.rolled=false;}
 function dogHold(B,held,howl,t){
   const S=B.userData.skel,J=B.userData.joints,b=S.build||DOGBUILDS.beagle,A=S.joints.hips[2],zc=S.joints.spine[3]+S.joints.chest[3];
   const rest=j=>(j.userData.rest||0);
   /* a body that was curled is put back first, before this hold sets him, so nothing the hold sets (a cat's hind legs splayed
      on its back, the first frame after a curl) is taken back after it; a body that was never curled is not touched */
   if(held!=="curl"&&B.userData.curled)dogUncurl(B);
-  S.legs.forEach(([hp,,,,mid])=>{if(!mid||!J[mid])return;J[mid].rotation.set(0,0,0);J[hp].rotation.z=0;J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});});   /* a hold that folds his hind leg on its own bones (sitting) sets these again below */
+  S.legs.forEach(([hp,,,,mid])=>{if(!mid||!J[mid])return;J[mid].rotation.set(0,0,0);J[hp].rotation.z=0;J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});
+    dogHipBack(S,J,hp);});   /* a hold that folds his hind leg on its own bones (sitting, lying) sets these again below */
   let pitch=0,neck=0,head=0,roll=0,tail=rest(J.tail_1),tail2=rest(J.tail_2),shut=false,wide=1;
   const groom=held==="groom";   /* a cat grooming sits as it sits, then its head and a fore paw groom (below) (mq-v296; the owner's confirmed goal of 2026-11-22 on the cats) */
   if(held==="sit"||groom){const hy=S.limb.barrel*DOGSIT;pitch=Math.asin(Math.max(0,Math.min(0.95,(A-hy)/Math.max(0.01,zc))));
@@ -3475,7 +3495,8 @@ function dogHold(B,held,howl,t){
       else if(mid&&J[mid])dogHindSit(S,J,hp,kn,an,mid,pitch,hy);
       else{J[hp].rotation.set(pitch-Math.PI/2,0,0);J[kn].rotation.set(0.5,0,0);J[an].rotation.set(Math.PI/2-0.5,0,0);}});}
   else if(dogDown(held)){J.hips.position.y=S.limb.barrel*DOGLAY;neck=0.7;head=-0.4;tail=-1.3;tail2=0.45;shut=!howl;wide=typeof b.lie==="number"&&isFinite(b.lie)?Math.max(1,Math.min(1.4,b.lie)):1;
-    S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){J[hp].rotation.set(-Math.PI/2+0.22,0,0);J[kn].rotation.set(0,0,0);J[an].rotation.set(Math.PI/2-0.22,0,0);}
+    S.legs.forEach(([hp,kn,an,,mid])=>{if(/^fore/.test(hp)){J[hp].rotation.set(-Math.PI/2+0.22,0,0);J[kn].rotation.set(0,0,0);J[an].rotation.set(Math.PI/2-0.22,0,0);}
+      else if(held==="lay"&&mid&&J[mid])dogHindLie(B,S,J,hp,kn,an,mid);
       else{J[hp].rotation.set(-Math.PI/2+0.3,0,0);J[kn].rotation.set(2.3,0,0);J[an].rotation.set(Math.PI/2-2.6,0,0);}});}
   /* ASLEEP ON ITS BACK (round two; a cat's): rolled right over, its belly up and its four paws in the air, the fore paws folded
      at its chest, its head laid back with its face to the sky and its eyes shut, its tail along the ground behind it */

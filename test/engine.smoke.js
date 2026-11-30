@@ -8627,10 +8627,51 @@ function findChromium() {
         pose(false);
         if (haunches().some(o => o.visible)) P.push(who + '\'s haunch still shows when he stands up from sitting (S6)');
         hinds.forEach(l => [l[0], l[1], l[4], l[2]].forEach(n => { const d = at(n).distanceTo(stood[n]); if (d > 1e-6) P.push(who + '\'s ' + n + ' stands ' + d.toFixed(4) + ' from where it stood, up from sitting (S6)'); }));
-        t3DogPose(B, dogPose(Object.assign(rec(k, false), { layT: T0 + 6e4 }), T0, D0), 0, false, () => 0);
-        if (!cat && haunches().some(o => o.visible)) P.push(who + '\'s haunch shows lying down: that pose is not folded on his bones yet, and his haunch belongs to the poses that are (S5)');
+        /* lying down his upper haunch shows from the skeleton's third step: asked there (LYING DOWN, HIS HIPS ROLLED) */
       } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } }
     return { P, out }; });
+  /* ---- THE SKELETON, THIRD STEP: LYING DOWN, HIS HIPS ROLLED ONTO ONE SIDE (the owner's confirmed goal of 2026-11-30) ----
+     Lying down (not curled), for every dog kind, his card facing either way:
+       L1 · both his hind paws lie out to the same side of him, the side the game's camera sees him from (his right when his card
+            faces right), at least half his trunk's round out from his middle;
+       L2 · the haunch of his upper leg shows and the one beneath him does not; his upper hip is the higher of the two;
+       L3 · no bone is longer or shorter: his thigh, his lower leg and his foot are his skeleton's own lengths, both legs;
+       L4 · his legs lie on the ground, not in it: no hind joint is deeper under it than a paw is high;
+       L5 · up from lying he stands as he stood: every hind joint where standing puts it, his haunches put away;
+       L6 · curled up in the first version he is posed as before (that hold is its own, and its fingerprints are pinned above).
+     Red on the lying pose as it was: both hind legs lay folded straight under him, one each side, with no hip rolled */
+  const lieLeg = await page.evaluate(() => {
+    const P = [], out = [];
+    if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof t3DogPose !== 'function' || typeof dogSkeleton !== 'function')
+      return { P: ['ABSENT animals: a lying dog\'s hind legs could not be asked (no 3D body)'], out };
+    const T0 = 5e6, D0 = 7e6, rec = (k, lay, face) => ({ kind: k, coat: 'grey', x: 0, y: 0, face, dx: 0, dy: 0, sit: false, layT: lay ? T0 + 6e4 : 0, curlT: 0, curlV: 0, howlT: 0, happyT: 0, loveT: 0, digT: 0, sniffT: 0, moving: false, backT: 0, greetT: 0, groomT: 0, catCurlT: 0, metT: 1 });
+    for (const k of [...DOGK].concat(typeof CATK !== 'undefined' ? [...CATK] : [])) { const cat = typeof CATK !== 'undefined' && CATK.has(k), who = cat ? 'the cat' : 'the ' + k;
+      const B = dogMake(dogSkeleton(k), cat ? catLookOf({ kind: k, coat: 'grey' }) : dogLookOf({ kind: k })), S = B.userData.skel, J = B.userData.joints;
+      try {
+        const pose = (lay, face) => { t3DogPose(B, dogPose(rec(k, lay, face), T0, D0), 0, false, () => 0); B.updateWorldMatrix(true, true); };
+        const inv = () => new THREE.Matrix4().copy(B.matrixWorld).invert(), at = n => J[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv());
+        const hinds = S.legs.filter(l => /^hind/.test(l[0]) && l[4] && J[l[4]]);
+        if (hinds.length !== 2) { P.push(who + ' has ' + hinds.length + ' hind leg(s) with a hock, so his lying pose could not be asked'); continue; }
+        const names = hinds.flatMap(l => [l[0], l[1], l[4], l[2]]), haunch = hp => J[hp].children.find(o => o.isMesh && o.userData && o.userData.haunch);
+        pose(false, 1); const stood = Object.fromEntries(names.map(n => [n, at(n)])), stand = stood[hinds[0][2]].y;
+        for (const face of [1, -1]) { const how = face === 1 ? '' : ' (his card facing left)', side = -face;   /* his body is turned so his right is toward the camera when his card faces right */
+          pose(true, face);
+          const paws = hinds.map(l => at(l[2])), hips = hinds.map(l => at(l[0]));
+          if (!paws.every(q => side * q.x >= 0.5 * S.limb.barrel)) P.push(who + '\'s hind paws do not both lie out to the side he is seen from, lying down' + how + ': ' + paws.map(q => (side * q.x / S.limb.barrel).toFixed(2)).join(' and ') + ' of his trunk\'s round out, where half at least was asked of both (L1)');
+          const upper = hips[0].y >= hips[1].y ? 0 : 1, hu = haunch(hinds[upper][0]), hl = haunch(hinds[1 - upper][0]);
+          if (!(Math.abs(hips[0].y - hips[1].y) >= 0.3 * S.limb.barrel)) P.push(who + '\'s hips are not rolled onto one side lying down' + how + ': one hip is ' + (Math.abs(hips[0].y - hips[1].y) / S.limb.barrel).toFixed(2) + ' of his trunk\'s round higher than the other, where 0.3 at least was asked (L2)');
+          if (!hu || !hu.visible) P.push(who + '\'s upper haunch does not show lying down' + how + ' (L2)');
+          if (hl && hl.visible) P.push(who + '\'s haunch beneath him shows lying down' + how + ' (L2)');
+          hinds.forEach(([hp, kn, an, , mid]) => { [[hp, kn], [kn, mid], [mid, an]].forEach(([a, b]) => { const L = new THREE.Vector3(...S.joints[b].slice(1)).length(), d = at(a).distanceTo(at(b)); if (Math.abs(d - L) > 1e-4) P.push(who + '\'s bone from ' + a + ' to ' + b + ' is ' + (d / L).toFixed(3) + ' of its own length lying down' + how + ' (L3)'); });
+            [kn, mid, an].forEach(n => { const y = at(n).y; if (!(y >= -stand)) P.push(who + '\'s ' + n + ' lies ' + (-y / stand).toFixed(2) + ' of a paw\'s height under the ground lying down' + how + ' (L4)'); }); });
+          if (face === 1) out.push(who + ' lying down: his hind paws ' + paws.map(q => (side * q.x / S.limb.barrel).toFixed(2)).join(' and ') + ' of his trunk\'s round out to his seen side, one hip ' + (Math.abs(hips[0].y - hips[1].y) / S.limb.barrel).toFixed(2) + ' of it over the other, his lowest hind joint ' + (Math.min(...hinds.flatMap(l => [l[1], l[4], l[2]]).map(n => at(n).y)) / stand).toFixed(2) + ' of a paw\'s height from the ground');
+          pose(false, face);
+          names.forEach(n => { const d = at(n).distanceTo(stood[n]); if (d > 1e-6) P.push(who + '\'s ' + n + ' stands ' + d.toFixed(4) + ' from where it stood, up from lying down' + how + ' (L5)'); });
+          if (hinds.some(l => { const h = haunch(l[0]); return h && h.visible; })) P.push(who + '\'s haunch still shows when he stands up from lying down' + how + ' (L5)'); }
+      } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } }
+    return { P, out }; });
+  lieLeg.out.forEach(l => console.log('  LYING LEGS: ' + l));
+  fails.push(...lieLeg.P.map(m => /^ABSENT /.test(m) ? m : 'a lying dog\'s hind legs: ' + m));
   /* ---- A DOG'S TAIL IS A REAL DOG'S SIZE (the owner's confirmed goal of 2026-11-30; docs/ANATOMY.md) ----
      Of every dog kind whose tail is not a bob:
        T1 · let down from its root, his tail reaches his hock at most (its length no more than 1.05 of the drop from its root to his
