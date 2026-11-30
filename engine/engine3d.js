@@ -2712,8 +2712,12 @@ const DOGBUILDS=Object.freeze({
      against him, and carried 2.5 px higher, so a longer neck; two upright pointed ears ("up") over a muzzle of a dog's
      length (`muzzle`, the share of the beagle's: the chi's short muzzle goes with her ears, not his) and eyes of the beagle's
      size (`eye`, of his head), his ears smaller than the chi's against his head (`earSize`, his card's ears stand 3.2 px over a
-     head 4.6 px round); a short bobbed tail ("bob"), a third of a tail long (`tailLen`) and thick for it */
-  aussie:Object.freeze({size:1.1,length:1,legs:1.05,head:0.92,neck:1.3,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,tail:"bob",tailLen:0.35,muzzle:0.95,eye:0.16})});
+     head 4.6 px round); a short bobbed tail ("bob"), a third of a tail long (`tailLen`) and thick for it.
+     BROUGHT INTO THE OTHER DOGS' PROPORTIONS (mq-v311; the owner's confirmed goal of 2026-11-30): his neck is the beagle's and the
+     lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
+     1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
+     0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
+  aussie:Object.freeze({size:1.1,length:1,legs:0.95,head:0.92,neck:1.0,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.46,tail:"bob",tailLen:0.35,muzzle:0.95,eye:0.16})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
    from his photographs and approved in pictures): a kitten's proportions. A head as wide as its body (`head`, and `skull`, wider
    at the cheeks than tall), set low on a short thick neck; a short round trunk (`length`, `tuck`) on short thick legs (`thick`
