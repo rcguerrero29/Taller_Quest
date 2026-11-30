@@ -2453,6 +2453,10 @@ const HAIRPART={
       g.putImageData(im,0,0);},256,128);},
   /* /HAIR:bald */
 };
+/* FROM A LEG'S MIDDLE JOINT DOWN TO ITS PAW, standing straight: the paw's own drop below the joint it hangs on, and that
+   joint's below the one above it, up to the middle joint (a person's ankle hangs on his knee; a dog's hind paw on his hock, his
+   hock on his knee). The walk bends a leg at its middle joint and reads this as the length below it */
+function legDrop(S,kn,an){let y=0;for(let n=an,k=0;n&&n!==kn&&k<8;n=S.joints[n][0],k++)y+=S.joints[n][2];return y;}
 /* THE WALK: every joint turned for this phase of the cycle (moving) or at rest; the ground asked under each foot */
 const ARMREST=[0.1,0.15];   /* an arm at rest: how far out from his side it hangs, and how far its elbow is bent (radians); the pull (hoodPull) puts it back here */
 function t3BodyPose(B,phase,moving,groundAt){
@@ -2462,7 +2466,7 @@ function t3BodyPose(B,phase,moving,groundAt){
   J.hips.updateWorldMatrix(true,true);
   const inv=new THREE.Matrix4().copy(B.matrixWorld).invert(),sc=B.scale.y||1;
   S.legs.forEach(([hp,kn,an,off])=>{
-    const ps=phase+off,L1=-S.joints[kn][2],L2=-S.joints[an][2];
+    const ps=phase+off,L1=-S.joints[kn][2],L2=-legDrop(S,kn,an);
     const H=J[hp].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);   /* the hip, in the body's own frame */
     /* the foot swings forward while cos > 0, then is down for the other half, going back in step with the phase, which
        follows his speed held between BODYSTEPS (t3Body): so a foot that is down stays put at a slow walk, glides a little at a quick one */
@@ -2471,7 +2475,7 @@ function t3BodyPose(B,phase,moving,groundAt){
     /* the foot is set down under its own hip (mq-v263): a person's hips stand at his middle, so this is where it always was;
        a dog's hind legs stand behind his middle and his fore legs ahead of it, and each reaches from its own hip */
     const w=new THREE.Vector3(H.x,0,H.z+fz).applyMatrix4(B.matrixWorld),g=(gnd(w.x,w.z)-B.position.y)/sc;
-    const ankleRest=S.joints.hips[2]+S.joints[hp][2]+S.joints[kn][2]+S.joints[an][2];   /* the ankle's height when he stands straight */
+    const ankleRest=S.joints.hips[2]+S.joints[hp][2]+S.joints[kn][2]+legDrop(S,kn,an);   /* the ankle's height when he stands straight */
     const ty=g+ankleRest+lift,dy=ty-H.y,dz=fz;
     const d=Math.min(Math.hypot(dy,dz),L1+L2-1e-4),th=Math.atan2(dz,-dy);
     const al=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))),be=Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2))));
@@ -2671,18 +2675,24 @@ const DOGSTEPS=[3,8];     /* steps a second, fewest and most: a dog's legs are s
        ankle stands above his sole, so the paw is drawn under it. The spine and the chest stand level with the hips
        (their y is 0): the walk reads a fore leg's rest height off the hips, its top joint and the two below it.
    The legs are named as the walk reads them, [top joint, middle joint, paw, where in the cycle], a trot: one hind leg and
-   the fore leg across from it together */
+   the fore leg across from it together.
+   A HIND LEG HAS A DOG'S OWN BONES (mq-v310; the owner's confirmed goal of 2026-11-30, the skeleton first): a hip (hind), a
+   knee, a hock and a paw, so a thigh, a lower leg and a foot. Its thigh runs from his hip down to his knee at the line of
+   his belly, as a dog's does (the middle joint the walk bends, as it always bent it); his hock is the joint below it, named
+   fifth in the leg's row, 0.6 of the way from his knee to his paw. Standing and walking his hock is straight, so he stands
+   and walks exactly as before; a pose that folds his leg as a dog folds it turns his hock (legDrop measures from a leg's
+   middle joint to its paw through whatever joint lies between) */
 SKELETONS.dog={
   joints:{hips:[null,0,0.2,-0.135],spine:["hips",0,0,0.125],chest:["spine",0,0,0.125],neck:["chest",0,0.085,0.04],head:["neck",0,0.135,0.04],
     mouth:["head",0,-0.06,0.115],jaw:["head",0,-0.1,0.055],tail_1:["hips",0,0.045,-0.065],tail_2:["tail_1",0,0.12,-0.06],tail_tip:["tail_2",0,0.135,-0.01],
-    hind_l:["hips",0.066,-0.02,0],hock_l:["hind_l",0,-0.075,0],hpaw_l:["hock_l",0,-0.07,0],
-    hind_r:["hips",-0.066,-0.02,0],hock_r:["hind_r",0,-0.075,0],hpaw_r:["hock_r",0,-0.07,0],
+    hind_l:["hips",0.066,-0.02,0],knee_l:["hind_l",0,-0.075,0],hock_l:["knee_l",0,-0.042,0],hpaw_l:["hock_l",0,-0.028,0],
+    hind_r:["hips",-0.066,-0.02,0],knee_r:["hind_r",0,-0.075,0],hock_r:["knee_r",0,-0.042,0],hpaw_r:["hock_r",0,-0.028,0],
     fore_l:["chest",0.066,-0.02,0],wrist_l:["fore_l",0,-0.075,0],fpaw_l:["wrist_l",0,-0.07,0],
     fore_r:["chest",-0.066,-0.02,0],wrist_r:["fore_r",0,-0.075,0],fpaw_r:["wrist_r",0,-0.07,0]},
   /* how thick, in these units: the barrel's half height (the card's 8 px body), the neck, the legs (2.2 px wide), the paw,
      the tail (a 2.4 px line) */
   limb:{barrel:0.122,neck:0.07,leg:0.04,shin:0.036,paw:0.044,tail:0.036},head:0.132,
-  legs:[["hind_l","hock_l","hpaw_l",0],["fore_r","wrist_r","fpaw_r",0],["hind_r","hock_r","hpaw_r",Math.PI],["fore_l","wrist_l","fpaw_l",Math.PI]],
+  legs:[["hind_l","knee_l","hpaw_l",0,"hock_l"],["fore_r","wrist_r","fpaw_r",0],["hind_r","knee_r","hpaw_r",Math.PI,"hock_r"],["fore_l","wrist_l","fpaw_l",Math.PI]],
   arms:[],stride:0.075,lift:0.045,drop:0.015,swing:0};
 /* EACH BREED AGAINST THE BEAGLE: 1 is the beagle's. `size` scales the whole dog, `length` his back, `legs` his legs, `head`
    his head, `neck` how high his head is carried, `chest` how deep his chest hangs under his spine, `lie` how much wider his chest fills out against the ground when he lies down (a bigger dog more); `ear` and `tail` are words DOGPART reads. A breed is a row here and its
@@ -2747,7 +2757,7 @@ function dogHeld(P){if(P&&DOGHELDS.includes(P.held))return P.held;return P&&P.la
 /* is he down on the ground, stretched out or curled up? What is true of a dog lying down (his tail's short swing, his ears laid) is true of both */
 function dogDown(held){return held==="lay"||held==="curl";}
 /* the skeleton a dog of this breed gets: the engine's, every joint, limb and step sized by DOGBUILDS */
-function dogSkeleton(kind){const s=SKELETONS.dog,b=DOGBUILDS[kind]||CATBUILDS[kind]||DOGBUILDS.beagle,J={},back=new Set(["spine","chest"]),leg=/^(hock|hpaw|wrist|fpaw)_/,up=new Set(["neck","head"]);
+function dogSkeleton(kind){const s=SKELETONS.dog,b=DOGBUILDS[kind]||CATBUILDS[kind]||DOGBUILDS.beagle,J={},back=new Set(["spine","chest"]),leg=/^(knee|hock|hpaw|wrist|fpaw)_/,up=new Set(["neck","head"]);
   Object.keys(s.joints).forEach(n=>{const[p,x,y,z]=s.joints[n];
     J[n]=[p,x*b.size,y*b.size*(leg.test(n)?b.legs:1)*(up.has(n)?(b.neck||1):1),z*b.size*(back.has(n)?b.length:1)];});
   J.jaw=[s.joints.jaw[0],0,s.joints.jaw[2]*b.size*b.head,s.joints.jaw[3]*b.size*b.head];   /* his jaw hangs on his head, so it follows his head's size */
@@ -2911,9 +2921,19 @@ function dogMake(skel,lk){
       const m=part("head",ball(r,14,10),"ear",earCol,0,-r*0.8,0,[0.16,0.86,0.4]);J.head.remove(m);root.add(m);m.rotation.set(0.12,0,sd*0.16);m.userData.dropEar=sd;coat(m,"ear",64,32);}});
   /* the legs: each from its top joint to its middle joint and on to the paw, in the body's paint, and the paw an oval under
      the paw joint, its sole on the ground (the joint's rest height under it) and a little ahead */
-  skel.legs.forEach(([hp,kn,an])=>{
-    span(hp,at(kn),Lm.leg,bw,paint.body,Lm.leg*0.5);span(kn,at(an),Lm.shin,bw,paint.body,Lm.shin*0.3);
-    const rest=skel.joints.hips[2]+skel.joints[hp][2]+skel.joints[kn][2]+skel.joints[an][2];
+  skel.legs.forEach(([hp,kn,an,,mid])=>{
+    span(hp,at(kn),Lm.leg,bw,paint.body,Lm.leg*0.5);
+    if(mid&&J[mid]){/* a leg with a joint between its middle joint and its paw (a dog's hock): its lower leg is two parts, one hung
+        on each joint, that lie together exactly where the one part lay: the same round, the same ends, the upper one ending in
+        a round at his hock and the lower one starting in the same round, so standing straight he is as he was, and his foot
+        turns at his hock where a pose turns it */
+      const a=at(mid),c=at(an),h=a.length(),L=h+c.length(),rr=Lm.shin,ov=Lm.shin*0.3,cyl=Math.max(0.001,L+2*ov-2*rr),o0=(L-cyl)/2,o1=(L+cyl)/2,
+        e=Math.max(o0,Math.min(o1,h)),u=a.clone().normalize(),w=c.clone().normalize(),
+        pill=(j,d,s0,s1)=>{const m=part(j,new THREE.CapsuleGeometry(rr,Math.max(0.001,s1-s0),4,12),bw,paint.body,d.x*(s0+s1)/2,d.y*(s0+s1)/2,d.z*(s0+s1)/2);
+          m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);return m;};
+      pill(kn,u,o0,e);pill(mid,w,e-h,o1-h);}
+    else span(kn,at(an),Lm.shin,bw,paint.body,Lm.shin*0.3);
+    const rest=skel.joints.hips[2]+skel.joints[hp][2]+skel.joints[kn][2]+legDrop(skel,kn,an);
     part(an,ball(1,12,8),bw,paint.body,0,0,Lm.paw*0.35,[Lm.paw,Math.max(rest,0.01),Lm.paw*1.45]);});
   /* the tail in two parts and its tip: the beagle's sickle carried up ("up"), the lab's otter tail carried out behind
      ("out"), the chi's thin tail curled over ("curl"). In the coat; the tip is the breed's (DOGPART paints the beagle's white) */
@@ -3025,7 +3045,7 @@ const DOGPART={
   lab(M){},
   chi(M){},
   /* the aussie's (mq-v295): his legs and his upright ears his card's darker grey, his chest white, as on his card */
-  aussie(M){const{J}=M,tint=(o,c)=>{o.userData.base=new THREE.Color(c);o.material.color.set(c);},leg=/^(hind|hock|hpaw|fore|wrist|fpaw)_/;
+  aussie(M){const{J}=M,tint=(o,c)=>{o.userData.base=new THREE.Color(c);o.material.color.set(c);},leg=/^(hind|knee|hock|hpaw|fore|wrist|fpaw)_/;
     Object.keys(J).forEach(n=>{if(!leg.test(n))return;J[n].children.forEach(o=>{if(o.isMesh)tint(o,"#4C4F58");});});
     J.head.children.forEach(o=>{if(o.isMesh&&o.userData.wears==="ear"&&!o.userData.inside)tint(o,"#4C4F58");});
     J.chest.children.forEach(o=>{if(o.isMesh&&o.userData.trunk==="chest")tint(o,"#EDEDE8");});}};
@@ -3067,7 +3087,7 @@ const CATPART={
     if(C.ear)J.head.children.forEach(o=>{if(o.isMesh&&o.userData.wears==="ear"&&!o.userData.inside)tint(o,C.ear);});
     if(Array.isArray(C.ears))J.head.children.forEach(o=>{if(o.isMesh&&o.userData.wears==="ear"&&!o.userData.inside)tint(o,C.ears[o.position.x>0?0:1]);});
     if(C.chest&&J.chest)J.chest.children.forEach(o=>{if(o.isMesh&&o.userData.trunk==="chest")tint(o,C.chest);});
-    Object.keys(J).forEach(n=>{const paw=/paw/.test(n),shin=/^(wrist|hock)_/.test(n),tail=/^tail/.test(n);
+    Object.keys(J).forEach(n=>{const paw=/paw/.test(n),shin=/^(wrist|knee|hock)_/.test(n),tail=/^tail/.test(n);
       J[n].children.forEach(o=>{if(!o.isMesh)return;
         if(paw&&C.paws)tint(o,C.paws);else if((paw||shin)&&C.leg&&C.leg!==C.body)tint(o,C.leg);
         else if(tail&&C.tail&&C.tail!==C.body&&(o.userData.wears==="tail"||o.userData.wears==="tip"))tint(o,C.tail);});});}};
