@@ -65,6 +65,37 @@ looked up and the pose built again from it.*
 A paw is still tall for a real one (0.93 of the hock's height, where a third is real): the toy's legs
 are short, and a paw a third as high would be a sliver at the size a dog is seen at.
 
+## The spine
+
+*Added at mq-v314, when the curl was found to be a skin laid on a curve of its own, with the joints
+bunched inside it: the owner asked for a simulated skeleton, the same bones in every pose, so that a
+back curving is the same bones moving and no bone changes its length.*
+
+| What | A real dog | Tag |
+|---|---|---|
+| The bones of the back | Seven in the neck, thirteen that carry ribs, seven in the loin, three joined in the pelvis, then the tail's (about twenty, by breed and tail) | `[WEB]` Auburn University canine osteology; Physiopedia |
+| Where a back bends | At the loin, which has no ribs and is built to flex; the ribbed part moves little | `[WEB]` iHeartDogs on the spine; ShowSight; the ribs as the reason is `[TRAINING]` |
+| Which way | The loin bends up and down freely, and sideways very little. A dog curls by rounding his back while lying on his side, so his belly faces the inside of the curl | `[WEB]` Physiopedia for the loin; how a dog curls is `[TRAINING]` |
+| What hangs from it | The hind legs from a pelvis at the rear; the fore legs from a shoulder blade that lies on the side of the ribs, the elbow at the chest's lower line | `[OWNER]` an illustration of real skeletons studied in the session, kept out of the repository |
+| The trunk's widths | The ribcage is the bulk of it; the loin and the pelvis are narrower | `[OWNER]` the same illustration |
+
+| Measure | Real | Ours, before | Ours, now | Where | Tag |
+|---|---|---|---|---|---|
+| Bones from hips to head | 27, bending mostly at the loin and the neck | two straight trunk bones and one for the neck | 8, the same in every pose: 2 loin, 3 ribs, 3 on to the head | `dogSpineChain`, `DOGSPINEBONES`, `DOGSPINELOIN` | `[CODE]` |
+| Tail's bones | About twenty | two and a tip | 5 in every pose | `dogTailChain` | `[CODE]` |
+| Where the back bends, curled | At the loin | evenly, on a curve the joints did not follow | 54 degrees over the loin, 20 along the ribs, 92 more on to the head | `DOGCURLBONES` | `[CODE]`, measured by the spine check |
+| Chest's middle to head's middle, against the back | A neck is short on a stocky dog | beagle 0.94, lab 1.10, office dog 0.94, chihuahua 1.27 | unchanged: most of it lies inside the chest and the head | `neck`, `head` in `SKELETONS.dog` | `[CODE]` |
+| Neck that shows, standing, against the back | | beagle 0.08, lab 0.11, office dog 0.11, chihuahua 0.35 | unchanged | the same | `[CODE]`, measured 2026-12-01 |
+
+**The neck, for whoever shapes a lying or curled body next.** The way from the chest's middle to the
+head's middle is about as long as the whole back. Standing, the chest and the head cover nearly all
+of it. Laid out flat as a thin tube it reads as a long neck: the closed ring did that. Curled, no
+more neck shows than shows standing; the chest and the head keep their size round it.
+
+The curl on these bones (`DOGCURLBONES`) is held ready and no dog picks it yet: the body is not
+shaped on it. The cat has the same bones; its own bends are not set (a cat curls tighter and carries
+a longer tail, `[TRAINING]`).
+
 ## What is still owed to a real dog
 
 - **A tail is curved, not two straight lengths.** Ours is two straight parts and a tip; a real tail
@@ -84,6 +115,7 @@ are short, and a paw a third as high would be a sliver at the size a dog is seen
 - Chihuahua: Chihuahua Club of America, <https://www.chihuahuaclubofamerica.org/thechihuahua/breedstandard>
 - Australian Shepherd: The Kennel Club, <https://www.thekennelclub.org.uk/breed-standards/pastoral/australian-shepherd>; Australian Shepherd Health and Genetics Institute on tails, <https://ashgi.org/?p=5084>
 - Measured dogs: Sutter and others, 2008, <https://pmc.ncbi.nlm.nih.gov/articles/PMC2748280>
+- The spine: Auburn University canine osteology, <https://canineosteology.vetmed.auburn.edu/Vertebral_column/Vertebrae.html>; Physiopedia, <https://physio-pedia.com/Anatomy_of_the_Canine_Spine>; ShowSight, <https://showsightmagazine.com/a-closer-look-at-the-canine-spine/>; iHeartDogs, <https://iheartdogs.com/dog-spine-anatomy-function/>
 - Paws: Dogster, <https://www.dogster.com/lifestyle/dog-paw-anatomy/>; Outward Hound, <https://outwardhound.com/furtropolis/dogs/dog-paw-anatomy>; University of Illinois Extension, <https://web.extension.illinois.edu/dogs/parts.cfm?slide=15>; National Purebred Dog Day on fore and hind feet, <https://nationalpurebreddogday.com/?p=52968>; Colorado State University Extension 4-H leader guide, <https://co4h.colostate.edu/wp-content/uploads/sites/27/2026/04/15.2-Leader-Guide-Anatomy-and-Physiology-.docx>
 - The hock and the leg's bones: FCI Dalmatian, <https://www.fci.be/Nomenclature/Standards/153g06-en.pdf>; FCI Lagotto, <https://www.fci.be/Nomenclature/Standards/298g08-en.pdf>; AKC Great Pyrenees as quoted, <https://impyrial.com/akc-breed-standard/>
 - Lying down: a training guide on the two lies, <https://spiritdogtraining.com/teach-your-dog-to-roll-over/>; a breed forum on the straight lie, <https://www.germanshepherds.com/threads/sphinx-down.147256/>
