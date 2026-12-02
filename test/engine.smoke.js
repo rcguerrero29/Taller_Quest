@@ -21774,7 +21774,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                   /* his trunk and legs alone, his head, neck and tail left out, for the one measure that is of his back (below). Read
                      of all of him, that measure moved with his tail's size and not with how he sits: a tail laid out behind a
                      sitting dog was the back third of him, and with it left out a small dog's head stands over all three thirds (mq-v312) */
-                  const trunkOnly = B => { const J = B.userData.joints, hid = []; [J.tail_1, J.neck].forEach(j => { if (j) j.traverse(o => { if (o.isMesh && o.visible) { o.visible = false; hid.push(o); } }); });
+                  const trunkOnly = B => { const J = B.userData.joints, hid = []; [J.tail_1, J.neck, J.hind_l, J.hind_r, J.fore_l, J.fore_r].forEach(j => { if (j) j.traverse(o => { if (o.isMesh && o.visible) { o.visible = false; hid.push(o); } }); });
                     try { return K.only(cr, E0); } finally { hid.forEach(o => { o.visible = true; }); } };
                   for (const h of ['stand', 'sit', 'lay']) for (const hw of [false, true]) { const s0 = put(h, hw), B = K.bodyOf(cr), k = h + (hw ? '+howl' : '');
                     ok[k] = s0.body && !!B; if (!ok[k]) { said(word[h] + (hw ? ' and howling' : '') + ', the ' + kind + ' is not a body up close, so how he is held could not be asked'); continue; }
@@ -21810,7 +21810,8 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                   if (FB.stand.length < 50 || FB.sit.length < 50) { said('side on, fewer than 50 pixels of the ' + kind + '\'s trunk and legs show, so how tall he sits for his length could not be measured'); continue; }
                   const tb = { stand: K.box(FB.stand), sit: K.box(FB.sit) }, rs = { stand: tb.stand.h / tb.stand.w, sit: tb.sit.h / tb.sit.w };
                   N.push('the ' + kind + ', side on, his trunk and legs alone: standing ' + tb.stand.w + ' long by ' + tb.stand.h + ' tall, sitting ' + tb.sit.w + ' by ' + tb.sit.h + '; ' + (rs.sit / rs.stand).toFixed(2) + ' times as tall for his length sitting');
-                  if (!(rs.sit >= rs.stand * 1.12)) said('side on, the sitting ' + kind + ' has a standing dog\'s outline: his trunk and legs are ' + rs.sit.toFixed(2) + ' as tall as they are long, where standing they are ' + rs.stand.toFixed(2) + ' and 1.12 times that at least was asked');
+                  /* from mq-v316 his trunk alone, his legs left out too: on a body near a real dog's build, trunk and legs together stand about as tall for their length sitting as standing (1.03 to 1.05 measured), and it is his trunk that is pitched up. The bar is 1.4 of standing */
+                  if (!(rs.sit >= rs.stand * 1.4)) said('side on, the sitting ' + kind + ' has a standing dog\'s outline: his trunk is ' + rs.sit.toFixed(2) + ' as tall as they are long, where standing they are ' + rs.stand.toFixed(2) + ' and 1.4 times that at least was asked');
                   N.push('the ' + kind + ' in his own frame (hips, chest, head; belly and trunk\'s lowest; paws): standing ' + [st.hips, st.chest, st.head].map(f3).join(', ') + '; sitting ' + [si.hips, si.chest, si.head].map(f3).join(', ') + ', paws ' + Object.values(si.paws).map(f3).join(' ') + '; lying ' + [la.hips, la.chest, la.head, la.belly, la.sink].map(f3).join(', ') + ', paws ' + Object.values(la.paws).map(f3).join(' ') + '; trunk ' + f3(st.wide) + ' wide standing, ' + f3(la.wide) + ' lying');
                   /* lying down he is lower than standing: his top over the ground he stands on (the lowest row of him standing, in the
                      same square), against his standing height. Until mq-v313 this was the height of all of him lying, which counted
