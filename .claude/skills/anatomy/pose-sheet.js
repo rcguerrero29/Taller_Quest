@@ -1,6 +1,6 @@
 /* pose-sheet.js : one picture of the animals in a pose, each from four sides, optionally with their joints drawn over them.
    Run from the repository's root:  node .claude/skills/anatomy/pose-sheet.js <out.png>
-   env KINDS  beagle,lab,chi,aussie,gato (default: every dog)      POSE  stand | walk | sit | lay | curl | curl2 | howl | sniff | dig
+   env KINDS  beagle,lab,chi,aussie,gato (default: every dog)      POSE  stand | walk | sit | lay | curl | curl2 | howl | sniff | dig | jump
        BONES  an opacity for the body, 0.1 to 0.5: the joints are drawn over a faint body      CELL  a cell's size in pixels (default 300)
        BAND   1 to dress each dog in a bandana      FACE   -1 for the card facing left                           PHASE the moment of a stride, in radians, for POSE=walk
    It reads the game as a file and reaches no network. Needs playwright, as the checks do. See SKILL.md beside it. */
@@ -18,7 +18,8 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
     kinds.forEach((k, row) => { const B = dogMake(dogSkeleton(k), cat(k) ? catLookOf({ kind: k, coat: 'grey' }) : Object.assign({}, dogLookOf({ kind: k }), BAND === '1' ? { band: '#C0392B' } : {})), S = B.userData.skel, J = B.userData.joints, down = ps === 'lay' || /^curl/.test(ps);
       const rec = { kind: k, x: 0, y: 0, face: +FACE === -1 ? -1 : 1, dx: ps === 'walk' ? 1 : 0, dy: 0, sit: ps === 'sit', layT: down ? T0 + 6e4 : 0, curlT: /^curl/.test(ps) ? T0 + 6e4 : 0, curlV: ps === 'curl2' ? 1 : 0, catCurlT: cat(k) && /^curl/.test(ps) ? T0 + 6e4 : 0,
         howlT: ps === 'howl' ? T0 + 6e4 : 0, sniffT: ps === 'sniff' ? T0 + 6e4 : 0, happyT: 0, loveT: 0, digT: ps === 'dig' ? T0 + 6e4 : 0, backT: 0, greetT: 0, groomT: 0, metT: 1, moving: ps === 'walk' };
-      t3DogPose(B, dogPose(rec, T0, D0), ps === 'walk' ? +PHASE || 0 : 0, ps === 'walk', () => 0); B.rotation.y = 0; B.updateWorldMatrix(true, true);
+      const P = dogPose(rec, T0, D0); if (ps === 'jump') P.lift = typeof DOGHOP === 'number' ? DOGHOP : 14;   /* over the bar: lifted, his legs tucked */
+      t3DogPose(B, P, ps === 'walk' ? +PHASE || 0 : 0, ps === 'walk', () => 0); B.rotation.y = 0; B.updateWorldMatrix(true, true);
       if (fade) { B.traverse(q => { if (q.isMesh && q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = fade; q.material.depthWrite = false; } });
         const inv = new THREE.Matrix4().copy(B.matrixWorld).invert(), at = n => J[n].getWorldPosition(new V()).applyMatrix4(inv), rr = S.limb.barrel * 0.07;
         Object.keys(S.joints).forEach(n => { const par = S.joints[n][0], a = at(n), m = new THREE.MeshBasicMaterial({ color: hue(n), depthTest: false, transparent: true });

@@ -3669,7 +3669,7 @@ function dogHipBack(S,J,hp,an){if(!J[hp]||!J[hp].userData.rolled)return;const r0
 /* HIS FORE LEGS, SITTING AND LYING, ON THEIR OWN BONES (mq-v316; a build with `fore`). Sitting: his upper arm swung toward upright from
    how it stands (`sit`, radians), his forearm straight down, and his trunk pitched just so far that his fore paws stand on the ground.
    Lying: his elbow on the ground behind his shoulder joint, his forearm out ahead along the ground (`dip`: how far its end is let down) */
-const DOGFOREPOSE=Object.freeze({sit:-0.45,dip:0.04});
+const DOGFOREPOSE=Object.freeze({sit:-0.45,dip:0.04,jump:Object.freeze([-1.8,2.3,0.8])});
 /* sitting, of his trunk's pitch: how much of it his neck's bend takes back, and how much more his skull nods, so his head is carried about level */
 const DOGNECKSIT=Object.freeze([0.8,0.15]);
 function dogHold(B,held,howl,t){
@@ -3799,7 +3799,9 @@ function dogMore(B,P,held,t){
   if(P&&P.sniff&&held==="stand"&&!dig){dogNeckBend(J,B.userData.skel.build,DOGSNIFF[0]);J.head.rotation.x+=DOGSNIFF[1]+DOGSNIFF[2]*Math.sin(t/110);}
   if(dig){const a=Math.sin(t/DOGDIG);dogNeckBend(J,B.userData.skel.build,0.55);J.head.rotation.x+=0.25;
     [["fore_l","elbow_l",a],["fore_r","elbow_r",-a]].forEach(([hp,kn,k])=>{J[hp].rotation.x=-0.35+0.45*k;J[kn].rotation.x=0.55*(1-k)/2;});}
-  if(hop){S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){J[hp].rotation.x=-1.4*hop;J[kn].rotation.x=1.9*hop;}
+  /* over the bar on a fore leg's own bones (mq-v316; DOGFOREPOSE.jump): his upper arm swung forward, his forearm folded back up under it and his wrist bent, so his fore paws are tucked to his chest */
+  if(hop){S.legs.forEach(([hp,kn,an,,mid])=>{if(/^fore/.test(hp)&&S.build&&S.build.fore&&mid&&J[mid]){const q=DOGFOREPOSE.jump;J[hp].rotation.x=q[0]*hop;J[kn].rotation.x=q[1]*hop;J[mid].rotation.x=q[2]*hop;}
+      else if(/^fore/.test(hp)){J[hp].rotation.x=-1.4*hop;J[kn].rotation.x=1.9*hop;}
       else{J[hp].rotation.x=1.2*hop;J[kn].rotation.x=-0.3*hop;}});}
   B.updateWorldMatrix(true,true);
   /* the hearts spread across the screen, as on his card: left and right along the camera's own right, whichever way he faces */
