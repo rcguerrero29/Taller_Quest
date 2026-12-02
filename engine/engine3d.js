@@ -3533,7 +3533,7 @@ function dogTailChain(B){const U=B.userData,J=U.joints,V=THREE.Vector3;B.updateW
   return [0,0.2,0.4,0.6,0.8,1].map(f=>{let d=f*L,i=0;while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++;}return pts[i].clone().lerp(pts[i+1],Math.min(1,d/Math.max(1e-9,seg[i])));});}
 function dogSpineOff(B){const U=B.userData;if(!U.spined)return;const S=U.skel,J=U.joints;
   B.traverse(o=>{if(!o.isMesh)return;const u=o.userData;if(u.trunk==="barrel"||u.trunk==="chest"||u.neck===true)o.visible=true;});
-  J.chest.children.forEach(o=>{const u=o.userData;if(o.isMesh&&u.seat0){o.position.copy(u.seat0[0]);o.quaternion.copy(u.seat0[1]);if(u.band==="point")o.visible=true;}});
+  J.chest.children.concat(J.neck.children).forEach(o=>{const u=o.userData;if(o.isMesh&&u.seat0){o.position.copy(u.seat0[0]);o.quaternion.copy(u.seat0[1]);if(u.band==="point")o.visible=true;}});   /* his collar and his bandana's roll may hang on his neck's joint (mq-v316) */
   B.traverse(o=>{const u=o.userData;if(!o.isMesh||!u.cape||!u.capeRest)return;o.geometry.attributes.position.array.set(u.capeRest[0]);o.geometry.attributes.normal.array.set(u.capeRest[1]);
     o.geometry.attributes.position.needsUpdate=true;o.geometry.attributes.normal.needsUpdate=true;o.geometry.computeBoundingSphere();});   /* his cape laid straight along his back again */
   /* the skin is thrown away, so a body up from the ring carries nothing a body that never curled does not (it is made again at his next ring) */
