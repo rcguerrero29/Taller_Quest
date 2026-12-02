@@ -3405,7 +3405,7 @@ function dogSpineLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,sp=C.spine,b
   {const up=new THREE.Quaternion();[J.hips,J.spine,J.chest,J.neck].forEach(j=>up.multiply(j.quaternion));
     const want=new THREE.Quaternion().setFromEuler(new THREE.Euler(C.nod,sd*(Q.head[3]+C.head),-sd*C.cheek,"YXZ"));
     J.head.quaternion.copy(up.invert().multiply(want));}
-  {const [c0,c1,q]=Q.collar;J.chest.children.forEach(o=>{const u=o.userData;if(!o.isMesh||(u.wears!=="collar"&&u.wears!=="band"))return;
+  {const [c0,c1,q]=Q.collar;J.chest.children.concat(J.neck.children).forEach(o=>{const u=o.userData;if(!o.isMesh||(u.wears!=="collar"&&u.wears!=="band"))return;
       if(!u.seat0)u.seat0=[o.position.clone(),o.quaternion.clone()];
       o.position.copy(u.seat0[0]).sub(c0).applyQuaternion(q).add(c1);o.quaternion.copy(q).multiply(u.seat0[1]);
       if(u.band==="point")o.visible=false;});}   /* the cloth's point lies under his chin, in the middle of him, out of sight */
@@ -3543,7 +3543,11 @@ function dogCurlHold(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData
     J.tail_1.rotation.set(D.tail[0],-sd*D.tail[2],0,"YXZ");J.tail_2.rotation.set(D.tail[1],0,-sd*D.tail[3]);}
   /* his fore legs folded under his chest; his hind legs are folded beside him already (the lying hold) */
   /* `foreIn` (none in the first two versions): how far each fore leg is turned in toward the curl's middle, [the leg inside the curl, the outer one], so both tuck under him */
-  S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){const fi=Array.isArray(C.foreIn)&&C.foreIn.length===2?C.foreIn[(/_l$/.test(hp)?1:-1)===sd?0:1]:0;J[hp].rotation.set(C.fore[0],sd*fi,0,"YXZ");J[kn].rotation.set(C.fore[1],0,0);J[an].rotation.set(0,0,0);}});
+  S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){const fi=Array.isArray(C.foreIn)&&C.foreIn.length===2?C.foreIn[(/_l$/.test(hp)?1:-1)===sd?0:1]:0;
+      if(S.build&&S.build.fore){const f=S.joints[hp],u=S.joints[kn],d=Math.max(0,J.hips.position.y+J.chest.position.y+f[2]-S.limb.leg*0.9),dp=DOGFOREPOSE.dip;
+        let lo=0,hi=1.5;for(let i=0;i<24;i++){const m=(lo+hi)/2;if(-(u[2]*Math.cos(m)-u[3]*Math.sin(m))>d)lo=m;else hi=m;}const ps=(lo+hi)/2,tk=typeof C.foreTuck==="number"?C.foreTuck:0;
+        J[hp].rotation.set(ps,sd*fi,0,"YXZ");J[kn].rotation.set(-Math.PI/2-ps+dp+tk,0,0);J[an].rotation.set(Math.PI/2-dp-tk,0,0);}
+      else{J[hp].rotation.set(C.fore[0],sd*fi,0,"YXZ");J[kn].rotation.set(C.fore[1],0,0);J[an].rotation.set(0,0,0);}}});
   /* the ring (`hind`, none in the first version): his hind legs folded forward under his belly and in toward the ring's middle,
      [the thigh's swing forward, the hock's fold, the paw's, and how far in toward the middle] */
   if(C.toLegs===true)S.legs.forEach(([hp,kn,an,,mid])=>{if(/^hind/.test(hp)&&mid&&J[mid])dogHindLie(B,S,J,hp,kn,an,mid,sd);});   /* as they lie: the lying fold, to the side he curls to */
