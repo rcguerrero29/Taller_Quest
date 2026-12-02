@@ -2715,7 +2715,8 @@ SKELETONS.dog={
        and its splay; `earDrop`: a hanging ear's root on his skull, how far the flap hangs under it, its size and its lean.
    docs/ANATOMY.md has a real dog's figures beside these, and the check that measures every dog prints both */
 const DOGHEAD=Object.freeze({skull:Object.freeze([1,1,1]),short:0.75,
-  muzzle:Object.freeze({round:0.55,down:-0.4,out:Object.freeze([0.45,0.4]),size:Object.freeze([1.02,0.88,1.35])}),
+  muzzle:Object.freeze({round:0.55,down:-0.4,out:Object.freeze([0.45,0.4]),size:Object.freeze([1.02,0.88,1.35]),shaft:0,taper:Object.freeze([1,1]),square:2}),
+  cranium:Object.freeze({cheek:0,cheekAt:Object.freeze([0.25,-0.25]),occiput:0,crown:0,slope:0}),
   nose:Object.freeze({round:0.26,down:-0.26,out:Object.freeze([0.25,1.14]),flat:Object.freeze([1.25,0.8,0.7])}),
   eye:Object.freeze({round:Object.freeze([0.16,0.2]),side:0.5,up:0.14,out:0.82}),
   jaw:Object.freeze({round:0.42,down:-0.03,out:0.4,size:Object.freeze([0.9,0.34,1.15])}),
@@ -2727,13 +2728,13 @@ function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==
     /* a row of the table, with whatever the breed's `face` names of it in the same shape: a number for a number, a list as long for a list */
     T=k=>{const d=D[k],o=F&&F[k]&&typeof F[k]==="object"&&!Array.isArray(F[k])?F[k]:null;if(!o)return d;const m={};
       Object.keys(d).forEach(n=>{const dv=d[n],ov=o[n];m[n]=Array.isArray(dv)?(arr(ov,dv.length)?ov:dv):ok(ov)?ov:dv;});return m;},
-    M=T("muzzle"),N=T("nose"),E=T("eye"),W=T("jaw"),O=T("mouth"),U=T("earUp"),P=T("earDrop"),jw=b.jaw||1,
+    M=T("muzzle"),C=T("cranium"),N=T("nose"),E=T("eye"),W=T("jaw"),O=T("mouth"),U=T("earUp"),P=T("earDrop"),jw=b.jaw||1,
     ml=ok(b.muzzle)?b.muzzle:b.ear==="up"?(F&&ok(F.short)?F.short:D.short):1,   /* the chi's muzzle is short; a breed may name its own (the aussie's, mq-v295) */
     ma=Array.isArray(b.muzzleAt)&&b.muzzleAt.length===2?b.muzzleAt:null,ms=Array.isArray(b.muzzleSize)&&b.muzzleSize.length===4?b.muzzleSize:null,   /* a build may place and size its own muzzle (a cat's two small pads under its nose) */
     js=ok(b.jawSize)&&b.jawSize>0?b.jawSize:1,   /* a small jaw stays inside a short face until it drops (a cat's) */
     pos=v=>ok(v)&&v>0,es=pos(b.earSize)?b.earSize:1,eh=pos(b.earTall)?b.earTall:1,ew=pos(b.earWide)?b.earWide:1;   /* how big an upright ear is against the chi's (the aussie's smaller, mq-v295); 1 where a breed names none */
   return {r,ml,skull:arr(b.skull,3)&&b.skull.every(v=>v>0)?b.skull:F&&arr(F.skull,3)&&F.skull.every(v=>v>0)?F.skull:null,
-    muzzle:{round:r*(ms?ms[0]:M.round),y:r*(ma?ma[0]:M.down),z:r*(ma?ma[1]:M.out[0]+M.out[1]*ml),size:ms?[ms[1],ms[2],ms[3]]:[M.size[0]*jw,M.size[1]*jw,M.size[2]*ml],sheet:ms?[256,128]:[64,32]},
+    muzzle:{round:r*(ms?ms[0]:M.round),y:r*(ma?ma[0]:M.down),z:r*(ma?ma[1]:M.out[0]+M.out[1]*ml),size:ms?[ms[1],ms[2],ms[3]]:[M.size[0]*jw,M.size[1]*jw,M.size[2]*ml],sheet:ms?[256,128]:[64,32],shaft:ms?0:r*Math.max(0,M.shaft),taper:ms?[1,1]:M.taper,square:ms?2:Math.max(2,M.square)},cranium:C,
     nose:{round:r*(ok(b.noseSize)?b.noseSize:N.round),y:r*(ok(b.noseY)?b.noseY:N.down),z:r*(ok(b.noseZ)?b.noseZ:N.out[0]+N.out[1]*ml),size:typeof b.noseZ==="number"?N.flat:null},
     eye:{round:r*(ok(b.eye)?b.eye:b.ear==="up"?E.round[1]:E.round[0]),x:ok(b.eyeX)?b.eyeX:E.side,y:ok(b.eyeY)?b.eyeY:E.up,z:ok(b.eyeZ)?b.eyeZ:E.out},
     jaw:{round:r*W.round*js,y:r*W.down,z:r*W.out*ml,size:[W.size[0]*jw,W.size[1],W.size[2]*ml]},
@@ -2753,9 +2754,15 @@ function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==
    standards have it (`tailLen`, the share of the skeleton's tail: the beagle's short for his size, the lab's to his hock, the
    chihuahua's moderately long). It was half as long again as that for every dog. Read docs/ANATOMY.md before a body is shaped */
 const DOGBUILDS=Object.freeze({
-  beagle:Object.freeze({size:1,length:1,legs:1,head:1,neck:1,chest:1,lie:1.12,ear:"drop",tail:"up",tailLen:0.62}),
-  lab:Object.freeze({size:1.12,length:0.85,legs:1,head:0.92,neck:1,chest:1.1,lie:1.18,jaw:1.25,ear:"drop",tail:"out",tailLen:0.68}),
-  chi:Object.freeze({size:0.7,length:1,legs:1.05,head:1.2,neck:1.4,chest:0.9,lie:1.06,jaw:0.85,ear:"up",tail:"curl",tailLen:0.7}),
+  beagle:Object.freeze({size:1,length:1,legs:1,head:0.52,neck:0.8,neckOut:1.8,neckTaper:[1.25,0.85],collarFit:1.1,collarDrop:0.22,chest:1,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,
+    face:{skull:[0.98,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.1,slope:0.18},muzzle:{round:0.56,down:-0.34,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.74,0.8],square:3.2},nose:{round:0.21,down:-0.04,out:[1.78,0]},eye:{round:[0.2,0.2],side:0.47,up:0.24,out:0.8},
+      jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[0.94,0.45,-0.2],hang:1.0,size:[0.22,1.1,0.66],lean:[0.12,0.16]}}}),
+  lab:Object.freeze({size:1.12,length:0.85,legs:1,head:0.48,neck:0.8,neckOut:1.8,neckTaper:[1.3,0.9],collarFit:1.1,collarDrop:0.22,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
+    face:{skull:[1.06,0.98,1.05],cranium:{cheek:0.16,occiput:0.18,crown:0.14,slope:0.16},muzzle:{round:0.58,down:-0.33,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.8,0.84],square:3.6},nose:{round:0.23,down:-0.04,out:[1.8,0]},eye:{round:[0.19,0.19],side:0.5,up:0.24,out:0.8},
+      jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[1.02,0.45,-0.2],hang:0.75,size:[0.22,0.82,0.6],lean:[0.12,0.16]}}}),
+  chi:Object.freeze({size:0.7,length:1,legs:1.05,head:0.69,neck:0.95,neckOut:1.7,neckTaper:[1.2,0.85],collarFit:1.1,collarDrop:0.22,chest:0.9,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
+    face:{skull:[0.94,1.08,1.0],cranium:{cheek:0.08,occiput:0.1,crown:0,slope:0},muzzle:{round:0.46,down:-0.38,out:[0.82,0],size:[1.05,1.0,1],shaft:0.28,taper:[0.68,0.74],square:2.8},nose:{round:0.19,down:-0.14,out:[1.42,0]},eye:{round:[0.26,0.26],side:0.5,up:0.12,out:0.8},
+      jaw:{round:0.42,down:0.14,out:0.3,size:[0.9,0.38,1.15]},mouth:{round:0.36,down:0.28,out:0.3,size:[0.8,0.34,1.05]}}}),
   /* the aussie, the office dog (mq-v295; the owner's confirmed goal of 2026-11-22 on the office dog), read off his card (drawAussie):
      a body 16 px by 9, so 1.1 of the beagle, on legs 4.5 px long; his head 4.6 px round, the beagle's, so a little smaller
      against him, and carried 2.5 px higher, so a longer neck; two upright pointed ears ("up") over a muzzle of a dog's
@@ -2766,7 +2773,9 @@ const DOGBUILDS=Object.freeze({
      lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
      1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
      0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
-  aussie:Object.freeze({size:1.1,length:1,legs:0.95,head:0.92,neck:1.0,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.46,tail:"bob",tailLen:0.35,muzzle:0.95,eye:0.16})});
+  aussie:Object.freeze({size:1.1,length:1,legs:0.95,head:0.47,neck:0.8,neckOut:1.8,neckTaper:[1.3,0.9],collarFit:1.1,collarDrop:0.22,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.8,tail:"bob",tailLen:0.35,muzzle:1,
+    face:{skull:[0.9,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.12,slope:0.2},muzzle:{round:0.54,down:-0.33,out:[0.92,0],size:[1.05,1.0,1],shaft:0.8,taper:[0.62,0.68],square:2.8},nose:{round:0.2,down:-0.02,out:[1.84,0]},eye:{round:[0.19,0.19],side:0.43,up:0.24,out:0.8},
+      jaw:{round:0.42,down:0.18,out:0.45,size:[0.84,0.38,1.75]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.74,0.34,1.6]}}})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
    from his photographs and approved in pictures): a kitten's proportions. A head as wide as its body (`head`, and `skull`, wider
    at the cheeks than tall), set low on a short thick neck; a short round trunk (`length`, `tuck`) on short thick legs (`thick`
@@ -2812,7 +2821,7 @@ function dogDown(held){return held==="lay"||held==="curl";}
 /* the skeleton a dog of this breed gets: the engine's, every joint, limb and step sized by DOGBUILDS */
 function dogSkeleton(kind){const s=SKELETONS.dog,b=DOGBUILDS[kind]||CATBUILDS[kind]||DOGBUILDS.beagle,J={},back=new Set(["spine","chest"]),leg=/^(knee|hock|hpaw|wrist|fpaw)_/,up=new Set(["neck","head"]);
   Object.keys(s.joints).forEach(n=>{const[p,x,y,z]=s.joints[n];
-    J[n]=[p,x*b.size,y*b.size*(leg.test(n)?b.legs:1)*(up.has(n)?(b.neck||1):1),z*b.size*(back.has(n)?b.length:1)];});
+    J[n]=[p,x*b.size,y*b.size*(leg.test(n)?b.legs:1)*(up.has(n)?(b.neck||1):1),z*b.size*(back.has(n)?b.length:1)*(up.has(n)&&typeof b.neckOut==="number"&&isFinite(b.neckOut)&&b.neckOut>0?b.neckOut:1)];});   /* `neckOut`: how far ahead of his chest his head is carried, against the beagle's old carriage (mq-v316) */
   J.jaw=[s.joints.jaw[0],0,s.joints.jaw[2]*b.size*b.head,s.joints.jaw[3]*b.size*b.head];   /* his jaw hangs on his head, so it follows his head's size */
   J.hips=[null,0,s.joints.hips[2]*b.size*b.legs,s.joints.hips[3]*b.size*b.length];   /* he stands as high as his legs are long */
   if(typeof b.tailLen==="number"&&isFinite(b.tailLen)&&b.tailLen>0)["tail_2","tail_tip"].forEach(n=>{const[p,x,y,z]=J[n];J[n]=[p,x*b.tailLen,y*b.tailLen,z*b.tailLen];});   /* a short tail (the aussie's bob, mq-v295); a breed that names none keeps the whole */
@@ -2887,17 +2896,20 @@ function dogMake(skel,lk){
   /* the neck, from the chest up to the head, and the collar round it under his jaw: a thin band lying on the neck, where
      the card paints it under his head */
   const nv=at("neck").add(at("head")),nu=nv.clone().normalize(),nL=nv.length();
-  span("chest",nv,Lm.neck,bw,paint.body,0.02*b.size).userData.neck=true;   /* named, so a pose that lays him on his spine can put his neck away (dogSpineLay) */
+  /* A NECK TAPERS (mq-v316): thick where it leaves his shoulders, slimmer under his skull (`neckTaper`, the share of its round at its base and at its top; a build that names none keeps a plain round neck) */
+  const nt=Array.isArray(b.neckTaper)&&b.neckTaper.length===2&&b.neckTaper.every(v=>typeof v==="number"&&isFinite(v)&&v>0)?b.neckTaper:null,ntAt=f=>nt?nt[0]+(nt[1]-nt[0])*Math.max(0,Math.min(1,f)):1;
+  {const m=span("chest",nv,Lm.neck,bw,paint.body,0.02*b.size);m.userData.neck=true;   /* named, so a pose that lays him on his spine can put his neck away (dogSpineLay) */
+    if(nt){const g=m.geometry,ps=g.attributes.position,len=nL+0.04*b.size;for(let i=0;i<ps.count;i++){const k=ntAt(ps.getY(i)/len+0.5);ps.setX(i,ps.getX(i)*k);ps.setZ(i,ps.getZ(i)*k);}ps.needsUpdate=true;g.computeVertexNormals();}}
   /* a band round his neck, f of the way up it, lying as a collar lies: lower at his throat than at his nape */
   const lie=new THREE.Vector3(0,nu.y,nu.z).applyAxisAngle(new THREE.Vector3(1,0,0),DOGCOLLARLIE).normalize();
   const ring=(f,rad,tall,wears,col)=>{const cv=nv.clone().multiplyScalar(f),m=part("chest",new THREE.CylinderGeometry(rad,rad*1.06,tall,20),wears,col,cv.x,cv.y,cv.z);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),lie);return cv;};
-  const cf=Math.max(0.3,Math.min(0.7,(nL-r*0.9)/nL));   /* just under his skull */
-  if(lk.collar)ring(cf-0.08,Lm.neck*1.36,Lm.neck*0.85,"collar",lk.collar);   /* every dog's look has one, but the office dog's only when his wardrobe gives it (mq-v295) */
+  const cf=Math.max(0.3,Math.min(0.7,(nL-r*0.9)/nL)),cfit=typeof b.collarFit==="number"&&isFinite(b.collarFit)&&b.collarFit>=1?b.collarFit:1.36,cdrop=typeof b.collarDrop==="number"&&isFinite(b.collarDrop)&&b.collarDrop>=0?b.collarDrop:0.08;   /* just under his skull; `collarFit`: how loose his collar sits on his neck (a thick neck wears it closer) */
+  if(lk.collar)ring(cf-cdrop,Lm.neck*cfit*ntAt(cf-cdrop),Lm.neck*(cdrop>0.08?0.6:0.85),"collar",lk.collar);   /* every dog's look has one, but the office dog's only when his wardrobe gives it (mq-v295) */
   /* the bandana, only where his record has one: a kerchief folded to a triangle, its rolled edge round his neck over the
      collar, its point down over the front of his chest, and tied at the back of his neck, the knot and its two ends up
      where they are seen from above */
-  if(lk.band){const R=Lm.neck*1.44,cv=ring(cf-0.1,R,Lm.neck*0.95,"band",lk.band),B=Lm.barrel;
+  if(lk.band){const R=Lm.neck*(cfit+0.08)*ntAt(cf-cdrop-0.02),cv=ring(cf-cdrop-0.02,R,Lm.neck*0.95,"band",lk.band),B=Lm.barrel;
     const fw=new THREE.Vector3(0,0,1).addScaledVector(nu,-nu.z).normalize();   /* straight ahead, across the neck */
     /* the cloth: from the rolled edge round his neck it falls over his chest and a little round his shoulders to its point */
     const top=cv.clone().addScaledVector(fw,R*1.02),tip=new THREE.Vector3(0,-B*0.95,B*1.2),mid=new THREE.Vector3(0,-B*0.2,B*1.28);
@@ -2919,8 +2931,25 @@ function dogMake(skel,lk){
      muzzle, where the card puts its eye, and the ears by the breed's build. The skull's sheet runs over his head from his
      chin (the sheet's left edge) by his nose (a quarter along) and his crown (half) to his nape, and from ear to ear */
   const H=dogHeadOf(b,r);M.H=H;   /* every number of his head, the table's or his breed's own (DOGHEAD) */
-  {const g=new THREE.SphereGeometry(r,24,16);g.rotateZ(Math.PI/2);coat(part("head",g,bw,paint.body,0,0,0,H.skull),"skull",128,64).userData.face="skull";}   /* named, with his muzzle, for whatever measures his head */
-  coat(part("head",ball(H.muzzle.round,14,10),bw,paint.body,0,H.muzzle.y,H.muzzle.z,H.muzzle.size),"muzzle",H.muzzle.sheet[0],H.muzzle.sheet[1]).userData.face="muzzle";
+  {const g=new THREE.SphereGeometry(r,24,16);g.rotateZ(Math.PI/2);
+    /* A SKULL IS NOT A BALL (mq-v316; DOGHEAD.cranium): wider across the cheekbones, low and a little ahead of its middle; narrower
+       toward the back of the head; flatter on top; and its forehead sloping back from the stop. Each is a number, and 0 leaves the ball */
+    {const C=H.cranium,ps=g.attributes.position;if(C.cheek||C.occiput||C.crown||C.slope){for(let i=0;i<ps.count;i++){let u=ps.getX(i)/r,v=ps.getY(i)/r,w=ps.getZ(i)/r;
+      if(w<0){u*=1-C.occiput*w*w;v*=1-0.5*C.occiput*w*w;}
+      {const a=(w-C.cheekAt[0])/0.5,c=(v-C.cheekAt[1])/0.5;u*=1+C.cheek*Math.exp(-a*a-c*c);}
+      if(v>0){v*=1-C.crown*v;if(w>0)w-=C.slope*w*v;}
+      ps.setXYZ(i,u*r,v*r,w*r);}ps.needsUpdate=true;}}
+    coat(part("head",g,bw,paint.body,0,0,0,H.skull),"skull",128,64).userData.face="skull";}   /* named, with his muzzle, for whatever measures his head */
+  /* A MUZZLE IS A WEDGE (mq-v316; DOGHEAD.muzzle): wider and deeper where it leaves his skull than at his nose (`taper`: the share of its
+     width and of its depth left at its end; its top line stays straight, so it loses its depth from below), and squarer than round
+     across (`square`: 2 is round) */
+  const mzGeo=()=>{const R=H.muzzle.round,g=H.muzzle.shaft>0?new THREE.CapsuleGeometry(R,H.muzzle.shaft,8,16).rotateX(Math.PI/2):ball(R,14,10),[tx,ty]=H.muzzle.taper,n=H.muzzle.square;
+    if(tx===1&&ty===1&&n===2)return g;const ps=g.attributes.position,z0=-(H.muzzle.shaft/2+R),zl=H.muzzle.shaft+2*R;
+    for(let i=0;i<ps.count;i++){let x=ps.getX(i),y=ps.getY(i);const t=Math.max(0,Math.min(1,(ps.getZ(i)-z0)/zl)),q=Math.hypot(x,y);
+      if(q>1e-9&&n>2){const f=1/Math.pow(Math.pow(Math.abs(x)/q,n)+Math.pow(Math.abs(y)/q,n),1/n);x*=f;y*=f;}
+      ps.setXY(i,x*(1+(tx-1)*t),R-(R-y)*(1+(ty-1)*t));}
+    ps.needsUpdate=true;g.computeVertexNormals();return g;};
+  coat(part("head",mzGeo(),bw,paint.body,0,H.muzzle.y,H.muzzle.z,H.muzzle.size),"muzzle",H.muzzle.sheet[0],H.muzzle.sheet[1]).userData.face="muzzle";
   part("head",ball(H.nose.round,10,8),"nose",typeof b.nose==="string"?b.nose:"#26202B",0,H.nose.y,H.nose.z,H.nose.size);
   {const er=H.eye.round,ex=H.eye.x,ey=H.eye.y;
   if(typeof b.eyeFlat==="number"&&isFinite(b.eyeFlat)&&b.eyeFlat>0){
