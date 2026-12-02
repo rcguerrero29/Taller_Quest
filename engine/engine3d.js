@@ -2465,7 +2465,7 @@ function t3BodyPose(B,phase,moving,groundAt){
   J.hips.position.y=S.joints.hips[2]-(moving?S.drop*(0.6+0.4*Math.abs(Math.sin(phase))):0)-(B.userData.crouch||0);   /* crouch: how far his hips are let down, his feet kept on the ground (bodyPetal) */
   J.hips.updateWorldMatrix(true,true);
   const inv=new THREE.Matrix4().copy(B.matrixWorld).invert(),sc=B.scale.y||1;
-  S.legs.forEach(([hp,kn,an,off])=>{
+  S.legs.forEach(([hp,kn,an,off,mid])=>{
     const ps=phase+off;let L1=-S.joints[kn][2],L2=-legDrop(S,kn,an),a1=0,a2=0,pz=0;
     /* A LEG THAT STANDS BENT (mq-v316; a dog's fore leg on its own bones, DOGFORE): its upper bone and the way from its middle joint to its paw are
        taken as they lie at rest, their true lengths and the angles they stand at, and it bends the way it is bent at rest, its elbow behind. Its
@@ -2484,8 +2484,13 @@ function t3BodyPose(B,phase,moving,groundAt){
     const ankleRest=S.joints.hips[2]+S.joints[hp][2]+S.joints[kn][2]+legDrop(S,kn,an);   /* the ankle's height when he stands straight */
     const ty=g+ankleRest+lift,dy=ty-H.y,dz=pz+fz;
     const d=Math.min(Math.hypot(dy,dz),L1+L2-1e-4),th=Math.atan2(dz,-dy);
+    /* a paw set down closer to his shoulder than his forearm and pastern can fold to (a step up under a short upper arm): his wrist bends, the pastern
+       back under his forearm, until the way from his elbow to his paw is short enough, as a dog's wrist gives on a stair */
+    let wr=0;if(bent&&mid&&J[mid]&&L2>L1+d-2e-4){const Lf=-S.joints[mid][2],py=S.joints[an][2],pz0=S.joints[an][3],want=Math.max(1e-3,L1+d-2e-4),
+        ch=b=>{const c=Math.cos(b),n=Math.sin(b),y=-Lf+py*c-pz0*n,z=py*n+pz0*c;return [Math.hypot(y,z),Math.atan2(z,-y)];};
+      let lo=0,hi=2.7;for(let i=0;i<22;i++){const m=(lo+hi)/2;if(ch(m)[0]>want)lo=m;else hi=m;}wr=(lo+hi)/2;const c2=ch(wr);L2=c2[0];a2=c2[1];}
     const al=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))),be=Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2))));
-    if(bent){const r1=a1-(th-al),r2=a2-a1-(Math.PI-be);J[hp].rotation.set(r1,0,0);J[kn].rotation.set(r2,0,0);J[an].rotation.set(-(r1+r2),0,0);}
+    if(bent){const r1=a1-(th-al),r2=a2-a1-(Math.PI-be);J[hp].rotation.set(r1,0,0);J[kn].rotation.set(r2,0,0);if(mid&&J[mid])J[mid].rotation.set(wr,0,0);J[an].rotation.set(-(r1+r2+wr),0,0);}
     else{J[hp].rotation.set(-(th+al),0,0);J[kn].rotation.set(Math.PI-be,0,0);J[an].rotation.set((th+al)-(Math.PI-be),0,0);}});
   S.arms.forEach(([sh,el,off])=>{const sw=moving?S.swing*Math.sin(phase+off):0,sd=sh.endsWith("_l")?1:-1;
     J[sh].rotation.set(-sw,0,sd*ARMREST[0]);J[el].rotation.set(-ARMREST[1]-(moving?0.25*Math.max(0,Math.sin(phase+off)):0),0,0);});
@@ -3679,7 +3684,8 @@ function dogHold(B,held,howl,t){
      on its back, the first frame after a curl) is taken back after it; a body that was never curled is not touched */
   if(held!=="curl"&&B.userData.curled)dogUncurl(B);
   J.chest.children.forEach(o=>{if(o.isMesh&&o.userData.shoulder)o.visible=true;});
-  S.legs.forEach(([hp,,an,,mid])=>{if(!mid||!J[mid])return;J[mid].rotation.set(0,0,0);J[hp].rotation.z=0;J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});
+  S.legs.forEach(([hp,,an,,mid])=>{if(!mid||!J[mid])return;if(!(held==="stand"&&/^fore/.test(hp)))J[mid].rotation.set(0,0,0);   /* standing and walking, a fore leg's wrist is the walk's to bend (a paw set down on a step, t3BodyPose) */
+    J[hp].rotation.z=0;J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});
     dogHipBack(S,J,hp,an);});   /* a hold that folds his hind leg on its own bones (sitting, lying) sets these again below */
   let fs=0,pitch=0,neck=0,head=0,roll=0,tail=rest(J.tail_1),tail2=rest(J.tail_2),shut=false,wide=1;
   const groom=held==="groom";   /* a cat grooming sits as it sits, then its head and a fore paw groom (below) (mq-v296; the owner's confirmed goal of 2026-11-22 on the cats) */
