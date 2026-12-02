@@ -2466,7 +2466,13 @@ function t3BodyPose(B,phase,moving,groundAt){
   J.hips.updateWorldMatrix(true,true);
   const inv=new THREE.Matrix4().copy(B.matrixWorld).invert(),sc=B.scale.y||1;
   S.legs.forEach(([hp,kn,an,off])=>{
-    const ps=phase+off,L1=-S.joints[kn][2],L2=-legDrop(S,kn,an);
+    const ps=phase+off;let L1=-S.joints[kn][2],L2=-legDrop(S,kn,an),a1=0,a2=0,pz=0;
+    /* A LEG THAT STANDS BENT (mq-v316; a dog's fore leg on its own bones, DOGFORE): its upper bone and the way from its middle joint to its paw are
+       taken as they lie at rest, their true lengths and the angles they stand at, and it bends the way it is bent at rest, its elbow behind. Its
+       paw is set down under where it stands at rest. A straight leg (every other leg) is worked as it always was */
+    const bent=!!(S.build&&S.build.fore&&/^fore/.test(hp));
+    if(bent){const u=S.joints[kn];let ly=0,lz=0;for(let n=an,k=0;n&&n!==kn&&k<8;n=S.joints[n][0],k++){ly+=S.joints[n][2];lz+=S.joints[n][3];}
+      L1=Math.hypot(u[2],u[3]);L2=Math.hypot(ly,lz);a1=Math.atan2(u[3],-u[2]);a2=Math.atan2(lz,-ly);pz=u[3]+lz;}
     const H=J[hp].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);   /* the hip, in the body's own frame */
     /* the foot swings forward while cos > 0, then is down for the other half, going back in step with the phase, which
        follows his speed held between BODYSTEPS (t3Body): so a foot that is down stays put at a slow walk, glides a little at a quick one */
@@ -2474,12 +2480,13 @@ function t3BodyPose(B,phase,moving,groundAt){
     const fz=moving?(down?S.stride*(1-2*(u-Math.PI/2)/Math.PI):S.stride*Math.sin(ps)):0,lift=moving&&!down?S.lift*Math.cos(ps):0;
     /* the foot is set down under its own hip (mq-v263): a person's hips stand at his middle, so this is where it always was;
        a dog's hind legs stand behind his middle and his fore legs ahead of it, and each reaches from its own hip */
-    const w=new THREE.Vector3(H.x,0,H.z+fz).applyMatrix4(B.matrixWorld),g=(gnd(w.x,w.z)-B.position.y)/sc;
+    const w=new THREE.Vector3(H.x,0,H.z+pz+fz).applyMatrix4(B.matrixWorld),g=(gnd(w.x,w.z)-B.position.y)/sc;
     const ankleRest=S.joints.hips[2]+S.joints[hp][2]+S.joints[kn][2]+legDrop(S,kn,an);   /* the ankle's height when he stands straight */
-    const ty=g+ankleRest+lift,dy=ty-H.y,dz=fz;
+    const ty=g+ankleRest+lift,dy=ty-H.y,dz=pz+fz;
     const d=Math.min(Math.hypot(dy,dz),L1+L2-1e-4),th=Math.atan2(dz,-dy);
     const al=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))),be=Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2))));
-    J[hp].rotation.set(-(th+al),0,0);J[kn].rotation.set(Math.PI-be,0,0);J[an].rotation.set((th+al)-(Math.PI-be),0,0);});
+    if(bent){const r1=a1-(th-al),r2=a2-a1-(Math.PI-be);J[hp].rotation.set(r1,0,0);J[kn].rotation.set(r2,0,0);J[an].rotation.set(-(r1+r2),0,0);}
+    else{J[hp].rotation.set(-(th+al),0,0);J[kn].rotation.set(Math.PI-be,0,0);J[an].rotation.set((th+al)-(Math.PI-be),0,0);}});
   S.arms.forEach(([sh,el,off])=>{const sw=moving?S.swing*Math.sin(phase+off):0,sd=sh.endsWith("_l")?1:-1;
     J[sh].rotation.set(-sw,0,sd*ARMREST[0]);J[el].rotation.set(-ARMREST[1]-(moving?0.25*Math.max(0,Math.sin(phase+off)):0),0,0);});
   B.updateWorldMatrix(true,true);}
