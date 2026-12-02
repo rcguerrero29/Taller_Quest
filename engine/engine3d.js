@@ -3681,7 +3681,7 @@ function dogHipBack(S,J,hp,an){if(!J[hp]||!J[hp].userData.rolled)return;const r0
 /* HIS FORE LEGS, SITTING AND LYING, ON THEIR OWN BONES (mq-v316; a build with `fore`). Sitting: his upper arm swung toward upright from
    how it stands (`sit`, radians), his forearm straight down, and his trunk pitched just so far that his fore paws stand on the ground.
    Lying: his elbow on the ground behind his shoulder joint, his forearm out ahead along the ground (`dip`: how far its end is let down) */
-const DOGFOREPOSE=Object.freeze({sit:-0.45,dip:0.04,jump:Object.freeze([-1.8,2.3,0.8])});
+const DOGFOREPOSE=Object.freeze({sit:-0.45,dip:0.04,jump:Object.freeze([-2.05,2.75,1.3])});   /* `jump`: over the bar, the turn of his upper arm forward, of his forearm back up under it, and of his wrist: a tighter or looser tuck is these three numbers (the first try was -1.8, 2.3, 0.8) */
 /* sitting, of his trunk's pitch: how much of it his neck's bend takes back, and how much more his skull nods, so his head is carried about level */
 const DOGNECKSIT=Object.freeze([0.8,0.15]);
 function dogHold(B,held,howl,t){
