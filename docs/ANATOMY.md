@@ -180,3 +180,54 @@ a build's head with all of it settled, which is what a body is made from. The le
 skeleton's own numbers (`SKELETONS.dog`). A stage changes those numbers, the check's pins move with it
 on purpose, and this table is brought up to date in the same change. `[CODE]`
 
+## The dogs rebuilt from these figures (mq-v316)
+
+*Added at mq-v316, when the head, the neck, the trunk, the legs, the fore leg's bones and the curl
+were rebuilt in one sitting with the owner, each shown to him before the next. The method is the
+skill `anatomy` (`.claude/skills/anatomy/SKILL.md`); this section is the figures.*
+
+More gathered figures, as before collected from the linked pages and **not re-read by the session**:
+
+| Measure | Figure | Source |
+|---|---|---|
+| Neck's length against the head's | As long as the head: Volpino Italiano, Bolognese, Cirneco dell'Etna, Italian Greyhound, Toy Fox Terrier. Two thirds of it or more: Bracco Italiano. Four fifths at most: Maremma. 0.65 of it: Hellenic Hound | `[WEB]` https://www.fci.be/nomenclature/Standards/195g05-en.pdf ; https://www.fci.be/Nomenclature/Standards/196g09-en.pdf ; https://www.fci.be/nomenclature/Standards/199g05-en.pdf ; https://www.fci.be/Nomenclature/Standards/200g10-en.pdf ; https://images.akc.org/pdf/breeds/standards/ToyFoxTerrier.pdf ; https://chosenbyhunters.com/about-bracco-italiano/ (a copy of the standard) ; https://dogsaustralia.org.au/members/breeds/breed-standards/Maremma-Sheepdog ; https://fci.be/Nomenclature/Standards/214g06-en.pdf |
+| Neck's length against the height | Cane Corso: 0.36 (as long as his head), and a third in another standard's copy | `[WEB]` https://www.cckc.ng/page/cc-breed-standard and https://www.phoghavencanecorso.com/akc-standard (both copies of a standard, not the body that wrote it) |
+| Head's length against the height, by standard | 0.36 to 0.44 for the medium and large breeds that print it (Cane Corso, Neapolitan Mastiff, Bracco, Spinone, Maremma, Bergamasco, Komondor, Hellenic Hound); the Maltese 0.545, a toy breed's head being bigger for its size | `[WEB]` the standards above; http://www.fci.be/nomenclature/standards/202g07-en.pdf ; https://www.fci.be/nomenclature/Standards/165g07-en.pdf ; http://www.fci.be/nomenclature/Standards/197g02-en.pdf ; http://www.fci.be/nomenclature/Standards/194g01-en.pdf ; https://images.akc.org/pdf/breeds/standards/Komondor.pdf ; https://www.fci.be/nomenclature/Standards/065g09-en.pdf |
+| So a neck, against the height | **0.27 to 0.36** | worked from the two rows above `[CODE]` for the sum |
+| Neck's girth against the chest's | **0.565**: 35.7 and 36.1 cm at the middle of the neck, 63.0 and 64.2 cm just behind the fore legs, two observers, 15 and 16 dogs | `[WEB]` https://pmc.ncbi.nlm.nih.gov/articles/PMC11949135/ |
+| How a neck bends | Each joint from the second bone to the seventh bends about as far as the next (bodies studied after death); the skull nods up to about 30 degrees on the first bone | `[WEB]` https://www.pubmed.gov/21770978/ ; https://frontiersin.org/journals/veterinary-science/articles/10.3389/fvets.2021.709967/text (through a search's summaries) |
+
+Ours now, measured by `dogMeasure` and by the same reading of the neck (the withers' height as 1):
+
+| Measure | Real | Beagle | Labrador | Chihuahua | Office dog | Said |
+|---|---|---|---|---|---|---|
+| Head's length | 0.50 (beagle, measured) | 0.69 | 0.65 | 0.77 | 0.65 | The owner's choice: 0.65 for the beagle, shown beside 0.50 and 0.80; it rose to 0.69 when the legs were shortened |
+| Muzzle's share of his head | 0.36 to 0.50; chihuahua 0.26 | 0.33 | 0.35 | 0.23 | 0.34 | Shortened by his eye; it is a wedge now, not a ball |
+| Head across over long | 0.49 to 0.75 by breed | 0.70 | 0.78 | 0.76 | 0.64 | |
+| Neck's length | 0.27 to 0.36 | 0.29 | 0.29 | 0.32 | 0.30 | Four fifths of the first try, by his eye; inside the range |
+| Neck's girth over the chest's | 0.565 | 0.70 | 0.66 | 0.70 | 0.67 | Held thicker than measured so a head larger than real does not sit on a thin neck |
+| Chest's underline | 0.50 | 0.43 | 0.38 | 0.47 | 0.38 | Set at the real figure, then the legs shortened to nine tenths by his eye |
+| Chest's girth | 1.44 (beagle, measured) | 1.66 | 1.82 | 1.59 | 1.85 | Was 2.20 for the beagle |
+| Body's length | 1 or a little over | 1.04 | 1.09 | 1.14 | 1.12 | Was 1.11 to 1.27 |
+| Hock | 0.20 to 0.25 | 0.22 | 0.21 | 0.23 | 0.21 | |
+| Thigh, lower leg, foot | 36 / 34 / 30 | 41 / 23 / 35 | 42 / 23 / 35 | 41 / 23 / 36 | 42 / 23 / 35 | Not yet touched: the hind leg's parts are the skeleton's old shares |
+
+What was built, and where its numbers are (grep the name):
+
+- **Head:** a skull that is not a ball and a muzzle that is a wedge (`DOGHEAD.cranium`, `DOGHEAD.muzzle`
+  with `shaft`, `taper`, `square`), per breed in its row's `face`.
+- **Neck:** tapered (`neckTaper`), carried further ahead (`neckOut`), turning from its base with its
+  bend shared with the skull (`neckBase`, `dogNeckBend`); the collar closer and lower (`collarFit`,
+  `collarDrop`).
+- **Trunk and legs:** `thick`, `wide`, `over`, `stance`, `legs`, `length` in each row.
+- **Fore leg:** a shoulder joint, an elbow, a wrist and a paw (`SKELETONS.dog`; the middle joint was
+  named a wrist until now), standing as a dog's does for a row that asks (`fore`, `DOGFORE`), with a
+  shoulder's muscle; the walk works a leg that stands bent (`t3BodyPose`); sitting and lying seat it
+  (`DOGFOREPOSE`, `DOGNECKSIT`).
+- **The curl:** rounded forward, on his side, legs folded into the middle, the head tilted so both eyes
+  show, in two ear poses (`DOGCURLBONEWAYS`), and both curls a dog picks between are it
+  (`CURLVERSIONS`). The neck is laid at its own bones' length, from the withers (`dogSpineLay`).
+- **The cat** shares the skeleton and asks for none of it: drawn on the branch and on the main line in
+  seven poses, it differs by about ten pixels a sheet, at the seam where its fore leg's lower part is
+  now two pieces, and not at all curled. `[CODE]`
+

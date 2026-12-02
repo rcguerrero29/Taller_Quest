@@ -8082,7 +8082,7 @@ function findChromium() {
         if (!ear || !eye) return null; const e = eye.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), c = ear.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), o = root.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
         let gap = Infinity; const Q = ear.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i).applyMatrix4(ear.matrixWorld).applyMatrix4(inv); gap = Math.min(gap, v.distanceTo(e)); }
         return { below: (e.y - c.y) / r, ahead: (c.z - o.z) / r, gap: gap / r }; };
-      const PAWS = new Set(['fpaw_l', 'fpaw_r', 'hpaw_l', 'hpaw_r', 'wrist_l', 'wrist_r', 'knee_l', 'knee_r', 'hock_l', 'hock_r']);
+      const PAWS = new Set(['fpaw_l', 'fpaw_r', 'hpaw_l', 'hpaw_r', 'elbow_l', 'elbow_r', 'wrist_l', 'wrist_r', 'knee_l', 'knee_r', 'hock_l', 'hock_r']);
       /* a picture of him from the game's camera (40 degrees down, side on), counting the pixels of his paws and shins against all of him */
       const pawShare = (B, face) => { const sc = new THREE.Scene(), was = new Map(); sc.add(B); const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), grey = new THREE.MeshBasicMaterial({ color: 0x404040 });
         B.traverse(m => { if (!m.isMesh) return; was.set(m, m.material); m.material = m.userData.shadow || m.userData.note || m.userData.heart || m.userData.bubble ? m.material : (PAWS.has(m.parent && m.parent.name) ? white : grey); });
@@ -21333,7 +21333,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
     const OWED = [];   /* every sentence A to R is asked below; a sentence that is not would be listed here and stay a red */
     OWED.forEach(([k, s]) => DP.push('the dog\'s body, ' + k + ', is not asked yet: ' + s));
     const DOGJOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'mouth', 'jaw', 'tail_1', 'tail_2', 'tail_tip', 'hind_l', 'knee_l', 'hock_l', 'hpaw_l',
-      'hind_r', 'knee_r', 'hock_r', 'hpaw_r', 'fore_l', 'wrist_l', 'fpaw_l', 'fore_r', 'wrist_r', 'fpaw_r'];
+      'hind_r', 'knee_r', 'hock_r', 'hpaw_r', 'fore_l', 'elbow_l', 'wrist_l', 'fpaw_l', 'fore_r', 'elbow_r', 'wrist_r', 'fpaw_r'];
     /* THE KIT, put on each page: a dog planted beside you, the clocks held, a frame drawn and read */
     const kit = () => {
       const RD = window.__dkRD || Date; window.__dkRD = RD;
@@ -21943,7 +21943,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                     if (hv({ love: false, happy: false }) !== 0) said('calm, the dog\'s body still shows hearts');
                     { at({ ...P0, love: true }, 500); const head = J.head.getWorldPosition(new THREE.Vector3()), low = (U.hearts || []).filter(h => h.visible).map(h => h.getWorldPosition(new THREE.Vector3()).y).sort((a, b) => a - b)[0];
                       if (!(low > head.y)) said('the dog\'s hearts are not over his head'); }
-                    const hp = at({ ...P0, dig: false, lift: DOGHOP }, 0), fl = J.fore_l.rotation.x, wl = J.wrist_l.rotation.x, hl = J.hind_l.rotation.x;
+                    const hp = at({ ...P0, dig: false, lift: DOGHOP }, 0), fl = J.fore_l.rotation.x, wl = J.elbow_l.rotation.x, hl = J.hind_l.rotation.x;
                     if (!(fl < -0.5 && wl > 0.5 && hl > 0.5)) said('over the bar, the dog\'s legs are not tucked under him and stretched behind (fore ' + fl.toFixed(2) + ', wrist ' + wl.toFixed(2) + ', hind ' + hl.toFixed(2) + ')');
                     void hp;
                     gearPose = c => c === cr ? { hop: 6, hid: false, side: 0 } : kg(c); const up = K.show(cr), y6 = K.bodyOf(cr).position.y; gearPose = kg; K.show(cr); const y0 = K.bodyOf(cr).position.y;
