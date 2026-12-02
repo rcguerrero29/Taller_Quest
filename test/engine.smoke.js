@@ -8739,14 +8739,17 @@ function findChromium() {
             barrel in an arc, the ring lays his skin on a curve): their backs are counted here, and asked when his body is
             shaped on his bones.
      Then the curl held ready on his bones (DOGCURLBONES), every dog, his card facing either way:
-       B4 · he curls toward the side his hind legs lie on: his chest and his head are on that side of his hips;
-       B5 · his hind legs stay as they lie: every hind joint where lying down puts it, against his hips;
+       B4 · he curls toward the side his legs lie on: his chest and his head are on that side of his hips;
+       B5 · his legs are folded into the middle of him (from mq-v316, the owner's confirmed goal of 2026-12-02: rounded forward, on his side, his
+            legs tucked in): every paw no further from the middle of his spine's curve than 1.15 of its own leg's root (a leg laid out away from him is far past that), and his nearest hind and fore paws
+            no further apart than PAWSMEET of his trunk's round;
        B6 · no bone is longer or shorter: his back within 1% of standing, each bone of his four legs its skeleton's own length, and
             his tail's whole way within 5% of his tail's own length;
        B7 · his back bends at his loin more than along his ribs: it turns at least 1.5 times as far over his loin's bones
             (DOGSPINELOIN, from his hips) as over the rest of his trunk;
        B8 · the way on to his head turns further than his whole back does;
-       B9 · no dog picks it: it is no version in the list, and a body that is not handed it curls by the list.
+       B9 · from mq-v316 it is the curl: both versions a dog picks between are it, in its two ear poses, which differ in his ears and nothing else,
+            and a body that is handed nothing curls the same way.
      Red before this step: the engine gave no bones for his spine at all (the ring's skin lay on a curve of its own) */
   const spineBones = await page.evaluate(() => {
     const P = [], out = [];
@@ -8757,8 +8760,12 @@ function findChromium() {
     const T0 = 5e6, D0 = 7e6, [nt, nn] = DOGSPINEBONES, V = THREE.Vector3;
     const rec = (k, o) => Object.assign({ kind: k, coat: 'grey', x: 0, y: 0, face: 1, dx: 0, dy: 0, sit: false, layT: 0, curlT: 0, curlV: 0, howlT: 0, happyT: 0, loveT: 0, digT: 0, sniffT: 0, moving: false, backT: 0, greetT: 0, groomT: 0, catCurlT: 0, metT: 1 }, o);
     const len = (A, a, b) => { let t = 0; for (let i = a + 1; i <= b; i++) t += A[i].distanceTo(A[i - 1]); return t; }, ang = (u, v) => Math.acos(Math.max(-1, Math.min(1, u.dot(v) / Math.max(1e-12, u.length() * v.length()))));
-    const lists = typeof curlVersions === 'function' ? curlVersions() : [];
-    if (lists.some(v => v && v.body === DOGCURLBONES)) P.push('the curl held ready on his bones is a version a dog can pick: his body is not shaped on it yet (B9)');
+    const lists = typeof curlVersions === 'function' ? curlVersions() : [], PAWSMEET = 1.5, meet = [];
+    if (!(typeof DOGCURLBONEWAYS === 'object' && DOGCURLBONEWAYS && lists.length >= 2 && lists.every(v => v && (v.body === DOGCURLBONEWAYS.out || v.body === DOGCURLBONEWAYS.flat)) && lists.some(v => v.body === DOGCURLBONEWAYS.out) && lists.some(v => v.body === DOGCURLBONEWAYS.flat)))
+      P.push('the curls a dog picks between are not the curl on his bones in its two ear poses, one each (B9)');
+    else { const a = DOGCURLBONEWAYS.out, b = DOGCURLBONEWAYS.flat, same = k => JSON.stringify(a[k]) === JSON.stringify(b[k]);
+      if (!['toLegs', 'side', 'twist', 'rest', 'head', 'nod', 'cheek', 'sideLegs', 'spine'].every(same)) P.push('the two ear poses of the curl on his bones differ in more than his ears (B9)');
+      if (same('dropEar') && same('kinds')) P.push('the two ear poses of the curl on his bones lay his ears the same way (B9)'); }
     for (const k of [...DOGK].concat(typeof CATK !== 'undefined' ? [...CATK] : [])) { const cat = typeof CATK !== 'undefined' && CATK.has(k), who = cat ? 'the cat' : 'the ' + k;
       const B = dogMake(dogSkeleton(k), cat ? catLookOf({ kind: k, coat: 'grey' }) : dogLookOf({ kind: k })), S = B.userData.skel, J = B.userData.joints;
       try {
@@ -8783,18 +8790,24 @@ function findChromium() {
           const C = dogSpineChain(B), hip = at('hips'), side = Math.sign(hinds.reduce((t, l) => t + at(l[2]).x - hip.x, 0));
           if (!B.userData.spined || C.length !== nt + nn + 1) { P.push(who + ' handed the curl on his bones is not laid on a spine' + how + ', so its bones could not be asked'); continue; }
           if (!(side !== 0 && side * (C[nt].x - hip.x) > 0 && side * (C[nt + nn].x - hip.x) > 0)) P.push(who + ' on his bones does not curl toward the side his hind legs lie on' + how + ': his chest ' + (side * (C[nt].x - hip.x) / S.limb.barrel).toFixed(2) + ' and his head ' + (side * (C[nt + nn].x - hip.x) / S.limb.barrel).toFixed(2) + ' of his trunk\'s round to that side of his hips (B4)');
-          hj.forEach(n => { const d = at(n).sub(hip).distanceTo(lie[n]); if (d > 1e-4) P.push(who + '\'s ' + n + ' lies ' + d.toFixed(4) + ' from where it lies lying down, curled on his bones' + how + ' (B5)'); });
+          /* B5, from mq-v316: his legs are folded into the middle of him, his hind paws by his fore paws */
+          { const M = C.reduce((t, q) => t.add(q), new V()).multiplyScalar(1 / C.length), paw = l => at(l[2]), root = l => at(l[0]);
+            hinds.concat(fores).forEach(l => { if (!(paw(l).distanceTo(M) < root(l).distanceTo(M) * 1.15)) P.push(who + '\'s ' + l[2] + ' is not folded in toward the middle of him curled on his bones' + how + ': it lies ' + paw(l).distanceTo(M).toFixed(3) + ' from the middle of his spine\'s curve and its leg\'s root ' + root(l).distanceTo(M).toFixed(3) + ', where no further than 1.15 of that was asked (B5)'); });
+            const near = Math.min(...hinds.flatMap(h => fores.map(f => paw(h).distanceTo(paw(f))))) / S.limb.barrel;
+            if (!(near <= PAWSMEET)) P.push(who + '\'s hind paws do not lie by his fore paws curled on his bones' + how + ': the nearest pair is ' + near.toFixed(2) + ' of his trunk\'s round apart, where ' + PAWSMEET + ' at most was asked (B5)');
+            if (face === 1) meet.push(who + ' ' + near.toFixed(2)); }
           const back = len(C, 0, nt); if (!(Math.abs(back - back0) <= 0.01 * back0)) P.push(who + '\'s back\'s bones are ' + (back / back0).toFixed(3) + ' as long curled on his bones as standing' + how + ' (B6)');
           hinds.forEach(([hp, kn, an, , mid]) => [[hp, kn], [kn, mid], [mid, an]].forEach(([a, b]) => { const L = new V(...S.joints[b].slice(1)).length(), d = at(a).distanceTo(at(b)); if (Math.abs(d - L) > 1e-4) P.push(who + '\'s bone from ' + a + ' to ' + b + ' is ' + (d / L).toFixed(3) + ' of its own length curled on his bones' + how + ' (B6)'); }));
-          fores.forEach(([hp, kn, an]) => [[hp, kn], [kn, an]].forEach(([a, b]) => { const L = new V(...S.joints[b].slice(1)).length(), d = at(a).distanceTo(at(b)); if (Math.abs(d - L) > 1e-4) P.push(who + '\'s bone from ' + a + ' to ' + b + ' is ' + (d / L).toFixed(3) + ' of its own length curled on his bones' + how + ' (B6)'); }));
+          fores.forEach(([hp, kn, an, , mid]) => (mid && J[mid] ? [[hp, kn], [kn, mid], [mid, an]] : [[hp, kn], [kn, an]]).forEach(([a, b]) => { const L = new V(...S.joints[b].slice(1)).length(), d = at(a).distanceTo(at(b)); if (Math.abs(d - L) > 1e-4) P.push(who + '\'s bone from ' + a + ' to ' + b + ' is ' + (d / L).toFixed(3) + ' of its own length curled on his bones' + how + ' (B6)'); }));
           const tw = B.userData.tailWay; if (Array.isArray(tw) && tw[1] > 1e-6 && Array.isArray(B.userData.tailChain)) { if (!(tw[0] >= 0.95 * tw[1] && tw[0] <= 1.05 * tw[1])) P.push(who + '\'s tail lies ' + (tw[0] / tw[1]).toFixed(3) + ' of its own length curled on his bones' + how + ', where within 5% was asked (B6)'); }
           const dir = i => C[i].clone().sub(C[i - 1]), L0 = Math.max(1, Math.min(nt - 1, DOGSPINELOIN)), loin = ang(dir(1), dir(L0 + 1)), ribs = ang(dir(L0 + 1), dir(nt)), neckT = ang(dir(nt), dir(nt + nn)), backT = ang(dir(1), dir(nt)), neck = len(C, nt, nt + nn);
           if (!(loin >= 1.5 * ribs)) P.push(who + '\'s back turns ' + (loin * 180 / Math.PI).toFixed(0) + ' degrees over his loin and ' + (ribs * 180 / Math.PI).toFixed(0) + ' along his ribs curled on his bones' + how + ', where his loin was asked at least 1.5 times his ribs (B7)');
           if (!(neckT > backT)) P.push(who + '\'s way on to his head turns ' + (neckT * 180 / Math.PI).toFixed(0) + ' degrees and his back ' + (backT * 180 / Math.PI).toFixed(0) + ' curled on his bones' + how + ', where further than his back was asked (B8)');
           if (face === 1) out.push(who + ' curled on his bones: his back turning ' + (loin * 180 / Math.PI).toFixed(0) + ' degrees over his loin and ' + (ribs * 180 / Math.PI).toFixed(0) + ' along his ribs, on to his head ' + (neckT * 180 / Math.PI).toFixed(0) + ' more; his back ' + (back / back0).toFixed(3) + ' of its standing length' + (Array.isArray(tw) ? ', his tail\'s way ' + (tw[0] / tw[1]).toFixed(3) + ' of its own' : ''));
           delete B.userData.curlBody; pose({ layT: T0 + 6e4, curlT: T0 + 6e4, curlV: Math.min(1, Math.max(0, lists.length - 1)), face });
-          { const C2 = dogSpineChain(B), h2 = at('hips'); if (C2.length === nt + nn + 1 && side * (C2[nt + nn].x - h2.x) > 0 && lists.length > 1) P.push(who + ' not handed the curl on his bones curls toward his hind legs all the same' + how + ': the curl players see was to stay the list\'s (B9)'); } }
+          { const C2 = dogSpineChain(B), h2 = at('hips'); if (!(C2.length === nt + nn + 1 && side * (C2[nt + nn].x - h2.x) > 0)) P.push(who + ' curled as the game picks it does not curl as the curl on his bones does' + how + ' (B9)'); } }
       } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } }
+    if (meet.length) out.push('curled on his bones, his nearest hind and fore paws, in his trunk\'s rounds apart: ' + meet.join(', '));
     return { P, out }; });
   spineBones.out.forEach(l => console.log('  SPINE BONES: ' + l));
   fails.push(...spineBones.P.map(m => /^ABSENT /.test(m) ? m : 'his spine as bones: ' + m));

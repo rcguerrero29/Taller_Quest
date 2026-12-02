@@ -5239,7 +5239,7 @@ const CATCURL=Object.freeze({spine:Object.freeze({trunk:Object.freeze([0.6,0.6,0
    about its own length (`twist`), so his hips lie as they lie; his fore legs tuck in under him (`foreIn`: [the leg inside
    the curl, the outer one], radians). No dog picks it yet: it is not in the list below, and his body is not shaped on it.
    A body is handed it to lie in by its userData.curlBody (dogCurlAngles) */
-const DOGCURLBONEWAYS=(()=>{const sp=t=>Object.freeze({trunk:Object.freeze([0.66,0.61,0.32,0.26,0.24]),neck:Object.freeze([0.58,0.58,0.58]),rump:1,slump:Object.freeze([1,1]),neckR:Object.freeze([0.7,0.69]),neckTwist:1.5,tail:Object.freeze(t),arch:2}),
+const DOGCURLBONEWAYS=(()=>{const sp=t=>Object.freeze({trunk:Object.freeze([0.66,0.61,0.32,0.26,0.24]),neck:Object.freeze([0.64,0.64,0.64]),rump:1,slump:Object.freeze([1,1]),neckR:Object.freeze([0.7,0.69]),neckTwist:1.5,tail:Object.freeze(t),arch:2}),
     /* HIS EARS, TWO WAYS (the owner's confirmed goal of 2026-12-02). `out`: an upright ear laid back along his neck, as it lies when he lies down and a little further, so it
        reaches out past the round of him; a hanging ear as the second curl lays it. `flat`: an upright ear turned right back from its root and laid flat against his skull and
        neck; a hanging ear drawn back and pressed closer */
