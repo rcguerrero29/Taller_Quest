@@ -5250,7 +5250,10 @@ const DOGCURLBONEWAYS=(()=>{const sp=t=>Object.freeze({trunk:Object.freeze([0.66
   return Object.freeze({out:make("out"),flat:make("flat")});})();
 const DOGCURLBONES=DOGCURLBONEWAYS.out,DOGCURLBONESFLAT=DOGCURLBONEWAYS.flat;
 const CURLVERSIONS=Object.freeze([
-  Object.freeze({id:"nose to tail",w:1,card:CURLCARD,body:DOGCURL}),
+  /* BOTH BODIES ARE THE CURL ON HIS BONES (mq-v316; the owner's confirmed goal of 2026-12-02): rounded forward, on his side, his legs folded into the
+     middle of him, in its two ear poses, one a version (DOGCURLBONEWAYS). The two cards are as they were; the old bodies' tables (DOGCURL, DOGCURL2)
+     are kept for what still reads them (a body with no barrel to lay on a spine, the second curl's own numbers the new one starts from) */
+  Object.freeze({id:"nose to tail",w:1,card:CURLCARD,body:DOGCURLBONEWAYS.out}),
   /* THE SECOND VERSION, THE CLOSED RING (the owner's confirmed goal of 2026-11-24, from his reference photographs, the
      seven points of the goal as written back to him): nearly round from above, his back bent
      all the way round so his hips come up beside his shoulders; his nose tucked into his hind leg or flank, his head down on
@@ -5260,7 +5263,7 @@ const CURLVERSIONS=Object.freeze([
      Weight 1 against the first version's 1: half and half (his answer). Everything else is the first version's: the same
      chances, eyes shut, tail still, woken as today, curled toward the side his card faces, his season's things still shown.
      Its card is CURLCARD2 and its body DOGCURL2; the pick's one roll (dogCurlPick) is taken after every other roll of the lie-down. */
-  Object.freeze({id:"closed ring",w:1,card:CURLCARD2,body:DOGCURL2})
+  Object.freeze({id:"closed ring",w:1,card:CURLCARD2,body:DOGCURLBONEWAYS.flat})
 ]);
 /* the list in use: the engine's own; a check may stand a list of its own in for a moment */
 function curlVersions(){return CURLVERSIONS;}
