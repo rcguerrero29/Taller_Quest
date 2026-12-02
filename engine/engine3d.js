@@ -3335,7 +3335,11 @@ function dogSpineLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,sp=C.spine,b
   if(!bar)return false;
   const num=(v,d)=>typeof v==="number"&&isFinite(v)?v:d,arr=(v,d)=>Array.isArray(v)&&v.length&&v.every(x=>typeof x==="number"&&isFinite(x))?v:d;
   const lo=S.joints.spine[3],L=S.joints.chest[3],T=lo+L,e=(bar.userData.len-T)/2,r=Lm.barrel,len=T+2*e,
-    N=Math.hypot(S.joints.neck[2]+S.joints.head[2],S.joints.neck[3]+S.joints.head[3]),
+    N0=Math.hypot(S.joints.neck[2]+S.joints.head[2],S.joints.neck[3]+S.joints.head[3]),
+    /* HIS NECK IS LAID AS LONG AS ITS OWN BONES (mq-v316): where his neck turns from its base (`neckBase`), its bones start at his withers, over his chest's
+       joint and inside his trunk, so that much of the way from his chest's joint to his head is trunk and is not laid out as neck. Until now the whole way was
+       laid, and curled he showed more neck than standing */
+    N=b.neckBase===true?Math.max(0.3*N0,Math.hypot(S.joints.neck[2]+S.joints.head[2]-0.82*r,S.joints.neck[3]+S.joints.head[3]-0.1*r)):N0,
     tb=arr(sp.trunk,[0.5,0.5,0.5,0.5]),nb=arr(sp.neck,[0.5,0.5]),rump=num(sp.rump,1),sl=arr(sp.slump,[1,1]),nR=arr(sp.neckR,[0.9,1.25]),arch=Math.max(0.5,Math.min(4,num(sp.arch,1))),
     g=Math.max(0,Math.min(0.95,num(C.gather,0.6))),tw=num(C.twist,0),ntw=num(sp.neckTwist,tw),headY=S.head*num(C.rest,0.75),sx=bar.scale.x||1,
     tk=Array.isArray(b.tuck)&&b.tuck.length===2&&b.tuck.every(v=>typeof v==="number"&&isFinite(v)&&v>0)?b.tuck:DOGTUCK,
@@ -3373,11 +3377,11 @@ function dogSpineLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,sp=C.spine,b
     const [tT,uT,zT]=at(T),[tE,uE,zE]=at(s1);
     /* his collar and his bandana go with his neck: where they sat on his neck standing (a share of the way up it, across it,
        the knot at his nape), there they sit on the curve, turned as his neck is turned there */
-    const nL=N,cf=Math.max(0.3,Math.min(0.7,(nL-S.head*0.9)/nL))-0.09,sC=T+cf*N,[tC,uC,zC]=at(sC),tau=tw+(ntw-tw)*cf,yawT=sd*tT,
+    const nL=N0,cf=Math.max(0.3,Math.min(0.7,(nL-S.head*0.9)/nL))-(typeof b.collarDrop==="number"?b.collarDrop:0.08)-0.01,sC=Math.max(T+0.1*N,T+N-(1-cf)*N0),[tC,uC,zC]=at(sC),tau=tw+(ntw-tw)*(sC-T)/N,yawT=sd*tT,
       Y=new THREE.Vector3(0,1,0),loc=v=>v.applyAxisAngle(Y,-yawT),
       t1=loc(new THREE.Vector3(sd*Math.sin(tC),0,Math.cos(tC))),out=loc(new THREE.Vector3(-sd*Math.cos(tC),0,Math.sin(tC))),
       b1=out.multiplyScalar(Math.sin(tau)).add(new THREE.Vector3(0,Math.cos(tau),0)),x1=new THREE.Vector3().crossVectors(b1,t1),
-      nu=new THREE.Vector3(0,(S.joints.neck[2]+S.joints.head[2])/N,(S.joints.neck[3]+S.joints.head[3])/N),b0=new THREE.Vector3(0,nu.z,-nu.y),
+      nu=new THREE.Vector3(0,(S.joints.neck[2]+S.joints.head[2])/N0,(S.joints.neck[3]+S.joints.head[3])/N0),b0=new THREE.Vector3(0,nu.z,-nu.y),
       R=new THREE.Matrix4().makeBasis(x1,b1,t1).multiply(new THREE.Matrix4().makeBasis(new THREE.Vector3(1,0,0),b0,nu).transpose()),
       c1=loc(new THREE.Vector3(sd*uC-sd*uT,cAt(sC)-cAt(T),zC-zT));
     /* any other point of him that rides his back (his cape's): from where it is along him, across him and under his spine's
@@ -3396,7 +3400,7 @@ function dogSpineLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,sp=C.spine,b
     {const ch=[];for(let i=0;i<=tb.length;i++){const sv=T*i/tb.length,[,u2,z2]=at(sv);ch.push([sd*u2,cAt(sv)-hy,z2]);}
       for(let i=1;i<=nb.length;i++){const sv=T+N*i/nb.length,[,u2,z2]=at(sv);ch.push([sd*u2,i===nb.length?headY-hy:cAt(sv)-hy,z2]);}
       U.spineChain=ch;U.spineBones=[tb.length,nb.length];}
-    U.spineKey=key;U.spineSeat={hy,chest:[sd*uT,cAt(T)-hy,zT,sd*tT],head:[sd*uE,headY-hy,zE,tE],collar:[nu.clone().multiplyScalar(cf*N),c1,new THREE.Quaternion().setFromRotationMatrix(R)]};}
+    U.spineKey=key;U.spineSeat={hy,chest:[sd*uT,cAt(T)-hy,zT,sd*tT],head:[sd*uE,headY-hy,zE,tE],collar:[nu.clone().multiplyScalar(cf*N0),c1,new THREE.Quaternion().setFromRotationMatrix(R)]};}
   /* his joints seated on the curve: his hips at its start, his chest where his trunk ends, his head where his neck does */
   const Q=U.spineSeat;J.hips.position.y=Q.hy;J.hips.rotation.set(0,0,0);
   J.chest.position.set(Q.chest[0],Q.chest[1],Q.chest[2]-lo);J.chest.rotation.set(0,Q.chest[3],0,"YXZ");J.neck.rotation.set(0,0,0);
@@ -3550,7 +3554,19 @@ function dogCurlHold(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData
       else{J[hp].rotation.set(C.fore[0],sd*fi,0,"YXZ");J[kn].rotation.set(C.fore[1],0,0);J[an].rotation.set(0,0,0);}}});
   /* the ring (`hind`, none in the first version): his hind legs folded forward under his belly and in toward the ring's middle,
      [the thigh's swing forward, the hock's fold, the paw's, and how far in toward the middle] */
-  if(C.toLegs===true)S.legs.forEach(([hp,kn,an,,mid])=>{if(/^hind/.test(hp)&&mid&&J[mid])dogHindLie(B,S,J,hp,kn,an,mid,sd);});   /* as they lie: the lying fold, to the side he curls to */
+  /* ON HIS SIDE (mq-v316; the owner's confirmed goal of 2026-12-02; `side`): his back is rounded forward, his belly to the inside, and he lies on his side.
+     His skin is turned over by the table's `twist`; here each leg's root goes over with it, the upper legs let down onto the under ones (`droop`), and each
+     leg is folded into the middle of him: a hind leg's thigh forward, its knee and hock folded; a fore leg drawn back, its elbow and wrist folded
+     (`sideLegs`), so his hind paws lie by his fore paws */
+  if(C.side===true&&spine){const G=C.sideLegs||{},tw=typeof C.twist==="number"?C.twist:0,hf=Array.isArray(G.hind)?G.hind:[-1,1.5,-1.3],ff=Array.isArray(G.fore)?G.fore:[0.7,-0.5,1.2],dr=typeof G.droop==="number"?G.droop:0.45,
+      Z=new THREE.Vector3(0,0,1),X=new THREE.Vector3(1,0,0),qz=new THREE.Quaternion(),qx=new THREE.Quaternion();
+    S.legs.forEach(([hp,kn,an,,mid])=>{const r0=S.joints[hp],roll=sd*tw,c=Math.cos(roll),n=Math.sin(roll),top=r0[1]*sd>0,f=/^fore/.test(hp)?ff:hf;
+      J[hp].position.set(r0[1]*c-r0[2]*n,r0[1]*n+r0[2]*c,r0[3]);J[hp].userData.rolled=true;
+      J[hp].quaternion.copy(qz.setFromAxisAngle(Z,roll-(top?sd*dr:0))).multiply(qx.setFromAxisAngle(X,f[0]));
+      J[kn].rotation.set(f[1],0,0);if(mid&&J[mid])J[mid].rotation.set(f[2],0,0);J[an].rotation.set(0,0,0);
+      J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});});
+    J.chest.children.forEach(o=>{if(o.isMesh&&o.userData.shoulder)o.visible=false;});}
+  else if(C.toLegs===true)S.legs.forEach(([hp,kn,an,,mid])=>{if(/^hind/.test(hp)&&mid&&J[mid])dogHindLie(B,S,J,hp,kn,an,mid,sd);});   /* as they lie: the lying fold, to the side he curls to */
   else if(Array.isArray(C.hind)&&C.hind.length===4)S.legs.forEach(([hp,kn,an])=>{if(/^hind/.test(hp)){J[hp].rotation.set(C.hind[0],0,sd*C.hind[3],"XYZ");J[kn].rotation.set(C.hind[1],0,0);J[an].rotation.set(C.hind[2],0,0);}});
   if(spine)dogTailLay(B,C,sd);
   /* the round of him over the middle of his square: the middle of what his hips, chest, head, nose and tail cover, measured
@@ -3655,6 +3671,7 @@ function dogHold(B,held,howl,t){
   /* a body that was curled is put back first, before this hold sets him, so nothing the hold sets (a cat's hind legs splayed
      on its back, the first frame after a curl) is taken back after it; a body that was never curled is not touched */
   if(held!=="curl"&&B.userData.curled)dogUncurl(B);
+  J.chest.children.forEach(o=>{if(o.isMesh&&o.userData.shoulder)o.visible=true;});
   S.legs.forEach(([hp,,an,,mid])=>{if(!mid||!J[mid])return;J[mid].rotation.set(0,0,0);J[hp].rotation.z=0;J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});
     dogHipBack(S,J,hp,an);});   /* a hold that folds his hind leg on its own bones (sitting, lying) sets these again below */
   let fs=0,pitch=0,neck=0,head=0,roll=0,tail=rest(J.tail_1),tail2=rest(J.tail_2),shut=false,wide=1;

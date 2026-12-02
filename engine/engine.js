@@ -5239,9 +5239,9 @@ const CATCURL=Object.freeze({spine:Object.freeze({trunk:Object.freeze([0.6,0.6,0
    about its own length (`twist`), so his hips lie as they lie; his fore legs tuck in under him (`foreIn`: [the leg inside
    the curl, the outer one], radians). No dog picks it yet: it is not in the list below, and his body is not shaped on it.
    A body is handed it to lie in by its userData.curlBody (dogCurlAngles) */
-const DOGCURLBONES=(()=>{const sp=t=>Object.freeze({trunk:Object.freeze([0.55,0.5,0.25,0.2,0.2]),neck:Object.freeze([0.5,0.5,0.5]),rump:1,slump:Object.freeze([1,1]),neckR:Object.freeze([0.7,0.69]),neckTwist:0,tail:Object.freeze(t),arch:2}),
+const DOGCURLBONES=(()=>{const sp=t=>Object.freeze({trunk:Object.freeze([0.55,0.5,0.25,0.2,0.2]),neck:Object.freeze([0.5,0.5,0.5]),rump:1,slump:Object.freeze([1,1]),neckR:Object.freeze([0.7,0.69]),neckTwist:1.5,tail:Object.freeze(t),arch:2}),
     K=DOGCURL2.kinds||{},ears=k=>K[k]?{ear:K[k].ear,flat:K[k].flat,earBase:K[k].earBase}:{};
-  return Object.freeze(Object.assign({},DOGCURL2,{toLegs:true,twist:0,gather:0.6,rest:0.8,head:0.35,nod:0.12,cheek:0.25,foreIn:Object.freeze([0.75,0.35]),foreTuck:0.5,shadow:0.95,spine:sp({lead:0.3,gap:0.1,past:3}),
+  return Object.freeze(Object.assign({},DOGCURL2,{toLegs:true,side:true,twist:1.5,gather:0.6,rest:0.95,head:0.3,nod:0.05,cheek:1.0,sideLegs:Object.freeze({hind:Object.freeze([-1.0,1.5,-1.3]),fore:Object.freeze([0.7,-0.5,1.2]),droop:0.45}),shadow:0.95,spine:sp({lead:0.3,gap:0.1,past:3}),
     kinds:Object.freeze({chi:Object.freeze(ears("chi")),aussie:Object.freeze(Object.assign(ears("aussie"),{spine:sp({hide:true})}))})}));})();
 const CURLVERSIONS=Object.freeze([
   Object.freeze({id:"nose to tail",w:1,card:CURLCARD,body:DOGCURL}),
