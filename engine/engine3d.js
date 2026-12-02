@@ -2761,13 +2761,13 @@ function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==
    standards have it (`tailLen`, the share of the skeleton's tail: the beagle's short for his size, the lab's to his hock, the
    chihuahua's moderately long). It was half as long again as that for every dog. Read docs/ANATOMY.md before a body is shaped */
 const DOGBUILDS=Object.freeze({
-  beagle:Object.freeze({size:1,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.76,leg:0.8,shin:0.8,paw:0.85},head:0.52,neck:0.724,neckOut:1.62,neckTaper:[0.9,0.68],collarFit:1.1,collarDrop:0.22,chest:1,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,
+  beagle:Object.freeze({size:1,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.76,leg:0.8,shin:0.8,paw:0.85},head:0.52,neck:0.724,neckOut:1.62,neckTaper:[0.9,0.68],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,
     face:{skull:[0.98,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.1,slope:0.18},muzzle:{round:0.56,down:-0.34,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.74,0.8],square:3.2},nose:{round:0.21,down:-0.04,out:[1.78,0]},eye:{round:[0.2,0.2],side:0.47,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[0.94,0.45,-0.2],hang:1.0,size:[0.22,1.1,0.66],lean:[0.12,0.16]}}}),
-  lab:Object.freeze({size:1.12,length:0.87,over:0.11,legs:1.0125,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.48,neck:0.729,neckOut:1.606,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
+  lab:Object.freeze({size:1.12,length:0.87,over:0.11,legs:1.0125,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.48,neck:0.729,neckOut:1.606,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
     face:{skull:[1.06,0.98,1.05],cranium:{cheek:0.16,occiput:0.18,crown:0.14,slope:0.16},muzzle:{round:0.58,down:-0.33,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.8,0.84],square:3.6},nose:{round:0.23,down:-0.04,out:[1.8,0]},eye:{round:[0.19,0.19],side:0.5,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[1.02,0.45,-0.2],hang:0.75,size:[0.22,0.82,0.6],lean:[0.12,0.16]}}}),
-  chi:Object.freeze({size:0.7,length:1,over:0.1,legs:1.071,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.76,leg:0.75,shin:0.75,paw:0.82},head:0.69,neck:0.844,neckOut:1.588,neckTaper:[0.88,0.68],collarFit:1.1,collarDrop:0.22,chest:0.9,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
+  chi:Object.freeze({size:0.7,length:1,over:0.1,legs:1.071,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.76,leg:0.75,shin:0.75,paw:0.82},head:0.69,neck:0.844,neckOut:1.588,neckTaper:[0.88,0.68],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:0.9,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
     face:{skull:[0.94,1.08,1.0],cranium:{cheek:0.08,occiput:0.1,crown:0,slope:0},muzzle:{round:0.46,down:-0.38,out:[0.82,0],size:[1.05,1.0,1],shaft:0.28,taper:[0.68,0.74],square:2.8},nose:{round:0.19,down:-0.14,out:[1.42,0]},eye:{round:[0.26,0.26],side:0.5,up:0.12,out:0.8},
       jaw:{round:0.42,down:0.14,out:0.3,size:[0.9,0.38,1.15]},mouth:{round:0.36,down:0.28,out:0.3,size:[0.8,0.34,1.05]}}}),
   /* the aussie, the office dog (mq-v295; the owner's confirmed goal of 2026-11-22 on the office dog), read off his card (drawAussie):
@@ -2780,7 +2780,7 @@ const DOGBUILDS=Object.freeze({
      lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
      1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
      0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
-  aussie:Object.freeze({size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.47,neck:0.729,neckOut:1.603,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.8,tail:"bob",tailLen:0.35,muzzle:1,
+  aussie:Object.freeze({size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.47,neck:0.729,neckOut:1.603,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.8,tail:"bob",tailLen:0.35,muzzle:1,
     face:{skull:[0.9,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.12,slope:0.2},muzzle:{round:0.54,down:-0.33,out:[0.92,0],size:[1.05,1.0,1],shaft:0.8,taper:[0.62,0.68],square:2.8},nose:{round:0.2,down:-0.02,out:[1.84,0]},eye:{round:[0.19,0.19],side:0.43,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.84,0.38,1.75]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.74,0.34,1.6]}}})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
@@ -2937,8 +2937,9 @@ function dogMake(skel,lk){
   if(lk.band){const R=Lm.neck*(cfit+0.08)*ntAt(cf-cdrop-0.02),cv=ring(cf-cdrop-0.02,R,Lm.neck*0.95,"band",lk.band),B=Lm.barrel;
     const fw=new THREE.Vector3(0,0,1).addScaledVector(nu,-nu.z).normalize();   /* straight ahead, across the neck */
     /* the cloth: from the rolled edge round his neck it falls over his chest and a little round his shoulders to its point */
-    const top=cv.clone().addScaledVector(fw,R*1.02),tip=new THREE.Vector3(0,-B*0.95,B*1.2),mid=new THREE.Vector3(0,-B*0.2,B*1.28);
-    const sl=sd=>cv.clone().add(new THREE.Vector3(sd*R*1.1,-R*0.1,R*0.1)),sm=sd=>new THREE.Vector3(sd*B*0.74,-B*0.3,B*0.82);
+    const bo=typeof b.bandOut==="number"&&isFinite(b.bandOut)&&b.bandOut>0?b.bandOut:1,   /* `bandOut`: how far ahead of his chest's joint its cloth lies, against the old build's (a shorter chest wears it closer, mq-v316) */
+      top=cv.clone().addScaledVector(fw,R*1.02),tip=new THREE.Vector3(0,-B*0.95,B*1.2*bo),mid=new THREE.Vector3(0,-B*0.2,B*1.28*bo);
+    const sl=sd=>cv.clone().add(new THREE.Vector3(sd*R*1.1,-R*0.1,R*0.1)),sm=sd=>new THREE.Vector3(sd*B*0.74,-B*0.3,B*0.82*bo);
     const tris=[];[1,-1].forEach(sd=>{const a=sl(sd),m=sm(sd);(sd>0?[[a,top,mid],[a,mid,m],[m,mid,tip]]:[[top,a,mid],[mid,a,m],[mid,m,tip]]).forEach(f=>tris.push(...f));});
     const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(tris.flatMap(v=>[v.x,v.y,v.z]),3));geo.computeVertexNormals();
     const tri=part("chest",geo,"band",lk.band);tri.material.side=THREE.DoubleSide;tri.userData.band="point";
@@ -2974,7 +2975,7 @@ function dogMake(skel,lk){
       if(q>1e-9&&n>2){const f=1/Math.pow(Math.pow(Math.abs(x)/q,n)+Math.pow(Math.abs(y)/q,n),1/n);x*=f;y*=f;}
       ps.setXY(i,x*(1+(tx-1)*t),R-(R-y)*(1+(ty-1)*t));}
     ps.needsUpdate=true;g.computeVertexNormals();return g;};
-  coat(part("head",mzGeo(),bw,paint.body,0,H.muzzle.y,H.muzzle.z,H.muzzle.size),"muzzle",H.muzzle.sheet[0],H.muzzle.sheet[1]).userData.face="muzzle";
+  coat(part("head",mzGeo(),bw,paint.body,0,H.muzzle.y,H.muzzle.z,H.muzzle.size),H.muzzle.shaft>0&&(DOGCOAT[lk.kind]||{}).muzzleLong?"muzzleLong":"muzzle",H.muzzle.sheet[0],H.muzzle.sheet[1]).userData.face="muzzle";
   part("head",ball(H.nose.round,10,8),"nose",typeof b.nose==="string"?b.nose:"#26202B",0,H.nose.y,H.nose.z,H.nose.size);
   {const er=H.eye.round,ex=H.eye.x,ey=H.eye.y;
   if(typeof b.eyeFlat==="number"&&isFinite(b.eyeFlat)&&b.eyeFlat>0){
@@ -3072,7 +3073,7 @@ function dogMake(skel,lk){
     part("tail_tip",ball(tr*k3,8,6),"tip",paint.coat,0,0,0);}
   /* his shadow on the ground, as his card paints one under him: an oval as long as he is, which does not move with the walk */
   {const sh=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.15,depthWrite:false}));
-    sh.rotation.x=-Math.PI/2;sh.position.set(0,0.006,at("hips").z+at("spine").z);sh.scale.set(Lm.barrel*1.25,M.barrelLen*0.62,1);sh.userData={shadow:true};root.add(sh);}
+    sh.rotation.x=-Math.PI/2;sh.position.set(0,0.006,at("hips").z+at("spine").z);sh.scale.set(Lm.barrel*1.25*(typeof b.wide==="number"&&b.wide>0?b.wide/1.02:1),M.barrelLen*0.62,1);sh.userData={shadow:true};root.add(sh);}
   /* his note, as his card sings it: a small card of its own over his head, shown only while he howls (dogHold) */
   {const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#8B6FC8";g.font="26px serif";g.textAlign="center";g.textBaseline="middle";g.fillText("♪",16,17);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=THREE.NearestFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));
@@ -3139,6 +3140,10 @@ const DOGCOAT={
          is round his muzzle (his nose a quarter along, his two sides at the start and the middle), down it from top to chin */
       ["freckles",(g,w,h,paint)=>{g.fillStyle=paint.coat;
         [[0.09,0.36,0.4],[0.15,0.46,1.3],[0.06,0.52,2.2],[0.41,0.36,2.6],[0.35,0.47,0.9],[0.44,0.53,1.7]].forEach(([u,v,a])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.022,h*0.05,a,0,7);g.fill();});}]],
+    /* the same freckles on a muzzle with a straight part (mq-v316): that muzzle's sheet runs round it, its top at the middle and its two sides at a quarter
+       and three quarters, and along it from his nose (the sheet's top edge) back to his skull */
+    muzzleLong:[["freckles",(g,w,h,paint)=>{g.fillStyle=paint.coat;
+        [[0.2,0.3,0.4],[0.27,0.44,1.3],[0.31,0.27,2.2],[0.8,0.3,2.6],[0.73,0.44,0.9],[0.69,0.27,1.7]].forEach(([u,v,a])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.022,h*0.07,a,0,7);g.fill();});}]],
     ear:[
       /* the two white freckles on his ear, as the card's, on the face of the flap that shows */
       ["freckles",(g,w,h,paint)=>{g.fillStyle=paint.body;[[0.5,0.32],[0.54,0.66],[0.0,0.32],[0.04,0.66],[1,0.32]].forEach(([u,v])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.035,h*0.05,0.4,0,7);g.fill();});}]]},
@@ -3152,7 +3157,9 @@ const DOGCOAT={
       ["chest",(g,w,h)=>{g.fillStyle="#EDEDE8";g.fillRect(0,0,w*0.2,h*0.3);g.fillRect(w*0.8,0,w*0.2,h*0.3);}]],
     skull:[["head",(g,w,h)=>{g.fillStyle="#6E7280";g.fillRect(0,0,w,h);}]],
     muzzle:[["muzzle",(g,w,h)=>{g.fillStyle="#EDEDE8";g.fillRect(0,0,w,h);g.fillStyle="#B5773A";
-      [[0.04,0.7],[0.46,0.7]].forEach(([u,v])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.06,h*0.22,0,0,7);g.fill();});}]]}};
+      [[0.04,0.7],[0.46,0.7]].forEach(([u,v])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.06,h*0.22,0,0,7);g.fill();});}]],
+    muzzleLong:[["muzzle",(g,w,h)=>{g.fillStyle="#EDEDE8";g.fillRect(0,0,w,h);g.fillStyle="#B5773A";
+      [[0.22,0.56],[0.78,0.56]].forEach(([u,v])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.07,h*0.2,0,0,7);g.fill();});}]]}};   /* the same tan of his cheek on a muzzle with a straight part (its sheet: see the beagle's muzzleLong) */
 /* EACH BREED'S OWN PARTS, by its kind: handed what the maker knows, it changes or hangs what makes this breed this breed
    and is not paint (his paint is DOGCOAT's). The beagle's is the white tip of his tail, canon */
 const DOGPART={
