@@ -5244,7 +5244,7 @@ const DOGCURLBONEWAYS=(()=>{const sp=t=>Object.freeze({trunk:Object.freeze([0.66
        reaches out past the round of him; a hanging ear as the second curl lays it. `flat`: an upright ear turned right back from its root and laid flat against his skull and
        neck; a hanging ear drawn back and pressed closer */
     EARS={out:{up:{ear:-0.95},drop:Object.freeze([-0.95,-0.25,0.2,-1.25])},flat:{up:{ear:-1.75,flat:0.5,earBase:0.9},drop:Object.freeze([-1.25,-0.42,0.35,-1.4])}},
-    make=w=>Object.freeze(Object.assign({},DOGCURL2,{toLegs:true,side:true,twist:1.5,gather:0.6,rest:0.9,head:0.3,nod:0.05,cheek:-0.62,dropEar:EARS[w].drop,
+    make=w=>Object.freeze(Object.assign({},DOGCURL2,{toLegs:true,side:true,twist:1.5,gather:0.6,rest:1.45,head:0.3,nod:0.05,cheek:-0.62,dropEar:EARS[w].drop,
       sideLegs:Object.freeze({hind:Object.freeze([-1.0,1.5,-1.3]),fore:Object.freeze([0.7,-0.5,1.2]),droop:0.45}),shadow:0.95,spine:sp({lead:0.3,gap:0.1,past:3}),
       kinds:Object.freeze({chi:Object.freeze(Object.assign({},EARS[w].up)),aussie:Object.freeze(Object.assign({},EARS[w].up,{spine:sp({hide:true})}))})}));
   return Object.freeze({out:make("out"),flat:make("flat")});})();

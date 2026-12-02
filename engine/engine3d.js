@@ -2950,7 +2950,7 @@ function dogMake(skel,lk){
     const tri=part("chest",geo,"band",lk.band);tri.material.side=THREE.DoubleSide;tri.userData.band="point";
     /* the knot at the back of his neck, and its two short ends lying out to either side */
     const bk=cv.clone().addScaledVector(fw,-R*1.05).addScaledVector(nu,R*0.15),dk=shadeHex(lk.band,-0.14);
-    part(NJ,ball(R*0.4,10,8),"band",dk,bk.x,bk.y,bk.z).userData.band="knot";
+    part(NJ,ball(R*(cfit<1.36?0.6:0.4),10,8),"band",dk,bk.x,bk.y,bk.z).userData.band="knot";   /* a close-fitting bandana on a thick neck ties a knot big enough to see from behind */
     [1,-1].forEach(sd=>{const e=part(NJ,ball(R*0.4,8,6),"band",lk.band,bk.x+sd*R*0.5,bk.y+R*0.12,bk.z-R*0.22,[1,0.35,0.6]);
       e.rotation.set(0,sd*0.5,sd*0.45);e.userData.band="end";});}
   /* HIS CAPE (mq-v295; the owner's confirmed goal of 2026-11-22 on the office dog), only where his look has one (the office dog's
@@ -3573,7 +3573,9 @@ function dogCurlHold(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData
   if(C.side===true&&spine){const G=C.sideLegs||{},tw=typeof C.twist==="number"?C.twist:0,hf=Array.isArray(G.hind)?G.hind:[-1,1.5,-1.3],ff=Array.isArray(G.fore)?G.fore:[0.7,-0.5,1.2],dr=typeof G.droop==="number"?G.droop:0.45,
       Z=new THREE.Vector3(0,0,1),X=new THREE.Vector3(1,0,0),qz=new THREE.Quaternion(),qx=new THREE.Quaternion();
     S.legs.forEach(([hp,kn,an,,mid])=>{const r0=S.joints[hp],roll=sd*tw,c=Math.cos(roll),n=Math.sin(roll),top=r0[1]*sd>0,f=/^fore/.test(hp)?ff:hf;
-      J[hp].position.set(r0[1]*c-r0[2]*n,r0[1]*n+r0[2]*c,r0[3]);J[hp].userData.rolled=true;
+      /* an under leg's root is never laid lower than its paw is thick, so no paw lies in the ground */
+      const base=J.hips.position.y+(/^fore/.test(hp)?J.chest.position.y:0),y1=r0[1]*n+r0[2]*c,floor=S.limb.paw*(typeof G.floor==="number"?G.floor:1.35);
+      J[hp].position.set(r0[1]*c-r0[2]*n,top?y1:Math.max(y1,floor-base),r0[3]);J[hp].userData.rolled=true;
       J[hp].quaternion.copy(qz.setFromAxisAngle(Z,roll-(top?sd*dr:0))).multiply(qx.setFromAxisAngle(X,f[0]));
       J[kn].rotation.set(f[1],0,0);if(mid&&J[mid])J[mid].rotation.set(f[2],0,0);J[an].rotation.set(0,0,0);
       J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});});
@@ -3632,12 +3634,17 @@ const DOGSIT=0.55,DOGLAY=0.72;
 const DOGLIE=Object.freeze({roll:Object.freeze([0.6,1.5]),out:Object.freeze([1.3,1.0]),lift:Object.freeze([0,0.15]),lean:Object.freeze([0.45,Math.PI/2]),thigh:Object.freeze([-0.85,-1.3]),knee:Object.freeze([1.45,0.5]),hock:Object.freeze([-2.1,-0.2]),toes:Object.freeze([0.2,0.45])});
 function dogHindLie(B,S,J,hp,kn,an,mid,to){const G=DOGLIE,sd=/_l$/.test(hp)?1:-1,side=to===1||to===-1?to:B.userData.curlSide===-1?1:-1,   /* his legs lie out to the side the camera sees: his right when his card faces right */
     up=sd===side?0:1,ph=side*G.roll[up],r0=S.joints[hp],c=Math.cos(ph),n=Math.sin(ph);
-  J[hp].position.set((r0[1]*c-r0[2]*n)*G.out[up],(r0[1]*n+r0[2]*c)*G.out[up]+G.lift[up]*S.limb.barrel,r0[3]);J[hp].rotation.set(G.thigh[up],0,side*G.lean[up],"ZXY");J[hp].userData.rolled=true;
+  /* his under leg's hip is never laid lower than his paw's own height over the ground, so a slim trunk lying low does not sink his under paw (mq-v316) */
+  const y0=(r0[1]*n+r0[2]*c)*G.out[up]+G.lift[up]*S.limb.barrel,pr=S.joints.hips[2]+r0[2]+S.joints[kn][2]+legDrop(S,kn,an),yj=up?Math.max(y0,pr-J.hips.position.y):y0;
+  /* his upper leg is laid over just far enough that its paw rests on the ground: longer legs under a lower hip lean further (mq-v316) */
+  let lean=G.lean[up];if(!up){const t=G.thigh[0],k=t+G.knee[0],h=k+G.hock[0],drop=-S.joints[kn][2]*Math.cos(t)-S.joints[mid][2]*Math.cos(k)-S.joints[an][2]*Math.cos(h),have=J.hips.position.y+yj-pr;
+    if(drop>1e-6&&drop*Math.cos(lean)>have)lean=Math.min(Math.PI/2,Math.acos(Math.max(0,Math.min(1,have/drop))));}
+  J[hp].position.set((r0[1]*c-r0[2]*n)*G.out[up],yj,r0[3]);J[hp].rotation.set(G.thigh[up],0,side*lean,"ZXY");J[hp].userData.rolled=true;
   J[kn].rotation.set(G.knee[up],0,0);J[mid].rotation.set(G.hock[up],0,0);
   /* his paw lies flat on the ground whatever way his leg is laid over, its toes ahead and turned a little out (`toes`): the
      turn that takes his foot's own lie back out, then the turn out */
   {const T=dogHindLie.t||(dogHindLie.t=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Euler()]),[qa,qb,e]=T;
-    qa.setFromEuler(e.set(G.thigh[up]+G.knee[up]+G.hock[up],0,side*G.lean[up],"ZXY")).invert();qb.setFromEuler(e.set(0,side*G.toes[up],0,"XYZ"));J[an].quaternion.copy(qa.multiply(qb));}
+    qa.setFromEuler(e.set(G.thigh[up]+G.knee[up]+G.hock[up],0,side*lean,"ZXY")).invert();qb.setFromEuler(e.set(0,side*G.toes[up],0,"XYZ"));J[an].quaternion.copy(qa.multiply(qb));}
   if(!up)J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=true;});}
 const DOGSITLEG=Object.freeze({ahead:0.45,splay:0.55,haunch:Object.freeze([0.78,0.62,0.42]),seat:0.42,lift:0.55});
 function dogHindSit(S,J,hp,kn,an,mid,pitch,hy){const sd=/_l$/.test(hp)?1:-1,G=DOGSITLEG,f=-S.joints[kn][2],t=-S.joints[mid][2],
@@ -3803,7 +3810,7 @@ function dogMore(B,P,held,t){
   /* his nose to the ground (mq-v287, dogPose's sniff, a step of his routines): his neck and head let down as far as for a
      hole and a little more, and his nose working, a small quick bob, as his card's head bobs */
   if(P&&P.sniff&&held==="stand"&&!dig){dogNeckBend(J,B.userData.skel.build,DOGSNIFF[0]);J.head.rotation.x+=DOGSNIFF[1]+DOGSNIFF[2]*Math.sin(t/110);}
-  if(dig){const a=Math.sin(t/DOGDIG);dogNeckBend(J,B.userData.skel.build,0.55);J.head.rotation.x+=0.25;
+  if(dig){const a=Math.sin(t/DOGDIG),nb=B.userData.skel.build;dogNeckBend(J,nb,nb&&nb.neckBase===true?1.1:0.55);J.head.rotation.x+=0.25;   /* a neck that turns from its base shares its bend with his skull, so it is given twice the bend to bring his head as low */
     [["fore_l","elbow_l",a],["fore_r","elbow_r",-a]].forEach(([hp,kn,k])=>{J[hp].rotation.x=-0.35+0.45*k;J[kn].rotation.x=0.55*(1-k)/2;});}
   /* over the bar on a fore leg's own bones (mq-v316; DOGFOREPOSE.jump): his upper arm swung forward, his forearm folded back up under it and his wrist bent, so his fore paws are tucked to his chest */
   if(hop){S.legs.forEach(([hp,kn,an,,mid])=>{if(/^fore/.test(hp)&&S.build&&S.build.fore&&mid&&J[mid]){const q=DOGFOREPOSE.jump;J[hp].rotation.x=q[0]*hop;J[kn].rotation.x=q[1]*hop;J[mid].rotation.x=q[2]*hop;}
