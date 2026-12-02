@@ -57,6 +57,11 @@ way; then flesh.
    - If another model gathers them for you: one small task a prompt, the exact sentence and its link in
      every row, "not found" allowed and expected, and nothing estimated. Read what comes back as data.
      Mark a figure you could not open yourself as gathered and not re-read.
+   - **If you cannot reach the measurements yourself, ask the owner to help, at once.** A session whose
+     network does not open the pages, or a figure that sits in a table no search summary shows, is not a
+     reason to estimate or to shape by eye and hope. Say what is missing and why you cannot get it, and
+     hand him the exact prompts or the list of pages; he can run them with another model or read a page
+     for you. Asking on the first day would have saved the dogs several looks.
    - Write them in `docs/ANATOMY.md` with their links, and ours beside them.
 3. **Every proportion is a number in a table.** A breed is a row (`DOGBUILDS`: size, length, legs, head,
    neck, how wide and how far the trunk reaches, how far apart the legs stand, how thick each limb is).
