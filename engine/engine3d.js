@@ -2698,6 +2698,48 @@ SKELETONS.dog={
   limb:{barrel:0.122,neck:0.07,leg:0.04,shin:0.036,paw:0.044,tail:0.036},head:0.132,
   legs:[["hind_l","knee_l","hpaw_l",0,"hock_l"],["fore_r","wrist_r","fpaw_r",0],["hind_r","knee_r","hpaw_r",Math.PI,"hock_r"],["fore_l","wrist_l","fpaw_l",Math.PI]],
   arms:[],stride:0.075,lift:0.045,drop:0.015,swing:0};
+/* HIS HEAD'S NUMBERS IN ONE TABLE (mq-v315; the owner's confirmed plan of 2026-12-02 for dogs close to real ones: a body is
+   primitives driven by numbers, so a stage of that work changes numbers and builds nothing again). Every size and place in a
+   head, in head radii (the skull's round is 1), as they were written inside dogMake until now: no animal is drawn differently.
+   A breed's row answers for any of them under the same names in `face` (DOGBUILDS); what it does not name is the table's, and
+   the fields a cat's row already names for itself (`skull`, `muzzleAt`, `muzzleSize`, `noseSize`, `eyeX` and the rest) are
+   still read first. dogHeadOf gives a build's head with all of it settled, for dogMake and for whatever measures a head.
+     · `skull`: across, tall, long. `short`: the muzzle's length for an upright-eared breed that names none;
+     · `muzzle`: its round; how far below the skull's middle; how far ahead (a start, and how much of the breed's `muzzle`
+       length is added); its size across, tall and long (across and tall by the breed's `jaw`, long by its `muzzle`);
+     · `nose`: the same, and `flat`, the shape of a nose that a row places itself (a cat's);
+     · `eye`: its round (a drop-eared breed's, an upright-eared one's), how far to the side, up and ahead;
+     · `jaw`, his lower jaw on its own joint, and `mouth`, the dark lying on it: round, down, ahead (by `muzzle`), size;
+     · `earUp`: an upright ear's shell and the pink shell inside it (across, tall, deep), how much of the inner shell's root is
+       left off (`lip`), where it stands on his skull (to the side, up), how far ahead the pink sits (`set`), its turn outward
+       and its splay; `earDrop`: a hanging ear's root on his skull, how far the flap hangs under it, its size and its lean.
+   docs/ANATOMY.md has a real dog's figures beside these, and the check that measures every dog prints both */
+const DOGHEAD=Object.freeze({skull:Object.freeze([1,1,1]),short:0.75,
+  muzzle:Object.freeze({round:0.55,down:-0.4,out:Object.freeze([0.45,0.4]),size:Object.freeze([1.02,0.88,1.35])}),
+  nose:Object.freeze({round:0.26,down:-0.26,out:Object.freeze([0.25,1.14]),flat:Object.freeze([1.25,0.8,0.7])}),
+  eye:Object.freeze({round:Object.freeze([0.16,0.2]),side:0.5,up:0.14,out:0.82}),
+  jaw:Object.freeze({round:0.42,down:-0.03,out:0.4,size:Object.freeze([0.9,0.34,1.15])}),
+  mouth:Object.freeze({round:0.36,down:0.09,out:0.4,size:Object.freeze([0.82,0.34,1.05])}),
+  earUp:Object.freeze({shell:Object.freeze([0.66,1.12,0.34]),pink:Object.freeze([0.5,0.94,0.22]),lip:0.08,at:Object.freeze([0.72,1.15]),set:0.05,turn:0.55,splay:0.55}),
+  earDrop:Object.freeze({root:Object.freeze([0.93,0.3,-0.3]),hang:0.8,size:Object.freeze([0.16,0.86,0.4]),lean:Object.freeze([0.12,0.16])})});
+function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==="number"&&isFinite(r)&&r>0?r:1;
+  const D=DOGHEAD,F=b.face&&typeof b.face==="object"?b.face:null,ok=v=>typeof v==="number"&&isFinite(v),arr=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(ok),
+    /* a row of the table, with whatever the breed's `face` names of it in the same shape: a number for a number, a list as long for a list */
+    T=k=>{const d=D[k],o=F&&F[k]&&typeof F[k]==="object"&&!Array.isArray(F[k])?F[k]:null;if(!o)return d;const m={};
+      Object.keys(d).forEach(n=>{const dv=d[n],ov=o[n];m[n]=Array.isArray(dv)?(arr(ov,dv.length)?ov:dv):ok(ov)?ov:dv;});return m;},
+    M=T("muzzle"),N=T("nose"),E=T("eye"),W=T("jaw"),O=T("mouth"),U=T("earUp"),P=T("earDrop"),jw=b.jaw||1,
+    ml=ok(b.muzzle)?b.muzzle:b.ear==="up"?(F&&ok(F.short)?F.short:D.short):1,   /* the chi's muzzle is short; a breed may name its own (the aussie's, mq-v295) */
+    ma=Array.isArray(b.muzzleAt)&&b.muzzleAt.length===2?b.muzzleAt:null,ms=Array.isArray(b.muzzleSize)&&b.muzzleSize.length===4?b.muzzleSize:null,   /* a build may place and size its own muzzle (a cat's two small pads under its nose) */
+    js=ok(b.jawSize)&&b.jawSize>0?b.jawSize:1,   /* a small jaw stays inside a short face until it drops (a cat's) */
+    pos=v=>ok(v)&&v>0,es=pos(b.earSize)?b.earSize:1,eh=pos(b.earTall)?b.earTall:1,ew=pos(b.earWide)?b.earWide:1;   /* how big an upright ear is against the chi's (the aussie's smaller, mq-v295); 1 where a breed names none */
+  return {r,ml,skull:arr(b.skull,3)&&b.skull.every(v=>v>0)?b.skull:F&&arr(F.skull,3)&&F.skull.every(v=>v>0)?F.skull:null,
+    muzzle:{round:r*(ms?ms[0]:M.round),y:r*(ma?ma[0]:M.down),z:r*(ma?ma[1]:M.out[0]+M.out[1]*ml),size:ms?[ms[1],ms[2],ms[3]]:[M.size[0]*jw,M.size[1]*jw,M.size[2]*ml],sheet:ms?[256,128]:[64,32]},
+    nose:{round:r*(ok(b.noseSize)?b.noseSize:N.round),y:r*(ok(b.noseY)?b.noseY:N.down),z:r*(ok(b.noseZ)?b.noseZ:N.out[0]+N.out[1]*ml),size:typeof b.noseZ==="number"?N.flat:null},
+    eye:{round:r*(ok(b.eye)?b.eye:b.ear==="up"?E.round[1]:E.round[0]),x:ok(b.eyeX)?b.eyeX:E.side,y:ok(b.eyeY)?b.eyeY:E.up,z:ok(b.eyeZ)?b.eyeZ:E.out},
+    jaw:{round:r*W.round*js,y:r*W.down,z:r*W.out*ml,size:[W.size[0]*jw,W.size[1],W.size[2]*ml]},
+    mouth:{round:r*O.round*js,y:r*O.down,z:r*O.out*ml,size:[O.size[0]*jw,O.size[1],O.size[2]*ml]},
+    earUp:{shell:[U.shell[0]*es*ew,U.shell[1]*es*eh,U.shell[2]*es],pink:[U.pink[0]*es*ew,U.pink[1]*es*eh,U.pink[2]*es],lip:U.lip,x:ok(b.earX)?b.earX:U.at[0],y:ok(b.earY)?b.earY:U.at[1],set:U.set,turn:U.turn,splay:ok(b.earSplay)?b.earSplay:U.splay},
+    earDrop:{root:P.root,hang:P.hang,size:P.size,lean:P.lean}};}
 /* EACH BREED AGAINST THE BEAGLE: 1 is the beagle's. `size` scales the whole dog, `length` his back, `legs` his legs, `head`
    his head, `neck` how high his head is carried, `chest` how deep his chest hangs under his spine, `lie` how much wider his chest fills out against the ground when he lies down (a bigger dog more); `ear` and `tail` are words DOGPART reads. A breed is a row here and its
    markings in DOGPART, and nothing else. Read off the cards beside the beagle's:
@@ -2876,12 +2918,11 @@ function dogMake(skel,lk){
   /* the head: the skull round its joint, the muzzle ahead of it and a little down, the nose at its end, the eyes over the
      muzzle, where the card puts its eye, and the ears by the breed's build. The skull's sheet runs over his head from his
      chin (the sheet's left edge) by his nose (a quarter along) and his crown (half) to his nape, and from ear to ear */
-  {const g=new THREE.SphereGeometry(r,24,16);g.rotateZ(Math.PI/2);const sk=Array.isArray(b.skull)&&b.skull.length===3&&b.skull.every(v=>typeof v==="number"&&isFinite(v)&&v>0)?b.skull:null;coat(part("head",g,bw,paint.body,0,0,0,sk),"skull",128,64);}
-  const ml=typeof b.muzzle==="number"&&isFinite(b.muzzle)?b.muzzle:b.ear==="up"?0.75:1;   /* the chi's muzzle is short; a breed may name its own (the aussie's, mq-v295) */
-  {const ma=Array.isArray(b.muzzleAt)&&b.muzzleAt.length===2?b.muzzleAt:null,ms=Array.isArray(b.muzzleSize)&&b.muzzleSize.length===4?b.muzzleSize:null;   /* a build may place and size its own muzzle (a cat's two small pads under its nose) */
-  coat(part("head",ball(r*(ms?ms[0]:0.55),14,10),bw,paint.body,0,r*(ma?ma[0]:-0.4),r*(ma?ma[1]:0.45+0.4*ml),ms?[ms[1],ms[2],ms[3]]:[1.02*(b.jaw||1),0.88*(b.jaw||1),1.35*ml]),"muzzle",ms?256:64,ms?128:32);}
-  part("head",ball(r*(typeof b.noseSize==="number"&&isFinite(b.noseSize)?b.noseSize:0.26),10,8),"nose",typeof b.nose==="string"?b.nose:"#26202B",0,r*(typeof b.noseY==="number"&&isFinite(b.noseY)?b.noseY:-0.26),r*(typeof b.noseZ==="number"&&isFinite(b.noseZ)?b.noseZ:0.25+1.14*ml),typeof b.noseZ==="number"?[1.25,0.8,0.7]:null);
-  {const er=r*(typeof b.eye==="number"&&isFinite(b.eye)?b.eye:b.ear==="up"?0.2:0.16),num=(v,d)=>typeof v==="number"&&isFinite(v)?v:d,ex=num(b.eyeX,0.5),ey=num(b.eyeY,0.14);
+  const H=dogHeadOf(b,r);M.H=H;   /* every number of his head, the table's or his breed's own (DOGHEAD) */
+  {const g=new THREE.SphereGeometry(r,24,16);g.rotateZ(Math.PI/2);coat(part("head",g,bw,paint.body,0,0,0,H.skull),"skull",128,64).userData.face="skull";}   /* named, with his muzzle, for whatever measures his head */
+  coat(part("head",ball(H.muzzle.round,14,10),bw,paint.body,0,H.muzzle.y,H.muzzle.z,H.muzzle.size),"muzzle",H.muzzle.sheet[0],H.muzzle.sheet[1]).userData.face="muzzle";
+  part("head",ball(H.nose.round,10,8),"nose",typeof b.nose==="string"?b.nose:"#26202B",0,H.nose.y,H.nose.z,H.nose.size);
+  {const er=H.eye.round,ex=H.eye.x,ey=H.eye.y;
   if(typeof b.eyeFlat==="number"&&isFinite(b.eyeFlat)&&b.eyeFlat>0){
     /* A CAT'S EYES LIE ON ITS FACE: a round coloured eye, a large dark pupil and a small light, each flat against the skull where
        it stands (its normal there), wide apart and low, as a kitten's are */
@@ -2891,12 +2932,11 @@ function dogMake(skel,lk){
       const lay=(rad,wears,col,out,sc,dx,dy)=>{const q=P.clone().addScaledVector(n,out),m=part("head",ball(rad,14,10),wears,col,q.x+(dx||0),q.y+(dy||0),q.z,sc);m.quaternion.setFromUnitVectors(z0,n);return m;};
       lay(er,"eye",iris,-er*f*0.5,[1,1.06,f]);lay(er*0.76,"eye","#1E1A22",er*f*0.02,[1,1.1,f]);
       if(b.shine)lay(er*0.24,"shine","#FFFFFF",er*f*0.72,[1,1,0.4],-er*0.2,er*0.3);});}
-  else{const ez=num(b.eyeZ,0.82);[1,-1].forEach(sd=>{part("head",ball(er,10,8),"eye","rgb(38,32,43)",sd*r*ex,r*ey,r*ez);});}}
+  else{const ez=H.eye.z;[1,-1].forEach(sd=>{part("head",ball(er,10,8),"eye","rgb(38,32,43)",sd*r*ex,r*ey,r*ez);});}}
   /* his lower jaw, hung on its own joint under his muzzle, and the dark of his mouth lying on it: shut, both are inside
      his muzzle; they show when the joint drops (a howl) */
-  {const js=typeof b.jawSize==="number"&&isFinite(b.jawSize)&&b.jawSize>0?b.jawSize:1;   /* a small jaw stays inside a short face until it drops (a cat's) */
-  part("jaw",ball(r*0.42*js,12,8),bw,paint.body,0,-r*0.03,r*0.4*ml,[0.9*(b.jaw||1),0.34,1.15*ml]);
-  part("jaw",ball(r*0.36*js,10,6),"mouth","#3A1F2B",0,r*0.09,r*0.4*ml,[0.82*(b.jaw||1),0.34,1.05*ml]);}
+  part("jaw",ball(H.jaw.round,12,8),bw,paint.body,0,H.jaw.y,H.jaw.z,H.jaw.size);
+  part("jaw",ball(H.mouth.round,10,6),"mouth","#3A1F2B",0,H.mouth.y,H.mouth.z,H.mouth.size);
   const earCol=lk.kind==="beagle"?paint.coat:b.ear==="up"?paint.coat:shadeHex(paint.coat,-0.25);
   [1,-1].forEach(sd=>{
     /* AN UPRIGHT EAR (mq-v281; the owner's confirmed goal of 2026-11-19): broad at the base and shorter than before, splayed
@@ -2919,17 +2959,16 @@ function dogMake(skel,lk){
         rest[k*3]=P.getX(k)*(1-0.62*Math.pow(t,1.6))*w;rest[k*3+1]=P.getY(k)*h;rest[k*3+2]=P.getZ(k)*d;}
       const m=part("head",g,"ear",col,0,0,0);m.material.side=THREE.DoubleSide;m.userData.earRest=rest;m.userData.earR=r;
       earBend(m,bend?EARBEND:0);if(bend)m.userData.foldable=true;return m;};
-    const es=typeof b.earSize==="number"&&isFinite(b.earSize)&&b.earSize>0?b.earSize:1;   /* how big an upright ear is against the chi's (the aussie's smaller, mq-v295); 1 where a breed names none */
-    const eh=typeof b.earTall==="number"&&isFinite(b.earTall)&&b.earTall>0?b.earTall:1,ew=typeof b.earWide==="number"&&isFinite(b.earWide)&&b.earWide>0?b.earWide:1,upEar=(x,y,bend)=>{const o=shell(earCol,0.66*es*ew,1.12*es*eh,0.34*es,0,bend),n=shell(inPink,0.5*es*ew,0.94*es*eh,0.22*es,0.08,bend);
-      const spl=(typeof b.earSplay==="number"&&isFinite(b.earSplay)?b.earSplay:0.55);[o,n].forEach((m,k)=>{m.position.set(sd*r*x,r*y,r*(k?0.05:0));m.rotation.set(0,Math.PI+sd*0.55,-sd*spl);m.userData.upEar=true;});
+    const EU=H.earUp,upEar=(x,y,bend)=>{const o=shell(earCol,EU.shell[0],EU.shell[1],EU.shell[2],0,bend),n=shell(inPink,EU.pink[0],EU.pink[1],EU.pink[2],EU.lip,bend);
+      const spl=EU.splay;[o,n].forEach((m,k)=>{m.position.set(sd*r*x,r*y,r*(k?EU.set:0));m.rotation.set(0,Math.PI+sd*EU.turn,-sd*spl);m.userData.upEar=true;});
       n.userData.inside=true;n.material.side=THREE.BackSide;   /* the pink only where the cup opens: its other face, behind the coat, is not drawn */
       if(bend)o.userData.fold=true;return o;};
-    if(b.ear==="up")upEar((typeof b.earX==="number"&&isFinite(b.earX)?b.earX:0.72),(typeof b.earY==="number"&&isFinite(b.earY)?b.earY:1.15),lk.ears==="mixed"&&sd<0);
+    if(b.ear==="up")upEar(EU.x,EU.y,lk.ears==="mixed"&&sd<0);
     else{/* a drop ear: a long thin flap set low on the side of his skull, behind his eye, hanging past his jaw */
       /* hung from its root (mq-v285): a pivot where the flap meets his skull, so his ear can lift and turn from there as a dog's
          does with the small muscles at its base, and the flap swings below it */
-      const root=new THREE.Object3D();root.position.set(sd*r*0.93,r*0.3,-r*0.3);root.userData={earRoot:sd,restY:r*0.3,r};J.head.add(root);
-      const m=part("head",ball(r,14,10),"ear",earCol,0,-r*0.8,0,[0.16,0.86,0.4]);J.head.remove(m);root.add(m);m.rotation.set(0.12,0,sd*0.16);m.userData.dropEar=sd;coat(m,"ear",64,32);}});
+      const ED=H.earDrop,root=new THREE.Object3D();root.position.set(sd*r*ED.root[0],r*ED.root[1],r*ED.root[2]);root.userData={earRoot:sd,restY:r*ED.root[1],r};J.head.add(root);
+      const m=part("head",ball(r,14,10),"ear",earCol,0,-r*ED.hang,0,ED.size);J.head.remove(m);root.add(m);m.rotation.set(ED.lean[0],0,sd*ED.lean[1]);m.userData.dropEar=sd;coat(m,"ear",64,32);}});
   /* the legs: each from its top joint to its middle joint and on to the paw, in the body's paint, and the paw an oval under
      the paw joint, its sole on the ground (the joint's rest height under it) and a little ahead */
   skel.legs.forEach(([hp,kn,an,,mid])=>{

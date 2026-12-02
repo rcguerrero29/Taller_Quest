@@ -8827,6 +8827,74 @@ function findChromium() {
     return { P, out }; });
   tailSize.out.forEach(l => console.log('  TAIL SIZE: ' + l));
   fails.push(...tailSize.P.map(m => /^ABSENT /.test(m) ? m : 'a dog\'s tail: ' + m));
+  /* ---- EVERY DOG, MEASURED THE WAY A REAL ONE IS (the owner's confirmed plan of 2026-12-02 for dogs close to real ones; docs/ANATOMY.md) ----
+     A body is primitives driven by numbers, so a stage of that work changes numbers and builds nothing again. This is its ruler:
+       M1 · a head's numbers are one table (DOGHEAD) and dogHeadOf answers from it: the beagle's head is the table's; a breed's
+            `face` answers for the numbers it names and no others; an answer of the wrong shape is not taken; and the head a
+            body is made with is the one dogHeadOf gives (a muzzle named rounder is drawn rounder);
+       M2 · each dog's measures standing, his height at the withers as 1, are the pinned ones within 0.005: his body's length,
+            how high his chest's underline is, his hock, his head's length, his muzzle's share of it (from his nose to the
+            stop, where his muzzle's top meets his skull), his head across over long, the top of his head, and how much neck
+            shows between his chest and his skull against his back. A stage moves a pin on purpose and says so; anything
+            else that moves one has drawn a dog differently by accident;
+       M3 · printed beside a real dog's figures, as far as they have been gathered (docs/ANATOMY.md says where each is from).
+            Nothing is asked of the gap here: the stages close it, the head first.
+     Red before this step: a head's numbers were written inside dogMake, and nothing measured a dog whole */
+  const DOGREAL = {   /* a real dog's, the withers' height as 1; docs/ANATOMY.md has each one's source and how it was measured */
+    beagle: { len: '0.98 to 1.01', elbow: '0.50', head: '0.50', muzzle: '0.36 measured, 0.50 by his standard', wide: '0.66', hind: '36 / 34 / 30' },
+    lab: { len: '1 or a little over', elbow: '0.50', head: 'about 0.42, bone alone', muzzle: '0.37 measured, 0.50 by his standard', wide: '0.75' },
+    chi: { len: 'a little over 1', muzzle: '0.26 measured', wide: '0.67' },
+    aussie: { len: 'a little over 1', muzzle: '0.37 measured, 0.50 or a little under by his standard', wide: '0.49' } };
+  const DOGPIN = {   /* as mq-v315 draws them: the same dogs as before it, measured for the first time */
+    beagle: { len: 1.227, elbow: 0.306, hock: 0.196, head: 1.081, muzzle: 0.246, wide: 0.758, top: 1.715, neck: 0.03, hind: [42, 23, 35] },
+    lab: { len: 1.111, elbow: 0.28, hock: 0.196, head: 0.995, muzzle: 0.252, wide: 0.758, top: 1.682, neck: 0.084, hind: [42, 23, 35] },
+    chi: { len: 1.19, elbow: 0.351, hock: 0.202, head: 1.123, muzzle: 0.15, wide: 0.85, top: 2.038, neck: 0.241, hind: [41, 23, 35] },
+    aussie: { len: 1.266, elbow: 0.27, hock: 0.189, head: 1.005, muzzle: 0.229, wide: 0.775, top: 1.704, neck: 0.071, hind: [42, 23, 35] } };
+  const dogMeasure = await page.evaluate(() => {
+    const P = [], out = {};
+    if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof t3DogPose !== 'function' || typeof dogSkeleton !== 'function')
+      return { P: ['ABSENT animals: a dog could not be measured (no 3D body)'], out };
+    if (typeof DOGHEAD === 'undefined' || typeof dogHeadOf !== 'function') return { P: ['the engine keeps no table of a head\'s numbers (DOGHEAD, dogHeadOf)'], out };
+    const V = THREE.Vector3, near = (a, b) => Math.abs(a - b) <= 1e-12, D = DOGHEAD, bg = DOGBUILDS.beagle, h0 = dogHeadOf(bg, 1);
+    if (!(near(h0.muzzle.round, D.muzzle.round) && near(h0.muzzle.y, D.muzzle.down) && near(h0.muzzle.z, D.muzzle.out[0] + D.muzzle.out[1]) && near(h0.nose.round, D.nose.round) && near(h0.eye.round, D.eye.round[0]) && near(h0.eye.x, D.eye.side) && near(h0.jaw.round, D.jaw.round) && near(h0.mouth.round, D.mouth.round)))
+      P.push('the beagle\'s head is not the table\'s: dogHeadOf answers with other numbers (M1)');
+    const own = dogHeadOf(Object.assign({}, bg, { face: { muzzle: { round: 0.5 }, eye: { side: 0.4 } } }), 1);
+    if (!(near(own.muzzle.round, 0.5) && near(own.eye.x, 0.4) && near(own.muzzle.y, h0.muzzle.y) && near(own.muzzle.z, h0.muzzle.z) && near(own.nose.round, h0.nose.round) && near(own.eye.y, h0.eye.y)))
+      P.push('a breed\'s `face` does not answer for the numbers it names and no others (M1)');
+    const bad = dogHeadOf(Object.assign({}, bg, { face: { muzzle: { round: 'big', out: [1], size: [1, NaN, 1] }, eye: 3, skull: [1, 0, 1] } }), 1);
+    if (!(near(bad.muzzle.round, h0.muzzle.round) && near(bad.muzzle.z, h0.muzzle.z) && bad.muzzle.size.every((v, i) => near(v, h0.muzzle.size[i])) && near(bad.eye.x, h0.eye.x) && bad.skull === null))
+      P.push('an answer of the wrong shape in a breed\'s `face` is taken (M1)');
+    const box = (B, frame, f) => { const inv = new THREE.Matrix4().copy(frame.matrixWorld).invert(), b = new THREE.Box3(), v = new V(), m = new THREE.Matrix4(); let n = 0;
+      B.traverse(o => { if (!o.isMesh || !o.visible || !f(o)) return; n++; const Q = o.geometry.attributes.position; m.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < Q.count; i++) b.expandByPoint(v.fromBufferAttribute(Q, i).applyMatrix4(m)); }); return n ? b : null; };
+    const stand = k => dogPose({ kind: k, x: 0, y: 0, face: 1, dx: 0, dy: 0, sit: false, layT: 0, curlT: 0, howlT: 0, happyT: 0, loveT: 0, digT: 0, sniffT: 0, moving: false }, 5e6, 7e6);
+    { const wide = sk => { const B = dogMake(sk, dogLookOf({ kind: 'beagle' })); try { B.updateWorldMatrix(true, true); const b = box(B, B.userData.joints.head, o => o.userData.face === 'muzzle'); return b ? b.max.x - b.min.x : NaN; } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } };
+      const s0 = dogSkeleton('beagle'), s1 = dogSkeleton('beagle'); s1.build = Object.assign({}, s1.build, { face: { muzzle: { round: D.muzzle.round * 1.2 } } });
+      const w0 = wide(s0), w1 = wide(s1); if (!(w1 > w0 * 1.15 && w1 < w0 * 1.25)) P.push('a muzzle named a fifth rounder in a breed\'s `face` is drawn ' + (w1 / w0).toFixed(2) + ' as wide: a body\'s head is not made from dogHeadOf (M1)'); }
+    for (const k of [...DOGK]) { const who = 'the ' + k, B = dogMake(dogSkeleton(k), dogLookOf({ kind: k })), S = B.userData.skel, J = B.userData.joints;
+      try { t3DogPose(B, stand(k), 0, false, () => 0); B.updateWorldMatrix(true, true);
+        const inv = new THREE.Matrix4().copy(B.matrixWorld).invert(), at = n => J[n].getWorldPosition(new V()).applyMatrix4(inv), mesh = f => { let r = null; B.traverse(o => { if (o.isMesh && f(o)) r = o; }); return r; };
+        const all = box(B, B, () => true), trunk = box(B, B, o => !!o.userData.trunk), skull = mesh(o => o.userData.face === 'skull'), isFace = o => o.userData.face === 'skull' || o.userData.face === 'muzzle' || o.userData.wears === 'nose';
+        const face = box(B, J.head, isFace), sk = box(B, J.head, o => o.userData.face === 'skull'), mz = box(B, J.head, o => o.userData.face === 'muzzle'), top = box(B, B, o => o.userData.face === 'skull');
+        if (!all || !trunk || !skull || !face || !sk || !mz) { P.push(who + ' has no trunk, skull or muzzle that could be found to measure (M2)'); continue; }
+        const g = all.min.y, H = trunk.max.y - g, rc = new THREE.Raycaster(), hit = (from, to, f) => { const d = to.clone().sub(from), L = d.length(); rc.set(from, d.normalize()); rc.far = L * 4; const hs = []; B.traverse(o => { if (o.isMesh && o.visible && f(o)) hs.push(...rc.intersectObject(o, false)); }); return hs.length ? Math.min(...hs.map(h => h.distance)) : NaN; };
+        /* the stop: where his muzzle's top meets the front of his skull, found by looking straight back at his skull along the top of his muzzle */
+        const hw = v => J.head.localToWorld(v), r = S.head, d = hit(hw(new V(0, mz.max.y, sk.max.z + 4 * r)), hw(new V(0, mz.max.y, sk.min.z)), o => o === skull), stop = isFinite(d) ? sk.max.z + 4 * r - d : sk.max.z;
+        const hl = face.max.z - sk.min.z, cw = J.chest.getWorldPosition(new V()), hd = J.head.getWorldPosition(new V()), way = cw.distanceTo(hd);
+        const d1 = hit(hd, cw, o => !!o.userData.trunk), d2 = hit(cw, hd, o => o === skull), neck = isFinite(d1) && isFinite(d2) ? Math.max(0, d1 + d2 - way) : NaN, back = at('hips').distanceTo(at('chest'));
+        const hind = S.legs.find(l => /^hind/.test(l[0]) && l[4] && J[l[4]]), th = hind ? at(hind[0]).distanceTo(at(hind[1])) : NaN, cr = hind ? at(hind[1]).distanceTo(at(hind[4])) : NaN, ps = hind ? at(hind[4]).y - g : NaN, leg = th + cr + ps;
+        out[k] = { len: (trunk.max.z - trunk.min.z) / H, elbow: (trunk.min.y - g) / H, hock: ps / H, head: hl / H, muzzle: (face.max.z - stop) / hl, wide: (face.max.x - face.min.x) / hl, top: (top.max.y - g) / H, neck: neck / back, hind: [th / leg, cr / leg, ps / leg].map(v => Math.round(v * 100)) };
+      } finally { if (typeof t3Dispose === 'function') t3Dispose(B); } }
+    return { P, out }; });
+  { const NAMES = { len: 'his body\'s length', elbow: 'his chest\'s underline', hock: 'his hock', head: 'his head\'s length', muzzle: 'his muzzle\'s share of his head', wide: 'his head across over long', top: 'the top of his head', neck: 'neck that shows, of his back' }, HOCK = '0.20 to 0.25, other breeds\' standards';
+    Object.keys(dogMeasure.out).forEach(k => { const m = dogMeasure.out[k], R = DOGREAL[k] || {}, real = n => n === 'hock' ? HOCK : R[n] || 'no figure';
+      console.log('  DOG MEASURES: the ' + k + ', his withers\' height as 1 (a real one\'s in brackets): ' + Object.keys(NAMES).map(n => NAMES[n] + ' ' + (isFinite(m[n]) ? m[n].toFixed(2) : 'not found') + ' (' + real(n) + ')').join('; ') + '; thigh, lower leg and foot ' + m.hind.join(' / ') + ' of his hind leg (' + (R.hind || 'the beagle\'s 36 / 34 / 30') + ')');
+      if (!DOGPIN) { dogMeasure.P.push('the dogs\' measures are not pinned'); return; }
+      const pin = DOGPIN[k]; if (!pin) { dogMeasure.P.push('the ' + k + '\'s measures are not pinned (M2)'); return; }
+      Object.keys(NAMES).forEach(n => { if (!(Math.abs(m[n] - pin[n]) <= 0.005)) dogMeasure.P.push('the ' + k + '\'s ' + NAMES[n].replace(/^(his|the) /, '') + ' measures ' + (isFinite(m[n]) ? m[n].toFixed(3) : 'nothing') + ' where ' + pin[n].toFixed(3) + ' is pinned: a dog is drawn differently (M2)'); });
+      if (m.hind.join('/') !== pin.hind.join('/')) dogMeasure.P.push('the ' + k + '\'s hind leg is ' + m.hind.join(' / ') + ' thigh, lower leg and foot where ' + pin.hind.join(' / ') + ' is pinned (M2)'); });
+    if (!/^ABSENT /.test(dogMeasure.P[0] || '') && typeof DOGPIN === 'object' && DOGPIN) Object.keys(DOGPIN).forEach(k => { if (!dogMeasure.out[k]) dogMeasure.P.push('the ' + k + ' is pinned and was not measured (M2)'); });
+    if (process.env.DOGMEASURES) console.log('  DOG MEASURES, to pin: ' + JSON.stringify(Object.fromEntries(Object.keys(dogMeasure.out).map(k => [k, Object.fromEntries(Object.entries(dogMeasure.out[k]).map(([n, v]) => [n, Array.isArray(v) ? v : Math.round(v * 1000) / 1000]))])))); }
+  fails.push(...[...new Set(dogMeasure.P)].map(m => /^ABSENT /.test(m) ? m : 'a dog\'s measures: ' + m));
   sitLeg.out.forEach(l => console.log('  SITTING LEG: ' + l));
   fails.push(...sitLeg.P.map(m => /^ABSENT /.test(m) ? m : 'a sitting dog\'s hind leg: ' + m));
   /* the long seeded run (sentences 1 and 5): one cat alone among the critters, its every roll a fresh roll (put back on its home
