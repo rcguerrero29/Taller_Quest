@@ -4,10 +4,12 @@
 shaping goes on from them and not from the last guess. Read this before a dog's or a cat's body is
 shaped or a pose is built. Every line carries its tag from `docs/SOURCES.md`.*
 
-The game's animals are toys on purpose: big heads, short legs. That stays. What this page is for is
-the part of a body that is off **against its own kind**, the way the office dog's neck and every
-dog's tail were until mq-v311 and mq-v312. A proportion is corrected toward the real one, and how far
-it stops short of it is said here, with its number.
+The game's animals were built as toys: big heads, short legs. **From 2026-12-02 the owner's confirmed
+plan is dogs close to real ones, their cuteness kept**, in stages: the head first, then the legs and
+the chest's depth, then the body's length, each stage a change of numbers and shown to him before it
+ships; the cat after. Until a stage lands, the last section of this page says how far each measure
+stands off a real dog's, with its number. A row further down that says "a toy's, on purpose" was true
+when it was written and is that stage's work now. `[OWNER]`
 
 ## How a real dog is measured
 
@@ -122,3 +124,59 @@ a longer tail, `[TRAINING]`).
 
 Read on 2026-11-30 through a search's summaries, not page by page: before a number here is leaned on
 hard, open its standard.
+
+## Measured dogs, and ours beside them
+
+*Added at mq-v315, the stage before the first: the owner asked for dogs shaped from real research and
+numbers, and for bodies made of primitives driven by numbers, so that a stage changes numbers and
+nothing is built three times.*
+
+**How these figures were gathered, and what that is worth.** They were collected from the pages linked
+below into a sheet kept outside this repository. The session that wrote this section could not open
+those pages itself (its network does not reach them), so every figure here is `[WEB]` by its link and
+**has not been re-read by the session**; a search's summaries confirmed that the two studies exist and
+how they measured, and no more. Check a figure against its page before a stage leans on it alone.
+
+A real dog, his height at the withers as 1 unless the row says otherwise:
+
+| Measure | Figure | How it was measured | Source |
+|---|---|---|---|
+| Head's length | Beagle 0.50: 23.3 cm on dogs 46.5 cm tall (the two parents' mean) | A tape on the living dog, between landmarks felt through the skin; which landmarks for the head could not be read. A large-bodied line, about 21 kg | `[WEB]` Helmsmüller and others 2013, "Ontogenetic allometry of the Beagle", https://pmc.ncbi.nlm.nih.gov/articles/PMC4124762/ |
+| Head's length, bone alone | Labrador: one adult male's dry skull 24.2 cm; against the 56 to 57 cm his standard gives a male, about 0.42 | A skull in a collection, and another dog's height: two sources put together here, so a guide only | `[WEB]` http://skullbase.info/skulls/dogs/labrador_retriever.php ; https://www.fci.be/Nomenclature/Standards/122g08-en.pdf |
+| Muzzle against the rest of the head | Muzzle over cranium: beagle 0.562, labrador 0.582, chihuahua 0.348, Australian Shepherd 0.590. As a share of the whole head: 0.36, 0.37, 0.26, 0.37 | A soft tape on living dogs: nose tip to the stop, over the stop to the back of the skull, along the head | `[WEB]` "That brachycephalic look", its table of breeds, https://pmc.ncbi.nlm.nih.gov/articles/PMC10936394/ |
+| The same, by the standards | Beagle: the head divided by the stop as equally as possible (0.50). Labrador: skull and muzzle about the same length. Australian Shepherd: the muzzle as long as the back skull or a little shorter | A judge's eye, in a straight line | `[WEB]` https://www.fci.be/Nomenclature/Standards/161g06-en.pdf ; https://images.akc.org/pdf/breeds/standards/LabradorRetriever.pdf ; https://australianshepherds.org/finding-an-aussie/breed-standard/ |
+| Head across over long, the living head | Beagle 0.66, labrador 0.75, chihuahua 0.67, Australian Shepherd 0.49 | On photographs of living dogs from above, across the widest part of the head, fur and flesh included | `[WEB]` the same table, https://pmc.ncbi.nlm.nih.gov/articles/PMC10936394/ |
+| Head across over long, the skull | Labrador 0.54 (0.49 to 0.62, ten skulls). By kind of skull on CT scans: short 0.76 (11.4 cm long, 8.6 across), medium 0.56 (15.0, 8.4), long 0.49 (18.0, 8.8) | Dry skulls; CT scans of 50 dogs | `[WEB]` https://www.researchgate.net/publication/292989082_Skull_morphology_of_the_domestic_dog_in_relation_to_cephalic_index ; https://pmc.ncbi.nlm.nih.gov/articles/PMC10812588/ |
+| Face against the whole skull | Short-skulled 0.33, medium 0.44, long 0.47 | The same CT scans: face length over the skull's length | `[WEB]` https://pmc.ncbi.nlm.nih.gov/articles/PMC10812588/ |
+| The eye's socket | About 2.8 to 3.0 cm across in all three kinds of skull: a small dog's eyes are large for its head | The same CT scans | `[WEB]` the same |
+| Chest's underline (the elbow) | Half the height: beagle, labrador | A standard's wording | `[WEB]` https://www.fci.be/Nomenclature/Standards/161g06-en.pdf ; https://images.akc.org/pdf/breeds/standards/LabradorRetriever.pdf |
+| Body's length | Beagle's trunk 0.98 to 1.01 (45.6 and 47.0 cm on the two parents). Labrador: as long as tall or a little longer. Chihuahua and Australian Shepherd: a little longer than tall | The tape for the beagle; the standards for the rest | `[WEB]` https://pmc.ncbi.nlm.nih.gov/articles/PMC4124762/ ; the standards above; https://images.akc.org/pdf/breeds/standards/Chihuahua.pdf |
+| Hind leg's parts | Thigh 36, lower leg 34, foot 30 of the leg (beagle, a year old) | The tape | `[WEB]` https://pmc.ncbi.nlm.nih.gov/articles/PMC4124762/ |
+| Fore leg's parts | Shoulder blade 28, upper arm 25, forearm 27, foot 20 of the leg (beagle); shoulder blade and upper arm the same length (labrador, Australian Shepherd) | The tape; the standards | `[WEB]` the same; https://www.fci.be/Nomenclature/Standards/342g01-en.pdf |
+| Chest's girth | Beagle 1.44: 66.8 cm round on dogs 46.5 cm tall | The tape | `[WEB]` https://pmc.ncbi.nlm.nih.gov/articles/PMC4124762/ |
+| Neck's length | **No number in any of the twelve standards read, nor in a study**: wording only | | Settled by eye with the owner, under his rule that no more neck shows curled than standing `[OWNER]` |
+| Not found at all | The head's height; the muzzle's depth and width; a tail's length as a number; leg lengths in centimetres; anything measured of a chihuahua's body; the cat | | |
+
+Ours, as mq-v315 draws them (the same dogs as before it, measured whole for the first time by the check
+`dogMeasure` in `test/engine.smoke.js`, which pins these and prints them beside the real ones on every
+run). `[CODE]`
+
+| Measure | Real | Beagle | Labrador | Chihuahua | Office dog | The stage that closes it |
+|---|---|---|---|---|---|---|
+| Head's length | 0.50 (beagle) | 1.08 | 1.00 | 1.12 | 1.01 | One |
+| Muzzle's share of his head | 0.36 to 0.50; the chihuahua 0.26 | 0.25 | 0.25 | 0.15 | 0.23 | One |
+| Head across over long | 0.49 to 0.75 by breed | 0.76 | 0.76 | 0.85 | 0.78 | One |
+| Top of his head | no figure | 1.72 | 1.68 | 2.04 | 1.70 | One |
+| Neck that shows, of his back | no figure | 0.03 | 0.08 | 0.24 | 0.07 | One, by eye |
+| Chest's underline | 0.50 | 0.31 | 0.28 | 0.35 | 0.27 | Two |
+| Hock | 0.20 to 0.25 | 0.20 | 0.20 | 0.20 | 0.19 | Two |
+| Thigh, lower leg, foot | 36 / 34 / 30 | 42 / 23 / 35 | 42 / 23 / 35 | 41 / 23 / 35 | 42 / 23 / 35 | Two |
+| Body's length | 1 or a little over | 1.23 | 1.11 | 1.19 | 1.27 | Three |
+
+**Where the numbers live.** A breed's build is its row in `DOGBUILDS` (size, length, legs, head, neck,
+chest and the rest). From mq-v315 every size and place inside a head is one table, `DOGHEAD`, in head
+radii; a breed answers for any of them under the same names in its row's `face`, and `dogHeadOf` gives
+a build's head with all of it settled, which is what a body is made from. The leg's bones are the
+skeleton's own numbers (`SKELETONS.dog`). A stage changes those numbers, the check's pins move with it
+on purpose, and this table is brought up to date in the same change. `[CODE]`
+
