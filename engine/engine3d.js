@@ -2691,12 +2691,12 @@ SKELETONS.dog={
     mouth:["head",0,-0.06,0.115],jaw:["head",0,-0.1,0.055],tail_1:["hips",0,0.045,-0.065],tail_2:["tail_1",0,0.12,-0.06],tail_tip:["tail_2",0,0.135,-0.01],
     hind_l:["hips",0.066,-0.02,0],knee_l:["hind_l",0,-0.075,0],hock_l:["knee_l",0,-0.042,0],hpaw_l:["hock_l",0,-0.028,0],
     hind_r:["hips",-0.066,-0.02,0],knee_r:["hind_r",0,-0.075,0],hock_r:["knee_r",0,-0.042,0],hpaw_r:["hock_r",0,-0.028,0],
-    fore_l:["chest",0.066,-0.02,0],wrist_l:["fore_l",0,-0.075,0],fpaw_l:["wrist_l",0,-0.07,0],
-    fore_r:["chest",-0.066,-0.02,0],wrist_r:["fore_r",0,-0.075,0],fpaw_r:["wrist_r",0,-0.07,0]},
+    fore_l:["chest",0.066,-0.02,0],elbow_l:["fore_l",0,-0.075,0],wrist_l:["elbow_l",0,-0.042,0],fpaw_l:["wrist_l",0,-0.028,0],
+    fore_r:["chest",-0.066,-0.02,0],elbow_r:["fore_r",0,-0.075,0],wrist_r:["elbow_r",0,-0.042,0],fpaw_r:["wrist_r",0,-0.028,0]},
   /* how thick, in these units: the barrel's half height (the card's 8 px body), the neck, the legs (2.2 px wide), the paw,
      the tail (a 2.4 px line) */
   limb:{barrel:0.122,neck:0.07,leg:0.04,shin:0.036,paw:0.044,tail:0.036},head:0.132,
-  legs:[["hind_l","knee_l","hpaw_l",0,"hock_l"],["fore_r","wrist_r","fpaw_r",0],["hind_r","knee_r","hpaw_r",Math.PI,"hock_r"],["fore_l","wrist_l","fpaw_l",Math.PI]],
+  legs:[["hind_l","knee_l","hpaw_l",0,"hock_l"],["fore_r","elbow_r","fpaw_r",0,"wrist_r"],["hind_r","knee_r","hpaw_r",Math.PI,"hock_r"],["fore_l","elbow_l","fpaw_l",Math.PI,"wrist_l"]],
   arms:[],stride:0.075,lift:0.045,drop:0.015,swing:0};
 /* HIS HEAD'S NUMBERS IN ONE TABLE (mq-v315; the owner's confirmed plan of 2026-12-02 for dogs close to real ones: a body is
    primitives driven by numbers, so a stage of that work changes numbers and builds nothing again). Every size and place in a
@@ -2754,13 +2754,13 @@ function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==
    standards have it (`tailLen`, the share of the skeleton's tail: the beagle's short for his size, the lab's to his hock, the
    chihuahua's moderately long). It was half as long again as that for every dog. Read docs/ANATOMY.md before a body is shaped */
 const DOGBUILDS=Object.freeze({
-  beagle:Object.freeze({size:1,length:0.85,over:0.1,legs:1.15,wide:0.86,stance:0.8,thick:{barrel:0.76,leg:0.8,shin:0.8,paw:0.85},head:0.52,neck:0.8,neckOut:1.8,neckTaper:[0.9,0.68],collarFit:1.1,collarDrop:0.22,chest:1,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,
+  beagle:Object.freeze({size:1,length:0.85,over:0.1,legs:1.15,wide:0.86,stance:0.8,fore:true,thick:{barrel:0.76,leg:0.8,shin:0.8,paw:0.85},head:0.52,neck:0.724,neckOut:1.62,neckTaper:[0.9,0.68],collarFit:1.1,collarDrop:0.22,chest:1,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,
     face:{skull:[0.98,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.1,slope:0.18},muzzle:{round:0.56,down:-0.34,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.74,0.8],square:3.2},nose:{round:0.21,down:-0.04,out:[1.78,0]},eye:{round:[0.2,0.2],side:0.47,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[0.94,0.45,-0.2],hang:1.0,size:[0.22,1.1,0.66],lean:[0.12,0.16]}}}),
-  lab:Object.freeze({size:1.12,length:0.87,over:0.11,legs:1.125,wide:0.9,stance:0.82,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.48,neck:0.8,neckOut:1.8,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
+  lab:Object.freeze({size:1.12,length:0.87,over:0.11,legs:1.125,wide:0.9,stance:0.82,fore:true,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.48,neck:0.729,neckOut:1.606,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
     face:{skull:[1.06,0.98,1.05],cranium:{cheek:0.16,occiput:0.18,crown:0.14,slope:0.16},muzzle:{round:0.58,down:-0.33,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.8,0.84],square:3.6},nose:{round:0.23,down:-0.04,out:[1.8,0]},eye:{round:[0.19,0.19],side:0.5,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[1.02,0.45,-0.2],hang:0.75,size:[0.22,0.82,0.6],lean:[0.12,0.16]}}}),
-  chi:Object.freeze({size:0.7,length:1,over:0.1,legs:1.19,wide:0.86,stance:0.8,thick:{barrel:0.76,leg:0.75,shin:0.75,paw:0.82},head:0.69,neck:0.95,neckOut:1.7,neckTaper:[0.88,0.68],collarFit:1.1,collarDrop:0.22,chest:0.9,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
+  chi:Object.freeze({size:0.7,length:1,over:0.1,legs:1.19,wide:0.86,stance:0.8,fore:true,thick:{barrel:0.76,leg:0.75,shin:0.75,paw:0.82},head:0.69,neck:0.844,neckOut:1.588,neckTaper:[0.88,0.68],collarFit:1.1,collarDrop:0.22,chest:0.9,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
     face:{skull:[0.94,1.08,1.0],cranium:{cheek:0.08,occiput:0.1,crown:0,slope:0},muzzle:{round:0.46,down:-0.38,out:[0.82,0],size:[1.05,1.0,1],shaft:0.28,taper:[0.68,0.74],square:2.8},nose:{round:0.19,down:-0.14,out:[1.42,0]},eye:{round:[0.26,0.26],side:0.5,up:0.12,out:0.8},
       jaw:{round:0.42,down:0.14,out:0.3,size:[0.9,0.38,1.15]},mouth:{round:0.36,down:0.28,out:0.3,size:[0.8,0.34,1.05]}}}),
   /* the aussie, the office dog (mq-v295; the owner's confirmed goal of 2026-11-22 on the office dog), read off his card (drawAussie):
@@ -2773,7 +2773,7 @@ const DOGBUILDS=Object.freeze({
      lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
      1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
      0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
-  aussie:Object.freeze({size:1.1,length:0.87,over:0.11,legs:1.08,wide:0.9,stance:0.82,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.47,neck:0.8,neckOut:1.8,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.8,tail:"bob",tailLen:0.35,muzzle:1,
+  aussie:Object.freeze({size:1.1,length:0.87,over:0.11,legs:1.08,wide:0.9,stance:0.82,fore:true,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.47,neck:0.729,neckOut:1.603,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.8,tail:"bob",tailLen:0.35,muzzle:1,
     face:{skull:[0.9,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.12,slope:0.2},muzzle:{round:0.54,down:-0.33,out:[0.92,0],size:[1.05,1.0,1],shaft:0.8,taper:[0.62,0.68],square:2.8},nose:{round:0.2,down:-0.02,out:[1.84,0]},eye:{round:[0.19,0.19],side:0.43,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.84,0.38,1.75]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.74,0.34,1.6]}}})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
@@ -2819,9 +2819,20 @@ function dogHeld(P){if(P&&DOGHELDS.includes(P.held))return P.held;return P&&P.la
 /* is he down on the ground, stretched out or curled up? What is true of a dog lying down (his tail's short swing, his ears laid) is true of both */
 function dogDown(held){return held==="lay"||held==="curl";}
 /* the skeleton a dog of this breed gets: the engine's, every joint, limb and step sized by DOGBUILDS */
-function dogSkeleton(kind){const s=SKELETONS.dog,b=DOGBUILDS[kind]||CATBUILDS[kind]||DOGBUILDS.beagle,J={},back=new Set(["spine","chest"]),leg=/^(knee|hock|hpaw|wrist|fpaw)_/,up=new Set(["neck","head"]),stand=/^(hind|fore)_/;   /* `stance`: how far apart his legs stand, against the old build's (mq-v316) */
+/* shares of the drop from his shoulder joint to his paw's joint: how far his shoulder joint stands ahead of his chest's joint; his upper arm's drop
+   and how far back it carries his elbow; his pastern's drop (wrist to paw) and how far ahead it carries his paw. `blade`: his shoulder's muscle, in
+   trunk rounds: across, along and deep, and how high over his chest's joint it starts */
+const DOGFORE=Object.freeze({ahead:0.21,arm:0.3,back:0.3,pastern:0.12,slope:0.05,blade:Object.freeze([0.3,0.25,0.44,0.55])});
+function dogSkeleton(kind){const s=SKELETONS.dog,b=DOGBUILDS[kind]||CATBUILDS[kind]||DOGBUILDS.beagle,J={},back=new Set(["spine","chest"]),leg=/^(knee|hock|hpaw|elbow|wrist|fpaw)_/,up=new Set(["neck","head"]),stand=/^(hind|fore)_/;   /* `stance`: how far apart his legs stand, against the old build's (mq-v316) */
   Object.keys(s.joints).forEach(n=>{const[p,x,y,z]=s.joints[n];
     J[n]=[p,x*b.size*(stand.test(n)&&typeof b.stance==="number"&&isFinite(b.stance)&&b.stance>0?b.stance:1),y*b.size*(leg.test(n)?b.legs:1)*(up.has(n)?(b.neck||1):1),z*b.size*(back.has(n)?b.length:1)*(up.has(n)&&typeof b.neckOut==="number"&&isFinite(b.neckOut)&&b.neckOut>0?b.neckOut:1)];});   /* `neckOut`: how far ahead of his chest his head is carried, against the beagle's old carriage (mq-v316) */
+  /* A FORE LEG'S BONES AS A DOG'S STAND (mq-v316; the owner's confirmed goal of 2026-12-02; DOGFORE): for a build that asks (`fore`), his shoulder joint
+     ahead of his chest's, his upper arm sloping back and down to his elbow at his chest's underline, his forearm straight down to his wrist,
+     and his paw a little ahead of it. A build that does not ask keeps the straight leg (a cat's) */
+  {const F=b.fore===true?DOGFORE:b.fore&&typeof b.fore==="object"?Object.assign({},DOGFORE,b.fore):null;
+    if(F)["l","r"].forEach(sd=>{const f=J["fore_"+sd],D=-(J["elbow_"+sd][2]+J["wrist_"+sd][2]+J["fpaw_"+sd][2]);
+      J["fore_"+sd]=[f[0],f[1],f[2],f[3]+F.ahead*D];J["elbow_"+sd]=["fore_"+sd,0,-F.arm*D,-F.back*D];
+      J["wrist_"+sd]=["elbow_"+sd,0,-(1-F.arm-F.pastern)*D,0];J["fpaw_"+sd]=["wrist_"+sd,0,-F.pastern*D,F.slope*D];});}
   J.jaw=[s.joints.jaw[0],0,s.joints.jaw[2]*b.size*b.head,s.joints.jaw[3]*b.size*b.head];   /* his jaw hangs on his head, so it follows his head's size */
   J.hips=[null,0,s.joints.hips[2]*b.size*b.legs,s.joints.hips[3]*b.size*b.length];   /* he stands as high as his legs are long */
   if(typeof b.tailLen==="number"&&isFinite(b.tailLen)&&b.tailLen>0)["tail_2","tail_tip"].forEach(n=>{const[p,x,y,z]=J[n];J[n]=[p,x*b.tailLen,y*b.tailLen,z*b.tailLen];});   /* a short tail (the aussie's bob, mq-v295); a breed that names none keeps the whole */
@@ -3014,8 +3025,13 @@ function dogMake(skel,lk){
       /* HIS HAUNCH (mq-v311; the skeleton's second step, sitting): the muscle of his thigh, an egg along it from his hip to his
          knee, wider at his hip. Standing it would lie inside his barrel, so it is not shown; a pose that folds his leg out
          beside him (dogHindSit) shows it. Its size is the table's (DOGSITLEG.haunch, in barrel radii) */
-      {const f=at(kn).length(),[ha,hd,hw]=DOGSITLEG.haunch,rb=Lm.barrel,m=part(hp,ball(1,16,12),bw,paint.body,0,-f*DOGSITLEG.seat,rb*hd*DOGSITLEG.lift,[rb*hw,rb*ha,rb*hd]);m.userData.haunch=true;m.visible=false;coat(m,"barrel",64,64);}}   /* his haunch wears his trunk's own markings, so a marked coat runs on over his thigh */
+      if(/^hind/.test(hp)){const f=at(kn).length(),[ha,hd,hw]=DOGSITLEG.haunch,rb=Lm.barrel,m=part(hp,ball(1,16,12),bw,paint.body,0,-f*DOGSITLEG.seat,rb*hd*DOGSITLEG.lift,[rb*hw,rb*ha,rb*hd]);m.userData.haunch=true;m.visible=false;coat(m,"barrel",64,64);}}   /* his haunch wears his trunk's own markings, so a marked coat runs on over his thigh */
     else span(kn,at(an),Lm.shin,bw,paint.body,Lm.shin*0.3);
+    /* HIS SHOULDER (mq-v316): the muscle over his shoulder blade, an egg lying on the side of his ribs from under his withers down and forward to
+       his shoulder joint, on his chest so it stays with his trunk */
+    if(/^fore/.test(hp)&&b.fore){const F=b.fore===true?DOGFORE:Object.assign({},DOGFORE,b.fore),rb=Lm.barrel,[ba,bl,bd,bh]=F.blade,p1=at(hp),p0=new THREE.Vector3(p1.x*0.92,rb*bh,-rb*0.25),v=p1.clone().sub(p0),
+        m=part("chest",ball(1,14,10),bw,paint.body,(p0.x+p1.x)/2,(p0.y+p1.y)/2,(p0.z+p1.z)/2,[rb*ba,v.length()/2+rb*bl,rb*bd]);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().normalize());m.userData.shoulder=true;coat(m,"barrel",64,64);}
     const rest=skel.joints.hips[2]+skel.joints[hp][2]+skel.joints[kn][2]+legDrop(skel,kn,an);
     /* his paw (DOGPAW, dogPawGeo): low, longer than wide, its toes at the front; it stands on the ground under its joint as
        the round one did, and a hind paw is a little smaller than a fore paw */
@@ -3131,7 +3147,7 @@ const DOGPART={
   lab(M){},
   chi(M){},
   /* the aussie's (mq-v295): his legs and his upright ears his card's darker grey, his chest white, as on his card */
-  aussie(M){const{J}=M,tint=(o,c)=>{o.userData.base=new THREE.Color(c);o.material.color.set(c);},leg=/^(hind|knee|hock|hpaw|fore|wrist|fpaw)_/;
+  aussie(M){const{J}=M,tint=(o,c)=>{o.userData.base=new THREE.Color(c);o.material.color.set(c);},leg=/^(hind|knee|hock|hpaw|fore|elbow|wrist|fpaw)_/;
     Object.keys(J).forEach(n=>{if(!leg.test(n))return;J[n].children.forEach(o=>{if(o.isMesh&&!o.userData.haunch)tint(o,"#4C4F58");});});   /* his haunch is his body's grey: his thigh wears his coat, his legs below it their darker grey */
     J.head.children.forEach(o=>{if(o.isMesh&&o.userData.wears==="ear"&&!o.userData.inside)tint(o,"#4C4F58");});
     J.chest.children.forEach(o=>{if(o.isMesh&&o.userData.trunk==="chest")tint(o,"#EDEDE8");});}};
@@ -3173,7 +3189,7 @@ const CATPART={
     if(C.ear)J.head.children.forEach(o=>{if(o.isMesh&&o.userData.wears==="ear"&&!o.userData.inside)tint(o,C.ear);});
     if(Array.isArray(C.ears))J.head.children.forEach(o=>{if(o.isMesh&&o.userData.wears==="ear"&&!o.userData.inside)tint(o,C.ears[o.position.x>0?0:1]);});
     if(C.chest&&J.chest)J.chest.children.forEach(o=>{if(o.isMesh&&o.userData.trunk==="chest")tint(o,C.chest);});
-    Object.keys(J).forEach(n=>{const paw=/paw/.test(n),shin=/^(wrist|knee|hock)_/.test(n),tail=/^tail/.test(n);
+    Object.keys(J).forEach(n=>{const paw=/paw/.test(n),shin=/^(elbow|wrist|knee|hock)_/.test(n),tail=/^tail/.test(n);
       J[n].children.forEach(o=>{if(!o.isMesh)return;
         if(paw&&C.paws)tint(o,C.paws);else if((paw||shin)&&C.leg&&C.leg!==C.body)tint(o,C.leg);
         else if(tail&&C.tail&&C.tail!==C.body&&(o.userData.wears==="tail"||o.userData.wears==="tip"))tint(o,C.tail);});});}};
@@ -3609,6 +3625,10 @@ function dogPawGeo(){const W=24,H=10,g=new THREE.SphereGeometry(1,W,H),p=g.attri
   return g;}
 /* a hip rolled onto his side (dogHindLie) is put back where his skeleton keeps it, turned as it stands, and his paw's turn with it */
 function dogHipBack(S,J,hp,an){if(!J[hp]||!J[hp].userData.rolled)return;const r0=S.joints[hp];J[hp].position.set(r0[1],r0[2],r0[3]);J[hp].rotation.set(J[hp].rotation.x,0,0,"XYZ");if(J[an])J[an].rotation.set(0,0,0);J[hp].userData.rolled=false;}
+/* HIS FORE LEGS, SITTING AND LYING, ON THEIR OWN BONES (mq-v316; a build with `fore`). Sitting: his upper arm swung toward upright from
+   how it stands (`sit`, radians), his forearm straight down, and his trunk pitched just so far that his fore paws stand on the ground.
+   Lying: his elbow on the ground behind his shoulder joint, his forearm out ahead along the ground (`dip`: how far its end is let down) */
+const DOGFOREPOSE=Object.freeze({sit:-0.45,dip:0.04});
 function dogHold(B,held,howl,t){
   const S=B.userData.skel,J=B.userData.joints,b=S.build||DOGBUILDS.beagle,A=S.joints.hips[2],zc=S.joints.spine[3]+S.joints.chest[3];
   const rest=j=>(j.userData.rest||0);
@@ -3617,19 +3637,24 @@ function dogHold(B,held,howl,t){
   if(held!=="curl"&&B.userData.curled)dogUncurl(B);
   S.legs.forEach(([hp,,an,,mid])=>{if(!mid||!J[mid])return;J[mid].rotation.set(0,0,0);J[hp].rotation.z=0;J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=false;});
     dogHipBack(S,J,hp,an);});   /* a hold that folds his hind leg on its own bones (sitting, lying) sets these again below */
-  let pitch=0,neck=0,head=0,roll=0,tail=rest(J.tail_1),tail2=rest(J.tail_2),shut=false,wide=1;
+  let fs=0,pitch=0,neck=0,head=0,roll=0,tail=rest(J.tail_1),tail2=rest(J.tail_2),shut=false,wide=1;
   const groom=held==="groom";   /* a cat grooming sits as it sits, then its head and a fore paw groom (below) (mq-v296; the owner's confirmed goal of 2026-11-22 on the cats) */
   if(held==="sit"||groom){const hy=S.limb.barrel*DOGSIT;pitch=Math.asin(Math.max(0,Math.min(0.95,(A-hy)/Math.max(0.01,zc))));
+    if(b.fore){const f=S.joints.fore_l,u=S.joints.elbow_l;fs=DOGFOREPOSE.sit;const dy=u[2]*Math.cos(fs)-u[3]*Math.sin(fs),g=p=>hy+(zc+f[3])*Math.sin(p)+f[2]*Math.cos(p)+dy-(A+f[2]+u[2]);
+      let lo=0,hi=1.35;for(let i=0;i<24;i++){const m=(lo+hi)/2;if(g(m)<0)lo=m;else hi=m;}pitch=(lo+hi)/2;}
     J.hips.position.y=hy;neck=pitch*0.75;tail=pitch-1.3;tail2=0.45;
     /* a cat sits as its card sits (mq-v296): its tail still up, held as it stands against the lean of its hips, and its eyes
        shut. Fields of its build (CATBUILDS: sitTail, sitShut); no dog names them, so every dog sits as before */
     if(b.sitTail==="up"){tail=rest(J.tail_1)+pitch;tail2=rest(J.tail_2);}
     if(b.sitShut===true)shut=!howl;
-    S.legs.forEach(([hp,kn,an,,mid])=>{if(/^fore/.test(hp)){J[hp].rotation.set(pitch,0,0);J[kn].rotation.set(0,0,0);J[an].rotation.set(0,0,0);}
+    S.legs.forEach(([hp,kn,an,,mid])=>{if(/^fore/.test(hp)){J[hp].rotation.set(pitch+fs,0,0);J[kn].rotation.set(-fs,0,0);J[an].rotation.set(0,0,0);}
       else if(mid&&J[mid])dogHindSit(S,J,hp,kn,an,mid,pitch,hy);
       else{J[hp].rotation.set(pitch-Math.PI/2,0,0);J[kn].rotation.set(0.5,0,0);J[an].rotation.set(Math.PI/2-0.5,0,0);}});}
   else if(dogDown(held)){J.hips.position.y=S.limb.barrel*DOGLAY;neck=0.7;head=-0.4;tail=-1.3;tail2=0.45;shut=!howl;wide=typeof b.lie==="number"&&isFinite(b.lie)?Math.max(1,Math.min(1.4,b.lie)):1;
-    S.legs.forEach(([hp,kn,an,,mid])=>{if(/^fore/.test(hp)){J[hp].rotation.set(-Math.PI/2+0.22,0,0);J[kn].rotation.set(0,0,0);J[an].rotation.set(Math.PI/2-0.22,0,0);}
+    S.legs.forEach(([hp,kn,an,,mid])=>{if(/^fore/.test(hp)&&b.fore){const f=S.joints[hp],u=S.joints[kn],d=Math.max(0,J.hips.position.y+f[2]-S.limb.leg*0.9),dp=DOGFOREPOSE.dip;
+        let lo=0,hi=1.5;for(let i=0;i<24;i++){const m=(lo+hi)/2;if(-(u[2]*Math.cos(m)-u[3]*Math.sin(m))>d)lo=m;else hi=m;}const ps=(lo+hi)/2;
+        J[hp].rotation.set(ps,0,0);J[kn].rotation.set(-Math.PI/2-ps+dp,0,0);J[an].rotation.set(Math.PI/2-dp,0,0);}
+      else if(/^fore/.test(hp)){J[hp].rotation.set(-Math.PI/2+0.22,0,0);J[kn].rotation.set(0,0,0);J[an].rotation.set(Math.PI/2-0.22,0,0);}
       else if(held==="lay"&&mid&&J[mid])dogHindLie(B,S,J,hp,kn,an,mid);
       else{J[hp].rotation.set(-Math.PI/2+0.3,0,0);J[kn].rotation.set(2.3,0,0);J[an].rotation.set(Math.PI/2-2.6,0,0);}});}
   /* ASLEEP ON ITS BACK (round two; a cat's): rolled right over, its belly up and its four paws in the air, the fore paws folded
@@ -3642,7 +3667,7 @@ function dogHold(B,held,howl,t){
   if(howl){neck-=0.45;head-=0.5;}
   /* GROOMING (mq-v296; the owner's confirmed goal of 2026-11-22 on the cats), rule 6: its head down to its near fore paw, raised up in front of its face; a lick, a small bob of the
      head, for two thirds of each turn (CATLICK), then the paw wiped up over its ear, the head tipped to meet it; eyes shut */
-  if(groom){const u=((t%CATLICK)+CATLICK)%CATLICK/CATLICK,wipe=u>2/3,nl=B.userData.groomSide==="l",fr=nl?J.fore_l:J.fore_r,wr=nl?J.wrist_l:J.wrist_r;   /* the fore paw on the camera's side, as the card shows its near paw (groomSide, t3DogBodies) */
+  if(groom){const u=((t%CATLICK)+CATLICK)%CATLICK/CATLICK,wipe=u>2/3,nl=B.userData.groomSide==="l",fr=nl?J.fore_l:J.fore_r,wr=nl?J.elbow_l:J.elbow_r;   /* the fore paw on the camera's side, as the card shows its near paw (groomSide, t3DogBodies) */
     neck+=0.3;head+=wipe?0.75:0.55+0.12*Math.sin(t/120);shut=true;
     tail=pitch-1.3;tail2=0.45;   /* its tail laid down round it, as the grooming card curls it round its feet */
     if(fr&&wr){fr.rotation.set(pitch-(wipe?3.05:2.7),0,(nl?-1:1)*(wipe?0.35:0.15));wr.rotation.set(wipe?0.9:1.4,0,0);}
@@ -3728,7 +3753,7 @@ function dogMore(B,P,held,t){
      hole and a little more, and his nose working, a small quick bob, as his card's head bobs */
   if(P&&P.sniff&&held==="stand"&&!dig){J.neck.rotation.x+=DOGSNIFF[0];J.head.rotation.x+=DOGSNIFF[1]+DOGSNIFF[2]*Math.sin(t/110);}
   if(dig){const a=Math.sin(t/DOGDIG);J.neck.rotation.x+=0.55;J.head.rotation.x+=0.25;
-    [["fore_l","wrist_l",a],["fore_r","wrist_r",-a]].forEach(([hp,kn,k])=>{J[hp].rotation.x=-0.35+0.45*k;J[kn].rotation.x=0.55*(1-k)/2;});}
+    [["fore_l","elbow_l",a],["fore_r","elbow_r",-a]].forEach(([hp,kn,k])=>{J[hp].rotation.x=-0.35+0.45*k;J[kn].rotation.x=0.55*(1-k)/2;});}
   if(hop){S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){J[hp].rotation.x=-1.4*hop;J[kn].rotation.x=1.9*hop;}
       else{J[hp].rotation.x=1.2*hop;J[kn].rotation.x=-0.3*hop;}});}
   B.updateWorldMatrix(true,true);
