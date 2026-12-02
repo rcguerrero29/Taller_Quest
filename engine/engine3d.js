@@ -3177,6 +3177,9 @@ function t3DogPose(B,P,phase,moving,groundAt){
    there beside his curled card): the version he was curled in rides on userData.curlVer */
 function dogCurlAngles(B){const U=B&&B.userData,kd=U&&U.skel?U.skel.kind:null;
   if(kd&&CATK.has(kd)&&typeof CATCURL==="object"&&CATCURL)return curlFor(CATCURL,kd);   /* a cat curls in the closed ring of its own build (CATCURL, engine/engine.js), whichever version */
+  /* a body may be handed the numbers it curls by (userData.curlBody): the curl on his bones is held ready that way (DOGCURLBONES,
+     engine/engine.js) and is no version a dog picks yet, so the curl players see is the list's, as before */
+  if(U&&U.curlBody&&typeof U.curlBody==="object"&&U.curlBody.spine)return curlFor(U.curlBody,kd);
   const v=curlVersion(U?U.curlVer:0).body;return v&&typeof v==="object"?curlFor(v,kd):DOGCURL;}
 /* A BREED'S OWN NUMBERS IN A CURL'S TABLE (the ring): where a table names `kinds`, a breed listed there takes its own numbers over
    the table's (the chihuahua's head is bigger than her barrel is round, so she lies lower and rolls further to keep her head
@@ -3290,6 +3293,11 @@ function dogSpineLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,sp=C.spine,b
         Q.setXYZ(i,q[0]-o.position.x,q[1]-o.position.y,q[2]-lo-o.position.z);}
       Q.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingSphere();});
     {const [tF,uF,zF]=at(T*0.3);U.spineFore=[sd*uF,zF];}
+    /* HIS SPINE'S BONES, where the curve puts them (dogSpineChain): one joint at each bend of his trunk and of his neck, his hips
+       first and his head last, in his hips' own frame */
+    {const ch=[];for(let i=0;i<=tb.length;i++){const sv=T*i/tb.length,[,u2,z2]=at(sv);ch.push([sd*u2,cAt(sv)-hy,z2]);}
+      for(let i=1;i<=nb.length;i++){const sv=T+N*i/nb.length,[,u2,z2]=at(sv);ch.push([sd*u2,i===nb.length?headY-hy:cAt(sv)-hy,z2]);}
+      U.spineChain=ch;U.spineBones=[tb.length,nb.length];}
     U.spineKey=key;U.spineSeat={hy,chest:[sd*uT,cAt(T)-hy,zT,sd*tT],head:[sd*uE,headY-hy,zE,tE],collar:[nu.clone().multiplyScalar(cf*N),c1,new THREE.Quaternion().setFromRotationMatrix(R)]};}
   /* his joints seated on the curve: his hips at its start, his chest where his trunk ends, his head where his neck does */
   const Q=U.spineSeat;J.hips.position.y=Q.hy;J.hips.rotation.set(0,0,0);
@@ -3382,9 +3390,33 @@ function dogTailLay(B,C,sd){const U=B.userData,S=U.skel,J=U.joints,G=DOGTAILSKIN
           const m=new THREE.Mesh(g,src.material);m.userData={wears:src.userData.wears,base:src.userData.base,sheet:src.userData.sheet,marks:src.userData.marks,tail:name};J.tail_1.add(m);return m;},
         find=(j,w)=>j.children.find(o=>o.isMesh&&o.userData.wears===w),sA=find(J.tail_1,"tail"),sB=find(J.tail_tip,"tip")||sA,
         cut=Math.max(1,Math.min(K-1,Math.round((L1+R[4]*L2)/Lt*K))),jm=Math.max(1,Math.min(K-1,Math.round(L1/Lt*K)));
-      if(sA){U.tailSkins=[tube(0,cut,sA,"tail"),tube(cut,K+1,sB,"tip")];seat=[P[jm].clone().sub(root),P[K].clone().sub(P[jm])];}}
+      if(sA){U.tailSkins=[tube(0,cut,sA,"tail"),tube(cut,K+1,sB,"tip")];seat=[P[jm].clone().sub(root),P[K].clone().sub(P[jm])];}
+      /* his tail's bones where it is laid (dogTailChain), in his hips' own frame: along its whole way, the part under his rump
+         too; and how long that way is beside his tail's own length */
+      U.tailChain=sA&&line.length>1?[0,0.2,0.4,0.6,0.8,1].map(f=>line[Math.round(f*(line.length-1))].toArray()):null;U.tailWay=[went,Lt];}
     U.tailKey=key;U.tailSeat=seat;}
   tj.forEach(j=>j.rotation.set(0,0,0));J.tail_2.position.copy(U.tailSeat[0]);J.tail_tip.position.copy(U.tailSeat[1]);}
+/* HIS SPINE AS BONES (mq-v314; the owner's confirmed goals of 2026-12-01): a simulated skeleton, the same bones in every pose, so
+   that his back curving is the same bones moving. From his hips to his head: the bones of his loin, of his ribs, and the three
+   that run on from his chest's middle to his head's (most of that way lies inside his chest and his head: the neck that shows
+   is short). Answered in his body's own frame, his hips first and his head last. Curled on his spine, they stand where the
+   curve puts them; in any other pose they stand in a line from his hips to his chest and on by his neck to his head, as many
+   of them. DOGSPINEBONES: [trunk bones, neck bones], the count the curl's own numbers give; DOGSPINELOIN: how many of his
+   trunk's bones, counted from his hips, are his loin (no ribs: it is where a back bends) */
+const DOGSPINEBONES=Object.freeze([5,3]),DOGSPINELOIN=2;
+function dogSpineChain(B){const U=B.userData,J=U.joints,V=THREE.Vector3;B.updateWorldMatrix(true,true);
+  const inv=new THREE.Matrix4().copy(B.matrixWorld).invert(),w=n=>J[n].getWorldPosition(new V()).applyMatrix4(inv),[nt,nn]=DOGSPINEBONES;
+  if(U.spined&&Array.isArray(U.spineChain)&&U.spineChain.length===nt+nn+1){const m=new THREE.Matrix4().copy(inv).multiply(J.hips.matrixWorld);return U.spineChain.map(q=>new V(q[0],q[1],q[2]).applyMatrix4(m));}
+  const h=w("hips"),c=w("chest"),k=w("neck"),e=w("head"),out=[];
+  for(let i=0;i<=nt;i++)out.push(h.clone().lerp(c,i/nt));
+  {const a=c.distanceTo(k),b=k.distanceTo(e),L=a+b;for(let i=1;i<=nn;i++){const d=L*i/nn;out.push(d<=a?c.clone().lerp(k,d/Math.max(1e-9,a)):k.clone().lerp(e,(d-a)/Math.max(1e-9,b)));}}
+  return out;}
+/* his tail as bones, the same way: five of them in every pose, its root first */
+function dogTailChain(B){const U=B.userData,J=U.joints,V=THREE.Vector3;B.updateWorldMatrix(true,true);const inv=new THREE.Matrix4().copy(B.matrixWorld).invert();
+  if(U.spined&&Array.isArray(U.tailChain)){const m=new THREE.Matrix4().copy(inv).multiply(J.hips.matrixWorld);return U.tailChain.map(q=>new V(q[0],q[1],q[2]).applyMatrix4(m));}
+  const pts=["tail_1","tail_2","tail_tip"].filter(n=>J[n]).map(n=>J[n].getWorldPosition(new V()).applyMatrix4(inv));if(pts.length<2)return pts;
+  const seg=[];let L=0;for(let i=1;i<pts.length;i++){seg.push(pts[i].distanceTo(pts[i-1]));L+=seg[i-1];}
+  return [0,0.2,0.4,0.6,0.8,1].map(f=>{let d=f*L,i=0;while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++;}return pts[i].clone().lerp(pts[i+1],Math.min(1,d/Math.max(1e-9,seg[i])));});}
 function dogSpineOff(B){const U=B.userData;if(!U.spined)return;const S=U.skel,J=U.joints;
   B.traverse(o=>{if(!o.isMesh)return;const u=o.userData;if(u.trunk==="barrel"||u.trunk==="chest"||u.neck===true)o.visible=true;});
   J.chest.children.forEach(o=>{const u=o.userData;if(o.isMesh&&u.seat0){o.position.copy(u.seat0[0]);o.quaternion.copy(u.seat0[1]);if(u.band==="point")o.visible=true;}});
@@ -3395,7 +3427,7 @@ function dogSpineOff(B){const U=B.userData;if(!U.spined)return;const S=U.skel,J=
   J.head.position.set(S.joints.head[1],S.joints.head[2],S.joints.head[3]);
   dogTailDrop(B);["tail_1","tail_2","tail_tip"].forEach(n=>{J[n].position.set(S.joints[n][1],S.joints[n][2],S.joints[n][3]);J[n].children.forEach(o=>{if(o.isMesh)o.visible=true;});});
   U.spineFore=null;U.spined=false;}
-function dogCurlHold(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData,C=dogCurlAngles(B),sd=U.curlSide===-1?-1:1;
+function dogCurlHold(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData,C=dogCurlAngles(B),sd=(U.curlSide===-1?-1:1)*(C.toLegs===true?-1:1);   /* toLegs: he curls toward the side his hind legs lie on (the side he is seen from), and they stay as they lie */
   /* laid on his spine (the closed ring, from its second iteration): his trunk, his chest, his neck, his head and his tail are set there */
   const spine=!!(C.spine&&typeof C.spine==="object")&&dogSpineLay(B,C,sd);
   if(!spine){dogSpineOff(B);const D=typeof C.back==="number"&&Array.isArray(C.tail)?C:DOGCURL,L=S.joints.chest[3],A=D.back,k=A/(2*L);   /* a ring whose body cannot be laid on a spine (no barrel to take its shape from) curls the first version's way, by the first version's numbers */
@@ -3412,10 +3444,12 @@ function dogCurlHold(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData
     /* his tail down on the ground and round toward his nose */
     J.tail_1.rotation.set(D.tail[0],-sd*D.tail[2],0,"YXZ");J.tail_2.rotation.set(D.tail[1],0,-sd*D.tail[3]);}
   /* his fore legs folded under his chest; his hind legs are folded beside him already (the lying hold) */
-  S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){J[hp].rotation.set(C.fore[0],0,0);J[kn].rotation.set(C.fore[1],0,0);J[an].rotation.set(0,0,0);}});
+  /* `foreIn` (none in the first two versions): how far each fore leg is turned in toward the curl's middle, [the leg inside the curl, the outer one], so both tuck under him */
+  S.legs.forEach(([hp,kn,an])=>{if(/^fore/.test(hp)){const fi=Array.isArray(C.foreIn)&&C.foreIn.length===2?C.foreIn[(/_l$/.test(hp)?1:-1)===sd?0:1]:0;J[hp].rotation.set(C.fore[0],sd*fi,0,"YXZ");J[kn].rotation.set(C.fore[1],0,0);J[an].rotation.set(0,0,0);}});
   /* the ring (`hind`, none in the first version): his hind legs folded forward under his belly and in toward the ring's middle,
      [the thigh's swing forward, the hock's fold, the paw's, and how far in toward the middle] */
-  if(Array.isArray(C.hind)&&C.hind.length===4)S.legs.forEach(([hp,kn,an])=>{if(/^hind/.test(hp)){J[hp].rotation.set(C.hind[0],0,sd*C.hind[3],"XYZ");J[kn].rotation.set(C.hind[1],0,0);J[an].rotation.set(C.hind[2],0,0);}});
+  if(C.toLegs===true)S.legs.forEach(([hp,kn,an,,mid])=>{if(/^hind/.test(hp)&&mid&&J[mid])dogHindLie(B,S,J,hp,kn,an,mid,sd);});   /* as they lie: the lying fold, to the side he curls to */
+  else if(Array.isArray(C.hind)&&C.hind.length===4)S.legs.forEach(([hp,kn,an])=>{if(/^hind/.test(hp)){J[hp].rotation.set(C.hind[0],0,sd*C.hind[3],"XYZ");J[kn].rotation.set(C.hind[1],0,0);J[an].rotation.set(C.hind[2],0,0);}});
   if(spine)dogTailLay(B,C,sd);
   /* the round of him over the middle of his square: the middle of what his hips, chest, head, nose and tail cover, measured
      once for this side with his hips where they stand, then his hips moved by that much */
@@ -3466,7 +3500,7 @@ const DOGSIT=0.55,DOGLAY=0.72;
    His upper thigh's haunch shows; the under one is beneath him. Only his hip joints are turned: his trunk, his tail and his
    fore quarters are as they lie */
 const DOGLIE=Object.freeze({roll:Object.freeze([0.6,1.5]),out:Object.freeze([1.3,1.0]),lift:Object.freeze([0,0.15]),lean:Object.freeze([0.45,Math.PI/2]),thigh:Object.freeze([-0.85,-1.3]),knee:Object.freeze([1.45,0.5]),hock:Object.freeze([-2.1,-0.2]),toes:Object.freeze([0.2,0.45])});
-function dogHindLie(B,S,J,hp,kn,an,mid){const G=DOGLIE,sd=/_l$/.test(hp)?1:-1,side=B.userData.curlSide===-1?1:-1,   /* his legs lie out to the side the camera sees: his right when his card faces right */
+function dogHindLie(B,S,J,hp,kn,an,mid,to){const G=DOGLIE,sd=/_l$/.test(hp)?1:-1,side=to===1||to===-1?to:B.userData.curlSide===-1?1:-1,   /* his legs lie out to the side the camera sees: his right when his card faces right */
     up=sd===side?0:1,ph=side*G.roll[up],r0=S.joints[hp],c=Math.cos(ph),n=Math.sin(ph);
   J[hp].position.set((r0[1]*c-r0[2]*n)*G.out[up],(r0[1]*n+r0[2]*c)*G.out[up]+G.lift[up]*S.limb.barrel,r0[3]);J[hp].rotation.set(G.thigh[up],0,side*G.lean[up],"ZXY");J[hp].userData.rolled=true;
   J[kn].rotation.set(G.knee[up],0,0);J[mid].rotation.set(G.hock[up],0,0);
