@@ -8050,12 +8050,12 @@ function findChromium() {
         if (/^(hind|knee|hock|hpaw)/.test(n)) return 'hip'; if (/^(fore|wrist|fpaw)/.test(n)) return 'shoulder'; if (/^tail/.test(n)) return 'tail'; return n || 'other'; };
       /* what the checks read off a posed body, in his own frame: how much of each kind of part is where */
       const read = B => { B.updateWorldMatrix(true, true); const S = B.userData.skel, J = B.userData.joints, inv = new THREE.Matrix4().copy(B.matrixWorld).invert(), at = n => J[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), v = new THREE.Vector3();
-        const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity], tops = {}, pts = []; let low = Infinity, nose = null, earR = 0, eyes = [], shine = 0, tailTop = -Infinity;
+        const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity], tops = {}, pts = []; let low = Infinity, nose = null, earR = 0, earFar = 0, eyes = [], shine = 0, tailTop = -Infinity; const eyeAt = [];
         const hc = J.head.getWorldPosition(new THREE.Vector3());
         B.traverse(m => { if (!m.isMesh || !m.visible) return; const u = m.userData; if (u.shadow || u.dirt) return;
-          if (u.wears === 'eye' && u.open) eyes.push(m.scale.y / u.open); if (u.wears === 'shine') shine++; if (u.wears === 'nose') nose = m.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+          if (u.wears === 'eye' && u.open) eyes.push(m.scale.y / u.open); if (u.wears === 'eye') eyeAt.push(m.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv)); if (u.wears === 'shine') shine++; if (u.wears === 'nose') nose = m.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
           const g = groupOf(m), Q = m.geometry.attributes.position;
-          for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i).applyMatrix4(m.matrixWorld); if (u.upEar) earR = Math.max(earR, v.distanceTo(hc) / S.head); v.applyMatrix4(inv);
+          for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i).applyMatrix4(m.matrixWorld); if (u.upEar) earR = Math.max(earR, v.distanceTo(hc) / S.head); if (g === 'ear') earFar = Math.max(earFar, v.distanceTo(hc) / S.head); v.applyMatrix4(inv);
             lo[0] = Math.min(lo[0], v.x); hi[0] = Math.max(hi[0], v.x); lo[1] = Math.min(lo[1], v.z); hi[1] = Math.max(hi[1], v.z); low = Math.min(low, v.y); tops[g] = Math.max(tops[g] === undefined ? -Infinity : tops[g], v.y);
             if (u.tail === 'tip' || (!u.tail && m.parent && (m.parent.name === 'tail_2' || m.parent.name === 'tail_tip'))) tailTop = Math.max(tailTop, v.y);
             if (u.trunk || g === 'head') pts.push([v.x, v.z]); } });
@@ -8073,7 +8073,11 @@ function findChromium() {
         const near = nose ? Math.min(...['hind_l', 'hind_r', 'knee_l', 'knee_r', 'hock_l', 'hock_r', 'hpaw_l', 'hpaw_r', 'tail_1'].filter(n => J[n]).map(n => at(n).distanceTo(nose))) : Infinity;
         const tipNear = nose ? Math.min(tip.distanceTo(nose), ...['fpaw_l', 'fpaw_r'].map(n => at(n).distanceTo(tip))) : Infinity;
         const topG = Object.entries(tops).sort((a, b) => b[1] - a[1]);
-        return { S, J, round: Math.min(...ex) / Math.max(...ex), turn, near, headMid: at('head').y, barrelTop: tops.barrel, tipOut: dm(tip) - line, tipNear, pawsIn, paws: paws.length, top: topG[0][1], topWho: topG[0][0], tops, low, earR, eyes, shine,
+        /* HIS EYES (the owner's confirmed goals of 2026-12-02): how high each is over the middle of his head (over it, an eye is seen from
+           above and is not pressed into the ground), and how much further from the middle of his curl they are than his head's middle
+           is (further: they look out of his curl, not into his belly); in head sizes */
+        const hm = at('head'), eyeUp = eyeAt.map(q => (q.y - hm.y) / S.head), eyeOut = eyeAt.length ? (eyeAt.reduce((a, q) => a + dm(q), 0) / eyeAt.length - dm(hm)) / S.head : NaN;
+        return { eyeUp, eyeOut, earFar, S, J, round: Math.min(...ex) / Math.max(...ex), turn, near, headMid: at('head').y, barrelTop: tops.barrel, tipOut: dm(tip) - line, tipNear, pawsIn, paws: paws.length, top: topG[0][1], topWho: topG[0][0], tops, low, earR, eyes, shine,
           side: at('chest').x - at('hips').x, tailTop, mid, line, nose, hipY: at('hips').y, tail: [J.tail_1.rotation.x, J.tail_1.rotation.y, J.tail_1.rotation.z, J.tail_2.rotation.x, J.tail_2.rotation.z] }; };
       /* his drop ear on his high side, in his head's frame: where its middle is against his eye (below it and ahead of its root:
          over his cheek) and how near it comes to his eye */
@@ -8128,23 +8132,31 @@ function findChromium() {
           try { const pl = dogPose(made({ kind: k, layT: T0 + 6e4 }), T0, D0);
             t3DogPose(B, pl, 0, false, () => 0); const lay = read(B), layPaw = R3 ? pawShare(B) : 0;
             const v1 = (() => { t3DogPose(B, dogPose(ring({ kind: k }, T0 + 6e4, 0), T0, D0), 0, false, () => 0); return read(B); })();
-            for (const face of [1, -1]) { const d = ring({ kind: k, face }, T0 + 6e4, 1), Pz = dogPose(d, T0, D0); t3DogPose(B, Pz, 0, false, () => 0); const m = read(B), sh1 = shape(B), drop = up ? null : dropOf(B), paw = R3 ? pawShare(B, face) : 0;
+            for (const face of [1, -1]) { t3DogPose(B, dogPose(ring({ kind: k, face }, T0 + 6e4, 0), T0, D0), 0, false, () => 0); const m0 = read(B), ea0 = earsOf(B), drop0 = up ? null : dropOf(B), hiOut0 = up || !R3 ? null : earOutOf(B, face);
+              const d = ring({ kind: k, face }, T0 + 6e4, 1), Pz = dogPose(d, T0, D0); t3DogPose(B, Pz, 0, false, () => 0); const m = read(B), sh1 = shape(B), drop = up ? null : dropOf(B), paw = R3 ? pawShare(B, face) : 0;
               const Pl = dogPose(d, T0 + 700, D0 + 700); t3DogPose(B, Pl, 0, false, () => 0); const m2 = read(B), still = moved(sh1, shape(B));
               const who = 'the ' + k + (face === 1 ? '' : ' facing left'), S = m.S, hd = S.head, pw = S.limb.paw;
               out.push(who + ' in the ring: ' + m.round.toFixed(2) + ' as wide one way as the other from above (first version ' + v1.round.toFixed(2) + '), his chest turned ' + deg(m.turn) + ' degrees round from his hips (' + deg(v1.turn) + '); his nose ' + (m.near / hd).toFixed(2) + ' head sizes from his hind leg or tail\'s root (' + (v1.near / hd).toFixed(2) + '); his highest part his ' + m.topWho + ' at ' + m.top.toFixed(3) + ' (first version ' + v1.topWho + ' ' + v1.top.toFixed(3) + '), his head\'s middle ' + m.headMid.toFixed(3) + ' under his barrel\'s top ' + (m.barrelTop || 0).toFixed(3)
                 + (bob ? '' : '; his tail\'s tip ' + m.tipOut.toFixed(3) + ' outside his back\'s line (' + v1.tipOut.toFixed(3) + ') and ' + (m.tipNear / hd).toFixed(2) + ' head sizes from his nose or a fore paw') + '; ' + m.pawsIn + ' of ' + m.paws + ' paws inside him from above' + (R3 ? ', his paws ' + (100 * paw).toFixed(1) + '% of him from the game\'s camera (' + (100 * layPaw).toFixed(1) + '% lying stretched out)' : '')
                 + (up ? '; his upright ears reach ' + m.earR.toFixed(2) + ' head sizes from his head\'s middle (' + lay.earR.toFixed(2) + ' lying stretched out)' : drop ? '; his high drop ear ' + drop.below.toFixed(2) + ' head sizes under his eye and ' + drop.ahead.toFixed(2) + ' ahead of its root, ' + drop.gap.toFixed(2) + ' from his eye' : '') + '; ' + (-m.low).toFixed(3) + ' into the ground, his paw ' + pw.toFixed(3));
-              /* A · the ring: nearly round from above (0.8 at least), his chest turned 150 degrees round from his hips */
-              if (!(m.round >= 0.8)) P.push(who + ' in the closed ring is not round seen from above: ' + m.round.toFixed(2) + ' as wide one way as the other, where at least 0.8 was asked');
+              /* A · rounded forward: his chest turned 150 degrees round from his hips. (How round he is seen from above was the old
+                 ring's rule, 0.8 at least; it is not asked from mq-v316: the curl the owner confirmed on 2026-12-02 is a dog on his side,
+                 rounded forward with his legs folded into the middle of him, and that is longer one way than the other on a long dog.) */
               if (!(m.turn >= 150 * Math.PI / 180 && m.turn < 300 * Math.PI / 180)) P.push(who + ' in the closed ring has his chest turned ' + deg(m.turn) + ' degrees round from his hips\' heading, where his hips come up beside his shoulders (150 at least)');
-              /* B · his nose tucked into his hind leg (within one head size of his hip, hock or hind paw or his tail\'s root); his head
-                 down, its middle no higher than the top of his barrel */
-              if (!(m.near <= hd)) P.push(who + '\'s nose is ' + (m.near / hd).toFixed(2) + ' head sizes from his hind leg and his tail\'s root: in the closed ring it is tucked into his hind leg (within one)');
+              /* B · his head down, its middle no higher than the top of his barrel, and HIS EYES OUTWARD, BOTH SEEN (the owner's confirmed
+                 goals of 2026-12-02): his eyes further from the middle of his curl than the middle of his head is, and each of them over
+                 the middle of his head, so both are seen from above and neither is pressed into the ground. (His nose within one head
+                 size of his hind leg was the old ring's rule: his head was turned in on itself there, its eyes into his belly. It is
+                 not asked from mq-v316.) */
+              out.push(who + '\'s eyes: ' + m.eyeOut.toFixed(2) + ' head sizes further from his curl\'s middle than his head\'s middle, ' + m.eyeUp.map(x => x.toFixed(2)).join(' and ') + ' over it');
+              if (m.eyeUp.length !== 2) P.push(who + ' has ' + m.eyeUp.length + ' eye(s) to ask curled up, where two were asked');
+              else { if (!(m.eyeOut > 0)) P.push(who + '\'s eyes face into his curl: they are ' + m.eyeOut.toFixed(2) + ' head sizes further from its middle than the middle of his head, where further out was asked (his eyes look outward, not into his belly)');
+                if (!m.eyeUp.every(x => x > 0)) P.push(who + ' lies on one of his eyes curled up: his eyes are ' + m.eyeUp.map(x => x.toFixed(2)).join(' and ') + ' head sizes over the middle of his head, where both over it were asked (his head is tilted so both are seen)'); }
               if (!(m.headMid <= m.barrelTop)) P.push(who + '\'s head is raised in the closed ring: its middle ' + m.headMid.toFixed(3) + ' high, over the top of his barrel ' + (m.barrelTop || 0).toFixed(3));
-              /* C · his tail round the outside, its tip further out than the line of his back by half his barrel's round at least, and
-                 within 1.5 head sizes of his nose or a fore paw (a bobbed tail is tucked away, as in the first version) */
-              if (!bob) { if (!(m.tipOut >= S.limb.barrel * 0.5)) P.push(who + '\'s tail is not round the outside of the ring: its tip is ' + m.tipOut.toFixed(3) + ' further from the ring\'s middle than the line of his back, where half his barrel\'s round (' + (S.limb.barrel * 0.5).toFixed(3) + ') was asked');
-                if (!(m.tipNear <= 1.5 * hd)) P.push(who + '\'s tail\'s tip is ' + (m.tipNear / hd).toFixed(2) + ' head sizes from his nose and his fore paws: in the closed ring it lies along his nose (within 1.5)');
+              /* C · his tail's tip within 1.5 head sizes of his nose or a fore paw, and lying low (a bobbed tail is tucked away). (Its tip
+                 further out than the line of his back was the old ring's rule; on his side his tail lies along his folded legs, inside
+                 that line. It is not asked from mq-v316.) */
+              if (!bob) { if (!(m.tipNear <= 1.5 * hd)) P.push(who + '\'s tail\'s tip is ' + (m.tipNear / hd).toFixed(2) + ' head sizes from his nose and his fore paws: in the closed ring it lies along his nose (within 1.5)');
                 if (!(m.tailTop <= m.hipY)) P.push(who + '\'s tail stands up out of the closed ring: its outer half reaches ' + m.tailTop.toFixed(3) + ' high, over his hips (' + m.hipY.toFixed(3) + '); it lies round him, low'); }
               /* D · his legs inside: 3 of his 4 paws at least inside him from above, and from the game\'s camera his paws a third of
                  what shows of them lying stretched out, at most */

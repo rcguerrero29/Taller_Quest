@@ -123,8 +123,16 @@ way; then flesh.
   itself made broad and flat where it leaves the body and tapered to the joint (`limbGeo`, `ham`),
   and the trunk made as wide at the hips as the legs' tops (`tuck`), so each leg leaves from inside
   the body's outline. A limb's round end is hidden inside the trunk, never left standing on its side.
-  The same goes for a shoulder: lower its relief before adding to it. The whole fix, one day, is one
-  skin over the bones, as the curl already has.
+  The same goes for a shoulder: lower its relief before adding to it.
+- **Where a limb leaves the body, the body's skin goes over it.** Shaping the leg was still not
+  enough: the round end of the trunk and the top of the leg left a notch between them, and the chest
+  showed a joint where the upper arm met it. Two round parts that cross always leave an edge. The
+  answer is the trunk's own skin laid over the top of each leg once, as the body is made: each point
+  of the trunk is moved straight out from its middle to where trunk and leg-top end when taken as
+  one body with the hollow between them filled (`DOGLEGSHAPE.blend`). The skin lies a hair under
+  the leg's own surface where the two run together, so the leg shows there and no seam does; it is
+  eased toward its neighbours so it comes down to the trunk as a slope and not a torn edge; and the
+  trunk is cut finely enough to carry it. Reach for this first, before any separate muscle part.
 
 ## Why it took fifteen looks, and the faster order for the next complex pose
 
