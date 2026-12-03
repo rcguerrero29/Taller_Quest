@@ -166,6 +166,29 @@ For the next complex pose, in this order:
 
 That is three looks. Keep `pose-sheet.js` working; add a view to it rather than writing a new tool.
 
+## The checks, once the look is accepted
+
+*Added at mq-v316, when the whole engine check was run on the accepted shape and ninety-one lines
+were red.*
+
+1. **Run the whole check once on the accepted shape before rewriting a line**, and sort the reds by
+   what they state: a rule of the old shape (rewrite it to the confirmed one, with the reason beside
+   it), a pin the new shape moved (take it again, last), or a rule that still holds and now fails.
+2. **The third kind is a fault in the body, not in the bar.** This time they were: a hanging ear laid
+   over one eye in the flatter pose; a bobbed tail's wag stuck hard over, because the wag's angle was
+   taken from the stub's own length; a hind paw taller than wide on thin legs; a howl whose mouth
+   did not show lying down; a white tail tip of no pixels on a tail made thin. Each was fixed in the
+   engine and drawn again. Moving a bar to pass one of these would have hidden it.
+3. **A bar that stands on a proxy breaks when the body changes.** A leg tucked "in" was asked as the
+   paw against the leg's root times a factor, and longer legs failed it while lying as asked. State
+   the rule in the thing meant (paws near each other, eyes seen from above) and measure that.
+4. **A count of pixels at the size he is seen at is marginal on a thin part**, and a wag moves it
+   between runs. Measure it across the wag before choosing the bar, and make the part read (a blunt
+   end) rather than lowering the bar to nothing.
+5. **Take the pins last**, after the last change to the body, and say beside each why it moved.
+6. **Plant a fault for every line rewritten or added**, in a copy outside the repository, and quote
+   what it printed. A rule about a pose is planted by changing the pose's number, not the check.
+
 ## This engine's seams (grep the name, never a line number)
 
 `SKELETONS.dog`, `dogSkeleton`, `DOGBUILDS`, `CATBUILDS`, `DOGHEAD`, `dogHeadOf`, `DOGFORE`, `dogMake`

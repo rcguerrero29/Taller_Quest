@@ -2766,7 +2766,7 @@ function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==
    standards have it (`tailLen`, the share of the skeleton's tail: the beagle's short for his size, the lab's to his hock, the
    chihuahua's moderately long). It was half as long again as that for every dog. Read docs/ANATOMY.md before a body is shaped */
 const DOGBUILDS=Object.freeze({
-  beagle:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.72,leg:0.61,shin:0.53,paw:0.5,tail:0.42},head:0.52,neck:0.642,neckOut:1.433,neckTaper:[0.9,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.06,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,
+  beagle:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.72,leg:0.61,shin:0.53,paw:0.5,tail:0.42},head:0.52,neck:0.642,neckOut:1.433,neckTaper:[0.9,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.06,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,tailShape:[0.72,0.6,0.52,0.42],
     face:{skull:[0.98,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.1,slope:0.18},muzzle:{round:0.56,down:-0.34,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.74,0.8],square:3.2},nose:{round:0.21,down:-0.04,out:[1.78,0]},eye:{round:[0.2,0.2],side:0.47,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[0.94,0.45,-0.2],hang:1.0,size:[0.22,1.1,0.66],lean:[0.12,0.16]}}}),
   lab:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1.12,length:0.87,over:0.11,legs:1.0125,wide:0.86,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.7,leg:0.606,shin:0.526,paw:0.51,tail:0.42},head:0.48,neck:0.622,neckOut:1.35,neckTaper:[0.92,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
@@ -3080,7 +3080,7 @@ function dogMake(skel,lk){
     const rest=skel.joints.hips[2]+skel.joints[hp][2]+skel.joints[kn][2]+legDrop(skel,kn,an);
     /* his paw (DOGPAW, dogPawGeo): low, longer than wide, its toes at the front; it stands on the ground under its joint as
        the round one did, and a hind paw is a little smaller than a fore paw */
-    {const PW=b.fore?DOGPAWREAL:DOGPAW,pr=Math.max(rest,0.01),ph=pr*PW.tall,pk=/^fore/.test(hp)?1:PW.hind;   /* a dog on his own leg bones stands on a real paw's shape (DOGPAWREAL) */
+    {const PW=b.fore?DOGPAWREAL:DOGPAW,pr=Math.max(rest,0.01),pk=/^fore/.test(hp)?1:PW.hind,ph=b.fore?Math.min(pr*PW.tall,PAWLOW*Lm.paw*pk):pr*PW.tall;   /* a dog on his own leg bones stands on a real paw's shape (DOGPAWREAL) */
       part(an,dogPawGeo(PW),bw,paint.body,0,ph-pr,Lm.paw*PW.ahead,[Lm.paw*pk,ph,Lm.paw*PW.long*pk]);}});
   /* the tail in two parts and its tip: the beagle's sickle carried up ("up"), the lab's otter tail carried out behind
      ("out"), the chi's thin tail curled over ("curl"). In the coat; the tip is the breed's (DOGPART paints the beagle's white) */
@@ -3330,7 +3330,10 @@ function t3DogPose(B,P,phase,moving,groundAt){
   /* turned about its own fore-and-aft line, the tip goes to his side by its height over that line times the sine; lying
      down it swings two fifths as far, as his card's does */
   t1.rotation.z=0;t1.updateWorldMatrix(true,true);
-  const reach=Math.max(0.01,t1.worldToLocal(tip.getWorldPosition(new THREE.Vector3())).length()),w=(P&&typeof P.wag==="number"&&isFinite(P.wag)?P.wag:0)*(dogDown(held)?0.4:1)*0.92/32;
+  /* a short tail (a build's `tailLen`, the bobbed stub) turns as far as his whole tail would: by its own few hundredths of reach the same swing is
+     past a quarter turn, so the stub stood hard over to one side and snapped to the other, and no instant between showed a wag (mq-v316) */
+  const tl=B.userData.skel.build&&B.userData.skel.build.tailLen,whole=typeof tl==="number"&&isFinite(tl)&&tl>0&&tl<1?1/tl:1;
+  const reach=Math.max(0.01,t1.worldToLocal(tip.getWorldPosition(new THREE.Vector3())).length())*whole,w=(P&&typeof P.wag==="number"&&isFinite(P.wag)?P.wag:0)*(dogDown(held)?0.4:1)*0.92/32;
   t1.rotation.z=-Math.asin(Math.max(-0.9,Math.min(0.9,w/reach)));
   B.updateWorldMatrix(true,true);}
 /* THE THREE WAYS HE IS HELD, AND THE HOWL (mq-v264). Standing is the walk's own answer, with what the other holds moved
@@ -3681,7 +3684,7 @@ function dogUncurl(B){const S=B.userData.skel,J=B.userData.joints,U=B.userData;
   S.legs.forEach(([hp])=>{if(/^hind/.test(hp))J[hp].rotation.set(J[hp].rotation.x,0,0,"XYZ");});   /* the ring's hind legs drawn in (the next hold sets their swing) */
   B.children.forEach(o=>{const u=o.userData;if(u&&u.shadow&&u.restScale){o.scale.copy(u.restScale);o.position.copy(u.restPos);}});
   U.curled=false;}
-const DOGJAW=0.8;   /* how far his jaw drops for a howl, in radians: far enough that the dark of his mouth shows under his muzzle from the side */
+const DOGJAW=1.0;   /* how far his jaw drops for a howl, in radians: far enough that the dark of his mouth shows under his muzzle from the side */
 /* A DOG'S CHEST IS A CHEST, NOT A BALL (mq-v311; mended after the owner looked at the sitting pictures of 2026-11-30):
    the round part under the front of his trunk is flattened from front to back and a little narrower, no deeper than it was [across, down,
    front to back], as a cat's already is (CATBUILDS chestShape), so sitting it is the front of his chest between his fore legs
@@ -3743,6 +3746,7 @@ const CATLICK=1800;   /* ms a turn of a cat's grooming takes: licking its paw, t
    toes; `arch`: how far the toes' knuckles stand over the pad behind them */
 const DOGPAW=Object.freeze({tall:0.78,long:1.22,ahead:0.36,hind:0.92,toe:0.1,lead:0.1,heel:0.82,arch:0.2});
 /* A REAL PAW'S SHAPE (mq-v316; the owner's confirmed goal of 2026-12-03): lower, longer for its width, its toes more marked and its heel narrower than the first paw's, so it reads as a paw and not a mitten */
+const PAWLOW=0.84;   /* a real paw is lower than it is wide: its height is this much of its width at most, in its own measures (0.95 as tall as wide once shaped), so a small dog on thin legs does not stand on a ball: the chihuahua's hind paw was 1.01, and no other paw reaches the bar (mq-v316) */
 const DOGPAWREAL=Object.freeze({tall:0.44,sole:0.4,long:1.36,ahead:0.4,hind:0.92,toe:0.16,lead:0.18,heel:0.66,arch:0.32});
 /* A MUSCLE IS PART OF HIM, NOT A PART ON HIM (the owner's confirmed goal of 2026-12-03): each lies almost flush with his trunk's side and rises out of it only where his trunk curves away, so it reads as a
    swell and leaves no ball at a joint and no edge against his rump or his chest: a leg's round top is kept inside its muscle, his thigh's back follows the round of his rump down, and his shoulder joint stands

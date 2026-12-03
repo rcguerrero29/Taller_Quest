@@ -5237,13 +5237,13 @@ const CATCURL=Object.freeze({spine:Object.freeze({trunk:Object.freeze([0.6,0.6,0
    and they stay as they lie (`toLegs`); his back turns 95 degrees in all, most of it at his loin (the two bones nearest his
    hips) and little along his ribs, as a real back bends; the way on to his head turns 105 more; his trunk is not turned
    about its own length (`twist`), so his hips lie as they lie; his fore legs tuck in under him (`foreIn`: [the leg inside
-   the curl, the outer one], radians). No dog picks it yet: it is not in the list below, and his body is not shaped on it.
+   the curl, the outer one], radians). Since mq-v316 both versions in the list below are this curl, one for each way his ears lie (`out`, `flat`), and his body is shaped on it.
    A body is handed it to lie in by its userData.curlBody (dogCurlAngles) */
 const DOGCURLBONEWAYS=(()=>{const sp=t=>Object.freeze({trunk:Object.freeze([0.66,0.61,0.32,0.26,0.24]),neck:Object.freeze([0.64,0.64,0.64]),rump:1,slump:Object.freeze([1,1]),neckR:Object.freeze([0.7,0.69]),neckTwist:1.5,tail:Object.freeze(t),arch:2}),
     /* HIS EARS, TWO WAYS (the owner's confirmed goal of 2026-12-02). `out`: an upright ear laid back along his neck, as it lies when he lies down and a little further, so it
        reaches out past the round of him; a hanging ear as the second curl lays it. `flat`: an upright ear turned right back from its root and laid flat against his skull and
-       neck; a hanging ear drawn back and pressed closer */
-    EARS={out:{up:{ear:-0.95},drop:Object.freeze([-0.95,-0.25,0.2,-1.25])},flat:{up:{ear:-1.75,flat:0.5,earBase:0.9},drop:Object.freeze([-1.25,-0.42,0.35,-1.4])}},
+       neck; a hanging ear moved a little back, its tip pointing back toward his tail and lying flat that way, clear of his eye (the owner's confirmed goal of 2026-12-03) */
+    EARS={out:{up:{ear:-0.95},drop:Object.freeze([-0.95,-0.25,0.2,-1.25])},flat:{up:{ear:-1.75,flat:0.5,earBase:0.9},drop:Object.freeze([0.8,-0.45,0.35,-1.4])}},
     make=w=>Object.freeze(Object.assign({},DOGCURL2,{toLegs:true,side:true,twist:1.5,gather:0.6,rest:1.45,head:0.3,nod:0.05,cheek:-0.62,dropEar:EARS[w].drop,
       sideLegs:Object.freeze({hind:Object.freeze([-1.0,1.5,-1.3]),fore:Object.freeze([0.7,-0.5,1.2]),droop:0.45}),shadow:0.95,spine:sp({lead:0.3,gap:0.1,past:3}),
       kinds:Object.freeze({chi:Object.freeze(Object.assign({},EARS[w].up)),aussie:Object.freeze(Object.assign({},EARS[w].up,{spine:sp({hide:true})}))})}));

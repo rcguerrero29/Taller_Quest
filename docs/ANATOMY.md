@@ -104,9 +104,19 @@ a longer tail, `[TRAINING]`).
   bends along its whole length, and a straight one reads as broken. It needs more joints, or one skin
   on a curve as the curled ring's tail already is, and then its own poses and movements (the owner's
   word of 2026-11-30; a goal of its own, later). `[OWNER]`
-- **The fore leg has one middle joint** (named `wrist`), where a dog has a shoulder blade, an upper
-  arm, an elbow and a wrist. The hind leg got its bones first because sitting, lying and the curl
-  fold it. `[CODE]`
+- **The hind leg's parts are the skeleton's old shares** (41 / 23 / 35 where a real dog's are about
+  36 / 34 / 30); the fore leg got its shoulder joint, elbow and wrist at mq-v316. `[CODE]`
+- **Curled, the way from his chest to his head is shorter than standing** (0.65 to 0.82 of it by
+  breed, counted by the spine check and not asked): the head is laid down by the curl's own numbers,
+  and the neck's skin is laid at its bones' length from the withers. His back keeps its length in
+  both curls (within 1%, asked). `[CODE]`
+- **Fur is not a setting of its own yet.** A coat's length is part of a build's thickness today; fur
+  that is thin and shaggy at the chest and neck, the back of the legs and the rump, apart from the
+  build, is a goal for later (the owner's word of 2026-12-03). `[OWNER]`
+- **Seen and not fixed at mq-v316:** a chihuahua's ears laid flat read as hoops from a low camera;
+  a collar's edge is ragged on a curled trunk; the office dog's coat shows a pale square on his
+  side; the trunk's finer skin (about 3,000 triangles a dog, where 800 were) has not been timed on
+  a phone. `[CODE]`
 - **The cat** takes the dog's hind bones and its own build (`CATBUILDS`); its proportions have not
   been set beside a real cat's here. `[CODE]`
 
@@ -224,9 +234,21 @@ What was built, and where its numbers are (grep the name):
   named a wrist until now), standing as a dog's does for a row that asks (`fore`, `DOGFORE`), with a
   shoulder's muscle; the walk works a leg that stands bent (`t3BodyPose`); sitting and lying seat it
   (`DOGFOREPOSE`, `DOGNECKSIT`).
+- **One skin over the legs' tops:** the trunk's skin is laid once, as the body is made, over the top
+  of each leg with the hollow between them filled, a breast between the fore legs and the upper
+  arm's line kept (`DOGLEGSHAPE.blend`, `breast`, `arm`); the rump is as wide as the thighs' tops
+  (`tuck`), and no muscle is a part of its own. The method and what was tried and dropped are in
+  the skill.
+- **Paws and tail:** a paw is lower than it is wide (`DOGPAWREAL`, `PAWLOW`); a tail tapers by its
+  build's own four numbers (`tailShape`: the beagle's ends blunt so its white tip shows at the size
+  he is seen at), and a tail shorter than whole wags by the angle the whole one would (`tailLen`).
+- **The howl:** the jaw drops far enough that the mouth's dark shows lying down too (`DOGJAW`).
 - **The curl:** rounded forward, on his side, legs folded into the middle, the head tilted so both eyes
   show, in two ear poses (`DOGCURLBONEWAYS`), and both curls a dog picks between are it
-  (`CURLVERSIONS`). The neck is laid at its own bones' length, from the withers (`dogSpineLay`).
+  (`CURLVERSIONS`). An upright ear lies back along his neck in one and flat against his skull in the
+  other; a hanging ear lies as it hangs in one and, in the other, a little back with its tip toward
+  his tail, flat, clear of his eye. The neck is laid at its own bones' length, from the withers
+  (`dogSpineLay`).
 - **The cat** shares the skeleton and asks for none of it: drawn on the branch and on the main line in
   seven poses, it differs by about ten pixels a sheet, at the seam where its fore leg's lower part is
   now two pieces, and not at all curled. `[CODE]`
