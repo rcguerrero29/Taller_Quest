@@ -3864,7 +3864,7 @@ function dogEars(B,P,held,moving,phase){const U=B.userData,dt=U.earHold?0:Math.m
   if(dt>0&&now>=U.twitchAt){if(!dogDown(held))v+=k*EARTWITCHKICK;U.twitchAt=now+EARTWITCH[0]+DICE.roll("body")*(EARTWITCH[1]-EARTWITCH[0]);}
   if(Math.abs(e-aim)<0.002&&Math.abs(v)<0.002){e=aim;v=0;}
   U.ear=e;U.earV=v;const perk=Math.max(0,Math.min(1.15,e)),up=Math.max(0,Math.min(1,(perk-0.4)/0.6));
-  const dl=held==="curl"?dogCurlAngles(B).dropEar:null,dropLie=Array.isArray(dl)&&dl.length===4&&dl.every(Number.isFinite)?dl:null;   /* a drop ear's place curled up, where the curl's table names one (the ring's; none in the first version) */
+  const dl=held==="curl"?dogCurlAngles(B).dropEar:null,dropLie=Array.isArray(dl)&&(dl.length===4||dl.length===6)&&dl.every(Number.isFinite)?dl:null;   /* a drop ear's place curled up, where the curl's table names one (the ring's; none in the first version) */
   B.traverse(o=>{if(!o.isMesh)return;const u=o.userData;
     if(u.foldable){const A=EARBEND*(1-0.9*up);if(Math.abs((u.bend||0)-A)>0.01)earBend(o,A);}
     if(u.upEar&&!dogDown(held))o.rotation.x+=-0.3*(1-Math.min(1,perk));
@@ -3879,7 +3879,7 @@ function dogEars(B,P,held,moving,phase){const U=B.userData,dt=U.earHold?0:Math.m
     o.rotation.set(-EARFORWARD*alert+sway,look*EARTURN*alert*(look*sd>0?1:0.6),sd*0.22*alert);
     /* curled in the ring (`dropEar`), swung from its root: the ear on his high side forward and flat over his cheek, the one under his
        head back and flat along the ground; set again each frame, so nothing is left to put back */
-    if(dropLie){const lo=sd===(U.curlSide===-1?-1:1)?2:0;o.rotation.set(dropLie[lo],0,sd*dropLie[lo+1]);}});}
+    if(dropLie){const lo=sd===(U.curlSide===-1?-1:1)?2:0;o.rotation.set(dropLie[lo],dropLie.length===6?sd*dropLie[4+lo/2]:0,sd*dropLie[lo+1]);}});}
 const EARROOTLIFT=0.16,EARFORWARD=0.45,EARTURN=0.7,EARLISTEN=0.12;
 /* THE REST OF HIS POSES (mq-v278, the owner's confirmed goal of 2026-11-19: his body in every pose his card draws), laid over
    the hold dogHold set, each read off the same pose and clock his card reads:

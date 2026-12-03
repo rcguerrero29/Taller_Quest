@@ -7964,8 +7964,9 @@ function findChromium() {
          differ at his paws alone.
          Every kind's body at mq-v316, on purpose: the first version is no longer the old barrel bent but the curl on his bones with his
          ears laid out (the owner's confirmed goal of 2026-12-02), on a body rebuilt from a real dog's figures; shown to him pose by pose
-         before it was pinned. The cards' fingerprints did not move: no card is redrawn */
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [942685867, 1723332326] }, lab: { card: [2561210919, 1631490256], body: [3218810291, 2057926456] }, chi: { card: [1995067204, 3785211107], body: [388023805, 949254464] }, aussie: { card: [3788417575, 3389530574], body: [2588356290, 880446435] } };
+         before it was pinned. The cards' fingerprints did not move: no card is redrawn. Taken once more the same day when his howl's note (a part he carries hidden while he does
+         not howl) was sized by the dog rather than by his smaller head: no pose moved */
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [3756633779, 449338054] }, lab: { card: [2561210919, 1631490256], body: [3317242334, 954420413] }, chi: { card: [1995067204, 3785211107], body: [491501836, 2074987727] }, aussie: { card: [3788417575, 3389530574], body: [1835754845, 4183005360] } };
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
@@ -8100,7 +8101,8 @@ function findChromium() {
         B.traverse(m => { if (m.isMesh && m.userData.dropEar === -sd) { ear = m; root = m.parent; } if (m.isMesh && m.userData.wears === 'eye' && Math.sign(m.position.x) === -sd) eye = m; });
         if (!ear || !eye) return null; const e = eye.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), c = ear.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), o = root.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
         let gap = Infinity; const Q = ear.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i).applyMatrix4(ear.matrixWorld).applyMatrix4(inv); gap = Math.min(gap, v.distanceTo(e)); }
-        return { below: (e.y - c.y) / r, ahead: (c.z - o.z) / r, gap: gap / r }; };
+        const ws = ear.getWorldScale(new THREE.Vector3()), ax = [ws.x, ws.y, ws.z], i = ax.indexOf(Math.min(...ax)), n = new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0).transformDirection(ear.matrixWorld);
+        return { below: (e.y - c.y) / r, ahead: (c.z - o.z) / r, gap: gap / r, flat: Math.abs(n.y) }; };   /* flat: how far the ear's flat face is turned up to the sky (1 lying flat on top of him, 0 standing on its edge) */
       const PAWS = new Set(['fpaw_l', 'fpaw_r', 'hpaw_l', 'hpaw_r', 'elbow_l', 'elbow_r', 'wrist_l', 'wrist_r', 'knee_l', 'knee_r', 'hock_l', 'hock_r']);
       /* a picture of him from the game's camera (40 degrees down, side on), counting the pixels of his paws and shins against all of him */
       const pawShare = (B, face) => { const sc = new THREE.Scene(), was = new Map(); sc.add(B); const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), grey = new THREE.MeshBasicMaterial({ color: 0x404040 });
@@ -8179,11 +8181,13 @@ function findChromium() {
                  his head's middle than lying stretched out; in the second closer to his head than in the first, by EARCLOSER head
                  sizes at least. A HANGING EAR on his high side: in the first down over his cheek, its middle ahead of its root; in
                  the second moved a little back, its middle behind its root (its tip toward his tail); clear of his eye in both, by
-                 EARCLEAR head sizes. And nothing else of him differs between the two: every joint stands where it stood.
+                 EARCLEAR head sizes; and in the second soft and lying flat on him, its flat face turned up by EARFLAT at least, not
+                 standing on its edge like a crest (the owner's word of 2026-12-03 on the picture: measured 0.65 laid flat, 0.39 as a crest).
+                 And nothing else of him differs between the two: every joint stands where it stood.
                  (The old ring's ear rules are not asked from mq-v316, its head lay the other way up: an upright ear's tip inside
                  his skull's outline seen from behind; a hanging ear under his eye by 0.2, ending at his jaw line and inside his
                  head's outline from the game's camera; the under one out of sight.) */
-              { const EARCLOSER = 0.03, EARCLEAR = 0.12;
+              { const EARCLOSER = 0.03, EARCLEAR = 0.12, EARFLAT = 0.55;
                 const apart = Math.max(...m.jointsAt.map((q, i) => m0.jointsAt[i] ? q.distanceTo(m0.jointsAt[i]) : Infinity));
                 if (!(m.jointsAt.length === m0.jointsAt.length && apart <= 1e-6)) P.push(who + '\'s two curls differ in more than his ears: a joint of him stands ' + (apart === Infinity ? 'in one and not the other' : apart.toFixed(4) + ' from where it stands in the other') + ', where only his ears were to differ');
                 if (up) { out.push(who + '\'s upright ears reach ' + m0.earR.toFixed(2) + ' head sizes from his head\'s middle in the first version, ' + m.earR.toFixed(2) + ' in the second, ' + lay.earR.toFixed(2) + ' lying stretched out');
@@ -8191,7 +8195,8 @@ function findChromium() {
                   else { if (!(m0.earR <= lay.earR + 1e-6)) P.push(who + '\'s upright ears stand out further curled up in the first version than lying stretched out: ' + m0.earR.toFixed(2) + ' head sizes from his head\'s middle against ' + lay.earR.toFixed(2) + ', where they are laid back');
                     if (!(m.earR <= m0.earR - EARCLOSER)) P.push(who + '\'s upright ears are not flatter in the second version: they reach ' + m.earR.toFixed(2) + ' head sizes from his head\'s middle, and ' + m0.earR.toFixed(2) + ' in the first, where closer to his head by ' + EARCLOSER + ' at least was asked'); } }
                 else if (!drop || !drop0) P.push(who + ' has no drop ear on his high side to ask');
-                else { out.push(who + '\'s high drop ear: its middle ' + drop0.ahead.toFixed(2) + ' head sizes ahead of its root in the first version and ' + drop.ahead.toFixed(2) + ' in the second; ' + drop0.gap.toFixed(2) + ' and ' + drop.gap.toFixed(2) + ' from his eye');
+                else { out.push(who + '\'s high drop ear: its middle ' + drop0.ahead.toFixed(2) + ' head sizes ahead of its root in the first version and ' + drop.ahead.toFixed(2) + ' in the second; ' + drop0.gap.toFixed(2) + ' and ' + drop.gap.toFixed(2) + ' from his eye; its face turned up ' + drop.flat.toFixed(2) + ' in the second');
+                  if (!(drop.flat >= EARFLAT)) P.push(who + '\'s drop ear on his high side stands on its edge like a crest in the second version: its flat face is turned up ' + drop.flat.toFixed(2) + ', where ' + EARFLAT + ' at least was asked (lying soft and flat on him)');
                   if (!(drop0.ahead > 0)) P.push(who + '\'s drop ear on his high side is not down over his cheek in the first version: its middle is ' + drop0.ahead.toFixed(2) + ' head sizes ahead of its root, where ahead of it was asked');
                   if (!(drop.ahead < 0)) P.push(who + '\'s drop ear on his high side is not moved back in the second version: its middle is ' + drop.ahead.toFixed(2) + ' head sizes ahead of its root, where behind it was asked (its tip toward his tail)');
                   if (!(drop0.gap > EARCLEAR && drop.gap > EARCLEAR)) P.push(who + '\'s drop ear on his high side lies on his eye: ' + drop0.gap.toFixed(2) + ' head sizes from it in the first version and ' + drop.gap.toFixed(2) + ' in the second, where ' + EARCLEAR + ' clear of it was asked'); } }
