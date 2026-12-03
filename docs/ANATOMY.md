@@ -207,19 +207,19 @@ More gathered figures, as before collected from the linked pages and **not re-re
 | Neck's girth against the chest's | **0.565**: 35.7 and 36.1 cm at the middle of the neck, 63.0 and 64.2 cm just behind the fore legs, two observers, 15 and 16 dogs | `[WEB]` https://pmc.ncbi.nlm.nih.gov/articles/PMC11949135/ |
 | How a neck bends | Each joint from the second bone to the seventh bends about as far as the next (bodies studied after death); the skull nods up to about 30 degrees on the first bone | `[WEB]` https://www.pubmed.gov/21770978/ ; https://frontiersin.org/journals/veterinary-science/articles/10.3389/fvets.2021.709967/text (through a search's summaries) |
 
-Ours now, measured by `dogMeasure` and by the same reading of the neck (the withers' height as 1):
+Ours now, measured by `dogMeasure` and by the same reading of the neck (the withers' height as 1), taken again after the look was accepted:
 
 | Measure | Real | Beagle | Labrador | Chihuahua | Office dog | Said |
 |---|---|---|---|---|---|---|
-| Head's length | 0.50 (beagle, measured) | 0.69 | 0.65 | 0.77 | 0.65 | The owner's choice: 0.65 for the beagle, shown beside 0.50 and 0.80; it rose to 0.69 when the legs were shortened |
+| Head's length | 0.50 (beagle, measured) | 0.71 | 0.68 | 0.80 | 0.65 | The owner's choice: 0.65 for the beagle, shown beside 0.50 and 0.80; it rose as the legs were shortened and he stood lower |
 | Muzzle's share of his head | 0.36 to 0.50; chihuahua 0.26 | 0.33 | 0.35 | 0.23 | 0.34 | Shortened by his eye; it is a wedge now, not a ball |
 | Head across over long | 0.49 to 0.75 by breed | 0.70 | 0.78 | 0.76 | 0.64 | |
-| Neck's length | 0.27 to 0.36 | 0.29 | 0.29 | 0.32 | 0.30 | Four fifths of the first try, by his eye; inside the range |
-| Neck's girth over the chest's | 0.565 | 0.70 | 0.66 | 0.70 | 0.67 | Held thicker than measured so a head larger than real does not sit on a thin neck |
-| Chest's underline | 0.50 | 0.43 | 0.38 | 0.47 | 0.38 | Set at the real figure, then the legs shortened to nine tenths by his eye |
-| Chest's girth | 1.44 (beagle, measured) | 1.66 | 1.82 | 1.59 | 1.85 | Was 2.20 for the beagle |
-| Body's length | 1 or a little over | 1.04 | 1.09 | 1.14 | 1.12 | Was 1.11 to 1.27 |
-| Hock | 0.20 to 0.25 | 0.22 | 0.21 | 0.23 | 0.21 | |
+| Neck's length | 0.27 to 0.36 | 0.23 | 0.23 | 0.26 | 0.23 | Shortened twice by his eye; now a little under the range |
+| Neck's girth over the chest's | 0.565 | 0.61 | 0.62 | 0.61 | 0.59 | Thinned by his eye toward the measured figure; still a little thicker, under a head larger than real |
+| Chest's underline | 0.50 | 0.44 | 0.43 | 0.49 | 0.38 | Set at the real figure, then the legs shortened to nine tenths by his eye |
+| Chest's girth | 1.44 (beagle, measured) | 1.79 | 1.81 | 1.70 | 1.97 | Was 2.20 for the beagle; taken round the trunk's skin, which now runs out over the tops of the legs |
+| Body's length | 1 or a little over | 1.08 | 1.14 | 1.19 | 1.13 | Was 1.11 to 1.27 |
+| Hock | 0.20 to 0.25 | 0.22 | 0.22 | 0.23 | 0.21 | |
 | Thigh, lower leg, foot | 36 / 34 / 30 | 41 / 23 / 35 | 42 / 23 / 35 | 41 / 23 / 36 | 42 / 23 / 35 | Not yet touched: the hind leg's parts are the skeleton's old shares |
 
 What was built, and where its numbers are (grep the name):

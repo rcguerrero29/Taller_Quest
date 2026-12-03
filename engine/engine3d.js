@@ -3332,7 +3332,7 @@ function t3DogPose(B,P,phase,moving,groundAt){
   t1.rotation.z=0;t1.updateWorldMatrix(true,true);
   /* a short tail (a build's `tailLen`, the bobbed stub) turns as far as his whole tail would: by its own few hundredths of reach the same swing is
      past a quarter turn, so the stub stood hard over to one side and snapped to the other, and no instant between showed a wag (mq-v316) */
-  const tl=B.userData.skel.build&&B.userData.skel.build.tailLen,whole=typeof tl==="number"&&isFinite(tl)&&tl>0&&tl<1?1/tl:1;
+  const tl=B.userData.skel.build&&B.userData.skel.build.tailLen,whole=typeof tl==="number"&&isFinite(tl)&&tl>0&&tl<1?Math.min(4,1/tl):1;   /* a bobbed stub would hardly turn at all by the whole tail's angle, so its share is held at a quarter: it wags, and is not hard over */
   const reach=Math.max(0.01,t1.worldToLocal(tip.getWorldPosition(new THREE.Vector3())).length())*whole,w=(P&&typeof P.wag==="number"&&isFinite(P.wag)?P.wag:0)*(dogDown(held)?0.4:1)*0.92/32;
   t1.rotation.z=-Math.asin(Math.max(-0.9,Math.min(0.9,w/reach)));
   B.updateWorldMatrix(true,true);}

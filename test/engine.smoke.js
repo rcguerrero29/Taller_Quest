@@ -7961,8 +7961,11 @@ function findChromium() {
          The beagle's, the lab's and the chihuahua's at mq-v312, when their tails were made a real dog's length: the tail's joints moved.
          Every kind's at mq-v313, when a paw was given a paw's shape (lower, its toes at the front): each paw's part is another size in
          another place. Shown first: this curl and the ring of every kind drawn before and after, from two sides; the pictures
-         differ at his paws alone */
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [1292784286, 35032527] }, lab: { card: [2561210919, 1631490256], body: [3364005591, 538708570] }, chi: { card: [1995067204, 3785211107], body: [2796311016, 1513380173] }, aussie: { card: [3788417575, 3389530574], body: [707470493, 37255188] } };
+         differ at his paws alone.
+         Every kind's body at mq-v316, on purpose: the first version is no longer the old barrel bent but the curl on his bones with his
+         ears laid out (the owner's confirmed goal of 2026-12-02), on a body rebuilt from a real dog's figures; shown to him pose by pose
+         before it was pinned. The cards' fingerprints did not move: no card is redrawn */
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [942685867, 1723332326] }, lab: { card: [2561210919, 1631490256], body: [3218810291, 2057926456] }, chi: { card: [1995067204, 3785211107], body: [388023805, 949254464] }, aussie: { card: [3788417575, 3389530574], body: [2588356290, 880446435] } };
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
@@ -8889,11 +8892,11 @@ function findChromium() {
     lab: { len: '1 or a little over', elbow: '0.50', head: 'about 0.42, bone alone', muzzle: '0.37 measured, 0.50 by his standard', wide: '0.75' },
     chi: { len: 'a little over 1', muzzle: '0.26 measured', wide: '0.67' },
     aussie: { len: 'a little over 1', muzzle: '0.37 measured, 0.50 or a little under by his standard', wide: '0.49' } };
-  const DOGPIN = {   /* as mq-v316 draws them: the head, the neck, the trunk and the legs rebuilt toward a real dog's (docs/ANATOMY.md, its last section, says which figure is measured and which is the owner's choice). mq-v315's, the toy's, were: head 1.00 to 1.12, the chest's underline 0.27 to 0.35, body length 1.11 to 1.27 */
-    beagle: { len: 1.043, elbow: 0.433, hock: 0.22, head: 0.694, muzzle: 0.332, wide: 0.703, top: 1.418, neck: 0.377, hind: [41, 23, 35] },
-    lab: { len: 1.091, elbow: 0.382, hock: 0.214, head: 0.648, muzzle: 0.353, wide: 0.776, top: 1.387, neck: 0.361, hind: [42, 23, 35] },
-    chi: { len: 1.14, elbow: 0.467, hock: 0.225, head: 0.772, muzzle: 0.231, wide: 0.76, top: 1.623, neck: 0.277, hind: [41, 23, 36] },
-    aussie: { len: 1.122, elbow: 0.376, hock: 0.208, head: 0.654, muzzle: 0.343, wide: 0.635, top: 1.393, neck: 0.372, hind: [42, 23, 35] } };
+  const DOGPIN = {   /* as mq-v316 draws them: the head, the neck, the trunk and the legs rebuilt toward a real dog's (docs/ANATOMY.md, its last section, says which figure is measured and which is the owner's choice). mq-v315's, the toy's, were: head 1.00 to 1.12, the chest's underline 0.27 to 0.35, body length 1.11 to 1.27. Taken again at the end of that work, after the owner accepted the look: the trunk's skin runs over the tops of the legs and the neck was shortened by his eye, so the height, and every figure given against it, and the neck that shows moved from the first pinning */
+    beagle: { len: 1.077, elbow: 0.439, hock: 0.224, head: 0.705, muzzle: 0.332, wide: 0.703, top: 1.38, neck: 0.271, hind: [41, 23, 35] },
+    lab: { len: 1.138, elbow: 0.434, hock: 0.223, head: 0.675, muzzle: 0.353, wide: 0.776, top: 1.364, neck: 0.227, hind: [42, 23, 35] },
+    chi: { len: 1.188, elbow: 0.494, hock: 0.234, head: 0.804, muzzle: 0.231, wide: 0.76, top: 1.582, neck: 0.161, hind: [41, 23, 36] },
+    aussie: { len: 1.132, elbow: 0.375, hock: 0.208, head: 0.654, muzzle: 0.343, wide: 0.635, top: 1.337, neck: 0.266, hind: [42, 23, 35] } };
   const dogMeasure = await page.evaluate(() => {
     const P = [], out = {};
     if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof t3DogPose !== 'function' || typeof dogSkeleton !== 'function')
