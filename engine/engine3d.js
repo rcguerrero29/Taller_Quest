@@ -2766,13 +2766,13 @@ function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==
    standards have it (`tailLen`, the share of the skeleton's tail: the beagle's short for his size, the lab's to his hock, the
    chihuahua's moderately long). It was half as long again as that for every dog. Read docs/ANATOMY.md before a body is shaped */
 const DOGBUILDS=Object.freeze({
-  beagle:Object.freeze({size:1,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.76,leg:0.8,shin:0.8,paw:0.85},head:0.52,neck:0.724,neckOut:1.62,neckTaper:[0.9,0.68],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,
+  beagle:Object.freeze({size:1,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.76,leg:0.66,shin:0.58,paw:0.77},head:0.52,neck:0.685,neckOut:1.527,neckTaper:[0.9,0.68],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,
     face:{skull:[0.98,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.1,slope:0.18},muzzle:{round:0.56,down:-0.34,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.74,0.8],square:3.2},nose:{round:0.21,down:-0.04,out:[1.78,0]},eye:{round:[0.2,0.2],side:0.47,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[0.94,0.45,-0.2],hang:1.0,size:[0.22,1.1,0.66],lean:[0.12,0.16]}}}),
-  lab:Object.freeze({size:1.12,length:0.87,over:0.11,legs:1.0125,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.48,neck:0.729,neckOut:1.606,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
+  lab:Object.freeze({size:1.12,length:0.87,over:0.11,legs:1.0125,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.79},head:0.48,neck:0.692,neckOut:1.505,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
     face:{skull:[1.06,0.98,1.05],cranium:{cheek:0.16,occiput:0.18,crown:0.14,slope:0.16},muzzle:{round:0.58,down:-0.33,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.8,0.84],square:3.6},nose:{round:0.23,down:-0.04,out:[1.8,0]},eye:{round:[0.19,0.19],side:0.5,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[1.02,0.45,-0.2],hang:0.75,size:[0.22,0.82,0.6],lean:[0.12,0.16]}}}),
-  chi:Object.freeze({size:0.7,length:1,over:0.1,legs:1.071,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.76,leg:0.75,shin:0.75,paw:0.82},head:0.69,neck:0.844,neckOut:1.588,neckTaper:[0.88,0.68],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:0.9,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
+  chi:Object.freeze({size:0.7,length:1,over:0.1,legs:1.071,wide:0.86,stance:0.8,fore:true,neckBase:true,thick:{barrel:0.76,leg:0.62,shin:0.54,paw:0.74},head:0.69,neck:0.789,neckOut:1.53,neckTaper:[0.88,0.68],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:0.9,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
     face:{skull:[0.94,1.08,1.0],cranium:{cheek:0.08,occiput:0.1,crown:0,slope:0},muzzle:{round:0.46,down:-0.38,out:[0.82,0],size:[1.05,1.0,1],shaft:0.28,taper:[0.68,0.74],square:2.8},nose:{round:0.19,down:-0.14,out:[1.42,0]},eye:{round:[0.26,0.26],side:0.5,up:0.12,out:0.8},
       jaw:{round:0.42,down:0.14,out:0.3,size:[0.9,0.38,1.15]},mouth:{round:0.36,down:0.28,out:0.3,size:[0.8,0.34,1.05]}}}),
   /* the aussie, the office dog (mq-v295; the owner's confirmed goal of 2026-11-22 on the office dog), read off his card (drawAussie):
@@ -2785,7 +2785,7 @@ const DOGBUILDS=Object.freeze({
      lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
      1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
      0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
-  aussie:Object.freeze({size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.82,shin:0.82,paw:0.88},head:0.47,neck:0.729,neckOut:1.603,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.8,tail:"bob",tailLen:0.35,muzzle:1,
+  aussie:Object.freeze({size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.79},head:0.47,neck:0.692,neckOut:1.5,neckTaper:[0.94,0.7],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.8,tail:"bob",tailLen:0.35,muzzle:1,
     face:{skull:[0.9,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.12,slope:0.2},muzzle:{round:0.54,down:-0.33,out:[0.92,0],size:[1.05,1.0,1],shaft:0.8,taper:[0.62,0.68],square:2.8},nose:{round:0.2,down:-0.02,out:[1.84,0]},eye:{round:[0.19,0.19],side:0.43,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.84,0.38,1.75]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.74,0.34,1.6]}}})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
@@ -2850,6 +2850,10 @@ function dogSkeleton(kind){const s=SKELETONS.dog,b=DOGBUILDS[kind]||CATBUILDS[ki
      far as the next, so it curves evenly from his shoulders to his skull, and his skull nods on top of it. For a build that asks (`neckBase`), his
      neck's joint is at its base and his neck hangs on it: a pose's bend is shared, half as the turn of his neck from its base (the chord of an even
      curve) and half at his skull (dogNeckBend), and his neck's flesh goes with it. A build that does not ask keeps the old joint partway up (a cat's) */
+  /* HIS TAIL'S ROOT IS ON HIS RUMP (mq-v316): a build that says how far his trunk reaches (`over`) has its tail rooted on the upper back of that trunk's round end,
+     a little inside it. The skeleton's own root stood where the old, longer and thicker trunk ended, and on a slimmer one the tail hung in the air behind him */
+  if(typeof b.over==="number"&&isFinite(b.over)&&b.over>0){const tb=b.thick&&typeof b.thick.barrel==="number"&&b.thick.barrel>0?b.thick.barrel:1,r=s.limb.barrel*b.size*tb,y=0.5*r,
+      z=-b.over*b.size/2+r-Math.sqrt(r*r-y*y)+0.3*s.limb.tail*b.size;J.tail_1=[J.tail_1[0],0,y,z];}
   if(b.neckBase===true){const n=J.neck,h=J.head;J.neck=[n[0],0,0,0];J.head=[h[0],n[1]+h[1],n[2]+h[2],n[3]+h[3]];}
   J.jaw=[s.joints.jaw[0],0,s.joints.jaw[2]*b.size*b.head,s.joints.jaw[3]*b.size*b.head];   /* his jaw hangs on his head, so it follows his head's size */
   J.hips=[null,0,s.joints.hips[2]*b.size*b.legs,s.joints.hips[3]*b.size*b.length];   /* he stands as high as his legs are long */
@@ -3682,6 +3686,7 @@ function dogHipBack(S,J,hp,an){if(!J[hp]||!J[hp].userData.rolled)return;const r0
    how it stands (`sit`, radians), his forearm straight down, and his trunk pitched just so far that his fore paws stand on the ground.
    Lying: his elbow on the ground behind his shoulder joint, his forearm out ahead along the ground (`dip`: how far its end is let down) */
 const DOGFOREPOSE=Object.freeze({sit:-0.45,dip:0.04,jump:Object.freeze([-2.05,2.75,1.3])});   /* `jump`: over the bar, the turn of his upper arm forward, of his forearm back up under it, and of his wrist: a tighter or looser tuck is these three numbers (the first try was -1.8, 2.3, 0.8) */
+const DOGJUMPHIND=Object.freeze([0.3,1.25]);   /* over the bar: the turn of his hock and of his hind paw, so his paw points back along his leg */
 /* sitting, of his trunk's pitch: how much of it his neck's bend takes back, and how much more his skull nods, so his head is carried about level */
 const DOGNECKSIT=Object.freeze([0.8,0.15]);
 function dogHold(B,held,howl,t){
@@ -3815,7 +3820,9 @@ function dogMore(B,P,held,t){
   /* over the bar on a fore leg's own bones (mq-v316; DOGFOREPOSE.jump): his upper arm swung forward, his forearm folded back up under it and his wrist bent, so his fore paws are tucked to his chest */
   if(hop){S.legs.forEach(([hp,kn,an,,mid])=>{if(/^fore/.test(hp)&&S.build&&S.build.fore&&mid&&J[mid]){const q=DOGFOREPOSE.jump;J[hp].rotation.x=q[0]*hop;J[kn].rotation.x=q[1]*hop;J[mid].rotation.x=q[2]*hop;}
       else if(/^fore/.test(hp)){J[hp].rotation.x=-1.4*hop;J[kn].rotation.x=1.9*hop;}
-      else{J[hp].rotation.x=1.2*hop;J[kn].rotation.x=-0.3*hop;}});}
+      else{J[hp].rotation.x=1.2*hop;J[kn].rotation.x=-0.3*hop;
+        /* his hind paws pointed (mq-v316; the owner's confirmed goal of 2026-12-03; DOGJUMPHIND): over the bar his hock opens and his paw is let out in line with his leg, its toes back, where it was held flat as on the ground */
+        if(mid&&J[mid]&&S.build&&S.build.fore){J[mid].rotation.x=DOGJUMPHIND[0]*hop;J[an].rotation.x=J[an].rotation.x*(1-hop)+DOGJUMPHIND[1]*hop;}}});}
   B.updateWorldMatrix(true,true);
   /* the hearts spread across the screen, as on his card: left and right along the camera's own right, whichever way he faces */
   const hw=J.head.getWorldPosition(new THREE.Vector3()),sc=B.scale.x||1,cr=T3.cam?new THREE.Vector3(1,0,0).applyQuaternion(T3.cam.quaternion).setY(0).normalize():new THREE.Vector3(1,0,0);
