@@ -2785,7 +2785,7 @@ const DOGBUILDS=Object.freeze({
      lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
      1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
      0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
-  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.2},tailShape:[0.8,0.62,0.42,0.2],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,earWide:1.3,earTall:0.85,earX:0.66,earY:0.84,earSplay:0.5,earFlare:0.7,tail:"bob",tailLen:0.07,muzzle:1,
+  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.2},tailShape:[0.8,0.62,0.42,0.2],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,earWide:1.0,earTall:0.88,earX:0.57,earY:0.86,earSplay:0.32,earFlare:0.7,tail:"bob",tailLen:0.07,muzzle:1,
     face:{skull:[0.9,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.12,slope:0.2},muzzle:{round:0.54,down:-0.33,out:[0.92,0],size:[1.05,1.0,1],shaft:0.8,taper:[0.62,0.68],square:2.8},nose:{round:0.2,down:-0.02,out:[1.84,0]},eye:{round:[0.19,0.19],side:0.43,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.84,0.38,1.75]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.74,0.34,1.6]}}})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
@@ -3025,7 +3025,7 @@ function dogMake(skel,lk){
     const shell=(col,w,h,d,lo,bend,fl)=>{const g=new THREE.SphereGeometry(r,14,bend?24:10,0,Math.PI,Math.PI*lo,Math.PI*(0.8-lo)),P=g.attributes.position,rest=new Float32Array(P.count*3);
       for(let k=0;k<P.count;k++){const t=(P.getY(k)/r+1)/2;   /* tapered toward the tip, then sized: the bend is made at its true size */
         rest[k*3]=P.getX(k)*(1-0.62*Math.pow(t,1.6))*w;rest[k*3+1]=P.getY(k)*h;rest[k*3+2]=P.getZ(k)*d;
-        if(fl){const out=Math.max(0,P.getX(k)*Math.sign(fl)/r),lowr=Math.max(0,1-t/0.75),e=out*lowr*lowr*Math.abs(fl);rest[k*3]*=1+e;rest[k*3+1]-=r*h*0.5*e;}}   /* an ear whose outer edge runs down onto his skull (`flare`): toward its root its outer side is broader and lower, so its outer curve ends on the side of his head, not on top of it */
+        if(fl){const out=Math.max(0,P.getX(k)*Math.sign(fl)/r),lowr=Math.max(0,1-t/0.75),e=out*lowr*lowr*Math.abs(fl);rest[k*3]*=1+0.25*e;rest[k*3+1]-=r*h*0.9*e;}}   /* an ear whose outer edge runs down onto his skull (`flare`): toward its root its outer side is broader and lower, so its outer curve ends on the side of his head, not on top of it */
       const m=part("head",g,"ear",col,0,0,0);m.material.side=THREE.DoubleSide;m.userData.earRest=rest;m.userData.earR=r;
       earBend(m,bend?EARBEND:0);if(bend)m.userData.foldable=true;return m;};
     const EU=H.earUp,upEar=(x,y,bend)=>{const o=shell(earCol,EU.shell[0],EU.shell[1],EU.shell[2],0,bend,-sd*(EU.flare||0)),n=shell(inPink,EU.pink[0],EU.pink[1],EU.pink[2],EU.lip,bend,-sd*(EU.flare||0));
