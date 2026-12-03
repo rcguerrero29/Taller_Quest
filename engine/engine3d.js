@@ -3108,7 +3108,8 @@ function dogMake(skel,lk){
   /* his note, as his card sings it: a small card of its own over his head, shown only while he howls (dogHold) */
   {const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#8B6FC8";g.font="26px serif";g.textAlign="center";g.textBaseline="middle";g.fillText("♪",16,17);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=THREE.NearestFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));
-    sp.scale.setScalar(r*1.5);sp.visible=false;sp.userData={note:true};root.add(sp);root.userData.note=sp;}
+    sp.scale.setScalar(r*1.5*(b.fore&&typeof b.head==="number"&&isFinite(b.head)&&b.head>0?1/b.head:1));   /* a note is his card's, not his head's: a build with a real dog's smaller head (mq-v316) sings one as big as a whole head's would be, or it is a quarter the size */
+    sp.visible=false;sp.userData={note:true};root.add(sp);root.userData.note=sp;}
   /* his hearts (mq-v278), as his card shows them: one while he is happy, three rising while he shows his love (dogMore) */
   {const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#C4586B";g.font="24px serif";g.textAlign="center";g.textBaseline="middle";g.fillText("\u2764",16,17);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=THREE.NearestFilter;root.userData.hearts=[0,1,2].map(()=>{
@@ -3844,7 +3845,7 @@ function dogHold(B,held,howl,t){
   if(held==="curl")dogCurlHold(B);   /* after his chest has filled out, which the bend reads (dogUncurl, the way back, runs first, above) */
   /* his note: over his head while he howls, rising and falling as his card's does */
   const n=B.userData.note;if(n){n.visible=howl;if(howl){B.updateWorldMatrix(true,true);const hp=B.worldToLocal(J.head.getWorldPosition(new THREE.Vector3()));
-    n.position.set(hp.x,hp.y+S.head*2.1+Math.sin(t/200)*0.02,hp.z);}}}
+    n.position.set(hp.x,hp.y+(S.build&&S.build.fore?S.head*1.1+n.scale.y*0.6:S.head*2.1)+Math.sin(t/200)*0.02,hp.z);   /* clear of the top of a smaller head by the note's own size */}}}
 /* HIS EARS MOVE (mq-v284; the owner's confirmed goals of 2026-11-20). Each dog's ears carry one number, how pricked they are
    (userData.ear, 0 laid back, 1 pricked), sprung toward the aim t3DogBodies sets each frame: pricked when he howls, is happy,
    shows his love or has just been met; pricked a little when you stand near and he is not facing away; at ease otherwise; laid
