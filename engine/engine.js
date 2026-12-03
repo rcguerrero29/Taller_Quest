@@ -5237,13 +5237,25 @@ const CATCURL=Object.freeze({spine:Object.freeze({trunk:Object.freeze([0.6,0.6,0
    and they stay as they lie (`toLegs`); his back turns 95 degrees in all, most of it at his loin (the two bones nearest his
    hips) and little along his ribs, as a real back bends; the way on to his head turns 105 more; his trunk is not turned
    about its own length (`twist`), so his hips lie as they lie; his fore legs tuck in under him (`foreIn`: [the leg inside
-   the curl, the outer one], radians). No dog picks it yet: it is not in the list below, and his body is not shaped on it.
+   the curl, the outer one], radians). Since mq-v316 both versions in the list below are this curl, one for each way his ears lie (`out`, `flat`), and his body is shaped on it.
    A body is handed it to lie in by its userData.curlBody (dogCurlAngles) */
-const DOGCURLBONES=(()=>{const sp=s=>Object.freeze(Object.assign({},s,{trunk:Object.freeze([0.6,0.55,0.2,0.15,0.15]),neck:Object.freeze([0.61,0.61,0.61]),neckTwist:0,tail:Object.freeze({lead:0.3,gap:0.1,past:3})})),K={};
-  Object.keys(DOGCURL2.kinds||{}).forEach(k=>{const v=DOGCURL2.kinds[k];K[k]=Object.freeze(Object.assign({},v,v.spine?{spine:sp(v.spine)}:{}));});
-  return Object.freeze(Object.assign({},DOGCURL2,{toLegs:true,twist:0,foreIn:Object.freeze([0.9,0.5]),spine:sp(DOGCURL2.spine),kinds:Object.freeze(K)}));})();
+const DOGCURLBONEWAYS=(()=>{const sp=t=>Object.freeze({trunk:Object.freeze([0.66,0.61,0.32,0.26,0.24]),neck:Object.freeze([0.64,0.64,0.64]),rump:1,slump:Object.freeze([1,1]),neckR:Object.freeze([0.7,0.69]),neckTwist:1.5,tail:Object.freeze(t),arch:2}),
+    /* HIS EARS, TWO WAYS (the owner's confirmed goal of 2026-12-02). `out`: an upright ear laid back along his neck, as it lies when he lies down and a little further, so it
+       reaches out past the round of him; a hanging ear as the second curl lays it. `flat`: an upright ear turned right back from its root and laid flat against his skull and
+       neck; a hanging ear moved a little back, its tip pointing back toward his tail and lying flat that way, clear of his eye (the owner's confirmed goal of 2026-12-03),
+       turned flat about its own length so it lies soft against his neck and coat and does not stand up off him like a crest (his word on the picture, the same day).
+       A hanging ear's numbers: [the high side's swing back, its swing out, the low side's swing back, its swing out, and, if given, the high side's and the low side's turn about the ear's own length] */
+    EARS={out:{up:{ear:-0.95},drop:Object.freeze([-0.95,-0.25,0.2,-1.25])},flat:{up:{ear:-1.75,flat:0.5,earBase:0.9},drop:Object.freeze([1.0,-0.6,0.35,-1.4,1.1,0])}},
+    make=w=>Object.freeze(Object.assign({},DOGCURL2,{toLegs:true,side:true,twist:1.5,gather:0.6,rest:1.45,head:0.3,nod:0.05,cheek:-0.62,dropEar:EARS[w].drop,
+      sideLegs:Object.freeze({hind:Object.freeze([-1.0,1.5,-1.3]),fore:Object.freeze([0.7,-0.5,1.2]),droop:0.45}),shadow:0.95,spine:sp({lead:0.3,gap:0.1,past:3}),
+      kinds:Object.freeze({chi:Object.freeze(Object.assign({},EARS[w].up)),aussie:Object.freeze(Object.assign({},EARS[w].up,{spine:sp({hide:true})}))})}));
+  return Object.freeze({out:make("out"),flat:make("flat")});})();
+const DOGCURLBONES=DOGCURLBONEWAYS.out,DOGCURLBONESFLAT=DOGCURLBONEWAYS.flat;
 const CURLVERSIONS=Object.freeze([
-  Object.freeze({id:"nose to tail",w:1,card:CURLCARD,body:DOGCURL}),
+  /* BOTH BODIES ARE THE CURL ON HIS BONES (mq-v316; the owner's confirmed goal of 2026-12-02): rounded forward, on his side, his legs folded into the
+     middle of him, in its two ear poses, one a version (DOGCURLBONEWAYS). The two cards are as they were; the old bodies' tables (DOGCURL, DOGCURL2)
+     are kept for what still reads them (a body with no barrel to lay on a spine, the second curl's own numbers the new one starts from) */
+  Object.freeze({id:"nose to tail",w:1,card:CURLCARD,body:DOGCURLBONEWAYS.out}),
   /* THE SECOND VERSION, THE CLOSED RING (the owner's confirmed goal of 2026-11-24, from his reference photographs, the
      seven points of the goal as written back to him): nearly round from above, his back bent
      all the way round so his hips come up beside his shoulders; his nose tucked into his hind leg or flank, his head down on
@@ -5253,7 +5265,7 @@ const CURLVERSIONS=Object.freeze([
      Weight 1 against the first version's 1: half and half (his answer). Everything else is the first version's: the same
      chances, eyes shut, tail still, woken as today, curled toward the side his card faces, his season's things still shown.
      Its card is CURLCARD2 and its body DOGCURL2; the pick's one roll (dogCurlPick) is taken after every other roll of the lie-down. */
-  Object.freeze({id:"closed ring",w:1,card:CURLCARD2,body:DOGCURL2})
+  Object.freeze({id:"closed ring",w:1,card:CURLCARD2,body:DOGCURLBONEWAYS.flat})
 ]);
 /* the list in use: the engine's own; a check may stand a list of its own in for a moment */
 function curlVersions(){return CURLVERSIONS;}
