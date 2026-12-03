@@ -2751,7 +2751,7 @@ function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==
     eye:{round:r*(ok(b.eye)?b.eye:b.ear==="up"?E.round[1]:E.round[0]),x:ok(b.eyeX)?b.eyeX:E.side,y:ok(b.eyeY)?b.eyeY:E.up,z:ok(b.eyeZ)?b.eyeZ:E.out},
     jaw:{round:r*W.round*js,y:r*W.down,z:r*W.out*ml,size:[W.size[0]*jw,W.size[1],W.size[2]*ml]},
     mouth:{round:r*O.round*js,y:r*O.down,z:r*O.out*ml,size:[O.size[0]*jw,O.size[1],O.size[2]*ml]},
-    earUp:{shell:[U.shell[0]*es*ew,U.shell[1]*es*eh,U.shell[2]*es],pink:[U.pink[0]*es*ew,U.pink[1]*es*eh,U.pink[2]*es],lip:U.lip,x:ok(b.earX)?b.earX:U.at[0],y:ok(b.earY)?b.earY:U.at[1],set:U.set,turn:U.turn,splay:ok(b.earSplay)?b.earSplay:U.splay},
+    earUp:{shell:[U.shell[0]*es*ew,U.shell[1]*es*eh,U.shell[2]*es],pink:[U.pink[0]*es*ew,U.pink[1]*es*eh,U.pink[2]*es],lip:U.lip,x:ok(b.earX)?b.earX:U.at[0],y:ok(b.earY)?b.earY:U.at[1],set:U.set,turn:U.turn,splay:ok(b.earSplay)?b.earSplay:U.splay,flare:pos(b.earFlare)?b.earFlare:0},
     earDrop:{root:P.root,hang:P.hang,size:P.size,lean:P.lean}};}
 /* EACH BREED AGAINST THE BEAGLE: 1 is the beagle's. `size` scales the whole dog, `length` his back, `legs` his legs, `head`
    his head, `neck` how high his head is carried, `chest` how deep his chest hangs under his spine, `lie` how much wider his chest fills out against the ground when he lies down (a bigger dog more); `ear` and `tail` are words DOGPART reads. A breed is a row here and its
@@ -2785,7 +2785,7 @@ const DOGBUILDS=Object.freeze({
      lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
      1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
      0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
-  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.07},tailShape:[0.8,0.76,0.66,0.46],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,earWide:1.3,earTall:0.85,earX:0.66,earY:0.84,earSplay:0.5,tail:"bob",tailLen:0.05,muzzle:1,
+  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.2},tailShape:[0.8,0.62,0.42,0.2],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,earWide:1.3,earTall:0.85,earX:0.66,earY:0.84,earSplay:0.5,earFlare:0.7,tail:"bob",tailLen:0.07,muzzle:1,
     face:{skull:[0.9,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.12,slope:0.2},muzzle:{round:0.54,down:-0.33,out:[0.92,0],size:[1.05,1.0,1],shaft:0.8,taper:[0.62,0.68],square:2.8},nose:{round:0.2,down:-0.02,out:[1.84,0]},eye:{round:[0.19,0.19],side:0.43,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.84,0.38,1.75]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.74,0.34,1.6]}}})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
@@ -2929,7 +2929,7 @@ function dogMake(skel,lk){
       ps.needsUpdate=true;g.computeVertexNormals();}
     m.rotation.x=Math.PI/2;m.scale.set(typeof b.wide==="number"&&isFinite(b.wide)&&b.wide>0?b.wide:1.02,1,1);M.barrelLen=len;   /* `wide`: his trunk across against its depth over his spine (mq-v316) */coat(m,"barrel",128,128);m.userData.trunk="barrel";m.userData.len=len;}
   {const cs=Array.isArray(b.chestShape)&&b.chestShape.length===3&&b.chestShape.every(v=>typeof v==="number"&&isFinite(v)&&v>0)?b.chestShape:DOGCHEST;   /* a build may shape its own chest (a cat's, flatter and narrower: a chest, not a ball) */
-  part("chest",!!b.fore&&!!DOGLEGSHAPE.blend?ball(Lm.barrel*0.64*ch,28,20):ball(Lm.barrel*0.64*ch),bw,paint.body,0,-Lm.barrel*0.16,Lm.barrel*0.1,cs).userData.trunk="chest";}
+  part("chest",!!b.fore&&!!DOGLEGSHAPE.blend?ball(Lm.barrel*0.64*ch,44,32):ball(Lm.barrel*0.64*ch),bw,paint.body,0,-Lm.barrel*0.16,Lm.barrel*0.1,cs).userData.trunk="chest";}
   /* the neck, from the chest up to the head, and the collar round it under his jaw: a thin band lying on the neck, where
      the card paints it under his head */
   const nv=at("neck").add(at("head")),nu=nv.clone().normalize(),nL=nv.length();
@@ -3022,12 +3022,13 @@ function dogMake(skel,lk){
        fold line (EARFOLD of his head over the ear's middle) every point is carried round a short curve (EARCURL) and on, forward
        and down, by EARBEND in all, the pink inside bent with the coat, so the standing half runs into the hanging half without
        a seam and its tip hangs lowest in front. Where the ear's tip ends up is kept on it (userData.tip) for the checks */
-    const shell=(col,w,h,d,lo,bend)=>{const g=new THREE.SphereGeometry(r,14,bend?24:10,0,Math.PI,Math.PI*lo,Math.PI*(0.8-lo)),P=g.attributes.position,rest=new Float32Array(P.count*3);
+    const shell=(col,w,h,d,lo,bend,fl)=>{const g=new THREE.SphereGeometry(r,14,bend?24:10,0,Math.PI,Math.PI*lo,Math.PI*(0.8-lo)),P=g.attributes.position,rest=new Float32Array(P.count*3);
       for(let k=0;k<P.count;k++){const t=(P.getY(k)/r+1)/2;   /* tapered toward the tip, then sized: the bend is made at its true size */
-        rest[k*3]=P.getX(k)*(1-0.62*Math.pow(t,1.6))*w;rest[k*3+1]=P.getY(k)*h;rest[k*3+2]=P.getZ(k)*d;}
+        rest[k*3]=P.getX(k)*(1-0.62*Math.pow(t,1.6))*w;rest[k*3+1]=P.getY(k)*h;rest[k*3+2]=P.getZ(k)*d;
+        if(fl){const out=Math.max(0,P.getX(k)*Math.sign(fl)/r),lowr=Math.max(0,1-t/0.75),e=out*lowr*lowr*Math.abs(fl);rest[k*3]*=1+e;rest[k*3+1]-=r*h*0.5*e;}}   /* an ear whose outer edge runs down onto his skull (`flare`): toward its root its outer side is broader and lower, so its outer curve ends on the side of his head, not on top of it */
       const m=part("head",g,"ear",col,0,0,0);m.material.side=THREE.DoubleSide;m.userData.earRest=rest;m.userData.earR=r;
       earBend(m,bend?EARBEND:0);if(bend)m.userData.foldable=true;return m;};
-    const EU=H.earUp,upEar=(x,y,bend)=>{const o=shell(earCol,EU.shell[0],EU.shell[1],EU.shell[2],0,bend),n=shell(inPink,EU.pink[0],EU.pink[1],EU.pink[2],EU.lip,bend);
+    const EU=H.earUp,upEar=(x,y,bend)=>{const o=shell(earCol,EU.shell[0],EU.shell[1],EU.shell[2],0,bend,-sd*(EU.flare||0)),n=shell(inPink,EU.pink[0],EU.pink[1],EU.pink[2],EU.lip,bend,-sd*(EU.flare||0));
       const spl=EU.splay;[o,n].forEach((m,k)=>{m.position.set(sd*r*x,r*y,r*(k?EU.set:0));m.rotation.set(0,Math.PI+sd*EU.turn,-sd*spl);m.userData.upEar=true;});
       n.userData.inside=true;n.material.side=THREE.BackSide;   /* the pink only where the cup opens: its other face, behind the coat, is not drawn */
       if(bend)o.userData.fold=true;return o;};
@@ -3139,7 +3140,7 @@ function dogMake(skel,lk){
      its joint under that skin as it walks. `blend`: how far the hollow is filled (of his barrel's round), the share of his upper hind leg and of his
      upper arm the skin takes in, how far it lies off the leg itself (of the leg's round there), the furthest a point of it goes out (of his barrel's round), how many times each point is eased toward its neighbours, and how far the hollow is filled at the top of his upper arm and his breast, and toward his elbow (far less there, so his fore leg keeps a line where it meets his chest), and how far under his fore leg the skin goes below its top (of the leg's round) */
   if(b.fore&&DOGLEGSHAPE.blend){root.updateWorldMatrix(true,true);const V=THREE.Vector3,[bk,bh,bf,bl,bc,bs,bkf,bkl,blf0]=DOGLEGSHAPE.blend,blf=typeof blf0==="number"?blf0:bl,k=bk*Lm.barrel,kf=(typeof bkf==="number"?bkf:bk)*Lm.barrel,kl=(typeof bkl==="number"?bkl:typeof bkf==="number"?bkf:bk)*Lm.barrel,T=1.8*Lm.barrel,tops=[];
-    root.traverse(o=>{if(o.isMesh&&o.userData.legTop){const inv=new THREE.Matrix4().copy(o.matrixWorld).invert(),wp=o.getWorldPosition(new V());tops.push([inv,o.userData.legTop,new V(wp.x>0?-1:1,0,0).transformDirection(inv)]);}});   /* each leg's top, and which way his middle lies from it */
+    root.traverse(o=>{if(o.isMesh&&o.userData.legTop){const inv=new THREE.Matrix4().copy(o.matrixWorld).invert(),wp=o.getWorldPosition(new V());tops.push([inv,o.userData.legTop,new V(wp.x>0?-1:1,0,0).transformDirection(inv),o.matrixWorld,wp.x>0?-1:1]);}});   /* each leg's top, and which way his middle lies from it */
     /* HIS BREAST (the owner's confirmed goal of 2026-12-03: a little definition between his two front legs): his breastbone and the muscle over it, a
        tapering round from between his shoulder joints down and back to between his elbows, standing a little ahead of his chest. It is one more
        shape the skin is laid over, so it rises out of his chest with no edge. `breast`: its round at its top and at its foot, how far ahead of his
@@ -3147,6 +3148,14 @@ function dogMake(skel,lk){
     const more=[],x2=new V();
     if(Array.isArray(DOGLEGSHAPE.breast)&&J.fore_l&&J.fore_r&&J.elbow_l&&J.elbow_r){const[r0,r1,ah,up,ft,dn]=DOGLEGSHAPE.breast,rb=Lm.barrel,w=n=>J[n].getWorldPosition(new V()),
         a=w("fore_l").add(w("fore_r")).multiplyScalar(0.5),e=w("elbow_l").add(w("elbow_r")).multiplyScalar(0.5);a.x=0;e.x=0;a.z+=ah*rb;a.y+=up*rb;e.z+=ft*rb;if(typeof dn==="number")e.sub(a).multiplyScalar(dn).add(a);more.push([a,e,r0*rb,r1*rb]);}
+    /* THE LINE WHERE HIS FRONT LEG MEETS HIS CHEST (the owner's confirmed goal of 2026-12-03, along the line he drew). A dog's upper arm does not
+       stop at his chest's underside: it runs on up and forward under his skin to the point of his shoulder, beside his breast. So one more shape is
+       laid under the skin at each front leg: a tapering round from part-way down his upper arm up, forward and a little toward his middle. On its
+       outer side it runs into his chest with no edge; on the side facing his breast it is joined with very little fill, and that edge is the line.
+       `arm`: its round at its foot (of the leg's round there) and at its top (of his barrel's round), the share of the way down his upper arm its foot
+       is, how far forward of, above and toward his middle from his shoulder joint its top is, and the fill on the side facing his breast (all of his barrel's round) */
+    const arms=[];if(Array.isArray(DOGLEGSHAPE.arm)){const[r0,r1,f0,ah,up,inw,ak]=DOGLEGSHAPE.arm,rb=Lm.barrel;
+      for(const[,t,,mw,sx]of tops)if(t.fore){const a=new V(0,-t.L/2+f0*t.L,0).applyMatrix4(mw),e=new V(0,-t.L/2,0).applyMatrix4(mw);e.x+=sx*inw*rb;e.y+=up*rb;e.z+=ah*rb;arms.push([a,e,(t.ra+(t.rb-t.ra)*f0)*r0,r1*rb,sx,ak*rb]);}}
     /* how far out a point is from each shape the skin is laid over. Over a leg's very top (his shoulder's point, his hip) the skin lies a little
        outside the leg, so its round end never shows through; further down it goes under the leg, and at a fore leg well under it, so the leg comes
        out of his chest along one clean line (two surfaces that lie almost in one place cut each other raggedly). Each fore leg is joined to his
@@ -3158,9 +3167,11 @@ function dogMake(skel,lk){
           r=(t.ra+(t.rb-t.ra)*f)*(1+lf),zs=t.za+(t.zb-t.za)*f,dy=q.y-(-h+f*t.L);return[Math.sqrt(q.x*q.x+q.z*q.z/(zs*zs)+dy*dy)-r,g];},
       skinAt=(t,p)=>{let v=t,dh=Infinity;for(const[inv,tp,md]of tops)if(!tp.fore)dh=Math.min(dh,topAt(p,inv,tp,md)[0]);v=both(v,dh,k);
         for(const[a,e,r0,r1]of more){const u=q.copy(e).sub(a),f=Math.max(0,Math.min(1,x2.copy(p).sub(a).dot(u)/Math.max(u.lengthSq(),1e-12)));v=both(v,x2.copy(a).addScaledVector(u,f).distanceTo(p)-(r0+(r1-r0)*f),kf);}
-        let best=v;for(const[inv,tp,md]of tops)if(tp.fore){const[d,g]=topAt(p,inv,tp,md),c=Math.max(0,Math.min(1,g/0.55)),e=c*c*(3-2*c);best=Math.min(best,both(v,d,kf+(kl-kf)*e));}return best;},
+        let best=v;for(const[inv,tp,md]of tops)if(tp.fore){const[d,g]=topAt(p,inv,tp,md),c=Math.max(0,Math.min(1,g/0.55)),e=c*c*(3-2*c);best=Math.min(best,both(v,d,kf+(kl-kf)*e));}
+        for(const[a,e,r0,r1,sx,ka]of arms){const u=q.copy(e).sub(a),f=Math.max(0,Math.min(1,x2.copy(p).sub(a).dot(u)/Math.max(u.lengthSq(),1e-12)));x2.copy(a).addScaledVector(u,f).sub(p);const l=x2.length()||1,cm=-x2.x*sx/l,c=Math.max(0,Math.min(1,(cm+0.1)/0.7)),w=c*c*(3-2*c);
+          best=Math.min(best,both(v,l-(r0+(r1-r0)*f),kf+(ka-kf)*w));}return best;},
       both=(a,c,k)=>{const h=Math.max(k-Math.abs(a-c),0)/k;return Math.min(a,c)-h*h*k/4;},pw=new V(),ow=new V(),n=new V(),x=new V();
-    root.traverse(m=>{if(!m.isMesh||(m.userData.trunk!=="barrel"&&m.userData.trunk!=="chest"))return;m.material.polygonOffset=true;m.material.polygonOffsetFactor=SKINOFF;m.material.polygonOffsetUnits=SKINOFF;const ps=m.geometry.attributes.position,inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),ax=m.userData.axis||0;
+    root.traverse(m=>{if(!m.isMesh||(m.userData.trunk!=="barrel"&&m.userData.trunk!=="chest"))return;m.material.polygonOffset=true;m.material.polygonOffsetFactor=m.material.polygonOffsetUnits=SKINOFF;const under=m.userData.trunk==="barrel"?0.03*Lm.barrel:0;   /* his barrel's skin and his chest's are both laid over his front legs and his breast; laid in one place they would cut each other into specks, so his barrel's lies a hair under his chest's */const ps=m.geometry.attributes.position,inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),ax=m.userData.axis||0;
       /* how far each point goes out; then no point further than `blend`'s reach, and each eased toward its neighbours', so where a line out from his
          middle just misses a leg the skin comes down to his trunk as a slope, not as a torn edge. Points that lie in one place (the seam of a round part) go as one */
       const id=new Int32Array(ps.count),seen=new Map(),out=[];for(let i=0;i<ps.count;i++){const key=Math.round(ps.getX(i)*1e5)+"|"+Math.round(ps.getY(i)*1e5)+"|"+Math.round(ps.getZ(i)*1e5);if(!seen.has(key)){seen.set(key,out.length);out.push(0);}id[i]=seen.get(key);}
@@ -3170,7 +3181,7 @@ function dogMake(skel,lk){
         out[id[i]]=Math.max(out[id[i]],Math.min(lo,bc*Lm.barrel));}
       {const ix=m.geometry.index,nb=out.map(()=>new Set());if(ix)for(let i=0;i<ix.count;i+=3){const a=id[ix.getX(i)],c=id[ix.getX(i+1)],e=id[ix.getX(i+2)];if(a!==c){nb[a].add(c);nb[c].add(a);}if(c!==e){nb[c].add(e);nb[e].add(c);}if(a!==e){nb[a].add(e);nb[e].add(a);}}
         for(let pass=0;pass<bs;pass++){const was=out.slice();for(let i=0;i<out.length;i++){if(!nb[i].size)continue;let sum=0;nb[i].forEach(j=>{sum+=was[j];});out[i]=(was[i]+sum/nb[i].size)/2;}}}
-      for(let i=0;i<ps.count;i++){const t=out[id[i]];if(!(t>1e-7))continue;pw.fromBufferAttribute(ps,i);ow.set(0,Math.max(-ax,Math.min(ax,pw.y)),0).applyMatrix4(m.matrixWorld);pw.applyMatrix4(m.matrixWorld);n.copy(pw).sub(ow);if(n.lengthSq()<1e-12)continue;n.normalize();
+      for(let i=0;i<ps.count;i++){const t=out[id[i]]-under;if(!(t>1e-7))continue;pw.fromBufferAttribute(ps,i);ow.set(0,Math.max(-ax,Math.min(ax,pw.y)),0).applyMatrix4(m.matrixWorld);pw.applyMatrix4(m.matrixWorld);n.copy(pw).sub(ow);if(n.lengthSq()<1e-12)continue;n.normalize();
         pw.addScaledVector(n,t).applyMatrix4(inv);ps.setXYZ(i,pw.x,pw.y,pw.z);}
       ps.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingSphere();m.geometry.computeBoundingBox();});}
   root.userData.joints=J;root.userData.skel=skel;root.userData.look=lk;return root;}
@@ -3742,7 +3753,7 @@ const DOGPAWREAL=Object.freeze({tall:0.44,sole:0.4,long:1.36,ahead:0.4,hind:0.92
    than it is (a polygon offset, this many steps), so the two never cut each other into a ragged edge; the line where his leg comes out of his
    body is then one clean line. Nothing else lies that close under his skin */
 const SKINOFF=3;
-const DOGLEGSHAPE=Object.freeze({top:Object.freeze([0.86,0.9]),elbow:1.08,knee:1.02,mid:0.8,paw:0.7,ham:Object.freeze([1.6,1.15]),thigh:null,breast:Object.freeze([0.24,0.15,0,0.1,0.25,0.5]),blend:Object.freeze([0.45,0.4,0.75,-0.02,0.5,3,0.42,0.1,-0.3])});   /* `thigh`: a separate muscle's numbers, none now (it stood proud of him however it was laid) */   /* `elbow`: his upper arm's round where it ends, fuller than his forearm starts, so the front of his chest keeps its shape over thin legs */   /* `ham`: how much deeper front to back than across his upper hind leg is, at his hip and at his knee: his thigh is the leg's own shape, broad and flat where it leaves his rump, and his rump is as wide as his thighs' tops (`tuck` in his build), so no muscle stands out of him */
+const DOGLEGSHAPE=Object.freeze({top:Object.freeze([0.86,0.9]),elbow:1.08,knee:1.02,mid:0.8,paw:0.7,ham:Object.freeze([1.6,1.15]),thigh:null,breast:Object.freeze([0.24,0.15,0,0.1,0.25,0.5]),arm:Object.freeze([1,0.2,0.5,0.21,0.04,0.1,0.03]),blend:Object.freeze([0.45,0.4,0.75,-0.02,0.5,3,0.42,0.1,-0.02])});   /* `thigh`: a separate muscle's numbers, none now (it stood proud of him however it was laid) */   /* `elbow`: his upper arm's round where it ends, fuller than his forearm starts, so the front of his chest keeps its shape over thin legs */   /* `ham`: how much deeper front to back than across his upper hind leg is, at his hip and at his knee: his thigh is the leg's own shape, broad and flat where it leaves his rump, and his rump is as wide as his thighs' tops (`tuck` in his build), so no muscle stands out of him */
 function dogPawGeo(T0){const W=24,H=10,g=new THREE.SphereGeometry(1,W,H),p=g.attributes.position,T=T0||DOGPAW,v=new THREE.Vector3();
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(Math.hypot(v.x,v.z)<1e-6)continue;
     const a=Math.atan2(v.x,v.z),aa=Math.abs(a),w=aa<=Math.PI/3?1:Math.max(0,1-(aa-Math.PI/3)/(Math.PI/12)),   /* a: round from straight ahead; his toes fill the front third each side of it */
