@@ -2785,7 +2785,7 @@ const DOGBUILDS=Object.freeze({
      lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
      1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
      0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
-  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.5},tailShape:[0.8,0.76,0.66,0.46],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.8,tail:"bob",tailLen:0.26,muzzle:1,
+  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.07},tailShape:[0.8,0.76,0.66,0.46],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,earWide:1.3,earTall:0.85,earX:0.66,earY:0.84,earSplay:0.5,tail:"bob",tailLen:0.05,muzzle:1,
     face:{skull:[0.9,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.12,slope:0.2},muzzle:{round:0.54,down:-0.33,out:[0.92,0],size:[1.05,1.0,1],shaft:0.8,taper:[0.62,0.68],square:2.8},nose:{round:0.2,down:-0.02,out:[1.84,0]},eye:{round:[0.19,0.19],side:0.43,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.84,0.38,1.75]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.74,0.34,1.6]}}})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
@@ -3137,9 +3137,9 @@ function dogMake(skel,lk){
      point of it is moved straight out from the middle of his trunk to where his trunk and the leg's top, taken as one body with the hollow between them
      filled, end. Far from a leg not a point moves; beside one the skin swells over it with no edge; his leg comes out of it lower down. The leg turns in
      its joint under that skin as it walks. `blend`: how far the hollow is filled (of his barrel's round), the share of his upper hind leg and of his
-     upper arm the skin takes in, how far it lies off the leg itself (of the leg's round there), the furthest a point of it goes out (of his barrel's round), how many times each point is eased toward its neighbours, and how far the hollow is filled at his fore legs and his breast (less than at his hips, so his fore leg keeps a line where it meets his chest) */
-  if(b.fore&&DOGLEGSHAPE.blend){root.updateWorldMatrix(true,true);const V=THREE.Vector3,[bk,bh,bf,bl,bc,bs,bkf]=DOGLEGSHAPE.blend,k=bk*Lm.barrel,kf=(typeof bkf==="number"?bkf:bk)*Lm.barrel,T=1.8*Lm.barrel,tops=[];
-    root.traverse(o=>{if(o.isMesh&&o.userData.legTop)tops.push([new THREE.Matrix4().copy(o.matrixWorld).invert(),o.userData.legTop]);});
+     upper arm the skin takes in, how far it lies off the leg itself (of the leg's round there), the furthest a point of it goes out (of his barrel's round), how many times each point is eased toward its neighbours, and how far the hollow is filled at the top of his upper arm and his breast, and toward his elbow (far less there, so his fore leg keeps a line where it meets his chest), and how far under his fore leg the skin goes below its top (of the leg's round) */
+  if(b.fore&&DOGLEGSHAPE.blend){root.updateWorldMatrix(true,true);const V=THREE.Vector3,[bk,bh,bf,bl,bc,bs,bkf,bkl,blf0]=DOGLEGSHAPE.blend,blf=typeof blf0==="number"?blf0:bl,k=bk*Lm.barrel,kf=(typeof bkf==="number"?bkf:bk)*Lm.barrel,kl=(typeof bkl==="number"?bkl:typeof bkf==="number"?bkf:bk)*Lm.barrel,T=1.8*Lm.barrel,tops=[];
+    root.traverse(o=>{if(o.isMesh&&o.userData.legTop){const inv=new THREE.Matrix4().copy(o.matrixWorld).invert(),wp=o.getWorldPosition(new V());tops.push([inv,o.userData.legTop,new V(wp.x>0?-1:1,0,0).transformDirection(inv)]);}});   /* each leg's top, and which way his middle lies from it */
     /* HIS BREAST (the owner's confirmed goal of 2026-12-03: a little definition between his two front legs): his breastbone and the muscle over it, a
        tapering round from between his shoulder joints down and back to between his elbows, standing a little ahead of his chest. It is one more
        shape the skin is laid over, so it rises out of his chest with no edge. `breast`: its round at its top and at its foot, how far ahead of his
@@ -3147,17 +3147,25 @@ function dogMake(skel,lk){
     const more=[],x2=new V();
     if(Array.isArray(DOGLEGSHAPE.breast)&&J.fore_l&&J.fore_r&&J.elbow_l&&J.elbow_r){const[r0,r1,ah,up,ft,dn]=DOGLEGSHAPE.breast,rb=Lm.barrel,w=n=>J[n].getWorldPosition(new V()),
         a=w("fore_l").add(w("fore_r")).multiplyScalar(0.5),e=w("elbow_l").add(w("elbow_r")).multiplyScalar(0.5);a.x=0;e.x=0;a.z+=ah*rb;a.y+=up*rb;e.z+=ft*rb;if(typeof dn==="number")e.sub(a).multiplyScalar(dn).add(a);more.push([a,e,r0*rb,r1*rb]);}
-    const q=new V(),legAt=(p,fore)=>{let d=Infinity;for(const[inv,t]of tops){if(!!t.fore!==fore)continue;q.copy(p).applyMatrix4(inv);const h=t.L/2,f=Math.max(0,Math.min(t.fore?bf:bh,(q.y+h)/t.L)),r=(t.ra+(t.rb-t.ra)*f)*(1+(f<0.3?0.05+(bl-0.05)*f/0.3:bl)),   /* over the leg's very top (his shoulder's point, his hip) the skin lies a little outside it, so its round end never shows through; further down, a hair under it */
-          zs=t.za+(t.zb-t.za)*f,dy=q.y-(-h+f*t.L);
-          d=Math.min(d,Math.sqrt(q.x*q.x+q.z*q.z/(zs*zs)+dy*dy)-r);}
-          if(fore)for(const[a,e,r0,r1]of more){const u=q.copy(e).sub(a),f=Math.max(0,Math.min(1,x2.copy(p).sub(a).dot(u)/Math.max(u.lengthSq(),1e-12)));d=Math.min(d,x2.copy(a).addScaledVector(u,f).distanceTo(p)-(r0+(r1-r0)*f));}return d;},
+    /* how far out a point is from each shape the skin is laid over. Over a leg's very top (his shoulder's point, his hip) the skin lies a little
+       outside the leg, so its round end never shows through; further down it goes under the leg, and at a fore leg well under it, so the leg comes
+       out of his chest along one clean line (two surfaces that lie almost in one place cut each other raggedly). Each fore leg is joined to his
+       chest with its own fill, full over the top of his upper arm and far less toward his elbow, and the two are taken the same way, so his
+       left and his right come out alike */
+    const q=new V(),topAt=(p,inv,t,md)=>{q.copy(p).applyMatrix4(inv);const h=t.L/2,g=(q.y+h)/t.L,f=Math.max(0,Math.min(t.fore?bf:bh,g));let lf=f<0.3?0.05+(bl-0.05)*f/0.3:bl;
+          if(t.fore){const rr=Math.sqrt(q.x*q.x+q.z*q.z)||1,cm=(q.x*md.x+q.z*md.z)/rr,a=Math.max(0,Math.min(1,(cm+0.3)/0.9)),b2=Math.max(0,Math.min(1,(f-0.04)/0.22)),w=a*a*(3-2*a)*b2*b2*(3-2*b2);lf+=(blf-lf)*w;}   /* on the side of his fore leg that faces his breast, and its front, the skin goes well under the leg from a little below its top: that is the line where his leg meets his chest */
+          const 
+          r=(t.ra+(t.rb-t.ra)*f)*(1+lf),zs=t.za+(t.zb-t.za)*f,dy=q.y-(-h+f*t.L);return[Math.sqrt(q.x*q.x+q.z*q.z/(zs*zs)+dy*dy)-r,g];},
+      skinAt=(t,p)=>{let v=t,dh=Infinity;for(const[inv,tp,md]of tops)if(!tp.fore)dh=Math.min(dh,topAt(p,inv,tp,md)[0]);v=both(v,dh,k);
+        for(const[a,e,r0,r1]of more){const u=q.copy(e).sub(a),f=Math.max(0,Math.min(1,x2.copy(p).sub(a).dot(u)/Math.max(u.lengthSq(),1e-12)));v=both(v,x2.copy(a).addScaledVector(u,f).distanceTo(p)-(r0+(r1-r0)*f),kf);}
+        let best=v;for(const[inv,tp,md]of tops)if(tp.fore){const[d,g]=topAt(p,inv,tp,md),c=Math.max(0,Math.min(1,g/0.55)),e=c*c*(3-2*c);best=Math.min(best,both(v,d,kf+(kl-kf)*e));}return best;},
       both=(a,c,k)=>{const h=Math.max(k-Math.abs(a-c),0)/k;return Math.min(a,c)-h*h*k/4;},pw=new V(),ow=new V(),n=new V(),x=new V();
-    root.traverse(m=>{if(!m.isMesh||(m.userData.trunk!=="barrel"&&m.userData.trunk!=="chest"))return;const ps=m.geometry.attributes.position,inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),ax=m.userData.axis||0;
+    root.traverse(m=>{if(!m.isMesh||(m.userData.trunk!=="barrel"&&m.userData.trunk!=="chest"))return;m.material.polygonOffset=true;m.material.polygonOffsetFactor=SKINOFF;m.material.polygonOffsetUnits=SKINOFF;const ps=m.geometry.attributes.position,inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),ax=m.userData.axis||0;
       /* how far each point goes out; then no point further than `blend`'s reach, and each eased toward its neighbours', so where a line out from his
          middle just misses a leg the skin comes down to his trunk as a slope, not as a torn edge. Points that lie in one place (the seam of a round part) go as one */
       const id=new Int32Array(ps.count),seen=new Map(),out=[];for(let i=0;i<ps.count;i++){const key=Math.round(ps.getX(i)*1e5)+"|"+Math.round(ps.getY(i)*1e5)+"|"+Math.round(ps.getZ(i)*1e5);if(!seen.has(key)){seen.set(key,out.length);out.push(0);}id[i]=seen.get(key);}
       for(let i=0;i<ps.count;i++){pw.fromBufferAttribute(ps,i);ow.set(0,Math.max(-ax,Math.min(ax,pw.y)),0).applyMatrix4(m.matrixWorld);pw.applyMatrix4(m.matrixWorld);n.copy(pw).sub(ow);if(n.lengthSq()<1e-12)continue;n.normalize();
-        const f=t=>{x.copy(pw).addScaledVector(n,t);return both(both(t,legAt(x,false),k),legAt(x,true),kf);};
+        const f=t=>skinAt(t,x.copy(pw).addScaledVector(n,t));
         let hi=T,lo=0;const N=36;if(f(T)>0){let found=false;for(let j=N-1;j>=0;j--){const t=T*j/N;if(f(t)<=0){lo=t;hi=T*(j+1)/N;found=true;break;}}if(!found)continue;for(let j=0;j<18;j++){const md=(lo+hi)/2;if(f(md)<=0)lo=md;else hi=md;}}else lo=T;
         out[id[i]]=Math.max(out[id[i]],Math.min(lo,bc*Lm.barrel));}
       {const ix=m.geometry.index,nb=out.map(()=>new Set());if(ix)for(let i=0;i<ix.count;i+=3){const a=id[ix.getX(i)],c=id[ix.getX(i+1)],e=id[ix.getX(i+2)];if(a!==c){nb[a].add(c);nb[c].add(a);}if(c!==e){nb[c].add(e);nb[e].add(c);}if(a!==e){nb[a].add(e);nb[e].add(a);}}
@@ -3730,7 +3738,11 @@ const DOGPAWREAL=Object.freeze({tall:0.44,sole:0.4,long:1.36,ahead:0.4,hind:0.92
    only a little ahead of his chest */
 /* (`top`: a fore leg's and a hind leg's. `thigh`, the owner's lines of 2026-12-03: across, along, deep, how far down his thigh its middle is, how far outside it, how far behind it, and how much it narrows toward his knee) */
 /* a shaped leg's round at its top (of the upper leg's), at its middle joint, at its hock or wrist and at its paw (of the lower leg's); and his thigh's muscle: across and deep (trunk rounds), along and how far down his thigh (thigh lengths), and how far outside it (trunk rounds) */
-const DOGLEGSHAPE=Object.freeze({top:Object.freeze([0.86,0.9]),elbow:1.08,knee:1.02,mid:0.8,paw:0.7,ham:Object.freeze([1.6,1.15]),thigh:null,breast:Object.freeze([0.24,0.15,0,0.1,0.25,0.5]),blend:Object.freeze([0.45,0.4,0.75,-0.02,0.5,3,0.38])});   /* `thigh`: a separate muscle's numbers, none now (it stood proud of him however it was laid) */   /* `elbow`: his upper arm's round where it ends, fuller than his forearm starts, so the front of his chest keeps its shape over thin legs */   /* `ham`: how much deeper front to back than across his upper hind leg is, at his hip and at his knee: his thigh is the leg's own shape, broad and flat where it leaves his rump, and his rump is as wide as his thighs' tops (`tuck` in his build), so no muscle stands out of him */
+/* WHERE HIS SKIN AND A LEG LIE ALMOST IN ONE PLACE, THE LEG IS WHAT IS DRAWN (mq-v316): his trunk's skin is drawn a hair further from the eye
+   than it is (a polygon offset, this many steps), so the two never cut each other into a ragged edge; the line where his leg comes out of his
+   body is then one clean line. Nothing else lies that close under his skin */
+const SKINOFF=3;
+const DOGLEGSHAPE=Object.freeze({top:Object.freeze([0.86,0.9]),elbow:1.08,knee:1.02,mid:0.8,paw:0.7,ham:Object.freeze([1.6,1.15]),thigh:null,breast:Object.freeze([0.24,0.15,0,0.1,0.25,0.5]),blend:Object.freeze([0.45,0.4,0.75,-0.02,0.5,3,0.42,0.1,-0.3])});   /* `thigh`: a separate muscle's numbers, none now (it stood proud of him however it was laid) */   /* `elbow`: his upper arm's round where it ends, fuller than his forearm starts, so the front of his chest keeps its shape over thin legs */   /* `ham`: how much deeper front to back than across his upper hind leg is, at his hip and at his knee: his thigh is the leg's own shape, broad and flat where it leaves his rump, and his rump is as wide as his thighs' tops (`tuck` in his build), so no muscle stands out of him */
 function dogPawGeo(T0){const W=24,H=10,g=new THREE.SphereGeometry(1,W,H),p=g.attributes.position,T=T0||DOGPAW,v=new THREE.Vector3();
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(Math.hypot(v.x,v.z)<1e-6)continue;
     const a=Math.atan2(v.x,v.z),aa=Math.abs(a),w=aa<=Math.PI/3?1:Math.max(0,1-(aa-Math.PI/3)/(Math.PI/12)),   /* a: round from straight ahead; his toes fill the front third each side of it */
