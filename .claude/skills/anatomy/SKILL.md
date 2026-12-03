@@ -117,6 +117,14 @@ way; then flesh.
   so neither eye is pressed to the ground. It does not bend sideways while upright. `docs/ANATOMY.md`
   already said so when the curl on the new body was first built bending sideways.
 - **Small parts are variants.** Two ear poses are one curl with two rows of ear numbers, not two curls.
+- **A muscle is the limb's own shape, not a part laid on it.** Four tries at a thigh as a separate
+  egg (small, large, flush, lower) each read as something attached: two parts that cross leave an
+  edge, and the eye reads the edge as a seam. What worked was no extra part at all: the upper leg
+  itself made broad and flat where it leaves the body and tapered to the joint (`limbGeo`, `ham`),
+  and the trunk made as wide at the hips as the legs' tops (`tuck`), so each leg leaves from inside
+  the body's outline. A limb's round end is hidden inside the trunk, never left standing on its side.
+  The same goes for a shoulder: lower its relief before adding to it. The whole fix, one day, is one
+  skin over the bones, as the curl already has.
 
 ## Why it took fifteen looks, and the faster order for the next complex pose
 
