@@ -3080,7 +3080,8 @@ function dogMake(skel,lk){
       /* HIS HAUNCH (mq-v311; the skeleton's second step, sitting): the muscle of his thigh, an egg along it from his hip to his
          knee, wider at his hip. Standing it would lie inside his barrel, so it is not shown; a pose that folds his leg out
          beside him (dogHindSit) shows it. Its size is the table's (DOGSITLEG.haunch, in barrel radii) */
-      if(/^hind/.test(hp)){const f=at(kn).length(),[ha,hd,hw]=DOGSITLEG.haunch,rb=Lm.barrel,m=part(hp,ball(1,16,12),bw,paint.body,0,-f*DOGSITLEG.seat,rb*hd*DOGSITLEG.lift,[rb*hw,rb*ha,rb*hd]);m.userData.haunch=true;m.visible=false;coat(m,"barrel",64,64);}}   /* his haunch wears his trunk's own markings, so a marked coat runs on over his thigh */
+      if(/^hind/.test(hp)){const f=at(kn).length(),[ha,hd,hw]=DOGSITLEG.haunch,rb=Lm.barrel,m=part(hp,ball(1,16,12),bw,paint.body,0,-f*DOGSITLEG.seat,rb*hd*DOGSITLEG.lift,[rb*hw,rb*ha,rb*hd]);m.userData.haunch=true;
+        {const k=at(kn),a=Math.atan2(k.z,-k.y);if(a){const y=m.position.y,z=m.position.z;m.position.set(m.position.x,y*Math.cos(a)+z*Math.sin(a),-y*Math.sin(a)+z*Math.cos(a));m.rotation.x-=a;}}   /* on a thigh that stands angled at rest (DOGHIND), the haunch lies along it */m.visible=false;coat(m,"barrel",64,64);}}   /* his haunch wears his trunk's own markings, so a marked coat runs on over his thigh */
     else span(kn,at(an),Lm.shin,bw,paint.body,Lm.shin*0.3);
     /* HIS SHOULDER (mq-v316): the muscle over his shoulder blade, an egg lying on the side of his ribs from under his withers down and forward to
        his shoulder joint, on his chest so it stays with his trunk */
@@ -3331,6 +3332,10 @@ function t3DogPose(B,P,phase,moving,groundAt){
   if(P&&(P.face===1||P.face===-1))B.userData.curlSide=P.face;   /* curled up, he curls toward the side his card faces */
   B.userData.curlVer=held==="curl"&&P&&Number.isInteger(P.ver)?P.ver:0;   /* and in the version of the curl his record keeps (dogPose's `ver`) */
   dogHold(B,held,howl,P&&isFinite(P.t)?P.t:0);
+  /* THE FIRST FRAME BACK ON HIS FEET (mq-v317): the walk solved his bent legs above from the trunk as the last hold left it, and the hold
+     has only now set it straight, so the first frame up from sitting or lying stood his bent legs a few millimetres off; solved again */
+  if(held==="stand"&&B.userData.heldWas&&B.userData.heldWas!=="stand")t3BodyPose(B,phase,moving,groundAt);
+  B.userData.heldWas=held;
   dogMore(B,P,held,P&&isFinite(P.t)?P.t:0);
   if(P&&P.stretch)catStretch(B,P);   /* a cat's greeting stretch (mq-v296); no dog has one */
   /* A CAT'S GREETING (round two): its tail straight up, the tip hooked forward, as a cat carries it to say hello */
@@ -3738,7 +3743,7 @@ function dogHindLie(B,S,J,hp,kn,an,mid,to){const G=DOGLIE,sd=/_l$/.test(hp)?1:-1
   {const T=dogHindLie.t||(dogHindLie.t=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Euler()]),[qa,qb,e]=T;
     qa.setFromEuler(e.set(G.thigh[up]+G.knee[up]+G.hock[up],0,side*lean,"ZXY")).invert();qb.setFromEuler(e.set(0,side*G.toes[up],0,"XYZ"));J[an].quaternion.copy(qa.multiply(qb));}
   if(!up)J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=true;if(o.isMesh&&o.userData.thigh)o.visible=false;});}
-const DOGSITLEG=Object.freeze({ahead:0.45,splay:0.55,haunch:Object.freeze([0.78,0.62,0.42]),seat:0.42,lift:0.55});
+const DOGSITLEG=Object.freeze({ahead:0.45,knee:1.8,splay:0.55,haunch:Object.freeze([0.78,0.62,0.42]),seat:0.42,lift:0.55});
 /* A HELD POSE ON A BENT HIND LEG (mq-v317; DOGHIND): sitting, lying and curled, a hind leg is posed as a straight leg's turns, every bone pointing where
    it would; laid onto the bent leg by taking each bone's own lean at rest back out (the thigh's ahead, the lower leg's back), so every bone points where
    the straight leg's would and his paw lies as it did. Standing and walking the walk sets it on its own bones (t3BodyPose) */
@@ -3752,8 +3757,13 @@ function dogHindSit(S,J,hp,kn,an,mid,pitch,hy){const sd=/_l$/.test(hp)?1:-1,G=DO
     rest=S.joints.hips[2]+S.joints[hp][2]+S.joints[kn][2]+legDrop(S,kn,an),Hy=hy+S.joints[hp][2]*Math.cos(pitch),
     dy=(rest-Hy)/Math.cos(G.splay),dz=G.ahead*f,D=Math.max(Math.abs(f-t)+1e-4,Math.min(f+t-1e-4,Math.hypot(dy,dz))),th=Math.atan2(dz,-dy),   /* his leg leans out, so it reaches a little further down its own line */
     al=Math.acos(Math.max(-1,Math.min(1,(f*f+D*D-t*t)/(2*f*D)))),be=Math.acos(Math.max(-1,Math.min(1,(f*f+t*t-D*D)/(2*f*t)))),
-    wf=-(th+al),wt=wf+Math.PI-be;   /* how far round from straight down his thigh and his lower leg point, forward under 0 */
-  J[hp].rotation.set(wf+pitch,0,sd*G.splay,"XYZ");J[kn].rotation.set(Math.PI-be,0,0);J[mid].rotation.set(-Math.PI/2-wt,0,0);J[an].rotation.set(Math.PI/2,0,0);
+    wf0=-(th+al),wt0=wf0+Math.PI-be;   /* how far round from straight down his thigh and his lower leg point, forward under 0 */
+  /* A HIND LEG ON ITS OWN BONES, SITTING (mq-v317; a build with `hind`): his thigh is set `knee` round from straight down (radians; past
+     a quarter turn his knee rides a little above his hip, as a sitting dog's does), and his lower leg runs back and down from his knee to
+     his hock on the ground. A real lower leg is long, and a hock set ahead of his hip (`ahead`, the rule of a leg on the old short bones)
+     stood his knee upright */
+  const r=Math.max(0,Math.min(t-1e-4,-dy-f*Math.cos(G.knee))),own=!!(S.build&&S.build.hind),wf=own?-G.knee:wf0,wt=own?Math.atan2(Math.sqrt(t*t-r*r),r):wt0;
+  J[hp].rotation.set(wf+pitch,0,sd*G.splay,"XYZ");J[kn].rotation.set(wt-wf,0,0);J[mid].rotation.set(-Math.PI/2-wt,0,0);J[an].rotation.set(Math.PI/2,0,0);
   J[hp].children.forEach(o=>{if(o.isMesh&&o.userData.haunch)o.visible=true;if(o.isMesh&&o.userData.thigh)o.visible=false;});}
 const CATLICK=1800;   /* ms a turn of a cat's grooming takes: licking its paw, then the paw over its ear (mq-v296) */   /* how high his hips are held, in barrel radii, sitting and lying */
 /* A PAW IS A PAW'S SHAPE (mq-v313; docs/ANATOMY.md, "Paws"): four toes side by side at the front, the two middle ones ahead of
