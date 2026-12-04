@@ -22786,6 +22786,118 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
     fails.push(...PB);
   }
 
+  /* ---- THE DRIFT CHECK, AS GUIDANCE (the owner's confirmed goal of 2026-11-28 on it, low priority) ----
+     Each dog's and cat's 3D body is the same kind of animal as its card, in its card's colours, with the basics of its kind; its
+     proportions are not held to the card's numbers (an earlier, measured version of this check was set aside that day for this one),
+     so it keeps off a large drift only: a body of another breed, or painted the wrong colours. The cards are not redrawn, and this
+     check draws nothing a player sees.
+       1 · COLOURS. The card is painted as the game paints it, 32 pixels across; the body standing is shot side on and from above at a
+           slant, unlit (what it is painted, not how the light falls on it), its collar and bandana aside. Each colour of the card that
+           is a tenth of it at least is to be on the body: on 1% of it at least, each pixel of the body counted for the card's colour
+           nearest it (a ΔE of 25 at most). The card's share is not asked: a card draws a head and a muzzle far bigger than a body
+           seen from the side shows them (the grey cat's pale muzzle is 11% of its card and 1.7% of its body). And a colour that is a
+           tenth of the body and near none of the card's is red the other way. The outline's ink (darker than an L of 20) is asked
+           neither way. Two colours of the card nearer each other than a ΔE of 15 are one colour here (the grey cat's coat, legs
+           and bars): its bars taken off would not be seen.
+       2 · COLLAR AND BANDANA: the body wears what the record says, in its colour (a ΔE of 10 at most).
+       3 · EARS: an ear stands when its tip ends no lower than 0.3 of a head below its own top, and is folded when lower (a bent
+           ear read by where the bend leaves its tip); the chihuahua with one folded ear has one of each.
+       4 · TAIL: curled when its tip comes forward of its middle and higher than its root; bobbed when shorter than a quarter of the
+           body's height; up when it rises more than twice what it reaches back; out otherwise.
+       5 · SIZE ORDER (his answer (a) that day): the chihuahua the smallest, at the height of his back. A card's height in pixels
+           takes in the ears (the chihuahua's card is the tallest of the four), so the cards are not read for the order.
+     What each card shows of ears and tail is written down once (CARDSHOWS): a card is code, not a picture to be read for its ears.
+     The office dog stays as he is (his word that day): what he would be red for is printed COUNT-ONLY.
+     Red before this step: nothing compared a body with its card; the old main line's Australian Shepherd, his card's tail bobbed,
+     stands with a tail carried up (mq-v315), and is red here */
+  const drift = await page.evaluate(() => {
+    const P = [], out = [];
+    if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof dogSkeleton !== 'function' || typeof dogLookOf !== 'function' || typeof t3DogPose !== 'function')
+      return { P: ['ABSENT animals: no body was compared with its card (no 3D body)'], out };
+    const V = THREE.Vector3, T0 = 5e6, D0 = 7e6;
+    const CARDSHOWS = { beagle: { ears: 'folded', tail: 'up' }, lab: { ears: 'folded', tail: 'out' }, chi: { ears: 'standing', tail: 'curled' }, aussie: { ears: 'standing', tail: 'bobbed' }, gato: { ears: 'standing', tail: 'up' } };
+    const EARTIP = 0.3, INK = 20, DE = 25, MAIN = 0.1, SEEN = 0.03, SHOWN = 0.01;
+    const lab = (r, g, b) => { const f = c => { c /= 255; return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92; }, R = f(r), G = f(g), B = f(b);
+      let x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047, y = R * 0.2126 + G * 0.7152 + B * 0.0722, z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+      const h = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; x = h(x); y = h(y); z = h(z); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+    const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const hex = c => { const n = parseInt(c.slice(1), 16); return lab(n >> 16 & 255, n >> 8 & 255, n & 255); };
+    /* a palette: the pixels' colours gathered into clusters a ΔE of 15 across, each with its share of the pixels */
+    const palette = (px, skip) => { const bins = new Map(); let n = 0;
+      for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 128) continue; const L = lab(px[i], px[i + 1], px[i + 2]); if (skip.some(s => dE(s, L) < 12)) continue;
+        const key = L.map(v => Math.round(v / 6)).join(); const b = bins.get(key) || { c: [0, 0, 0], n: 0 }; b.c = b.c.map((v, j) => v + L[j]); b.n++; bins.set(key, b); n++; }
+      const cl = []; [...bins.values()].sort((a, b) => b.n - a.n).forEach(b => { const c = b.c.map(v => v / b.n), near = cl.find(k => dE(k.c, c) < 15);
+        if (near) { near.c = near.c.map((v, j) => (v * near.n + c[j] * b.n) / (near.n + b.n)); near.n += b.n; } else cl.push({ c, n: b.n }); });
+      return { n, cl: cl.map(k => ({ c: k.c, s: n ? k.n / n : 0 })).sort((a, b) => b.s - a.s) }; };
+    const name = c => { const [L, a, b] = c, C = Math.hypot(a, b), h = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+      const tone = L > 85 ? 'pale ' : L < 35 ? 'dark ' : ''; if (C < 10) return L > 85 ? 'white' : L < 35 ? 'near black' : 'grey';
+      return tone + (h < 25 ? 'pink' : h < 50 ? 'red' : h < 70 ? (L < 55 ? 'brown' : 'tan') : h < 100 ? 'yellow' : h < 170 ? 'green' : h < 230 ? 'cyan' : h < 315 ? 'blue' : h < 345 ? 'purple' : 'pink'); };   /* a colour's name by its hue in Lab: red 40, yellow 100, green 136, cyan 196, the collar's blue 282 and blue 306, purple 328 */
+    const say = p => p.cl.filter(k => k.s >= SEEN).map(k => name(k.c) + ' ' + Math.round(k.s * 100) + '%').join(', ');
+    const card = (k, rec) => { const paint = window['draw' + k[0].toUpperCase() + k.slice(1)]; if (typeof paint !== 'function') return null; const c = document.createElement('canvas'); c.width = c.height = 32;
+      paint(c.getContext('2d'), rec, 0, 0); const px = c.getContext('2d').getImageData(0, 0, 32, 32).data, at = (x, y) => (x < 0 || y < 0 || x > 31 || y > 31 || px[(y * 32 + x) * 4 + 3] < 128) ? null : lab(...px.slice((y * 32 + x) * 4, (y * 32 + x) * 4 + 3));
+      /* an edge's softening is not a colour: a pixel whose colour lies on the way from the pixel on one side of it to the pixel on the
+         other (within a ΔE of 6, each end 10 from it at least) is a blend the brush made where two colours meet, and is set aside. The
+         tuxedo cat's card standing, in a brand-new world, is 13% such greys between his black and his white, and his body none */
+      const soft = [];
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const q = at(x, y); if (!q) continue;
+        if ([[1, 0], [0, 1], [1, 1], [1, -1]].some(([dx, dy]) => { const a = at(x - dx, y - dy), b = at(x + dx, y + dy); if (!a || !b || dE(a, q) < 10 || dE(b, q) < 10) return false;
+          const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2], t = n2 ? ((q[0] - a[0]) * ab[0] + (q[1] - a[1]) * ab[1] + (q[2] - a[2]) * ab[2]) / n2 : -1;
+          return t > 0 && t < 1 && dE(q, [a[0] + t * ab[0], a[1] + t * ab[1], a[2] + t * ab[2]]) <= 6; })) soft.push((y * 32 + x) * 4 + 3); }
+      soft.forEach(i => { px[i] = 0; }); return { px }; };
+    let R3 = null; try { R3 = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R3.setSize(200, 200, false); } catch (e) { R3 = null; }
+    if (!R3) return { P: ['no picture could be made in this shell, so no body was compared with its card'], out };
+    try {
+      const stand = rec => Object.assign({ x: 0, y: 0, face: 1, dx: 0, dy: 0, sit: false, layT: 0, curlT: 0, curlV: 0, catCurlT: 0, howlT: 0, sniffT: 0, happyT: 0, loveT: 0, digT: 0, backT: 0, greetT: 0, groomT: 0, metT: 1, moving: false }, rec);
+      const body = (k, rec, cat) => { const B = dogMake(dogSkeleton(k), cat ? catLookOf(rec) : dogLookOf(rec)); t3DogPose(B, dogPose(stand(rec), T0, D0), 0, false, () => 0); B.rotation.y = 0; B.updateWorldMatrix(true, true); return B; };
+      /* the body unlit, side on and from above at a slant, into one set of pixels; and the height of its back over the ground */
+      const shot = (B, skipWear) => { const sc = new THREE.Scene(), was = new Map(), bb = new THREE.Box3();
+        B.traverse(m => { if (!m.isMesh) return; const u = m.userData; was.set(m, [m.material, m.visible]); if (u.shadow || u.note || u.heart || u.bubble || skipWear.includes(u.wears)) { m.visible = false; return; }
+          const o = m.material; m.material = new THREE.MeshBasicMaterial({ color: o.color ? o.color.clone() : 0xffffff, map: o.map || null, vertexColors: !!o.vertexColors, transparent: !!o.transparent, opacity: o.opacity == null ? 1 : o.opacity, side: o.side });
+          if (m.visible) bb.expandByObject(m); });
+        sc.add(B); const c = bb.getCenter(new V()), s = bb.getSize(new V()), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20), half = Math.max(s.y, s.z) * 0.55;
+        cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half; cam.updateProjectionMatrix(); const g = R3.getContext(), px = new Uint8Array(2 * 200 * 200 * 4);
+        [[5, 0], [2.5, 4.3]].forEach(([sd, up], i) => { cam.position.set(c.x + sd, c.y + up, c.z); cam.lookAt(c); R3.setClearColor(0x000000, 0); R3.render(sc, cam); g.readPixels(0, 0, 200, 200, g.RGBA, g.UNSIGNED_BYTE, px.subarray(i * 160000)); });
+        was.forEach(([mt, vis], m) => { if (m.material !== mt) m.material.dispose(); m.material = mt; m.visible = vis; }); sc.remove(B);
+        let lo = Infinity, hi = -Infinity; const v = new V();
+        B.traverse(m => { if (!m.isMesh || !was.get(m)[1]) return; const Q = m.geometry.attributes.position; for (let i = 0; i < Q.count; i += 3) { v.fromBufferAttribute(Q, i).applyMatrix4(m.matrixWorld); lo = Math.min(lo, v.y); if (m.userData.trunk) hi = Math.max(hi, v.y); } });
+        return { px, h: hi > lo ? hi - lo : bb.max.y - bb.min.y }; };
+      const basics = (B, H) => { const J = B.userData.joints, inv = new THREE.Matrix4().copy(B.matrixWorld).invert(), at = n => J[n] ? J[n].getWorldPosition(new V()).applyMatrix4(inv) : null, ears = [];
+        const hd = at('head'), hr = B.userData.skel.head, seen = [];
+        B.traverse(m => { if (!m.isMesh || m.userData.wears !== 'ear' || m.userData.inside || !m.visible) return; const Q = m.geometry.attributes.position, v = new V(); let top = -Infinity, far = null, fd = -1;
+          for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i).applyMatrix4(m.matrixWorld).applyMatrix4(inv); top = Math.max(top, v.y); const e = v.distanceTo(hd); if (e > fd) { fd = e; far = v.clone(); } }
+          const tp = m.userData.tip ? new V(...m.userData.tip).applyMatrix4(m.matrixWorld).applyMatrix4(inv) : far, drop = (top - tp.y) / hr;
+          seen.push('an ear\'s tip ' + drop.toFixed(2) + ' of a head under its top'); ears.push(drop <= EARTIP ? 'standing' : 'folded'); });
+        const r = at('tail_1'), m2 = at('tail_2'), t = at('tail_tip'); let tail = 'none';
+        if (r && t) { const d = t.clone().sub(r), L = d.length(); tail = (m2 && t.z > m2.z + 0.02 * H && t.y > r.y) ? 'curled' : L < 0.25 * H ? 'bobbed' : d.y > 2 * Math.abs(d.z) ? 'up' : 'out';
+          seen.push('the tail\'s tip ' + ((t.y - r.y) / H).toFixed(2) + ' up and ' + ((t.z - r.z) / H).toFixed(2) + ' ahead of its root'); }
+        return { ears: [...new Set(ears)].sort().join(' and ') || 'none', tail, seen: seen.join('; ') }; };
+      const KINDS = ['beagle', 'lab', 'chi', 'aussie'].filter(k => typeof DOGK === 'undefined' || DOGK.has(k)), COLLAR = '#2E5FA8', BAND = '#C4586B', heights = {};
+      const ask = (who, k, rec, cat, exempt) => { const his = cat ? 'its' : 'his', cd = card(k, rec); if (!cd) { P.push(who + ' has no card to compare ' + his + ' body with'); return; }
+        const B = body(k, rec, cat); try {
+          const cp = palette(cd.px, [rec.collar, rec.band].filter(Boolean).map(hex)), sh = shot(B, ['collar', 'band', 'knot']), H = sh.h, bs = basics(B, H);
+          const want = CARDSHOWS[cat ? 'gato' : k] || {}, wantEars = rec.ears === 'mixed' ? 'folded and standing' : want.ears, said = [];
+          const cc = cp.cl.filter(c => c.s >= SEEN), got = cc.map(() => 0), left = []; let tot = 0;
+          for (let i = 0; i < sh.px.length; i += 4) { if (sh.px[i + 3] < 128) continue; tot++; const L = lab(sh.px[i], sh.px[i + 1], sh.px[i + 2]); let j = -1, e = DE;
+            cc.forEach((c, n) => { const d = dE(c.c, L); if (d <= e) { e = d; j = n; } }); if (j >= 0) got[j]++; else left.push(sh.px[i], sh.px[i + 1], sh.px[i + 2], 255); }
+          cc.forEach((c, n) => { if (c.s >= MAIN && c.c[0] >= INK && got[n] / tot < SHOWN) said.push(his + ' card is ' + Math.round(c.s * 100) + '% ' + name(c.c) + ', and ' + his + ' body shows ' + (got[n] ? Math.round(got[n] / tot * 1000) / 10 + '% of it' : 'none of it') + ', where 1% at least was asked'); });
+          palette(left, []).cl.forEach(b => { const sb = b.s * left.length / 4 / tot; if (sb >= MAIN && b.c[0] >= INK) said.push(his + ' body is ' + Math.round(sb * 100) + '% ' + name(b.c) + ', a colour ' + his + ' card does not have'); });
+          for (const [w, col] of [['collar', rec.collar], ['band', rec.band]]) { if (!col) continue; const what = w === 'band' ? 'bandana' : 'collar'; let mesh = null; B.traverse(m => { if (m.isMesh && m.userData.wears === w && !mesh) mesh = m; });
+            if (!mesh) said.push(his + ' card wears a ' + what + ' and ' + his + ' body none'); else if (dE(hex('#' + mesh.material.color.getHexString()), hex(col)) > 10) said.push(his + ' body\'s ' + what + ' is #' + mesh.material.color.getHexString() + ', where ' + his + ' card\'s is ' + col); }
+          if (wantEars && bs.ears !== wantEars) said.push(his + ' card\'s ears are ' + wantEars + ', ' + his + ' body\'s ' + bs.ears + ' (' + bs.seen + ')');
+          if (want.tail && bs.tail !== want.tail) said.push(his + ' card\'s tail is ' + want.tail + ', ' + his + ' body\'s ' + bs.tail + ' (' + bs.seen + ')');
+          out.push(who + ': card ' + say(cp) + '; body ' + say(palette(sh.px, [])) + '; ears ' + bs.ears + ', tail ' + bs.tail + '; ' + his + ' back ' + H.toFixed(3) + ' high');
+          if (!exempt && !cat && !rec.band && rec.ears !== 'mixed') heights[k] = H;
+          said.forEach(s => (exempt ? out.push('COUNT-ONLY ' + who + ' (he stays as he is): ' + s) : P.push(who + ' is not the ' + (cat ? 'cat' : 'dog') + ' on ' + his + ' card: ' + s)));
+        } finally { t3Dispose(B); } };
+      for (const k of KINDS) { ask('the ' + k, k, { kind: k, collar: COLLAR }); ask('the ' + k + ' in a bandana', k, { kind: k, collar: COLLAR, band: BAND }); }
+      if (typeof EARKINDS !== 'undefined' && EARKINDS.includes('chi')) ask('the chihuahua with one folded ear', 'chi', { kind: 'chi', collar: COLLAR, ears: 'mixed' });
+      if (typeof CATCOAT === 'object' && typeof catLookOf === 'function' && typeof drawGato === 'function') Object.keys(CATCOAT).forEach(c => ask('the ' + c + ' cat', 'gato', { kind: 'gato', coat: c }, true));
+      if (typeof dogWear === 'function' && KINDS.includes('aussie')) ask('the office dog', 'aussie', { kind: 'aussie', role: 'office' }, false, true);
+      const ks = Object.keys(heights); if ('chi' in heights && ks.some(k => k !== 'chi' && heights[k] <= heights.chi)) P.push('the chihuahua is not the smallest dog at his back: ' + ks.map(k => k + ' ' + heights[k].toFixed(3)).join(', '));
+    } finally { R3.dispose(); }
+    return { P, out }; });
+  drift.out.forEach(l => console.log('  DRIFT: ' + l));
+  fails.push(...drift.P.map(m => /^ABSENT /.test(m) ? m : 'the drift check: ' + m));
   }
   if (runs('rest')) {   /* ---- the part `rest`, last stretch ---- */
   /* ---- THE DICE, HIS THREE TESTS (the owner's confirmed goal of 2026-11-26, the game's own dice) ----
