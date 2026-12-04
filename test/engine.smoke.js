@@ -8898,10 +8898,10 @@ function findChromium() {
     chi: { len: 'a little over 1', muzzle: '0.26 measured', wide: '0.67' },
     aussie: { len: 'a little over 1', muzzle: '0.37 measured, 0.50 or a little under by his standard', wide: '0.49' } };
   const DOGPIN = {   /* as mq-v316 draws them: the head, the neck, the trunk and the legs rebuilt toward a real dog's (docs/ANATOMY.md, its last section, says which figure is measured and which is the owner's choice). mq-v315's, the toy's, were: head 1.00 to 1.12, the chest's underline 0.27 to 0.35, body length 1.11 to 1.27. Taken again at the end of that work, after the owner accepted the look: the trunk's skin runs over the tops of the legs and the neck was shortened by his eye, so the height, and every figure given against it, and the neck that shows moved from the first pinning */
-    beagle: { len: 1.077, elbow: 0.439, hock: 0.224, head: 0.705, muzzle: 0.332, wide: 0.703, top: 1.38, neck: 0.271, hind: [41, 23, 35] },
-    lab: { len: 1.138, elbow: 0.434, hock: 0.223, head: 0.675, muzzle: 0.353, wide: 0.776, top: 1.364, neck: 0.227, hind: [42, 23, 35] },
-    chi: { len: 1.188, elbow: 0.494, hock: 0.234, head: 0.804, muzzle: 0.231, wide: 0.76, top: 1.582, neck: 0.161, hind: [41, 23, 36] },
-    aussie: { len: 1.132, elbow: 0.375, hock: 0.208, head: 0.654, muzzle: 0.343, wide: 0.635, top: 1.337, neck: 0.266, hind: [42, 23, 35] } };
+    beagle: { len: 1.077, elbow: 0.439, hock: 0.224, head: 0.705, muzzle: 0.332, wide: 0.703, top: 1.38, neck: 0.271, hind: [36, 34, 30] },
+    lab: { len: 1.138, elbow: 0.434, hock: 0.223, head: 0.675, muzzle: 0.353, wide: 0.776, top: 1.364, neck: 0.227, hind: [36, 34, 30] },
+    chi: { len: 1.188, elbow: 0.494, hock: 0.234, head: 0.804, muzzle: 0.231, wide: 0.76, top: 1.582, neck: 0.161, hind: [36, 34, 30] },
+    aussie: { len: 1.132, elbow: 0.375, hock: 0.208, head: 0.654, muzzle: 0.343, wide: 0.635, top: 1.337, neck: 0.266, hind: [36, 34, 29] } };
   const dogMeasure = await page.evaluate(() => {
     const P = [], out = {};
     if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof t3DogPose !== 'function' || typeof dogSkeleton !== 'function')
