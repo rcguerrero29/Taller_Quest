@@ -2766,13 +2766,13 @@ function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==
    standards have it (`tailLen`, the share of the skeleton's tail: the beagle's short for his size, the lab's to his hock, the
    chihuahua's moderately long). It was half as long again as that for every dog. Read docs/ANATOMY.md before a body is shaped */
 const DOGBUILDS=Object.freeze({
-  beagle:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,hind:true,neckBase:true,thick:{barrel:0.72,leg:0.61,shin:0.53,paw:0.5,tail:0.42},head:0.52,neck:0.642,neckOut:1.433,neckTaper:[0.9,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.06,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,tailShape:[0.72,0.6,0.52,0.42],
+  beagle:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1.144,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,hind:true,neckBase:true,thick:{barrel:0.72,leg:0.61,shin:0.53,paw:0.5,tail:0.42},head:0.52,neck:0.642,neckOut:1.433,neckTaper:[0.9,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.06,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,tailShape:[0.72,0.6,0.52,0.42],
     face:{skull:[0.98,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.1,slope:0.18},muzzle:{round:0.56,down:-0.34,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.74,0.8],square:3.2},nose:{round:0.21,down:-0.04,out:[1.78,0]},eye:{round:[0.2,0.2],side:0.47,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[0.94,0.45,-0.2],hang:1.0,size:[0.22,1.1,0.66],lean:[0.12,0.16]}}}),
-  lab:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1.12,length:0.87,over:0.11,legs:1.0125,wide:0.86,stance:0.82,fore:true,hind:true,neckBase:true,thick:{barrel:0.7,leg:0.606,shin:0.526,paw:0.51,tail:0.42},head:0.48,neck:0.622,neckOut:1.35,neckTaper:[0.92,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
+  lab:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1.443,length:0.87,over:0.11,legs:1.0125,wide:0.86,stance:0.82,fore:true,hind:true,neckBase:true,thick:{barrel:0.7,leg:0.606,shin:0.526,paw:0.51,tail:0.42},head:0.48,neck:0.622,neckOut:1.35,neckTaper:[0.92,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
     face:{skull:[1.06,0.98,1.05],cranium:{cheek:0.16,occiput:0.18,crown:0.14,slope:0.16},muzzle:{round:0.58,down:-0.33,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.8,0.84],square:3.6},nose:{round:0.23,down:-0.04,out:[1.8,0]},eye:{round:[0.19,0.19],side:0.5,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[1.02,0.45,-0.2],hang:0.75,size:[0.22,0.82,0.6],lean:[0.12,0.16]}}}),
-  chi:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.7],size:0.7,length:1,over:0.1,legs:1.071,wide:0.86,stance:0.8,fore:true,hind:true,neckBase:true,thick:{barrel:0.66,leg:0.56,shin:0.49,paw:0.47,tail:0.42},head:0.69,neck:0.699,neckOut:1.444,neckTaper:[0.85,0.54],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:0.98,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
+  chi:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.7],size:0.613,length:1,over:0.1,legs:1.071,wide:0.86,stance:0.8,fore:true,hind:true,neckBase:true,thick:{barrel:0.66,leg:0.56,shin:0.49,paw:0.47,tail:0.42},head:0.69,neck:0.699,neckOut:1.444,neckTaper:[0.85,0.54],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:0.98,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
     face:{skull:[0.94,1.08,1.0],cranium:{cheek:0.08,occiput:0.1,crown:0,slope:0},muzzle:{round:0.46,down:-0.38,out:[0.82,0],size:[1.05,1.0,1],shaft:0.28,taper:[0.68,0.74],square:2.8},nose:{round:0.19,down:-0.14,out:[1.42,0]},eye:{round:[0.26,0.26],side:0.5,up:0.12,out:0.8},
       jaw:{round:0.42,down:0.14,out:0.3,size:[0.9,0.38,1.15]},mouth:{round:0.36,down:0.28,out:0.3,size:[0.8,0.34,1.05]}}}),
   /* the aussie, the office dog (mq-v295; the owner's confirmed goal of 2026-11-22 on the office dog), read off his card (drawAussie):
@@ -2785,7 +2785,7 @@ const DOGBUILDS=Object.freeze({
      lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
      1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
      0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
-  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.1,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,hind:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.2},tailShape:[0.8,0.62,0.42,0.2],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,earWide:1.0,earTall:0.88,earX:0.57,earY:0.86,earSplay:0.32,earFlare:0.7,tail:"bob",tailLen:0.07,muzzle:1,
+  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.299,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,hind:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.2},tailShape:[0.8,0.62,0.42,0.2],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,earWide:1.0,earTall:0.88,earX:0.57,earY:0.86,earSplay:0.32,earFlare:0.7,tail:"bob",tailLen:0.07,muzzle:1,
     face:{skull:[0.9,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.12,slope:0.2},muzzle:{round:0.54,down:-0.33,out:[0.92,0],size:[1.05,1.0,1],shaft:0.8,taper:[0.62,0.68],square:2.8},nose:{round:0.2,down:-0.02,out:[1.84,0]},eye:{round:[0.19,0.19],side:0.43,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.84,0.38,1.75]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.74,0.34,1.6]}}})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
@@ -2800,7 +2800,7 @@ const DOGBUILDS=Object.freeze({
    (`jawSize`). Its eyes stay open sitting (`sitShut` false). Every field a dog does not name keeps the dog's own value, so
    every dog is drawn as before */
 const CATBUILDS=Object.freeze({
-  gato:Object.freeze({sitTail:"up",sitShut:false,size:0.85,length:0.8,legs:0.88,head:1.2,neck:0.92,chest:1,chestShape:Object.freeze([0.88,1.3,0.62]),lie:1.05,jaw:0.8,jawSize:0.02,ear:"up",earSize:0.64,earTall:0.86,earWide:1.5,earX:0.7,earY:0.74,earSplay:0.34,
+  gato:Object.freeze({sitTail:"up",sitShut:false,size:0.667,length:0.8,legs:0.88,head:1.2,neck:0.92,chest:1,chestShape:Object.freeze([0.88,1.3,0.62]),lie:1.05,jaw:0.8,jawSize:0.02,ear:"up",earSize:0.64,earTall:0.86,earWide:1.5,earX:0.7,earY:0.74,earSplay:0.34,
     skull:Object.freeze([1.2,0.94,1]),thick:Object.freeze({barrel:1.08,neck:1.45,leg:1.45,shin:1.45,paw:1.3,tail:1.15}),tailShape:Object.freeze([1,1,0.96,0.86]),tuck:Object.freeze([0.95,1]),
     tail:"up",muzzle:0.4,muzzleAt:Object.freeze([-0.3,0.74]),muzzleSize:Object.freeze([0.3,1.15,0.8,0.9]),
     eye:0.23,eyeX:0.47,eyeY:-0.02,eyeFlat:0.4,iris:"#A9B86B",nose:"#E8919B",noseSize:0.085,noseY:-0.13,noseZ:1.0,shine:true})});
@@ -2841,7 +2841,10 @@ const DOGFORE=Object.freeze({ahead:0.11,arm:0.3,back:0.2,pastern:0.18,slope:0.05
    far ahead his knee stands; `shank` how far down his lower leg reaches and `hock` how far back his hock stands; his foot is the rest, straight down.
    Measured: thigh, lower leg and hock over the ground about 36 / 34 / 30 of the leg, a real beagle's (the old straight leg was 41 / 23 / 35) */
 const DOGHIND=Object.freeze({thigh:0.4345,knee:0.3034,shank:0.3724,hock:0.3338});
-function dogSkeleton(kind){const s=SKELETONS.dog,b=DOGBUILDS[kind]||CATBUILDS[kind]||DOGBUILDS.beagle,J={},back=new Set(["spine","chest"]),leg=/^(knee|hock|hpaw|elbow|wrist|fpaw)_/,up=new Set(["neck","head"]),stand=/^(hind|fore)_/;   /* `stance`: how far apart his legs stand, against the old build's (mq-v316) */
+/* `height`: one animal's own shoulder height in cm (animalHeightOf), his build scaled whole to it, every proportion kept (mq-v318) */
+function dogSkeleton(kind,height){const s=SKELETONS.dog,b0=DOGBUILDS[kind]||CATBUILDS[kind]||DOGBUILDS.beagle,
+    hk=typeof height==="number"&&isFinite(height)&&height>0&&typeof ANIMALHEIGHT==="object"&&ANIMALHEIGHT[kind]?height/ANIMALHEIGHT[kind]:1,
+    b=hk!==1?Object.freeze(Object.assign({},b0,{size:b0.size*hk})):b0,J={},back=new Set(["spine","chest"]),leg=/^(knee|hock|hpaw|elbow|wrist|fpaw)_/,up=new Set(["neck","head"]),stand=/^(hind|fore)_/;   /* `stance`: how far apart his legs stand, against the old build's (mq-v316) */
   Object.keys(s.joints).forEach(n=>{const[p,x,y,z]=s.joints[n];
     J[n]=[p,x*b.size*(stand.test(n)&&typeof b.stance==="number"&&isFinite(b.stance)&&b.stance>0?b.stance:1),y*b.size*(leg.test(n)?b.legs:1)*(up.has(n)?(b.neck||1):1),z*b.size*(back.has(n)?b.length:1)*(up.has(n)&&typeof b.neckOut==="number"&&isFinite(b.neckOut)&&b.neckOut>0?b.neckOut:1)];});   /* `neckOut`: how far ahead of his chest his head is carried, against the beagle's old carriage (mq-v316) */
   /* A FORE LEG'S BONES AS A DOG'S STAND (mq-v316; the owner's confirmed goal of 2026-12-02; DOGFORE): for a build that asks (`fore`), his shoulder joint
@@ -3984,7 +3987,7 @@ function t3DogBodies(dt){
   want.forEach(({cr,P})=>{const lk=CATK.has(cr.kind)?catLookOf(cr):dogLookOf(cr),key=JSON.stringify(lk);let B=on.get(cr);
     if(B&&(B.userData.key!==key||B.parent!==T3.scene)){drop(cr);B=null;}
     if(!B){if(far&&made>=DOGMAKEFRAME)return;   /* his card stands in until his turn to be made */
-      B=dogMake(dogSkeleton(lk.kind),lk);B.userData.key=key;T3.scene.add(B);on.set(cr,B);made++;}
+      B=dogMake(dogSkeleton(lk.kind,lk.height),lk);B.userData.key=key;T3.scene.add(B);on.set(cr,B);made++;}
     const S=B.userData.skel,lift=stairLift(w,Math.round(cr.fx),Math.round(cr.fy)),[hx,hy]=P.heading;
     if(hx||hy)B.userData.yaw=Math.atan2(hx,hy);else if(B.userData.yaw===undefined)B.userData.yaw=Math.atan2(P.face<0?-1:1,0);
     /* HIS PERSONALITY'S FIRST POSE (mq-v279, where the world asks for personalities): until he is met, and while an aloof dog
@@ -4535,7 +4538,7 @@ function t3Actors(){
     else{const k=a.pull===undefined?1:a.pull;       /* 1 for everyone but an animal on the agility gear (t3GearPull) */
       p.spr.position.set(ax+ddx/dl*0.34*k,(a.h||0)+lift,az+ddz/dl*0.34*k);}
     p.spr.userData.mark=a.mark||"";
-    const cs=a.sign?T3SIGN:T3PERSON;
+    const cs=a.sign?T3SIGN:T3PERSON*(a.fc&&typeof animalCardScale==="function"?animalCardScale(a.fc):1);   /* a dog's or a cat's card at his height (mq-v318) */
     p.spr.scale.set(36/32*cs,48/32*cs,1);
     p.spr.material.color.copy(T3.tint);
     /* billboards draw in order of distance from the camera, farthest first, all of them after the

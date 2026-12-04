@@ -1078,11 +1078,12 @@ const EARKINDS=Object.freeze(["chi"]);
 /* A CAT'S LOOK, cleaned, for its body (mq-v296; the owner's confirmed goal of 2026-11-22 on the cats): its card's coat (CATCOAT: the body, the two bars, the muzzle), and what it
    wears (catWear: the kitchen cat's bandana and collar; none on any other cat). The body is made again when this changes */
 function catLookOf(cr){cr=cr&&typeof cr==="object"?cr:{};const P=CATCOAT[cr.coat]||CATCOAT.grey,W=catWear(cr);
-  return {kind:"gato",coat:P.body,bar:P.bar,muzzle:P.muzzle,collar:W.collar,band:W.band,cat:P};}
+  const o={kind:"gato",coat:P.body,bar:P.bar,muzzle:P.muzzle,collar:W.collar,band:W.band,cat:P},h=animalHeightOf(cr);if(h!==null)o.height=h;return o;}
 function dogLookOf(cr){cr=cr&&typeof cr==="object"?cr:{};
   const kind=typeof cr.kind==="string"&&DOGK.has(cr.kind)?cr.kind:"beagle",coats=(typeof BREEDS==="object"&&BREEDS&&Array.isArray(BREEDS[kind])&&BREEDS[kind])||[];
   const o={kind,coat:saveCol(cr.c)||saveCol(coats[0])||"#E8C46A",collar:saveCol(cr.collar)||"#2E5FA8",band:saveCol(cr.band)};
-  if(cr.ears==="mixed"&&EARKINDS.includes(kind))o.ears="mixed";   /* only where it is chosen, so every other look is what it was */
+  if(cr.ears==="mixed"&&EARKINDS.includes(kind))o.ears="mixed";
+  {const h=animalHeightOf(cr);if(h!==null)o.height=h;}   /* only where one is given, so every other look is what it was */   /* only where it is chosen, so every other look is what it was */
   if(cr.role==="office"&&DOGK.has(cr.kind)){const W=dogWear(cr);o.collar=W.collar;o.band=W.band;if(W.cape)o.cape=W.cape;}   /* the office dog wears the wardrobe on his body as on his card, and no collar until it gives him one (mq-v295) */
   return o;}
 /* ANOTHER PLAYER'S LOOK (#32; the owner approved fixing the colour check). In multiplayer a
@@ -4038,6 +4039,19 @@ const isDog=cr=>!!cr&&DOGK.has(cr.kind);
    cat, and sets its ANIMALS.cat to null. A world that does neither keeps CAT exactly as it was. Every cat reads its rules here,
    so a rule written for cats reaches every cat (his rule of 2026-11-22 for every animal) */
 const CATK=new Set(["gato"]);
+/* EACH ANIMAL'S HEIGHT (mq-v318; the owner's confirmed goal of 2026-12-04 on sizes): its shoulder height in centimetres, measured beside a
+   person standing 170 cm, as the defaults he chose; each kind's build (DOGBUILDS, CATBUILDS `size`) is the size that stands at it, and
+   every body keeps its own proportions. One animal may be given its own height (`height` on its record, the hook for choosing one at
+   adoption): it is read here, a number within ANIMALHEIGHTOK or nothing, so a record never makes a body of any other size */
+const ANIMALHEIGHT=Object.freeze({beagle:56,lab:69,chi:30,aussie:63,gato:34});
+const ANIMALHEIGHTOK=Object.freeze([10,120]);   /* a sanity range, not a breed's limits: those are a later decision of his */
+/* HIS CARD AT HIS HEIGHT (mq-v318): the shoulder height each kind's body stood at, beside the same person, when his card and his body were
+   last matched (mq-v317); in the 3D camera his card is drawn at his height over it, so body and card stay the size of each other */
+const ANIMALCARDCM=Object.freeze({beagle:49.0,lab:53.5,chi:34.3,aussie:53.3,gato:43.3});   /* as measured (the size check prints them) */
+function animalCardScale(cr){const k=cr&&typeof cr==="object"?cr.kind:null;if(typeof k!=="string"||!ANIMALCARDCM[k]||!ANIMALHEIGHT[k])return 1;
+  const h=animalHeightOf(cr);return (h!==null?h:ANIMALHEIGHT[k])/ANIMALCARDCM[k];}
+function animalHeightOf(cr){const h=cr&&typeof cr==="object"?cr.height:undefined;
+  return typeof h==="number"&&isFinite(h)&&h>=ANIMALHEIGHTOK[0]&&h<=ANIMALHEIGHTOK[1]?Math.round(h*10)/10:null;}
 const isCat=cr=>!!cr&&CATK.has(cr.kind);
 /* THE DICE, BY ANIMAL (grep "THE GAME'S OWN DICE" in engine/dice.js). Dogs and cats share the street's machinery (the step,
    the whim, the curl), so a roll made for an animal goes on that animal's own line: a cat's on the cat's, a dog's on the dog's,
