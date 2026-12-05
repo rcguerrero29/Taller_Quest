@@ -9158,11 +9158,13 @@ function findChromium() {
            while a bird's bubble is up its whole head shows, in every camera. In the 3D camera, for each bird whose kind takes a
            personality and a body, not yet met so its bubble is up, seen from one square and from three squares off, at every
            quarter turn and the eighths between, with the camera as near and as far as any world's zoom may bring it (0.4 and 2
-           of where it stands, and 1), and, for a butterfly, at four moments of its wings' beat: the bubble's lowest drawn point
+           of where it stands, and 1), and at four moments (a butterfly's wings' beat, the pigeon's peck: her head down and up, both
+           of which must be seen): the bubble's lowest drawn point
            (its lowest pixel on its sheet over the material's cut-off, carried through the camera) is above the highest drawn
            point of its head (every point of the head's meshes carried through the camera; a butterfly has no head, so its whole
            self). Only where both are on the picture. The bubble was hung a fixed height over the bird's feet and came down over
-           the pigeon's head in every one of these views (measured at mq-v318). In the three flat cameras each bird is its card,
+           the pigeon's head in every one of these views (measured at mq-v318). A bird that shows its bubble but is never on the
+           picture with it in any of these views is red too, so no bird passes unseen. In the three flat cameras each bird is its card,
            and the card's own bubble covers no solid pixel of the bird's card as the same busy bird is painted with its
            bubble held off, facing either way (the trail of thought dots may sit beside the head, never on it) */
       { const hb = [], word = { pigeon: 'pigeon', loro: 'parrot', colibri: 'hummingbird', butterfly: 'butterfly' }, Y0 = T3.yaw, dn = Date.now;
@@ -9181,15 +9183,17 @@ function findChromium() {
           return { gap: top - (1 - mv.y) / 2 * Hh, on: onH && Math.abs(mv.x) <= 1 && Math.abs(mv.y) <= 1 && mv.z < 1 }; };
         try { screenIs(1280, 800); let asked = 0;
           for (const c of birds) { const kk = personaKind(c); if (!personaOn(kk) || !(c.kind === 'loro' ? loroCoatOf(c) && bodyTakes('parrot') : bodyTakes(word[c.kind]))) continue;
-            Object.assign(c, { persona: 'eager', metT: 0, turnT: 0 }); let worst = null;
+            Object.assign(c, { persona: 'eager', metT: 0, turnT: 0 }); let worst = null, seen = 0; const pecks = new Set();
             for (const dy of [1, 3]) { stand(c.world, c.x, Math.min(WORLDS[c.world].H - 1, c.y + dy)); camSet('3d'); sizeCanvas(); T3.turn = null; draw3d();
-              for (let q = 0; q < 8; q++) for (const zf of [0.4, 1, 2]) for (const ph of (c.kind === 'butterfly' ? [0, 20, 45, 70] : [0])) {
+              for (let q = 0; q < 8; q++) for (const zf of [0.4, 1, 2]) for (const ph of (c.kind === 'butterfly' ? [0, 20, 45, 70] : c.kind === 'pigeon' ? [0, 360, 720, 1080] : [0])) {
                 T3.yaw = q * Math.PI / 4; const hx = fx + 0.5, hz = fy + 0.5;
                 T3.cam.position.set(hx + Math.sin(T3.yaw) * T3CAMD * zf, T3CAMH * zf, hz + Math.cos(T3.yaw) * T3CAMD * zf); T3.cam.lookAt(hx, 0.4, hz);
-                Date.now = () => 1e12 + ph; try { t3LoroBodies(); t3SmallBirdBodies(); } finally { Date.now = dn; }
+                Date.now = () => 1e12 + ph; try { t3LoroBodies(); t3SmallBirdBodies(); if (c.kind === 'pigeon') pecks.add(bodyRide('pigeon', c).nod > 0); } finally { Date.now = dn; }
                 const B = bodyOf(c); if (!B || !B.userData.bub || !B.userData.bub.visible) { hb.push('the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + '), not met, shows no bubble in the 3D camera'); continue; }
-                const g = gapOf(B, T3.cam); if (!g.on) continue; asked++;
+                const g = gapOf(B, T3.cam); if (!g.on) continue; asked++; seen++;
                 if (!worst || g.gap < worst.gap) worst = { gap: g.gap, at: 'stood ' + dy + ' square(s) off, the camera turned ' + (q * 45) + '°, at ' + zf + ' of its distance' + (c.kind === 'butterfly' ? ', ' + ph + ' ms into the wings\' beat' : '') }; } }
+            if (!seen) hb.push('the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + '), not met, is never on the picture with its bubble in any view asked, so its bubble was not measured');
+            if (c.kind === 'pigeon' && pecks.size < 2) hb.push('the pigeon at ' + c.world + ' (' + c.x + ',' + c.y + ') was not seen both pecking and with her head up, so her bubble was not measured over both');
             if (worst && !(worst.gap > 0)) hb.push('the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + '), ' + worst.at + ': its lowest drawn point is ' + (-worst.gap).toFixed(1) + ' px below the top of its head on screen (it must be above it)');
             if (worst) out.push('a bird\'s bubble: the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + ') clears its head by ' + worst.gap.toFixed(1) + ' px at the least, ' + worst.at); }
           /* the flat cameras: the card */

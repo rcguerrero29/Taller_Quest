@@ -4156,14 +4156,21 @@ function t3Reach(part){part.updateWorldMatrix(true,true);const inv=new THREE.Mat
 function t3BubLow(c,size){const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
   for(let y=c.height-1;y>=0;y--)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>T3ALPHA*255)return ((y+1)/c.height-0.5)*size;
   return 0;}
-const T3BUBV=[0,1,2,3,4].map(()=>new THREE.Vector3());
+/* its five scratch vectors are made on first use, not as the file loads: a world without the 3D camera (the gauge's two flat
+   cameras) loads this file without three.js, and a THREE read at the top level threw there and left every later top-level name
+   unreadable (mq-v319, found in review before it shipped) */
 function t3BirdBubble(B,cr,away){const U=B.userData;
   if(away&&!U.bub){const c=document.createElement("canvas");c.width=64;c.height=64;const g=c.getContext("2d");g.scale(2,2);birdBubble(g,cr,-8,0,18);
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t3Tex(c),transparent:true,alphaTest:T3ALPHA}));sp.scale.set(0.42,0.42,1);T3.scene.add(sp);U.bub=sp;U.bubLow=t3BubLow(c,0.42);}
   if(!U.bub)return;U.bub.visible=away;if(!away)return;
-  const part=U.H||U.F||B,cam=T3.cam,[c,s,up,fw,rt]=T3BUBV;
+  const part=U.H||U.F||B,cam=T3.cam,[c,s,up,fw,rt]=T3.bubV||(T3.bubV=[0,1,2,3,4].map(()=>new THREE.Vector3()));
   if(U.reach===undefined)U.reach=t3Reach(part);
-  part.updateWorldMatrix(true,false);c.setFromMatrixPosition(part.matrixWorld);
+  part.updateWorldMatrix(true,false);
+  /* hung from where the head rests, not where it is this moment (U.Hrest, in the head's parent's frame): the pigeon pecks while
+     she is busy, her head dropped 2.2 card pixels and back every second or so, and a bubble hung from the head itself jumped
+     with it. Her peck only lowers her head, so a bubble that clears it at rest clears it pecking. A head whose pose does
+     not move while the bubble is up (the parrot holds his preen, the hummingbird's head rides its body) hangs it from itself */
+  if(U.Hrest&&part.parent)c.copy(U.Hrest).applyMatrix4(part.parent.matrixWorld);else c.setFromMatrixPosition(part.matrixWorld);
   const r=U.reach*s.setFromMatrixScale(part.matrixWorld).x;
   up.set(0,1,0).applyQuaternion(cam.quaternion);fw.set(0,0,-1).applyQuaternion(cam.quaternion);rt.set(1,0,0).applyQuaternion(cam.quaternion);
   s.subVectors(c,cam.position);const Z=s.dot(fw),y=s.dot(up),d=Math.hypot(y,Z);
@@ -4198,7 +4205,7 @@ function smallBirdMake(cr){const G=new THREE.Group(),px=T3PERSON/32,U={};G.name=
     const B=new THREE.Group();F.add(B);U.B=B;
     B.add(loroLoft([R(10.2*px,0.6*px,0,0,"#8B8F98"),R(9.6*px,1.4*px,2.6*px,2.8*px,"#8B8F98"),R(7.6*px,0.8*px,3.4*px,4.4*px,"#8B8F98"),R(5.6*px,-0.6*px,2.8*px,3.6*px,"#8B8F98"),R(4.4*px,-3.2*px,1.2*px,1.6*px,"#8B8F98"),R(4.0*px,-5.6*px,0,0,"#767A84")],14));
     [-1,1].forEach(sd=>add(sph(2.4*px),"#767A84",sd*2.6*px,7.4*px,-1.0*px,[0.35,0.9,1.4],[-0.35,0,0],B));   /* her wings, folded, as her card's */
-    const H=new THREE.Group();H.position.set(0,10.0*px,2.8*px);B.add(H);U.H=H;
+    const H=new THREE.Group();H.position.set(0,10.0*px,2.8*px);B.add(H);U.H=H;U.Hrest=H.position.clone();   /* where her head rests: her bubble hangs from here (t3BirdBubble) */
     add(sph(2.2*px),"#5E8F6E",0,0,0,[0.95,1,1.1],null,H);add(new THREE.ConeGeometry(0.55*px,1.9*px,8),"#E0B45C",0,-0.3*px,2.6*px,null,[Math.PI/2,0,0],H);
     [-1,1].forEach(sd=>add(sph(0.45*px),"#26202B",sd*1.5*px,0.5*px,1.0*px,null,null,H));
     [-1,1].forEach(sd=>add(new THREE.CylinderGeometry(0.4*px,0.4*px,2.6*px,6),"#E0662B",sd*1.2*px,1.3*px,0,null,null,F));}
