@@ -4195,7 +4195,11 @@ const ANIMALMAX_ONE=()=>typeof DOGBODYCEIL==="number"?DOGBODYCEIL:24;   /* the c
 /* ---- THE SMALL BIRDS' AND THE BUTTERFLIES' BODIES (mq-v297; the owner's confirmed goal of 2026-11-23 on the birds) ----
    Each draws what its card draws, in its card's colours, at its card's size (one card pixel is T3PERSON/32 of a square): the
    pigeon walks, pecks and lifts off the tram's line with her wing folded; the hummingbird hovers, its wings a pale blur; a
-   butterfly bobs and opens and closes its four wings. Smooth forms by the parrot's own skin (loroLoft) */
+   butterfly bobs and opens and closes its four wings. Smooth forms by the parrot's own skin (loroLoft).
+   THE HUMMINGBIRD AT ITS LENGTH, ITS WINGS A FANNED BLUR (mq-v321; the owner's confirmed goal of 2026-12-05): its body, wings and all,
+   is scaled whole to its length in BIRDLONG (engine/engine.js), beak tip to tail tip, and hovers where it hovered; each wing is
+   the blur of its stroke, a pale fan swept from the shoulder, with the wing itself at both ends of the stroke and a faint one
+   in the middle (colibriBeat lights the end the stroke is at). Its card is drawn as before */
 function smallBirdMake(cr){const G=new THREE.Group(),px=T3PERSON/32,U={};G.name="birdbody";
   const add=(geo,c,x,y,z,s,r,par,op)=>{const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:new THREE.Color(c),transparent:op!==undefined,opacity:op===undefined?1:op,side:THREE.DoubleSide}));
     m.userData.base=new THREE.Color(c);m.position.set(x,y,z);if(s)m.scale.set(...s);if(r)m.rotation.set(...r);(par||G).add(m);return m;};
@@ -4210,18 +4214,28 @@ function smallBirdMake(cr){const G=new THREE.Group(),px=T3PERSON/32,U={};G.name=
     [-1,1].forEach(sd=>add(sph(0.45*px),"#26202B",sd*1.5*px,0.5*px,1.0*px,null,null,H));
     [-1,1].forEach(sd=>add(new THREE.CylinderGeometry(0.4*px,0.4*px,2.6*px,6),"#E0662B",sd*1.2*px,1.3*px,0,null,null,F));}
   else if(cr.kind==="colibri"){   /* the card: body in its colour, a blue tail, a pink-red head, a long dark beak, a pale blur of wings */
-    const c=cr.c||"#3FA88F",B=new THREE.Group();F.add(B);U.B=B;
+    const c=cr.c||"#3FA88F",B=new THREE.Group();F.add(B);U.B=B;B.scale.setScalar(BIRDLONG.colibri/BIRDLONGAT.colibri);   /* at its length */
     B.add(loroLoft([R(1.6*px,3.4*px,0,0,c),R(1.4*px,2.4*px,2.0*px,2.0*px,c),R(0,0,2.4*px,2.4*px,c),R(-0.8*px,-2.4*px,1.6*px,1.6*px,c),R(-1.2*px,-3.6*px,0,0,c)],12));
     add(new THREE.ConeGeometry(1.2*px,3.6*px,4),"#2C5FA8",0,-1.6*px,-4.6*px,[1,1,0.35],[-Math.PI/2-0.5,0,0],B);
     const H=new THREE.Group();H.position.set(0,1.4*px,3.0*px);B.add(H);U.H=H;add(sph(1.7*px),"#C4586B",0,0,0,null,null,H);
     add(new THREE.CylinderGeometry(0.25*px,0.18*px,4.4*px,6),"#26202B",0,-0.3*px,3.6*px,null,[Math.PI/2,0,0],H);[-1,1].forEach(sd=>add(sph(0.4*px),"#26202B",sd*1.2*px,0.4*px,0.8*px,null,null,H));
-    U.W=[-1,1].map(sd=>add(new THREE.CircleGeometry(3.4*px,16),"#9CB8AE",sd*2.6*px,2.6*px,-0.4*px,[1.4,0.6,1],[0,sd*Math.PI/2,0],B,0.45));}
+    /* each wing a fan in the plane of its stroke (Pl: up from the shoulder, from forward to back, leaning out), its two ends and its
+       middle a blade; drawn without writing depth, so the fans and blades show through each other as a blur does */
+    const Rw=7.4*px,a0=0.42,a1=Math.PI-0.42,see=m=>{m.material.depthWrite=false;return m;};U.fan=[];
+    U.W=[-1,1].map(sd=>{const W=new THREE.Group();W.position.set(sd*1.5*px,1.9*px,0.6*px);W.rotation.z=-sd*0.55;B.add(W);
+      const Pl=new THREE.Group();Pl.rotation.y=Math.PI/2;W.add(Pl);
+      const blade=(a,col,op)=>see(add(new THREE.CircleGeometry(1,16),col,Math.cos(a)*Rw*0.5,Math.sin(a)*Rw*0.5,0.0005,[Rw*0.5,0.95*px,1],[0,0,a],Pl,op));
+      U.fan.push({fan:see(add(new THREE.CircleGeometry(Rw,24,a0,a1-a0),"#EAF6F2",0,0,0,null,null,Pl,0.42)),
+        e0:blade(a0+0.05,"#5F8379",0.85),e1:blade(a1-0.05,"#5F8379",0.85),mid:blade(Math.PI/2,"#9CB8AE",0.3)});return W;});}
   else {   /* a butterfly: four wings in its colour, the lower ones at three quarters, a dark body */
     const c=cr.c||"#E4A7D8";add(new THREE.CylinderGeometry(0.7*px,0.6*px,6.5*px,6),"#26202B",0,0,0,null,[Math.PI/2,0,0],F);
     U.W=[-1,1].map(sd=>{const W=new THREE.Group();F.add(W);
       add(new THREE.CircleGeometry(1,18),c,sd*2.8*px,0,-1.4*px,[3.1*px,2.6*px,1],[-Math.PI/2,0,0],W);
       add(new THREE.CircleGeometry(1,18),c,sd*2.3*px,0,1.8*px,[2.4*px,2.0*px,1],[-Math.PI/2,0,0],W,0.75);W.userData.sd=sd;return W;});}
   G.userData=U;return G;}
+/* the hummingbird's wings at the moment t (ms): the blade at the end of the stroke the wing is at is the brighter, the fan breathes */
+function colibriBeat(U,t){const st=Math.sin(t/23),wg=Math.abs(Math.sin(t/55));
+  U.fan.forEach(f=>{f.e0.material.opacity=0.55+0.35*Math.max(0,st);f.e1.material.opacity=0.55+0.35*Math.max(0,-st);f.fan.material.opacity=0.36+0.12*wg;});}
 function t3SmallBirdBodies(){const on=T3.birdOn||(T3.birdOn=new Map()),shown=new Set(),nw=wNow(),t=Date.now(),px=T3PERSON/32;
   const drop=cr=>{const B=on.get(cr);if(B){B.parent&&B.parent.remove(B);t3Dispose(B);t3BirdDrop(B);}on.delete(cr);};
   const ok=cr=>cr.world===world&&BIRDBODY[cr.kind]&&bodyTakes(BIRDBODY[cr.kind])&&!dogPaintCard(cr);
@@ -4235,7 +4249,7 @@ function t3SmallBirdBodies(){const on=T3.birdOn||(T3.birdOn=new Map()),shown=new
     const away=birdAway(cr,nw);if(away)U.yaw=Math.atan2(cr.fx+0.5-T3.cam.position.x,cr.fy+0.5-T3.cam.position.z);   /* not yet met: from you */
     B.rotation.set(0,U.yaw,0);
     if(k==="pigeon"){B.position.set(cr.fx+0.5,lift+(Rd.lift||0)*px,cr.fy+0.5);U.H.position.y=(10.0-(Rd.nod||0))*px;U.H.rotation.x=(Rd.nod||0)*0.18;}
-    else if(k==="colibri"){B.position.set(cr.fx+0.5,lift+(18-Rd.body)*px,cr.fy+0.5);const wg=Math.abs(Math.sin(t/55));U.W.forEach(W=>{W.scale.set(1.4*(0.5+wg*0.5),0.6,1);});}
+    else if(k==="colibri"){B.position.set(cr.fx+0.5,lift+(18-Rd.body)*px,cr.fy+0.5);colibriBeat(U,t);}
     else{B.position.set(cr.fx+0.5,lift+(17-Rd.body)*px,cr.fy+0.5);const fl=Math.abs(Math.sin(t/90));U.W.forEach(W=>{W.rotation.z=W.userData.sd*(1-fl)*1.2;});}
     t3BodyLight(B);B.visible=true;shown.add(cr);t3BirdBubble(B,cr,away);});
   T3.birdShown=shown;return shown;}
