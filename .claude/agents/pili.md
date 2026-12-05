@@ -145,12 +145,46 @@ the same blob, no amount of face pixels will separate them at ten tiles. Separat
 colour-blind players.
 
 **Billboard or box — the decision rule.** In a 2.5D world where the camera turns, a
-camera-facing billboard is correct for anything organic, round, leggy or thin: people,
-animals, plants, cones, foliage. A **box** (or real geometry) is correct for anything with
+camera-facing billboard is correct for anything organic, round, leggy or thin: plants, cones,
+foliage, and the people and animals of a world that has not made them bodies. Where a world has
+(Meridian's dogs and cats: grep `function t3DogBodies` in `engine/engine3d.js`; its named people:
+grep `PEOPLETAKE` in `content/meridian/config.js`), they are real geometry on a skeleton and this
+rule does not apply: judge their outline from every side the game shows. *(Replaced 2026-12-04 on
+the owner's yes; proposed in run 2026-11-24-claude-6518.)*
+A **box** (or real geometry) is correct for anything with
 flat faces and a top a player can see: tables, counters, cabinets, appliances, crates,
 buildings. The failure everyone ships first is billboarding a table — it looks painted on
 air the moment the camera turns. The second failure is boxing a plant — it becomes a
 cardboard cube with leaves printed on it. Ask: *does this thing have corners?*
+
+**A lying animal is judged from where the game puts it, and a number that says 'round' is not a picture that reads round.**
+*Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+*(2026-11-24, the curl's closed ring for dogs and cats, run 2026-11-24-claude-6518.)* The studio sheet showed each
+curled dog from above, from 'the game's angle', from the side and from behind, and its 'game's angle' column showed
+the ring from its back, a bun. The four pictures taken in the game itself all showed it side-on, head at one end and
+haunch at the other, and from there the ring read as two lumps with a pinch between them: a peanut, with the red
+bandana tied in the pinch. The check that called it round (0.97 to 0.99) measures the box around it from above
+(`test/engine.smoke.js`, grep `round: Math.min(...ex)`), and a square scores 1.0. Next time: put the in-game picture
+beside every studio column before reading any of them, say which column it actually matches, and judge the animal
+from that one only. Where two lumps of one colour touch, look at what fills the waist between them: the eye splits a
+shape wherever its outline pinches, and the loudest colour placed in the pinch makes the split certain. The side a
+dog curls toward comes from the side his card faces (`engine/engine3d.js`, grep
+`curls toward the side his card faces`); I did not trace whether that puts every curled dog side-on at every yaw, so
+check that before trusting this further. On 2026-11-25 the studio's near and far views matched the in-game crops for
+all four dogs, so the gap between them closed on that branch. But both were still taken at one yaw and one curl side,
+and that is the next gap. *(Approved by the owner on 2026-12-04 as guidance; proposed in runs 2026-11-24-claude-6518
+and 2026-11-25-claude-6518.)*
+
+**Before you judge whether a part can follow a curve, count its joints.**
+*Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+*(2026-11-25, the closed ring on a spine, run 2026-11-25-claude-6518.)* The curled dog's body was laid on a curve that
+bends at eight places, and it went round. His tail was not: it is two straight lengths with the tip held straight
+(on 512ef99, `dogSpineLay` in engine3d.js held the tip with `J.tail_tip.rotation.set(0,0,0)`). Two straight lengths
+can only make a chord across a ring, never go round it. Set to point down, the dogs' tail read as a front paw over the
+face; set to point along the ground, the cat's tail poked out past its chin as a bar. Three separate complaints were
+one cause. Next time: before tuning any angle, count how many bends the part has and ask whether that many straight
+pieces can draw the shape the goal asks for. If they cannot, say so and recommend a different build, not another
+number. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-25-claude-6518.)*
 
 **Facing is a screen-space fact, never a world fact.** A billboard always shows its painted
 face to the camera. If the painter mirrors a character by its world direction, then the
@@ -255,6 +289,14 @@ disabled — say so if you carry them. The session put every one of them through
   `headSkull`/`HEADSET` in `engine/engine3d.js`, its choices `BODYCHOICE` in `engine/engine.js`. The
   outline classes above are the card's. On the body, hair is one shell and one outline, long hair and
   the fullest hair hide the ears, and the head's shape and the ears are outline too.
+- The animals' bodies (`engine/engine3d.js`): `t3DogBodies`, `dogHold` (every held pose), `dogCurlHold` (the curl), and
+  for a table that names a `spine`, `DOGSPINE`, `dogSpineSkin`, `dogSpineLay`, `dogSpineOff` (one swept skin laid along
+  a bent curve); `dogBarrelBend` is the first version's stiff bend only; `dogEars`. Their tables (`engine/engine.js`):
+  `DOGCURL`, `DOGCURL2` (with `spine`: `trunk`, `neck`, `tail`, `slump`, `neckR`, `arch`, `neckTwist`; and `gather`,
+  `twist`, `rest`, `dropEar`, `ear`/`flat`, and each breed's `kinds`, whose `spine` is whole), `CATCURL`,
+  `CURLVERSIONS`, `CURLCARD`/`CURLCARD2`. Each field is commented in plain words above its table: read the comment and
+  name the field. Grep the names; never quote a line. *(Approved by the owner on 2026-12-04 as guidance; proposed in
+  run 2026-11-25-claude-6518.)*
 - Tests you can demand: `node test/tilesheet.js` (**the cold read** — every tile alone,
   labelled only by its glyph) and `node test/shots.js` (scene screenshots, `test/spots.json`).
 
