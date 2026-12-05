@@ -4386,6 +4386,17 @@ function findChromium() {
     fails.push(...PT.map(m => 'pets-only: ' + m));
   }
 
+  /* ---- BUILDINGS FROM OUTLINES (mq-v323, engine/engine.js grep "BUILDINGS FROM OUTLINES") ----
+     The pack's own OUTLINES held to every rule (COUNT-ONLY when it declares none); each rule red on a plant of its own; two
+     buildings planted on a page of their own, never in any pack's content, and seen in every camera; and a declaration with a
+     fault that stands nothing and says so. The check is test/lib/outlines.js, a file of its own so a fault can be planted
+     against it alone. */
+  {
+    const outlineCheck = require('./lib/outlines.js');
+    const OL = await outlineCheck({ browser, file, page, boot });
+    fails.push(...OL.map(m => 'outlines: ' + m));
+  }
+
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.
