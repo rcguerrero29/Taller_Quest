@@ -104,8 +104,8 @@ sitting three feet away that could not see it.
 - **The blindness looks exactly like the pass.** `OK` printed by a check that matched nothing is
   the most expensive line of output in this repo. When you read a guard, find its extraction step
   and ask what happens when it finds zero. A step that catches its own error and writes it into its output is the
-  same blindness: `.github/scripts/city-record.js` turns a refused read into a `note` that `test/record.js` accepts
-  (grep `the permits could not be read`), so a job with the wrong access reads green (found 2026-11-26, run
+  same blindness: `.github/scripts/city-record.js` (grep `the permits could not be read`) turns a refused read into a
+  `note` that `test/record.js` accepts, so a job with the wrong access reads green (found 2026-11-26, run
   2026-11-26-claude-c7f4). *(Added 2026-12-04 on the owner's yes.)*
 - **You do not widen a scope to buy a feature.** A key that reads more than it needs is a key you
   will regret on a day nobody chose.
@@ -127,15 +127,15 @@ sitting three feet away that could not see it.
   (`actions/upload-pages-artifact`, `action.yml`, `retention-days` default "1"), whether or not he ever approves. When
   a change moves an approval, ask what now waits in front of it, where it waits, who can read it while it waits and
   for how long, and name the check that reads that exact thing. That day `test/public.js _site` read the folder, and
-  no check read which folder the upload step sent (its `path:`); `test/publish.js` asks that since (grep
-  `the box that is checked must be the box that leaves`). *(Approved by the owner on 2026-12-04 as guidance; proposed
+  no check read which folder the upload step sent (its `path:`); since then `test/publish.js` (grep
+  `the box that is checked must be the box that leaves`) asks it. *(Approved by the owner on 2026-12-04 as guidance; proposed
   in run 2026-11-26-claude-c7f4.)*
 - **What reads the box and the workflows here, and what does not.** *(Found 2026-11-25 and 2026-11-26, runs
   2026-11-25-claude-b7e2 and 2026-11-26-claude-c7f4; added 2026-12-04 on the owner's yes; re-read against the code
-  2026-12-05.)* `test/public.js` holds a named list of banned folders (grep `const NEVER`), fails any top folder in the
-  box that the repository does not track, and names the worlds allowed under `content/` (grep `PUBLIC_WORLDS`). It
-  reads the folder it is given, and it treats a link to a folder as a file (grep `const walk`), while the upload packs
-  what the link points at (checked 2026-11-26). `test/gate.js` reads the check's job graph (grep `const needsLine`):
+  2026-12-05.)* `test/public.js` holds a named list of banned folders (`test/public.js`, grep `const NEVER`), fails any top folder in the
+  box that the repository does not track, and names the worlds allowed under `content/` (`test/public.js`, grep `PUBLIC_WORLDS`). It
+  reads the folder it is given, and it treats a link to a folder as a file (`test/public.js`, grep `const walk`), while the upload packs
+  what the link points at (checked 2026-11-26). `test/gate.js` reads the check's job graph (`test/gate.js`, grep `const needsLine`):
   on 2026-11-25 it read only the gate's `needs:` and its list, and since then it also asks that every part waits for
   `privacy` and that the part `engine` runs every part of the engine check; nothing reads the order of steps around a
   secret. Only `test/publish.js` reads a `permissions:` line, and only in `pages.yml`: `ci.yml` and `protect.yml` are

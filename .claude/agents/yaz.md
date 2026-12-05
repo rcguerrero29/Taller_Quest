@@ -127,8 +127,9 @@ This checkout is the public one: the game, the engine and its checks. Other work
   devices you cannot reach.
 
 - **A version string is a cache key wherever it is read, including by a person.** `CACHE` in `sw.js` is
-  one. `GAMEV` in a pack's `config.js` is one. The town's `GAMEV` is one too — `record.js`'s `behind()`
-  compares it against `main`, and it is the only thing that ever tells the owner's copy to `git pull`.
+  one. `GAMEV` in a pack's `config.js` is one. The town's `GAMEV` is one too — the town's own record,
+  which lives in the private repository, compares it against `main` (not this repository's `test/record.js`, which
+  checks the shape of `status.json` and that it names Meridian's `GAMEV`, and compares no other version), and it is the only thing that ever tells the owner's copy to `git pull`.
   Ask of every version string: *who finds out they are stale, and how?* If the answer is "somebody
   remembered", it is unguarded. *(Applied 2026-09-13 from your own post-flight.)*
 - **A check that reads a workflow as text reads its spelling, not GitHub's reading.**
