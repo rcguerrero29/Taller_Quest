@@ -7160,6 +7160,9 @@ function findChromium() {
               hold(sd); sd.world = otherW; stand(W0, at[0], at[1]); fromRoom = nearestDog();
               window.toast = m => { st.push(String(m)); }; window.setTimeout = () => 0; DICE.all = () => 0;
               if (fromRoom === sd) { dogCmd('come'); came = sd.world; }
+              /* the star, whistled in, goes back where he was whistled from before the paw menu is asked beside the office dog:
+                 left in the room he can stand as near you as the office dog does, on some dice, and the menu then reaches him */
+              hold(sd); sd.world = otherW;
               hold(od); stand(W0, nb[0], nb[1]); bes = nearestDog(); if (bes === od) { dogCmd('sit'); sat = !!od.sit && od.holdT > 0; } }
               catch (e) { P.push('the paw menu in his room could not be asked: ' + e.message); } }
             finally { window.toast = keep.TO; window.setTimeout = keep.ST; DICE.all = keep.MR; Object.keys(sd).forEach(k => { if (!(k in s0)) delete sd[k]; }); Object.assign(sd, s0);
