@@ -4048,6 +4048,12 @@ const ANIMALHEIGHTOK=Object.freeze([10,120]);   /* a sanity range, not a breed's
 /* HIS CARD AT HIS HEIGHT (mq-v318): the shoulder height each kind's body stood at, beside the same person, when his card and his body were
    last matched (mq-v317); in the 3D camera his card is drawn at his height over it, so body and card stay the size of each other */
 const ANIMALCARDCM=Object.freeze({beagle:49.0,lab:53.5,chi:34.3,aussie:53.3,gato:43.3});   /* as measured (the size check prints them) */
+/* EACH BIRD'S LENGTH (mq-v321; the owner's confirmed goal of 2026-12-05 on the hummingbird): its body's length in centimetres, beak tip
+   to tail tip, measured beside a person standing 170 cm, as he chose it; a first try, his to change once he has seen it. Its body is
+   scaled whole to it, from the length it measured at its card's size (BIRDLONGAT), so the one number here is the only one to change.
+   Only its body: its card (drawColibri) is drawn as before, and it hovers where it hovered */
+const BIRDLONG=Object.freeze({colibri:35});
+const BIRDLONGAT=Object.freeze({colibri:73.8});   /* as measured at its card's size (the length check prints it) */
 function animalCardScale(cr){const k=cr&&typeof cr==="object"?cr.kind:null;if(typeof k!=="string"||!ANIMALCARDCM[k]||!ANIMALHEIGHT[k])return 1;
   const h=animalHeightOf(cr);return (h!==null?h:ANIMALHEIGHT[k])/ANIMALCARDCM[k];}
 function animalHeightOf(cr){const h=cr&&typeof cr==="object"?cr.height:undefined;

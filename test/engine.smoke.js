@@ -8986,6 +8986,74 @@ function findChromium() {
     return { P, out }; });
   sizes.out.forEach(l => console.log('  HEIGHT: ' + l));
   fails.push(...sizes.P.map(m => /^ABSENT /.test(m) ? m : 'an animal\'s height: ' + m));
+  /* THE HUMMINGBIRD'S LENGTH AND ITS WINGS (mq-v321; the owner's confirmed goal of 2026-12-05 on the hummingbird). Beside the same person,
+     counted 170 cm, its body is measured beak tip to tail tip: the two drawn points of it that lie farthest apart, its wings left out
+     (and any bubble, which is not part of its body), one of them at the front of its facing (its beak's tip) and the other at the back
+     (its tail's):
+       L1 · it is within 1.5 cm of its length in the table (BIRDLONG), the number read from the table, never typed here;
+       L2 · it is shorter than every parrot's body measured the same way, his wings left out (each coat, and each parrot of this world),
+            so it stays the smaller bird;
+       L3 · its wings are a fan: each side the fan and a blade at each end of the stroke, the fan reaching above its back (the highest
+            point of its body and head), and over a stroke the two end blades take turns, each the brighter one at some moment (asked
+            of colibriBeat, the beat the frame draws it with);
+       L4 · its body follows the table: its length is read off the body and checked against the table's number, so a number changed
+            in the table with the body left at its old size is a red that names the new number. Its length at its card's size (what
+            the table's number is divided by, BIRDLONGAT) is printed, to set it by if its form changes.
+     Red before this step: the hummingbird measured 73.8 cm, nearly as long as the parrot (82.2), its wings one pale oval a side */
+  const hum = await page.evaluate(() => {
+    const P = [], out = [];
+    if (typeof smallBirdMake !== 'function' || typeof loroMake !== 'function' || typeof THREE === 'undefined' || typeof bodyMake !== 'function' || typeof BIRDLONG !== 'object' || !BIRDLONG)
+      return { P: ['ABSENT animals: the hummingbird\'s length could not be asked (no 3D body, or no length table)'], out };
+    const PERSON = 170, V = THREE.Vector3, want = BIRDLONG.colibri;
+    const pts = (o, skip) => { const A = []; o.updateWorldMatrix(true, true);
+      o.traverse(m => { if (!m.isMesh || !m.visible || skip(m)) return; const Q = m.geometry.attributes.position; for (let i = 0; i < Q.count; i++) A.push(new V().fromBufferAttribute(Q, i).applyMatrix4(m.matrixWorld)); });
+      return A; };
+    const span = A => { let d = 0, a = null, b = null; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const q = A[i].distanceToSquared(A[j]); if (q > d) { d = q; a = A[i]; b = A[j]; } } return { d: Math.sqrt(d), a, b }; };
+    const under = (m, top) => { for (let o = m; o; o = o.parent) if (top(o)) return true; return false; };
+    /* the person, measured as the animals' heights measure him (EACH ANIMAL'S HEIGHT) */
+    const Ch = bodyChoicesOf(look.body), man = bodyMake(bodySkeleton('person', Ch), look, Ch); try { t3BodyPose(man, 0, false, () => 0); } catch (e) {}
+    man.updateWorldMatrix(true, true); let lo = Infinity, hi = -Infinity; { const v = new V();
+      man.traverse(m => { if (!m.isMesh || !m.visible || (m.userData && (m.userData.shadow || m.userData.note || m.userData.bubble || m.userData.heart))) return; const Q = m.geometry.attributes.position;
+        for (let i = 0; i < Q.count; i += 3) { v.fromBufferAttribute(Q, i).applyMatrix4(m.matrixWorld); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); } }); }
+    const unit = (hi - lo) / PERSON; if (typeof t3Dispose === 'function') t3Dispose(man);
+    /* the hummingbird: this world's own, or one in its card's colour */
+    const rec = (typeof CRIT !== 'undefined' && CRIT.find(c => c.kind === 'colibri')) || { kind: 'colibri', c: '#3FA88F' };
+    const C = smallBirdMake({ kind: 'colibri', c: rec.c }), U = C.userData, wings = new Set(); (U.W || []).forEach(w => w.traverse(m => wings.add(m)));
+    const body = pts(C, m => wings.has(m)), s = span(body), cm = s.d / unit, zs = body.map(v => v.z), z0 = Math.min(...zs), z1 = Math.max(...zs), Z = z1 - z0;
+    const k = U.B ? new V().setFromMatrixScale(U.B.matrixWorld).x : 1;
+    out.push('the hummingbird is ' + cm.toFixed(1) + ' cm beak tip to tail tip beside a 170 cm person (its table: ' + want + '); ' + (Z / unit).toFixed(1) + ' cm along its facing; at its card\'s size it would be ' + (cm / k).toFixed(1) + ' cm (BIRDLONGAT: ' + (typeof BIRDLONGAT === 'object' && BIRDLONGAT ? BIRDLONGAT.colibri : 'none') + ')');
+    if (!(typeof want === 'number' && isFinite(want) && want > 0)) P.push('the length table has no number for the hummingbird (' + String(want) + '), so its length could not be asked (L1)');
+    else if (!(Math.abs(cm - want) <= 1.5)) P.push('the hummingbird measures ' + cm.toFixed(1) + ' cm beak tip to tail tip beside a 170 cm person, where its length in the table is ' + want + ' cm: its body is not the table\'s size (L1)');
+    const ends = [s.a, s.b].map(v => (v.z - z0) / (Z || 1)).sort((a, b) => a - b);
+    if (!(ends[0] <= 0.2 && ends[1] >= 0.8)) P.push('the hummingbird\'s two farthest points are not its beak\'s tip and its tail\'s: they lie ' + (100 * ends[0]).toFixed(0) + ' and ' + (100 * ends[1]).toFixed(0) + ' in 100 of the way from its back to its front (L1)');
+    /* the parrots, measured the same way, his wings left out */
+    const coats = Object.keys(LOROCOAT).map(c => ['a ' + c + ' parrot', { kind: 'loro', coat: c, face: -1 }]);
+    (typeof CRIT !== 'undefined' ? CRIT.filter(c => c.kind === 'loro' && loroCoatOf(c)) : []).forEach(c => coats.push(['the parrot at ' + c.world + ' (' + c.x + ',' + c.y + ')', c]));
+    let least = null;
+    coats.forEach(([who, L]) => { const G = loroMake(L), T = G.userData.T, a = span(pts(T, m => under(m, o => o.userData && o.userData.wing))).d / unit;
+      if (typeof t3Dispose === 'function') t3Dispose(G); if (!least || a < least.cm) least = { who, cm: a }; });
+    if (least) { out.push('the shortest parrot, ' + least.who + ', is ' + least.cm.toFixed(1) + ' cm beak tip to tail tip, his wings left out');
+      if (!(cm < least.cm)) P.push('the hummingbird measures ' + cm.toFixed(1) + ' cm beak tip to tail tip, not shorter than ' + least.who + ' (' + least.cm.toFixed(1) + ' cm): it must stay the smaller bird (L2)'); }
+    else P.push('no parrot could be made to measure the hummingbird against (L2)');
+    /* its wings */
+    const F = U.fan, W = U.W || [];
+    if (!Array.isArray(F) || F.length !== 2 || W.length !== 2) P.push('the hummingbird\'s wings are not a fan a side: ' + (Array.isArray(F) ? F.length + ' fan(s)' : 'no fan') + ' on ' + W.length + ' wing(s) (L3)');
+    else {
+      const back = Math.max(...body.map(v => v.y)), said = [];
+      F.forEach((f, i) => { const side = i ? 'right' : 'left', parts = ['fan', 'e0', 'e1'].filter(n => f[n] && f[n].isMesh && f[n].visible && under(f[n], o => o === W[i]));
+        if (parts.length !== 3) { P.push('the hummingbird\'s ' + side + ' wing has ' + parts.join(', ') + ' where a fan and a blade at each end of its stroke were looked for (L3)'); return; }
+        const top = Math.max(...pts(f.fan, () => false).map(v => v.y));
+        if (!(top > back)) P.push('the hummingbird\'s ' + side + ' fan reaches ' + ((top - back) / unit).toFixed(1) + ' cm above its back, where it must reach above it (L3)');
+        said.push(side + ' ' + ((top - back) / unit).toFixed(1) + ' cm'); });
+      if (typeof colibriBeat !== 'function') P.push('the hummingbird has no wing beat to ask (colibriBeat) (L3)');
+      else { const n = [[0, 0], [0, 0]], N = 75;
+        for (let j = 0; j < N; j++) { colibriBeat(U, 1e12 + j * 4); F.forEach((f, i) => { const a = f.e0.material.opacity, b = f.e1.material.opacity; if (a > b + 0.05) n[i][0]++; if (b > a + 0.05) n[i][1]++; }); }
+        F.forEach((f, i) => { if (!n[i][0] || !n[i][1]) P.push('over ' + (N * 4) + ' ms of its beat the ' + (i ? 'right' : 'left') + ' wing\'s end blades do not take turns: the blade at one end is the brighter at ' + n[i][0] + ' moments and the blade at the other at ' + n[i][1] + ' of ' + N + ' (L3)'); });
+        out.push('its wings: a fan and a blade at each end of the stroke a side, the fan reaching above its back (' + said.join(', ') + '); over ' + (N * 4) + ' ms of its beat the blade at one end is the brighter at ' + n[0][0] + ' moments and the blade at the other at ' + n[0][1] + ' of ' + N); } }
+    if (typeof t3Dispose === 'function') t3Dispose(C);
+    return { P, out }; });
+  hum.out.forEach(l => console.log('  HUMMINGBIRD: ' + l));
+  fails.push(...hum.P.map(m => /^ABSENT /.test(m) ? m : 'the hummingbird\'s length and wings: ' + m));
   /* the long seeded run (sentences 1 and 5): one cat alone among the critters, its every roll a fresh roll (put back on its home
      square, its last pose ended), each tick's numbers seeded by the tick, and each tick asked four ways from the same numbers:
      taking neither pose, the greeting only, the sleep only, and both. Taking neither, every tick draws exactly the numbers a
