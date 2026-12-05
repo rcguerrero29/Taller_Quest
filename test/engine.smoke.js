@@ -6449,8 +6449,16 @@ function findChromium() {
           all++; if (Math.abs(x - c[0]) <= sq && Math.abs(y - c[1]) <= sq) here++; } } finally { obj.visible = was; }
       return { all, here }; };
     /* what those pixels say of a body: enough of it to see, and standing where he stands */
-    const placed = (n, who) => { if (!(n.all >= 50)) return who + ' is said to stand as a body and ' + n.all + ' pixels of it are on the screen: nothing a person could see';
-      if (!(n.here >= 50) || n.here < n.all * 0.8) return who + ' stands as a body, and the body is not where he is: ' + n.here + ' of its ' + n.all + ' pixels are within a square of the tile he stands on';
+    /* THE FLOOR FOLLOWS THE DOG'S HEIGHT (mq-v318's sizes; the owner's confirmed answer of 2026-12-05, on pictures of a laptop and
+       a phone): 50 pixels is the floor for a dog the beagle's height or taller. A smaller dog's floor goes down in step with his
+       height (his own, when he carries one, else his kind's), because a dog half as tall truly puts about a quarter of the pixels
+       on the screen: the chihuahua at 30 cm against the beagle's 56 needs 27. A body that vanishes, or shrinks to a speck, is
+       still a red: the floor is never under half the beagle's, and the size check says separately that each kind stands at his height */
+    const FLOOR = 50, floorOf = cr => { const k = cr && cr.kind, H = typeof ANIMALHEIGHT === 'object' && ANIMALHEIGHT ? ANIMALHEIGHT : null;
+      if (!H || !H.beagle || !k || !(k in H)) return FLOOR; const own = typeof animalHeightOf === 'function' ? animalHeightOf(cr) : null, h = own === null || own === undefined ? H[k] : own;
+      return Math.round(FLOOR * Math.max(0.5, Math.min(1, h / H.beagle))); };
+    const placed = (n, who, cr) => { const fl = floorOf(cr); if (!(n.all >= fl)) return who + ' is said to stand as a body and ' + n.all + ' pixels of it are on the screen, under his floor of ' + fl + ': nothing a person could see';
+      if (!(n.here >= fl) || n.here < n.all * 0.8) return who + ' stands as a body, and the body is not where he is: ' + n.here + ' of its ' + n.all + ' pixels are within a square of the tile he stands on';
       return null; };
     /* the 3D camera stopped drawing during a frame asked here: set going again, so the sentences after it are still asked */
     const again = () => { T3.fail = false; T3.said = keep.said; el.hidden = false; camSet('3d'); sizeCanvas(); };
@@ -6474,7 +6482,7 @@ function findChromium() {
         if (dogPose(star).hid) P.push('the star dog is inside the agility tunnel, where nothing of him shows, so whether he stands as a body could not be asked');
         else if (!s.body) P.push('on a laptop-size screen (' + size(LAPTOP) + '), the star dog ' + near + ' squares from you in the 3D camera is still his flat card: no body stands there');
         else { if (s.card) P.push('on a laptop-size screen (' + size(LAPTOP) + '), the star dog up close is drawn twice: his card stands in the same place as his body');
-          const n = pixelsOf(T3.dogOn.get(star), star.fx, star.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), the star dog up close');
+          const n = pixelsOf(T3.dogOn.get(star), star.fx, star.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), the star dog up close', star);
           out.push('the star dog, ' + near + ' squares from you on a ' + size(LAPTOP) + ' screen: a body, ' + n.all + ' pixels of it on the screen (' + n.here + ' within a square of where he stands), his card ' + (s.card ? 'drawn as well' : 'not drawn'));
           if (bad) P.push(bad); } }
       /* 1, following · the star dog while he follows you: a body where he stands, and his card not drawn as well */
@@ -6483,7 +6491,7 @@ function findChromium() {
           if (dogPose(star).hid) out.push('the star dog following you is inside the agility tunnel, so he was not asked following you');
           else if (!s.body) P.push('on a laptop-size screen (' + size(LAPTOP) + '), the star dog following you, ' + near1 + ' squares away, is still his flat card: no body stands there');
           else { if (s.card) P.push('on a laptop-size screen (' + size(LAPTOP) + '), the star dog following you is drawn twice: his card stands in the same place as his body');
-            const n = pixelsOf(T3.dogOn.get(star), star.fx, star.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), the star dog following you');
+            const n = pixelsOf(T3.dogOn.get(star), star.fx, star.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), the star dog following you', star);
             out.push('the star dog following you, ' + near1 + ' squares away: a body, ' + n.all + ' pixels of it on the screen (' + n.here + ' within a square of where he stands), his card ' + (s.card ? 'drawn as well' : 'not drawn'));
             if (bad) P.push(bad); } } finally { star.follow = f0; } }
 
@@ -6503,7 +6511,7 @@ function findChromium() {
           coats.forEach(coat => { const d = made(spot[0], spot[1], coat ? { kind, c: coat } : { kind }), who = 'a ' + (BREEDNAME[kind] || kind) + (coat ? ' in the coat ' + coat : ''), s = frames(d, 3);
             if (!s.body) P.push('on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' standing ' + spot[2].toFixed(1) + ' squares from you is still his flat card: no body stands there, where a dog of every breed stands as a body');
             else { if (s.card) P.push('on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' standing beside you is drawn twice: his card stands in the same place as his body');
-              const n = pixelsOf(T3.dogOn.get(d), d.fx, d.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' standing beside you'); if (bad) P.push(bad); seen.push([n.all, (BREEDNAME[kind] || kind) + (coat ? ' ' + coat : '')]); }
+              const n = pixelsOf(T3.dogOn.get(d), d.fx, d.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' standing beside you', d); if (bad) P.push(bad); seen.push([n.all, (BREEDNAME[kind] || kind) + (coat ? ' ' + coat : '')]); }
             unmake(d); }); });
         frame(star); seen.sort((a, b) => a[0] - b[0]);
         out.push('a dog of every breed and coat, ' + spot[2].toFixed(1) + ' squares from you in turn (' + [...DOGK].map(k => (BREEDNAME[k] || k) + ' x' + ((typeof BREEDS === 'object' && BREEDS && BREEDS[k] || [0]).length)).join(', ') + '): ' + seen.length + ' bodies' + (seen.length ? ', the smallest ' + seen[0][0] + ' pixels (' + seen[0][1] + '), the largest ' + seen[seen.length - 1][0] : '')); }
@@ -6527,7 +6535,7 @@ function findChromium() {
                 if (!s.ok) { P.push('the 3D camera could not draw in the park, so whether ' + who + ' stands as a body could not be asked'); again(); }
                 else if (!s.body) P.push('on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ', standing in the park two squares from you, is still his flat card: no body stands there');
                 else { if (s.card) P.push('on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' is drawn twice: his card stands in the same place as his body');
-                  const n = pixelsOf(T3.dogOn.get(d), d.fx, d.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), ' + who); if (bad) P.push(bad);
+                  const n = pixelsOf(T3.dogOn.get(d), d.fx, d.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), ' + who, d); if (bad) P.push(bad);
                   got.push((BREEDNAME[kind] || kind) + ' ' + n.all + ' pixels (' + n.here + ' where he stands)' + (s.card ? ', his card as well' : '')); } }
               finally { unmake(d); [world, px, py, fx, fy] = home; } });
             out.push('a dog of each breed adopted through the adoption card, in the park: ' + (got.length ? got.join('; ') : 'none a body'));
