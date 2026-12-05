@@ -7966,7 +7966,7 @@ function findChromium() {
          ears laid out (the owner's confirmed goal of 2026-12-02), on a body rebuilt from a real dog's figures; shown to him pose by pose
          before it was pinned. The cards' fingerprints did not move: no card is redrawn. Taken once more the same day when his howl's note (a part he carries hidden while he does
          not howl) was sized by the dog rather than by his smaller head: no pose moved */
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [2774321379, 3206731248] }, lab: { card: [2561210919, 1631490256], body: [654362665, 1569977804] }, chi: { card: [1995067204, 3785211107], body: [958925301, 913107428] }, aussie: { card: [3788417575, 3389530574], body: [2558195118, 3206005621] } };   /* bodies re-pinned at mq-v317: the hind leg on its own bones; side by side with mq-v316 the curl reads the same */
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [1270204537, 2578462832] }, lab: { card: [2561210919, 1631490256], body: [494934264, 2616177071] }, chi: { card: [1995067204, 3785211107], body: [967360489, 586269100] }, aussie: { card: [3788417575, 3389530574], body: [836146875, 2449746920] } };   /* bodies re-pinned at mq-v317 (the hind leg on its own bones; side by side with mq-v316 the curl reads the same) and at mq-v318 (each kind at his height) */
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
@@ -8949,6 +8949,43 @@ function findChromium() {
   fails.push(...[...new Set(dogMeasure.P)].map(m => /^ABSENT /.test(m) ? m : 'a dog\'s measures: ' + m));
   sitLeg.out.forEach(l => console.log('  SITTING LEG: ' + l));
   fails.push(...sitLeg.P.map(m => /^ABSENT /.test(m) ? m : 'a sitting dog\'s hind leg: ' + m));
+
+  /* EACH ANIMAL'S HEIGHT (mq-v318; the owner's confirmed goal of 2026-12-04 on sizes). Beside a person, measured standing in this
+     engine's own units, every kind stands at its table's shoulder height in centimetres (ANIMALHEIGHT), the person counted 170 cm:
+       H1 · each kind stands within 1.5 cm of its height, the top of his trunk over his paws;
+       H2 · the kinds stand in the table's order, tallest to smallest;
+       H3 · one animal given its own height stands at it, within 1.5 cm, and keeps his kind's proportions (his length against his height
+            within 1 in 100 of his kind's);
+       H4 · a height that is not a number, or outside the sanity range (ANIMALHEIGHTOK), is not taken: he stands at his kind's.
+     Red before this step: nothing measured an animal beside a person, and the cat stood a little taller than the chihuahua and the
+     beagle nearly as tall as the lab */
+  const sizes = await page.evaluate(() => {
+    const P = [], out = [];
+    if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof ANIMALHEIGHT !== 'object' || typeof bodyMake !== 'function')
+      return { P: ['ABSENT animals: an animal\'s height could not be asked (no 3D body, or no height table)'], out };
+    const T0 = 5e6, D0 = 7e6, PERSON = 170, V = THREE.Vector3;
+    const box = (B, trunk) => { B.updateWorldMatrix(true, true); let lo = Infinity, hi = -Infinity, z0 = Infinity, z1 = -Infinity; const v = new V();
+      B.traverse(m => { if (!m.isMesh || !m.visible || (m.userData && (m.userData.shadow || m.userData.note || m.userData.bubble || m.userData.heart))) return; const Q = m.geometry.attributes.position;
+        for (let i = 0; i < Q.count; i += 3) { v.fromBufferAttribute(Q, i).applyMatrix4(m.matrixWorld); lo = Math.min(lo, v.y); if (!trunk || m.userData.trunk) { hi = Math.max(hi, v.y); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); } } });
+      return { tall: hi - lo, long: z1 - z0 }; };
+    const Ch = bodyChoicesOf(look.body), man = bodyMake(bodySkeleton('person', Ch), look, Ch); try { t3BodyPose(man, 0, false, () => 0); } catch (e) {}
+    const unit = box(man, false).tall / PERSON; if (typeof t3Dispose === 'function') t3Dispose(man);
+    const stand = cr => { const cat = typeof CATK !== 'undefined' && CATK.has(cr.kind), lk = cat ? catLookOf(cr) : dogLookOf(cr), B = dogMake(dogSkeleton(lk.kind, lk.height), lk);
+      t3DogPose(B, dogPose({ x: 0, y: 0, face: 1, dx: 0, dy: 0, sit: false, layT: 0, curlT: 0, curlV: 0, catCurlT: 0, howlT: 0, sniffT: 0, happyT: 0, loveT: 0, digT: 0, backT: 0, greetT: 0, groomT: 0, metT: 1, moving: false, ...cr }, T0, D0), 0, false, () => 0);
+      B.rotation.y = 0; const m = box(B, true); if (typeof t3Dispose === 'function') t3Dispose(B); return { cm: m.tall / unit, long: m.long / m.tall }; };
+    const kinds = Object.keys(ANIMALHEIGHT), own = {};
+    kinds.forEach(k => { const m = stand({ kind: k }); own[k] = m; out.push(k + ' stands ' + m.cm.toFixed(1) + ' cm (his table: ' + ANIMALHEIGHT[k] + ')');
+      if (!(Math.abs(m.cm - ANIMALHEIGHT[k]) <= 1.5)) P.push('the ' + k + ' stands ' + m.cm.toFixed(1) + ' cm at the shoulder beside a 170 cm person, where his height is ' + ANIMALHEIGHT[k] + ' (H1)'); });
+    const want = kinds.slice().sort((a, b) => ANIMALHEIGHT[b] - ANIMALHEIGHT[a]), got = kinds.slice().sort((a, b) => own[b].cm - own[a].cm);
+    if (want.join() !== got.join()) P.push('the animals stand in the order ' + got.join(', ') + ', where their heights put them ' + want.join(', ') + ' (H2)');
+    [['chi', 45], ['lab', 40], ['gato', 50]].forEach(([k, h]) => { const m = stand({ kind: k, height: h });
+      if (!(Math.abs(m.cm - h) <= 1.5)) P.push('a ' + k + ' given his own height of ' + h + ' cm stands ' + m.cm.toFixed(1) + ' (H3)');
+      if (!(Math.abs(m.long / own[k].long - 1) <= 0.01)) P.push('a ' + k + ' given his own height of ' + h + ' cm is ' + (m.long / own[k].long).toFixed(3) + ' as long for his height as his kind (H3)'); });
+    [NaN, Infinity, -3, 0, 5, 500, '45', null, { valueOf: () => 45 }].forEach(h => { const m = stand({ kind: 'beagle', height: h });
+      if (!(Math.abs(m.cm - own.beagle.cm) <= 0.05)) P.push('a beagle given the height ' + String(h) + ' stands ' + m.cm.toFixed(1) + ' cm, not his kind\'s ' + own.beagle.cm.toFixed(1) + ' (H4)'); });
+    return { P, out }; });
+  sizes.out.forEach(l => console.log('  HEIGHT: ' + l));
+  fails.push(...sizes.P.map(m => /^ABSENT /.test(m) ? m : 'an animal\'s height: ' + m));
   /* the long seeded run (sentences 1 and 5): one cat alone among the critters, its every roll a fresh roll (put back on its home
      square, its last pose ended), each tick's numbers seeded by the tick, and each tick asked four ways from the same numbers:
      taking neither pose, the greeting only, the sleep only, and both. Taking neither, every tick draws exactly the numbers a
@@ -21653,7 +21690,8 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                   /* his body is shorter than his card from mq-v316 on purpose, as it stands lower (the owner's confirmed goal of 2026-12-02: a real dog's length for his height; the card is not redrawn): the beagle and the labrador at 0.86 of it, the chihuahua at 0.80. The low bar is 0.75, where it was 0.85: a body that lost its head or its tail is under it */
                   if (rw < 0.75 || rw > 1.15) said('side on, the ' + kind + '\'s body is ' + (rw < 1 ? 'shorter' : 'longer') + ' than his card: ' + pct(rw) + ' of the card\'s length on the screen');
                   /* his body stands lower than his card from mq-v316 on purpose (the owner's confirmed goal of 2026-12-02: a head near a real dog's size, carried lower; the card is not redrawn): the beagle at 0.77 of it, the chihuahua at 0.65. The bar is 0.6: a body that lost its head or its legs is under it */
-                  if (rh < 0.6 || rh > 1.15) said('side on, the ' + kind + '\'s body is ' + (rh < 1 ? 'lower' : 'taller') + ' than his card: ' + pct(rh) + ' of the card\'s height on the screen');
+                  /* 0.55 from mq-v318: each kind at his height, his card drawn at it too, so body and card scale together; the chihuahua, the smallest, is 27 pixels high here, where one pixel is 4 in 100 of him, and measured 0.615 before and 0.587 after the same scale on both */
+                  if (rh < 0.55 || rh > 1.15) said('side on, the ' + kind + '\'s body is ' + (rh < 1 ? 'lower' : 'taller') + ' than his card: ' + pct(rh) + ' of the card\'s height on the screen');
                 /* F · his coat, and the beagle's white, the same share of him as on his card */
                   const share = (P, f) => f(P).length / P.length, coatB = share(E.body, P => K.near(P, coatHex)), coatC = share(E.card, P => K.near(P, coatHex));
                   N.push('the ' + kind + '\'s coat: ' + pct(coatB) + ' of his body, ' + pct(coatC) + ' of his card' + (kind === 'beagle' ? '; white ' + pct(share(E.body, K.white)) + ' of his body, ' + pct(share(E.card, K.white)) + ' of his card' : ''));
