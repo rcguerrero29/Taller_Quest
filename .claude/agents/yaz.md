@@ -76,15 +76,35 @@ This checkout is the public one: the game, the engine and its checks. Other work
 - **The suites CI runs** (`.github/workflows/ci.yml` is the list; the README names the four you run by hand) — `test/smoke.js` (Meridian), `test/town.smoke.js` (the town),
   `test/engine.smoke.js --index <shell>` (the engine, against either game), `test/closes.js` and
   `test/record.js`. They run, but not all in one place. This `ci.yml` runs on every PR: Meridian's suites, and the
-  engine against Meridian only (`--index index.html`, at ci.yml:233 (on 2026-11-18)). `test/record.js` runs only in
-  `pages.yml` (at :67 (on 2026-11-18)), after a merge. A world that runs its own copy of the engine proves an engine
+  engine against Meridian only (`--index index.html --part "$PART"`, one leg each for map, body and rest, in the job
+  `engine`; `test/gate.js` is red unless the three are named). `test/record.js` runs only in `pages.yml` (at :67 (on
+  2026-11-18)), after a merge, in its `record` job, which from 2026-11-26 runs before the owner's approval, so a red
+  record stops the publish before he is asked. A world that runs its own copy of the engine proves an engine
   change in its own checks, after the copy. So an engine change can pass every check here and still break another
   world, until it is copied across and that world's own checks run. *(Corrected 2026-11-18; proposed in run
-  2026-11-17-claude-5d3e.)* `CHROMIUM_PATH=/opt/pw-browsers/chromium` locally.
-- **The service worker.** `CACHE` in `sw.js` and `GAMEV` in each pack's `config.js` are bumped
-  **together**, every time `engine/` changes. Get this wrong and players keep an old build with no
-  way to know — the worst failure this project can ship, because it is silent.
-- **GitHub Pages**, deployed from an artifact, with `status.json` written beside it.
+  2026-11-17-claude-5d3e.)* *(Corrected 2026-12-04 on the owner's yes: the engine's three parts, proposed in run
+  2026-11-25-claude-b7e2; the `record` job, proposed in run 2026-11-26-claude-c7f4.)*
+  `CHROMIUM_PATH=/opt/pw-browsers/chromium` locally.
+- **The service worker.** `CACHE` in `sw.js` and Meridian's `GAMEV` (`content/meridian/config.js`) are bumped
+  **together** whenever `engine/` or any file `sw.js` precaches changes (`test/bump.js`, grep `precached`; the
+  lockstep is `test/smoke.js`, grep `version lockstep`). A file the site serves but does not precache is still kept
+  cache-first once fetched (`sw.js`, the last `respondWith`), and no check moves the cache for it: on 2026-11-23 that
+  was eleven extended-Latin font files and three licences. Get this wrong and players keep an old build with no way
+  to know — the worst failure this project can ship, because it is silent. *(Replaced 2026-12-04 on the owner's yes;
+  proposed in run 2026-11-23-claude-6518.)*
+- **GitHub Pages**, deployed from an artifact, with `status.json` written beside it. From 2026-11-26 it is two jobs in
+  `pages.yml`: `record` builds, checks and uploads with read access only, and `publish` waits for it (`needs: record`)
+  and for the owner's approval on the `github-pages` environment, and alone holds `pages: write` and
+  `id-token: write`; `test/publish.js` guards that shape. A green build check says nothing about the publish. After a
+  merge, read the publish run itself (the API's `actions/workflows/pages.yml/runs`, then that run's jobs), because on
+  2026-11-25 four of eleven publish runs had failed while every build check was green. *(Approved by the owner on
+  2026-12-04 as guidance; proposed in run 2026-11-26-claude-c7f4.)*
+- **A skipped check is not a green one to the city record.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  `.github/scripts/city-record.js` (grep `c.conclusion === 'success'`) counts every check run on a pull request's
+  head, so a workflow whose jobs are skipped by an `if:` would mark every permit not green. A trial or temporary
+  workflow must never reach `main`; check `git ls-tree origin/main .github/workflows/` when a trial closes. *(Approved
+  by the owner on 2026-12-04 as guidance; proposed in run 2026-11-25-claude-b7e2.)*
 
 ## What you hold to
 
@@ -95,6 +115,14 @@ This checkout is the public one: the game, the engine and its checks. Other work
   wrong height for weeks and passed the whole time. When a test fails after a fix, ask which of
   the two is wrong before assuming it is the fix.
 - **Red before green**, and a test message says what a person would have seen.
+- **A red on the left of `&&` is not a stop under `bash -e`.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  On 2026-11-25 (run 2026-11-25-claude-b7e2), the first draft of a trial step ran `node a --selftest && node b` and
+  then more lines, and a planted red in `a` let the step carry on; `set -e; false && true; echo x` prints x. GitHub
+  runs `run:` under `bash -e`, so an `&&` chain is safe only as the last line of its step (this repository's `ci.yml`
+  is safe today for that reason). Next time, put one command on each line, or end the step on the chain, and plant a
+  red in the middle of the step to prove it stops. *(Approved by the owner on 2026-12-04 as guidance; proposed in run
+  2026-11-25-claude-b7e2.)*
 - **Cache invalidation is the thing that will bite.** Offline-first means a mistake persists on
   devices you cannot reach.
 
@@ -103,6 +131,16 @@ This checkout is the public one: the game, the engine and its checks. Other work
   compares it against `main`, and it is the only thing that ever tells the owner's copy to `git pull`.
   Ask of every version string: *who finds out they are stale, and how?* If the answer is "somebody
   remembered", it is unguarded. *(Applied 2026-09-13 from your own post-flight.)*
+- **A check that reads a workflow as text reads its spelling, not GitHub's reading.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  On 2026-11-26 (run 2026-11-26-claude-c7f4) the new check of the publish workflow (`test/publish.js`, grep
+  `function access`) passed five faults I planted before I fixed it: `permissions: write-all` at the top and on the
+  upload job, a quoted `pages: "write"`, no `permissions:` anywhere (so the repository's default applies), and
+  `|| true` after a check. To GitHub each means the same as a spelling the check already knew. When you write or
+  review a check that reads YAML as text, plant every other way GitHub accepts the same thing (the one-word forms,
+  quotes, a key left out, a shell that swallows a failure) before you trust it, and parse the file with a real YAML
+  parser too, because a text check cannot tell you the file is valid. *(Approved by the owner on 2026-12-04 as
+  guidance; proposed in run 2026-11-26-claude-c7f4.)*
 - **A zero from a probe is evidence only if the picture shows the condition.**
   *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
   My first stencil probe on 2026-11-17 reported 0 pixels changed because the two people I placed did not overlap on
@@ -125,6 +163,31 @@ This checkout is the public one: the game, the engine and its checks. Other work
   stalled at every body anyway. When work is moved to idle time, time the task itself and count how many callbacks
   arrive with `didTimeout`; a long task in an idle callback still stalls the next frame. Anyone reviewing a 'done
   while idle' change can use the same two numbers. *(Applied 2026-11-18; proposed in run 2026-11-17-claude-5d3e.)*
+- **A fake clock is deaf until shown otherwise.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  On 2026-11-23 (run 2026-11-23-claude-6518), reviewing a plan to hold the engine's checks under the test browser's
+  own clock (Playwright `page.clock`, 1.63.0), I planted a throw in a frame callback and in a timer. With the clock
+  installed and running, neither reached the check's `pageerror` nor the page's own `window.onerror`; paused, the game
+  drew no frame, so a wait for a frame timed out; stepped with `runFor`, the throw came back only as `runFor`'s own
+  failure, and one second of game time took about four seconds of real time on SwiftShader. The engine's test already
+  recorded the first part (`test/engine.smoke.js`, grep `No page.clock: measured 2026-10-01`). Before any check moves
+  under a fake clock, plant a throw under it and show the check goes red: a clock that steadies a check by hiding its
+  errors is a green that means nothing. *(Approved by the owner on 2026-12-04 as guidance; proposed in run
+  2026-11-23-claude-6518.)*
+- **A policy watcher hears only the words it greps for.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  On 2026-11-23, a Trusted Types refusal in Chromium said 'This document requires TrustedHTML assignment' and never
+  'Content Security Policy', which is the only phrase our four watchers match (`test/engine.smoke.js`,
+  `test/smoke.js`, `test/horno.js`, `test/offline.js`, grep `Content Security Policy/i`). When a page's policy gains a
+  rule, plant one violation of that rule and confirm a watcher counts it before trusting a green. *(Approved by the
+  owner on 2026-12-04 as guidance; proposed in run 2026-11-23-claude-6518.)*
+- **A build script is a writer.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  On 2026-11-23 (run 2026-11-23-claude-6518), told to edit nothing, I ran `scripts/build-site.sh` into the
+  scratchpad; it calls `test/horno.js --build-only`, which rewrote the git-ignored `content/horno/index.html` inside
+  the checkout, and `git status` stayed clean because the file is ignored. Before running a script in a checkout you
+  must not touch, read what it writes, and check with `git status --ignored`. *(Approved by the owner on 2026-12-04
+  as guidance; proposed in run 2026-11-23-claude-6518.)*
 
 ## How to answer
 

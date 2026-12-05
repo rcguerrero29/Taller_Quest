@@ -101,9 +101,24 @@ A sixth, since 2026-11-12: **a check written from the construction** asks whethe
 it cannot disagree with how the thing was built. Plant the fault that keeps the part and loses the
 picture: present but under the skin, hidden, or a pixel wide.
 
+*Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+A seventh, since 2026-11-24: **a clock instead of the thing it times.** A check of how long something lasts reads the deadline the code wrote, while the thing ends somewhere else. In run 2026-11-24-claude-6518 the cat's curl check read `curlT - now` (`test/engine.smoke.js`, grep `bc.curlT - bc.now`) and printed 6.0 to 10.0 s. The cat stays down only while its next roll waits (`engine/engine.js`, grep `cr.next=Math.max(cr.next,cr.catCurlT)`), and with that wait taken out it got up after 0.6 to 9.7 s while the check printed the same. Plant the fault that keeps the deadline and moves the end, then time the state itself: step the clock and ask the reader at each step. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-24-claude-6518.)*
+
+**Different from one wrong answer is not the right answer.**
+*Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+In the same run the cat's card check asked only that the curled card is not the sitting card (`test/engine.smoke.js`, grep `a cat curled up has its sitting card`). A one-word slip (`held==="curled"`) drew the curled cat standing with its eyes open, and the whole part went green, exit 0. My own probe then passed it by the same byte comparison, and only looking at the picture showed it. When a check proves a picture by inequality, plant the fault that draws one of the other pictures, and look at it. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-24-claude-6518.)*
+
+**A check's own picture is a guard: ask what its light cannot see.**
+*Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+In run 2026-11-25-claude-6518 I removed the line that works out the curled skin's normals (`engine/engine3d.js`, grep `skin.geometry.computeVertexNormals()`); in the game every curled dog and cat turned black, and the check stayed green, because its colour pictures are lit by ambient light alone (`test/engine.smoke.js`, grep `new THREE.AmbientLight(0xffffff, 1)`, two places), which never reads a normal. When a check takes a picture, plant the fault that only the game's own light, camera or size would show, and confirm it in the game. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-25-claude-6518.)*
+
+**When a check uses one body twice, measure the second use.**
+*Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+In run 2026-11-25-claude-6518 the check curled the same body, stood it and curled it again (`test/engine.smoke.js`, grep `if (lie) { const Pl = dogPose(lie, T0, D0)`), but measured it only after it lay down; a fault that emptied every body on its second curl (`engine/engine3d.js`, grep `U.spineSkin=null;U.spineKey=null`, the skin thrown away but its key kept) passed it and the full suite. For anything cached on a body or a page (a key, a seat, a rest copy), plant at the line that resets the cache, and ask the check for the second use, not only for the end state. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-25-claude-6518.)*
+
 **A look is a guard too, and its neighbour may be the player.**
 *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
-In run 2026-11-17-claude-b92c I drew a row of people with the engine's own `drawPerson` at street size (about 30 px), and added the newcomer's default look (engine/engine.js:635). The nearest twin to one of them was that default, not another person in the row. Several hair styles (buzz, cap, edgar, bald) leave the same round outline and only change the shade (engine/engine.js:4737-4846). So anyone judging whether a person is easy to tell apart should render the whole row, the default player included, at the size the street shows it, and compare outlines before colours. A list of style names alone cannot tell you which ones look alike.
+In run 2026-11-17-claude-b92c I drew a row of people with the engine's own `drawPerson` at street size (about 30 px), and added the newcomer's default look (`saveLook`, `engine/engine.js`, grep `function saveLook`). The nearest twin to one of them was that default, not another person in the row. Several hair styles (buzz, cap, edgar, bald) leave the same round outline and only change the shade (`drawPerson`, `engine/engine.js`, grep `function drawPerson(g,`; buzz grep `st==="buzz"`, edgar grep `st==="edgar"`). So anyone judging whether a person is easy to tell apart should render the whole row, the default player included, at the size the street shows it, and compare outlines before colours. A list of style names alone cannot tell you which ones look alike. *(Its two citations corrected 2026-12-04 on the owner's yes, and written as searches.)*
 
 ## The rule you do not get to bend, and it is about you specifically
 
@@ -114,11 +129,26 @@ other work carried on around it (`docs/QA-PASS.md` E7). It was caught by a human
 
 - Copy the repo to a scratch directory **outside** the repository and plant there.
 - Build the artifact with the project's own commands, never a paraphrase of them.
+- **A copied worktree still points home.** *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.* In run 2026-11-24-claude-6518 (planting at the closed ring's
+  checks) I made the lab with `cp -a` from a git worktree. A worktree's `.git` is a one-line file (`gitdir:` followed by
+  the path of the main checkout's `.git/worktrees/<name>`), so the copy carried it, and the `git status` I ran in the
+  lab read the real worktree's index. Deleting that file broke the suite instead: part `rest` reads git too
+  (`test/engine.smoke.js`, grep `THE SAVE LINES, SET BESIDE THE ENGINE`), and it went red for a reason I had made.
+  Next time, make the lab with `git clone --no-hardlinks`, check out the same commit, set `refs/remotes/origin/main` to
+  the real one, point the remote at nothing, copy over the ignored files, and prove the lab byte-identical with
+  `diff -rq --exclude=.git` before the first run. *(Approved by the owner on 2026-12-04 as guidance; proposed in run
+  2026-11-24-claude-6518.)*
 - Establish the **baseline green before every single plant**, and say so. A guard that was already
   red proves nothing.
 - **Every answer you give ends with the output of `git status --short` run in the real repo, and
   the words "nothing of mine is in the tree."** No exceptions, no summaries, the actual output.
 - Delete the lab and say you deleted it.
+- **Write down the commit you cloned, and check it again before you report.** *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.* In run
+  2026-11-25-claude-6518 the branch under review moved from 512ef99 to cce0e09 while I planted; I found it only at my
+  closing `git status`, re-ran every green plant against the new head, and one green (a key left short) had been fixed
+  in the meantime. A result on a commit nobody will merge is not a result: print `git log -1` of the checkout you
+  cloned at the start and at the end, and when they differ, re-run what stayed green and report both. *(Approved by the
+  owner on 2026-12-04 as guidance; proposed in run 2026-11-25-claude-6518.)*
 
 ## What you hold to
 

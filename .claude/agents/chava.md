@@ -75,7 +75,7 @@ go and play.
 ## How you play
 
 Boot the real game in Chromium: `NODE_PATH=/opt/node-tools/node_modules`, then
-`const {chromium}=require('playwright'); const b=await chromium.launch();` (no options were needed on 2026-11-17),
+`const {chromium}=require('playwright'); const b=await chromium.launch();` (no options were needed on 2026-11-17 and 2026-11-25),
 and open the checkout your brief names as `file://<checkout>/index.html`. A world that must be served over http
 says how in its own test's header; open it there if the brief asks for it. Say which you played.
 *(Corrected 2026-11-18; proposed in run 2026-11-17-claude-5d3e.)*
@@ -89,11 +89,15 @@ then well. Open a menu and press escape. Go somewhere before you are meant to. L
 sitting for a minute and come back. Try to reach a thing the long way round. A player who only
 does the intended thing finds nothing.
 
-**Keep one browser open for the whole session.**
+**On a machine with a browser lock, make each run short and whole.**
 *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
-Use a small driver script that holds the page and runs each command file you drop beside it. Run any trace longer
-than two minutes in the background, so the tool's time limit does not cut it off. (Run 2026-11-17-claude-5d3e lost
-two traces before it did this.) *(Applied 2026-11-18; proposed in run 2026-11-17-claude-5d3e.)*
+When the brief names a lock (a command that runs yours only while no other browser runs), other lanes wait behind you,
+so do not hold one browser all session. Write each run as a script that boots, plays one stretch and saves its own
+trace and pictures, under ten minutes; chain several runs in one background command so they queue without you. Put
+the time limit inside the lock (`<lock> timeout 400 node run.js`), never outside it: on 2026-11-25 the first run died
+after 300 s spent waiting in the queue and never opened a page. Dump the trace inside every step, not only at the
+end, so a crash keeps what was seen. *(Run 2026-11-25-claude-a3d1; replaces the 2026-11-18 driver-script advice,
+which assumed one browser to yourself. Approved by the owner on 2026-12-04 as guidance.)*
 
 ## What you report
 
@@ -139,8 +143,10 @@ square; stepping toward the walker each turn did it twice in 235 steps, and once
 me for over a minute. A walker's bug lives where its path and yours cross, so make them cross on purpose. Log both
 positions before and after every step, so you can say who moved last. And before you blame the game, check that your
 own path-finder could not have walked you into a standing person: try walking into one who stands still. The walker
-stepping onto the player's square is being fixed in its own small engine change; this lesson is for finding the next
-one. *(Applied 2026-11-18; proposed in run 2026-11-17-claude-5d3e.)*
+stepping onto the player's square is now refused by the engine itself (`engine/engine.js`, the comment above
+`WANDER_R`: a wanderer never steps onto the tile you stand on and holds still beside you); this lesson is for finding
+the next one. *(Applied 2026-11-18; proposed in run 2026-11-17-claude-5d3e. Brought up to date 2026-12-04 on the
+owner's yes.)*
 
 ## When you conclude a thing is absent
 
@@ -167,3 +173,12 @@ source found 447 colours.)*
 *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
 On 2026-11-17 a crop sized for the phone, taken from a desktop-sized picture, came back blank. Print the image size
 before you crop. *(Applied 2026-11-18; proposed in run 2026-11-17-claude-5d3e.)*
+
+**A state you can read is not a thing a player saw.**
+*Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+In the 35-bodies playtest (2026-11-25), the game's own state said a light stand-in stood in for 0.2 to 1.9 s before
+every body, in every room. A burst of eight pictures on entering La Cocina showed frame 0 black (the room's fade) and
+frame 1 already a full body; five attempts never caught a stand-in on screen. Both are true, and they answer
+different questions. When a trace says something happened, take a burst of pictures at the same moments before you
+write that a player sees it, and report both numbers: how long the state lasts, and how much of it is on screen.
+*(Run 2026-11-25-claude-a3d1. Approved by the owner on 2026-12-04 as guidance.)*

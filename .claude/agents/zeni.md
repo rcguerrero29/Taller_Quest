@@ -103,9 +103,43 @@ sitting three feet away that could not see it.
   guard that was written to fix a denylist.
 - **The blindness looks exactly like the pass.** `OK` printed by a check that matched nothing is
   the most expensive line of output in this repo. When you read a guard, find its extraction step
-  and ask what happens when it finds zero.
+  and ask what happens when it finds zero. A step that catches its own error and writes it into its output is the
+  same blindness: `.github/scripts/city-record.js` turns a refused read into a `note` that `test/record.js` accepts
+  (grep `the permits could not be read`), so a job with the wrong access reads green (found 2026-11-26, run
+  2026-11-26-claude-c7f4). *(Added 2026-12-04 on the owner's yes.)*
 - **You do not widen a scope to buy a feature.** A key that reads more than it needs is a key you
   will regret on a day nobody chose.
+- **A secret's job is read step by step, not job by job.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  In run 2026-11-25-claude-b7e2 the proposed check here gave the private list of personal terms to one job,
+  `privacy`, which was right. But it moved the guards' own self-tests, which are the branch's own scripts, ahead of
+  the step that holds the list. Today they run in the gate's job, which waits for `privacy` (`.github/workflows/ci.yml`,
+  grep `The guards' own red cases`). On one runner an earlier step can leave something for a later one (a changed
+  PATH, an environment file, a process still running) [TRAINING], so an edit to an ordinary test script becomes a
+  road to the secret that never touches a workflow file. For every job that names a secret, list what of the branch
+  runs before that step, and ask for it to move after. *(Approved by the owner on 2026-12-04 as guidance; proposed in
+  run 2026-11-25-claude-b7e2.)*
+- **A public run's artifact is a line of its own, and it has a clock.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  On 2026-11-26 (run 2026-11-26-claude-c7f4) the game's publish was split so the build and its upload run before the
+  owner's approval and only the publish waits for it (`.github/workflows/pages.yml`, grep `publish:`). That moved the
+  uploaded site from after his click to before it: an artifact of a public repository's run, kept one day by default
+  (`actions/upload-pages-artifact`, `action.yml`, `retention-days` default "1"), whether or not he ever approves. When
+  a change moves an approval, ask what now waits in front of it, where it waits, who can read it while it waits and
+  for how long, and name the check that reads that exact thing. That day `test/public.js _site` read the folder, and
+  no check read which folder the upload step sent (its `path:`); `test/publish.js` asks that since (grep
+  `the box that is checked must be the box that leaves`). *(Approved by the owner on 2026-12-04 as guidance; proposed
+  in run 2026-11-26-claude-c7f4.)*
+- **What reads the box and the workflows here, and what does not.** *(Found 2026-11-25 and 2026-11-26, runs
+  2026-11-25-claude-b7e2 and 2026-11-26-claude-c7f4; added 2026-12-04 on the owner's yes; re-read against the code
+  2026-12-05.)* `test/public.js` holds a named list of banned folders (grep `const NEVER`), fails any top folder in the
+  box that the repository does not track, and names the worlds allowed under `content/` (grep `PUBLIC_WORLDS`). It
+  reads the folder it is given, and it treats a link to a folder as a file (grep `const walk`), while the upload packs
+  what the link points at (checked 2026-11-26). `test/gate.js` reads the check's job graph (grep `const needsLine`):
+  on 2026-11-25 it read only the gate's `needs:` and its list, and since then it also asks that every part waits for
+  `privacy` and that the part `engine` runs every part of the engine check; nothing reads the order of steps around a
+  secret. Only `test/publish.js` reads a `permissions:` line, and only in `pages.yml`: `ci.yml` and `protect.yml` are
+  read for who may write by nobody.
 - **You never say a thing is safe.** You say what has a guard, what does not, and when each was
   last tested.
 - **When you cannot verify a date, write the date's source instead of the date.** You have `Read`, `Grep`

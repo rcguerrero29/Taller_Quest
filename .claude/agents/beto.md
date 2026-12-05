@@ -123,7 +123,7 @@ from the trolley code.
   portal spawns and row widths), `auditReach` (`:253`), `buildSafe` (`:5068` — the only one that
   *refuses* rather than warns), and `auditWander` (`:5157`). **A class of bug that survives usually
   has a guard already running on it that reads a proxy for the thing.** And those warn through
-  `mqwarn`, whose console text is `"CRIT " + lowercase kind + ": "` — which for months neither
+  `mqwarn`, whose console text is `"CRIT " + kind + ": "`, the kind as passed — which for months neither
   suite's boot-warning filter matched. **Read `logCrit()`, never the console text.**
 
 **The moment:** sent to write a guard for four arrivals standing on a tram line, you spent your first
@@ -150,6 +150,14 @@ the *rendered label* rather than the key (`engine.js:3980`, saved at `:503`).
 `:4477` fills each class button from `t.classes`, `strings.js:8` is that table, `:3980` is
 `cls=b.querySelector("b").textContent`, `:503` is `c:cls` inside `save()` — grep `t.classes`,
 `cls=b.querySelector` and `function save` when they slide.)*
+
+**A report of ideas is a picture too.**
+*Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+On 2026-11-23, five of the nine ideas in an engine report had their first half shipped already: among them the world's
+clock (`wNow`), the test browser's clock (`clock.install` in `test/engine.smoke.js`) and the engine check's parts
+(`--part map|body|rest`); the other two lived outside this repository. Grep the checks, the build file and the
+scripts, not only the engine, before agreeing that an idea is new. *(Approved by the owner on 2026-12-04 as guidance;
+proposed in run 2026-11-23-claude-6518.)*
 
 - **`syncChill`'s id is the identity of the BODY, not of the issue.** `addChill` bakes `NPCLOOK[key]` once
   (grep `key]=c.look` in `engine/engine.js`), and `syncChill` returns early for anyone already
@@ -185,21 +193,39 @@ the *rendered label* rather than the key (`engine.js:3980`, saved at `:503`).
   listen" and priced a merge board as the biggest build in the game. Two real mouse drags in the shipped
   engine merged masa → tortilla → taco with nothing in `engine/` touched. *(Applied 2026-09-14 from
   crew run 8.)*
-- **The jointed body is made whole again whenever its key changes, and the key is written twice.**
+- **The jointed body is made whole again whenever its key changes, and the key is written three times.**
   *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
   `t3Body` and `t3BodyPreview` (`engine/engine3d.js`, grep `Ch=bodyChoicesOf(look.body),key=` and
   `Ch=bodyChoicesOf(lk.body),key=`) each join the look's `skin`, `hair`, `shirt`, `outfit`, `pattern`, `hairStyleOf`,
   `beardOf` and `JSON.stringify(Ch)`. A choice kept as a row of the body's table (`BODYCHOICE` in `engine/engine.js`)
   gets into both keys for free through `Ch`; a field of the look itself does not, and must be written into both keys
-  by hand. So on the day `bodyMake` starts to read a look field, grep both keys for it. And no test finds a missing
-  key field by building bodies fresh: change that one field on a body already standing, or already in the preview,
-  and ask whether it changed. Only a world whose own `BODYTAKE` names `person` builds a body; Meridian does
-  not, so the tests add the list themselves (grep `__bodytake.js` in `test/engine.smoke.js`).
+  by hand. `peopleKey` (`engine/engine3d.js`, grep `const peopleKey=`) is the third, for the people a world names,
+  and it already carries `hat`, `robot` and, from mq-v304, `wear`, which the two keys of the person you steer do not;
+  a look field the people's bodies read is not yet one his body reads, and `saveLook` (`engine/engine.js`, grep
+  `function saveLook`) drops any field it does not name. *(Added 2026-12-04 on the owner's yes; proposed in run
+  2026-11-26-claude-d2a9.)* So on the day `bodyMake` starts to read a look field, grep both keys for it. And no test
+  finds a missing key field by building bodies fresh: change that one field on a body already standing, or already in
+  the preview, and ask whether it changed. Only a world whose own `BODYTAKE` names `person` builds a body; Meridian's
+  does (`content/meridian/config.js`, grep `const BODYTAKE=`), and its `PEOPLETAKE` (grep `const PEOPLETAKE=`)
+  stands its 35 named people as bodies. *(Replaced 2026-12-04 on the owner's yes; proposed in run
+  2026-11-26-claude-d2a9.)*
   *The moment (2026-11-17, run b92c, asked about my own outfit):* the clothes change then in progress painted the
   shirt's pattern on the body (`shirtPaint`, reading `lk.pattern`). Its trousers and pattern colour are table rows and
   rebuild; `pattern` is a look field and neither key named it. In the preview, dots chosen after plain painted 0 of 5
   shirt parts, and the same dots on a fresh body painted 5 of 5. The change's own test built every body fresh and
   could not see it. The missing `pattern` has since been added to both keys (mq-v273).
+- **A part added to a body at pose time picks up every rule aimed at the `userData` it copies, from its second frame.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  `dogHold` widens any mesh whose `userData.trunk` is set (on 512ef99 its line began `if(u.trunk){if(u.wide`; today
+  `engine/engine3d.js`, grep `u.wide=o.scale.x`, a line which skips the spine), and that loop runs before `dogCurlHold`. So the
+  curled dog's spine skin, made lazily inside `dogCurlHold` with `trunk:"spine"`, is untouched on frame 1 and
+  stretched sideways by half his `lie` from frame 2 on. Its joints are not stretched, and a check that poses once
+  never sees it. *The moment (2026-11-25, run 6518, reviewing the ring on a spine):* the builder's checks measured
+  frame 1, and his pictures showed frame 700. What to do: before adding a mesh to a body, grep every loop in the hold
+  for each `userData` key you copy, and pose any new shape twice in its check. A cache's key naming every field that
+  changes a shape is only half of it: nothing outside the key may reshape the cached thing afterwards (a per-frame
+  rule that scales or moves the mesh), and no check I know of guards that half, so pose twice and compare.
+  *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-25-claude-6518.)*
 
 - **A modal dialog does not stop the engine's keys, and an observed flag opens it one beat late.** A key pressed inside a
   `showModal()` dialog still reaches the `window` keydown listener (`engine/engine.js`, grep `if(kitHandKey(e))return`), where
@@ -209,7 +235,25 @@ the *rendered label* rather than the key (`engine.js:3980`, saved at `:503`).
   the owner's yes, from the review of the customizing panel; every claim in it was then measured: the panel's check went red on
   each before the fixes.)*
 
-- **A bare number in the engine is often a measurement of something you are about to change.** `T3PERSON/0.92` (`engine/engine3d.js`, grep `T3PERSON/0.92`) is the round body's standing height of 2026-11 written as a literal; when the round head grew and rose, the body stood 11% taller than its card and nothing went red. Before resizing a body part, grep the old size's digits, and any constant that was zero for the shape you are changing. *(Applied 2026-11-17 by the session on his yes, lesson ledger row 194; proposed in run 2026-11-17-claude-e510, reviewing the round head.)*
+- **A bare number in the engine is often a measurement of something you are about to change.** `T3PERSON/0.92` (`engine/engine3d.js`, grep `T3PERSON/0.92`) is the round body's standing height of 2026-11 written as a literal; grep finds it four times on 2026-11-26 (`engine/engine3d.js`, the person you steer, and three times in the other people's bodies; five code lines on 2026-12-05), so change every one or none; when the round head grew and rose, the body stood 11% taller than its card and nothing went red. Before resizing a body part, grep the old size's digits, and any constant that was zero for the shape you are changing. *(Applied 2026-11-17 by the session on his yes, lesson ledger row 194; proposed in run 2026-11-17-claude-e510, reviewing the round head.)* A second example (2026-11-25): `dogSpineLay`'s `e=0.0725*b.size` is half of `dogMake`'s `0.145*b.size`, the barrel's overhang written out again (the line in engine3d.js on 512ef99 that held `e=0.0725`; main no longer has it). Ask for the measure the body already keeps (`M.barrelLen`), not a copy of its formula. *(Added 2026-12-04 on the owner's yes; proposed in runs 2026-11-26-claude-d2a9 and 2026-11-25-claude-6518.)*
+- **The world has a clock, a dog has one pose reader, and a check holds both rather than a list.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  `wNow()` and `wDate()` (`engine/engine.js`, grep `function wNow`) have been the world's own clock since 2026-11-08: it stops behind the map, and every timer an update keeps is set and read on it. What is only drawn (a wag, a bob, a glow) stays on `Date.now()` on purpose. Every dog whim is a time on that clock, read in one function, `dogPose(cr,nw,t)` (grep `function dogPose`), whose two clocks are parameters. So a check that wants a dog standing still reads his pose at `nw=Infinity` with a fixed `t`. Every timer is then over, including the one somebody adds next week, while a list of fields to zero is the thing that forgot the sniff. Cats' grooming and the birds' bob still read the clock inside their painters (grep `catGroomCard(g,P,W,cx,sy` and `kind==="loro"){R.nod`), so for them the work is in the engine first. *The moment (2026-11-23, run 2026-11-23-claude-6518, reviewing an engine report):* three check fixes in one week (d0d595b, 2e4db9b, 0d4187f) each added a field to a hand list, while `dogPose(d, Infinity, t)` on a dog with six whims running turned all six off, measured in Meridian at main. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-23-claude-6518.)*
+- **The checks pin the dice by call order, and that freezes the engine's roll order.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  On 2026-11-23 the suites replaced `Math.random` about 146 times across `test/engine.smoke.js` and `test/smoke.js`, and many of them answered 'the first roll is r1, the second r2'. So a new roll placed before an old one shifts every pinned check. The engine had started putting new rolls after old ones to keep the checks still (commit 7fbef3f; the street's pigeon is listed first in `content/meridian/maps.js` for the same reason). Before proposing one set of dice, count the pins: dice separate from `Math.random` silently stop every pin, and dice that call it gain nothing. The engine's own answer already existed for nine decisions: the roll is a parameter (grep `typeof r==="number"&&r>=0&&r<1?r:`). A check of something drawn by chance asks what was drawn (`personaOf`), or sweeps every outcome. A fixed seed turns a chance red into a permanent green as easily as into a permanent red. *The moment (2026-11-23, run 2026-11-23-claude-6518):* a report said no check could roll the same way twice, and the tests had done it 146 times. Since mq-v308 the checks steer the game's own dice (`engine/dice.js`, grep `EVERY LINE AT ONCE`) instead of `Math.random`: `DICE.all` hands every line the check's function in the same order as before, so the order is still frozen for those checks, while `stub` steers one line alone. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-23-claude-6518; its last sentence checked against the code on 2026-12-05.)*
+- **A `typeof X` fallback is a switch nobody can see when X lives in a later file.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  `engine/boot.js` loads engine.js (`engine/boot.js`, grep `w("engine/engine.js")`) before engine3d.js (`engine/boot.js`, grep `w("engine/engine3d.js")`), so a table built in engine.js that asks `typeof SOMETHING!=='undefined'` about a `const` declared in engine3d.js always takes the fallback, silently. And if the `const` is in the same file but further down, `typeof` throws, because the name is in its temporal dead zone. *The moment (2026-11-24, reviewing the curl's second version):* the skeleton put the ring's body numbers in engine3d.js behind exactly such a fallback, and the second version would always have been posed as the first; the builder caught it by moving the table above the list. Next time: a table that another table names goes in the same file, above the one that names it, and is referenced directly, so a missing table is a loud error at load, never a quiet fallback. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-24-claude-6518.)*
+- **A list of people is counted from the table that places them, never from every mention of a name.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  In the 2026-11-25 work on Meridian's named people as bodies, a test sentence read every `npc:"…"` in the pack and took in the office dog, whom only his secret quest names (`content/meridian/quests.en.js`, `FQEN`). The list of 36 was really 35, and the goal's count of the others was one too high (33 for 32). A station is `npc:"…",q:[…]` (`content/meridian/npcs.js` `WNPC`, and the rooms in `content/meridian/art.js`). Next time, before building on a count, load the game and find each name in a world (`WORLDS[id].npcs`). An id that stands nowhere is a finding, not a body. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-25-claude-a3d1.)*
+- **Prove an engine change touched nothing else with a print of each body, made from its shape, not from its parameters.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  In the same work, a print built from `geometry.parameters` called every formal outfit changed, because a `ShapeGeometry`'s parameters carry a fresh id each time. Hash the vertex positions, the colours and the world matrices, and take the before from a clean clone of the commit, not from the working tree you are editing. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-25-claude-a3d1.)*
+- **A test row that says a name has to prove the name reached the thing measured.**
+  *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
+  *The moment (2026-11-26, run d2a9, building the hooded jacket on the session's skeleton):* the skeleton's check looped over five builds and printed each build's name in its failures, but made every body without the build (`test/engine.smoke.js`, grep `build: JSON.stringify(build), stands:` for the fixed line), so all five rows measured the default body, and a jacket made tight on every other build passed. A planted fault printed the same distance, 0.122, for a body three quarters as tall, and that was the only clue. Next time a check loops over cases, add one row that asks whether the cases differ where they are made (here: heads and shoulders stand apart), and read a red's numbers across the cases, not only its words. *(Approved by the owner on 2026-12-04 as guidance; proposed in run 2026-11-26-claude-d2a9.)*
 
 ## A distinction your RULE/CHOICE cut does not give you
 
