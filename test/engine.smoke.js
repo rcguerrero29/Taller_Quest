@@ -23001,9 +23001,12 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
      3 · A MUTED GAME IS SILENT, for every dog and for none: a sound that is suspended, a game that never made a sound, and a
          sound the game's own musStop (what the mute button does) has just suspended make no call at all, and throw nothing.
      4 · A KIND WITH NO ROW, OR NO DOG, HOWLS: exactly HOWL0.
-     5 · THE DOG IS HANDED TO HIS SONG: the dog program's own howl (dogHowl) sung by a chihuahua yaps and by a beagle howls; and
-         every place in the engine's source that asks for a song names whose song it is (read in engine/engine.js, since the
-         restaurant door's song is reached only by a walk this check does not take).
+     5 · THE DOG IS HANDED TO HIS SONG, at both places a dog sings, each run in the page for every dog kind: the dog program's
+         own howl (dogHowl), and the restaurant door, where a probe dog standing on the door's tile with the door's task in its
+         first phase takes one step (dogStep) and sings. At each the calls are exactly the ones his own song makes (the yips for
+         the chihuahua, HOWL0 for every other kind), and a muted game makes none. (A first version read engine/engine.js for a
+         call of the song with nothing in its brackets instead of running the door; a reviewer showed that any wrong dog handed
+         over, the task for one, stayed green there, and the scan also matched comments, so the door is run now and the scan is gone.)
      6 · ONE TABLE: every dog kind has its own row in DOGVOICE, so a dog added later is given a voice, not left to the fallback. */
   { const HOWL0 = [
       'new osc1', 'new filter1', 'new gain1', 'osc1.type=sawtooth', 'filter1.type=lowpass', 'filter1.frequency=900', 'osc1.frequency.set 310 @0.05',
@@ -23076,23 +23079,23 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             const h = sing(st, d, before);
             if (h.threw) P.push('muted (' + why + '), the song of ' + k + ' threw "' + h.threw + '"');
             else if (h.log.length) P.push('muted (' + why + '), the song of ' + k + ' still made ' + h.log.length + ' call(s), first "' + h.log[0] + '"'); }); });
-        /* 5 */
+        /* 5: both places a dog sings, run for every kind; the door's probe is a dog of its own, in this world, on the door's tile */
         window.toast = () => {}; DICE.all = () => 0.99;
-        if (DOGK.has('chi')) { const a = sing('running', who('chi'), null, d => dogHowl(d, wNow(), 1000)), b = sing('running', who('chi'));
-          if (!same(a.log, b.log)) P.push('the dog program\'s own howl, sung by a chihuahua, is not his voice: ' + (a.threw ? 'it threw "' + a.threw + '"' : 'it made ' + a.log.length + ' call(s), first "' + (a.log[0] || '') + '", where his voice makes ' + b.log.length)); }
-        if (DOGK.has('beagle')) { const a = sing('running', who('beagle'), null, d => dogHowl(d, wNow(), 1000));
-          if (!same(a.log, HOWL0)) P.push('the dog program\'s own howl, sung by a beagle, is not the howl it was: ' + (a.threw ? 'it threw "' + a.threw + '"' : firstOff(a.log, HOWL0))); }
+        const atDoor = d => { Object.assign(d, { world, x: 5, y: 5, task: { type: 'door', phase: 'go', at: [5, 5], step: [6, 5] } }); dogStep(d, wNow());
+          if (!d.task || d.task.phase !== 'sing') throw new Error('the door\'s song was not reached: after his step the probe\'s task is ' + JSON.stringify(d.task)); };
+        const places = [['the dog program\'s own howl (dogHowl)', d => dogHowl(d, wNow(), 1000)], ['the restaurant door', atDoor]];
+        kinds.forEach(k => { const own = sing('running', who(k)), want = k === 'chi' ? own.log : HOWL0, voice = k === 'chi' ? 'his voice' : 'the howl it was';
+          places.forEach(([nm, how]) => { const a = sing('running', who(k), null, how);
+            if (a.threw) P.push(nm + ', sung by ' + k + ', threw "' + a.threw + '"');
+            else if (!same(a.log, want)) P.push(nm + ', sung by ' + k + ', is not ' + voice + ': ' + (k === 'chi' ? 'it made ' + a.log.length + ' call(s), first "' + (a.log[0] || '') + '", where his voice makes ' + want.length : firstOff(a.log, HOWL0)));
+            const q = sing('suspended', who(k), null, how);
+            if (q.log.length) P.push('muted, ' + nm + ', sung by ' + k + ', still made ' + q.log.length + ' call(s), first "' + q.log[0] + '"'); }); });
         /* 6 */
         if (typeof DOGVOICE !== 'object' || !DOGVOICE) P.push('there is no table of voices (DOGVOICE)');
         else kinds.forEach(k => { if (!Object.prototype.hasOwnProperty.call(DOGVOICE, k)) P.push('the dog kind ' + k + ' has no row of its own in the table of voices (DOGVOICE)'); });
       } finally { DICE.all = keep.all; window.toast = keep.toast; MUSIC.ctx = keep.c; MUSIC.master = keep.m; if (keep.timer && !MUSIC.timer && typeof musRetime === 'function') musRetime(); }
       return { P, N };
     }, HOWL0);
-    /* 5, in the source: every call of the song names the dog it is for */
-    { const src = fs.readFileSync(path.join(root, 'engine', 'engine.js'), 'utf8'), bare = [];
-      const re = /(^|[^\w$.])musHowl\s*\(\s*\)/g; let m;
-      while ((m = re.exec(src))) { if (!/function\s*$/.test(src.slice(Math.max(0, m.index - 12), m.index + m[1].length))) bare.push(src.slice(0, m.index).split('\n').length); }
-      if (bare.length) V.P.push('the engine asks for a dog\'s song without naming the dog at line(s) ' + bare.join(', ') + ' of engine/engine.js, so every dog sings there in the voice of none'); }
     fails.push(...V.P.map(m => 'the dogs\' voices: ' + m)); V.N.forEach(n => console.log('  THE DOGS\' VOICES: ' + n));
   }
   /* ---- A WORLD'S OWN WORD COMES FIRST, AND WHERE IT NAMES NONE THE ENGINE'S STANDS IN ----
