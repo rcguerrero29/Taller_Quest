@@ -9088,6 +9088,8 @@ function findChromium() {
        5 · PERSONALITIES, where a world names the kind in PERSONATAKE: a bird not met is busy (a bubble over it, the parrot preening);
            the button meets it: eager turns at once with no line, patient waits with its line, aloof ignores you for PERSONAWAIT
            with its line and then turns; a bird with no name keeps its draw under its kind and square every visit.
+       6 · A BIRD'S BUBBLE CLEAR OF ITS HEAD (mq-v319): while it is up, its lowest point is above the top of the head on screen in
+           every 3D camera, and on the card it covers no pixel of the bird.
      Every state touched here is put back. */
   const merBirds = await page.evaluate(async () => {
     const P = [], out = [];
@@ -9160,6 +9162,61 @@ function findChromium() {
         window.wNow = keep.nowF; }
       { const c = birds.find(b => !b.name && personaOn(personaKind(b))); if (c) { delete c.persona; const pe = personaOf(c), key = personaKind(c) + '@' + c.world + ':' + c.home[0] + ',' + c.home[1];
           delete c.persona; const again = personaOf(c); if (!parkPrefs.persona || parkPrefs.persona[key] !== pe || again !== pe) P.push('a bird with no name does not keep its personality under its kind and square (' + key + ')'); } }
+      /* 6 · A BIRD'S BUBBLE CLEAR OF ITS HEAD (mq-v319; the owner's confirmed goal of 2026-12-05 on the pigeon's thought bubbles):
+           while a bird's bubble is up its whole head shows, in every camera. In the 3D camera, for each bird whose kind takes a
+           personality and a body, not yet met so its bubble is up, seen from one square and from three squares off, at every
+           quarter turn and the eighths between, with the camera as near and as far as any world's zoom may bring it (0.4 and 2
+           of where it stands, and 1), and at four moments (a butterfly's wings' beat, the pigeon's peck: her head down and up, both
+           of which must be seen): the bubble's lowest drawn point
+           (its lowest pixel on its sheet over the material's cut-off, carried through the camera) is above the highest drawn
+           point of its head (every point of the head's meshes carried through the camera; a butterfly has no head, so its whole
+           self). Only where both are on the picture. The bubble was hung a fixed height over the bird's feet and came down over
+           the pigeon's head in every one of these views (measured at mq-v318). A bird that shows its bubble but is never on the
+           picture with it in any of these views is red too, so no bird passes unseen. In the three flat cameras each bird is its card,
+           and the card's own bubble covers no solid pixel of the bird's card as the same busy bird is painted with its
+           bubble held off, facing either way (the trail of thought dots may sit beside the head, never on it) */
+      { const hb = [], word = { pigeon: 'pigeon', loro: 'parrot', colibri: 'hummingbird', butterfly: 'butterfly' }, Y0 = T3.yaw, dn = Date.now;
+        const bodyOf = c => (T3.birdOn && T3.birdOn.get(c)) || (T3.loroOn && T3.loroOn.get(c));
+        const lowOf = new Map();
+        const gapOf = (B, cam) => { const U = B.userData, part = U.H || U.F || B, Hh = T3.renderer.domElement.height, Ww = T3.renderer.domElement.width, v = new THREE.Vector3();
+          B.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+          let top = Infinity, onH = false;
+          part.traverse(m => { if (!m.isMesh || !m.visible) return; const a = m.geometry.attributes.position;
+            for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).project(cam); const sy = (1 - v.y) / 2 * Hh; if (sy < top) top = sy; if (Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z < 1) onH = true; } });
+          const sp = U.bub; if (!lowOf.has(sp)) { const img = sp.material.map.image, d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data; let low = -1;
+            for (let r = img.height - 1; r >= 0 && low < 0; r--) for (let x = 0; x < img.width; x++) if (d[(r * img.width + x) * 4 + 3] > T3ALPHA * 255) { low = r; break; }
+            lowOf.set(sp, 1 - (low + 1) / img.height); }
+          sp.updateMatrixWorld(true);
+          const mv = new THREE.Vector3().setFromMatrixPosition(sp.matrixWorld).applyMatrix4(cam.matrixWorldInverse); mv.y += (lowOf.get(sp) - sp.center.y) * sp.scale.y; mv.applyMatrix4(cam.projectionMatrix);
+          return { gap: top - (1 - mv.y) / 2 * Hh, on: onH && Math.abs(mv.x) <= 1 && Math.abs(mv.y) <= 1 && mv.z < 1 }; };
+        try { screenIs(1280, 800); let asked = 0;
+          for (const c of birds) { const kk = personaKind(c); if (!personaOn(kk) || !(c.kind === 'loro' ? loroCoatOf(c) && bodyTakes('parrot') : bodyTakes(word[c.kind]))) continue;
+            Object.assign(c, { persona: 'eager', metT: 0, turnT: 0 }); let worst = null, seen = 0; const pecks = new Set();
+            for (const dy of [1, 3]) { stand(c.world, c.x, Math.min(WORLDS[c.world].H - 1, c.y + dy)); camSet('3d'); sizeCanvas(); T3.turn = null; draw3d();
+              for (let q = 0; q < 8; q++) for (const zf of [0.4, 1, 2]) for (const ph of (c.kind === 'butterfly' ? [0, 20, 45, 70] : c.kind === 'pigeon' ? [0, 360, 720, 1080] : [0])) {
+                T3.yaw = q * Math.PI / 4; const hx = fx + 0.5, hz = fy + 0.5;
+                T3.cam.position.set(hx + Math.sin(T3.yaw) * T3CAMD * zf, T3CAMH * zf, hz + Math.cos(T3.yaw) * T3CAMD * zf); T3.cam.lookAt(hx, 0.4, hz);
+                Date.now = () => 1e12 + ph; try { t3LoroBodies(); t3SmallBirdBodies(); if (c.kind === 'pigeon') pecks.add(bodyRide('pigeon', c).nod > 0); } finally { Date.now = dn; }
+                const B = bodyOf(c); if (!B || !B.userData.bub || !B.userData.bub.visible) { hb.push('the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + '), not met, shows no bubble in the 3D camera'); continue; }
+                const g = gapOf(B, T3.cam); if (!g.on) continue; asked++; seen++;
+                if (!worst || g.gap < worst.gap) worst = { gap: g.gap, at: 'stood ' + dy + ' square(s) off, the camera turned ' + (q * 45) + '°, at ' + zf + ' of its distance' + (c.kind === 'butterfly' ? ', ' + ph + ' ms into the wings\' beat' : '') }; } }
+            if (!seen) hb.push('the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + '), not met, is never on the picture with its bubble in any view asked, so its bubble was not measured');
+            if (c.kind === 'pigeon' && pecks.size < 2) hb.push('the pigeon at ' + c.world + ' (' + c.x + ',' + c.y + ') was not seen both pecking and with her head up, so her bubble was not measured over both');
+            if (worst && !(worst.gap > 0)) hb.push('the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + '), ' + worst.at + ': its lowest drawn point is ' + (-worst.gap).toFixed(1) + ' px below the top of its head on screen (it must be above it)');
+            if (worst) out.push('a bird\'s bubble: the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + ') clears its head by ' + worst.gap.toFixed(1) + ' px at the least, ' + worst.at); }
+          /* the flat cameras: the card */
+          const S = 8, paint = (c, away) => { const cv = document.createElement('canvas'); cv.width = 40 * S; cv.height = 48 * S; const g = cv.getContext('2d'); g.scale(S, S);
+            Object.assign(c, { persona: 'eager', metT: 0, turnT: 0 }); Date.now = () => 1e12 + 30; const bb = window.birdBubble; if (!away) window.birdBubble = () => {};   /* the same busy bird, its bubble held off */
+            try { ({ pigeon: drawPigeon, loro: drawLoro, colibri: drawColibri, butterfly: drawButterfly })[c.kind](g, c, 4, 8); } finally { Date.now = dn; window.birdBubble = bb; }
+            return g.getImageData(0, 0, cv.width, cv.height).data; };
+          for (const c of birds) { if (!personaOn(personaKind(c))) continue;
+            for (const face of [1, -1]) { const f0 = c.face; c.face = face; let a, b; try { a = paint(c, false); b = paint(c, true); } finally { c.face = f0; }
+              let cover = 0, any = false; for (let i = 0; i < a.length; i += 4) { const ch = a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]; if (ch) any = true; if (ch && a[i + 3] >= 128) cover++; }
+              if (!any) hb.push('the ' + word[c.kind] + '\'s card, not met, paints no bubble');
+              else if (cover) hb.push('the ' + word[c.kind] + '\'s card facing ' + (face > 0 ? 'right' : 'left') + ': its bubble covers ' + (cover / S / S).toFixed(1) + ' card pixels of the bird'); } }
+          if (!asked) out.push('a bird\'s bubble: no bird here takes both a personality and a body, so the 3D camera was not asked');
+        } finally { Date.now = dn; T3.yaw = Y0; T3.turn = null; }
+        P.push(...hb.map(m => 'a bird\'s bubble: ' + m)); }
     } catch (e) { P.push('the birds\' checks broke: ' + (e && e.message || e)); }
     finally { window.toast = keep.TO; window.drawPigeon = keep.pc; window.drawLoro = keep.lc; window.wNow = keep.nowF;
       if (keep.iw) Object.defineProperty(window, 'innerWidth', keep.iw); else delete window.innerWidth;
@@ -22994,6 +23051,117 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
       return { P, N };
     }, { SET, HARD, PIN });
     fails.push(...R.P.map(m => 'the dice: ' + m)); R.N.forEach(n => console.log('  THE DICE: ' + n));
+  }
+  /* ---- EACH DOG IN HIS OWN VOICE (mq-v320; the owner's confirmed goal of 2026-12-05 on the dogs' voices) ----
+     Asked of the audio graph, not of a flag: a stand-in audio context writes down every call a dog's song makes on it (each
+     node made, each type, each pitch and loudness set or ramped and when, each connection, each start and stop), with the
+     sound running, and the song is asked for each dog kind there is (DOGK), for a kind no table names, and for no dog at all.
+     1 · THE HOWL IS THE HOWL IT WAS. For every dog kind but the chihuahua the calls are exactly HOWL0: the calls the howl made
+         on mq-v318, the engine before the table of voices, written down there by this same recorder and pinned here. A number
+         of the howl moved by one is a red.
+     2 · THE CHIHUAHUA YAPS: three yips (the session's choice of 2026-12-05; if the owner chooses another count, it changes here
+         and in his row), each a voice of its own that reaches the sound, each 0.15 s or shorter, each rising in pitch within
+         itself, every pitch of every yip above the howl's highest (its top note plus its vibrato's depth), a quiet between one
+         yip's end and the next one's start, and the last one stopped before the howl would stop.
+     3 · A MUTED GAME IS SILENT, for every dog and for none: a sound that is suspended, a game that never made a sound, and a
+         sound the game's own musStop (what the mute button does) has just suspended make no call at all, and throw nothing.
+     4 · A KIND WITH NO ROW, OR NO DOG, HOWLS: exactly HOWL0.
+     5 · THE DOG IS HANDED TO HIS SONG, at both places a dog sings, each run in the page for every dog kind: the dog program's
+         own howl (dogHowl), and the restaurant door, where a probe dog standing on the door's tile with the door's task in its
+         first phase takes one step (dogStep) and sings. At each the calls are exactly the ones his own song makes (the yips for
+         the chihuahua, HOWL0 for every other kind), and a muted game makes none. (A first version read engine/engine.js for a
+         call of the song with nothing in its brackets instead of running the door; a reviewer showed that any wrong dog handed
+         over, the task for one, stayed green there, and the scan also matched comments, so the door is run now and the scan is gone.)
+     6 · ONE TABLE: every dog kind has its own row in DOGVOICE, so a dog added later is given a voice, not left to the fallback. */
+  { const HOWL0 = [
+      'new osc1', 'new filter1', 'new gain1', 'osc1.type=sawtooth', 'filter1.type=lowpass', 'filter1.frequency=900', 'osc1.frequency.set 310 @0.05',
+      'osc1.frequency.exp 620 @0.33', 'osc1.frequency.set 620 @0.6', 'osc1.frequency.exp 430 @1', 'new osc2', 'new gain2', 'osc2.frequency=5.5',
+      'gain2.gain=12', 'osc2>gain2', 'gain2>osc1.frequency', 'gain1.gain.set 0 @0.05', 'gain1.gain.lin 0.15 @0.17', 'gain1.gain.set 0.15 @0.65',
+      'gain1.gain.exp 0.0008 @1.1', 'osc1>filter1', 'filter1>gain1', 'gain1>master', 'osc1.start @0.05', 'osc2.start @0.05', 'osc1.stop @1.2',
+      'osc2.stop @1.2'];
+    const V = await page.evaluate((HOWL0) => {
+      const P = [], N = [];
+      if (typeof musHowl !== 'function' || typeof MUSIC !== 'object' || typeof DOGK === 'undefined') { N.push('this engine has no dog song to ask, so the dogs\' voices were not asked'); return { P, N }; }
+      const r6 = x => typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : String(x);
+      const stub = state => { const log = [], n = {};
+        const param = nm => { let v = 0; return { __name: nm, get value() { return v; }, set value(x) { v = x; log.push(nm + '=' + r6(x)); },
+          setValueAtTime(a, t) { log.push(nm + '.set ' + r6(a) + ' @' + r6(t)); }, linearRampToValueAtTime(a, t) { log.push(nm + '.lin ' + r6(a) + ' @' + r6(t)); },
+          exponentialRampToValueAtTime(a, t) { log.push(nm + '.exp ' + r6(a) + ' @' + r6(t)); } }; };
+        const node = (k, ps) => { n[k] = (n[k] || 0) + 1; const nm = k + n[k], o = { __name: nm, connect(x) { log.push(nm + '>' + (x && x.__name || '?')); return x; } };
+          let ty = ''; Object.defineProperty(o, 'type', { get() { return ty; }, set(x) { ty = x; log.push(nm + '.type=' + x); } });
+          ps.forEach(q => { o[q] = param(nm + '.' + q); });
+          if (k === 'osc') { o.start = t => log.push(nm + '.start @' + r6(t)); o.stop = t => log.push(nm + '.stop @' + r6(t)); }
+          log.push('new ' + nm); return o; };
+        const ctx = { state, currentTime: 0, destination: { __name: 'out' }, createOscillator() { return node('osc', ['frequency', 'detune']); },
+          createBiquadFilter() { return node('filter', ['frequency', 'Q', 'gain']); }, createGain() { return node('gain', ['gain']); },
+          suspend() { this.state = 'suspended'; return Promise.resolve(); }, resume() { return Promise.resolve(); } };
+        return { ctx, log }; };
+      const keep = { c: MUSIC.ctx, m: MUSIC.master, timer: !!MUSIC.timer, all: DICE.all, toast: window.toast };
+      /* one song on a stand-in sound; `before` runs with the stand-in in place (the mute's own path); the game's sound is put back after */
+      const sing = (state, who, before, how) => { const s = stub(state); let threw = null;
+        MUSIC.ctx = state === null ? null : s.ctx; MUSIC.master = { __name: 'master' };
+        try { if (before) before(); (how || musHowl)(who); } catch (e) { threw = String(e && e.message || e); }
+        finally { MUSIC.ctx = keep.c; MUSIC.master = keep.m; }
+        return { log: s.log, threw }; };
+      const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+      const firstOff = (a, b) => { const i = a.findIndex((x, j) => x !== b[j]); return i < 0 ? 'it made ' + a.length + ' call(s) where the howl makes ' + b.length : 'call ' + (i + 1) + ' is "' + a[i] + '" where the howl\'s is "' + b[i] + '"'; };
+      const kinds = [...DOGK], who = k => ({ kind: k, name: 'Probe', world: '__nowhere__', x: 0, y: 0, face: 1, howlT: 0, next: 0 });
+      try {
+        /* 1 and 4 */
+        const howlers = kinds.filter(k => k !== 'chi').map(k => [k, who(k)]).concat([['a kind no table names', who('__nokind__')], ['no dog', undefined], ['a dog with no kind', {}]]);
+        howlers.forEach(([k, d]) => { const h = sing('running', d);
+          if (h.threw) P.push('the song of ' + k + ' threw "' + h.threw + '"');
+          else if (!same(h.log, HOWL0)) P.push('the song of ' + k + ' is not the howl it was: ' + firstOff(h.log, HOWL0)); });
+        /* 2 */
+        const top = Math.max(...HOWL0.filter(l => /^osc1\.frequency\.(set|lin|exp) /.test(l)).map(l => +l.split(' ')[1])) +
+          Math.max(0, ...HOWL0.filter(l => /^gain2\.gain=/.test(l)).map(l => +l.split('=')[1]));
+        const howlEnd = Math.max(...HOWL0.filter(l => /\.stop @/.test(l)).map(l => +l.split('@')[1]));
+        if (!DOGK.has('chi')) N.push('this engine has no chihuahua, so his yips were not asked');
+        else { const c = sing('running', who('chi'));
+          if (c.threw) P.push('the chihuahua\'s song threw "' + c.threw + '"');
+          else { const L = c.log, edge = {};
+            L.forEach(l => { const m = /^(\w+)>(\w+)$/.exec(l); if (m) edge[m[1]] = m[2]; });
+            const heard = nm => { let x = nm, g = null; for (let i = 0; i < 6 && x; i++) { if (/^gain/.test(x)) g = x; if (x === 'master') return g; x = edge[x]; } return null; };
+            const at = l => +l.split('@')[1];
+            const yips = [...new Set(L.filter(l => /^osc\d+\.start @/.test(l)).map(l => l.split('.')[0]))].map(o => {
+              const fr = L.filter(l => l.startsWith(o + '.frequency.') || l.startsWith(o + '.frequency=')).map(l => /=/.test(l) && !/ @/.test(l) ? +l.split('=')[1] : +l.split(' ')[1]);
+              const st = L.filter(l => l.startsWith(o + '.start @')).map(at), sp = L.filter(l => l.startsWith(o + '.stop @')).map(at);
+              const g = heard(o), gx = g ? L.filter(l => l.startsWith(g + '.gain.')).map(at) : [];
+              return { o, fr, start: Math.min(...st), stop: Math.max(...sp), g, quietAt: gx.length ? Math.max(...gx) : null }; }).sort((a, b) => a.start - b.start);
+            if (yips.length !== 3) P.push('the chihuahua gave ' + yips.length + ' yip(s), where he gives three');
+            yips.forEach((y, i) => { const nm = 'yip ' + (i + 1);
+              if (!y.g) P.push('the chihuahua\'s ' + nm + ' never reaches the sound');
+              if (!(y.stop - y.start <= 0.15)) P.push('the chihuahua\'s ' + nm + ' lasts ' + r6(y.stop - y.start) + ' s, where a yip is 0.15 s or shorter');
+              if (!y.fr.length || !(y.fr[y.fr.length - 1] > y.fr[0])) P.push('the chihuahua\'s ' + nm + ' does not rise in pitch: its pitches go ' + y.fr.join(', '));
+              if (!(Math.min(...y.fr) > top)) P.push('the chihuahua\'s ' + nm + ' goes down to ' + Math.min(...y.fr) + ' Hz, not above the howl\'s highest, ' + top + ' Hz');
+              if (!(y.stop < howlEnd)) P.push('the chihuahua\'s ' + nm + ' stops at ' + y.stop + ' s, not before the howl would, at ' + howlEnd + ' s');
+              const nx = yips[i + 1];
+              if (nx && !(y.quietAt !== null && y.quietAt < nx.start)) P.push('no quiet between the chihuahua\'s ' + nm + ', loud until ' + y.quietAt + ' s, and the next, which starts at ' + nx.start + ' s'); });
+            if (yips.length) N.push('the chihuahua: ' + yips.length + ' yips, ' + yips.map(y => r6(y.start) + '–' + r6(y.stop) + ' s at ' + Math.min(...y.fr) + '→' + Math.max(...y.fr) + ' Hz').join(', ') + '; the howl rises to ' + top + ' Hz and stops at ' + howlEnd + ' s'); } }
+        /* 3 */
+        kinds.map(k => [k, who(k)]).concat([['a kind no table names', who('__nokind__')], ['no dog', undefined]]).forEach(([k, d]) => {
+          [['a suspended sound', 'suspended', null], ['a game that never made a sound', null, null], ['a sound the game\'s own mute (musStop) just suspended', 'running', () => { musStop(); }]].forEach(([why, st, before]) => {
+            const h = sing(st, d, before);
+            if (h.threw) P.push('muted (' + why + '), the song of ' + k + ' threw "' + h.threw + '"');
+            else if (h.log.length) P.push('muted (' + why + '), the song of ' + k + ' still made ' + h.log.length + ' call(s), first "' + h.log[0] + '"'); }); });
+        /* 5: both places a dog sings, run for every kind; the door's probe is a dog of its own, in this world, on the door's tile */
+        window.toast = () => {}; DICE.all = () => 0.99;
+        const atDoor = d => { Object.assign(d, { world, x: 5, y: 5, task: { type: 'door', phase: 'go', at: [5, 5], step: [6, 5] } }); dogStep(d, wNow());
+          if (!d.task || d.task.phase !== 'sing') throw new Error('the door\'s song was not reached: after his step the probe\'s task is ' + JSON.stringify(d.task)); };
+        const places = [['the dog program\'s own howl (dogHowl)', d => dogHowl(d, wNow(), 1000)], ['the restaurant door', atDoor]];
+        kinds.forEach(k => { const own = sing('running', who(k)), want = k === 'chi' ? own.log : HOWL0, voice = k === 'chi' ? 'his voice' : 'the howl it was';
+          places.forEach(([nm, how]) => { const a = sing('running', who(k), null, how);
+            if (a.threw) P.push(nm + ', sung by ' + k + ', threw "' + a.threw + '"');
+            else if (!same(a.log, want)) P.push(nm + ', sung by ' + k + ', is not ' + voice + ': ' + (k === 'chi' ? 'it made ' + a.log.length + ' call(s), first "' + (a.log[0] || '') + '", where his voice makes ' + want.length : firstOff(a.log, HOWL0)));
+            const q = sing('suspended', who(k), null, how);
+            if (q.log.length) P.push('muted, ' + nm + ', sung by ' + k + ', still made ' + q.log.length + ' call(s), first "' + q.log[0] + '"'); }); });
+        /* 6 */
+        if (typeof DOGVOICE !== 'object' || !DOGVOICE) P.push('there is no table of voices (DOGVOICE)');
+        else kinds.forEach(k => { if (!Object.prototype.hasOwnProperty.call(DOGVOICE, k)) P.push('the dog kind ' + k + ' has no row of its own in the table of voices (DOGVOICE)'); });
+      } finally { DICE.all = keep.all; window.toast = keep.toast; MUSIC.ctx = keep.c; MUSIC.master = keep.m; if (keep.timer && !MUSIC.timer && typeof musRetime === 'function') musRetime(); }
+      return { P, N };
+    }, HOWL0);
+    fails.push(...V.P.map(m => 'the dogs\' voices: ' + m)); V.N.forEach(n => console.log('  THE DOGS\' VOICES: ' + n));
   }
   /* ---- A WORLD'S OWN WORD COMES FIRST, AND WHERE IT NAMES NONE THE ENGINE'S STANDS IN ----
      The engine shows a world's words through T(). A word a world left out used to come out as nothing: in the two small
