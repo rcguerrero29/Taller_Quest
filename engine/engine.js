@@ -4809,14 +4809,28 @@ const DOGGLADHOWL=Object.freeze({beagle:1/3});
    The howl's numbers are the ones the howl always had, moved here unchanged: a sawtooth through a 900 Hz low-pass, from 310 Hz up
    to 620 by 0.28 s, held to 0.55, down to 430 by 0.95, with a 5.5-a-second vibrato 12 Hz deep; its loudness rises to 0.15 by
    0.12 s, holds to 0.6 and fades out by 1.05; it stops at 1.15. The beagle, the lab and the Australian shepherd keep it.
-   The chihuahua yaps instead: three quick, high, sharp yips (the session's choice of 2026-12-05: the owner left the count open
-   between two or three quick yips and one rising one), each 0.09 s long, rising from 1150 to 1450 Hz over its first 70 per cent,
-   a square wave through a 3200 Hz low-pass, 0.07 s of quiet between them; all three are over 0.41 s after the first begins, where
-   the howl fades out at 1.05. The count, the pitches and the gap are the numbers in his row */
+   The chihuahua YAPS (mq-v322; the owner's confirmed goal of 2026-12-05 on the chihuahua's yaps): small barks in little groups
+   with short pauses, for as long as he holds his singing pose, the last one over by the pose's end (dogSingYaps). Each yap is a
+   breath of noise through a band-pass at a mouth-like resonance, mixed with a tone whose pitch jumps up and falls away, struck
+   fast and gone quickly: a small dog's bark, not the clean square-wave beep (it sounded like a car alarm) it replaces. His row:
+     lead   s before the first yap, after the sound is asked for
+     len    s, one yap from its first sound to its last
+     gap    s of quiet between two yaps of one group
+     pause  s of quiet between two groups (longer than gap, so the groups are heard)
+     groups yaps in each group, in turn, round and round (3, then 2, then 3…); with no pose to fill he sings the first group
+     wave, bright   the tone's shape, and the Hz above which a low-pass takes its buzz off
+     low, high, end   the tone's pitch in Hz at the yap's start, at its top and at its end
+     top    the share of the yap by which the pitch has jumped to its top, before it falls away to `end`
+     vary   how far each yap's pitches stray, up or down, as a share, so no two yaps in a group are the same
+     mouth, q   the band-pass the noise goes through: its centre in Hz, and how narrow it is
+     breath, tone   how loud the noise and the tone are, before the yap's own loudness
+     peak, attack   the yap's loudness at its top, and the s it takes to get there; it then falls away to nothing by `len`
+     most   s, the longest pose he fills (a pose read longer than this is sung as this long) */
 const DOGHOWL=Object.freeze({voice:"howl",lead:0.05,wave:"sawtooth",bright:900,low:310,high:620,up:0.28,hold:0.55,end:430,down:0.95,
   wobble:5.5,wobbleHz:12,peak:0.15,attack:0.12,sustain:0.6,fade:1.05,stop:1.15});
 const DOGVOICE=Object.freeze({beagle:DOGHOWL,lab:DOGHOWL,aussie:DOGHOWL,
-  chi:Object.freeze({voice:"yip",lead:0.05,n:3,len:0.09,gap:0.07,low:1150,high:1450,rise:0.7,wave:"square",bright:3200,peak:0.13,attack:0.008})});
+  chi:Object.freeze({voice:"yap",lead:0.03,len:0.11,gap:0.06,pause:0.22,groups:Object.freeze([3,2]),wave:"sawtooth",bright:2400,low:620,high:980,end:470,
+    top:0.22,vary:0.05,mouth:1800,q:2.2,breath:2.2,tone:0.4,peak:0.16,attack:0.005,most:6})});
 /* one draw of a pose's time for this dog; r, a number from 0 to 1, may be handed in so a check can hold it still */
 function dogTime(pose,cr,r){const k=pose==="howl"?(cr&&DOGHOWLTIME[cr.kind])||DOGHOWLTIME.other:DOGTIME[pose];
   return k?k[0]+(k[1]-k[0])*(typeof r==="number"&&r>=0&&r<1?r:DICE.roll("dog")):0;}
@@ -8560,11 +8574,14 @@ function musChirp(){ /* instant audible proof the audio path works (the owner he
   [0,2,4].forEach((deg,i)=>musVoice(d.root+12+d.scale[deg],t0+i*0.09,0.4,d.lead,0.22,d.bright));}
 /* EACH DOG SINGS IN HIS OWN VOICE (mq-v320; the owner's confirmed goal of 2026-12-05 on the dogs' voices). The song is read from
    DOGVOICE, by the dog's kind: a row names its voice and that voice's numbers. A dog whose kind has no row, or a song sung with
-   no dog, is the howl exactly as it was before the table. Both voices play only while the sound runs: a muted dog stays a mime */
+   no dog, is the howl exactly as it was before the table. Both voices play only while the sound runs: a muted dog stays a mime.
+   The singer is also handed how long his singing pose lasts, in s (mq-v322): his howlT less the world's clock now (wNow, the
+   clock that set howlT), read here, at the moment he starts; null where it cannot be read (no dog, no howlT, a pose over) */
 function musHowl(cr){
   if(!MUSIC.ctx||MUSIC.ctx.state!=="running")return; /* muted dog stays a mime */
   const v=(cr&&typeof cr.kind==="string"&&Object.prototype.hasOwnProperty.call(DOGVOICE,cr.kind)&&DOGVOICE[cr.kind])||DOGHOWL;
-  if(Object.prototype.hasOwnProperty.call(DOGSING,v.voice))DOGSING[v.voice](v);
+  const ms=cr&&typeof cr.howlT==="number"&&isFinite(cr.howlT)?cr.howlT-wNow():NaN;
+  if(Object.prototype.hasOwnProperty.call(DOGSING,v.voice))DOGSING[v.voice](v,ms>0?ms/1000:null);
   else dogSingHowl(DOGHOWL);   /* a row naming a voice nobody sings: the howl, as for a kind with no row */
 }
 /* the howl: one voice — up, hold, trail off. Awoo. Its numbers are the row's (DOGHOWL), the same numbers it always sang */
@@ -8585,23 +8602,41 @@ function dogSingHowl(v){
   o.connect(f);f.connect(g);g.connect(MUSIC.master);
   o.start(t0);w.start(t0);o.stop(t0+v.stop);w.stop(t0+v.stop);
 }
-/* the yips: `n` quick, high, sharp ones, each `len` seconds long and rising a little from `low` to `high` Hz, with `gap` seconds of
-   quiet between one and the next. Each is its own short voice, so one yip never smears into the next */
-function dogSingYips(v){
-  const c=MUSIC.ctx,t0=c.currentTime+v.lead;
-  for(let i=0;i<v.n;i++){
-    const s=t0+i*(v.len+v.gap),o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
-    o.type=v.wave;f.type="lowpass";f.frequency.value=v.bright;
-    o.frequency.setValueAtTime(v.low,s);
-    o.frequency.exponentialRampToValueAtTime(v.high,s+v.len*v.rise);
+/* the yaps (mq-v322): the pose's `secs` filled with groups of yaps, a short `pause` between groups and a shorter `gap` within one,
+   from `lead` after he starts until no further yap would end by the pose's end, so the last one is over by then and never long
+   before it (at most a pause and a yap); a pose too short for one yap is sung silent. secs null (the pose cannot be read): one
+   group. Each yap is its own short voice: the tone, and the noise through the mouth's band-pass, both into one loudness that strikes and falls away. The noise is one
+   buffer, made once for the sound it plays on and kept (dogNoise), not one per yap */
+function dogNoise(c){
+  if(MUSIC.noise&&MUSIC.noise.ctx===c)return MUSIC.noise.buf;
+  const n=Math.max(1,Math.round((c.sampleRate||44100)*0.5)),buf=c.createBuffer(1,n,c.sampleRate||44100),d=buf.getChannelData(0);
+  let x=0x2f6b1d;for(let i=0;i<n;i++){x^=x<<13;x^=x>>>17;x^=x<<5;x>>>=0;d[i]=(x/4294967296)*2-1;}   /* white noise (xorshift), the same every time */
+  MUSIC.noise={ctx:c,buf};return buf;}
+function dogYapTimes(v,secs){
+  const G=v.groups&&v.groups.length?v.groups:[1],out=[];
+  if(!(secs>0)){for(let i=0;i<G[0];i++)out.push(v.lead+i*(v.len+v.gap));return out;}
+  const end=Math.min(secs,v.most);let t=v.lead;
+  for(let g=0;;g++){const k=G[g%G.length];
+    for(let i=0;i<k;i++){if(t+v.len>end+1e-9)return out;out.push(t);t+=v.len+(i<k-1?v.gap:0);}
+    t+=v.pause;}}
+function dogSingYaps(v,secs){
+  const c=MUSIC.ctx,t0=c.currentTime,buf=dogNoise(c),at=dogYapTimes(v,secs);
+  at.forEach((dt,i)=>{
+    const s=t0+dt,e=s+v.len,w=1+v.vary*(((i*7)%3)-1);   /* -1, 0 or +1 in turn: each yap of a group a little apart */
+    const o=c.createOscillator(),tf=c.createBiquadFilter(),og=c.createGain(),n=c.createBufferSource(),f=c.createBiquadFilter(),ng=c.createGain(),g=c.createGain();
+    o.type=v.wave;tf.type="lowpass";tf.frequency.value=v.bright;
+    o.frequency.setValueAtTime(v.low*w,s);
+    o.frequency.exponentialRampToValueAtTime(v.high*w,s+v.len*v.top);
+    o.frequency.exponentialRampToValueAtTime(v.end*w,e);
+    og.gain.value=v.tone;
+    n.buffer=buf;f.type="bandpass";f.frequency.value=v.mouth*w;f.Q.value=v.q;ng.gain.value=v.breath;
     g.gain.setValueAtTime(0,s);
     g.gain.linearRampToValueAtTime(v.peak,s+v.attack);
-    g.gain.exponentialRampToValueAtTime(0.0008,s+v.len);
-    o.connect(f);f.connect(g);g.connect(MUSIC.master);
-    o.start(s);o.stop(s+v.len+0.02);
-  }
+    g.gain.exponentialRampToValueAtTime(0.0008,e);
+    o.connect(tf);tf.connect(og);og.connect(g);n.connect(f);f.connect(ng);ng.connect(g);g.connect(MUSIC.master);
+    o.start(s);n.start(s,(i*0.0731)%0.4);o.stop(e);n.stop(e);});
 }
-const DOGSING=Object.freeze({howl:dogSingHowl,yip:dogSingYips});
+const DOGSING=Object.freeze({howl:dogSingHowl,yap:dogSingYaps});
 $("musMute").addEventListener("click",()=>{musOn=!musOn;musApply();if(musOn)setTimeout(musChirp,150);});
 $("musVol").addEventListener("input",()=>{musVol=$("musVol").value/100;if(!musOn)musOn=true;musApply();});
 $("musVol").addEventListener("change",()=>setTimeout(musChirp,100));
