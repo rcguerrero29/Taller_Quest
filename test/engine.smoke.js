@@ -9080,6 +9080,8 @@ function findChromium() {
        5 · PERSONALITIES, where a world names the kind in PERSONATAKE: a bird not met is busy (a bubble over it, the parrot preening);
            the button meets it: eager turns at once with no line, patient waits with its line, aloof ignores you for PERSONAWAIT
            with its line and then turns; a bird with no name keeps its draw under its kind and square every visit.
+       6 · A BIRD'S BUBBLE CLEAR OF ITS HEAD (mq-v319): while it is up, its lowest point is above the top of the head on screen in
+           every 3D camera, and on the card it covers no pixel of the bird.
      Every state touched here is put back. */
   const merBirds = await page.evaluate(async () => {
     const P = [], out = [];
@@ -9152,6 +9154,57 @@ function findChromium() {
         window.wNow = keep.nowF; }
       { const c = birds.find(b => !b.name && personaOn(personaKind(b))); if (c) { delete c.persona; const pe = personaOf(c), key = personaKind(c) + '@' + c.world + ':' + c.home[0] + ',' + c.home[1];
           delete c.persona; const again = personaOf(c); if (!parkPrefs.persona || parkPrefs.persona[key] !== pe || again !== pe) P.push('a bird with no name does not keep its personality under its kind and square (' + key + ')'); } }
+      /* 6 · A BIRD'S BUBBLE CLEAR OF ITS HEAD (mq-v319; the owner's confirmed goal of 2026-12-05 on the pigeon's thought bubbles):
+           while a bird's bubble is up its whole head shows, in every camera. In the 3D camera, for each bird whose kind takes a
+           personality and a body, not yet met so its bubble is up, seen from one square and from three squares off, at every
+           quarter turn and the eighths between, with the camera as near and as far as any world's zoom may bring it (0.4 and 2
+           of where it stands, and 1), and, for a butterfly, at four moments of its wings' beat: the bubble's lowest drawn point
+           (its lowest pixel on its sheet over the material's cut-off, carried through the camera) is above the highest drawn
+           point of its head (every point of the head's meshes carried through the camera; a butterfly has no head, so its whole
+           self). Only where both are on the picture. The bubble was hung a fixed height over the bird's feet and came down over
+           the pigeon's head in every one of these views (measured at mq-v318). In the three flat cameras each bird is its card,
+           and the card's own bubble covers no solid pixel of the bird's card as the same busy bird is painted with its
+           bubble held off, facing either way (the trail of thought dots may sit beside the head, never on it) */
+      { const hb = [], word = { pigeon: 'pigeon', loro: 'parrot', colibri: 'hummingbird', butterfly: 'butterfly' }, Y0 = T3.yaw, dn = Date.now;
+        const bodyOf = c => (T3.birdOn && T3.birdOn.get(c)) || (T3.loroOn && T3.loroOn.get(c));
+        const lowOf = new Map();
+        const gapOf = (B, cam) => { const U = B.userData, part = U.H || U.F || B, Hh = T3.renderer.domElement.height, Ww = T3.renderer.domElement.width, v = new THREE.Vector3();
+          B.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+          let top = Infinity, onH = false;
+          part.traverse(m => { if (!m.isMesh || !m.visible) return; const a = m.geometry.attributes.position;
+            for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).project(cam); const sy = (1 - v.y) / 2 * Hh; if (sy < top) top = sy; if (Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z < 1) onH = true; } });
+          const sp = U.bub; if (!lowOf.has(sp)) { const img = sp.material.map.image, d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data; let low = -1;
+            for (let r = img.height - 1; r >= 0 && low < 0; r--) for (let x = 0; x < img.width; x++) if (d[(r * img.width + x) * 4 + 3] > T3ALPHA * 255) { low = r; break; }
+            lowOf.set(sp, 1 - (low + 1) / img.height); }
+          sp.updateMatrixWorld(true);
+          const mv = new THREE.Vector3().setFromMatrixPosition(sp.matrixWorld).applyMatrix4(cam.matrixWorldInverse); mv.y += (lowOf.get(sp) - sp.center.y) * sp.scale.y; mv.applyMatrix4(cam.projectionMatrix);
+          return { gap: top - (1 - mv.y) / 2 * Hh, on: onH && Math.abs(mv.x) <= 1 && Math.abs(mv.y) <= 1 && mv.z < 1 }; };
+        try { screenIs(1280, 800); let asked = 0;
+          for (const c of birds) { const kk = personaKind(c); if (!personaOn(kk) || !(c.kind === 'loro' ? loroCoatOf(c) && bodyTakes('parrot') : bodyTakes(word[c.kind]))) continue;
+            Object.assign(c, { persona: 'eager', metT: 0, turnT: 0 }); let worst = null;
+            for (const dy of [1, 3]) { stand(c.world, c.x, Math.min(WORLDS[c.world].H - 1, c.y + dy)); camSet('3d'); sizeCanvas(); T3.turn = null; draw3d();
+              for (let q = 0; q < 8; q++) for (const zf of [0.4, 1, 2]) for (const ph of (c.kind === 'butterfly' ? [0, 20, 45, 70] : [0])) {
+                T3.yaw = q * Math.PI / 4; const hx = fx + 0.5, hz = fy + 0.5;
+                T3.cam.position.set(hx + Math.sin(T3.yaw) * T3CAMD * zf, T3CAMH * zf, hz + Math.cos(T3.yaw) * T3CAMD * zf); T3.cam.lookAt(hx, 0.4, hz);
+                Date.now = () => 1e12 + ph; try { t3LoroBodies(); t3SmallBirdBodies(); } finally { Date.now = dn; }
+                const B = bodyOf(c); if (!B || !B.userData.bub || !B.userData.bub.visible) { hb.push('the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + '), not met, shows no bubble in the 3D camera'); continue; }
+                const g = gapOf(B, T3.cam); if (!g.on) continue; asked++;
+                if (!worst || g.gap < worst.gap) worst = { gap: g.gap, at: 'stood ' + dy + ' square(s) off, the camera turned ' + (q * 45) + '°, at ' + zf + ' of its distance' + (c.kind === 'butterfly' ? ', ' + ph + ' ms into the wings\' beat' : '') }; } }
+            if (worst && !(worst.gap > 0)) hb.push('the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + '), ' + worst.at + ': its lowest drawn point is ' + (-worst.gap).toFixed(1) + ' px below the top of its head on screen (it must be above it)');
+            if (worst) out.push('a bird\'s bubble: the ' + word[c.kind] + ' at ' + c.world + ' (' + c.x + ',' + c.y + ') clears its head by ' + worst.gap.toFixed(1) + ' px at the least, ' + worst.at); }
+          /* the flat cameras: the card */
+          const S = 8, paint = (c, away) => { const cv = document.createElement('canvas'); cv.width = 40 * S; cv.height = 48 * S; const g = cv.getContext('2d'); g.scale(S, S);
+            Object.assign(c, { persona: 'eager', metT: 0, turnT: 0 }); Date.now = () => 1e12 + 30; const bb = window.birdBubble; if (!away) window.birdBubble = () => {};   /* the same busy bird, its bubble held off */
+            try { ({ pigeon: drawPigeon, loro: drawLoro, colibri: drawColibri, butterfly: drawButterfly })[c.kind](g, c, 4, 8); } finally { Date.now = dn; window.birdBubble = bb; }
+            return g.getImageData(0, 0, cv.width, cv.height).data; };
+          for (const c of birds) { if (!personaOn(personaKind(c))) continue;
+            for (const face of [1, -1]) { const f0 = c.face; c.face = face; let a, b; try { a = paint(c, false); b = paint(c, true); } finally { c.face = f0; }
+              let cover = 0, any = false; for (let i = 0; i < a.length; i += 4) { const ch = a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]; if (ch) any = true; if (ch && a[i + 3] >= 128) cover++; }
+              if (!any) hb.push('the ' + word[c.kind] + '\'s card, not met, paints no bubble');
+              else if (cover) hb.push('the ' + word[c.kind] + '\'s card facing ' + (face > 0 ? 'right' : 'left') + ': its bubble covers ' + (cover / S / S).toFixed(1) + ' card pixels of the bird'); } }
+          if (!asked) out.push('a bird\'s bubble: no bird here takes both a personality and a body, so the 3D camera was not asked');
+        } finally { Date.now = dn; T3.yaw = Y0; T3.turn = null; }
+        P.push(...hb.map(m => 'a bird\'s bubble: ' + m)); }
     } catch (e) { P.push('the birds\' checks broke: ' + (e && e.message || e)); }
     finally { window.toast = keep.TO; window.drawPigeon = keep.pc; window.drawLoro = keep.lc; window.wNow = keep.nowF;
       if (keep.iw) Object.defineProperty(window, 'innerWidth', keep.iw); else delete window.innerWidth;

@@ -4132,11 +4132,43 @@ function loroPose(G,L,R,away){const{H,P,wings}=G.userData,face=L.face<0?-1:1,pre
    on a screen that takes bodies, on a day that is not the alebrijes' painted night; any other parrot is his card. Answers the
    set whose cards t3Actors leaves out, so he is never drawn twice or not at all */
 /* A BIRD'S BUBBLE OVER ITS BODY (mq-v297): its card's own bubble (birdBubble) drawn once on a sheet and hung over it while it is busy,
-   not yet met; dropped with the body */
-function t3BirdBubble(B,cr,away,up){const U=B.userData;
+   not yet met; dropped with the body.
+   CLEAR OF ITS HEAD, IN EVERY CAMERA (mq-v319; the owner's confirmed goal of 2026-12-05 on the pigeon's thought bubbles): the bubble
+   was hung a fixed height over the bird's feet (the pigeon 0.42, the parrot 0.32, the others 0.3) and a little toward one side of
+   the street, and from the 3D camera's height its lowest drawn point came down over the head. Measured on a laptop's screen
+   with the old heights, at every quarter turn and the eighths between, near and far, from one square off and three: the
+   pigeon's bubble came lower than the top of her head in all 128 views (by half a pixel to 15), the parrot's in 92 of 128,
+   the hummingbird's in 106 of 128, a butterfly's in 10 of 256, over an opened wing. Now one rule places every bird's bubble, for any bird at any size: from the
+   middle of its head (U.H; a butterfly has none, so its whole small self, U.F), up the camera's own up by
+     · the head's reach: the farthest any drawn point of the head lies from its middle, measured once from its meshes (t3Reach)
+       and taken at the head's scale now, then widened to the top of the head's outline as the camera sees it from where it
+       stands (a ball's outline seen from off its axis reaches a little past its radius);
+     · one card pixel of air (T3PERSON/32);
+     · the bubble's own drop: how far below the sheet's middle its lowest drawn pixel is, measured once on the sheet (t3BubLow),
+       the little trail of thought dots included.
+   Moved up the camera's up at the head's own depth, the bubble's lowest point is above the head's highest point on screen
+   whichever way the camera is turned and however near it comes (the engine check asks it: "a bird's bubble"); a little to the
+   camera's right, as the card's bubble sits right of the card. The 2D card's own bubble (birdBubble) already clears each
+   bird's head and is unchanged */
+function t3Reach(part){part.updateWorldMatrix(true,true);const inv=new THREE.Matrix4().copy(part.matrixWorld).invert(),M=new THREE.Matrix4(),v=new THREE.Vector3();let r=0;
+  part.traverse(m=>{if(!m.isMesh)return;M.multiplyMatrices(inv,m.matrixWorld);const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++)r=Math.max(r,v.fromBufferAttribute(a,i).applyMatrix4(M).length());});
+  return r;}
+function t3BubLow(c,size){const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+  for(let y=c.height-1;y>=0;y--)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>T3ALPHA*255)return ((y+1)/c.height-0.5)*size;
+  return 0;}
+const T3BUBV=[0,1,2,3,4].map(()=>new THREE.Vector3());
+function t3BirdBubble(B,cr,away){const U=B.userData;
   if(away&&!U.bub){const c=document.createElement("canvas");c.width=64;c.height=64;const g=c.getContext("2d");g.scale(2,2);birdBubble(g,cr,-8,0,18);
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t3Tex(c),transparent:true,alphaTest:T3ALPHA}));sp.scale.set(0.42,0.42,1);T3.scene.add(sp);U.bub=sp;}
-  if(U.bub){U.bub.visible=away;U.bub.position.set(B.position.x+0.04,B.position.y+up,B.position.z+0.06);}}
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t3Tex(c),transparent:true,alphaTest:T3ALPHA}));sp.scale.set(0.42,0.42,1);T3.scene.add(sp);U.bub=sp;U.bubLow=t3BubLow(c,0.42);}
+  if(!U.bub)return;U.bub.visible=away;if(!away)return;
+  const part=U.H||U.F||B,cam=T3.cam,[c,s,up,fw,rt]=T3BUBV;
+  if(U.reach===undefined)U.reach=t3Reach(part);
+  part.updateWorldMatrix(true,false);c.setFromMatrixPosition(part.matrixWorld);
+  const r=U.reach*s.setFromMatrixScale(part.matrixWorld).x;
+  up.set(0,1,0).applyQuaternion(cam.quaternion);fw.set(0,0,-1).applyQuaternion(cam.quaternion);rt.set(1,0,0).applyQuaternion(cam.quaternion);
+  s.subVectors(c,cam.position);const Z=s.dot(fw),y=s.dot(up),d=Math.hypot(y,Z);
+  const top=Z>0&&d>r?Z*Math.tan(Math.min(1.5,Math.atan2(y,Z)+Math.asin(r/d)))-y:r;   /* the outline's top over the head's middle, at its depth */
+  U.bub.position.copy(c).addScaledVector(up,top+T3PERSON/32+U.bubLow).addScaledVector(rt,0.04);}
 const t3BirdDrop=B=>{const bb=B.userData&&B.userData.bub;if(bb){bb.parent&&bb.parent.remove(bb);t3Dispose(bb);}};
 function t3LoroBodies(){const on=T3.loroOn||(T3.loroOn=new Map()),shown=new Set();
   const drop=cr=>{const B=on.get(cr);if(B){B.parent&&B.parent.remove(B);t3Dispose(B);t3BirdDrop(B);}on.delete(cr);};
@@ -4150,7 +4182,7 @@ function t3LoroBodies(){const on=T3.loroOn||(T3.loroOn=new Map()),shown=new Set(
     /* on a rod, its plate flat on the wall's face (the wall's face at the square's edge); on a branch, out of the bush toward the
        street by the record's third number (how far from the square's middle, in squares) */
     B.position.set(cr.x+at[0],at[1],cr.y+(cr.perch==="rod"?1+0.206*LOROFORM.scale*loroBuildOf(cr).size:0.5+(cr.perch==="branch"&&isFinite(at[2])?at[2]:0)));
-    const away=loroAway(cr,nw);loroPose(B,cr,bodyRide("loro",cr),away);t3BodyLight(B);B.visible=true;shown.add(cr);t3BirdBubble(B,cr,away,0.32);});
+    const away=loroAway(cr,nw);loroPose(B,cr,bodyRide("loro",cr),away);t3BodyLight(B);B.visible=true;shown.add(cr);t3BirdBubble(B,cr,away);});
   T3.loroShown=shown;return shown;}
 const ANIMALMAX_ONE=()=>typeof DOGBODYCEIL==="number"?DOGBODYCEIL:24;   /* the ceiling every animal's bodies share (24) */
 /* ---- THE SMALL BIRDS' AND THE BUTTERFLIES' BODIES (mq-v297; the owner's confirmed goal of 2026-11-23 on the birds) ----
@@ -4198,7 +4230,7 @@ function t3SmallBirdBodies(){const on=T3.birdOn||(T3.birdOn=new Map()),shown=new
     if(k==="pigeon"){B.position.set(cr.fx+0.5,lift+(Rd.lift||0)*px,cr.fy+0.5);U.H.position.y=(10.0-(Rd.nod||0))*px;U.H.rotation.x=(Rd.nod||0)*0.18;}
     else if(k==="colibri"){B.position.set(cr.fx+0.5,lift+(18-Rd.body)*px,cr.fy+0.5);const wg=Math.abs(Math.sin(t/55));U.W.forEach(W=>{W.scale.set(1.4*(0.5+wg*0.5),0.6,1);});}
     else{B.position.set(cr.fx+0.5,lift+(17-Rd.body)*px,cr.fy+0.5);const fl=Math.abs(Math.sin(t/90));U.W.forEach(W=>{W.rotation.z=W.userData.sd*(1-fl)*1.2;});}
-    t3BodyLight(B);B.visible=true;shown.add(cr);t3BirdBubble(B,cr,away,k==="pigeon"?0.42:0.3);});
+    t3BodyLight(B);B.visible=true;shown.add(cr);t3BirdBubble(B,cr,away);});
   T3.birdShown=shown;return shown;}
 /* ---- THE OTHER PEOPLE'S BODIES (mq-v274): a person a world names stands as a body, as you do ----
    A world that names people in its own PEOPLETAKE list (engine/engine.js) sees each of them, near the camera's focus in the 3D
