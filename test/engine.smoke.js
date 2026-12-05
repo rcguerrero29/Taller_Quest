@@ -6449,8 +6449,16 @@ function findChromium() {
           all++; if (Math.abs(x - c[0]) <= sq && Math.abs(y - c[1]) <= sq) here++; } } finally { obj.visible = was; }
       return { all, here }; };
     /* what those pixels say of a body: enough of it to see, and standing where he stands */
-    const placed = (n, who) => { if (!(n.all >= 50)) return who + ' is said to stand as a body and ' + n.all + ' pixels of it are on the screen: nothing a person could see';
-      if (!(n.here >= 50) || n.here < n.all * 0.8) return who + ' stands as a body, and the body is not where he is: ' + n.here + ' of its ' + n.all + ' pixels are within a square of the tile he stands on';
+    /* THE FLOOR FOLLOWS THE DOG'S HEIGHT (mq-v318's sizes; the owner's confirmed answer of 2026-12-05, on pictures of a laptop and
+       a phone): 50 pixels is the floor for a dog the beagle's height or taller. A smaller dog's floor goes down in step with his
+       height (his own, when he carries one, else his kind's), because a dog half as tall truly puts about a quarter of the pixels
+       on the screen: the chihuahua at 30 cm against the beagle's 56 needs 27. A body that vanishes, or shrinks to a speck, is
+       still a red: the floor is never under half the beagle's, and the size check says separately that each kind stands at his height */
+    const FLOOR = 50, floorOf = cr => { const k = cr && cr.kind, H = typeof ANIMALHEIGHT === 'object' && ANIMALHEIGHT ? ANIMALHEIGHT : null;
+      if (!H || !H.beagle || !k || !(k in H)) return FLOOR; const own = typeof animalHeightOf === 'function' ? animalHeightOf(cr) : null, h = own === null || own === undefined ? H[k] : own;
+      return Math.round(FLOOR * Math.max(0.5, Math.min(1, h / H.beagle))); };
+    const placed = (n, who, cr) => { const fl = floorOf(cr); if (!(n.all >= fl)) return who + ' is said to stand as a body and ' + n.all + ' pixels of it are on the screen, under his floor of ' + fl + ': nothing a person could see';
+      if (!(n.here >= fl) || n.here < n.all * 0.8) return who + ' stands as a body, and the body is not where he is: ' + n.here + ' of its ' + n.all + ' pixels are within a square of the tile he stands on';
       return null; };
     /* the 3D camera stopped drawing during a frame asked here: set going again, so the sentences after it are still asked */
     const again = () => { T3.fail = false; T3.said = keep.said; el.hidden = false; camSet('3d'); sizeCanvas(); };
@@ -6474,7 +6482,7 @@ function findChromium() {
         if (dogPose(star).hid) P.push('the star dog is inside the agility tunnel, where nothing of him shows, so whether he stands as a body could not be asked');
         else if (!s.body) P.push('on a laptop-size screen (' + size(LAPTOP) + '), the star dog ' + near + ' squares from you in the 3D camera is still his flat card: no body stands there');
         else { if (s.card) P.push('on a laptop-size screen (' + size(LAPTOP) + '), the star dog up close is drawn twice: his card stands in the same place as his body');
-          const n = pixelsOf(T3.dogOn.get(star), star.fx, star.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), the star dog up close');
+          const n = pixelsOf(T3.dogOn.get(star), star.fx, star.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), the star dog up close', star);
           out.push('the star dog, ' + near + ' squares from you on a ' + size(LAPTOP) + ' screen: a body, ' + n.all + ' pixels of it on the screen (' + n.here + ' within a square of where he stands), his card ' + (s.card ? 'drawn as well' : 'not drawn'));
           if (bad) P.push(bad); } }
       /* 1, following · the star dog while he follows you: a body where he stands, and his card not drawn as well */
@@ -6483,7 +6491,7 @@ function findChromium() {
           if (dogPose(star).hid) out.push('the star dog following you is inside the agility tunnel, so he was not asked following you');
           else if (!s.body) P.push('on a laptop-size screen (' + size(LAPTOP) + '), the star dog following you, ' + near1 + ' squares away, is still his flat card: no body stands there');
           else { if (s.card) P.push('on a laptop-size screen (' + size(LAPTOP) + '), the star dog following you is drawn twice: his card stands in the same place as his body');
-            const n = pixelsOf(T3.dogOn.get(star), star.fx, star.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), the star dog following you');
+            const n = pixelsOf(T3.dogOn.get(star), star.fx, star.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), the star dog following you', star);
             out.push('the star dog following you, ' + near1 + ' squares away: a body, ' + n.all + ' pixels of it on the screen (' + n.here + ' within a square of where he stands), his card ' + (s.card ? 'drawn as well' : 'not drawn'));
             if (bad) P.push(bad); } } finally { star.follow = f0; } }
 
@@ -6503,7 +6511,7 @@ function findChromium() {
           coats.forEach(coat => { const d = made(spot[0], spot[1], coat ? { kind, c: coat } : { kind }), who = 'a ' + (BREEDNAME[kind] || kind) + (coat ? ' in the coat ' + coat : ''), s = frames(d, 3);
             if (!s.body) P.push('on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' standing ' + spot[2].toFixed(1) + ' squares from you is still his flat card: no body stands there, where a dog of every breed stands as a body');
             else { if (s.card) P.push('on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' standing beside you is drawn twice: his card stands in the same place as his body');
-              const n = pixelsOf(T3.dogOn.get(d), d.fx, d.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' standing beside you'); if (bad) P.push(bad); seen.push([n.all, (BREEDNAME[kind] || kind) + (coat ? ' ' + coat : '')]); }
+              const n = pixelsOf(T3.dogOn.get(d), d.fx, d.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' standing beside you', d); if (bad) P.push(bad); seen.push([n.all, (BREEDNAME[kind] || kind) + (coat ? ' ' + coat : '')]); }
             unmake(d); }); });
         frame(star); seen.sort((a, b) => a[0] - b[0]);
         out.push('a dog of every breed and coat, ' + spot[2].toFixed(1) + ' squares from you in turn (' + [...DOGK].map(k => (BREEDNAME[k] || k) + ' x' + ((typeof BREEDS === 'object' && BREEDS && BREEDS[k] || [0]).length)).join(', ') + '): ' + seen.length + ' bodies' + (seen.length ? ', the smallest ' + seen[0][0] + ' pixels (' + seen[0][1] + '), the largest ' + seen[seen.length - 1][0] : '')); }
@@ -6527,7 +6535,7 @@ function findChromium() {
                 if (!s.ok) { P.push('the 3D camera could not draw in the park, so whether ' + who + ' stands as a body could not be asked'); again(); }
                 else if (!s.body) P.push('on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ', standing in the park two squares from you, is still his flat card: no body stands there');
                 else { if (s.card) P.push('on a laptop-size screen (' + size(LAPTOP) + '), ' + who + ' is drawn twice: his card stands in the same place as his body');
-                  const n = pixelsOf(T3.dogOn.get(d), d.fx, d.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), ' + who); if (bad) P.push(bad);
+                  const n = pixelsOf(T3.dogOn.get(d), d.fx, d.fy), bad = placed(n, 'on a laptop-size screen (' + size(LAPTOP) + '), ' + who, d); if (bad) P.push(bad);
                   got.push((BREEDNAME[kind] || kind) + ' ' + n.all + ' pixels (' + n.here + ' where he stands)' + (s.card ? ', his card as well' : '')); } }
               finally { unmake(d); [world, px, py, fx, fy] = home; } });
             out.push('a dog of each breed adopted through the adoption card, in the park: ' + (got.length ? got.join('; ') : 'none a body'));
@@ -23111,6 +23119,117 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
       return { P, N };
     }, { SET, HARD, PIN });
     fails.push(...R.P.map(m => 'the dice: ' + m)); R.N.forEach(n => console.log('  THE DICE: ' + n));
+  }
+  /* ---- EACH DOG IN HIS OWN VOICE (mq-v320; the owner's confirmed goal of 2026-12-05 on the dogs' voices) ----
+     Asked of the audio graph, not of a flag: a stand-in audio context writes down every call a dog's song makes on it (each
+     node made, each type, each pitch and loudness set or ramped and when, each connection, each start and stop), with the
+     sound running, and the song is asked for each dog kind there is (DOGK), for a kind no table names, and for no dog at all.
+     1 · THE HOWL IS THE HOWL IT WAS. For every dog kind but the chihuahua the calls are exactly HOWL0: the calls the howl made
+         on mq-v318, the engine before the table of voices, written down there by this same recorder and pinned here. A number
+         of the howl moved by one is a red.
+     2 · THE CHIHUAHUA YAPS: three yips (the session's choice of 2026-12-05; if the owner chooses another count, it changes here
+         and in his row), each a voice of its own that reaches the sound, each 0.15 s or shorter, each rising in pitch within
+         itself, every pitch of every yip above the howl's highest (its top note plus its vibrato's depth), a quiet between one
+         yip's end and the next one's start, and the last one stopped before the howl would stop.
+     3 · A MUTED GAME IS SILENT, for every dog and for none: a sound that is suspended, a game that never made a sound, and a
+         sound the game's own musStop (what the mute button does) has just suspended make no call at all, and throw nothing.
+     4 · A KIND WITH NO ROW, OR NO DOG, HOWLS: exactly HOWL0.
+     5 · THE DOG IS HANDED TO HIS SONG, at both places a dog sings, each run in the page for every dog kind: the dog program's
+         own howl (dogHowl), and the restaurant door, where a probe dog standing on the door's tile with the door's task in its
+         first phase takes one step (dogStep) and sings. At each the calls are exactly the ones his own song makes (the yips for
+         the chihuahua, HOWL0 for every other kind), and a muted game makes none. (A first version read engine/engine.js for a
+         call of the song with nothing in its brackets instead of running the door; a reviewer showed that any wrong dog handed
+         over, the task for one, stayed green there, and the scan also matched comments, so the door is run now and the scan is gone.)
+     6 · ONE TABLE: every dog kind has its own row in DOGVOICE, so a dog added later is given a voice, not left to the fallback. */
+  { const HOWL0 = [
+      'new osc1', 'new filter1', 'new gain1', 'osc1.type=sawtooth', 'filter1.type=lowpass', 'filter1.frequency=900', 'osc1.frequency.set 310 @0.05',
+      'osc1.frequency.exp 620 @0.33', 'osc1.frequency.set 620 @0.6', 'osc1.frequency.exp 430 @1', 'new osc2', 'new gain2', 'osc2.frequency=5.5',
+      'gain2.gain=12', 'osc2>gain2', 'gain2>osc1.frequency', 'gain1.gain.set 0 @0.05', 'gain1.gain.lin 0.15 @0.17', 'gain1.gain.set 0.15 @0.65',
+      'gain1.gain.exp 0.0008 @1.1', 'osc1>filter1', 'filter1>gain1', 'gain1>master', 'osc1.start @0.05', 'osc2.start @0.05', 'osc1.stop @1.2',
+      'osc2.stop @1.2'];
+    const V = await page.evaluate((HOWL0) => {
+      const P = [], N = [];
+      if (typeof musHowl !== 'function' || typeof MUSIC !== 'object' || typeof DOGK === 'undefined') { N.push('this engine has no dog song to ask, so the dogs\' voices were not asked'); return { P, N }; }
+      const r6 = x => typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : String(x);
+      const stub = state => { const log = [], n = {};
+        const param = nm => { let v = 0; return { __name: nm, get value() { return v; }, set value(x) { v = x; log.push(nm + '=' + r6(x)); },
+          setValueAtTime(a, t) { log.push(nm + '.set ' + r6(a) + ' @' + r6(t)); }, linearRampToValueAtTime(a, t) { log.push(nm + '.lin ' + r6(a) + ' @' + r6(t)); },
+          exponentialRampToValueAtTime(a, t) { log.push(nm + '.exp ' + r6(a) + ' @' + r6(t)); } }; };
+        const node = (k, ps) => { n[k] = (n[k] || 0) + 1; const nm = k + n[k], o = { __name: nm, connect(x) { log.push(nm + '>' + (x && x.__name || '?')); return x; } };
+          let ty = ''; Object.defineProperty(o, 'type', { get() { return ty; }, set(x) { ty = x; log.push(nm + '.type=' + x); } });
+          ps.forEach(q => { o[q] = param(nm + '.' + q); });
+          if (k === 'osc') { o.start = t => log.push(nm + '.start @' + r6(t)); o.stop = t => log.push(nm + '.stop @' + r6(t)); }
+          log.push('new ' + nm); return o; };
+        const ctx = { state, currentTime: 0, destination: { __name: 'out' }, createOscillator() { return node('osc', ['frequency', 'detune']); },
+          createBiquadFilter() { return node('filter', ['frequency', 'Q', 'gain']); }, createGain() { return node('gain', ['gain']); },
+          suspend() { this.state = 'suspended'; return Promise.resolve(); }, resume() { return Promise.resolve(); } };
+        return { ctx, log }; };
+      const keep = { c: MUSIC.ctx, m: MUSIC.master, timer: !!MUSIC.timer, all: DICE.all, toast: window.toast };
+      /* one song on a stand-in sound; `before` runs with the stand-in in place (the mute's own path); the game's sound is put back after */
+      const sing = (state, who, before, how) => { const s = stub(state); let threw = null;
+        MUSIC.ctx = state === null ? null : s.ctx; MUSIC.master = { __name: 'master' };
+        try { if (before) before(); (how || musHowl)(who); } catch (e) { threw = String(e && e.message || e); }
+        finally { MUSIC.ctx = keep.c; MUSIC.master = keep.m; }
+        return { log: s.log, threw }; };
+      const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+      const firstOff = (a, b) => { const i = a.findIndex((x, j) => x !== b[j]); return i < 0 ? 'it made ' + a.length + ' call(s) where the howl makes ' + b.length : 'call ' + (i + 1) + ' is "' + a[i] + '" where the howl\'s is "' + b[i] + '"'; };
+      const kinds = [...DOGK], who = k => ({ kind: k, name: 'Probe', world: '__nowhere__', x: 0, y: 0, face: 1, howlT: 0, next: 0 });
+      try {
+        /* 1 and 4 */
+        const howlers = kinds.filter(k => k !== 'chi').map(k => [k, who(k)]).concat([['a kind no table names', who('__nokind__')], ['no dog', undefined], ['a dog with no kind', {}]]);
+        howlers.forEach(([k, d]) => { const h = sing('running', d);
+          if (h.threw) P.push('the song of ' + k + ' threw "' + h.threw + '"');
+          else if (!same(h.log, HOWL0)) P.push('the song of ' + k + ' is not the howl it was: ' + firstOff(h.log, HOWL0)); });
+        /* 2 */
+        const top = Math.max(...HOWL0.filter(l => /^osc1\.frequency\.(set|lin|exp) /.test(l)).map(l => +l.split(' ')[1])) +
+          Math.max(0, ...HOWL0.filter(l => /^gain2\.gain=/.test(l)).map(l => +l.split('=')[1]));
+        const howlEnd = Math.max(...HOWL0.filter(l => /\.stop @/.test(l)).map(l => +l.split('@')[1]));
+        if (!DOGK.has('chi')) N.push('this engine has no chihuahua, so his yips were not asked');
+        else { const c = sing('running', who('chi'));
+          if (c.threw) P.push('the chihuahua\'s song threw "' + c.threw + '"');
+          else { const L = c.log, edge = {};
+            L.forEach(l => { const m = /^(\w+)>(\w+)$/.exec(l); if (m) edge[m[1]] = m[2]; });
+            const heard = nm => { let x = nm, g = null; for (let i = 0; i < 6 && x; i++) { if (/^gain/.test(x)) g = x; if (x === 'master') return g; x = edge[x]; } return null; };
+            const at = l => +l.split('@')[1];
+            const yips = [...new Set(L.filter(l => /^osc\d+\.start @/.test(l)).map(l => l.split('.')[0]))].map(o => {
+              const fr = L.filter(l => l.startsWith(o + '.frequency.') || l.startsWith(o + '.frequency=')).map(l => /=/.test(l) && !/ @/.test(l) ? +l.split('=')[1] : +l.split(' ')[1]);
+              const st = L.filter(l => l.startsWith(o + '.start @')).map(at), sp = L.filter(l => l.startsWith(o + '.stop @')).map(at);
+              const g = heard(o), gx = g ? L.filter(l => l.startsWith(g + '.gain.')).map(at) : [];
+              return { o, fr, start: Math.min(...st), stop: Math.max(...sp), g, quietAt: gx.length ? Math.max(...gx) : null }; }).sort((a, b) => a.start - b.start);
+            if (yips.length !== 3) P.push('the chihuahua gave ' + yips.length + ' yip(s), where he gives three');
+            yips.forEach((y, i) => { const nm = 'yip ' + (i + 1);
+              if (!y.g) P.push('the chihuahua\'s ' + nm + ' never reaches the sound');
+              if (!(y.stop - y.start <= 0.15)) P.push('the chihuahua\'s ' + nm + ' lasts ' + r6(y.stop - y.start) + ' s, where a yip is 0.15 s or shorter');
+              if (!y.fr.length || !(y.fr[y.fr.length - 1] > y.fr[0])) P.push('the chihuahua\'s ' + nm + ' does not rise in pitch: its pitches go ' + y.fr.join(', '));
+              if (!(Math.min(...y.fr) > top)) P.push('the chihuahua\'s ' + nm + ' goes down to ' + Math.min(...y.fr) + ' Hz, not above the howl\'s highest, ' + top + ' Hz');
+              if (!(y.stop < howlEnd)) P.push('the chihuahua\'s ' + nm + ' stops at ' + y.stop + ' s, not before the howl would, at ' + howlEnd + ' s');
+              const nx = yips[i + 1];
+              if (nx && !(y.quietAt !== null && y.quietAt < nx.start)) P.push('no quiet between the chihuahua\'s ' + nm + ', loud until ' + y.quietAt + ' s, and the next, which starts at ' + nx.start + ' s'); });
+            if (yips.length) N.push('the chihuahua: ' + yips.length + ' yips, ' + yips.map(y => r6(y.start) + '–' + r6(y.stop) + ' s at ' + Math.min(...y.fr) + '→' + Math.max(...y.fr) + ' Hz').join(', ') + '; the howl rises to ' + top + ' Hz and stops at ' + howlEnd + ' s'); } }
+        /* 3 */
+        kinds.map(k => [k, who(k)]).concat([['a kind no table names', who('__nokind__')], ['no dog', undefined]]).forEach(([k, d]) => {
+          [['a suspended sound', 'suspended', null], ['a game that never made a sound', null, null], ['a sound the game\'s own mute (musStop) just suspended', 'running', () => { musStop(); }]].forEach(([why, st, before]) => {
+            const h = sing(st, d, before);
+            if (h.threw) P.push('muted (' + why + '), the song of ' + k + ' threw "' + h.threw + '"');
+            else if (h.log.length) P.push('muted (' + why + '), the song of ' + k + ' still made ' + h.log.length + ' call(s), first "' + h.log[0] + '"'); }); });
+        /* 5: both places a dog sings, run for every kind; the door's probe is a dog of its own, in this world, on the door's tile */
+        window.toast = () => {}; DICE.all = () => 0.99;
+        const atDoor = d => { Object.assign(d, { world, x: 5, y: 5, task: { type: 'door', phase: 'go', at: [5, 5], step: [6, 5] } }); dogStep(d, wNow());
+          if (!d.task || d.task.phase !== 'sing') throw new Error('the door\'s song was not reached: after his step the probe\'s task is ' + JSON.stringify(d.task)); };
+        const places = [['the dog program\'s own howl (dogHowl)', d => dogHowl(d, wNow(), 1000)], ['the restaurant door', atDoor]];
+        kinds.forEach(k => { const own = sing('running', who(k)), want = k === 'chi' ? own.log : HOWL0, voice = k === 'chi' ? 'his voice' : 'the howl it was';
+          places.forEach(([nm, how]) => { const a = sing('running', who(k), null, how);
+            if (a.threw) P.push(nm + ', sung by ' + k + ', threw "' + a.threw + '"');
+            else if (!same(a.log, want)) P.push(nm + ', sung by ' + k + ', is not ' + voice + ': ' + (k === 'chi' ? 'it made ' + a.log.length + ' call(s), first "' + (a.log[0] || '') + '", where his voice makes ' + want.length : firstOff(a.log, HOWL0)));
+            const q = sing('suspended', who(k), null, how);
+            if (q.log.length) P.push('muted, ' + nm + ', sung by ' + k + ', still made ' + q.log.length + ' call(s), first "' + q.log[0] + '"'); }); });
+        /* 6 */
+        if (typeof DOGVOICE !== 'object' || !DOGVOICE) P.push('there is no table of voices (DOGVOICE)');
+        else kinds.forEach(k => { if (!Object.prototype.hasOwnProperty.call(DOGVOICE, k)) P.push('the dog kind ' + k + ' has no row of its own in the table of voices (DOGVOICE)'); });
+      } finally { DICE.all = keep.all; window.toast = keep.toast; MUSIC.ctx = keep.c; MUSIC.master = keep.m; if (keep.timer && !MUSIC.timer && typeof musRetime === 'function') musRetime(); }
+      return { P, N };
+    }, HOWL0);
+    fails.push(...V.P.map(m => 'the dogs\' voices: ' + m)); V.N.forEach(n => console.log('  THE DOGS\' VOICES: ' + n));
   }
   /* ---- A WORLD'S OWN WORD COMES FIRST, AND WHERE IT NAMES NONE THE ENGINE'S STANDS IN ----
      The engine shows a world's words through T(). A word a world left out used to come out as nothing: in the two small
