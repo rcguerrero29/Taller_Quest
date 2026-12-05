@@ -23059,17 +23059,29 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
      1 · THE HOWL IS THE HOWL IT WAS. For every dog kind but the chihuahua the calls are exactly HOWL0: the calls the howl made
          on mq-v318, the engine before the table of voices, written down there by this same recorder and pinned here. A number
          of the howl moved by one is a red.
-     2 · THE CHIHUAHUA YAPS: three yips (the session's choice of 2026-12-05; if the owner chooses another count, it changes here
-         and in his row), each a voice of its own that reaches the sound, each 0.15 s or shorter, each rising in pitch within
-         itself, every pitch of every yip above the howl's highest (its top note plus its vibrato's depth), a quiet between one
-         yip's end and the next one's start, and the last one stopped before the howl would stop.
+     2 · THE CHIHUAHUA YAPS FOR AS LONG AS HE HOLDS HIS POSE (mq-v322; the owner's confirmed goal of 2026-12-05 on the
+         chihuahua's yaps; it replaced a rule of exactly three short rising yips, all over by 1.2 s). With the world's clock held
+         still (wStillAt) so the pose's length is exact, and a minute away from the page's clock (in play the two part once the
+         map has been open), so a song reading the pose on the page's clock and not the world's is a minute out, his song
+         is asked for a pose of 1.2 s, 2.1 s and 2.5 s (howlT that far past now). A yap is the voice everything of his that reaches the sound shares (its last gain before the master). For
+         each pose: the first yap starts within 0.1 s of the pose's start; the last one ends by the pose's end and no earlier
+         than 0.4 s before it; the quiets between yaps fall into groups, more than one, with every quiet between two groups
+         longer than every quiet within one, and one group at least of two yaps or more; a longer pose has more yaps. Each yap:
+         reaches the sound, lasts 0.2 s or less, has a tone whose pitch rises and then falls (its top neither first nor last),
+         and has a noise part: a buffer of noise (its samples read: they wander about nought, not a tone or a constant) played
+         through a band-pass, so a clean tone alone is red. The noise buffer is made once: at most one in a song, and none in a
+         second song on the same sound. Where the pose cannot be read (no howlT) he sings one group: more than one yap, no
+         longer quiet among them. Planted red in a copy (mq-v322): the square-wave yips of mq-v320 put back; yaps that stop at
+         half the pose; one yap only; yaps that run past the pose's end; a muted dog yapping (red at 3 and 5); the pose read on the
+         page's clock (a reviewer showed it green while the two clocks agreed in the check).
      3 · A MUTED GAME IS SILENT, for every dog and for none: a sound that is suspended, a game that never made a sound, and a
          sound the game's own musStop (what the mute button does) has just suspended make no call at all, and throw nothing.
      4 · A KIND WITH NO ROW, OR NO DOG, HOWLS: exactly HOWL0.
      5 · THE DOG IS HANDED TO HIS SONG, at both places a dog sings, each run in the page for every dog kind: the dog program's
          own howl (dogHowl), and the restaurant door, where a probe dog standing on the door's tile with the door's task in its
-         first phase takes one step (dogStep) and sings. At each the calls are exactly the ones his own song makes (the yips for
-         the chihuahua, HOWL0 for every other kind), and a muted game makes none. (A first version read engine/engine.js for a
+         first phase takes one step (dogStep) and sings. At each the calls are exactly the ones his own song makes (HOWL0 for
+         every kind but the chihuahua; for him, the calls his song makes for a pose as long as that place's, 1 s at dogHowl and
+         the door's 2.1 s, with the world's clock held still so the two are the same), and a muted game makes none. (A first version read engine/engine.js for a
          call of the song with nothing in its brackets instead of running the door; a reviewer showed that any wrong dog handed
          over, the task for one, stayed green there, and the scan also matched comments, so the door is run now and the scan is gone.)
      6 · ONE TABLE: every dog kind has its own row in DOGVOICE, so a dog added later is given a voice, not left to the fallback. */
@@ -23092,17 +23104,31 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
           ps.forEach(q => { o[q] = param(nm + '.' + q); });
           if (k === 'osc') { o.start = t => log.push(nm + '.start @' + r6(t)); o.stop = t => log.push(nm + '.stop @' + r6(t)); }
           log.push('new ' + nm); return o; };
-        const ctx = { state, currentTime: 0, destination: { __name: 'out' }, createOscillator() { return node('osc', ['frequency', 'detune']); },
+        const bufs = [];
+        const ctx = { state, currentTime: 0, sampleRate: 48000, destination: { __name: 'out' }, createOscillator() { return node('osc', ['frequency', 'detune']); },
           createBiquadFilter() { return node('filter', ['frequency', 'Q', 'gain']); }, createGain() { return node('gain', ['gain']); },
+          createBuffer(ch, len, rate) { n.buffer = (n.buffer || 0) + 1; const nm = 'buffer' + n.buffer, d = new Float32Array(Math.max(0, Math.min(len | 0, 1 << 20)));
+            const b = { __name: nm, length: d.length, sampleRate: rate, numberOfChannels: ch, duration: d.length / (rate || 1), getChannelData: () => d }; bufs.push(b); log.push('new ' + nm); return b; },
+          createBufferSource() { const o = node('src', ['playbackRate', 'detune']); let bf = null;
+            Object.defineProperty(o, 'buffer', { get() { return bf; }, set(x) { bf = x; log.push(o.__name + '.buffer=' + (x && x.__name || '?')); } });
+            o.start = t => log.push(o.__name + '.start @' + r6(t)); o.stop = t => log.push(o.__name + '.stop @' + r6(t)); return o; },
           suspend() { this.state = 'suspended'; return Promise.resolve(); }, resume() { return Promise.resolve(); } };
-        return { ctx, log }; };
-      const keep = { c: MUSIC.ctx, m: MUSIC.master, timer: !!MUSIC.timer, all: DICE.all, toast: window.toast };
-      /* one song on a stand-in sound; `before` runs with the stand-in in place (the mute's own path); the game's sound is put back after */
-      const sing = (state, who, before, how) => { const s = stub(state); let threw = null;
+        return { ctx, log, bufs }; };
+      const keep = { c: MUSIC.ctx, m: MUSIC.master, timer: !!MUSIC.timer, all: DICE.all, toast: window.toast, noise: MUSIC.noise, still: typeof wStillAt === 'number' ? wStillAt : null };
+      /* one song on a stand-in sound (or on `again`, a stand-in already sung on); `before` runs with the stand-in in place (the
+         mute's own path); the game's sound is put back after */
+      const sing = (state, who, before, how, again) => { const s = again || stub(state), from = s.log.length; let threw = null;
         MUSIC.ctx = state === null ? null : s.ctx; MUSIC.master = { __name: 'master' };
         try { if (before) before(); (how || musHowl)(who); } catch (e) { threw = String(e && e.message || e); }
         finally { MUSIC.ctx = keep.c; MUSIC.master = keep.m; }
-        return { log: s.log, threw }; };
+        return { log: s.log.slice(from), threw, s }; };
+      /* the world's clock held still (wStillAt), so a pose's length (howlT less now) is exactly what was asked, and held a minute
+         away from the page's clock (performance.now). In play the two part once the map has been open (the world stands still
+         behind it); here they are a minute apart, the world's ahead so it stays above nought on a page a few seconds old. A song
+         that read the pose on the page's clock and not the world's (wNow, the clock that set howlT) is then a minute out, and
+         red. Let go in the finally below */
+      let held = false;
+      const hold = () => { if (keep.still === null) return null; if (!held) { wStillAt = (wStillAt || performance.now()) + 60000; held = true; } return wNow(); };
       const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
       const firstOff = (a, b) => { const i = a.findIndex((x, j) => x !== b[j]); return i < 0 ? 'it made ' + a.length + ' call(s) where the howl makes ' + b.length : 'call ' + (i + 1) + ' is "' + a[i] + '" where the howl\'s is "' + b[i] + '"'; };
       const kinds = [...DOGK], who = k => ({ kind: k, name: 'Probe', world: '__nowhere__', x: 0, y: 0, face: 1, howlT: 0, next: 0 });
@@ -23116,28 +23142,69 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         const top = Math.max(...HOWL0.filter(l => /^osc1\.frequency\.(set|lin|exp) /.test(l)).map(l => +l.split(' ')[1])) +
           Math.max(0, ...HOWL0.filter(l => /^gain2\.gain=/.test(l)).map(l => +l.split('=')[1]));
         const howlEnd = Math.max(...HOWL0.filter(l => /\.stop @/.test(l)).map(l => +l.split('@')[1]));
-        if (!DOGK.has('chi')) N.push('this engine has no chihuahua, so his yips were not asked');
-        else { const c = sing('running', who('chi'));
-          if (c.threw) P.push('the chihuahua\'s song threw "' + c.threw + '"');
-          else { const L = c.log, edge = {};
-            L.forEach(l => { const m = /^(\w+)>(\w+)$/.exec(l); if (m) edge[m[1]] = m[2]; });
-            const heard = nm => { let x = nm, g = null; for (let i = 0; i < 6 && x; i++) { if (/^gain/.test(x)) g = x; if (x === 'master') return g; x = edge[x]; } return null; };
-            const at = l => +l.split('@')[1];
-            const yips = [...new Set(L.filter(l => /^osc\d+\.start @/.test(l)).map(l => l.split('.')[0]))].map(o => {
-              const fr = L.filter(l => l.startsWith(o + '.frequency.') || l.startsWith(o + '.frequency=')).map(l => /=/.test(l) && !/ @/.test(l) ? +l.split('=')[1] : +l.split(' ')[1]);
-              const st = L.filter(l => l.startsWith(o + '.start @')).map(at), sp = L.filter(l => l.startsWith(o + '.stop @')).map(at);
-              const g = heard(o), gx = g ? L.filter(l => l.startsWith(g + '.gain.')).map(at) : [];
-              return { o, fr, start: Math.min(...st), stop: Math.max(...sp), g, quietAt: gx.length ? Math.max(...gx) : null }; }).sort((a, b) => a.start - b.start);
-            if (yips.length !== 3) P.push('the chihuahua gave ' + yips.length + ' yip(s), where he gives three');
-            yips.forEach((y, i) => { const nm = 'yip ' + (i + 1);
-              if (!y.g) P.push('the chihuahua\'s ' + nm + ' never reaches the sound');
-              if (!(y.stop - y.start <= 0.15)) P.push('the chihuahua\'s ' + nm + ' lasts ' + r6(y.stop - y.start) + ' s, where a yip is 0.15 s or shorter');
-              if (!y.fr.length || !(y.fr[y.fr.length - 1] > y.fr[0])) P.push('the chihuahua\'s ' + nm + ' does not rise in pitch: its pitches go ' + y.fr.join(', '));
-              if (!(Math.min(...y.fr) > top)) P.push('the chihuahua\'s ' + nm + ' goes down to ' + Math.min(...y.fr) + ' Hz, not above the howl\'s highest, ' + top + ' Hz');
-              if (!(y.stop < howlEnd)) P.push('the chihuahua\'s ' + nm + ' stops at ' + y.stop + ' s, not before the howl would, at ' + howlEnd + ' s');
-              const nx = yips[i + 1];
-              if (nx && !(y.quietAt !== null && y.quietAt < nx.start)) P.push('no quiet between the chihuahua\'s ' + nm + ', loud until ' + y.quietAt + ' s, and the next, which starts at ' + nx.start + ' s'); });
-            if (yips.length) N.push('the chihuahua: ' + yips.length + ' yips, ' + yips.map(y => r6(y.start) + '–' + r6(y.stop) + ' s at ' + Math.min(...y.fr) + '→' + Math.max(...y.fr) + ' Hz').join(', ') + '; the howl rises to ' + top + ' Hz and stops at ' + howlEnd + ' s'); } }
+        if (!DOGK.has('chi')) N.push('this engine has no chihuahua, so his yaps were not asked');
+        else if (hold() === null) P.push('the world\'s clock (wStillAt) cannot be held still, so the chihuahua\'s poses could not be asked');
+        else {
+          const at = l => +l.split('@')[1];
+          /* the yaps of one song, read off its calls: each voice that reaches the sound (its last gain before the master), with
+             the tones and noises that feed it, when it starts and stops, the tone's pitches in order, and whether a noise reaches
+             it through a band-pass */
+          const yapsOf = (L, bufs) => { const edge = {}, type = {};
+            L.forEach(l => { let m = /^(\w+)>(\w+)$/.exec(l); if (m) edge[m[1]] = m[2]; m = /^(\w+)\.type=(\w+)$/.exec(l); if (m) type[m[1]] = m[2]; });
+            const path = nm => { const out = []; let x = nm; for (let i = 0; i < 8 && x; i++) { out.push(x); if (x === 'master') return out; x = edge[x]; } return null; };
+            const voice = {};
+            [...new Set(L.filter(l => /^(osc|src)\d+\.start @/.test(l)).map(l => l.split('.')[0]))].forEach(o => {
+              const pa = path(o), g = pa ? pa.slice(0, -1).filter(x => /^gain/.test(x)).pop() : null, key = g || ('lost ' + o);
+              const v = voice[key] || (voice[key] = { g, osc: [], src: [], start: Infinity, stop: -Infinity, banded: false, noisy: false });
+              L.filter(l => l.startsWith(o + '.start @')).forEach(l => { v.start = Math.min(v.start, at(l)); });
+              L.filter(l => l.startsWith(o + '.stop @')).forEach(l => { v.stop = Math.max(v.stop, at(l)); });
+              if (/^osc/.test(o)) v.osc.push(L.filter(l => l.startsWith(o + '.frequency.') || l.startsWith(o + '.frequency=')).map(l => /=/.test(l) && !/ @/.test(l) ? +l.split('=')[1] : +l.split(' ')[1]));
+              else { v.src.push(o); const bl = L.filter(l => l.startsWith(o + '.buffer=')).pop(), bf = bl && bufs.find(q => q.__name === bl.split('=')[1]);
+                const d = bf ? bf.getChannelData(0) : [], sum = d.reduce((x, y) => x + y, 0), mean = d.length ? sum / d.length : 0;
+                let flips = 0, lo = Infinity, hi = -Infinity; for (let i = 0; i < d.length; i++) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); if (i && (d[i] > 0) !== (d[i - 1] > 0)) flips++; }
+                /* noise: it wanders about nought, both ways, and changes sign often and without a beat (a tone's flips are regular: one in
+                   every half period); a share of flips near a half and the samples not one value */
+                const noise = d.length >= 256 && Math.abs(mean) < 0.1 && hi - lo > 0.5 && flips / d.length > 0.3 && flips / d.length < 0.7 && new Set(Array.from(d.slice(0, 64), x => Math.round(x * 1e4))).size > 32;
+                if (noise) v.noisy = true;
+                if (pa && pa.some(x => /^filter/.test(x) && type[x] === 'bandpass') && noise) v.banded = true; } });
+            return Object.values(voice).sort((p, q) => p.start - q.start); };
+          const groupsOf = Y => { const q = Y.slice(1).map((y, i) => y.start - Y[i].stop); if (!q.length) return { q, cut: null, G: [Y.length] };
+            const lo = Math.min(...q), hi = Math.max(...q); if (!(hi > lo + 1e-6)) return { q, cut: null, G: [Y.length] };
+            const cut = (lo + hi) / 2, G = [1]; q.forEach(x => { if (x > cut) G.push(1); else G[G.length - 1]++; }); return { q, cut, G }; };
+          const counts = [];
+          [1.2, 2.1, 2.5].forEach(len => { const W = hold(), c = sing('running', Object.assign(who('chi'), { howlT: W + len * 1000 })), nm0 = 'for a pose of ' + len + ' s, ';
+            if (c.threw) { P.push(nm0 + 'the chihuahua\'s song threw "' + c.threw + '"'); return; }
+            const Y = yapsOf(c.log, c.s.bufs), { q, cut, G } = groupsOf(Y); counts.push([len, Y.length]);
+            if (!Y.length) { P.push(nm0 + 'the chihuahua gave no yap'); return; }
+            if (!(Y[0].start <= 0.1)) P.push(nm0 + 'the chihuahua\'s first yap starts ' + r6(Y[0].start) + ' s into it, not within 0.1 s');
+            const last = Math.max(...Y.map(y => y.stop));
+            if (!(last <= len + 1e-6)) P.push(nm0 + 'the chihuahua\'s last yap ends at ' + r6(last) + ' s, past the pose\'s end');
+            if (!(last >= len - 0.4 - 1e-6)) P.push(nm0 + 'the chihuahua\'s last yap ends at ' + r6(last) + ' s, more than 0.4 s before the pose ends');
+            if (q.some(x => !(x > 0))) P.push(nm0 + 'two of the chihuahua\'s yaps run into each other (no quiet between them)');
+            if (G.length < 2) P.push(nm0 + 'the chihuahua\'s ' + Y.length + ' yap(s) make one group, not small groups with pauses between them');
+            else { const within = q.filter(x => x <= cut), between = q.filter(x => x > cut);
+              if (!(Math.min(...between) > Math.max(0, ...within))) P.push(nm0 + 'a pause between the chihuahua\'s groups is not longer than every pause within one');
+              if (!G.some(k => k >= 2)) P.push(nm0 + 'every group of the chihuahua\'s is a single yap'); }
+            Y.forEach((y, i) => { const nm = nm0 + 'the chihuahua\'s yap ' + (i + 1);
+              if (!y.g) P.push(nm + ' never reaches the sound');
+              if (!(y.stop - y.start <= 0.2 + 1e-6)) P.push(nm + ' lasts ' + r6(y.stop - y.start) + ' s, where a yap is 0.2 s or shorter');
+              if (!y.osc.length) P.push(nm + ' has no tone');
+              y.osc.forEach(fr => { const top = Math.max(...fr);
+                if (!(fr.length >= 3 && fr[0] < top && fr[fr.length - 1] < top)) P.push(nm + '\'s pitch does not rise and then fall: it goes ' + fr.map(r6).join(', ')); });
+              if (!y.banded) P.push(nm + ' has no noise through a band-pass' + (y.src.length ? (y.noisy ? ' (its noise reaches the sound by no band-pass)' : ' (what it plays is not noise)') : ' (a clean tone alone)')); });
+            const nb = c.log.filter(l => /^new buffer/.test(l)).length;
+            if (nb > 1) P.push(nm0 + 'the chihuahua\'s song made ' + nb + ' noise buffers, where one is made once and kept');
+            const again = sing('running', Object.assign(who('chi'), { howlT: hold() + len * 1000 }), null, null, c.s), nb2 = again.log.filter(l => /^new buffer/.test(l)).length;
+            if (nb2) P.push(nm0 + 'a second song on the same sound made ' + nb2 + ' new noise buffer(s), where the one made is kept');
+            N.push('the chihuahua, a pose of ' + len + ' s: ' + Y.length + ' yaps in groups of ' + G.join('+') + ', ' + r6(Y[0].start) + '–' + r6(last) + ' s, each ' + [...new Set(Y.map(y => r6(y.stop - y.start)))].join('/') + ' s, pitch ' + Y[0].osc.map(fr => fr.map(Math.round).join('→')).join(' ') + ' Hz'); });
+          counts.forEach(([len, k], i) => { const pr = counts[i - 1]; if (pr && !(k > pr[1])) P.push('a pose of ' + len + ' s gives the chihuahua ' + k + ' yaps, not more than the ' + pr[1] + ' of a pose of ' + pr[0] + ' s'); });
+          /* no pose to read: one group */
+          [['no howlT', who('chi')], ['a howlT already past', Object.assign(who('chi'), { howlT: hold() - 500 })]].forEach(([why, d]) => { const c = sing('running', d);
+            if (c.threw) { P.push('with ' + why + ', the chihuahua\'s song threw "' + c.threw + '"'); return; }
+            const Y = yapsOf(c.log, c.s.bufs), { G } = groupsOf(Y);
+            if (!(Y.length >= 2 && G.length === 1)) P.push('with ' + why + ' (the pose cannot be read), the chihuahua sings ' + Y.length + ' yap(s) in ' + G.length + ' group(s), not one group');
+            if (Y.some(y => !y.banded)) P.push('with ' + why + ', a yap of the chihuahua\'s has no noise through a band-pass'); });
+        }
         /* 3 */
         kinds.map(k => [k, who(k)]).concat([['a kind no table names', who('__nokind__')], ['no dog', undefined]]).forEach(([k, d]) => {
           [['a suspended sound', 'suspended', null], ['a game that never made a sound', null, null], ['a sound the game\'s own mute (musStop) just suspended', 'running', () => { musStop(); }]].forEach(([why, st, before]) => {
@@ -23148,9 +23215,9 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         window.toast = () => {}; DICE.all = () => 0.99;
         const atDoor = d => { Object.assign(d, { world, x: 5, y: 5, task: { type: 'door', phase: 'go', at: [5, 5], step: [6, 5] } }); dogStep(d, wNow());
           if (!d.task || d.task.phase !== 'sing') throw new Error('the door\'s song was not reached: after his step the probe\'s task is ' + JSON.stringify(d.task)); };
-        const places = [['the dog program\'s own howl (dogHowl)', d => dogHowl(d, wNow(), 1000)], ['the restaurant door', atDoor]];
-        kinds.forEach(k => { const own = sing('running', who(k)), want = k === 'chi' ? own.log : HOWL0, voice = k === 'chi' ? 'his voice' : 'the howl it was';
-          places.forEach(([nm, how]) => { const a = sing('running', who(k), null, how);
+        const places = [['the dog program\'s own howl (dogHowl)', d => dogHowl(d, wNow(), 1000), 1000], ['the restaurant door', atDoor, 2100]];
+        kinds.forEach(k => { const voice = k === 'chi' ? 'his voice for a pose that long' : 'the howl it was';
+          places.forEach(([nm, how, ms]) => { const W = hold(), want = k === 'chi' ? sing('running', Object.assign(who(k), { howlT: (W === null ? wNow() : W) + ms })).log : HOWL0, a = sing('running', who(k), null, how);
             if (a.threw) P.push(nm + ', sung by ' + k + ', threw "' + a.threw + '"');
             else if (!same(a.log, want)) P.push(nm + ', sung by ' + k + ', is not ' + voice + ': ' + (k === 'chi' ? 'it made ' + a.log.length + ' call(s), first "' + (a.log[0] || '') + '", where his voice makes ' + want.length : firstOff(a.log, HOWL0)));
             const q = sing('suspended', who(k), null, how);
@@ -23158,7 +23225,8 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         /* 6 */
         if (typeof DOGVOICE !== 'object' || !DOGVOICE) P.push('there is no table of voices (DOGVOICE)');
         else kinds.forEach(k => { if (!Object.prototype.hasOwnProperty.call(DOGVOICE, k)) P.push('the dog kind ' + k + ' has no row of its own in the table of voices (DOGVOICE)'); });
-      } finally { DICE.all = keep.all; window.toast = keep.toast; MUSIC.ctx = keep.c; MUSIC.master = keep.m; if (keep.timer && !MUSIC.timer && typeof musRetime === 'function') musRetime(); }
+      } finally { DICE.all = keep.all; window.toast = keep.toast; MUSIC.ctx = keep.c; MUSIC.master = keep.m; MUSIC.noise = keep.noise;
+        if (keep.still !== null) wStillAt = keep.still; if (keep.timer && !MUSIC.timer && typeof musRetime === 'function') musRetime(); }
       return { P, N };
     }, HOWL0);
     fails.push(...V.P.map(m => 'the dogs\' voices: ' + m)); V.N.forEach(n => console.log('  THE DOGS\' VOICES: ' + n));
