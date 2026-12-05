@@ -7966,7 +7966,7 @@ function findChromium() {
          ears laid out (the owner's confirmed goal of 2026-12-02), on a body rebuilt from a real dog's figures; shown to him pose by pose
          before it was pinned. The cards' fingerprints did not move: no card is redrawn. Taken once more the same day when his howl's note (a part he carries hidden while he does
          not howl) was sized by the dog rather than by his smaller head: no pose moved */
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [3756633779, 449338054] }, lab: { card: [2561210919, 1631490256], body: [3317242334, 954420413] }, chi: { card: [1995067204, 3785211107], body: [491501836, 2074987727] }, aussie: { card: [3788417575, 3389530574], body: [1835754845, 4183005360] } };
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [2774321379, 3206731248] }, lab: { card: [2561210919, 1631490256], body: [654362665, 1569977804] }, chi: { card: [1995067204, 3785211107], body: [958925301, 913107428] }, aussie: { card: [3788417575, 3389530574], body: [2558195118, 3206005621] } };   /* bodies re-pinned at mq-v317: the hind leg on its own bones; side by side with mq-v316 the curl reads the same */
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
@@ -8652,7 +8652,7 @@ function findChromium() {
         if (haunches().some(o => o.visible)) P.push(who + '\'s haunch shows standing: his thigh\'s muscle lies inside his body there (S5)');
         pose(true); const hs = haunches();
         for (const [hp, kn, an, , mid] of hinds) { const sd = /_l$/.test(hp) ? 1 : -1, side = sd > 0 ? 'left' : 'right', H = at(hp), K = at(kn), O = at(mid), W = at(an),
-            f = -S.joints[kn][2], t = -S.joints[mid][2], m = -S.joints[an][2], stand = stood[an].y;
+            len = n => Math.hypot(S.joints[n][1], S.joints[n][2], S.joints[n][3]), f = len(kn), t = len(mid), m = len(an), stand = stood[an].y;   /* a bone's own length, its rest offset whole: a hind leg on its own bones stands angled (mq-v317) */
           if (!(K.z - H.z >= f / 3)) P.push(who + '\'s ' + side + ' knee is ' + ((K.z - H.z) / f).toFixed(2) + ' of his thigh ahead of his hip sitting: a third at least (S1)');
           if (!(sd * (K.x - H.x) >= f / 10)) P.push(who + '\'s ' + side + ' knee is ' + (sd * (K.x - H.x) / f).toFixed(2) + ' of his thigh out from his hip sitting: a tenth at least, so his haunch shows beside him (S1)');
           if (!(O.z < K.z - t / 10 && O.y < K.y)) P.push(who + '\'s ' + side + ' lower leg does not run back and down from his knee to his hock sitting (his hock ' + ((O.z - K.z) / t).toFixed(2) + ' of it ahead and ' + ((O.y - K.y) / t).toFixed(2) + ' of it up) (S2)');
@@ -8898,10 +8898,10 @@ function findChromium() {
     chi: { len: 'a little over 1', muzzle: '0.26 measured', wide: '0.67' },
     aussie: { len: 'a little over 1', muzzle: '0.37 measured, 0.50 or a little under by his standard', wide: '0.49' } };
   const DOGPIN = {   /* as mq-v316 draws them: the head, the neck, the trunk and the legs rebuilt toward a real dog's (docs/ANATOMY.md, its last section, says which figure is measured and which is the owner's choice). mq-v315's, the toy's, were: head 1.00 to 1.12, the chest's underline 0.27 to 0.35, body length 1.11 to 1.27. Taken again at the end of that work, after the owner accepted the look: the trunk's skin runs over the tops of the legs and the neck was shortened by his eye, so the height, and every figure given against it, and the neck that shows moved from the first pinning */
-    beagle: { len: 1.077, elbow: 0.439, hock: 0.224, head: 0.705, muzzle: 0.332, wide: 0.703, top: 1.38, neck: 0.271, hind: [41, 23, 35] },
-    lab: { len: 1.138, elbow: 0.434, hock: 0.223, head: 0.675, muzzle: 0.353, wide: 0.776, top: 1.364, neck: 0.227, hind: [42, 23, 35] },
-    chi: { len: 1.188, elbow: 0.494, hock: 0.234, head: 0.804, muzzle: 0.231, wide: 0.76, top: 1.582, neck: 0.161, hind: [41, 23, 36] },
-    aussie: { len: 1.132, elbow: 0.375, hock: 0.208, head: 0.654, muzzle: 0.343, wide: 0.635, top: 1.337, neck: 0.266, hind: [42, 23, 35] } };
+    beagle: { len: 1.077, elbow: 0.439, hock: 0.224, head: 0.705, muzzle: 0.332, wide: 0.703, top: 1.38, neck: 0.271, hind: [36, 34, 30] },
+    lab: { len: 1.138, elbow: 0.434, hock: 0.223, head: 0.675, muzzle: 0.353, wide: 0.776, top: 1.364, neck: 0.227, hind: [36, 34, 30] },
+    chi: { len: 1.188, elbow: 0.494, hock: 0.234, head: 0.804, muzzle: 0.231, wide: 0.76, top: 1.582, neck: 0.161, hind: [36, 34, 30] },
+    aussie: { len: 1.132, elbow: 0.375, hock: 0.208, head: 0.654, muzzle: 0.343, wide: 0.635, top: 1.337, neck: 0.266, hind: [36, 34, 29] } };
   const dogMeasure = await page.evaluate(() => {
     const P = [], out = {};
     if (typeof dogMake !== 'function' || typeof THREE === 'undefined' || typeof t3DogPose !== 'function' || typeof dogSkeleton !== 'function')
