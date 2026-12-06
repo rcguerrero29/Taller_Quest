@@ -124,6 +124,9 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
       if (OUTLBAD.length) R.push('the planted outlines were refused: ' + OUTLBAD[0].rule + ': ' + OUTLBAD[0].msg);
       if (L.length !== N) { R.push(L.length + ' of the ' + N + ' planted buildings stand'); return { R }; }
       outlineAudit().forEach(m => R.push('at boot: ' + m));
+      { const was = arrivals; let n = -1;   /* and the boot audit can see a door that lands in one: a landing planted on its corner */
+        try { arrivals = () => was().concat([{ why: 'a planted landing', world: id, x: A[0], y: A[1] }]); n = outlineAudit().length; } finally { arrivals = was; }
+        if (n !== 1) R.push('a landing planted inside a building was told ' + n + ' time(s) by the boot audit, and it is once'); }
       const tilesOf = b => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => [b[0] + dx, b[1] + dy]);
       const all = tilesOf(A).concat(B ? tilesOf(B) : []);
       const stamped = () => all.filter(([x, y]) => w.rows[y][x] === OUTLINEG && w.rows0[y][x] === OUTLINEG && w.grid[y][x] === OUTLINEG).length;
