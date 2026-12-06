@@ -4920,10 +4920,11 @@ function t3Near(x,y,yaw,fake){ /* the pieces nearest (x,y) that hide you at this
       for(let t=0.5;t<T3CAMD;t+=0.25)for(const s of [-0.45,0,0.45]){const px=hx+ux*t+uz*s,pz=hz+uz*t-ux*s;
         if(outlineIn(ol.pts,px,pz)&&t3Hides(ol.h,t))return true;}
       return false;}).map(o=>({x:hx,z:hz,h:OUTL[world][o.userData.outline].h,o}));
-  if(!hits.length)return blds;
-  const dmin=Math.min(...hits.map(e=>e.d)); /* the nearest thing; its neighbours one tile either side, in the same row */
-  return pieces.filter(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
-    return Math.abs(d-dmin)<0.55&&side<1.6&&t3Hides(p.h,Math.max(d,0.4));}).concat(blds);}
+  /* the buildings join the list in ONE place, whether or not anything else hides you (a check that asks one case asks both) */
+  const dmin=hits.length?Math.min(...hits.map(e=>e.d)):0; /* the nearest thing; its neighbours one tile either side, in the same row */
+  const near=hits.length?pieces.filter(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
+    return Math.abs(d-dmin)<0.55&&side<1.6&&t3Hides(p.h,Math.max(d,0.4));}):[];
+  return near.concat(blds);}
 /* #140: TWO ways out of the way, because a wall and a tree are not the same thing.
    A wall is a plane you are meant to see over: dropping it to a knee-high stub in its own top colour
    reads as a cutaway, which is what every third-person camera does, and it is what the owner already

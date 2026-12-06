@@ -21,7 +21,7 @@ const OK = { pts: [[1, 0], [4, 0], [4, 2], [1.5, 2]], wall: '#AA8866', cap: '#66
 const DEFS = { t: ['..........', '..........', '..........', '....E.....'] };
 const PLACES = [{ world: 't', x: 7, y: 1, why: 'a planted spawn' }];
 const o = (k, v) => Object.assign({}, OK, { [k]: v });
-/* [the rule that must be named, what is wrong, the declaration, defs (DEFS when left out)] */
+/* [the rule that must be named, what is wrong, the declaration, defs (DEFS when left out), words its message must carry (any, when left out)] */
 const REDS = [
   ['shape', 'OUTLINES is a list', [OK]],
   ['shape', 'an outline is a word', { t: ['a building'] }],
@@ -38,7 +38,7 @@ const REDS = [
   ['repeat', 'the first corner given again at the end', { t: [o('pts', [[1, 0], [4, 0], [4, 2], [1, 0]])] }],
   ['area', 'three corners in a line', { t: [o('pts', [[1, 0], [2, 0], [3, 0]])] }],
   ['cross', 'a bow tie', { t: [o('pts', [[1, 0], [4, 2], [4, 0], [1, 1]])] }],
-  ['cross', 'a wall that doubles back', { t: [o('pts', [[1, 0], [4, 0], [4, 2], [4, 1]])] }],
+  ['cross', 'a wall that doubles back', { t: [o('pts', [[1, 0], [4, 0], [4, 2], [4, 1]])] }, null, 'doubles back'],   /* it crosses too: the words say which */
   ['bounds', 'a corner east of the world', { t: [o('pts', [[1, 0], [11, 0], [4, 2]])] }],
   ['bounds', 'a corner north of the world', { t: [o('pts', [[1, -0.5], [4, 0], [4, 2]])] }],
   ['grid', 'a corner off the half tiles', { t: [o('pts', [[1, 0], [4.3, 0], [4, 2]])] }],
@@ -98,8 +98,8 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
   const reds = await page.evaluate(([REDS, OK, DEFS, PLACES]) => {
     const fix = v => JSON.parse(JSON.stringify(v), (k, x) => x === '__inf__' ? Infinity : x);
     const good = outlineFaults({ t: [OK] }, DEFS, PLACES).map(f => f.rule + ': ' + f.msg);
-    return { good, cases: REDS.map(([rule, why, decl, defs]) => { const F = outlineFaults(fix(decl), defs || DEFS, PLACES);
-      return { rule, why, named: F.some(f => f.rule === rule), got: F.map(f => f.rule).join(',') || 'nothing' }; }) };
+    return { good, cases: REDS.map(([rule, why, decl, defs, words]) => { const F = outlineFaults(fix(decl), defs || DEFS, PLACES);
+      return { rule, why, named: F.some(f => f.rule === rule && (!words || f.msg.indexOf(words) >= 0)), got: F.map(f => f.rule + ' (' + f.msg + ')').join(', ') || 'nothing' }; }) };
   }, [JSON.parse(JSON.stringify(REDS, (k, x) => x === Infinity ? '__inf__' : x)), OK, DEFS, PLACES]);
   if (reds.good.length) P.push('the good plant is refused: ' + reds.good[0]);
   reds.cases.forEach(c => { if (!c.named) P.push('the rule "' + c.rule + '" did not go red on its plant (' + c.why + '): it named ' + c.got); });
