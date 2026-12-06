@@ -63,14 +63,46 @@ function t3ScreenDir(d){let n=(4-t3Q())%4;while(n-->0)d=TURN[d];return d;} /* a 
    sharpen a texture that is being magnified. K is the one factor: bake everything at
    K× and draw through a K× transform, so the 2D artists never know. It follows the
    renderer's real pixel ratio, clamped to what the GPU can hold: the largest world's
-   ground is one texture, and it must fit maxTextureSize and a sane texel budget. */
+   ground is one texture, and it must fit maxTextureSize and a sane texel budget.
+   A world baked in blocks (THE GROUND IN BLOCKS, below) is left out of that measure: its floor is
+   never one texture, so it does not lower the factor every other world is baked at. */
+const T3TEXELS=6e6; /* 6M texels ≈ 24MB RGBA before mipmaps: the most one floor texture may hold */
 function t3Factor(){
   if(!T3.renderer)return 1;
   let K=Math.min(3,Math.max(1,Math.round(T3.renderer.getPixelRatio()||1)));
   const cap=T3.renderer.capabilities,maxTex=(cap&&cap.maxTextureSize)||2048;
-  let maxW=0,maxA=0;Object.values(WORLDS).forEach(w=>{maxW=Math.max(maxW,w.W*32,w.H*32);maxA=Math.max(maxA,w.W*w.H*1024);});
-  while(K>1&&(maxW*K>maxTex||maxA*K*K>6e6))K--; /* 6M texels ≈ 24MB RGBA before mipmaps */
+  let maxW=0,maxA=0;Object.values(WORLDS).forEach(w=>{if(t3GroundBig(w))return;maxW=Math.max(maxW,w.W*32,w.H*32);maxA=Math.max(maxA,w.W*w.H*1024);});
+  while(K>1&&(maxW*K>maxTex||maxA*K*K>T3TEXELS))K--;
   return K;
+}
+/* ---------- THE GROUND IN BLOCKS (2026-12-05) ----------
+   Every world's floor was ONE baked picture, and the factor above is lowered until the largest of
+   them fits; a world some hundreds of tiles long cannot fit at all, and on the way down it would
+   have taken the sharpness of every other world with it. So a world with a side longer than
+   GROUNDBIG tiles bakes its floor in square blocks of GROUNDBLOCK tiles instead: the blocks within
+   GROUNDNEAR tiles of what the camera looks at are built (all of them when the world is built, then
+   at most one a frame, the nearest first), and a block farther than GROUNDFAR is freed, its picture
+   and its plane disposed. The gap between the two is so a player walking along a block's edge does
+   not build and free the same block frame after frame.
+   A block is painted by the very same tile pass as the single picture (t3GroundTile), with
+   GROUNDSPILL tiles of its neighbours painted round it under the same transform, so whatever a
+   tile's art or its darkening (the contact shadow, `dark`) reaches over the block's edge is drawn on
+   both sides of it: the two blocks meet pixel for pixel. Its picture keeps a border that wide which
+   its plane does not wear, so the texture read at its edge (the mip pyramid, the anisotropy) finds the
+   neighbour's floor there as the single picture would; without it a line along every block's edge
+   read differently from the floor either side of it (measured: 7.9% of the pixels along the edge, 1.3%
+   along a tile's edge inside a block). Each block's factor is the largest, no more than the world's,
+   at which one block and its border fit the same two limits as above (t3GroundK).
+   Every world no side of which is longer than GROUNDBIG takes the single picture exactly as before.
+   The largest world in each pack today, measured 2026-12-05: 30 by 16 tiles in Meridian, 9 by 7 in
+   the oven world, 9 by 6 in the gauge; every one of them is well under GROUNDBIG.
+   Held by test/engine.smoke.js, grep "THE GROUND IN BLOCKS". */
+const GROUNDBIG=64,GROUNDBLOCK=64,GROUNDNEAR=32,GROUNDFAR=48,GROUNDSPILL=1;
+const t3GroundBig=w=>!!w&&(w.W>GROUNDBIG||w.H>GROUNDBIG);
+function t3GroundK(){
+  const cap=T3.renderer&&T3.renderer.capabilities,maxTex=(cap&&cap.maxTextureSize)||2048,side=GROUNDBLOCK*32; /* and its border, below */
+  let k=T3.K||1;while(k>1&&((side+64*GROUNDSPILL)*k>maxTex||(side+64*GROUNDSPILL)**2*k*k>T3TEXELS))k--;
+  return k;
 }
 function t3CheckK(){ /* a DPR change (fullscreen, a window dragged between monitors) re-bakes */
   const K=t3Factor();
@@ -378,6 +410,83 @@ const t3MeshOf=(parts,tag,at)=>{
   m.t3Span=top===-Infinity?null:[sx0,sx1,sz0,sz1]; /* and how far out it reaches, in the mesh's own frame */
   return m;};
 /* ---- shape-builder:end ---- */
+/* one tile of the floor pass, painted into ctx where the 2D cameras paint it (x*32, y*32): checker, speckle,
+   walkable art, water, the darkening beside a solid and the pad under a shape. The single picture and every
+   block of THE GROUND IN BLOCKS are both painted by this, so the two cannot drift apart. */
+function t3GroundTile(w,x,y){
+  const ch=w.rows[y][x],sx=x*32,sy=y*32;
+  {const fp=FLOORC[world];ctx.fillStyle=tc(fp?((x+y)%2?fp[0]:fp[1]):((x+y)%2?C.floor:C.floorAlt));}
+  ctx.fillRect(sx,sy,32,32);
+  const hsh=(x*374761393+y*668265263+world.charCodeAt(0)*69069)>>>0;
+  if((hsh&7)<2){ctx.globalAlpha=0.05;ctx.fillStyle="#000";ctx.fillRect(sx,sy,32,32);ctx.globalAlpha=1;}
+  const gch=w.grid[y][x],m=TILES[gch];
+  const water=m&&m.kind==="water";
+  if(!SOLID.has(gch)||water){
+    if(!DOORSET.has(ch)&&!stands(ch)){const tf=TILEDRAW[ch]||(water?TILEDRAW[gch]:null);
+      if(tf)tf({sx,sy,x,y,canopy:()=>{}});} /* a `stand` tile is drawn standing, not baked into the floor */
+    if(typeof petalSpill==="function")petalSpill(w,x,y,sx,sy); /* petals off the bridge, onto water and floor */
+    /* CONTACT SHADOW. Both 2D cameras darken the floor in front of a solid; the 3D ground
+       never looked at its neighbours, so every building in the city met the pavement on a
+       hard bright line and read as pasted on. Ambient light does not reach into the corner
+       where a wall meets the ground — that gradient is most of what says "this thing is
+       standing here". Baked into a texture already being built, so it costs no draw call. */
+    const dark=(dx,dy)=>{
+      const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w.W||ny>=w.H)return;
+      if(!SOLID.has(w.grid[ny][nx]))return;
+      const D=9;                                   /* how far the darkness reaches from the wall */
+      /* run the gradient FROM the shared edge outward, so it is darkest in the corner */
+      const ex=dx>0?sx+32:sx, ey=dy>0?sy+32:sy;
+      const g2=ctx.createLinearGradient(ex,ey,ex+dx*-D,ey+dy*-D);
+      g2.addColorStop(0,"rgba(15,12,20,.26)");g2.addColorStop(1,"rgba(15,12,20,0)");
+      ctx.fillStyle=g2;
+      ctx.fillRect(dx>0?sx+32-D:sx, dy>0?sy+32-D:sy, dx?D:32, dy?D:32);};
+    dark(0,-1);dark(0,1);dark(-1,0);dark(1,0);   /* a wall on any side reaches onto this tile */
+  }
+  /* THE PAD (Pili, 2026-09-21, crew iteration 11): the gradient above darkened a tile from its solid
+     neighbours and never a solid tile's OWN floor, so an object smaller than its tile — a pot, a cone,
+     a plant, a shelf, a bed — stood on a bright square with darkness all round it. An object darkens
+     the ground it stands on. A soft radial under any tile that carries a `mesh` view, solid or stand:
+     hidden under a full-tile box, visible round anything smaller. A RULE: both games, no seam. */
+  if(!water&&(typeof tileView==="function")&&(tileView(gch,"mesh")||tileView(ch,"mesh"))){
+    const g3=ctx.createRadialGradient(sx+16,sy+16,3,sx+16,sy+16,17);
+    g3.addColorStop(0,"rgba(15,12,20,.34)");g3.addColorStop(1,"rgba(15,12,20,0)");
+    ctx.fillStyle=g3;ctx.fillRect(sx,sy,32,32);}
+  if(wellDepth(w,x,y)>0)ctx.clearRect(sx,sy,32,32); /* the well is a HOLE in the floor: the sunken steps stand in it (#62) */
+}
+/* the floor of tiles x0..x1, y0..y1 (the end ones not included) as one canvas at factor K, with `spill` tiles of the
+   neighbours round it painted first in the same order the whole floor is, so what reaches over the edge is there */
+function t3GroundBake(w,x0,y0,x1,y1,K,spill){
+  const gc=document.createElement("canvas");gc.width=(x1-x0)*32*K;gc.height=(y1-y0)*32*K;
+  const old=ctx;ctx=gc.getContext("2d");ctx.setTransform(K,0,0,K,x0?-x0*32*K:0,y0?-y0*32*K:0);
+  try{
+    for(let y=Math.max(0,y0-spill);y<Math.min(w.H,y1+spill);y++)for(let x=Math.max(0,x0-spill);x<Math.min(w.W,x1+spill);x++)t3GroundTile(w,x,y);
+  }finally{ctx=old;}
+  return gc;}
+/* uw: the part of the picture the plane wears, [left, right, top, bottom] as shares of it; none, all of it */
+const t3GroundMesh=(gc,wd,ht,cx,cz,uw)=>{const geo=new THREE.PlaneGeometry(wd,ht);
+  if(uw){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uw[0]+(uw[1]-uw[0])*uv.getX(i),1-(uw[2]+(uw[3]-uw[2])*(1-uv.getY(i))));}
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:t3Tex(gc,true),alphaTest:0.5})); /* alphaTest: the cleared tiles are see-through, the rest untouched */
+  m.rotation.x=-Math.PI/2;m.position.set(cx,0,cz);return m;};
+/* the blocks of a world baked in blocks: those within GROUNDNEAR of (hx,hz) built, those past GROUNDFAR freed.
+   `all`: build every near one now (the world being built); otherwise one a frame, the nearest first. */
+function t3GroundNear(grp,hx,hz,all){
+  const G=grp&&grp.userData&&grp.userData.blocks;if(!G||G.world!==world)return;
+  const w=CW(),B=GROUNDBLOCK,nx=Math.ceil(w.W/B),ny=Math.ceil(w.H/B),want=[];
+  const far=(x0,y0,x1,y1)=>Math.hypot(Math.max(x0-hx,0,hx-x1),Math.max(y0-hz,0,hz-y1));
+  for(let by=0;by<ny;by++)for(let bx=0;bx<nx;bx++){
+    const x0=bx*B,y0=by*B,x1=Math.min(w.W,x0+B),y1=Math.min(w.H,y0+B),d=far(x0,y0,x1,y1),k=bx+","+by,m=G.at.get(k);
+    if(m&&d>GROUNDFAR){grp.remove(m);t3Dispose(m);G.at.delete(k);}
+    else if(!m&&d<GROUNDNEAR)want.push({k,bx,by,x0,y0,x1,y1,d});}
+  want.sort((a,b)=>a.d-b.d);
+  (all?want:want.slice(0,1)).forEach(b=>{
+    /* the picture carries a border of GROUNDSPILL tiles of its neighbours that the plane does not wear: where the camera
+       looks along the floor its texture is read a little either side of a point (the pyramid, the anisotropy), and at a
+       block's edge that must read the neighbour's floor, as the single picture does, and not the edge pixel again */
+    const g=GROUNDSPILL,t=[Math.max(0,b.x0-g),Math.max(0,b.y0-g),Math.min(w.W,b.x1+g),Math.min(w.H,b.y1+g)],tw=t[2]-t[0],th=t[3]-t[1];
+    const m=t3GroundMesh(t3GroundBake(w,t[0],t[1],t[2],t[3],G.K,g),b.x1-b.x0,b.y1-b.y0,(b.x0+b.x1)/2,(b.y0+b.y1)/2,
+      [(b.x0-t[0])/tw,(b.x1-t[0])/tw,(b.y0-t[1])/th,(b.y1-t[1])/th]);
+    m.userData={ground:true,block:[b.bx,b.by],tiles:t};grp.add(m);G.at.set(b.k,m);});
+}
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
@@ -387,55 +496,15 @@ function t3Build(key){
   const grp=T3.group=new THREE.Group();
   const w=CW();
   /* the ground: the whole floor pass baked to one texture — checker, speckle,
-     walkable art, water. Exactly the pixels the 2D cameras stand on. */
-  const K=T3.K,gc=document.createElement("canvas");gc.width=w.W*32*K;gc.height=w.H*32*K;
-  const old=ctx;ctx=gc.getContext("2d");ctx.setTransform(K,0,0,K,0,0);
-  try{
-    for(let y=0;y<w.H;y++)for(let x=0;x<w.W;x++){
-      const ch=w.rows[y][x],sx=x*32,sy=y*32;
-      {const fp=FLOORC[world];ctx.fillStyle=tc(fp?((x+y)%2?fp[0]:fp[1]):((x+y)%2?C.floor:C.floorAlt));}
-      ctx.fillRect(sx,sy,32,32);
-      const hsh=(x*374761393+y*668265263+world.charCodeAt(0)*69069)>>>0;
-      if((hsh&7)<2){ctx.globalAlpha=0.05;ctx.fillStyle="#000";ctx.fillRect(sx,sy,32,32);ctx.globalAlpha=1;}
-      const gch=w.grid[y][x],m=TILES[gch];
-      const water=m&&m.kind==="water";
-      if(!SOLID.has(gch)||water){
-        if(!DOORSET.has(ch)&&!stands(ch)){const tf=TILEDRAW[ch]||(water?TILEDRAW[gch]:null);
-          if(tf)tf({sx,sy,x,y,canopy:()=>{}});} /* a `stand` tile is drawn standing, not baked into the floor */
-        if(typeof petalSpill==="function")petalSpill(w,x,y,sx,sy); /* petals off the bridge, onto water and floor */
-        /* CONTACT SHADOW. Both 2D cameras darken the floor in front of a solid; the 3D ground
-           never looked at its neighbours, so every building in the city met the pavement on a
-           hard bright line and read as pasted on. Ambient light does not reach into the corner
-           where a wall meets the ground — that gradient is most of what says "this thing is
-           standing here". Baked into a texture already being built, so it costs no draw call. */
-        const dark=(dx,dy)=>{
-          const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w.W||ny>=w.H)return;
-          if(!SOLID.has(w.grid[ny][nx]))return;
-          const D=9;                                   /* how far the darkness reaches from the wall */
-          /* run the gradient FROM the shared edge outward, so it is darkest in the corner */
-          const ex=dx>0?sx+32:sx, ey=dy>0?sy+32:sy;
-          const g2=ctx.createLinearGradient(ex,ey,ex+dx*-D,ey+dy*-D);
-          g2.addColorStop(0,"rgba(15,12,20,.26)");g2.addColorStop(1,"rgba(15,12,20,0)");
-          ctx.fillStyle=g2;
-          ctx.fillRect(dx>0?sx+32-D:sx, dy>0?sy+32-D:sy, dx?D:32, dy?D:32);};
-        dark(0,-1);dark(0,1);dark(-1,0);dark(1,0);   /* a wall on any side reaches onto this tile */
-      }
-      /* THE PAD (Pili, 2026-09-21, crew iteration 11): the gradient above darkened a tile from its solid
-         neighbours and never a solid tile's OWN floor, so an object smaller than its tile — a pot, a cone,
-         a plant, a shelf, a bed — stood on a bright square with darkness all round it. An object darkens
-         the ground it stands on. A soft radial under any tile that carries a `mesh` view, solid or stand:
-         hidden under a full-tile box, visible round anything smaller. A RULE: both games, no seam. */
-      if(!water&&(typeof tileView==="function")&&(tileView(gch,"mesh")||tileView(ch,"mesh"))){
-        const g3=ctx.createRadialGradient(sx+16,sy+16,3,sx+16,sy+16,17);
-        g3.addColorStop(0,"rgba(15,12,20,.34)");g3.addColorStop(1,"rgba(15,12,20,0)");
-        ctx.fillStyle=g3;ctx.fillRect(sx,sy,32,32);}
-      if(wellDepth(w,x,y)>0)ctx.clearRect(sx,sy,32,32); /* the well is a HOLE in the floor: the sunken steps stand in it (#62) */
-    }
-  }finally{ctx=old;}
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(w.W,w.H),
-    new THREE.MeshLambertMaterial({map:t3Tex(gc,true),alphaTest:0.5})); /* alphaTest: the cleared tiles are see-through, the rest untouched */
-  ground.rotation.x=-Math.PI/2;ground.position.set(w.W/2,0,w.H/2);ground.userData={ground:true};
-  grp.add(ground);
+     walkable art, water. Exactly the pixels the 2D cameras stand on. A world too long for one
+     picture bakes it in blocks near the camera instead (THE GROUND IN BLOCKS, at t3Factor). */
+  const K=T3.K;
+  if(t3GroundBig(w)){grp.userData.blocks={world,K:t3GroundK(),at:new Map()};const fq=focusXY();t3GroundNear(grp,fq[0]+0.5,fq[1]+0.5,true);}
+  else{
+    const ground=t3GroundMesh(t3GroundBake(w,0,0,w.W,w.H,K,0),w.W,w.H,w.W/2,w.H/2);
+    ground.userData={ground:true};
+    grp.add(ground);
+  }
   /* THE APRON. Past the edge of the map the ground simply stopped and the background showed
      through, which reads as the world ending at a cliff. It was always true; giving the world a
      taller frame shows far more of it, so it is worth answering here rather than leaving a new
@@ -4637,6 +4706,7 @@ function draw3d(){ /* returns true when it rendered; false → caller falls back
     if(T3.builtKey!==key)t3Build(key);
     t3TurnTick();
     const[qx,qy]=focusXY(),hx=qx+0.5,hz=qy+0.5;   /* what you steer: the hero, or the drone (#271) */
+    t3GroundNear(T3.group,hx,hz,false);   /* a world baked in blocks: the floor near the camera (THE GROUND IN BLOCKS); nothing elsewhere */
     const zf=camZoomF();   /* how near the world's zoom has it (engine.js, grep "THE CAMERA'S ZOOM"): exactly 1 for a world without */
     T3.cam.position.set(hx+Math.sin(T3.yaw)*T3CAMD*zf,T3CAMH*zf,hz+Math.cos(T3.yaw)*T3CAMD*zf);
     T3.cam.lookAt(hx,0.4,hz);
