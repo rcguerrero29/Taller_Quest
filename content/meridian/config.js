@@ -1,6 +1,9 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v327";
+const GAMEV="mq-v328";
+/* mq-v328 (2026-12-07): the plant dials: leaves, trunk and branches turn how a plant is drawn and never its file, LOCKED in a
+   world that does not say `const PLANTDIALS=true;`. This world does not say it, and says no plant, so it draws as before
+   (engine/engine3d.js, grep "THE PLANT DIALS") */
 /* mq-v327 (2026-12-07): a cloud of leaves can be laid along a branch's own path (a branch cloud says pts, 2 to 32 points,
    and droop), from foot to tip, so each branch of a plant carries its own leaves, far away too. No world in this game says a
    plant, so every world draws as before (engine/engine3d.js, grep "along the branch's own path") */
