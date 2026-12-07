@@ -23132,6 +23132,130 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   fails.push(...drift.P.map(m => /^ABSENT /.test(m) ? m : 'the drift check: ' + m));
   }
   if (runs('rest')) {   /* ---- the part `rest`, last stretch ---- */
+  /* ---- THE GROUND IN BLOCKS (engine/engine3d.js, grep "THE GROUND IN BLOCKS", mq-v324) ----
+     A world with a side longer than GROUNDBIG bakes its 3D floor in square blocks near the camera, and is left out of the
+     bake factor every other world is baked at. No pack lays such a world today, so a page of its own is given one after it
+     boots, as a room a build carries is given its world (buildInterior): 300 by 100 tiles of this pack's own commonest floor
+     letter with a few of its commonest solid letter, three of them beside a block's edge, and nothing else in it. Asked:
+       1 · THE OTHER WORLDS KEEP THEIR SHARPNESS: at a 2x and a 3x pixel ratio the bake factor (t3Factor) is the same with the
+           long world declared as without it;
+       2 · BLOCKS NEAR, FREED FAR: built at (10,20) only the block it stands in; walked to (63,63) the four round that
+           corner, one a frame; walked to (250,20) only the block there and the one whose edge is 5 tiles east of him, and
+           the four he left freed, each one's picture disposed;
+       3 · NO SEAM IN THE PICTURE: each block's pixels are the same pixels as the same tiles baked as one picture from the
+           world's corner, as every world under GROUNDBIG is baked;
+       4 · NO SEAM IN THE FRAME: standing on the edge between two blocks, the frame drawn with the blocks and the frame
+           drawn with one plane of the same tiles in their place, with the same light, are the same frame: along the edge's
+           own line on the screen no more pixels differ by more than 2 than twice as many as along a tile's edge inside one
+           block, and 3 in 100 more (a crack, a step or a light that changes there is half of them, measured), and in the
+           whole frame no more than 1 in 100 (the two planes' nearest texel is picked a hair differently where a tile's colour
+           changes; measured 2026-12-05 that is 0.2% of the frame);
+       5 · THE 3D DRAWS: draw3d answers true, nothing fell, and the frame sent draw calls. */
+  {
+    const gp = await browser.newPage({ viewport: { width: 480, height: 900 } });
+    const gpErr = [];
+    gp.on('pageerror', e => gpErr.push(e.message));
+    await gp.route('**', r => r.request().url().startsWith('file://') ? r.continue() : r.abort());
+    await gp.goto('file://' + file);
+    await boot(gp);
+    const GB = await gp.evaluate(() => {
+      const P = [], say = [];
+      const has3d = typeof T3 !== 'undefined' && !!window.THREE && typeof draw3d === 'function' && (typeof CAMS === 'undefined' || CAMS.includes('3d'));
+      if (!has3d) { say.push('the ground in blocks: this world has no 3D camera, so how a long world\'s floor is baked was not asked'); return { P, say }; }
+      if (typeof t3GroundNear !== 'function' || typeof GROUNDBIG === 'undefined') { P.push('the engine has no ground in blocks (t3GroundNear, GROUNDBIG), so a long world would be one picture'); return { P, say }; }
+      if (GROUNDBLOCK !== 64 || GROUNDNEAR !== 32 || GROUNDFAR !== 48 || !(GROUNDBIG < 100)) { P.push('this check was written for blocks of 64 tiles built within 32 and freed past 48, and a world longer than GROUNDBIG on one side; the engine now says ' + [GROUNDBIG, GROUNDBLOCK, GROUNDNEAR, GROUNDFAR].join(', ') + ', so its answers below are not its answers'); return { P, say }; }
+      const keep = { world, px, py, fx, fy, held, moving, cam: camMode };
+      const count = {}, solid = {};
+      Object.values(WORLDS).forEach(w => w.grid.forEach((r, y) => r.forEach((g, x) => { const ch = w.rows[y][x];
+        if (g === 'N' || DOORSET.has(ch) || ch !== g) return;
+        if (SOLID.has(g)) solid[g] = (solid[g] || 0) + 1; else count[g] = (count[g] || 0) + 1; })));
+      const top = o => Object.keys(o).sort((a, b) => o[b] - o[a])[0];
+      const FL = top(count), SL = top(solid);
+      if (!FL || !SL) { P.push('this pack lays no plain floor or no solid letter to build the long world of, so nothing was asked'); return { P, say }; }
+      const id = '\u0000long', W = 300, H = 100, S = [[12, 12], [63, 20], [65, 63], [64, 64], [250, 25], [120, 80]];
+      const rows = []; for (let y = 0; y < H; y++) { let r = ''; for (let x = 0; x < W; x++) r += S.some(s => s[0] === x && s[1] === y) ? SL : FL; rows.push(r); }
+      const fac = pr => { const p0 = T3.renderer.getPixelRatio(); try { T3.renderer.setPixelRatio(pr); return t3Factor(); } finally { T3.renderer.setPixelRatio(p0); } };
+      try {
+        if (typeof camSet === 'function' && CAMS.includes('3d')) camSet('3d');
+        if (!draw3d() || T3.fail) { P.push('3D did not draw in this pack\'s own world, so the long world could not be asked'); return { P, say }; }
+        const k2 = fac(2), k3 = fac(3);
+        WORLDS[id] = { rows, rows0: rows.slice(), grid: rows.map(r => r.split('')), npcs: [], W, H, built: true };
+        /* 1 */
+        const l2 = fac(2), l3 = fac(3);
+        if (l2 !== k2 || l3 !== k3) P.push('declaring one world of 300 by 100 tiles moved the bake factor of every other world from ' + k2 + ' to ' + l2 + ' at 2x and from ' + k3 + ' to ' + l3 + ' at 3x: one long map softens the whole game');
+        const at = (x, y) => { world = id; px = fx = x; py = fy = y; held = null; moving = false; };
+        const G = () => T3.group && T3.group.userData && T3.group.userData.blocks;
+        const built = () => [...(G() ? G().at.keys() : [])].sort().join(' ');
+        const grounds = () => T3.group.children.filter(o => o.userData && o.userData.ground);
+        /* 2 */
+        at(10, 20);
+        if (!draw3d() || T3.fail) { P.push('3D did not draw the long world at (10,20)'); return { P, say }; }
+        if (!G()) { P.push('the long world was baked as one picture, not in blocks'); return { P, say }; }
+        const one = grounds().filter(o => !o.userData.block);
+        if (one.length) P.push('the long world carries ' + one.length + ' floor plane(s) that are not blocks: the whole picture was baked as well');
+        if (built() !== '0,0') P.push('standing at (10,20) the blocks built are [' + built() + '], not the one he stands in [0,0]');
+        at(63, 63); for (let i = 0; i < 6; i++) draw3d();
+        if (built() !== '0,0 0,1 1,0 1,1') P.push('standing at (63,63), a corner of four blocks, the blocks built are [' + built() + '], not the four round it [0,0 0,1 1,0 1,1]');
+        if (grounds().length !== G().at.size) P.push('the group holds ' + grounds().length + ' floor plane(s) where ' + G().at.size + ' block(s) are kept');
+        /* 3 */
+        const Kb = G().K, RW = 130, ref = t3GroundBake(CW(), 0, 0, RW, H, Kb, 0), rg = ref.getContext('2d'), gs = GROUNDSPILL;
+        let diff = 0, asked = 0;
+        G().at.forEach((m, k) => { const [bx, by] = m.userData.block, c = m.material.map.image;
+          /* the block's tiles and the border round them, cut at the world's edge */
+          const tx0 = Math.max(0, bx * 64 - gs), ty0 = Math.max(0, by * 64 - gs), tx1 = Math.min(W, bx * 64 + 64 + gs), ty1 = Math.min(H, by * 64 + 64 + gs);
+          if (c.width !== (tx1 - tx0) * 32 * Kb || c.height !== (ty1 - ty0) * 32 * Kb) P.push('block [' + k + '] is ' + c.width + ' by ' + c.height + ' pixels, not its tiles and a border of ' + gs + ' at ' + Kb + 'x');
+          const w0 = (Math.min(tx1, RW) - tx0) * 32 * Kb, h0 = (ty1 - ty0) * 32 * Kb;
+          const a = c.getContext('2d').getImageData(0, 0, w0, h0).data, b = rg.getImageData(tx0 * 32 * Kb, ty0 * 32 * Kb, w0, h0).data; asked++;
+          let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++;
+          if (n) { diff++; P.push('block [' + k + '] differs from the same tiles baked as one picture in ' + n + ' of ' + a.length + ' channel values: a seam where two blocks meet'); }
+          const g = m.geometry.parameters, wx = m.position.x - g.width / 2, wz = m.position.z - g.height / 2;
+          if (Math.abs(wx - bx * 64) > 1e-9 || Math.abs(wz - by * 64) > 1e-9 || g.width !== Math.min(64, W - bx * 64) || g.height !== Math.min(64, H - by * 64))
+            P.push('block [' + k + '] lies on tiles from (' + wx + ',' + wz + ') ' + g.width + ' by ' + g.height + ', not on its own 64 by 64 from (' + bx * 64 + ',' + by * 64 + ')'); });
+        /* 4 */
+        at(64, 20); for (let i = 0; i < 6; i++) draw3d();
+        const gl = T3.renderer.getContext(), FW = gl.drawingBufferWidth, FH = gl.drawingBufferHeight;
+        const shot = () => { T3.renderer.render(T3.scene, T3.cam); const b = new Uint8Array(FW * FH * 4); gl.readPixels(0, 0, FW, FH, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+        const A = shot(), blocks = grounds(); blocks.forEach(o => { o.visible = false; });
+        const plane = t3GroundMesh(t3GroundBake(CW(), 32, 0, 96, 64, Kb, 1), 64, 64, 64, 32); T3.group.add(plane);
+        let B;
+        try { B = shot(); } finally { T3.group.remove(plane); t3Dispose(plane); blocks.forEach(o => { o.visible = true; }); }
+        /* a line of the floor on the screen (x = xw, z from 0 to 64), and how many of the pixels within 2 of it differ by more
+           than 2. A seam is a line, so it is looked for along the edge's own line; and it is held against the same count along
+           two tile edges inside one block, 2 tiles either side of it, because a tile's edge is where the floor's colour
+           changes and the two planes' nearest texel is picked a hair differently there, seam or no seam */
+        const v = new THREE.Vector3(), diffAt = i => Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2]));
+        const along = xw => { const row = new Map();
+          for (let z = 0; z <= 64; z += 0.02) { v.set(xw, 0, z).project(T3.cam); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || Math.abs(v.z) > 1) continue;
+            row.set(Math.round((1 - v.y) / 2 * FH - 0.5), (v.x + 1) / 2 * FW - 0.5); }
+          let n = 0, d = 0; row.forEach((sx, y) => { for (let x = Math.ceil(sx - 2); x <= sx + 2; x++) { if (x < 0 || x >= FW) continue; n++; if (diffAt(((FH - 1 - y) * FW + x) * 4) > 2) d++; } });
+          return { rows: row.size, n, d, r: n ? d / n : 0 }; };
+        const seam = along(64), ctl = [along(62), along(66)], ctlR = Math.max(ctl[0].r, ctl[1].r);
+        let off = 0, most = 0; for (let i = 0; i < A.length; i += 4) { const d = diffAt(i); if (d > 2) off++; if (d > most) most = d; }
+        const pc = r => Math.round(r * 1000) / 10 + '%';
+        if (seam.rows < 20) P.push('standing on the edge of two blocks, the edge crosses only ' + seam.rows + ' row(s) of the frame, so whether it shows was not asked');
+        else {
+          if (seam.r > 2 * ctlR + 0.03) P.push('standing on the edge of two blocks, ' + seam.d + ' of the ' + seam.n + ' pixels along the edge (' + pc(seam.r) + ') differ from the frame drawn with one plane of the same tiles, where along a tile\'s edge inside a block ' + pc(ctlR) + ' do: a seam you can see');
+          if (off > FW * FH * 0.01) P.push('standing on the edge of two blocks, ' + off + ' of ' + FW * FH + ' pixels of the frame (most by ' + most + ') differ from the frame drawn with one plane of the same tiles: the blocks are not lit as one floor');
+        }
+        /* 2, the far side; 5 */
+        const gone = []; G().at.forEach(m => { const t = m.material.map, d0 = t.dispose.bind(t); t.dispose = () => { gone.push(m.userData.block.join(',')); d0(); }; });
+        at(250, 20); let ok = true; for (let i = 0; i < 6; i++) ok = draw3d() && ok;
+        T3.renderer.info.autoReset = true; T3.renderer.render(T3.scene, T3.cam); const calls = T3.renderer.info.render.calls;
+        if (built() !== '3,0 4,0') P.push('standing at (250,20) the blocks kept are [' + built() + '], not the one he stands in and the one 5 tiles east of him [3,0 4,0]');
+        const freed = gone.sort().join(' ');
+        if (freed !== '0,0 0,1 1,0 1,1') P.push('walking 190 tiles away freed the pictures of [' + freed + '], not the four blocks he left [0,0 0,1 1,0 1,1]');
+        if (!ok || T3.fail) P.push('3D did not draw in the long world' + (T3.errors.length ? ': ' + T3.errors[T3.errors.length - 1].msg : ''));
+        if (!(calls > 0)) P.push('the long world\'s frame sent no draw calls');
+        if (!P.length) say.push('the ground in blocks: one world of 300 by 100 tiles (' + JSON.stringify(FL) + ' floor, ' + S.length + ' ' + JSON.stringify(SL) + '), the bake factor at 2x and 3x ' + k2 + ' and ' + k3 + ' with it and without it, blocks built and freed as he walked, ' + asked + ' block(s) the same pixels as one picture at ' + Kb + 'x, the frame across a seam within 2 of one plane\'s at all but ' + off + ' of ' + FW * FH + ' pixels (' + pc(seam.r) + ' along the seam, ' + pc(ctlR) + ' along a tile\'s edge inside a block), and ' + calls + ' draw calls');
+      } catch (e) { P.push('the check of the ground in blocks threw: ' + String(e && e.message || e)); }
+      finally { delete WORLDS[id]; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; held = keep.held; moving = keep.moving; if (typeof camSet === 'function') camSet(keep.cam); }
+      return { P, say };
+    });
+    GB.P.forEach(m => fails.push('the ground in blocks: ' + m));
+    GB.say.forEach(m => console.log('  COUNT-ONLY: ' + m));
+    if (gpErr.length) fails.push('the ground in blocks: the page threw ' + gpErr.length + ' time(s), first "' + gpErr[0] + '"');
+    await gp.close();
+  }
   /* ---- THE DICE, HIS THREE TESTS (the owner's confirmed goal of 2026-11-26, the game's own dice) ----
      1 · ONE ANIMAL'S ASSIGNED ROLL, FROM A SET STARTING NUMBER. For each of five set starting numbers the dog's line gives the
          first roll test/dice.js pins for it, and a dog's whim from that number is the one its roll's band names: a nap below

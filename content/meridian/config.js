@@ -1,6 +1,8 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v323";
+const GAMEV="mq-v324";
+/* mq-v324 (2026-12-05): a world with a side longer than 64 tiles bakes its 3D floor in blocks near the camera and is left out of the
+   bake factor, so every other world keeps its sharpness; every world in this game is under that and draws as before (engine/engine3d.js, grep "THE GROUND IN BLOCKS") */
 /* mq-v323 (2026-12-05): the engine can stand a building from its outline, a shape laid over the tiles (OUTLINES, engine/engine.js grep
    "BUILDINGS FROM OUTLINES"; the owner's confirmed goal of 2026-12-05). Meridian declares none, so every world here is as it was. */
 /* mq-v321: the hummingbird's 3D body at its length (BIRDLONG, engine/engine.js), its wings a fanned blur; its card is as before */
