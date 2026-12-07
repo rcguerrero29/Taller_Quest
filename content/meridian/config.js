@@ -1,6 +1,10 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v325";
+const GAMEV="mq-v326";
+/* mq-v326 (2026-12-07): a plant far away is drawn lighter, each leaf a card of four triangles, its inner leaves left out and
+   the rest a little bigger, every leaf that stays exactly where it is near; and many copies of one plant are drawn in three
+   draws, each copy near or far by its distance from the camera. No world in this game says a plant, so every world draws as
+   before (engine/engine3d.js, grep "PLANTVIEW") */
 /* mq-v325 (2026-12-06): the engine can build a plant made of leaves from a plant file read as data, a single leaf and a cloud of
    leaves, and refuses a file with any fault whole; no world in this game says a plant, so every world draws as before
    (engine/engine3d.js, grep "PLANTS MADE OF LEAVES") */
