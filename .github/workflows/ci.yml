@@ -73,8 +73,22 @@ jobs:
         run: node test/publish.js --selftest && node test/publish.js
       - name: The game's own dice, every line apart and set by checks only, and the old rolls counted (and the check's own red cases first)
         run: node test/dice.js --selftest && node test/dice.js
-      - name: Plants made of leaves are built as their files say, the same on every visit, and a faulty file builds nothing (and the check's own red cases first)
-        run: node test/plants.js --selftest && node test/plants.js
+      - name: Plants made of leaves are built as their files say, the same on every visit, and a faulty file builds nothing; no leaf shape's name is changed or reused (and the check's own red cases first)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          node test/plants.js --selftest
+          if [ "$EVENT" = "pull_request" ]; then
+            node test/plants.js --base "origin/$BASE_REF"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            node test/plants.js --base "$BEFORE"
+          else
+            node test/plants.js
+          fi
+      - name: Each world's record of where each leaf shape is used agrees with its plant files (and the check's own red cases first)
+        run: node scripts/leaf-uses.js --selftest && node scripts/leaf-uses.js --check
       # #316: every literal part the games draw is built through the shape builder on this change's engine and
       # on the base's (each on its own three.js), and one byte of difference, or one setting of the material it
       # is drawn with, is a red. Plain node, so it runs before the browser install. Its self-test runs first,

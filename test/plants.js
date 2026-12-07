@@ -9,13 +9,14 @@
                                       held in memory, and each must be red in its own sentence; the working tree is not touched
 
    What it asks:
-     A  the plant builder is marked once at each end, loads reading only THREE, T3, tc, t3Note, PARTKEYS, t3MeshOf,
-        t3CornerMix and the world's LEAFSHAPES from outside, and gives plantFaults and t3PlantMesh
-     B  the leaf shapes are the world's (the engine holds none; the check's world declares the seven in test/lib/leaf-shapes.js):
-        every one of them is taken; a world with none grows plants of primitives only; a shape that breaks any rule (three
-        numbers a corner, a normal of length 1 and a k from 0 to 1 for each, triangles whose corners all exist, every number
-        real, a unit long, within the ceilings) is refused, and so is every plant that names it; and a shape once taken stays
-        as it was checked when the world's table changes
+     A  the plant builder is marked once at each end, loads reading only THREE, T3, tc, t3Note, PARTKEYS, t3MeshOf and
+        t3CornerMix from outside, and gives plantFaults, t3PlantMesh and LEAFSHAPES
+     B  every leaf shape is whole: three numbers a corner, a normal of length 1 and a k from 0 to 1 for each, triangles whose
+        corners all exist, every number real, and a unit long (from -0.5 to 0.5 along its length); the table, every shape
+        and every list of numbers is frozen; every name is a look and a number, each look's numbers running from 1 with no
+        gap; and every shape keeps its facts (look, added, from) and nothing else beside its numbers
+     N  given --base <ref>: every leaf shape the base's engine holds is still here under the same name, since a name once
+        given is never changed or reused; a shape whose numbers changed is listed with every plant that uses it
      C  a good plant builds: its primitives exactly as the shape builder builds the same parts (byte for byte, same material),
         its leaves one child mesh, as many triangles as its leaves have, drawn on both faces, in T3.tintables so the time of
         day reaches it, and the theme applied to their colours
@@ -26,7 +27,6 @@
 */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const P = require('./lib/parts.js');
-const SH = require('./lib/leaf-shapes.js'); /* the check's world's leaf shapes */
 const ROOT = path.join(__dirname, '..');
 const BEGIN = 'plant-builder:begin', END = 'plant-builder:end';
 
@@ -43,79 +43,81 @@ function load(src) {
   const code = cutPlants(src);
   const ctx = vm.createContext({ console });
   vm.runInContext(P.threeText(), ctx, { filename: 'vendor/three.min.js' });
-  const factory = vm.runInContext('(function(T3,tc,t3Note,PARTKEYS,t3MeshOf,t3CornerMix,LEAFSHAPES){' + code +
-    '\n;return {plantFaults:typeof plantFaults==="function"?plantFaults:undefined,t3PlantMesh:typeof t3PlantMesh==="function"?t3PlantMesh:undefined};})',
-    ctx, { filename: 'engine/engine3d.js (plant builder)' });
-  /* fresh() is a builder in the check's world; fresh(table) one in a world that declares that table, fresh(undefined) none */
-  return (...w) => {
-    const B = shapes.fresh(), notes = [], tab = w.length ? w[0] : SH;
+  const factory = vm.runInContext('(function(T3,tc,t3Note,PARTKEYS,t3MeshOf,t3CornerMix){' + code +
+    '\n;return {plantFaults:typeof plantFaults==="function"?plantFaults:undefined,t3PlantMesh:typeof t3PlantMesh==="function"?t3PlantMesh:undefined,' +
+    'LEAFSHAPES:typeof LEAFSHAPES!=="undefined"?LEAFSHAPES:undefined};})', ctx, { filename: 'engine/engine3d.js (plant builder)' });
+  return () => {
+    const B = shapes.fresh(), notes = [];
     let X;
-    try { X = factory(B.T3, B.tc, (w, m) => notes.push(w + ': ' + String((m && m.message) || m)), B.PARTKEYS, B.t3MeshOf, B.t3CornerMix, tab); }
-    catch (e) { throw new Error('the plant builder failed as it loaded: ' + String(e.message || e).slice(0, 160) + ' — it may only read THREE, T3, tc, t3Note, PARTKEYS, t3MeshOf, t3CornerMix and the world\'s LEAFSHAPES from outside its boundary.'); }
+    try { X = factory(B.T3, B.tc, (w, m) => notes.push(w + ': ' + String((m && m.message) || m)), B.PARTKEYS, B.t3MeshOf, B.t3CornerMix); }
+    catch (e) { throw new Error('the plant builder failed as it loaded: ' + String(e.message || e).slice(0, 160) + ' — it may only read THREE, T3, tc, t3Note, PARTKEYS, t3MeshOf and t3CornerMix from outside its boundary.'); }
     return Object.assign(X, { B, notes, THREE: ctx.THREE });
   };
 }
 
 /* a small plant of every kind of part: two primitives, one leaf and one cloud in each mode */
-const GOOD = () => ({ kind: 'check_plant', category: 'flora', height: 1.2, leafTypes: ['oak_leaf', 'marigold_leaf'],
+const GOOD = () => ({ kind: 'check_plant', category: 'flora', height: 1.2, leafTypes: ['lobed_leaf_1', 'feathered_leaf_2'],
   parts: [
     { s: 'cyl', rt: 0.05, rb: 0.08, h: 0.9, y: 0.45, c: '#7E5940', cb: '#5A3E2B' },
     { s: 'sph', r: 0.1, x: 0.3, y: 0.1, c: '#3E7030' },
-    { s: 'leaf', leaf: 'oak_leaf', x: 0.2, y: 0.5, z: 0.1, ry: 0.7, rz: -0.4, sx: 0.2, sy: 0.2, sz: 0.2, c: '#7CB05A', cb: '#527B3A' },
-    { s: 'leaf_fill', leaf: 'oak_leaf', mode: 'canopy', shape: 'sph', r: 0.4, sx: 1.2, sy: 0.8, sz: 1.1, lsc: 0.16, count: 40, seed: 7, y: 1.0, c: '#7CB05A', cb: '#527B3A' },
-    { s: 'leaf_fill', leaf: 'marigold_leaf', mode: 'mound', shape: 'sph', r: 0.3, lsc: 0.1, count: 30, seed: 11, x: -0.4, y: 0.1, c: '#5C9145' },
-    { s: 'leaf_fill', leaf: 'oak_leaf', mode: 'drape', shape: 'sph', r: 0.35, lsc: 0.12, count: 34, seed: 3, y: 0.9, rx: 0.1, c: '#6DB852', cb: '#3E7030' },
-    { s: 'leaf_fill', leaf: 'oak_leaf', mode: 'pad', shape: 'sph', r: 0.3, sy: 0.5, lsc: 0.12, count: 20, seed: 5, x: 0.3, y: 1.1, c: '#6DB852' },
-    { s: 'leaf_fill', leaf: 'oak_leaf', mode: 'rosette', shape: 'sph', r: 0.3, lsc: 0.14, count: 12, seed: 9, c: '#679A4B' }] });
+    { s: 'leaf', leaf: 'lobed_leaf_1', x: 0.2, y: 0.5, z: 0.1, ry: 0.7, rz: -0.4, sx: 0.2, sy: 0.2, sz: 0.2, c: '#7CB05A', cb: '#527B3A' },
+    { s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'canopy', shape: 'sph', r: 0.4, sx: 1.2, sy: 0.8, sz: 1.1, lsc: 0.16, count: 40, seed: 7, y: 1.0, c: '#7CB05A', cb: '#527B3A' },
+    { s: 'leaf_fill', leaf: 'feathered_leaf_2', mode: 'mound', shape: 'sph', r: 0.3, lsc: 0.1, count: 30, seed: 11, x: -0.4, y: 0.1, c: '#5C9145' },
+    { s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'drape', shape: 'sph', r: 0.35, lsc: 0.12, count: 34, seed: 3, y: 0.9, rx: 0.1, c: '#6DB852', cb: '#3E7030' },
+    { s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'pad', shape: 'sph', r: 0.3, sy: 0.5, lsc: 0.12, count: 20, seed: 5, x: 0.3, y: 1.1, c: '#6DB852' },
+    { s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'rosette', shape: 'sph', r: 0.3, lsc: 0.14, count: 12, seed: 9, c: '#679A4B' }] });
 const leafCount = p => p.mode === 'drape' ? 8 * Math.max(4, Math.round(p.count / 8)) : p.count;
-const triOf = (X, p) => SH[p.leaf].i.length / 3;
+const triOf = (X, p) => X.LEAFSHAPES[p.leaf].i.length / 3;
 const arr = a => a ? Array.from(a.array) : [];
 const sameArr = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const leavesOf = m => m && m.children.find(c => c.userData && c.userData.leaves);
+/* a leaf shape's name: its look, in words joined by _, and a number from 1 */
+const LEAFNAME = /^([a-z]+(?:_[a-z]+)*)_([1-9][0-9]*)$/;
+
+/* N: the names against the base's engine. Every name the base holds is still here, so none is changed or reused;
+   a shape whose numbers differ is handed back, so the run can list every plant that uses it */
+function namesAgainst(src, baseSrc) {
+  const red = [], changed = [];
+  let B; try { B = load(baseSrc)(); } catch (e) { return { red, changed, none: true }; }
+  if (!B.LEAFSHAPES) return { red, changed, none: true };
+  let X; try { X = load(src)(); } catch (e) { return { red: ['N  the plant builder does not load: ' + String(e.message || e).slice(0, 120)], changed }; }
+  Object.keys(B.LEAFSHAPES).forEach(t => {
+    if (!X.LEAFSHAPES || !Object.prototype.hasOwnProperty.call(X.LEAFSHAPES, t)) { red.push('N  the leaf shape ' + t + ', which the base holds, is gone: a name once given is never changed or reused, so a plant that names it would lose its leaves'); return; }
+    const a = B.LEAFSHAPES[t], b = X.LEAFSHAPES[t];
+    if (!['v', 'n', 'k', 'i'].every(k => sameArr(Array.from(a[k]), Array.from(b[k])))) changed.push(t); });
+  return { red, changed };
+}
 
 function check(src) {
   const red = [], say = (k, m) => red.push(k + '  ' + m);
   let fresh;
   try { fresh = load(src); fresh(); } catch (e) { say('A', String(e.message || e)); return red; }
   const X = fresh();
-  if (!X.plantFaults || !X.t3PlantMesh) { say('A', 'the plant builder does not give plantFaults and t3PlantMesh'); return red; }
+  if (!X.plantFaults || !X.t3PlantMesh || !X.LEAFSHAPES) { say('A', 'the plant builder does not give plantFaults, t3PlantMesh and LEAFSHAPES'); return red; }
 
-  /* B: the leaf shapes are the world's; each is checked when a plant first names it, and kept as it was checked */
-  Object.keys(SH).forEach(t => { const one = { kind: 'one_leaf', category: 'flora', height: 0.3, leafTypes: [t], parts: [{ s: 'leaf', leaf: t, sx: 0.2, sy: 0.2, sz: 0.2, c: '#7CB05A' }] };
-    const F0 = X.plantFaults(one); if (F0.length) say('B', 'the leaf ' + t + ', as the check\'s world declares it, is refused: ' + F0.map(f => f.msg).join('; ')); });
-  { const W = fresh(undefined), prim = { kind: 'prims_only', category: 'flora', height: 0.5, leafTypes: [], parts: [{ s: 'cyl', rt: 0.05, rb: 0.05, h: 0.4, y: 0.2, c: '#7E5940' }] };
-    let F0; try { F0 = W.plantFaults(GOOD()); } catch (e) { F0 = null; say('B', 'in a world that declares no leaf shapes, plantFaults throws on a plant with leaves instead of refusing it'); }
-    if (F0 && !F0.some(f => /declares no leaf shapes/.test(f.msg))) say('B', 'in a world that declares no leaf shapes, a plant with leaves is not refused for it');
-    let ok = false; try { ok = !W.plantFaults(prim).length && !!W.t3PlantMesh(prim, {}, null); } catch (e) {}
-    if (!ok) say('B', 'in a world that declares no leaf shapes, a plant of primitives only does not grow'); }
-  const BAD = [
-    ['its corners are not three numbers each', L => { L.v = L.v.slice(0, -1); }, /three numbers a corner/],
-    ['a normal is missing', L => { L.n = L.n.slice(0, -3); }, /three numbers a corner/],
-    ['a k is missing', L => { L.k = L.k.slice(0, -1); }, /three numbers a corner/],
-    ['a corner is not a real number', L => { L.v[4] = NaN; }, /not a real number/],
-    ['a k is text', L => { L.k[0] = '0.5'; }, /not a real number/],
-    ['a k is 1.5', L => { L.k[0] = 1.5; }, /a k outside 0 to 1/],
-    ['a triangle names a corner it does not have', L => { L.i[2] = L.v.length / 3; }, /name a corner it does not have/],
-    ['a triangle\'s corner is 1.5', L => { L.i[2] = 1.5; }, /triangles are not whole/],
-    ['a triangle is cut short', L => { L.i = L.i.slice(0, -1); }, /triangles are not whole/],
-    ['a normal 2 long', L => { L.n[0] *= 2; L.n[1] *= 2; L.n[2] *= 2; }, /normal at corner 0 is not 1 long/],
-    ['the leaf is 2 units long', L => { L.v = L.v.map((x, i) => i % 3 === 0 ? x * 2 : x); }, /a unit long/],
-    ['a corner far off its length', L => { L.v[1] = 3; }, /from its length/],
-    ['more triangles than the ceiling', L => { L.i = Array.from({ length: 3 * 1501 }, (_, j) => j % 3); }, /within the ceilings/],
-    ['its corners are not a list', L => { L.v = 'many'; }, /within the ceilings/],
-    ['the shape is not an object', () => 7, /is not an object/]];
-  BAD.forEach(([what, make, why]) => {
-    const L = JSON.parse(JSON.stringify(SH.oak_leaf)), r = make(L), tab = { oak_leaf: r === undefined ? L : r, marigold_leaf: SH.marigold_leaf };
-    const W = fresh(tab); let F2;
-    try { F2 = W.plantFaults(GOOD()); } catch (e) { say('B', 'a world whose leaf shape ' + what + ' makes plantFaults throw instead of refusing it'); return; }
-    if (!F2.some(f => (f.rule === 'leaf' || f.rule === 'leafTypes') && why.test(f.msg))) say('B', 'a world whose leaf shape ' + what + ' is not refused for it' + (F2.length ? ' (refused only as: ' + F2.map(f => f.msg).join('; ').slice(0, 160) + ')' : ''));
-    else { let mm = null; try { mm = W.t3PlantMesh(GOOD(), {}, null); } catch (e) {} if (mm) say('B', 'a world whose leaf shape ' + what + ' grows the plant anyway'); } });
-  { const tab = { oak_leaf: JSON.parse(JSON.stringify(SH.oak_leaf)), marigold_leaf: SH.marigold_leaf }, W = fresh(tab);
-    const k1 = leavesOf(W.t3PlantMesh(GOOD(), {}, null));
-    tab.oak_leaf.v[0] = 0.3; tab.oak_leaf.i[0] = 99999; /* the world's table changed, and broken, after the first plant grew */
-    let k2 = null; try { k2 = leavesOf(W.t3PlantMesh(GOOD(), {}, null)); } catch (e) {}
-    if (!k1 || !k2 || !sameArr(arr(k1.geometry.attributes.position), arr(k2.geometry.attributes.position)))
-      say('B', 'a world that changes its leaf table after a plant grew changes the next plant (or stops it), where the engine builds from each shape as it first checked it'); }
+  /* B: every leaf shape is whole */
+  const names = Object.keys(X.LEAFSHAPES);
+  if (!Object.isFrozen(X.LEAFSHAPES)) say('B', 'LEAFSHAPES is not frozen, so code that runs later could change a leaf');
+  names.forEach(t => { const L = X.LEAFSHAPES[t];
+    if (!Object.isFrozen(L) || !['v', 'n', 'k', 'i'].every(a => Object.isFrozen(L[a]))) say('B', 'the leaf ' + t + ' or one of its lists of numbers is not frozen, so code that runs later could change its numbers');
+    if (!LEAFNAME.test(t)) say('B', 'the leaf shape ' + t + ' is not named by its look and a number (feathered_leaf_1): a name says what a shape looks like, never which plant or world uses it');
+    const extra = Object.keys(L).filter(k => !['look', 'added', 'from', 'v', 'n', 'k', 'i'].includes(k));
+    if (extra.length) say('B', 'the leaf ' + t + ' says ' + extra.join(', ') + ', which is neither one of its numbers nor one of its facts (look, added, from)');
+    if (!(typeof L.look === 'string' && L.look.length >= 10)) say('B', 'the leaf ' + t + ' does not say what it looks like (look)');
+    if (!(typeof L.added === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(L.added))) say('B', 'the leaf ' + t + ' does not say the day it was added (added, YYYY-MM-DD)');
+    if (!(typeof L.from === 'string' && L.from.length >= 10)) say('B', 'the leaf ' + t + ' does not say where it came from (from)'); });
+  { const byLook = {}; names.filter(t => LEAFNAME.test(t)).forEach(t => { const m = t.match(LEAFNAME); (byLook[m[1]] = byLook[m[1]] || []).push(+m[2]); });
+    Object.keys(byLook).forEach(l => { const ns = byLook[l].sort((a, b) => a - b); if (!ns.every((n, i) => n === i + 1)) say('B', 'the look ' + l + ' is numbered ' + ns.join(', ') + ', not from 1 with no gap: a new shape of a look takes its next number'); }); }
+  if (names.length < 1) say('B', 'LEAFSHAPES holds no leaf shape');
+  names.forEach(t => { const L = X.LEAFSHAPES[t], nv = L.v.length / 3;
+    const fin = a => a.every(v => typeof v === 'number' && Number.isFinite(v));
+    if (!(Number.isInteger(nv) && L.n.length === L.v.length && L.k.length === nv && L.i.length % 3 === 0 && L.i.length > 0)) { say('B', 'the leaf ' + t + ' does not have three numbers a corner, a normal and a k for each corner, and whole triangles'); return; }
+    if (!fin(L.v) || !fin(L.n) || !fin(L.k)) say('B', 'the leaf ' + t + ' holds a number that is not a real number');
+    if (!L.i.every(i => Number.isInteger(i) && i >= 0 && i < nv)) say('B', 'the leaf ' + t + ' has a triangle with a corner it does not have');
+    for (let i = 0; i < nv; i++) { const l = Math.hypot(L.n[3 * i], L.n[3 * i + 1], L.n[3 * i + 2]); if (Math.abs(l - 1) > 0.01) { say('B', 'the leaf ' + t + '\'s normal at corner ' + i + ' is ' + l.toFixed(3) + ' long, not 1'); break; } }
+    if (!L.k.every(k => k >= 0 && k <= 1)) say('B', 'the leaf ' + t + ' has a k outside 0 to 1');
+    const xs = L.v.filter((_, i) => i % 3 === 0), lo = Math.min(...xs), hi = Math.max(...xs);
+    if (Math.abs(lo + 0.5) > 0.002 || Math.abs(hi - 0.5) > 0.002) say('B', 'the leaf ' + t + ' runs from ' + lo.toFixed(3) + ' to ' + hi.toFixed(3) + ' along its length, not a unit from -0.5 to 0.5'); });
 
   /* C: a good plant builds */
   const g = GOOD(), F = X.plantFaults(g);
@@ -139,7 +141,7 @@ function check(src) {
     if (lm.material.vertexColors !== true) say('C', 'the leaves are not drawn with their corners\' colours');
   }
   /* the theme: build one leaf with the check's theme and compare with the colour the part asks for */
-  { const one = { kind: 'one_leaf', category: 'flora', height: 0.3, leafTypes: ['oak_leaf'], parts: [{ s: 'leaf', leaf: 'oak_leaf', sx: 0.2, sy: 0.2, sz: 0.2, c: '#123456' }] };
+  { const one = { kind: 'one_leaf', category: 'flora', height: 0.3, leafTypes: ['lobed_leaf_1'], parts: [{ s: 'leaf', leaf: 'lobed_leaf_1', sx: 0.2, sy: 0.2, sz: 0.2, c: '#123456' }] };
     const W = fresh(), mm = W.t3PlantMesh(one, {}, null), l = leavesOf(mm), col = l ? arr(l.geometry.attributes.color) : [];
     const c = new W.THREE.Color(P.THEME_TC('#123456')), raw = new W.THREE.Color('#123456');
     if (!col.length) say('F', 'a single leaf built no corners');
@@ -159,7 +161,7 @@ function check(src) {
       else if (sameArr(p1, p2)) say('D', 'another seed lays the cloud exactly where the first did, so every copy of a plant would be the same cloud'); } }
 
   /* E: a cloud's axes place its leaves and leave their size alone */
-  { const cloud = s => ({ kind: 'one_cloud', category: 'flora', height: 1, leafTypes: ['oak_leaf'], parts: [{ s: 'leaf_fill', leaf: 'oak_leaf', mode: 'canopy', r: 0.4, sx: s, lsc: 0.15, count: 10, seed: 4, c: '#7CB05A' }] });
+  { const cloud = s => ({ kind: 'one_cloud', category: 'flora', height: 1, leafTypes: ['lobed_leaf_1'], parts: [{ s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'canopy', r: 0.4, sx: s, lsc: 0.15, count: 10, seed: 4, c: '#7CB05A' }] });
     const e1 = leavesOf(fresh().t3PlantMesh(cloud(1), {}, null)), e2 = leavesOf(fresh().t3PlantMesh(cloud(2), {}, null));
     const edges = l => { const p = arr(l.geometry.attributes.position), o = []; for (let i = 0; i < p.length; i += 9) o.push(Math.hypot(p[i] - p[i + 3], p[i + 1] - p[i + 4], p[i + 2] - p[i + 5])); return o; };
     const near = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1e-5);  /* stored as 32-bit numbers: a leaf moved elsewhere rounds a little differently */
@@ -171,17 +173,17 @@ function check(src) {
     } }
 
   /* F: the colour by the corner's k, through t3CornerMix */
-  { const one = { kind: 'one_leaf', category: 'flora', height: 0.3, leafTypes: ['oak_leaf'], parts: [{ s: 'leaf', leaf: 'oak_leaf', sx: 0.3, sy: 0.3, sz: 0.3, c: '#E0E0E0', cb: '#202020' }] };
+  { const one = { kind: 'one_leaf', category: 'flora', height: 0.3, leafTypes: ['lobed_leaf_1'], parts: [{ s: 'leaf', leaf: 'lobed_leaf_1', sx: 0.3, sy: 0.3, sz: 0.3, c: '#E0E0E0', cb: '#202020' }] };
     const W = fresh(), l = leavesOf(W.t3PlantMesh(one, {}, null)), col = l ? arr(l.geometry.attributes.color) : [];
-    const L = SH.oak_leaf, top = new W.THREE.Color(P.THEME_TC('#E0E0E0')), foot = new W.THREE.Color(P.THEME_TC('#202020'));
+    const L = W.LEAFSHAPES.lobed_leaf_1, top = new W.THREE.Color(P.THEME_TC('#E0E0E0')), foot = new W.THREE.Color(P.THEME_TC('#202020'));
     let bad = 0; L.i.forEach((vi, j) => { const k = L.k[vi], want = [foot.r + (top.r - foot.r) * k, foot.g + (top.g - foot.g) * k, foot.b + (top.b - foot.b) * k];
       for (let q = 0; q < 3; q++) if (Math.abs(col[3 * j + q] - want[q]) > 1e-5) bad++; });
     if (!col.length || bad) say('F', 'a leaf\'s corners are not coloured from its c and cb by each corner\'s own k (' + bad + ' channels off), so a leaf is not darker at its foot as its file says'); }
 
   /* F, the light: a turned leaf's normals are its shape's normals turned with it, or the sun lights it from the wrong side */
-  { const one = { kind: 'one_leaf', category: 'flora', height: 0.3, leafTypes: ['oak_leaf'], parts: [{ s: 'leaf', leaf: 'oak_leaf', ry: 1.2, rx: 0.4, sx: 0.3, sy: 0.3, sz: 0.3, c: '#7CB05A' }] };
+  { const one = { kind: 'one_leaf', category: 'flora', height: 0.3, leafTypes: ['lobed_leaf_1'], parts: [{ s: 'leaf', leaf: 'lobed_leaf_1', ry: 1.2, rx: 0.4, sx: 0.3, sy: 0.3, sz: 0.3, c: '#7CB05A' }] };
     const W = fresh(), l = leavesOf(W.t3PlantMesh(one, {}, null)), nor = l ? arr(l.geometry.attributes.normal) : [];
-    const T = W.THREE, L = SH.oak_leaf, q = new T.Quaternion().setFromEuler(new T.Euler(0.4, 1.2, 0, 'YXZ'));
+    const T = W.THREE, L = W.LEAFSHAPES.lobed_leaf_1, q = new T.Quaternion().setFromEuler(new T.Euler(0.4, 1.2, 0, 'YXZ'));
     let off = 0; L.i.forEach((vi, j) => { const v = new T.Vector3(L.n[3 * vi], L.n[3 * vi + 1], L.n[3 * vi + 2]).applyQuaternion(q).normalize();
       if (Math.abs(v.x - nor[3 * j]) > 1e-4 || Math.abs(v.y - nor[3 * j + 1]) > 1e-4 || Math.abs(v.z - nor[3 * j + 2]) > 1e-4) off++; });
     if (!nor.length || off) say('F', 'a turned leaf\'s normals are not its shape\'s normals turned with it (' + off + ' corners off), so the sun lights it as if it had not turned'); }
@@ -193,9 +195,9 @@ function check(src) {
     ['kind', 'the kind is not a name', g => { g.kind = 'Big Tree!'; }],
     ['category', 'the category is not flora', g => { g.category = 'fauna'; }],
     ['height', 'the height is 0', g => { g.height = 0; }],
-    ['leafTypes', 'leafTypes is not a list', g => { g.leafTypes = 'oak_leaf'; }],
-    ['leafTypes', 'leafTypes lists a leaf the world does not declare', g => { g.leafTypes.push('fern_frond'); }],
-    ['leafTypes', 'a part names a leaf leafTypes does not list', g => { g.leafTypes = ['oak_leaf']; }],
+    ['leafTypes', 'leafTypes is not a list', g => { g.leafTypes = 'lobed_leaf_1'; }],
+    ['leafTypes', 'leafTypes lists a leaf the engine does not hold', g => { g.leafTypes.push('fern_frond'); }],
+    ['leafTypes', 'a part names a leaf leafTypes does not list', g => { g.leafTypes = ['lobed_leaf_1']; }],
     ['parts', 'the parts are an empty list', g => { g.parts = []; }],
     ['parts', 'the parts are more than the ceiling', g => { g.parts = Array.from({ length: 401 }, () => ({ s: 'box' })); }],
     ['s', 'a part is a shape no one knows', g => { g.parts[1].s = 'cube'; }],
@@ -217,7 +219,7 @@ function check(src) {
     ['seed', 'a seed below 0', g => { g.parts[3].seed = -1; }],
     ['r', 'a cloud with no radius', g => { delete g.parts[3].r; }],
     ['lsc', 'a cloud whose leaves have no length', g => { g.parts[3].lsc = 0; }],
-    ['tris', 'leaves past the ceiling of triangles', g => { g.parts[3].leaf = 'marigold_leaf'; g.parts[3].count = 1990; g.parts[4].count = 1990; g.parts[5].leaf = 'marigold_leaf'; g.parts[5].count = 1000; }]];
+    ['tris', 'leaves past the ceiling of triangles', g => { g.parts[3].leaf = 'feathered_leaf_2'; g.parts[3].count = 1990; g.parts[4].count = 1990; g.parts[5].leaf = 'feathered_leaf_2'; g.parts[5].count = 1000; }]];
   R.forEach(([rule, what, make]) => {
     let g = GOOD(); const r = make(g); if (r !== undefined) g = r;
     let F2; try { F2 = fresh().plantFaults(g); } catch (e) { say('G', 'a plant where ' + what + ' throws in plantFaults (' + String(e.message || e).slice(0, 80) + ') instead of being refused'); return; }
@@ -232,8 +234,27 @@ function check(src) {
 function main() {
   const src = fs.readFileSync(path.join(ROOT, 'engine', 'engine3d.js'), 'utf8');
   const red = check(src);
+  const bi = process.argv.indexOf('--base'), notes = [];
+  if (bi > 0) {
+    const ref = process.argv[bi + 1] || '';
+    if (!/^[A-Za-z0-9_./^~-]+$/.test(ref) || ref.startsWith('-')) red.push('N  --base is given no reference this check can read');
+    else {
+      let baseSrc = null;
+      try { baseSrc = require('child_process').execFileSync('git', ['show', ref + ':engine/engine3d.js'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }); }
+      catch (e) { red.push('N  the base ' + ref + ' cannot be read, so whether a leaf shape\'s name was changed or reused is not known'); }
+      if (baseSrc !== null) {
+        const r = namesAgainst(src, baseSrc); red.push(...r.red);
+        if (r.none) notes.push('NOTE: the base ' + ref + ' holds no leaf shapes yet, so no name could have been changed or reused');
+        else notes.push('NOTE: every leaf shape the base ' + ref + ' holds is still here under its name');
+        r.changed.forEach(t => { const u = require('../scripts/leaf-uses.js').usesOf(t);
+          notes.push('COUNT-ONLY: the leaf shape ' + t + ' has new numbers; ' + (u.length ? 'every plant that uses it: ' + u.join(', ') : 'no plant in this repository uses it')); });
+      }
+    }
+  } else notes.push('NOTE: no --base given, so the leaf shapes\' names were not compared with a base');
   if (red.length) { red.forEach(r => console.log('FAIL ' + r)); console.log('\nTHE PLANT CHECK: ' + red.length + ' red.'); return 1; }
-  console.log('green: the plant builder holds no leaf shape of its own; it takes the ' + Object.keys(SH).length + ' a world declares (' + Object.keys(SH).join(', ') + '), checks each once and keeps it as checked, grows plants of primitives only in a world with none, refuses a shape that breaks any of 15 faults, builds a plant of every kind of part the same on every visit, its primitives byte for byte as the shape builder and its leaves on both faces in the time of day, places a cloud\'s leaves by its own axes without changing their size, colours each leaf corner by its own k, and refuses a file with any of 30 faults, building nothing.');
+  const X = load(src)();
+  notes.forEach(n => console.log(n));
+  console.log('green: the plant builder holds ' + Object.keys(X.LEAFSHAPES).length + ' leaf shapes, each named by its look and a number and keeping its facts (' + Object.keys(X.LEAFSHAPES).join(', ') + '), builds a plant of every kind of part the same on every visit, its primitives byte for byte as the shape builder and its leaves on both faces in the time of day, places a cloud\'s leaves by its own axes without changing their size, colours each leaf corner by its own k, and refuses a file with any of 30 faults, building nothing.');
   return 0;
 }
 
@@ -255,20 +276,16 @@ function selftest() {
     ['the count ceiling removed', () => plant('p.count>=1&&p.count<=PLANTMAX.count', 'p.count>=1'), /a cloud past the ceiling is not refused/],
     ['the triangle ceiling removed', () => plant('if(tris>PLANTMAX.tris)', 'if(false)'), /leaves past the ceiling of triangles is not refused/],
     ['a drape hung with more leaves a strand than its count gives', () => plant('const S=8,per=Math.max(4,Math.round(n/S))', 'const S=8,per=Math.max(5,Math.round(n/S))'), /a drape eight strands/],
-    /* not planted: a name looked up through what every object has ("constructor") is refused twice over, by the own-name
-       rule and by the shape rules after it, so taking out the first alone leaves the check green; G asks it all the same */
-    ['a shape read from the world each time, not kept', () => plant('if(typeof t==="string"&&LEAFKEPT.has(t))return LEAFKEPT.get(t);', ''), /changes its leaf table after a plant grew/],
-    ['a world with no leaf shapes let through', () => plant('if(!tab||typeof tab!=="object")return {why:"the world declares no leaf shapes"};', ''), /declares no leaf shapes/],
-    ['a shape\'s normals let be any length', () => plant('if(Math.abs(Math.hypot(C.n[3*c],C.n[3*c+1],C.n[3*c+2])-1)>0.01)return', 'if(false)return'), /a normal 2 long is not refused/],
-    ['a shape\'s k let past 0 to 1', () => plant('if(!C.k.every(x=>x>=0&&x<=1))return', 'if(false)return'), /a k is 1\.5 is not refused/],
-    ['a triangle let name a corner past the shape', () => plant('C.i.every(c=>Number.isInteger(c)&&c>=0&&c<nv)', 'C.i.every(c=>Number.isInteger(c)&&c>=0)'), /names a corner it does not have is not refused/],
-    ['a shape let be any length', () => plant('if(Math.abs(lo+0.5)>0.002||Math.abs(hi-0.5)>0.002)return', 'if(false)return'), /is 2 units long is not refused/],
-    ['the shape ceilings removed', () => plant('Array.isArray(a)&&a.length<=most?a.slice():null', 'Array.isArray(a)?a.slice():null'), /more triangles than the ceiling is not refused/],
-    ['a shape\'s numbers not asked to be real', () => plant('if(!real(C.v)||!real(C.n)||!real(C.k))return', 'if(false)return'), /a corner is not a real number is not refused/],
-    ['a shape\'s lists not asked to match', () => plant('C.n.length===C.v.length&&C.k.length===nv', 'true'), /a normal is missing is not refused/],
+    ['a leaf name looked up through what every object has', () => plant('(typeof p.leaf==="string"&&Object.prototype.hasOwnProperty.call(LEAFSHAPES,p.leaf))', '(typeof p.leaf==="string"&&(p.leaf in LEAFSHAPES))'), /a leaf named after something every object has/],
     ['a plant\'s primitives built with their own material', () => plant('const m=t3MeshOf(prims,tag,at);', 'const m=t3MeshOf(prims,tag,at);m.material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});'), /another material than the shape builder's/],
+    ['the leaf table left open to change', () => plant('Object.freeze(L);});return Object.freeze(t);}', 'Object.freeze(L);});return t;}'), /LEAFSHAPES is not frozen/],
+    ['a leaf\'s numbers left open to change', () => plant('["v","n","k","i"].forEach(a=>Object.freeze(L[a]));', ''), /one of its lists of numbers is not frozen/],
+    ['a leaf named after its plant', () => plant('\n  lobed_leaf_1:{', '\n  oak_leaf:{'), /is not named by its look and a number/],
+    ['a look numbered with a gap', () => plant('\n  feathered_leaf_2:{', '\n  feathered_leaf_3:{'), /numbered 1, 3, not from 1 with no gap/],
+    ['a leaf that does not say what it looks like', () => plant('lobed_leaf_1:{look:"a leaf with rounded lobes along both edges, four fifths as wide as it is long",', 'lobed_leaf_1:{'), /does not say what it looks like/],
+    ['a leaf that does not say where it came from', () => plant('from:"the first plant set (December 2026), its leaf type 1 of 64",', ''), /does not say where it came from/],
     ['a leaf\'s normal left unturned', () => plant('.applyMatrix3(nm).normalize()', '.normalize()'), /normals are not its shape's normals turned with it/],
-    ['the plant builder reading the page\'s window', () => plant('const PLANTHEX=', 'const PLANTW=window.innerWidth;const PLANTHEX='), /may only read THREE, T3, tc, t3Note, PARTKEYS, t3MeshOf, t3CornerMix and the world's LEAFSHAPES/],
+    ['the plant builder reading the page\'s window', () => plant('const PLANTHEX=', 'const PLANTW=window.innerWidth;const PLANTHEX='), /may only read THREE, T3, tc, t3Note, PARTKEYS, t3MeshOf and t3CornerMix/],
     ['the end mark doubled', () => plant('/* ---- plant-builder:end ---- */', '/* ---- plant-builder:end ---- */\n/* plant-builder:end */'), /once each/]];
   let bad = 0, n = 0;
   CASES.forEach(([name, make, want]) => {
@@ -279,6 +296,14 @@ function selftest() {
     if (!red.some(r => want.test(r))) { console.log('FAIL the plant "' + name + '" is not red in its own sentence' + (red.length ? ' (it printed: ' + red.slice(0, 2).join(' | ').slice(0, 300) + ')' : ' (the check stayed green)')); bad++; }
     else console.log('red, as it should be: ' + name);
   });
+  /* N, against a base: the engine as it is stands for the base, and a change renames one of its shapes */
+  { n++; const renamed = plant('\n  round_petal_1:{', '\n  round_petal_2:{'), r = namesAgainst(renamed, src);
+    if (!r.red.some(x => /round_petal_1, which the base holds, is gone/.test(x))) { console.log('FAIL the plant "a leaf shape renamed between the base and the change" is not red in its own sentence'); bad++; }
+    else console.log('red, as it should be: a leaf shape renamed between the base and the change');
+    n++; const edited = plant('lobed_leaf_1:{look:', 'lobed_leaf_1:{look:').replace(/(\n  lobed_leaf_1:\{[^\n]*?v:\[)-?[.0-9]+/, '$10.0001'), r2 = namesAgainst(edited, src);
+    if (r2.red.length || !(r2.changed.length === 1 && r2.changed[0] === 'lobed_leaf_1')) { console.log('FAIL the plant "a leaf shape\'s numbers edited" is not listed as changed, alone and without a red'); bad++; }
+    else console.log('listed, as it should be: a leaf shape\'s numbers edited, under its own name');
+    const same = namesAgainst(src, src); if (same.red.length || same.changed.length) { console.log('FAIL the engine against itself is not the same names and numbers'); bad++; } }
   const clean = check(src);
   if (clean.length) { console.log('FAIL the engine as it is, with nothing planted, is red: ' + clean[0]); bad++; }
   console.log(bad ? '\nTHE PLANT CHECK\'S SELF-TEST: ' + bad + ' red.' : '\nTHE PLANT CHECK\'S SELF-TEST: all ' + n + ' planted faults red, each in its own sentence, and the engine as it is green.');
@@ -286,4 +311,4 @@ function selftest() {
 }
 
 if (require.main === module) process.exit(process.argv.includes('--selftest') ? selftest() : main());
-module.exports = { check, cutPlants };
+module.exports = { check, cutPlants, load, namesAgainst, LEAFNAME };
