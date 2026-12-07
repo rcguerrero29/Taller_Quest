@@ -24,6 +24,12 @@
      E  a cloud's sx, sy and sz say where its leaves sit, not their shape: a cloud twice as wide lays leaves of the same size
      F  a leaf's corner takes its colour from its part's c and cb by the corner's k, through t3CornerMix
      G  every rule refuses: a file with one fault of each kind is refused, its fault named, and nothing is built
+     H  far: every leaf is its card of four triangles whose front faces its normal; the crown reaches about as far as near;
+        a cloud lays fewer leaves, except a small one; the leaves on a crown's innermost shell are left out; and every leaf
+        that stays is exactly where it is near
+     I  copies: one plant at many spots is three meshes however many copies; each copy's leaves are near or far by the
+        camera's distance; each stands at its spot; nothing is culled for standing away from the shape's middle; and spots
+        that are not real numbers inside the ceilings build nothing and say why
 */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const P = require('./lib/parts.js');
@@ -45,7 +51,8 @@ function load(src) {
   vm.runInContext(P.threeText(), ctx, { filename: 'vendor/three.min.js' });
   const factory = vm.runInContext('(function(T3,tc,t3Note,PARTKEYS,t3MeshOf,t3CornerMix){' + code +
     '\n;return {plantFaults:typeof plantFaults==="function"?plantFaults:undefined,t3PlantMesh:typeof t3PlantMesh==="function"?t3PlantMesh:undefined,' +
-    'LEAFSHAPES:typeof LEAFSHAPES!=="undefined"?LEAFSHAPES:undefined};})', ctx, { filename: 'engine/engine3d.js (plant builder)' });
+    'LEAFSHAPES:typeof LEAFSHAPES!=="undefined"?LEAFSHAPES:undefined,PLANTVIEW:typeof PLANTVIEW!=="undefined"?PLANTVIEW:undefined,' +
+    'leafCloud:typeof leafCloud==="function"?leafCloud:undefined,t3PlantCopies:typeof t3PlantCopies==="function"?t3PlantCopies:undefined};})', ctx, { filename: 'engine/engine3d.js (plant builder)' });
   return () => {
     const B = shapes.fresh(), notes = [];
     let X;
@@ -93,7 +100,7 @@ function check(src) {
   let fresh;
   try { fresh = load(src); fresh(); } catch (e) { say('A', String(e.message || e)); return red; }
   const X = fresh();
-  if (!X.plantFaults || !X.t3PlantMesh || !X.LEAFSHAPES) { say('A', 'the plant builder does not give plantFaults, t3PlantMesh and LEAFSHAPES'); return red; }
+  if (!X.plantFaults || !X.t3PlantMesh || !X.LEAFSHAPES || !X.PLANTVIEW || !X.leafCloud || !X.t3PlantCopies) { say('A', 'the plant builder does not give plantFaults, t3PlantMesh, LEAFSHAPES, PLANTVIEW, leafCloud and t3PlantCopies'); return red; }
 
   /* B: every leaf shape is whole */
   const names = Object.keys(X.LEAFSHAPES);
@@ -188,6 +195,62 @@ function check(src) {
       if (Math.abs(v.x - nor[3 * j]) > 1e-4 || Math.abs(v.y - nor[3 * j + 1]) > 1e-4 || Math.abs(v.z - nor[3 * j + 2]) > 1e-4) off++; });
     if (!nor.length || off) say('F', 'a turned leaf\'s normals are not its shape\'s normals turned with it (' + off + ' corners off), so the sun lights it as if it had not turned'); }
 
+  /* H: far */
+  { const W = fresh(), V = W.PLANTVIEW, nm = W.t3PlantMesh(GOOD(), {}, null, V.near), fm = fresh().t3PlantMesh(GOOD(), {}, null, V.far);
+    const nl = leavesOf(nm), fl = leavesOf(fm);
+    if (!nl || !fl) say('H', 'a plant built far has no leaves');
+    else {
+      const nt = nl.geometry.attributes.position.count / 3, ft = fl.geometry.attributes.position.count / 3;
+      const singles = GOOD().parts.filter(p => p.s === 'leaf').length, few = GOOD().parts.filter(p => p.s === 'leaf_fill' && p.count <= V.few).reduce((s, p) => s + leafCount(p), 0);
+      if (ft % 4 || ft > nt / 6) say('H', 'far, the leaves are ' + ft + ' triangles against ' + nt + ' near: every far leaf should be its card of four triangles, and a cloud should lay fewer');
+      const want = 4 * (singles + few + GOOD().parts.filter(p => p.s === 'leaf_fill' && p.count > V.few).reduce((s, p) => s + (p.mode === 'drape' ? 8 * Math.max(1, Math.round(Math.max(4, Math.round(p.count / 8)) * V.far.keep)) : Math.round(p.count * V.far.keep)), 0));
+      if (ft > want) say('H', 'far, the leaves are ' + ft + ' triangles, more than the ' + want + ' of a card for each leaf a far cloud keeps: the innermost shell is not left out');
+      const box = l => { const p = arr(l.geometry.attributes.position), b = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
+        for (let i = 0; i < p.length; i += 3) for (let a = 0; a < 3; a++) { b[2 * a] = Math.min(b[2 * a], p[i + a]); b[2 * a + 1] = Math.max(b[2 * a + 1], p[i + a]); } return b; };
+      const bn = box(nl), bf = box(fl), far = [0, 1, 2].find(a => Math.abs((bf[2 * a + 1] - bf[2 * a]) - (bn[2 * a + 1] - bn[2 * a])) > 0.2 * (bn[2 * a + 1] - bn[2 * a]));
+      if (far !== undefined) say('H', 'far, the crown is ' + (bf[2 * far + 1] - bf[2 * far]).toFixed(2) + ' across along ' + 'xyz'[far] + ' against ' + (bn[2 * far + 1] - bn[2 * far]).toFixed(2) + ' near, more than a fifth apart, so the plant changes size as the camera backs away');
+      /* the card's front faces its normal, or the sun lights its back */
+      const P3 = arr(fl.geometry.attributes.position), N3 = arr(fl.geometry.attributes.normal); let back = 0;
+      for (let i = 0; i < P3.length; i += 9) { const ux = P3[i + 3] - P3[i], uy = P3[i + 4] - P3[i + 1], uz = P3[i + 5] - P3[i + 2], vx = P3[i + 6] - P3[i], vy = P3[i + 7] - P3[i + 1], vz = P3[i + 8] - P3[i + 2];
+        const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx; if (cx * N3[i] + cy * N3[i + 1] + cz * N3[i + 2] < 0) back++; }
+      if (back) say('H', back + ' far card triangles face away from their own normal, so the sun lights their back and the far plant is darker than the near one');
+    }
+    /* the innermost shell, and every leaf that stays exactly where it is near */
+    const cl = { s: 'leaf_fill', leaf: 'oak_leaf', mode: 'canopy', r: 0.4, lsc: 0.15, count: 60, seed: 21 };
+    const all = W.leafCloud(cl, V.near), out = W.leafCloud(cl, Object.assign({}, V.near, { inner: false }));
+    const per = W.LEAFSHAPES.oak_leaf.v.length, chunks = c => { const o = []; for (let i = 0; i < c.pos.length; i += per) o.push(c.pos.slice(i, i + per).join(',')); return o; };
+    const A = chunks(all), O = chunks(out);
+    if (!(O.length < A.length)) say('H', 'a canopy with its innermost shell left out lays as many leaves as with it (' + O.length + ' of ' + A.length + ')');
+    let j = 0; O.forEach(c => { while (j < A.length && A[j] !== c) j++; j++; });
+    if (j > A.length) say('H', 'a leaf that stays when the innermost shell is left out is not where it is near: leaving a leaf out moves the others');
+    const small = { s: 'leaf_fill', leaf: 'marigold_floret', mode: 'mound', r: 0.2, lsc: 0.1, count: 12, seed: 2 };
+    if (W.leafCloud(small, V.far).idx.length / 3 !== 12 * 4) say('H', 'far, a cloud of 12 flowers does not keep all 12 as cards, so a bed\'s few flowers thin out with distance'); }
+
+  /* I: copies */
+  { const W = fresh(), spots = [{ x: 0, z: 0 }, { x: 3, z: 1, ry: 1 }, { x: 30, z: 0 }, { x: 40, z: 5 }, { x: 50, z: -5, ry: 2 }];
+    const g = W.t3PlantCopies(GOOD(), spots, {}, null);
+    if (!g) say('I', 'five copies of a good plant built nothing: ' + W.notes.join('; '));
+    else {
+      if (g.children.length !== 3) say('I', 'copies of one plant are ' + g.children.length + ' meshes, where they should be three (the primitives, the near leaves, the far leaves) however many copies');
+      const big = fresh().t3PlantCopies(GOOD(), Array.from({ length: 60 }, (_, i) => ({ x: i, z: 0 })), {}, null);
+      if (big && big.children.length !== g.children.length) say('I', '60 copies are ' + big.children.length + ' meshes and 5 are ' + g.children.length + ': a copy costs a draw call');
+      const by = n => g.children.find(c => c.userData && c.userData.copies === n);
+      const r1 = g.t3Place(0, 6, 0), nl = by('near leaves'), fl = by('far leaves'), pr = by('primitives');
+      if (!(r1 && r1.near === 2 && r1.far === 3 && nl && fl && nl.count === 2 && fl.count === 3)) say('I', 'with the camera above the first copy, the near leaves draw ' + (nl && nl.count) + ' copies and the far ' + (fl && fl.count) + ', where the two within ' + W.PLANTVIEW.farFrom + ' tiles should be near and the three beyond far');
+      if (!pr || pr.count !== 5) say('I', 'the primitives do not draw all five copies');
+      const r2 = g.t3Place(200, 6, 0);
+      if (!(r2.far === 5 && nl.count === 0 && fl.count === 5)) say('I', 'with the camera far from every copy, ' + nl.count + ' copies still draw near');
+      g.t3Place(0, 6, 0);
+      const T = W.THREE, m4 = new T.Matrix4(), v = new T.Vector3();
+      nl.getMatrixAt(1, m4); v.setFromMatrixPosition(m4);
+      if (Math.abs(v.x - 3) > 1e-6 || Math.abs(v.z - 1) > 1e-6) say('I', 'the second near copy stands at ' + v.x.toFixed(2) + ', ' + v.z.toFixed(2) + ', not at its spot 3, 1');
+      if (g.children.some(c => c.frustumCulled !== false)) say('I', 'a mesh of copies can be culled as if every copy stood at the shape\'s middle, so copies at the screen\'s edge vanish');
+      if (g.children.some(c => !W.B.T3.tintables.includes(c.material))) say('I', 'a mesh of copies is not in T3.tintables, so the time of day does not reach it');
+    }
+    [['spots that are not a list', 'x'], ['a spot that is not a number', [{ x: NaN, z: 0 }]], ['a spot past the ceiling', [{ x: 5000, z: 0 }]], ['more copies than the ceiling', Array.from({ length: 4097 }, () => ({ x: 0, z: 0 }))]].forEach(([what, sp]) => {
+      const Q = fresh(); let r; try { r = Q.t3PlantCopies(GOOD(), sp, {}, null); } catch (e) { say('I', what + ' throws instead of being refused'); return; }
+      if (r) say('I', what + ' is built anyway'); else if (!Q.notes.some(n => /nothing is built/.test(n))) say('I', what + ' builds nothing and does not say why'); }); }
+
   /* G: every rule refuses, names its fault, and nothing is built */
   const R = [
     ['shape', 'the plant is not an object', () => []],
@@ -275,7 +338,7 @@ function selftest() {
     ['a key a part may not say let through', () => plant('if(!PLANTKEYS[kind].includes(k))say(', 'if(false)say('), /says a key its kind may not say/],
     ['the count ceiling removed', () => plant('p.count>=1&&p.count<=PLANTMAX.count', 'p.count>=1'), /a cloud past the ceiling is not refused/],
     ['the triangle ceiling removed', () => plant('if(tris>PLANTMAX.tris)', 'if(false)'), /leaves past the ceiling of triangles is not refused/],
-    ['a drape hung with more leaves a strand than its count gives', () => plant('const S=8,per=Math.max(4,Math.round(n/S))', 'const S=8,per=Math.max(5,Math.round(n/S))'), /a drape eight strands/],
+    ['a drape hung with more leaves a strand than its count gives', () => plant('per=Math.max(1,Math.round(Math.max(4,Math.round(p.count/S))*o.keep))', 'per=Math.max(1,Math.round(Math.max(5,Math.round(p.count/S))*o.keep))'), /a drape eight strands/],
     ['a leaf name looked up through what every object has', () => plant('(typeof p.leaf==="string"&&Object.prototype.hasOwnProperty.call(LEAFSHAPES,p.leaf))', '(typeof p.leaf==="string"&&(p.leaf in LEAFSHAPES))'), /a leaf named after something every object has/],
     ['a plant\'s primitives built with their own material', () => plant('const m=t3MeshOf(prims,tag,at);', 'const m=t3MeshOf(prims,tag,at);m.material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});'), /another material than the shape builder's/],
     ['the leaf table left open to change', () => plant('Object.freeze(L);});return Object.freeze(t);}', 'Object.freeze(L);});return t;}'), /LEAFSHAPES is not frozen/],
@@ -286,6 +349,18 @@ function selftest() {
     ['a leaf that does not say where it came from', () => plant('from:"the first plant set (December 2026), its leaf type 1 of 64",', ''), /does not say where it came from/],
     ['a leaf\'s normal left unturned', () => plant('.applyMatrix3(nm).normalize()', '.normalize()'), /normals are not its shape's normals turned with it/],
     ['the plant builder reading the page\'s window', () => plant('const PLANTHEX=', 'const PLANTW=window.innerWidth;const PLANTHEX='), /may only read THREE, T3, tc, t3Note, PARTKEYS, t3MeshOf and t3CornerMix/],
+    ['the innermost shell never left out', () => plant('if(o.inner||radF>=PLANTVIEW.innerBelow)put(', 'put('), /the innermost shell is not left out|lays as many leaves as with it/],
+    ['a leaf left out moving the others', () => plant('[0,1,0],roll,ls,hr)', '[0,1,0],(rnd()-0.5)*0.85,ls,hr)'), /leaving a leaf out moves the others/],
+    ['far leaves drawn as the full leaf', () => plant('const L=o.card?leafCard(p.leaf):LEAFSHAPES[p.leaf]', 'const L=LEAFSHAPES[p.leaf]'), /every far leaf should be its card of four triangles/],
+    ['the far card wound backwards', () => plant('i:[0,5,1,1,5,2,2,5,4,2,4,3]', 'i:[0,1,5,1,2,5,2,4,5,2,3,4]'), /face away from their own normal/],
+    ['far leaves grown too big', () => plant('far:Object.freeze({keep:0.6,grow:1.15,', 'far:Object.freeze({keep:0.6,grow:2.5,'), /more than a fifth apart/],
+    ['a bed\'s few flowers thinned far', () => plant('if(p.count<=PLANTVIEW.few)o=', 'if(false)o='), /a cloud of 12 flowers does not keep all 12/],
+    ['every copy drawn near', () => plant('<PLANTVIEW.farFrom,im=', '<Infinity,im='), /should be near and the three beyond far/],
+    ['the copies culled', () => plant('im.count=0;im.frustumCulled=false;', 'im.count=0;im.frustumCulled=true;'), /can be culled/],
+    ['a bed\'s few flowers thinned far by leaving their inner shell out', () => plant('o=Object.assign({},o,{keep:1,grow:1,inner:true})', 'o=Object.assign({},o,{keep:1,grow:1})'), /a cloud of 12 flowers does not keep all 12/],
+    ['a mesh for each copy', () => plant('const M={prim:make(near,"primitives")', 'spots.slice(1).forEach(()=>g.add(new THREE.Mesh(near.geometry,near.material)));const M={prim:make(near,"primitives")'), /a copy costs a draw call|meshes, where they should be three/],
+    ['a copy stood at the wrong spot', () => plant('compose(new THREE.Vector3(s.x,0,s.z)', 'compose(new THREE.Vector3(s.z,0,s.x)'), /not at its spot 3, 1/],
+    ['a spot past the ceiling let through', () => plant('Math.abs(v)<=PLANTMAX.reach', 'true'), /a spot past the ceiling is built anyway/],
     ['the end mark doubled', () => plant('/* ---- plant-builder:end ---- */', '/* ---- plant-builder:end ---- */\n/* plant-builder:end */'), /once each/]];
   let bad = 0, n = 0;
   CASES.forEach(([name, make, want]) => {
