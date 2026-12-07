@@ -355,7 +355,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL DOORS DOORLOOK SOLIDX PETPASS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
+TOWNLBL DOORS DOORLOOK SOLIDX PETPASS OUTLINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -371,6 +371,16 @@ that decides where a person may stand (the player's step, a neighbour's wander, 
 chat sets somebody down) asks the engine's `shutToPeople` instead. Say nothing and nothing changes. Before you
 declare a letter, make sure it is not the only way anywhere: `test/engine.smoke.js` (grep `pets-only`) declares it on
 a page of its own and fails if the player is cut off from a tile he could reach with it open.
+
+**`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
+`const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a
+whole or a half tile and given once (the ring closes itself), `wall` its sides, `cap` its roof, `h` how tall in tiles. Every tile
+whose centre is inside (or on the edge) is stamped solid with the engine's reserved letter `▓` before the world is built, so
+walking, bumping and the reach audits need nothing new; the 3D camera stands one mesh per building from the shape, the flat
+cameras and the map paint it in its own colours, and the cutaway ghosts the one building that hides the player. It may stand on
+plain floor (`.`) only, never on a door, a portal, a spawn or a stop, and two may not overlap: a declaration with any fault
+stands nothing and says why at boot (`CRIT outline: …`). Say nothing and nothing changes. `test/engine.smoke.js` (grep
+`outlines:`) holds every rule to a red and plants two buildings on a page of its own to see them in every camera.
 
 **`TROLLEYAT` — an optional seam with a boot audit of its own (as `OUTFITTAKE` is, §7), so it is worth its own paragraph.**
 One entry per line: `{world, row, from, to, stops}`. `stops` is a **list of platform tiles — the tile

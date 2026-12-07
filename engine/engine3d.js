@@ -487,6 +487,36 @@ function t3GroundNear(grp,hx,hz,all){
       [(b.x0-t[0])/tw,(b.x1-t[0])/tw,(b.y0-t[1])/th,(b.y1-t[1])/th]);
     m.userData={ground:true,block:[b.bx,b.by],tiles:t};grp.add(m);G.at.set(b.k,m);});
 }
+/* THE BUILDINGS FROM OUTLINES (engine.js, grep "BUILDINGS FROM OUTLINES"): ONE MESH A BUILDING, from its shape, not from its
+   tiles. A wall is a quad on each edge of the ring, from the floor to `h`, facing out; the roof is the ring itself
+   (THREE.ShapeGeometry) at `h`, facing up. Vertex colours, one Lambert material each, in T3.tintables so the time of day
+   reaches it as it reaches every mesh; the foot of each wall a shade darker, so it stands on the floor. Its tag carries no
+   tile (it stands on many), only which outline it is: the cutaway asks the shape (t3Near), the height of a tile asks the
+   outline (t3TileTop), and a tap on it (t3Pick) hands back an object with no x and y, which every reader of a tap already
+   treats as no tile of its own. A world with no outline stands nothing here. Outside the shape builder's sentinels on purpose:
+   test/prims.js holds those lines byte for byte, and this reads the world. */
+function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.length)return;
+  L.forEach((o,i)=>{const P=o.pts,n=P.length,h=o.h,pos=[],nor=[],col=[];
+    const cw=new THREE.Color(tc(o.wall)),cf=new THREE.Color(tc(shadeHex(o.wall,-0.25))),cc=new THREE.Color(tc(o.cap));
+    const tri=(a,b,c,nv,ca,cb2,cc2)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+      const k=(uy*vz-uz*vy)*nv[0]+(uz*vx-ux*vz)*nv[1]+(ux*vy-uy*vx)*nv[2];   /* wound to face the way its normal points */
+      const V=k>=0?[[a,ca],[b,cb2],[c,cc2]]:[[a,ca],[c,cc2],[b,cb2]];
+      V.forEach(([p,q])=>{pos.push(p[0],p[1],p[2]);nor.push(nv[0],nv[1],nv[2]);col.push(q.r,q.g,q.b);});};
+    for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+      let nx=dz/len,nz=-dx/len;
+      if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}   /* out, whichever way the ring was written */
+      const a0=[a[0],0,a[1]],b0=[b[0],0,b[1]],b1=[b[0],h,b[1]],a1=[a[0],h,a[1]],nv=[nx,0,nz];
+      tri(a0,b0,b1,nv,cf,cf,cw);tri(a0,b1,a1,nv,cf,cw,cw);}
+    const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1]))),sg=new THREE.ShapeGeometry(sh);
+    const sp=sg.attributes.position.array,ix=sg.index?sg.index.array:null,cnt=ix?ix.length:sp.length/3;
+    for(let t=0;t<cnt;t+=3){const v=q=>{const k=(ix?ix[t+q]:t+q)*3;return [sp[k],h,-sp[k+1]];};tri(v(0),v(1),v(2),[0,1,0],cc,cc,cc);}
+    sg.dispose();
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
+    geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
+    const mat=new THREE.MeshLambertMaterial({vertexColors:true});T3.tintables.push(mat);
+    const m=new THREE.Mesh(geo,mat);m.userData={outline:i,building:true};m.t3Top=h;grp.add(m);});}
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
@@ -819,6 +849,7 @@ function t3Build(key){
       continue;
     }
     if(!SOLID.has(gch))continue;
+    if(gch===OUTLINEG)continue;   /* a building from an outline stands once, as its shape (t3Outlines, after this loop) */
     const m=TILES[gch]||{lift:7,kind:"prop"},kd=m.kind;
     if(kd==="water")continue; /* painted into the ground */
     if(t3MeshTile(gch,x,y,cx,cz))continue; /* the `mesh` view beats box, billboard and even wall: the pack said what shape it is */
@@ -901,6 +932,7 @@ function t3Build(key){
       T3.tintables.push(s.material);grp.add(s);
     }
   }
+  t3Outlines(grp);   /* the buildings from outlines, one mesh each */
   /* Decor: the pack's landmarks. A flat thing declared on a SOLID tile is paint — it goes on
      that box's open face as a plane, so a mural stays on its wall from every camera stop.
      A decor on open ground is an object, so it gets a billboard. (Pili's rule: flat on walls,
@@ -4950,10 +4982,19 @@ function t3Near(x,y,yaw,fake){ /* the pieces nearest (x,y) that hide you at this
       .map(o=>({x:o.position.x,z:o.position.z,h:t3Top(o),o}));
   const hits=[];pieces.forEach(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
     if(d>0.4&&d<T3CAMD&&side<0.9&&t3Hides(p.h,d))hits.push({p,d});});
-  if(!hits.length)return [];
-  const dmin=Math.min(...hits.map(e=>e.d)); /* the nearest thing; its neighbours one tile either side, in the same row */
-  return pieces.filter(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
-    return Math.abs(d-dmin)<0.55&&side<1.6&&t3Hides(p.h,Math.max(d,0.4));});}
+  /* A BUILDING FROM AN OUTLINE (engine.js, grep "BUILDINGS FROM OUTLINES") is one object over many tiles, so it is asked by its
+     SHAPE: walking from you toward the camera, and a little to either side, does the line pass over its footprint where it
+     stands tall enough to hide you? Then the whole building goes to glass, as one; every other building stays as it is. */
+  const blds=fake?[]:T3.group.children.filter(o=>o.userData&&o.userData.building&&typeof OUTL==="object"&&OUTL[world]&&OUTL[world][o.userData.outline])
+    .filter(o=>{const ol=OUTL[world][o.userData.outline];
+      for(let t=0.5;t<T3CAMD;t+=0.25)for(const s of [-0.45,0,0.45]){const px=hx+ux*t+uz*s,pz=hz+uz*t-ux*s;
+        if(outlineIn(ol.pts,px,pz)&&t3Hides(ol.h,t))return true;}
+      return false;}).map(o=>({x:hx,z:hz,h:OUTL[world][o.userData.outline].h,o}));
+  /* the buildings join the list in ONE place, whether or not anything else hides you (a check that asks one case asks both) */
+  const dmin=hits.length?Math.min(...hits.map(e=>e.d)):0; /* the nearest thing; its neighbours one tile either side, in the same row */
+  const near=hits.length?pieces.filter(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
+    return Math.abs(d-dmin)<0.55&&side<1.6&&t3Hides(p.h,Math.max(d,0.4));}):[];
+  return near.concat(blds);}
 /* #140: TWO ways out of the way, because a wall and a tree are not the same thing.
    A wall is a plane you are meant to see over: dropping it to a knee-high stub in its own top colour
    reads as a cutaway, which is what every third-person camera does, and it is what the owner already
@@ -4985,7 +5026,7 @@ function t3Reveal(){
     if(!u.solid3){u.solid3=o.material;
       /* a thing you stand UNDER gets the crown's ghost; everything else keeps the one it has had
          since #140. t3Top is the honest height now, so the question can finally be asked. */
-      const gh=t3Top(o)>T3OVERHEAD?T3CROWNGLASS:T3GHOST;
+      const gh=u.building?T3GHOST:t3Top(o)>T3OVERHEAD?T3CROWNGLASS:T3GHOST;   /* nobody stands under a building from an outline */
       const mk=q=>{const c=q.clone();c.transparent=true;c.opacity=gh;c.depthWrite=false;return c;};
       u.glass3=Array.isArray(o.material)?o.material.map(mk):mk(o.material);}
     o.material=cut?u.glass3:u.solid3;
@@ -5004,6 +5045,7 @@ function t3Reveal(){
 function t3TileTop(x,y){ /* how high the top of a tile is: its floor or tread, or the roof of whatever is built on it */
   const w=CW();if(y<0||y>=w.H||x<0||x>=w.W)return 0;
   if(!SOLID.has(w.grid[y][x]))return stairLift(w,x,y);
+  if(w.grid[y][x]===OUTLINEG){const o=olAt(world,x,y);if(o)return o.h;}   /* a building from an outline: its roof */
   if(T3.topMemoKey!==T3.builtKey){T3.topMemo={};T3.topMemoKey=T3.builtKey;}
   const k=x+","+y;if(k in T3.topMemo)return T3.topMemo[k];
   let top=0;(T3.group?T3.group.children:[]).forEach(o=>{const u=o.userData;if(!u||u.stub||u.apron||u.x!==x||u.y!==y)return;top=Math.max(top,t3Top(o));});

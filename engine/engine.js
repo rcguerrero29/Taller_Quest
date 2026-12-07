@@ -156,6 +156,111 @@ const WORLDS={};
    reload — and rooms were NAMED by cutting their lot's id to twelve to fit, which made two lots whose
    ids share twelve letters into one room. Forty is what `bl` already kept for a lot's id. */
 const IDLEN=40;
+/* ═══════════ BUILDINGS FROM OUTLINES (mq-v323; the owner's confirmed goal of 2026-12-05) ═══════════
+   A pack may lay a building as a SHAPE instead of as tiles, in its maps.js:
+     const OUTLINES={<world id>:[{pts:[[x,y],…],wall:"#rrggbb",cap:"#rrggbb",h:<tiles>}]};
+   `pts` are the building's corners in tile units (x across, y down, 0..W and 0..H), each on a whole or a half tile, every
+   corner given once (the ring closes itself); `wall` is the colour of its sides, `cap` of its roof, `h` how tall it stands in
+   tiles. Every tile whose CENTRE is inside the shape, or on its edge, is stamped with the engine's reserved solid letter
+   (OUTLINEG) before any world is built, so the rows, the rows a world is rebuilt from and the grid all carry it: walking,
+   bumping, the paths and the reach audits ask SOLID as they always have and change nowhere. The 3D camera skips the letter
+   tile by tile and stands one mesh per building from the shape itself (engine3d.js, grep "THE BUILDINGS FROM OUTLINES"); the
+   top camera paints each roof as its shape, the front camera a wall block per stamped tile, the map and iso its roof colour.
+   CLOSED BY DEFAULT: a declaration with any fault stamps NOTHING, and each fault is told at boot, `CRIT outline: …`. The rules
+   (outlineFaults, below) are each held to a red by test/engine.smoke.js (grep `outlines:`).
+   OFF BY DEFAULT: with no OUTLINES the letter joins no set, no row carries it, and every world is built exactly as before. */
+const OUTLINEG="▓",OUTLKEYS=["pts","wall","cap","h"];
+const olOn=(a,b,p)=>{const cr=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);   /* p on the segment a-b, ends included */
+  return Math.abs(cr)<1e-9&&p[0]>=Math.min(a[0],b[0])-1e-9&&p[0]<=Math.max(a[0],b[0])+1e-9&&p[1]>=Math.min(a[1],b[1])-1e-9&&p[1]<=Math.max(a[1],b[1])+1e-9;};
+/* is (x,y) inside the ring; a point on its edge counts as inside unless `strict` */
+function outlineIn(pts,x,y,strict){const n=pts.length;
+  for(let i=0;i<n;i++)if(olOn(pts[i],pts[(i+1)%n],[x,y]))return !strict;
+  let c=false;for(let i=0,j=n-1;i<n;j=i++){const a=pts[i],b=pts[j];
+    if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}
+  return c;}
+const olCross=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));   /* a-b and c-d cross each other */
+  return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
+const olTouch=(a,b,c,d)=>olCross(a,b,c,d)||olOn(a,b,c)||olOn(a,b,d)||olOn(c,d,a)||olOn(c,d,b);
+/* the tiles a ring stamps: every tile in the world whose centre is inside it or on its edge, as [x,y] */
+function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
+  pts.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
+  const out=[];for(let y=Math.max(0,Math.floor(y0));y<Math.min(H,Math.ceil(y1));y++)for(let x=Math.max(0,Math.floor(x0));x<Math.min(W,Math.ceil(x1));x++)
+    if(outlineIn(pts,x+0.5,y+0.5))out.push([x,y]);
+  return out;}
+/* EVERY FAULT IN A DECLARATION, as {rule, msg}: `decl` the OUTLINES a pack wrote, `defs` the worlds' rows as the pack wrote
+   them, `places` the tiles the game stands a person on ({world,x,y,why}). Pure: it reads nothing else, so a check can hand it
+   any declaration. The rules, each by its name:
+     shape   OUTLINES is not an object of lists, or an outline is not an object      key     an outline says a key it does not have
+     world   a world id the pack does not lay                                         colour  wall or cap is not #rrggbb
+     height  h is not a number above nought                                           points  fewer than three corners, or one not [x,y] in numbers
+     bounds  a corner outside [0,W]×[0,H]                                             grid    a corner not on a whole or a half tile
+     repeat  a corner given twice                                                     area    the ring encloses nothing
+     cross   the ring crosses or doubles back on itself                               empty   no tile's centre is inside it, so nothing would stand
+     floor   a stamp lands on anything but plain floor (".") or on a tile a person is stood on (the spawn, a door's landing, a stop)
+     letter  a world already lays the reserved letter itself                          overlap two outlines cross, one holds a corner of the other, or both stamp one tile */
+function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
+  if(decl===undefined)return F;
+  if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","OUTLINES","is not an object of worlds");return F;}
+  Object.keys(defs||{}).forEach(id=>{if((defs[id]||[]).some(r=>String(r).indexOf(OUTLINEG)>=0))say("letter",id,"already lays "+OUTLINEG+", the letter an outline is stamped with");});
+  Object.keys(decl).forEach(id=>{const rows=defs&&Object.prototype.hasOwnProperty.call(defs,id)?defs[id]:null,L=decl[id];
+    if(!Array.isArray(rows)||!rows.length){say("world",JSON.stringify(id),"is no world this pack lays");return;}
+    if(!Array.isArray(L)){say("shape",id,"is not a list of outlines");return;}
+    const W=rows[0].length,H=rows.length,good=[];
+    L.forEach((o,i)=>{const at=id+"["+i+"]";
+      if(!o||typeof o!=="object"||Array.isArray(o)){say("shape",at,"is not an outline");return;}
+      Object.keys(o).forEach(k=>{if(OUTLKEYS.indexOf(k)<0)say("key",at,"says "+JSON.stringify(k)+", which an outline does not have");});
+      ["wall","cap"].forEach(k=>{if(typeof o[k]!=="string"||!/^#[0-9a-fA-F]{6}$/.test(o[k]))say("colour",at,k+" is "+String(o[k])+", not #rrggbb");});
+      if(typeof o.h!=="number"||!isFinite(o.h)||o.h<=0)say("height",at,"h is "+String(o.h)+", not a height above nought");
+      const P=o.pts;
+      if(!Array.isArray(P)||P.length<3){say("points",at,"has "+(Array.isArray(P)?P.length:"no")+" corner(s), and a building needs three or more");return;}
+      if(!P.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>typeof v==="number"&&isFinite(v)))){say("points",at,"has a corner that is not [x,y] in numbers");return;}
+      let ok=true;const n=P.length;
+      P.forEach((p,j)=>{
+        if(p[0]<0||p[1]<0||p[0]>W||p[1]>H){say("bounds",at,"corner "+j+" ("+p+") is outside the world, 0.."+W+" by 0.."+H);ok=false;}
+        if(p[0]*2!==Math.round(p[0]*2)||p[1]*2!==Math.round(p[1]*2)){say("grid",at,"corner "+j+" ("+p+") is not on a whole or a half tile");ok=false;}
+        for(let k=0;k<j;k++)if(P[k][0]===p[0]&&P[k][1]===p[1]){say("repeat",at,"corner "+j+" repeats corner "+k+" (the ring closes itself)");ok=false;}});
+      let A=0;P.forEach((p,j)=>{const q=P[(j+1)%n];A+=p[0]*q[1]-q[0]*p[1];});
+      if(Math.abs(A)<1e-9){say("area",at,"encloses nothing");ok=false;}
+      if(ok)for(let a=0;a<n&&ok;a++)for(let b=a+1;b<n&&ok;b++){const e0=P[a],e1=P[(a+1)%n],f0=P[b],f1=P[(b+1)%n];
+        if(b===a+1||(a===0&&b===n-1)){const s=b===a+1?[e0,e1,f1]:[f0,e0,e1];   /* two edges that share a corner: only doubling back is a fault */
+          const u=[s[1][0]-s[0][0],s[1][1]-s[0][1]],v=[s[2][0]-s[1][0],s[2][1]-s[1][1]];
+          if(u[0]*v[1]-u[1]*v[0]===0&&u[0]*v[0]+u[1]*v[1]<0){say("cross",at,"doubles back on itself at corner "+(b===a+1?b:0));ok=false;}}
+        else if(olTouch(e0,e1,f0,f1)){say("cross",at,"crosses itself (edges "+a+" and "+b+")");ok=false;}}
+      if(!ok)return;
+      const T=outlineTiles(P,W,H);
+      if(!T.length){say("empty",at,"holds no tile's centre, so nothing would stand there");return;}
+      T.forEach(([x,y])=>{const ch=rows[y][x];if(ch!==".")say("floor",at,"would stand on "+JSON.stringify(ch)+" at ("+x+","+y+"), and a building stands on plain floor only");});
+      (places||[]).forEach(pl=>{if(pl&&pl.world===id&&T.some(t=>t[0]===pl.x&&t[1]===pl.y))say("floor",at,"would stand on "+pl.why+" at ("+pl.x+","+pl.y+")");});
+      good.push({i,P,T});});
+    for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a],B=good[b],n=A.P.length,m=B.P.length;let hit=false;
+      for(let i=0;i<n&&!hit;i++)for(let j=0;j<m&&!hit;j++)if(olCross(A.P[i],A.P[(i+1)%n],B.P[j],B.P[(j+1)%m]))hit=true;
+      if(!hit)hit=A.P.some(p=>outlineIn(B.P,p[0],p[1],true))||B.P.some(p=>outlineIn(A.P,p[0],p[1],true));
+      if(!hit)hit=A.T.some(t=>B.T.some(u=>u[0]===t[0]&&u[1]===t[1]));
+      if(hit)say("overlap",id+"["+A.i+"] and "+id+"["+B.i+"]","overlap");}});
+  return F;}
+/* the tiles the game stands a person on that are known before any world is built; the full list (arrivals) is asked again at boot */
+function outlinePlaces(){const o=[],add=(why,w,x,y)=>{if(w!=null&&x!=null&&y!=null)o.push({why,world:w,x:x|0,y:y|0});};
+  if(PL.spawn)add("the hero's own spawn",PL.home,PL.spawn[0],PL.spawn[1]);
+  if(PL.park&&PL.parkIn)add("the way into the park",PL.park,PL.parkIn[0],PL.parkIn[1]);
+  const P=typeof PORTALS==="object"&&PORTALS?PORTALS:{};
+  Object.keys(P).forEach(f=>Object.values(P[f]||{}).forEach(p=>{if(p&&p.to)add("the landing of a door from "+f,p.to,p.x,p.y);}));
+  (typeof TRV!=="undefined"&&Array.isArray(TRV)?TRV:[]).forEach(t=>{if(t)add("a trolley pass stop",t.w,t.x,t.y);});
+  return o;}
+/* the outlines that stand, by world (each with the tiles it stamped), and which of them stamped each tile, by world and "x,y";
+   and the faults that kept a declaration from standing at all, as outlineFaults found them, for a check to read */
+const OUTL={},OUTLAT={},OUTLBAD=[];
+if(typeof OUTLINES!=="undefined"){const bad=outlineFaults(OUTLINES,WORLD_DEFS,outlinePlaces());OUTLBAD.push(...bad);
+  if(bad.length)bad.slice(0,12).forEach(f=>mqwarn("outline",f.rule+": "+f.msg,true));
+  else Object.keys(OUTLINES).forEach(id=>{const rows=WORLD_DEFS[id],W=rows[0].length,H=rows.length,at=OUTLAT[id]={};
+    OUTL[id]=OUTLINES[id].map((o,i)=>{const T=outlineTiles(o.pts,W,H);
+      T.forEach(([x,y])=>{at[x+","+y]=i;rows[y]=rows[y].slice(0,x)+OUTLINEG+rows[y].slice(x+1);SOLID.add(OUTLINEG);});
+      return {pts:o.pts.map(p=>p.slice()),wall:o.wall,cap:o.cap,h:o.h,tiles:T};});});}
+/* the outline standing on a tile of a world, or null */
+const olAt=(id,x,y)=>{const A=OUTLAT[id];if(!A)return null;const i=A[x+","+y];return i===undefined?null:OUTL[id][i];};
+/* AND AGAIN AT BOOT, with every place the game stands a person on (arrivals): a door that lands in a building is told */
+function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
+  arrivals().forEach(a=>{if(olAt(a.world,a.x,a.y))out.push(a.why+" stands the player inside a building at "+a.world+" ("+a.x+","+a.y+")");});
+  return out;}
 Object.keys(WORLD_DEFS).forEach(id=>{
   const rows=WORLD_DEFS[id].slice(),grid=[],wnpcs=[],defs=WNPC[id]||{};
   rows.forEach((row,y)=>{grid.push(row.split(""));row.split("").forEach((ch,x)=>{
@@ -1303,7 +1408,9 @@ const izh=g=>IZH[g]||((TILES[g]&&TILES[g].lift)?Math.round(TILES[g].lift*1.5):14
 /* how tall the iso block on a tile stands — ONE answer, read by the block pass below and by the drone's
    marks (#271), so the lamp's corners sit on the roof this camera actually drew and cannot drift from it */
 const isoH=(w,x,y)=>{const gch=w.grid[y][x],wg=winAt(w,x,y);if(wg)return Math.round(izh(wg)*0.45);
-  if(gch==="J")return 12;if(gch===KITCOL){const k=kitIso(w,x,y);if(k)return k.h;}return IZH[gch]||izh(w.rows[y][x]);};
+  if(gch==="J")return 12;if(gch===KITCOL){const k=kitIso(w,x,y);if(k)return k.h;}
+  if(gch===OUTLINEG){const o=olAt(world,x,y);if(o)return Math.round(Math.min(o.h,3)*20);}   /* a building from an outline: its own height, a wall a tile (grep "BUILDINGS FROM OUTLINES") */
+  return IZH[gch]||izh(w.rows[y][x]);};
 const shadeHex=(h,amt)=>amt>=0?mixHex(h,"#FFFFFF",amt):mixHex(h,"#000000",-amt);
 function isoDiamond(cx,cy,col){ctx.fillStyle=col;ctx.beginPath();
   ctx.moveTo(cx,cy-ISH/2);ctx.lineTo(cx+ISW/2,cy);ctx.lineTo(cx,cy+ISH/2);ctx.lineTo(cx-ISW/2,cy);
@@ -1387,7 +1494,7 @@ function drawIso(){
         ctx.beginPath();ctx.arc(cx+q[0]+t2,cy-16+q[1],1.6,0,7);ctx.fill();});canopyDress(ctx,cx+t2,cy-16);}});
     else if(gch===KITCOL&&kitIso(w,x,y))R.push({d:x+y,f:()=>isoBlock(cx,cy,kitIso(w,x,y).c,isoH(w,x,y))});   /* a kitchen column, in its tallest place's colour */
     else if(gch===KITCOL&&w===CW()&&kitFreeAt(x,y)){}   /* a free square of a kitchen wall: the floor shows (grep "THE KITCHEN BUILDER") */
-    else R.push({d:x+y,f:()=>isoBlock(cx,cy,ISOCOL[gch]||ISOCOL[w.rows[y][x]]||C.wall,isoH(w,x,y))});
+    else R.push({d:x+y,f:()=>isoBlock(cx,cy,(gch===OUTLINEG&&olAt(world,x,y)?olAt(world,x,y).cap:0)||ISOCOL[gch]||ISOCOL[w.rows[y][x]]||C.wall,isoH(w,x,y))});
   }
   /* THE WELL, LOOKED INTO (the owner chose option B). This camera drew the hole as ordinary
      floor with a chevron on it and stood the hero on top — the same fault the front camera had.
@@ -3317,6 +3424,24 @@ function drawDecals(camX,camY){ /* the top and front cameras: on the ground, und
    straight-on camera. Solids keep every painted pixel of their facades and grow a
    roof strip upward; rows render back-to-front so the street gets true depth without
    losing a door, an awning, or a fence. */
+/* THE BUILDINGS FROM OUTLINES IN THE FLAT CAMERAS (grep "BUILDINGS FROM OUTLINES" for the seam). From above a building is
+   its roof: the shape filled in its cap colour and edged in its wall colour, darker. In the front camera each stamped tile is a
+   block of wall, and the top of each column wears the cap as a strip rising above its row, as tall as the building is (to three
+   tiles); a slanted wall reads as steps there. The map paints the tile in the roof colour. A world with no outline draws none. */
+function olTop(camX,camY){const L=OUTL[world];if(!L)return;
+  ctx.save();ctx.lineJoin="round";
+  L.forEach(o=>{ctx.beginPath();o.pts.forEach((p,j)=>{const sx=p[0]*TS-camX,sy=p[1]*TS-camY;if(j)ctx.lineTo(sx,sy);else ctx.moveTo(sx,sy);});ctx.closePath();
+    ctx.fillStyle=tc(o.cap);ctx.fill();ctx.strokeStyle=tc(shadeHex(o.wall,-0.3));ctx.lineWidth=3;ctx.stroke();});
+  ctx.restore();}
+function olFront(w,o,x,y,sx,sy){const L=Math.round(13*Math.min(o.h,3));
+  ctx.fillStyle=tc(o.wall);ctx.fillRect(sx,sy,TS,TS);
+  if(y===0||olAt(world,x,y-1)!==o){ctx.fillStyle=tc(o.cap);ctx.fillRect(sx,sy-L,TS,L);
+    ctx.fillStyle="rgba(255,255,255,.16)";ctx.fillRect(sx,sy-L,TS,1.5);
+    ctx.fillStyle="rgba(15,12,20,.22)";ctx.fillRect(sx,sy-1.2,TS,1.2);}
+  ctx.fillStyle="rgba(15,12,20,.18)";
+  if(x===0||olAt(world,x-1,y)!==o)ctx.fillRect(sx,sy,1.5,TS);
+  if(x===w.W-1||olAt(world,x+1,y)!==o)ctx.fillRect(sx+TS-1.5,sy,1.5,TS);}
+function olPlan(ww,x,y){const id=Object.keys(OUTL).find(k=>WORLDS[k]===ww),o=id&&olAt(id,x,y);return o?o.cap:null;}
 function drawFront(){
   const w=CW();
   const[qx,qy]=focusXY(),camX=Math.max(0,Math.min(w.W*TS-VW,qx*TS+TS/2-VW/2));   /* what you steer: the hero, or the drone (#271) */
@@ -3376,6 +3501,7 @@ function drawFront(){
   for(let y=Math.max(0,y0-1);y<=yEnd;y++)for(let x=x0;x<=xEnd;x++){
     const gch0=w.grid[y][x],wg=winAt(w,x,y);if(!SOLID.has(gch0)&&!standsUp(gch0)&&!wg)continue;
     const gch=wg||gch0,ch=wg||w.rows[y][x],sx=x*TS-camX,sy=y*TS-camY;
+    if(gch0===OUTLINEG){const o=olAt(world,x,y);if(o){R.push({d:y,f:()=>olFront(w,o,x,y,sx,sy)});continue;}}   /* a building from an outline (grep "BUILDINGS FROM OUTLINES") */
     if(wg)R.push({d:y+0.7,f:()=>{ /* the counter: after the person at y+0.55, so her legs are behind it */
       ctx.fillStyle=tc(shadeHex(roofCol(wg),-0.25));ctx.fillRect(sx,sy+TS-9,TS,9);
       ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(sx,sy+TS-9,TS,1.5);
@@ -3489,6 +3615,7 @@ function draw(){
     if(y>0&&SOLID.has(w.grid[y-1][x])&&!SOLID.has(w.grid[y][x])){
       ctx.fillStyle="rgba(15,12,20,.13)";ctx.fillRect(sx,sy,TS,6);}
   }
+  olTop(camX,camY);   /* the roofs of the buildings from outlines, each its own shape, over the floor they stand on */
   petalTrail(world,(x,y)=>[x*TS-camX,y*TS-camY]);troDraw2D(world,(x,y)=>[x*TS-camX,y*TS-camY],false);fiestaDraw2D(world,(x,y)=>[x*TS-camX,y*TS-camY],false);
   drawDecals(camX,camY);drawDecor(camX,camY);
   fiestaTaped2D("top",world,(x,y)=>[x*TS-camX,y*TS-camY],(d,f)=>f()); /* after the decor: paper taped to a wall is over its paint */
@@ -9641,7 +9768,7 @@ function destCheck(){ /* you arrived: the destination is spent, and nothing reme
 const PLANINK="#3A2F17";
 function planTile(g2,ww,x,y,sx,sy,s,col){
   const g=ww.rows[y][x], t=TILES[g]||{}, kind=t.kind||null;
-  const named=col[g], ground=col["."]||"#D5D2C6";
+  const named=g===OUTLINEG?(olPlan(ww,x,y)||col[g]):col[g], ground=col["."]||"#D5D2C6";   /* a building from an outline is its roof colour */
   const at=(ax,ay)=>((ww.rows[ay]||"")[ax])||"";
   const sameKind=(ax,ay)=>{const k=(TILES[at(ax,ay)]||{}).kind;return !!k&&k===kind;};
   const ink=(a)=>{g2.fillStyle="rgba(58,47,23,"+a+")";};
@@ -11132,6 +11259,7 @@ arrivalsOnRails().forEach(function(m){mqwarn("arrival",m,true);});
 troAudit().forEach(function(m){mqwarn("trolley",m,true);});
 buildAudit().forEach(function(m){mqwarn("builder",m,true);});
 outfitAudit().forEach(function(m){mqwarn("outfit",m,true);});
+outlineAudit().forEach(function(m){mqwarn("outline",m,true);});   /* a building no door may land in (grep "BUILDINGS FROM OUTLINES") */
 panelAudit().forEach(function(m){mqwarn("panel",m,true);});panelInit();   /* the customizing panel a world takes (grep "THE CUSTOMIZING PANEL A WORLD TAKES") */
 if(buildOK())droneRow();
 const SV=loadSave();
