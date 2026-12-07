@@ -238,6 +238,21 @@ shape you did not ask for is not free even when it is invisible. The 3D ground b
 asking whether that tile can stand — so binding a shape to a walkable letter paints a smudge on the
 pavement with nothing over it, baked into a texture where no scene-graph dump will ever find it.
 
+### The plant dials are locked unless your world turns them on (mq-v328, 2026-12-07)
+
+A plant file can be drawn with three dials turned, without a new file: **leaves** (every cloud's count, from a quarter
+to twice, at least one leaf a cloud), **trunk** (every cylinder and cone, the trunk and its branches together, from half
+to one and a half times as thick) and **branches** (0 to 4 extra branches, each a copy of one of the plant's own branches
+that names its wood, turned round the plant into the widest gap, its leaves from their own seed). The file is never
+changed. **They are locked** unless your world says exactly this, in one of its own files:
+
+    const PLANTDIALS = true;            // this world may turn its plants' dials
+
+Anything else (no line, `1`, `"yes"`) leaves them locked: a dial asked for then changes nothing, and the engine says so.
+A branch is marked for copying by its leaf cloud's `wood`, the number of the cylinder or cone it grows on in the same
+file; a plant that marks none gets no extra branches. A plant the dials take past a ceiling is refused whole, like any
+other file, and says why. The check is `node test/plants.js` (its part K).
+
 ### A world with NO `mesh` anywhere, in 3D — so you can leave it blank on purpose
 
 You do not have to draw a single part. Here is exactly what you get:
