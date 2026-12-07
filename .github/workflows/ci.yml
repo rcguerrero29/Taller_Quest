@@ -73,6 +73,8 @@ jobs:
         run: node test/publish.js --selftest && node test/publish.js
       - name: The game's own dice, every line apart and set by checks only, and the old rolls counted (and the check's own red cases first)
         run: node test/dice.js --selftest && node test/dice.js
+      - name: Plants made of leaves are built as their files say, the same on every visit, and a faulty file builds nothing (and the check's own red cases first)
+        run: node test/plants.js --selftest && node test/plants.js
       # #316: every literal part the games draw is built through the shape builder on this change's engine and
       # on the base's (each on its own three.js), and one byte of difference, or one setting of the material it
       # is drawn with, is a red. Plain node, so it runs before the browser install. Its self-test runs first,
