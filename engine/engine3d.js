@@ -487,7 +487,7 @@ const PLANTPRIM=Object.freeze(["box","sph","cyl","cone","torus"]);
 const PLANTKEYS=Object.freeze({
   prim:Object.freeze(Object.keys(PARTKEYS).filter(k=>PARTKEYS[k]!=="glass")),
   leaf:Object.freeze(["s","leaf","x","y","z","rx","ry","rz","sx","sy","sz","c","cb"]),
-  leaf_fill:Object.freeze(["s","leaf","mode","shape","r","h","sx","sy","sz","lsc","count","seed","x","y","z","rx","ry","rz","c","cb","pts","droop"])});
+  leaf_fill:Object.freeze(["s","leaf","mode","shape","r","h","sx","sy","sz","lsc","count","seed","x","y","z","rx","ry","rz","c","cb","pts","droop","wood"])});
 const PLANTHEX=/^#[0-9a-fA-F]{6}$/;
 /* EVERY FAULT IN A PLANT FILE, as {rule, msg}; an empty list is the only pass */
 function plantFaults(a){
@@ -528,7 +528,9 @@ function plantFaults(a){
       if(!(Array.isArray(P)&&P.length>=2&&P.length<=PLANTMAX.pts&&P.every(pt)))say("pts","part "+i+" is a branch cloud whose pts are not a list of 2 to "+PLANTMAX.pts+" points, each three real numbers from -"+PLANTMAX.len+" to "+PLANTMAX.len);
       else if(!(P.slice(1).reduce((s,q,j)=>s+Math.hypot(q[0]-P[j][0],q[1]-P[j][1],q[2]-P[j][2]),0)>0.001))say("pts","part "+i+" is a branch cloud whose path has no length");
       if(p.droop!==undefined&&!(typeof p.droop==="number"&&Number.isFinite(p.droop)&&p.droop>=0&&p.droop<=1))say("droop","part "+i+"'s droop is not a number from 0 to 1");}
-    else ["pts","droop"].forEach(k=>{if(p[k]!==undefined)say("key","part "+i+" says "+k+", which only a branch cloud may say");});
+    else ["pts","droop","wood"].forEach(k=>{if(p[k]!==undefined)say("key","part "+i+" says "+k+", which only a branch cloud may say");});
+    if(p.mode==="branch"&&p.wood!==undefined){const w=a.parts[p.wood];
+      if(!(Number.isInteger(p.wood)&&p.wood>=0&&p.wood<a.parts.length&&w&&typeof w==="object"&&(w.s==="cyl"||w.s==="cone")))say("wood","part "+i+"'s wood is not the number of a cylinder or cone part of this plant");}
     if(!(Number.isInteger(p.count)&&p.count>=1&&p.count<=PLANTMAX.count)){say("count","part "+i+"'s count is not a whole number from 1 to "+PLANTMAX.count);return;}
     if(p.seed!==undefined&&!(Number.isInteger(p.seed)&&p.seed>=0&&p.seed<=4294967295))say("seed","part "+i+"'s seed is not a whole number from 0 to 4294967295");
     if(!(typeof p.r==="number"&&p.r>0))say("r","part "+i+" is a cloud with no radius above 0");
@@ -645,7 +647,53 @@ function t3BakeLeaves(list,tint,at,o){tint=tint||tc;
 /* A PLANT AS A MESH: the primitives through the shape builder (t3MeshOf, exactly as any part), the leaves as one child mesh
    drawn on both faces. A file with any fault builds nothing and says why. `tag` and `at` are t3MeshOf's; `o` is near (left
    out) or far (PLANTVIEW) */
-function t3PlantMesh(a,tag,at,o){
+/* THE PLANT DIALS (the owner's confirmed goals of 2026-12-06 and 2026-12-07): three dials that change how a plant is drawn and
+   never its file, so its look can be tuned without a new file. LOCKED unless the world turns them on with exactly
+   `const PLANTDIALS=true;` in its own files; in a world that says nothing, a dial asked for changes nothing and says so.
+     leaves    every cloud's count times this, from a quarter to twice, at least one leaf a cloud
+     trunk     every cylinder and cone, the trunk and the branches together, this many times as thick, from half to one and a half
+     branches  0 to 4 extra branches: each a copy of one of the plant's own branches, a branch cloud that names its wood (the
+               cylinder or cone it grows on) with that wood, turned round the plant's middle into the widest gap between its
+               branches, its leaves from their own seed so no two copies match; a plant that marks no branch gets none
+   A plant the dials take over a ceiling is refused whole, like any other file. The ranges are the session's choice, easy to change. */
+const PLANTDIALRANGE=Object.freeze({leaves:Object.freeze([0.25,2]),trunk:Object.freeze([0.5,1.5]),branches:Object.freeze([0,4])});
+function plantDialsOn(){return typeof PLANTDIALS!=="undefined"&&PLANTDIALS===true;}
+function dialFaults(d){const F=[];
+  if(!d||typeof d!=="object"||Array.isArray(d))return ["the dials are not an object"];
+  Object.keys(d).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(PLANTDIALRANGE,k))F.push("there is no dial called "+JSON.stringify(k.slice(0,20)));});
+  Object.keys(PLANTDIALRANGE).forEach(k=>{if(d[k]===undefined)return;const v=d[k],[lo,hi]=PLANTDIALRANGE[k];
+    if(!(typeof v==="number"&&Number.isFinite(v)&&v>=lo&&v<=hi&&(k!=="branches"||Number.isInteger(v))))F.push("the "+k+" dial is not "+(k==="branches"?"a whole number":"a number")+" from "+lo+" to "+hi);});
+  return F;}
+/* a new plant file, the old one with the dials turned: the old one is not touched */
+function plantDialed(a,d){const b=JSON.parse(JSON.stringify(a)),lv=d.leaves===undefined?1:d.leaves,tk=d.trunk===undefined?1:d.trunk,nb=d.branches||0;
+  b.parts.forEach(p=>{
+    if(p.s==="leaf_fill")p.count=Math.max(1,Math.round(p.count*lv));
+    else if(tk===1)return;
+    else if(p.s==="cyl"){p.rt=(p.rt!==undefined?p.rt:(p.r||0.1))*tk;p.rb=(p.rb!==undefined?p.rb:(p.r||0.1))*tk;}
+    else if(p.s==="cone")p.r=(p.r||0.1)*tk;});
+  const marked=b.parts.filter(p=>p.s==="leaf_fill"&&p.mode==="branch"&&p.wood!==undefined);
+  if(!nb||!marked.length)return b;
+  const Y=new THREE.Vector3(0,1,0),TAU=2*Math.PI,wrap=x=>((x+Math.PI)%TAU+TAU)%TAU-Math.PI;
+  const angleOf=p=>{const t=p.pts[p.pts.length-1],v=new THREE.Vector3(t[0],t[1],t[2]).applyEuler(new THREE.Euler(p.rx||0,p.ry||0,p.rz||0,"YXZ"));
+    return Math.atan2((p.z||0)+v.z,(p.x||0)+v.x);};
+  const taken=marked.map(angleOf);
+  for(let e=0;e<nb;e++){const srt=taken.slice().sort((x,y)=>x-y);let gap=-1,from0=srt[0];
+    srt.forEach((x,i)=>{const g=(i+1<srt.length?srt[i+1]:srt[0]+TAU)-x;if(g>gap){gap=g;from0=x;}});
+    const want=wrap(from0+gap/2),src=marked[e%marked.length],turn=angleOf(src)-want; /* turning about y by t moves an angle by -t */
+    const spin=q=>{const v=new THREE.Vector3(q.x||0,q.y||0,q.z||0).applyAxisAngle(Y,turn);q.x=v.x;q.y=v.y;q.z=v.z;q.ry=(q.ry||0)+turn;return q;};
+    const wood=spin(JSON.parse(JSON.stringify(b.parts[src.wood]))),cloud=spin(JSON.parse(JSON.stringify(src)));
+    cloud.seed=(((src.seed===undefined?1:src.seed)+7919*(e+1))%4294967296)>>>0;
+    b.parts.push(wood);cloud.wood=b.parts.length-1;b.parts.push(cloud);taken.push(want);}
+  return b;}
+/* the plant to build: the file itself, or the file with the dials turned when the world allows it; null, said why, when not */
+function plantWithDials(a,d,who){
+  if(d===undefined||d===null)return a;
+  if(!plantDialsOn()){t3Note(who,"the plant dials are locked in this world, so the plant is built as its file says");return a;}
+  const DF=dialFaults(d);if(DF.length){t3Note(who,DF.slice(0,3).join("; ")+", so nothing is built");return null;}
+  const F=plantFaults(a);if(F.length)return a; /* the file's own faults are said by the build */
+  return plantDialed(a,d);}
+function t3PlantMesh(a,tag,at,o,d){
+  a=plantWithDials(a,d,"plant "+(a&&typeof a.kind==="string"?a.kind.slice(0,40):"?"));if(!a)return null;
   const F=plantFaults(a);
   if(F.length){t3Note("plant "+(a&&typeof a.kind==="string"?a.kind.slice(0,40):"?"),F.length+" fault(s), so nothing is built: "+F.slice(0,3).map(f=>f.msg).join("; "));return null;}
   const prims=a.parts.filter(p=>p.s!=="leaf"&&p.s!=="leaf_fill"),leaves=a.parts.filter(p=>p.s==="leaf"||p.s==="leaf_fill");
@@ -665,11 +713,12 @@ function t3PlantMesh(a,tag,at,o){
    hundred copies cost three draw calls, not two hundred. Hands back a group; its t3Place(x, y, z) puts each copy's leaves in
    the near or the far mesh by how far the camera at (x, y, z) is from it, and is called whenever the camera moves. A faulty plant, or a spot that is not real numbers
    inside the ceilings, builds nothing and says why. */
-function t3PlantCopies(a,spots,tag,at){
+function t3PlantCopies(a,spots,tag,at,d){
   const why=!Array.isArray(spots)||spots.length<1||spots.length>PLANTMAX.copies?"its spots are not a list of 1 to "+PLANTMAX.copies:
     (spots.find(s=>!s||typeof s!=="object"||![s.x,s.z,s.ry===undefined?0:s.ry].every(v=>typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<=PLANTMAX.reach))
       ?"a spot is not x, z and ry as real numbers no further than "+PLANTMAX.reach+" from 0":null);
   if(why){t3Note("plant copies "+(a&&typeof a.kind==="string"?a.kind.slice(0,40):"?"),why+", so nothing is built");return null;}
+  a=plantWithDials(a,d,"plant copies "+(a&&typeof a.kind==="string"?a.kind.slice(0,40):"?"));if(!a)return null;
   const near=t3PlantMesh(a,tag,at,PLANTVIEW.near);if(!near)return null;
   const far=t3PlantMesh(a,tag,at,PLANTVIEW.far),g=new THREE.Group(),n=spots.length;
   const make=(src,name)=>{if(!src||!src.geometry.attributes.position.count)return null;
