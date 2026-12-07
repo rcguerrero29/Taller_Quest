@@ -23,6 +23,9 @@
      D  the same file builds the same bytes in two separate builders; another seed lays the same number of leaves elsewhere
      E  a cloud's sx, sy and sz say where its leaves sit, not their shape: a cloud twice as wide lays leaves of the same size
      F  a leaf's corner takes its colour from its part's c and cb by the corner's k, through t3CornerMix
+     J  a branch cloud lays its count of leaves along its own path, each within its r and a leaf of it, from foot to tip, twice
+        as far along a path twice as long, the same on every visit; far, about the far share of them as cards, each exactly
+        where it is near and still from foot to tip; and every fault of a branch's path, droop or keys is refused
      G  every rule refuses: a file with one fault of each kind is refused, its fault named, and nothing is built
      H  far: every leaf is its card of four triangles whose front faces its normal; the crown reaches about as far as near;
         a cloud lays fewer leaves, except a small one; the leaves on a crown's innermost shell are left out; and every leaf
@@ -251,6 +254,53 @@ function check(src) {
       const Q = fresh(); let r; try { r = Q.t3PlantCopies(GOOD(), sp, {}, null); } catch (e) { say('I', what + ' throws instead of being refused'); return; }
       if (r) say('I', what + ' is built anyway'); else if (!Q.notes.some(n => /nothing is built/.test(n))) say('I', what + ' builds nothing and does not say why'); }); }
 
+  /* J: leaves along a branch's own path */
+  { const W = fresh(), V = W.PLANTVIEW, path = [[0, 0, 0], [0.3, 0.4, 0], [0.7, 0.6, 0.1], [1.1, 0.55, 0.3]];
+    const br = (pts, o) => ({ s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'branch', pts, r: 0.12, lsc: 0.1, count: 40, seed: 6, droop: 0.4, ...o });
+    const plantOf = c => ({ kind: 'one_branch', category: 'flora', height: 1.5, leafTypes: ['lobed_leaf_1'], parts: [{ s: 'cyl', rt: 0.02, rb: 0.03, h: 0.5, y: 0.25, c: '#5A3E2B' }, c] });
+    const F0 = W.plantFaults(plantOf(br(path)));
+    if (F0.length) say('J', 'a plant with a branch cloud is refused: ' + F0.map(f => f.msg).join('; '));
+    else {
+      const per = W.LEAFSHAPES.lobed_leaf_1.v.length, leavesAt = c => { const o = []; for (let i = 0; i < c.pos.length; i += per) { let x = 0, y = 0, z = 0; for (let j = i; j < i + per; j += 3) { x += c.pos[j]; y += c.pos[j + 1]; z += c.pos[j + 2]; } o.push([x / (per / 3), y / (per / 3), z / (per / 3)]); } return o; };
+      const near = W.leafCloud(br(path), V.near), at = leavesAt(near);
+      if (at.length !== 40) say('J', 'a branch cloud of 40 lays ' + at.length + ' leaves near, not its count');
+      /* how far along the path each leaf sits (0 at its foot, 1 at its tip), and how far from it */
+      const seg = [], cum = [0]; for (let i = 0; i < path.length - 1; i++) { seg.push([path[i], path[i + 1]]); cum.push(cum[i] + Math.hypot(...[0, 1, 2].map(a => path[i + 1][a] - path[i][a]))); }
+      const along = q => { let best = [Infinity, 0]; seg.forEach(([A, B], i) => { const d = [0, 1, 2].map(a => B[a] - A[a]), L2 = d.reduce((s, v) => s + v * v, 0), t = Math.max(0, Math.min(1, [0, 1, 2].reduce((s, a) => s + (q[a] - A[a]) * d[a], 0) / L2)), c = [0, 1, 2].map(a => A[a] + d[a] * t), dist = Math.hypot(...[0, 1, 2].map(a => q[a] - c[a]));
+        if (dist < best[0]) best = [dist, (cum[i] + t * Math.sqrt(L2)) / cum[cum.length - 1]]; }); return best; };
+      const A = at.map(along);
+      if (A.some(([d]) => d > 0.12 + 0.13)) say('J', 'a branch cloud lays a leaf ' + Math.max(...A.map(a => a[0])).toFixed(2) + ' from its path, further than its r and a leaf\'s length: its leaves do not follow the branch');
+      if (!(A.some(([, u]) => u < 0.15) && A.some(([, u]) => u > 0.85))) say('J', 'a branch cloud does not cover its path from foot to tip');
+      const long = leavesAt(W.leafCloud(br(path.map(q => q.map(v => v * 2))), V.near)), sp = a => Math.max(...a.map(q => q[0])) - Math.min(...a.map(q => q[0]));
+      if (!(sp(long) > sp(at) * 1.6)) say('J', 'a branch twice as long does not lay its leaves twice as far: the path does not place them');
+      const again = leavesAt(fresh().leafCloud(br(path), V.near)), other = leavesAt(W.leafCloud(br(path, { seed: 7 }), V.near));
+      if (JSON.stringify(again) !== JSON.stringify(at)) say('J', 'the same branch cloud lays its leaves elsewhere on another visit');
+      if (JSON.stringify(other) === JSON.stringify(at)) say('J', 'another seed lays a branch cloud exactly where the first did');
+      /* far: cards, spread along the whole path, each exactly where it is near */
+      const farc = W.leafCloud(br(path), V.far), cards = farc.idx.length / 12, want = Math.round(40 * V.far.keep);
+      if (Math.abs(cards - want) > 1) say('J', 'far, a branch cloud of 40 keeps ' + cards + ' leaves, not about ' + want);
+      const nearK = W.leafCloud(br(path), Object.assign({}, V.far, { card: false, grow: 1 })), kept = leavesAt(nearK);
+      const key = q => q.map(v => v.toFixed(6)).join(','), nearSet = new Set(at.map(key));
+      if (!kept.every(q => nearSet.has(key(q)))) say('J', 'far, a leaf a branch keeps is not where it is near: leaving a leaf out moves the others');
+      const KA = kept.map(along);
+      if (!(KA.some(([, u]) => u < 0.15) && KA.some(([, u]) => u > 0.85))) say('J', 'far, the leaves a branch keeps do not reach from its foot to its tip, so a far branch is bare at one end');
+    }
+    const RB = [
+      ['key', 'a canopy that says pts', c => { c.mode = 'canopy'; delete c.droop; }, /says pts, which only a branch cloud may say/],
+      ['key', 'a canopy that says droop', c => { c.mode = 'canopy'; delete c.pts; }, /says droop, which only a branch cloud may say/],
+      ['pts', 'a branch with no pts', c => { delete c.pts; }, /pts are not a list/],
+      ['pts', 'a branch of one point', c => { c.pts = [[0, 0, 0]]; }, /pts are not a list/],
+      ['pts', 'a branch of 33 points', c => { c.pts = Array.from({ length: 33 }, (_, i) => [i / 10, 0, 0]); }, /pts are not a list/],
+      ['pts', 'a branch point that is not a number', c => { c.pts[1] = [0.3, NaN, 0]; }, /pts are not a list/],
+      ['pts', 'a branch point past the ceiling', c => { c.pts[1] = [9, 0, 0]; }, /pts are not a list/],
+      ['pts', 'a branch with no length', c => { c.pts = [[0.2, 0.2, 0.2], [0.2, 0.2, 0.2]]; }, /path has no length/],
+      ['droop', 'a droop of 2', c => { c.droop = 2; }, /droop is not a number from 0 to 1/],
+      ['key', 'a branch that says sx', c => { c.sx = 2; }, /only a cloud round a ball may say/]];
+    RB.forEach(([rule, what, make, why]) => { const c = br(path.map(q => q.slice())); make(c); const g = plantOf(c); let F2;
+      try { F2 = fresh().plantFaults(g); } catch (e) { say('J', what + ' throws in plantFaults instead of being refused'); return; }
+      if (!F2.some(f => f.rule === rule && why.test(f.msg))) say('J', what + ' is not refused by the rule "' + rule + '"' + (F2.length ? ' (refused only as: ' + F2.map(f => f.msg).join('; ').slice(0, 140) + ')' : ''));
+      else { const Q = fresh(); let mm = null; try { mm = Q.t3PlantMesh(g, {}, null); } catch (e) {} if (mm) say('J', what + ' is refused, and built anyway'); } }); }
+
   /* G: every rule refuses, names its fault, and nothing is built */
   const R = [
     ['shape', 'the plant is not an object', () => []],
@@ -317,7 +367,7 @@ function main() {
   if (red.length) { red.forEach(r => console.log('FAIL ' + r)); console.log('\nTHE PLANT CHECK: ' + red.length + ' red.'); return 1; }
   const X = load(src)();
   notes.forEach(n => console.log(n));
-  console.log('green: the plant builder holds ' + Object.keys(X.LEAFSHAPES).length + ' leaf shapes, each named by its look and a number and keeping its facts (' + Object.keys(X.LEAFSHAPES).join(', ') + '), builds a plant of every kind of part the same on every visit, its primitives byte for byte as the shape builder and its leaves on both faces in the time of day, places a cloud\'s leaves by its own axes without changing their size, colours each leaf corner by its own k, refuses a file with any of 30 faults, building nothing; and far away draws each leaf as a card of four triangles, keeping every leaf that stays where it is near, and draws any number of copies of a plant in three draws.');
+  console.log('green: the plant builder holds ' + Object.keys(X.LEAFSHAPES).length + ' leaf shapes, each named by its look and a number and keeping its facts (' + Object.keys(X.LEAFSHAPES).join(', ') + '), builds a plant of every kind of part the same on every visit, its primitives byte for byte as the shape builder and its leaves on both faces in the time of day, places a cloud\'s leaves by its own axes without changing their size, colours each leaf corner by its own k, refuses a file with any of 30 faults, building nothing; and far away draws each leaf as a card of four triangles, keeping every leaf that stays where it is near, and draws any number of copies of a plant in three draws; and lays a branch cloud\'s leaves along its own path from foot to tip, far away too.');
   return 0;
 }
 
@@ -350,12 +400,17 @@ function selftest() {
     ['a leaf\'s normal left unturned', () => plant('.applyMatrix3(nm).normalize()', '.normalize()'), /normals are not its shape's normals turned with it/],
     ['the plant builder reading the page\'s window', () => plant('const PLANTHEX=', 'const PLANTW=window.innerWidth;const PLANTHEX='), /may only read THREE, T3, tc, t3Note, PARTKEYS, t3MeshOf and t3CornerMix/],
     ['the innermost shell never left out', () => plant('if(o.inner||radF>=PLANTVIEW.innerBelow)put(', 'put('), /the innermost shell is not left out|lays as many leaves as with it/],
-    ['a leaf left out moving the others', () => plant('[0,1,0],roll,ls,hr)', '[0,1,0],(rnd()-0.5)*0.85,ls,hr)'), /leaving a leaf out moves the others/],
+    ['a leaf left out moving the others', () => plant('uz*az*radF],fwd,[0,1,0],roll,ls,hr)', 'uz*az*radF],fwd,[0,1,0],(rnd()-0.5)*0.85,ls,hr)'), /leaving a leaf out moves the others/],
     ['far leaves drawn as the full leaf', () => plant('const L=o.card?leafCard(p.leaf):LEAFSHAPES[p.leaf]', 'const L=LEAFSHAPES[p.leaf]'), /every far leaf should be its card of four triangles/],
     ['the far card wound backwards', () => plant('i:[0,5,1,1,5,2,2,5,4,2,4,3]', 'i:[0,1,5,1,2,5,2,4,5,2,3,4]'), /face away from their own normal/],
     ['far leaves grown too big', () => plant('far:Object.freeze({keep:0.6,grow:1.15,', 'far:Object.freeze({keep:0.6,grow:2.5,'), /more than a fifth apart/],
     ['a bed\'s few flowers thinned far', () => plant('if(p.count<=PLANTVIEW.few)o=', 'if(false)o='), /a cloud of 12 flowers does not keep all 12/],
     ['every copy drawn near', () => plant('<PLANTVIEW.farFrom,im=', '<Infinity,im='), /should be near and the three beyond far/],
+    ['a branch\'s leaves laid round the middle instead of along its path', () => plant('c=[A[0]+(B[0]-A[0])*lt+rd[0]*off,A[1]+(B[1]-A[1])*lt+rd[1]*off-dr*0.3*off,A[2]+(B[2]-A[2])*lt+rd[2]*off]', 'c=[rd[0]*off,rd[1]*off-dr*0.3*off,rd[2]*off]'), /its leaves do not follow the branch|does not cover its path|the path does not place them/],
+    ['a far branch keeping only the leaves near its foot', () => plant('if(o.keep>=1||Math.floor((q+1)*o.keep)>Math.floor(q*o.keep))put(c,', 'if(q<Math.round(all*o.keep))put(c,'), /bare at one end/],
+    ['a far branch drawing new numbers for the leaves it keeps', () => plant('const P=p.pts,cum=[0],dr=p.droop===undefined?0.45:p.droop,all=p.count;', 'const P=p.pts,cum=[0],dr=p.droop===undefined?0.45:p.droop,all=Math.max(1,Math.round(p.count*o.keep));'), /a leaf a branch keeps is not where it is near/],
+    ['a branch\'s path ceiling removed', () => plant('P.length>=2&&P.length<=PLANTMAX.pts&&P.every(pt)', 'P.length>=2&&P.every(pt)'), /a branch of 33 points is not refused/],
+    ['pts let through on a cloud round a ball', () => plant('else ["pts","droop"].forEach(k=>{if(p[k]!==undefined)say(', 'else ["droop"].forEach(k=>{if(p[k]!==undefined)say('), /a canopy that says pts is not refused/],
     ['the copies culled', () => plant('im.count=0;im.frustumCulled=false;', 'im.count=0;im.frustumCulled=true;'), /can be culled/],
     ['a bed\'s few flowers thinned far by leaving their inner shell out', () => plant('o=Object.assign({},o,{keep:1,grow:1,inner:true})', 'o=Object.assign({},o,{keep:1,grow:1})'), /a cloud of 12 flowers does not keep all 12/],
     ['a mesh for each copy', () => plant('const M={prim:make(near,"primitives")', 'spots.slice(1).forEach(()=>g.add(new THREE.Mesh(near.geometry,near.material)));const M={prim:make(near,"primitives")'), /a copy costs a draw call|meshes, where they should be three/],

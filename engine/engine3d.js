@@ -418,7 +418,8 @@ const t3MeshOf=(parts,tag,at)=>{
      {s:"leaf_fill", leaf:<name>, mode, shape, r, h, sx,sy,sz, lsc, count, seed, x,y,z, rx,ry,rz, c, cb}
          a cloud of `count` leaves of that shape, each about `lsc` long, scattered over a ball of radius r whose three axes
          are r·sx, r·sy and r·sz (here sx, sy and sz are the cloud's own axes, NOT a stretch: a leaf in a long cloud keeps its
-         own shape), in one of the ways named in LEAFMODES. The cloud is the same on every visit: its scatter is worked out
+         own shape), in one of the ways named in LEAFMODES; a branch cloud instead says pts, a path of 2 to 32 points in its own
+         frame, and droop (0 to 1), and lays its leaves along that path, so each branch of a plant carries its own leaves. The cloud is the same on every visit: its scatter is worked out
          from its own `seed` and nothing else, so two copies of a plant differ only by where they stand.
    On a leaf, c and cb are the colour at the leaf's tip side and at its foot: each corner mixes them by how far up the LEAF it
    is (the shape's own `k`, 0 to 1), not by its height in the world, because a leaf hanging upside down is still darker at its
@@ -477,16 +478,16 @@ const LEAFSHAPES=leafFreeze({
     k:[.456,.352,.24,.352,.456,.501,.398,.285,.398,.501,.537,.433,.321,.433,.537,.577,.473,.361,.473,.577,.607,.503,.391,.503,.607,.647,.544,.431,.544,.647,.688,.584,.472,.584,.688,.723,.619,.507,.619,.723,.768,.665,.552,.665,.768,.814,.71,.598,.71,.814,.849,.745,.633,.745,.849,.889,.786,.673,.786,.889,.925,.821,.709,.821,.925,.96,.856,.744,.856,.96],
     i:[0,1,6,0,6,5,1,2,7,1,7,6,2,3,8,2,8,7,3,4,9,3,9,8,5,6,11,5,11,10,6,7,12,6,12,11,7,8,13,7,13,12,8,9,14,8,14,13,10,11,16,10,16,15,11,12,17,11,17,16,12,13,18,12,18,17,13,14,19,13,19,18,15,16,21,15,21,20,16,17,22,16,22,21,17,18,23,17,23,22,18,19,24,18,24,23,20,21,26,20,26,25,21,22,27,21,27,26,22,23,28,22,28,27,23,24,29,23,29,28,25,26,31,25,31,30,26,27,32,26,32,31,27,28,33,27,33,32,28,29,34,28,34,33,30,31,36,30,36,35,31,32,37,31,37,36,32,33,38,32,38,37,33,34,39,33,39,38,35,36,41,35,41,40,36,37,42,36,42,41,37,38,43,37,43,42,38,39,44,38,44,43,40,41,46,40,46,45,41,42,47,41,47,46,42,43,48,42,48,47,43,44,49,43,49,48,45,46,51,45,51,50,46,47,52,46,52,51,47,48,53,47,53,52,48,49,54,48,54,53,50,51,56,50,56,55,51,52,57,51,57,56,52,53,58,52,58,57,53,54,59,53,59,58,55,56,61,55,61,60,56,57,62,56,62,61,57,58,63,57,63,62,58,59,64,58,64,63,60,61,66,60,66,65,61,62,67,61,67,66,62,63,68,62,68,67,63,64,69,63,69,68]}});
 /* how a cloud may scatter its leaves; the first three plants use these five */
-const LEAFMODES=Object.freeze(["canopy","mound","drape","pad","rosette"]);
+const LEAFMODES=Object.freeze(["canopy","mound","drape","pad","rosette","branch"]);
 /* THE CEILINGS, per file: none of today's plants comes near them */
-const PLANTMAX=Object.freeze({parts:400,count:2000,tris:250000,len:8,turn:8*Math.PI,stretch:16,copies:4096,reach:4096});
+const PLANTMAX=Object.freeze({parts:400,count:2000,tris:250000,len:8,turn:8*Math.PI,stretch:16,copies:4096,reach:4096,pts:32});
 const PLANTTOP=Object.freeze(["kind","category","height","leafTypes","parts"]);
 const PLANTPRIM=Object.freeze(["box","sph","cyl","cone","torus"]);
 /* the keys each kind of plant part may say, and nothing else; a primitive may say what the one list says, except glass */
 const PLANTKEYS=Object.freeze({
   prim:Object.freeze(Object.keys(PARTKEYS).filter(k=>PARTKEYS[k]!=="glass")),
   leaf:Object.freeze(["s","leaf","x","y","z","rx","ry","rz","sx","sy","sz","c","cb"]),
-  leaf_fill:Object.freeze(["s","leaf","mode","shape","r","h","sx","sy","sz","lsc","count","seed","x","y","z","rx","ry","rz","c","cb"])});
+  leaf_fill:Object.freeze(["s","leaf","mode","shape","r","h","sx","sy","sz","lsc","count","seed","x","y","z","rx","ry","rz","c","cb","pts","droop"])});
 const PLANTHEX=/^#[0-9a-fA-F]{6}$/;
 /* EVERY FAULT IN A PLANT FILE, as {rule, msg}; an empty list is the only pass */
 function plantFaults(a){
@@ -521,6 +522,13 @@ function plantFaults(a){
     if(kind==="leaf"){tris+=lt;return;}
     if(!LEAFMODES.includes(p.mode))say("mode","part "+i+"'s mode "+JSON.stringify(String(p.mode).slice(0,20))+" is none the engine knows ("+LEAFMODES.join(", ")+")");
     if(p.shape!==undefined&&p.shape!=="sph"&&p.shape!=="cone")say("shape","part "+i+"'s shape is neither \"sph\" nor \"cone\"");
+    if(p.mode==="branch"){ /* a branch lays its leaves along its own path, so the ball's axes and shape say nothing to it */
+      ["sx","sy","sz","shape","h"].forEach(k=>{if(p[k]!==undefined)say("key","part "+i+" is a branch cloud and says "+k+", which only a cloud round a ball may say");});
+      const P=p.pts,pt=q=>Array.isArray(q)&&q.length===3&&q.every(v=>typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<=PLANTMAX.len);
+      if(!(Array.isArray(P)&&P.length>=2&&P.length<=PLANTMAX.pts&&P.every(pt)))say("pts","part "+i+" is a branch cloud whose pts are not a list of 2 to "+PLANTMAX.pts+" points, each three real numbers from -"+PLANTMAX.len+" to "+PLANTMAX.len);
+      else if(!(P.slice(1).reduce((s,q,j)=>s+Math.hypot(q[0]-P[j][0],q[1]-P[j][1],q[2]-P[j][2]),0)>0.001))say("pts","part "+i+" is a branch cloud whose path has no length");
+      if(p.droop!==undefined&&!(typeof p.droop==="number"&&Number.isFinite(p.droop)&&p.droop>=0&&p.droop<=1))say("droop","part "+i+"'s droop is not a number from 0 to 1");}
+    else ["pts","droop"].forEach(k=>{if(p[k]!==undefined)say("key","part "+i+" says "+k+", which only a branch cloud may say");});
     if(!(Number.isInteger(p.count)&&p.count>=1&&p.count<=PLANTMAX.count)){say("count","part "+i+"'s count is not a whole number from 1 to "+PLANTMAX.count);return;}
     if(p.seed!==undefined&&!(Number.isInteger(p.seed)&&p.seed>=0&&p.seed<=4294967295))say("seed","part "+i+"'s seed is not a whole number from 0 to 4294967295");
     if(!(typeof p.r==="number"&&p.r>0))say("r","part "+i+" is a cloud with no radius above 0");
@@ -579,6 +587,24 @@ function leafCloud(p,o){o=o||PLANTVIEW.near;if(p.count<=PLANTVIEW.few)o=Object.a
           fwd=[Math.cos(side)*0.32,-0.94,Math.sin(side)*0.32],up=[Math.cos(th),0.2,Math.sin(th)],ls=lsc*(0.88+0.24*rnd()),
           hr=Math.max(0.08,Math.min(1,0.22+0.78*(1-v)*(0.72+0.28*rF)));
         put([cx+Math.cos(side)*0.03,py,cz+Math.sin(side)*0.03],fwd,up,(rnd()-0.5)*0.5,ls,hr);}}}
+  else if(p.mode==="branch"){ /* along the branch's own path, pts in the cloud's frame: each leaf at a point along it, the whole
+           path covered from foot to tip, turned round it by the golden angle and set out from it by up to r, fullest in the
+           middle and smaller toward the tip, hanging by droop (0 to 1). Every leaf draws its numbers whether it is kept or
+           not, and far away the leaves kept are spread evenly along the path, so each is exactly where it is near */
+    const P=p.pts,cum=[0],dr=p.droop===undefined?0.45:p.droop,all=p.count;
+    for(let s=0;s<P.length-1;s++)cum.push(cum[s]+Math.hypot(P[s+1][0]-P[s][0],P[s+1][1]-P[s][1],P[s+1][2]-P[s][2]));
+    const tot=Math.max(1e-4,cum[cum.length-1]);
+    for(let q=0;q<all;q++){const u=Math.max(0.02,Math.min(0.99,(q+0.15+0.7*rnd())/all)),want=u*tot;let s=0;
+      while(s<P.length-2&&cum[s+1]<want)s++;
+      const lt=Math.max(0,Math.min(1,(want-cum[s])/Math.max(1e-5,cum[s+1]-cum[s]))),A=P[s],B=P[s+1],
+        T=lfNorm([B[0]-A[0],B[1]-A[1],B[2]-A[2]]),U=lfNorm(lfCross(T,Math.abs(T[1])>0.9?[1,0,0]:[0,1,0])),W=lfNorm(lfCross(U,T)),
+        phi=q*GA+(rnd()-0.5)*0.65,cp=Math.cos(phi),sp=Math.sin(phi),rd=[U[0]*cp+W[0]*sp,U[1]*cp+W[1]*sp,U[2]*cp+W[2]*sp],
+        env=Math.sin(Math.PI*Math.min(0.96,0.14+0.86*u)),off=r*(0.2+0.78*Math.sqrt(rnd()))*(0.55+0.45*env),
+        c=[A[0]+(B[0]-A[0])*lt+rd[0]*off,A[1]+(B[1]-A[1])*lt+rd[1]*off-dr*0.3*off,A[2]+(B[2]-A[2])*lt+rd[2]*off],
+        fwd=[rd[0]*0.78+T[0]*0.22+(rnd()-0.5)*0.22,rd[1]*0.7-dr*0.48+(rnd()-0.5)*0.18,rd[2]*0.78+T[2]*0.22+(rnd()-0.5)*0.22],
+        ls=lsc*(1.06-0.34*u)*(0.86+0.28*rnd()),hr=Math.max(0.28,Math.min(1,0.72+0.22*rd[1]+0.12*(1-u)+0.08*rnd())),
+        roll=(rnd()-0.5)*0.85;
+      if(o.keep>=1||Math.floor((q+1)*o.keep)>Math.floor(q*o.keep))put(c,fwd,[0,1,0],roll,ls,hr);}}
   else if(p.mode==="pad"){
     for(let q=0;q<n;q++){const rF=Math.sqrt((q+0.4)/n)*0.9,th=q*GA+(rnd()-0.5)*0.45,layer=((q%3)-1)*0.48+(rnd()-0.5)*0.22,
         env=Math.sqrt(Math.max(0.15,1-rF*rF*0.68)),px=Math.cos(th)*rF*ax,pz=Math.sin(th)*rF*az,py=layer*ay*env*0.82,
