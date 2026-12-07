@@ -15,18 +15,32 @@
        building's, ghost the building that hides the player and only that one, and hand a tap on its roof back with no tile.
        Where no world has room for two, one is planted and the question about a second is said not asked; where none has
        room for even one, that is said aloud, COUNT-ONLY, and only the rules above were asked.
-   4 · CLOSED BY DEFAULT. A page declaring two outlines that overlap stamps nothing and says so at boot, in red. */
+   3½ · ROOFS (mq-v329), ON TWO PAGES OF THEIR OWN, in the same two places: first a flat roof on the slanted building and a hip
+       on the square one, then a tower on the slanted one (over walls too low to hide anybody) and a gable on the square one.
+       Each must stand with its roof as declared; in 3D one mesh each, with the triangles its kind costs, its top at h and the
+       rise (a flat roof's low wall), the roof's colour on it; a tile under it as high as the roof is over the tile's middle;
+       the cutaway asking the roof where the line crosses it (the tower's slope hides the player though its walls cannot); and
+       from above and on the map, a sloped roof in its own colour, a flat one still in its cap.
+   4 · CLOSED BY DEFAULT. A page declaring two outlines that overlap stamps nothing and says so at boot, in red.
+   5 · IN PLAIN NODE, NO BROWSER: `node test/lib/outlines.js` (grep `function nodeCheck`). The outline code is cut out of the
+       engine's two files and run on vendor/three.min.js: every rule on its plant as in 2; a building with no roof built here
+       and on the engine it replaced (origin/main, or --base <ref>), byte for byte; each kind of roof's triangles, top, colours,
+       slopes and the faces it turns to the light; a flat roof's low wall along every side of an L; and the height the
+       cutaway and a tile ask of a roof, held to the roof the mesh draws. */
 'use strict';
 const OK = { pts: [[1, 0], [4, 0], [4, 2], [1.5, 2]], wall: '#AA8866', cap: '#664433', h: 2 };
 const DEFS = { t: ['..........', '..........', '..........', '....E.....'] };
 const PLACES = [{ world: 't', x: 7, y: 1, why: 'a planted spawn' }];
 const o = (k, v) => Object.assign({}, OK, { [k]: v });
+const RECT = [[1, 0], [4, 0], [4, 2], [1, 2]], RECT_BACK = RECT.slice().reverse(), ELL = [[1, 0], [4, 0], [4, 1], [2, 1], [2, 2], [1, 2]];
+/* numbers JSON cannot carry, for the trip into the page and back */
+const enc = v => JSON.parse(JSON.stringify(v, (k, x) => x === Infinity ? '__inf__' : typeof x === 'number' && x !== x ? '__nan__' : x === undefined ? '__undef__' : x));
 /* [the rule that must be named, what is wrong, the declaration, defs (DEFS when left out), words its message must carry (any, when left out)] */
 const REDS = [
   ['shape', 'OUTLINES is a list', [OK]],
   ['shape', 'an outline is a word', { t: ['a building'] }],
   ['world', 'a world the pack does not lay', { nowhere: [OK] }],
-  ['key', 'an outline says a key it does not have', { t: [o('roof', 1)] }],
+  ['key', 'an outline says a key it does not have', { t: [o('door', 1)] }],
   ['colour', 'a wall colour by name', { t: [o('wall', 'red')] }],
   ['colour', 'a roof colour one digit short', { t: [o('cap', '#12345')] }],
   ['height', 'a height of nought', { t: [o('h', 0)] }],
@@ -49,7 +63,52 @@ const REDS = [
   ['overlap', 'two that cross and share no tile', { t: [o('pts', [[4, 1.5], [4, 3], [5, 0]]), o('pts', [[5, 2.5], [3, 2], [2.5, 0], [1.5, 2]])] }, { t: ['......', '......', '......', '......'] }],
   ['overlap', 'a corner of one inside the other, and no tile shared', { t: [o('pts', [[2, 2], [5.5, 1], [4, 2.5]]), o('pts', [[1.5, 2], [6, 4], [4.5, 2]])] }, { t: ['......', '......', '......', '......'] }],
   ['overlap', 'two that share a tile and nothing else', { t: [o('pts', [[4.5, 1.5], [5.5, 2.5], [4, 3], [6, 2.5]]), o('pts', [[1.5, 0], [5.5, 2.5], [1, 3.5], [0.5, 2.5]])] }, { t: ['......', '......', '......', '......'] }],
+  /* ROOFS (mq-v329): every way a roof can be wrong, each by its rule and the words that say which */
+  ...[
+    ['a roof that is a number', 1, 'roof is 1'],
+    ['a roof that is nothing', null, 'roof is null'],
+    ['a roof that is a list', [], 'a roof is an object'],
+    ['a roof of a kind there is not', { kind: 'dome', rise: 1 }, 'roof kind is "dome"'],
+    ['a roof that names no kind', { rise: 1 }, 'roof kind is undefined'],
+    ['a roof whose kind is a word every object answers to', { kind: 'constructor' }, 'roof kind is "constructor"'],
+    ['a hip that says a flat roof\'s low wall', { kind: 'hip', rise: 1, wall: 0.2 }, 'roof says "wall"', 'R'],
+    ['a hip that says which way its ridge runs', { kind: 'hip', rise: 1, along: 'x' }, 'roof says "along"', 'R'],
+    ['a flat roof that says a rise', { kind: 'flat', wall: 0.2, rise: 1 }, 'roof says "rise"'],
+    ['a flat roof\'s low wall too low', { kind: 'flat', wall: 0.04 }, 'roof wall is 0.04'],
+    ['a flat roof\'s low wall too tall', { kind: 'flat', wall: 0.61 }, 'roof wall is 0.61'],
+    ['a flat roof with no low wall', { kind: 'flat' }, 'roof wall is undefined'],
+    ['a hip too low', { kind: 'hip', rise: 0.09 }, 'roof rise is 0.09', 'R'],
+    ['a hip too tall', { kind: 'hip', rise: 3.01 }, 'roof rise is 3.01', 'R'],
+    ['a hip without end', { kind: 'hip', rise: Infinity }, 'roof rise is Infinity', 'R'],
+    ['a hip that is not a number', { kind: 'hip', rise: NaN }, 'roof rise is NaN', 'R'],
+    ['a hip\'s rise in words', { kind: 'hip', rise: '1' }, 'roof rise is "1"', 'R'],
+    ['a gable too tall', { kind: 'gable', rise: 3.5, along: 'x' }, 'roof rise is 3.5', 'R'],
+    ['a tower too low', { kind: 'tower', rise: 0.19 }, 'roof rise is 0.19'],
+    ['a tower too tall', { kind: 'tower', rise: 6.01 }, 'roof rise is 6.01'],
+    ['a gable that says no axis', { kind: 'gable', rise: 1 }, 'roof along is undefined', 'R'],
+    ['a gable along an axis the floor has not', { kind: 'gable', rise: 1, along: 'z' }, 'roof along is "z"', 'R'],
+    ['a roof colour by name', { kind: 'tower', rise: 1, c: 'red' }, 'roof c is "red"'],
+    ['a roof colour one digit short', { kind: 'flat', wall: 0.2, c: '#12345' }, 'roof c is "#12345"'],
+    ['a roof colour in numbers', { kind: 'hip', rise: 1, c: 0x123456 }, 'roof c is 1193046', 'R'],
+    ['a hip on a ring that is no rectangle', { kind: 'hip', rise: 1 }, 'four-cornered rectangle'],
+    ['a gable on a ring that is no rectangle', { kind: 'gable', rise: 1, along: 'y' }, 'four-cornered rectangle'],
+    ['a hip on a square turned on its corner', { kind: 'hip', rise: 1 }, 'four-cornered rectangle', [[2.5, 0], [3.5, 1], [2.5, 2], [1.5, 1]]],
+    ['a hip on an L', { kind: 'hip', rise: 1 }, 'four-cornered rectangle', 'L'],
+    ['a tower on an L', { kind: 'tower', rise: 1 }, 'convex outline: this one turns inward at corner 3', 'L'],
+  ].map(([why, roof, words, pts]) => ['roof', why, { t: [Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})] }, null, words]),
 ];
+/* and every roof that is right names nothing, each kind at both ends of its range, with a colour and without one */
+const GOODS = [
+  ['a flat roof on the slanted ring', { kind: 'flat', wall: 0.05 }],
+  ['a flat roof on an L, its own colour', { kind: 'flat', wall: 0.6, c: '#D9C7A0' }, 'L'],
+  ['a hip on a rectangle', { kind: 'hip', rise: 0.1 }, 'R'],
+  ['a hip on a rectangle written the other way round', { kind: 'hip', rise: 3, c: '#8C2F1C' }, RECT_BACK],
+  ['a gable along x', { kind: 'gable', rise: 1, along: 'x' }, 'R'],
+  ['a gable along y, its own colour', { kind: 'gable', rise: 3, along: 'y', c: '#7a3b2a' }, 'R'],
+  ['a tower on the slanted ring', { kind: 'tower', rise: 0.2 }],
+  ['a tower on a convex ring with a corner in a straight side', { kind: 'tower', rise: 6, c: '#4A5A7A' }, [[1, 0], [2.5, 0], [4, 0], [4, 2], [1, 2]]],
+  ['a roof that is said and left undefined', undefined],
+].map(([why, roof, pts]) => [why, Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})]);
 
 module.exports = async function outlineCheck({ browser, file, page, boot }) {
   const P = [], said = [];
@@ -95,12 +154,13 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
   } else said.push('no world in this pack declares OUTLINES, so no building of its own was asked');
 
   /* ---- 2 · each rule red on its own plant ---- */
-  const reds = await page.evaluate(([REDS, OK, DEFS, PLACES]) => {
-    const fix = v => JSON.parse(JSON.stringify(v), (k, x) => x === '__inf__' ? Infinity : x);
-    const good = outlineFaults({ t: [OK] }, DEFS, PLACES).map(f => f.rule + ': ' + f.msg);
+  const reds = await page.evaluate(([REDS, OK, DEFS, PLACES, GOODS]) => {
+    const fix = v => { const back = x => Array.isArray(x) ? x.map(back) : x && typeof x === 'object' ? Object.keys(x).reduce((a, k) => { a[k] = back(x[k]); return a; }, {}) : x === '__inf__' ? Infinity : x === '__nan__' ? NaN : x === '__undef__' ? undefined : x; return back(v); };
+    const good = outlineFaults({ t: [OK] }, DEFS, PLACES).map(f => f.rule + ': ' + f.msg)
+      .concat(...GOODS.map(([why, g]) => outlineFaults({ t: [fix(g)] }, DEFS, PLACES).map(f => why + ', ' + f.rule + ': ' + f.msg)));
     return { good, cases: REDS.map(([rule, why, decl, defs, words]) => { const F = outlineFaults(fix(decl), defs || DEFS, PLACES);
       return { rule, why, named: F.some(f => f.rule === rule && (!words || f.msg.indexOf(words) >= 0)), got: F.map(f => f.rule + ' (' + f.msg + ')').join(', ') || 'nothing' }; }) };
-  }, [JSON.parse(JSON.stringify(REDS, (k, x) => x === Infinity ? '__inf__' : x)), OK, DEFS, PLACES]);
+  }, [enc(REDS), OK, DEFS, PLACES, enc(GOODS)]);
   if (reds.good.length) P.push('the good plant is refused: ' + reds.good[0]);
   reds.cases.forEach(c => { if (!c.named) P.push('the rule "' + c.rule + '" did not go red on its plant (' + c.why + '): it named ' + c.got); });
   const rulesSeen = [...new Set(reds.cases.filter(c => c.named).map(c => c.rule))];
@@ -198,6 +258,102 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
     if (!r.R.length && !err.length) said.push((B ? 'two buildings' : 'one building') + ' planted at ' + planted + ' stand in every camera' + (r.has3d ? ', 3D included,' : ' (this shell has no 3D)') + ' and cut nobody off' + (B ? '' : '; with no room for a second, a building that hides nobody was not asked'));
   }
 
+  /* ---- 3½ · roofs, every kind, in the same two places, on two pages of their own ---- */
+  if (!plan.declared && plan.at) {
+    const { id, A, B, hero } = plan.at;
+    const slant = [[A[0], A[1]], [A[0] + 2, A[1]], [A[0] + 2, A[1] + 2], [A[0] + 0.5, A[1] + 2]];
+    const square = B ? [[B[0], B[1]], [B[0] + 2, B[1]], [B[0] + 2, B[1] + 2], [B[0], B[1] + 2]] : null;
+    /* each building as declared, with what it must come to: the triangles its kind costs (2n walls, n-2 top, and the roof's:
+       flat 6n, hip 4 on a square, gable 6, tower n), its top, and the height of a tile under it over the tile's middle
+       (on these two-by-two rings every tile's middle is half a tile in from two sides, so a hip or a gable is half way up) */
+    const ROUNDS = [
+      [{ o: { pts: slant, wall: '#B5653A', cap: '#6B3A26', h: 2.4, roof: { kind: 'flat', wall: 0.3, c: '#D9C7A0' } }, tris: 8 + 2 + 24, top: 2.7, tile: 2.4 },
+       { o: { pts: square, wall: '#5E7FA3', cap: '#2E4560', h: 1.6, roof: { kind: 'hip', rise: 1.2, c: '#8C2F1C' } }, tris: 8 + 4, top: 2.8, tile: 2.2 }],
+      /* the tower stands on walls too low to hide anybody at any distance: only its slope can hide the player */
+      [{ o: { pts: slant, wall: '#B5653A', cap: '#6B3A26', h: 0.5, roof: { kind: 'tower', rise: 2.4, c: '#4A5A7A' } }, tris: 8 + 4, top: 2.9, tile: 'between' },
+       { o: { pts: square, wall: '#5E7FA3', cap: '#2E4560', h: 1.6, roof: { kind: 'gable', rise: 1, along: 'x', c: '#7A3B2A' } }, tris: 8 + 6, top: 2.6, tile: 2.1 }],
+    ].map(r => B ? r : r.slice(0, 1));
+    const seen = [];
+    for (const round of ROUNDS) {
+      const decl = { [id]: round.map(w => w.o) };
+      const pp = await browser.newPage({ viewport: { width: 480, height: 900 } });
+      const err = []; pp.on('pageerror', e => err.push(e.message));
+      await pp.route('**', r => r.request().url().startsWith('file://') ? r.continue() : r.abort());
+      await pp.addInitScript(d => { window.OUTLINES = d; }, decl);
+      await pp.goto('file://' + file);
+      await boot(pp);
+      const kinds = round.map(w => w.o.roof.kind).join(' and ');
+      const r = await pp.evaluate(([id, A, B, hero, want]) => {
+        const R = [], w = WORLDS[id], L = OUTL[id] || [], N = want.length;
+        if (OUTLBAD.length) R.push('the planted roofs were refused: ' + OUTLBAD[0].rule + ': ' + OUTLBAD[0].msg);
+        if (L.length !== N) { R.push(L.length + ' of the ' + N + ' planted roofed buildings stand'); return { R }; }
+        if (typeof olCap !== 'function' || typeof olRoofAt !== 'function') { R.push('the engine has no olCap and olRoofAt, so no camera can ask a roof anything'); return { R }; }
+        want.forEach((wt, i) => { if (JSON.stringify(L[i].roof) !== JSON.stringify(wt.o.roof)) R.push('building ' + i + ' stands with the roof ' + JSON.stringify(L[i].roof) + ', and it was declared ' + JSON.stringify(wt.o.roof)); });
+        enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
+        const rd = document.getElementById('reader'); if (rd) rd.hidden = true;
+        const keep = { world, px, py, fx, fy, cam: camMode, dir, held, moving, yaw: typeof T3 !== 'undefined' && T3 ? T3.yaw : 0 };
+        const tilesOf = b => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => [b[0] + dx, b[1] + dy]);
+        try {
+          world = id; px = fx = hero[0]; py = fy = hero[1]; moving = false; held = null;
+          const pix = (x, y) => { const T = ctx.getTransform(), p = T.transformPoint({ x: x * TS - camXg + 16, y: y * TS - camYg + 16 });
+            if (p.x < 0 || p.y < 0 || p.x >= ctx.canvas.width || p.y >= ctx.canvas.height) throw new Error('the tile (' + x + ',' + y + ') is off the screen, so its colour cannot be read');
+            const d = ctx.getImageData(Math.round(p.x), Math.round(p.y), 1, 1).data; return [d[0], d[1], d[2]]; };
+          /* from above: does the colour at (x,y) follow `set`? (should: it must; should not: it must not) */
+          const follows = (cam, what, set, x, y, should) => { camSet(cam);
+            try { set('#00FF00'); draw(); const g = pix(x, y); set('#FF00FF'); draw(); const m = pix(x, y);
+              const did = g[1] - m[1] > 100 && m[0] - g[0] > 100;
+              if (did !== should) R.push('the ' + cam + ' camera ' + (should ? 'does not show' : 'shows') + ' ' + what + ' (green ' + g + ', magenta ' + m + ')'); }
+            catch (e) { R.push(id + ' in ' + cam + ' throws: ' + e.message); } finally { set(null); } };
+          const roofC = i => { const was = L[i].roof.c; return v => { L[i].roof.c = v === null ? was : v; }; };
+          const capOf = i => { const was = L[i].cap; return v => { L[i].cap = v === null ? was : v; }; };
+          want.forEach((wt, i) => { const b = i ? B : A, x = b[0] + 1, y = b[1] + 1, k = wt.o.roof.kind;
+            px = fx = b[0] + 1; py = fy = b[1] - 1;   /* the camera over this building, the player on the floor north of it */
+            if (k === 'flat') { follows('top', 'a flat roof\'s top in its low wall\'s colour, and its top is its cap', roofC(i), x, y, false); follows('top', 'a flat roof\'s top in its cap', capOf(i), x, y, true); }
+            else { follows('top', 'a ' + k + ' roof in its own colour', roofC(i), x, y, true); follows('top', 'a ' + k + ' roof in its cap, though it gives a colour of its own', capOf(i), x, y, false); }
+            const cv = document.createElement('canvas'); cv.width = cv.height = 16; const g2 = cv.getContext('2d');
+            const col = { ...BASECOL, ...(typeof MAPCOL !== 'undefined' ? MAPCOL : {}) };
+            try { planTile(g2, w, x, y, 0, 0, 16, col); const d = g2.getImageData(8, 8, 1, 1).data, sh = (k === 'flat' ? wt.o.cap : wt.o.roof.c).match(/\w\w/g).map(h => parseInt(h, 16));
+              if (sh.some((v, j) => Math.abs(v - d[j]) > 2)) R.push('the map paints the ' + k + ' roof ' + [d[0], d[1], d[2]] + ', and it is ' + sh); }
+            catch (e) { R.push('the map throws on a ' + k + ' roof: ' + e.message); } });
+          px = fx = hero[0]; py = fy = hero[1];
+          ['front', 'iso'].forEach(c => { camSet(c); try { draw(); } catch (e) { R.push(id + ' with roofs in ' + c + ' throws: ' + e.message); } });
+          const has3d = typeof T3 !== 'undefined' && typeof draw3d === 'function' && !!window.THREE && (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0);
+          if (!has3d) return { R, has3d };
+          camSet('3d'); T3.yaw = 0; T3.turn = null; let ok = false; try { ok = draw3d(); } catch (e) { R.push(id + ' with roofs in 3d throws: ' + e.message); }
+          if (!ok || T3.fail) { R.push(id + ' with roofs did not render in 3D'); return { R, has3d }; }
+          const bl = T3.group.children.filter(q => q.userData && q.userData.building);
+          if (bl.length !== N) R.push(bl.length + ' building meshes stand in 3D for the ' + N + ' roofed outline(s), and it is one each, roof and all');
+          want.forEach((wt, i) => { const q = bl.find(m => m.userData.outline === i), k = wt.o.roof.kind, h = wt.o.h; if (!q) return;
+            const P = q.geometry.attributes.position, C = q.geometry.attributes.color.array, n = P.count / 3;
+            if (n !== wt.tris) R.push('the ' + k + ' roof\'s building costs ' + n + ' triangles, and it is ' + wt.tris);
+            let ymax = -Infinity; for (let j = 0; j < P.count; j++) ymax = Math.max(ymax, P.getY(j));
+            if (Math.abs(ymax - wt.top) > 1e-5) R.push('the ' + k + ' roof\'s top stands at ' + ymax + ', and it is ' + wt.top);
+            if (Math.abs(t3Top(q) - wt.top) > 1e-5) R.push('the ' + k + ' roof\'s building says it is ' + t3Top(q) + ' tall, and it is ' + wt.top);
+            const rc = new THREE.Color(tc(wt.o.roof.c)); let inC = 0; for (let j = 0; j < C.length; j += 3) if (Math.abs(C[j] - rc.r) < 1e-3 && Math.abs(C[j + 1] - rc.g) < 1e-3 && Math.abs(C[j + 2] - rc.b) < 1e-3) inC++;
+            if (!inC) R.push('nothing of the ' + k + ' roof is in its colour ' + wt.o.roof.c);
+            if (T3.tintables.indexOf(q.userData.solid3 || q.material) < 0) R.push('the ' + k + ' roof\'s building is not tinted by the time of day');
+            tilesOf(i ? B : A).forEach(([x, y]) => { const t = t3TileTop(x, y);
+              if (wt.tile === 'between' ? !(t > h + 1e-6 && t <= wt.top + 1e-9) : Math.abs(t - wt.tile) > 1e-9) R.push('t3TileTop at (' + x + ',' + y + ') under the ' + k + ' roof says ' + t + ', and it is ' + (wt.tile === 'between' ? 'above ' + h + ' and at most ' + wt.top : wt.tile)); }); });
+          /* the cutaway asks the roof where the line crosses it */
+          const near = t3Near(hero[0], hero[1], 0).map(p => p.o), bA = bl.find(q => q.userData.outline === 0), bB = bl.find(q => q.userData.outline === 1);
+          if (want[0].o.roof.kind === 'tower') { let walls = false; for (let t = 0.5; t < T3CAMD; t += 0.25) if (t3Hides(want[0].o.h, t)) walls = true;
+            if (walls) R.push('the tower\'s walls (' + want[0].o.h + ') could hide the player by themselves, so this plant no longer asks whether the roof counts'); }
+          if (near.indexOf(bA) < 0) R.push('the building with a ' + want[0].o.roof.kind + ' roof between the player and the camera does not get out of the way');
+          if (bB && near.indexOf(bB) >= 0) R.push('the building with a ' + want[1].o.roof.kind + ' roof that hides nobody goes to glass as well');
+          draw3d();
+          if (!(bA.userData.glass3 && bA.material === bA.userData.glass3)) R.push('the building with a ' + want[0].o.roof.kind + ' roof that hides the player is not drawn see-through');
+          if (T3.errors && T3.errors.length) R.push('the 3D camera noted: ' + String(T3.errors[0]).slice(0, 160));
+          return { R, has3d };
+        } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; dir = keep.dir; held = keep.held; moving = keep.moving; if (typeof T3 !== 'undefined' && T3) T3.yaw = keep.yaw; camSet(keep.cam); }
+      }, [id, A, B, hero, round]);
+      r.R.forEach(m => P.push('roofs (' + kinds + '): ' + m));
+      if (err.length) P.push('the page with ' + kinds + ' roofs threw: ' + err[0].split('\n')[0]);
+      await pp.close();
+      if (!r.R.length && !err.length) seen.push(kinds + (r.has3d ? '' : ' (no 3D in this shell)'));
+    }
+    if (seen.length === ROUNDS.length) said.push('roofs planted in the same places stand in every camera, ' + seen.join(', then ') + (B ? '' : ' (with room for one building only, the hip and the gable were NOT asked)'));
+  }
+
   /* ---- 4 · closed by default: a declaration with a fault stands nothing ---- */
   if (!plan.declared && plan.at) {
     const { id, A } = plan.at, sq = [[A[0], A[1]], [A[0] + 2, A[1]], [A[0] + 2, A[1] + 2], [A[0], A[1] + 2]];
@@ -217,3 +373,180 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
   if (!P.length) console.log('  COUNT-ONLY: outlines: ' + said.join('; ') + '; ' + reds.cases.length + ' plants each named their rule (' + rulesSeen.join(', ') + ')' + (plan.at && !plan.declared ? '; a declaration that overlaps stood nothing and said so' : ''));
   return P;
 };
+
+/* ═══ 5 · IN PLAIN NODE, NO BROWSER (mq-v329, roofs) ═══
+   Run:  node test/lib/outlines.js                     this tree, its building with no roof held to origin/main's
+         node test/lib/outlines.js --base <ref>        … to another commit's (CI hands the pull request's base)
+         node test/lib/outlines.js --engine <dir>      the engine in <dir> (its engine/engine.js and engine/engine3d.js) in
+                                                       place of this tree's: how a check is shown red on an engine without
+                                                       roofs, or with a fault planted in a copy
+   The outline code is CUT from the engine's own two files, never copied here: engine.js from `const OUTLINEG=` to the line
+   that opens outlinePlaces, with the four colour helpers a wall's foot is shaded with; engine3d.js from the comment over
+   t3Outlines to `function t3Build(`. Each is run in a vm on this tree's vendor/three.min.js (both engines on the same one: a
+   change of library is test/prims.js's to see), with a fixed one-to-one colour theme (parts.js, THEME_TC), so a mesh that
+   drops the theme changes colour. What it does NOT read: where a building stands in a world, the cameras, the cutaway's list,
+   a tap: those are the browser part's (1 to 4, through test/engine.smoke.js). */
+function nodeCheck(argv) {
+  const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
+  const parts = require('./parts.js');
+  const arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
+  const ROOT = parts.ROOT, base = arg('--base') || 'origin/main', engDir = arg('--engine');
+  const F = [], said = [];
+  const treeRead = f => fs.readFileSync(path.join(engDir ? path.resolve(engDir) : ROOT, f), 'utf8');
+  const baseRead = f => execFileSync('git', ['-C', ROOT, 'show', base + ':' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
+  const cut = (src, from, to, label) => { const a = src.indexOf(from), b = a < 0 ? -1 : src.indexOf(to, a);
+    if (a < 0 || b < 0) throw new Error(label + ' has no ' + JSON.stringify(from) + ' … ' + JSON.stringify(to) + ', so its outline code cannot be cut out of it');
+    return src.slice(a, b); };
+  const line = (src, start, label) => { const l = src.split('\n').find(x => x.startsWith(start)); if (!l) throw new Error(label + ' has no line starting ' + JSON.stringify(start)); return l; };
+  const three = parts.threeText(), ctx = vm.createContext({ console });
+  vm.runInContext(three, ctx, { filename: 'vendor/three.min.js' });
+  const load = (read, label) => {
+    const e = read('engine/engine.js'), e3 = read('engine/engine3d.js');
+    const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s, label + "'s engine.js")).join('\n');
+    const ol = cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on', label + "'s engine.js");
+    const t3 = cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(', label + "'s engine3d.js");
+    const names = ['outlineFaults', 't3Outlines', 'olRoofAt', 'olTopAt', 'olCap', 'olRise', 'olMid', 'outlineIn'];
+    const code = '(function(tc,T3){let world="t";const OUTL={};\n' + helpers + '\n' + ol + '\n' + t3 + '\n;return {OUTL,' +
+      names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
+    const T3 = { tintables: [] };
+    return Object.assign(vm.runInContext(code, ctx, { filename: label + ' (outlines)' })(parts.THEME_TC, T3), { T3, label });
+  };
+  const build = (E, outline) => { E.OUTL.t = [outline]; const g = new ctx.THREE.Group(); E.t3Outlines(g); return g.children; };
+  let T, B = null;
+  try { T = load(treeRead, engDir ? 'the engine in ' + engDir : 'this tree'); }
+  catch (e) { console.log('FAIL: ' + e.message); return 1; }
+  try { B = load(baseRead, base); }
+  catch (e) { F.push('today\'s engine (' + base + ') could not be read, so a building with no roof was not held to it: ' + String(e.message).split('\n')[0]); }
+
+  /* ---- the rules, each on its plant, and every good roof names nothing ---- */
+  if (typeof T.outlineFaults !== 'function') F.push(T.label + ' has no outlineFaults');
+  else {
+    REDS.forEach(([rule, why, decl, defs, words]) => { const got = T.outlineFaults(decl, defs || DEFS, PLACES);
+      if (!got.some(f => f.rule === rule && (!words || f.msg.indexOf(words) >= 0)))
+        F.push('the rule "' + rule + '" did not go red on its plant (' + why + (words ? ', saying ' + JSON.stringify(words) : '') + '): it named ' + (got.map(f => f.rule + ' (' + f.msg + ')').join(', ') || 'nothing')); });
+    [['the good outline', OK]].concat(GOODS).forEach(([why, g]) => T.outlineFaults({ t: [g] }, DEFS, PLACES).forEach(f => F.push(why + ' is refused: ' + f.rule + ': ' + f.msg)));
+    said.push(REDS.length + ' plants each named their rule, ' + REDS.filter(r => r[0] === 'roof').length + ' of them a roof\'s, and ' + (GOODS.length + 1) + ' good outlines named nothing');
+  }
+
+  /* ---- a building with no roof is today's, byte for byte ---- */
+  const PLAIN = [
+    ['the slanted one the browser part plants', [[3, 1], [5, 1], [5, 3], [3.5, 3]], 2.4],
+    ['a square, written one way', [[1, 1], [3, 1], [3, 3], [1, 3]], 1.6],
+    ['the same square, written the other way', [[1, 3], [3, 3], [3, 1], [1, 1]], 1.6],
+    ['an L', ELL, 0.5],
+    ['a triangle', [[0, 0], [4, 0], [1.5, 2.5]], 3],
+    ['a ring with a slope of one in two', [[0, 0], [3, 0], [4, 2], [2, 3], [0, 2.5]], 1.1],
+  ];
+  if (B) { let same = 0;
+    PLAIN.forEach(([why, pts, h]) => {
+      const mk = () => ({ pts: pts.map(p => p.slice()), wall: '#B5653A', cap: '#6B3A26', h, tiles: [] });
+      const a = build(B, mk()), b = build(T, mk());
+      if (a.length !== 1 || b.length !== 1) { F.push(why + ': today stands ' + a.length + ' mesh(es) and this engine ' + b.length + ', and it is one'); return; }
+      const pa = parts.partsOf(a[0], B.T3), pb = parts.partsOf(b[0], T.T3), diff = [];
+      ['position', 'normal', 'color'].forEach(k => { if (!pa.main[k] || !pb.main[k] || !pa.main[k].equals(pb.main[k])) diff.push('its ' + k + ' bytes (' + (pa.main[k] ? pa.main[k].length : 0) + ' today, ' + (pb.main[k] ? pb.main[k].length : 0) + ' now)'); });
+      [['top', 'how tall it says it is'], ['tag', 'its tag'], ['object', 'how it stands']].forEach(([k, w]) => { if (JSON.stringify(pa[k]) !== JSON.stringify(pb[k])) diff.push(w + ' (' + JSON.stringify(pa[k]) + ' today, ' + JSON.stringify(pb[k]) + ' now)'); });
+      if (JSON.stringify(pa.material) !== JSON.stringify(pb.material)) diff.push('what it is drawn with');
+      if (diff.length) F.push('a building with no roof (' + why + ') is not built as ' + base + ' builds it: ' + diff.join('; ')); else same++; });
+    if (same === PLAIN.length) said.push('a building with no roof is built byte for byte as ' + base + ' builds it, in ' + same + ' rings');
+  }
+
+  /* ---- each kind of roof ---- */
+  const tc3 = hex => new ctx.THREE.Color(parts.THEME_TC(hex));
+  const near = (u, v) => Math.abs(u - v) < 1e-5;
+  const isCol = (c, i, col) => near(c[i], col.r) && near(c[i + 1], col.g) && near(c[i + 2], col.b);
+  const R3 = [3, 1, 6, 3];   /* a rectangle three across and two deep */
+  const rect = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  /* [what, corners, h, roof, the triangles it costs (2n walls, n-2 top, and the roof's), its top, the roof's colour] */
+  const KINDS = [
+    ['a flat roof on a rectangle', rect(R3), 2, { kind: 'flat', wall: 0.3 }, 8 + 2 + 24, 2.3, '#B5653A'],
+    ['a flat roof on an L, its own colour', ELL, 1.5, { kind: 'flat', wall: 0.6, c: '#D9C7A0' }, 12 + 4 + 36, 2.1, '#D9C7A0'],
+    ['a hip on a rectangle', rect(R3), 2, { kind: 'hip', rise: 1.2, c: '#8C2F1C' }, 8 + 6, 3.2, '#8C2F1C'],
+    ['a hip on a rectangle deeper than wide', rect([1, 0, 3, 3]), 2, { kind: 'hip', rise: 1 }, 8 + 6, 3, '#6B3A26'],
+    ['a hip on a square, to a point', rect([1, 1, 3, 3]), 1.6, { kind: 'hip', rise: 1.2 }, 8 + 4, 2.8, '#6B3A26'],
+    ['a gable along x', rect(R3), 2, { kind: 'gable', rise: 1, along: 'x', c: '#7A3B2A' }, 8 + 6, 3, '#7A3B2A'],
+    ['a gable along y', rect(R3), 2, { kind: 'gable', rise: 3, along: 'y' }, 8 + 6, 5, '#6B3A26'],
+    ['a gable along x, one across and two deep', rect([2, 0, 3, 2]), 1, { kind: 'gable', rise: 0.8, along: 'x' }, 8 + 6, 1.8, '#6B3A26'],
+    ['a tower on the slanted ring', [[3, 1], [5, 1], [5, 3], [3.5, 3]], 0.5, { kind: 'tower', rise: 2.4, c: '#4A5A7A' }, 8 + 4, 2.9, '#4A5A7A'],
+    ['a tower on six corners', [[1, 0], [3, 0], [4, 1.5], [3, 3], [1, 3], [0, 1.5]], 2, { kind: 'tower', rise: 6 }, 12 + 6, 8, '#6B3A26'],
+  ];
+  if (typeof T.olRoofAt !== 'function' || typeof T.olTopAt !== 'function' || typeof T.olCap !== 'function' || typeof T.olRise !== 'function')
+    F.push(T.label + ' has no olRoofAt, olTopAt, olCap and olRise, so nothing can ask how high a roof stands or what colour its top shows');
+  KINDS.forEach(([why, pts, h, roof, tris, top, rc]) => {
+    const ol = { pts, wall: '#B5653A', cap: '#6B3A26', h, roof, tiles: [] };
+    const bad = typeof T.outlineFaults === 'function' ? T.outlineFaults({ t: [{ pts, wall: ol.wall, cap: ol.cap, h, roof }] }, { t: Array(4).fill('.'.repeat(8)) }, []) : [];
+    if (bad.length) { F.push(why + ' is refused: ' + bad[0].rule + ': ' + bad[0].msg); return; }
+    let ms; try { ms = build(T, ol); } catch (e) { F.push(why + ' throws as it is built: ' + e.message); return; }
+    if (ms.length !== 1) { F.push(why + ' stands ' + ms.length + ' meshes, and it is one, roof and all'); return; }
+    const m = ms[0], g = m.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, n = P.length / 9;
+    if (n !== tris) F.push(why + ' costs ' + n + ' triangles, and it is ' + tris);
+    let ymax = -Infinity; for (let i = 1; i < P.length; i += 3) ymax = Math.max(ymax, P[i]);
+    if (!near(ymax, top)) F.push(why + ': its top is at ' + ymax + ', and it is ' + top);
+    if (!near(m.t3Top, top)) F.push(why + ' says it is ' + m.t3Top + ' tall, and its top is at ' + top);
+    const want = tc3(rc), wall = tc3('#B5653A'), cap = tc3('#6B3A26');
+    let roofCorners = 0, inCol = 0, down = 0, wound = 0, unit = 0, outside = 0, endWalls = 0;
+    for (let t = 0; t < n; t++) { const i = t * 9, v = k => [P[i + 3 * k], P[i + 3 * k + 1], P[i + 3 * k + 2]];
+      const [a, b, c] = [v(0), v(1), v(2)], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const cr = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], nv = [N[i], N[i + 1], N[i + 2]];
+      if (cr[0] * nv[0] + cr[1] * nv[1] + cr[2] * nv[2] <= 0) wound++;
+      for (let k = 0; k < 3; k++) { const j = i + 3 * k; if (!near(Math.hypot(N[j], N[j + 1], N[j + 2]), 1)) unit++;
+        if (!T.outlineIn(pts, P[j], P[j + 2]) && !pts.some((p, q) => { const r = pts[(q + 1) % pts.length], d = Math.hypot(r[0] - p[0], r[1] - p[1]);
+          return Math.abs((r[0] - p[0]) * (P[j + 2] - p[1]) - (r[1] - p[1]) * (P[j] - p[0])) / d < 1e-4; })) outside++; }
+      const above = [a, b, c].every(p => p[1] > h - 1e-6) && [a, b, c].some(p => p[1] > h + 1e-6);
+      if (!above) continue;
+      if (Math.abs(nv[1]) < 1e-6 && roof.kind === 'gable' && [0, 1, 2].every(k => isCol(C, i + 3 * k, wall))) { endWalls++; continue; }
+      roofCorners += 3; for (let k = 0; k < 3; k++) if (isCol(C, i + 3 * k, want)) inCol++;
+      if (nv[1] < -1e-6) down++; }
+    if (wound) F.push(why + ': ' + wound + ' triangle(s) are wound away from the way they face, so the camera sees through them');
+    if (unit) F.push(why + ': ' + unit + ' corner(s) carry a normal that is not one long, so the light on them is wrong');
+    if (outside) F.push(why + ': ' + outside + ' corner(s) stand outside its outline');
+    if (!roofCorners) F.push(why + ' has nothing above its walls');
+    else if (inCol !== roofCorners) F.push(why + ': ' + inCol + ' of the ' + roofCorners + ' corners above its walls are in its roof colour ' + rc);
+    if (down) F.push(why + ': ' + down + ' face(s) above its walls look down');
+    if (roof.kind === 'gable' && endWalls !== 2) F.push(why + ' has ' + endWalls + ' end wall(s) in the wall colour, and a gable has two');
+    /* the top at h: a flat roof keeps it in the cap colour; a sloped roof has none */
+    let deck = 0; for (let t = 0; t < n; t++) { const i = t * 9; if ([0, 1, 2].every(k => near(P[i + 3 * k + 1], h)) && N[i + 1] > 0.99 && isCol(C, i, cap)) deck++; }
+    if (roof.kind === 'flat' && deck !== pts.length - 2) F.push(why + ' keeps ' + deck + ' triangle(s) of its top at h in the cap colour, and it is ' + (pts.length - 2));
+    if (roof.kind !== 'flat' && deck) F.push(why + ' keeps ' + deck + ' triangle(s) of a top at h under its slopes');
+    /* a flat roof's low wall stands along every side, outside face on the side itself, from h to the top */
+    if (roof.kind === 'flat') {
+      pts.forEach((p, q) => { const r = pts[(q + 1) % pts.length]; let got = 0;
+        [[p, h], [r, h], [p, top], [r, top]].forEach(([s, y]) => { for (let j = 0; j < P.length; j += 3) if (near(P[j], s[0]) && near(P[j + 1], y) && near(P[j + 2], s[1]) && Math.abs(N[j + 1]) < 1e-6 &&
+          Math.abs((r[0] - p[0]) * N[j] + (r[1] - p[1]) * N[j + 2]) < 1e-6) { got++; break; } });
+        if (got !== 4) F.push(why + ': the side from (' + p + ') to (' + r + ') has no low wall standing on it from ' + h + ' to ' + top); });
+      let inner = 0; for (let j = 0; j < P.length; j += 3) if (near(P[j + 1], top) && Math.abs(N[j + 1]) < 1e-6 && T.outlineIn(pts, P[j], P[j + 2], true)) inner++;
+      if (inner !== 3 * pts.length) F.push(why + ': its low wall has ' + inner + ' corner(s) of an inside face at its top, and it is ' + (3 * pts.length) + ', three a side (two triangles), so from inside it is not a wall all round'); }
+    /* and the height asked of it (olRoofAt, olTopAt) is the height the mesh draws, over every point of a quarter-tile grid inside it */
+    if (typeof T.olRoofAt === 'function') {
+      const [x0, y0, x1, y1] = [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
+      let asked = 0, off = null;
+      for (let x = x0 + 0.125; x < x1; x += 0.25) for (let z = y0 + 0.125; z < y1; z += 0.25) { if (!T.outlineIn(pts, x, z, true)) continue;
+        let hy = -Infinity;   /* the highest face over the point, its height there */
+        for (let t = 0; t < n; t++) { const i = t * 9; if (Math.abs(N[i + 1]) < 1e-6) continue;
+          const ax = P[i], az = P[i + 2], bx = P[i + 3], bz = P[i + 5], cx = P[i + 6], cz = P[i + 8], d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+          if (Math.abs(d) < 1e-12) continue;
+          const l0 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, l1 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, l2 = 1 - l0 - l1;
+          if (l0 < -1e-9 || l1 < -1e-9 || l2 < -1e-9) continue;
+          hy = Math.max(hy, l0 * P[i + 1] + l1 * P[i + 4] + l2 * P[i + 7]); }
+        const want = roof.kind === 'flat' ? h : T.olRoofAt(ol, x, z); asked++;
+        if (!(Math.abs(hy - want) < 1e-4) && !(roof.kind === 'flat' && near(hy, top))) { off = off || [x, z, hy, want]; } }
+      if (!asked) F.push(why + ': no point of the grid is inside it, so its height was never asked');
+      if (off) F.push(why + ': over (' + off[0] + ',' + off[1] + ') the mesh is ' + off[2] + ' high and olRoofAt says ' + off[3]);
+      if (typeof T.olTopAt === 'function') { const c = T.olMid(pts), tp = T.olTopAt(ol, c[0], c[1]);
+        if (!near(tp, top)) F.push(why + ': the cutaway asks ' + tp + ' of its middle, and its top there is ' + top); }
+      if (!near(T.olRoofAt(ol, pts[0][0], pts[0][1]), h)) F.push(why + ': at its corner its roof is ' + T.olRoofAt(ol, pts[0][0], pts[0][1]) + ' high, and it is ' + h);
+      const capShown = roof.kind !== 'flat' && roof.c ? roof.c : '#6B3A26';
+      if (T.olCap(ol) !== capShown) F.push(why + ': the flat cameras show its top in ' + T.olCap(ol) + ', and it is ' + capShown);
+    }
+  });
+  if (typeof T.olRoofAt === 'function') {   /* with no roof, every answer is the building's own, as before */
+    const ol = { pts: rect(R3), wall: '#B5653A', cap: '#6B3A26', h: 1.7, tiles: [] };
+    const got = [T.olRoofAt(ol, 4.5, 2), T.olTopAt(ol, 4.5, 2), T.olRise(ol), T.olCap(ol)];
+    if (JSON.stringify(got) !== JSON.stringify([1.7, 1.7, 0, '#6B3A26'])) F.push('a building with no roof is asked its height and its colour and answers ' + JSON.stringify(got) + ', and it is [1.7,1.7,0,"#6B3A26"]');
+  }
+  if (!F.some(f => KINDS.some(k => f.startsWith(k[0])))) said.push(KINDS.length + ' roofs, every kind, each the triangles its kind costs (flat 6 a side, hip 6 or 4 on a square, gable 6, tower 1 a side), its top where its rise puts it, its slopes facing the sky in its colour, and the height asked of it the height it draws');
+  F.forEach(f => console.log('FAIL: outlines: ' + f));
+  if (!F.length) console.log('OK: outlines in plain node: ' + said.join('; '));
+  return F.length ? 1 : 0;
+}
+module.exports.nodeCheck = nodeCheck;
+if (require.main === module) process.exitCode = nodeCheck(process.argv.slice(2));

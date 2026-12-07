@@ -4389,8 +4389,9 @@ function findChromium() {
   /* ---- BUILDINGS FROM OUTLINES (mq-v323, engine/engine.js grep "BUILDINGS FROM OUTLINES") ----
      The pack's own OUTLINES held to every rule (COUNT-ONLY when it declares none); each rule red on a plant of its own; two
      buildings planted on a page of their own, never in any pack's content, and seen in every camera; and a declaration with a
-     fault that stands nothing and says so. The check is test/lib/outlines.js, a file of its own so a fault can be planted
-     against it alone. */
+     fault that stands nothing and says so; and (mq-v329) one roof of every kind, planted on two pages of their own in the same
+     places and seen in every camera. The check is test/lib/outlines.js, a file of its own so a fault can be planted against it
+     alone; its plain-node half (no browser) measures every kind of roof and holds a building with no roof to the base engine. */
   {
     const outlineCheck = require('./lib/outlines.js');
     const OL = await outlineCheck({ browser, file, page, boot });

@@ -168,8 +168,65 @@ const IDLEN=40;
    top camera paints each roof as its shape, the front camera a wall block per stamped tile, the map and iso its roof colour.
    CLOSED BY DEFAULT: a declaration with any fault stamps NOTHING, and each fault is told at boot, `CRIT outline: …`. The rules
    (outlineFaults, below) are each held to a red by test/engine.smoke.js (grep `outlines:`).
-   OFF BY DEFAULT: with no OUTLINES the letter joins no set, no row carries it, and every world is built exactly as before. */
-const OUTLINEG="▓",OUTLKEYS=["pts","wall","cap","h"];
+   OFF BY DEFAULT: with no OUTLINES the letter joins no set, no row carries it, and every world is built exactly as before.
+   ROOFS (mq-v329; the owner's confirmed goal of 2026-12-07): an outline may say `roof`, an object that names its kind:
+     {kind:"flat",  wall:<0.05..0.6>, c?}          a flat top at h with a low wall round its whole edge, following any outline
+     {kind:"hip",   rise:<0.1..3>,   c?}          sloped on all four sides to a ridge, or to a point on a square
+     {kind:"gable", rise:<0.1..3>,   c?, along}   a ridge along "x" or "y", its two end walls filled in the wall colour
+     {kind:"tower", rise:<0.2..6>,   c?}          a spire from the whole edge to one point over the ring's centre of area
+   in tiles; hip and gable take only a rectangle with its sides along x and y (four corners), a tower only a convex ring. `c` is
+   the roof's colour (#rrggbb): a sloped roof's slopes (left out, the cap), a flat roof's low wall (left out, the wall); a flat
+   roof's top is still the cap. Any fault in a roof is a fault of its outline, rule "roof", and stands nothing, like every other.
+   An outline that says no roof is built exactly as before, in every camera. The flat cameras and the map draw a roofed building
+   as before, its top in its roof colour where a sloped roof gives one (olCap); only the 3D camera stands the roof itself. */
+const OUTLINEG="▓",OUTLKEYS=["pts","wall","cap","h","roof"];
+/* what each kind of roof says beyond its kind and its colour, and from what to what each number may run, in tiles */
+const OLROOF=Object.freeze({flat:Object.freeze({wall:[0.05,0.6]}),hip:Object.freeze({rise:[0.1,3]}),gable:Object.freeze({rise:[0.1,3]}),tower:Object.freeze({rise:[0.2,6]})});
+const olSay=v=>typeof v==="string"?JSON.stringify(v):String(v);
+/* every fault of a roof on its own (`r`, the outline's roof), said as the outline's: its kind when it names one, else null */
+function olRoofFaults(r,say,at){
+  if(!r||typeof r!=="object"||Array.isArray(r)){say("roof",at,"roof is "+olSay(r)+", and a roof is an object that names its kind");return null;}
+  if(!Object.prototype.hasOwnProperty.call(OLROOF,r.kind)){say("roof",at,"roof kind is "+olSay(r.kind)+", and a roof is \"flat\", \"hip\", \"gable\" or \"tower\"");return null;}
+  const K=OLROOF[r.kind],may=["kind","c"].concat(Object.keys(K),r.kind==="gable"?["along"]:[]);
+  Object.keys(r).forEach(k=>{if(may.indexOf(k)<0)say("roof",at,"roof says "+JSON.stringify(k)+", which a "+r.kind+" roof does not have");});
+  Object.keys(K).forEach(k=>{const v=r[k],[lo,hi]=K[k];
+    if(typeof v!=="number"||!isFinite(v)||v<lo||v>hi)say("roof",at,"roof "+k+" is "+olSay(v)+", and a "+r.kind+" roof's "+k+" is a number of tiles from "+lo+" to "+hi);});
+  if(r.c!==undefined&&(typeof r.c!=="string"||!/^#[0-9a-fA-F]{6}$/.test(r.c)))say("roof",at,"roof c is "+olSay(r.c)+", not #rrggbb");
+  if(r.kind==="gable"&&r.along!=="x"&&r.along!=="y")say("roof",at,"roof along is "+olSay(r.along)+", and a gable's ridge runs along \"x\" or \"y\"");
+  return r.kind;}
+/* and whether the ring can carry that kind of roof, once its corners are known good */
+function olRoofShape(kind,P,say,at){const n=P.length;
+  if(kind==="hip"||kind==="gable"){
+    const rect=n===4&&P.every((p,j)=>{const q=P[(j+1)%n],s=P[(j+2)%n],hz=p[1]===q[1]&&p[0]!==q[0],vt=p[0]===q[0]&&p[1]!==q[1];
+      return (hz||vt)&&(hz?q[0]===s[0]&&q[1]!==s[1]:q[1]===s[1]&&q[0]!==s[0]);});
+    if(!rect)say("roof",at,"has a "+kind+" roof, and a "+kind+" roof takes only a four-cornered rectangle with its sides along x and y");}
+  if(kind==="tower"){let A=0;P.forEach((p,j)=>{const q=P[(j+1)%n];A+=p[0]*q[1]-q[0]*p[1];});
+    for(let j=0;j<n;j++){const a=P[(j+n-1)%n],b=P[j],c=P[(j+1)%n],cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+      if(cr*A<0){say("roof",at,"has a tower roof, and a tower roof takes only a convex outline: this one turns inward at corner "+j);break;}}}}
+/* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
+   olCap     the colour the flat cameras and the map show its top in: a sloped roof's own colour where it gives one, else the cap
+   olRise    how far the roof stands above the walls at its tallest (a flat roof's low wall, a sloped roof's rise; none, nought)
+   olRoofAt  the height of the roof's surface over the point (x,y): h with no roof or a flat one (its top), and on a slope h and
+             what the slope has climbed by there: the four slopes of a hip rise alike from their sides, a gable's two from its
+             long sides, a tower's from every side to its point
+   olTopAt   the top of the building over (x,y), as the cutaway asks it: olRoofAt, but a flat roof's low wall counts wherever,
+             since every line across the building crosses it */
+const olCap=o=>(o.roof&&o.roof.kind!=="flat"&&o.roof.c)||o.cap;
+const olRise=o=>!o.roof?0:o.roof.kind==="flat"?o.roof.wall:o.roof.rise;
+const olBox=P=>[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))];
+function olMid(P){let A=0,x=0,y=0;const n=P.length;   /* the ring's centre of area, where a tower's point stands */
+  for(let j=0;j<n;j++){const p=P[j],q=P[(j+1)%n],c=p[0]*q[1]-q[0]*p[1];A+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;}
+  return [x/(3*A),y/(3*A)];}
+function olRoofAt(o,x,y){const r=o.roof,h=o.h;if(!r||r.kind==="flat")return h;
+  const P=o.pts;let f;
+  if(r.kind==="tower"){const c=olMid(P),n=P.length;let s=0;   /* how far out from the point toward the edge, 0 under it, 1 on the edge */
+    for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],nx=b[1]-a[1],ny=a[0]-b[0],den=(a[0]-c[0])*nx+(a[1]-c[1])*ny;
+      if(den)s=Math.max(s,((x-c[0])*nx+(y-c[1])*ny)/den);}
+    f=1-s;}
+  else{const [x0,y0,x1,y1]=olBox(P),dx=Math.min(x-x0,x1-x),dy=Math.min(y-y0,y1-y),a=(x1-x0)/2,b=(y1-y0)/2;
+    f=r.kind==="hip"?Math.min(dx,dy)/Math.min(a,b):r.along==="x"?dy/b:dx/a;}
+  return h+r.rise*Math.max(0,Math.min(1,f));}
+const olTopAt=(o,x,y)=>o.roof&&o.roof.kind==="flat"?o.h+o.roof.wall:olRoofAt(o,x,y);
 const olOn=(a,b,p)=>{const cr=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);   /* p on the segment a-b, ends included */
   return Math.abs(cr)<1e-9&&p[0]>=Math.min(a[0],b[0])-1e-9&&p[0]<=Math.max(a[0],b[0])+1e-9&&p[1]>=Math.min(a[1],b[1])-1e-9&&p[1]<=Math.max(a[1],b[1])+1e-9;};
 /* is (x,y) inside the ring; a point on its edge counts as inside unless `strict` */
@@ -197,7 +254,10 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
      repeat  a corner given twice                                                     area    the ring encloses nothing
      cross   the ring crosses or doubles back on itself                               empty   no tile's centre is inside it, so nothing would stand
      floor   a stamp lands on anything but plain floor (".") or on a tile a person is stood on (the spawn, a door's landing, a stop)
-     letter  a world already lays the reserved letter itself                          overlap two outlines cross, one holds a corner of the other, or both stamp one tile */
+     letter  a world already lays the reserved letter itself                          overlap two outlines cross, one holds a corner of the other, or both stamp one tile
+     roof    the roof is not an object, names no kind there is, says a key its kind does not have, a number out of its range or
+             not finite, a colour not #rrggbb, a gable with no axis; or a hip or gable on anything but a rectangle along x and y,
+             a tower on a ring that is not convex */
 function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
   if(decl===undefined)return F;
   if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","OUTLINES","is not an object of worlds");return F;}
@@ -211,6 +271,7 @@ function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({r
       Object.keys(o).forEach(k=>{if(OUTLKEYS.indexOf(k)<0)say("key",at,"says "+JSON.stringify(k)+", which an outline does not have");});
       ["wall","cap"].forEach(k=>{if(typeof o[k]!=="string"||!/^#[0-9a-fA-F]{6}$/.test(o[k]))say("colour",at,k+" is "+String(o[k])+", not #rrggbb");});
       if(typeof o.h!=="number"||!isFinite(o.h)||o.h<=0)say("height",at,"h is "+String(o.h)+", not a height above nought");
+      const kind=o.roof===undefined?null:olRoofFaults(o.roof,say,at);
       const P=o.pts;
       if(!Array.isArray(P)||P.length<3){say("points",at,"has "+(Array.isArray(P)?P.length:"no")+" corner(s), and a building needs three or more");return;}
       if(!P.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>typeof v==="number"&&isFinite(v)))){say("points",at,"has a corner that is not [x,y] in numbers");return;}
@@ -227,6 +288,7 @@ function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({r
           if(u[0]*v[1]-u[1]*v[0]===0&&u[0]*v[0]+u[1]*v[1]<0){say("cross",at,"doubles back on itself at corner "+(b===a+1?b:0));ok=false;}}
         else if(olTouch(e0,e1,f0,f1)){say("cross",at,"crosses itself (edges "+a+" and "+b+")");ok=false;}}
       if(!ok)return;
+      if(kind)olRoofShape(kind,P,say,at);
       const T=outlineTiles(P,W,H);
       if(!T.length){say("empty",at,"holds no tile's centre, so nothing would stand there");return;}
       T.forEach(([x,y])=>{const ch=rows[y][x];if(ch!==".")say("floor",at,"would stand on "+JSON.stringify(ch)+" at ("+x+","+y+"), and a building stands on plain floor only");});
@@ -254,7 +316,8 @@ if(typeof OUTLINES!=="undefined"){const bad=outlineFaults(OUTLINES,WORLD_DEFS,ou
   else Object.keys(OUTLINES).forEach(id=>{const rows=WORLD_DEFS[id],W=rows[0].length,H=rows.length,at=OUTLAT[id]={};
     OUTL[id]=OUTLINES[id].map((o,i)=>{const T=outlineTiles(o.pts,W,H);
       T.forEach(([x,y])=>{at[x+","+y]=i;rows[y]=rows[y].slice(0,x)+OUTLINEG+rows[y].slice(x+1);SOLID.add(OUTLINEG);});
-      return {pts:o.pts.map(p=>p.slice()),wall:o.wall,cap:o.cap,h:o.h,tiles:T};});});}
+      const s={pts:o.pts.map(p=>p.slice()),wall:o.wall,cap:o.cap,h:o.h,tiles:T};if(o.roof!==undefined)s.roof=Object.assign({},o.roof);
+      return s;});});}
 /* the outline standing on a tile of a world, or null */
 const olAt=(id,x,y)=>{const A=OUTLAT[id];if(!A)return null;const i=A[x+","+y];return i===undefined?null:OUTL[id][i];};
 /* AND AGAIN AT BOOT, with every place the game stands a person on (arrivals): a door that lands in a building is told */
@@ -1494,7 +1557,7 @@ function drawIso(){
         ctx.beginPath();ctx.arc(cx+q[0]+t2,cy-16+q[1],1.6,0,7);ctx.fill();});canopyDress(ctx,cx+t2,cy-16);}});
     else if(gch===KITCOL&&kitIso(w,x,y))R.push({d:x+y,f:()=>isoBlock(cx,cy,kitIso(w,x,y).c,isoH(w,x,y))});   /* a kitchen column, in its tallest place's colour */
     else if(gch===KITCOL&&w===CW()&&kitFreeAt(x,y)){}   /* a free square of a kitchen wall: the floor shows (grep "THE KITCHEN BUILDER") */
-    else R.push({d:x+y,f:()=>isoBlock(cx,cy,(gch===OUTLINEG&&olAt(world,x,y)?olAt(world,x,y).cap:0)||ISOCOL[gch]||ISOCOL[w.rows[y][x]]||C.wall,isoH(w,x,y))});
+    else R.push({d:x+y,f:()=>isoBlock(cx,cy,(gch===OUTLINEG&&olAt(world,x,y)?olCap(olAt(world,x,y)):0)||ISOCOL[gch]||ISOCOL[w.rows[y][x]]||C.wall,isoH(w,x,y))});
   }
   /* THE WELL, LOOKED INTO (the owner chose option B). This camera drew the hole as ordinary
      floor with a chevron on it and stood the hero on top — the same fault the front camera had.
@@ -3427,21 +3490,23 @@ function drawDecals(camX,camY){ /* the top and front cameras: on the ground, und
 /* THE BUILDINGS FROM OUTLINES IN THE FLAT CAMERAS (grep "BUILDINGS FROM OUTLINES" for the seam). From above a building is
    its roof: the shape filled in its cap colour and edged in its wall colour, darker. In the front camera each stamped tile is a
    block of wall, and the top of each column wears the cap as a strip rising above its row, as tall as the building is (to three
-   tiles); a slanted wall reads as steps there. The map paints the tile in the roof colour. A world with no outline draws none. */
+   tiles); a slanted wall reads as steps there. The map paints the tile in the roof colour. A world with no outline draws none.
+   A ROOF (mq-v329) changes one thing here: the top of a building with a sloped roof is shown in its roof's colour where it gives
+   one (olCap); a flat roof's top is its cap, as before. No roof is drawn here: its shape is the 3D camera's. */
 function olTop(camX,camY){const L=OUTL[world];if(!L)return;
   ctx.save();ctx.lineJoin="round";
   L.forEach(o=>{ctx.beginPath();o.pts.forEach((p,j)=>{const sx=p[0]*TS-camX,sy=p[1]*TS-camY;if(j)ctx.lineTo(sx,sy);else ctx.moveTo(sx,sy);});ctx.closePath();
-    ctx.fillStyle=tc(o.cap);ctx.fill();ctx.strokeStyle=tc(shadeHex(o.wall,-0.3));ctx.lineWidth=3;ctx.stroke();});
+    ctx.fillStyle=tc(olCap(o));ctx.fill();ctx.strokeStyle=tc(shadeHex(o.wall,-0.3));ctx.lineWidth=3;ctx.stroke();});
   ctx.restore();}
 function olFront(w,o,x,y,sx,sy){const L=Math.round(13*Math.min(o.h,3));
   ctx.fillStyle=tc(o.wall);ctx.fillRect(sx,sy,TS,TS);
-  if(y===0||olAt(world,x,y-1)!==o){ctx.fillStyle=tc(o.cap);ctx.fillRect(sx,sy-L,TS,L);
+  if(y===0||olAt(world,x,y-1)!==o){ctx.fillStyle=tc(olCap(o));ctx.fillRect(sx,sy-L,TS,L);
     ctx.fillStyle="rgba(255,255,255,.16)";ctx.fillRect(sx,sy-L,TS,1.5);
     ctx.fillStyle="rgba(15,12,20,.22)";ctx.fillRect(sx,sy-1.2,TS,1.2);}
   ctx.fillStyle="rgba(15,12,20,.18)";
   if(x===0||olAt(world,x-1,y)!==o)ctx.fillRect(sx,sy,1.5,TS);
   if(x===w.W-1||olAt(world,x+1,y)!==o)ctx.fillRect(sx+TS-1.5,sy,1.5,TS);}
-function olPlan(ww,x,y){const id=Object.keys(OUTL).find(k=>WORLDS[k]===ww),o=id&&olAt(id,x,y);return o?o.cap:null;}
+function olPlan(ww,x,y){const id=Object.keys(OUTL).find(k=>WORLDS[k]===ww),o=id&&olAt(id,x,y);return o?olCap(o):null;}
 function drawFront(){
   const w=CW();
   const[qx,qy]=focusXY(),camX=Math.max(0,Math.min(w.W*TS-VW,qx*TS+TS/2-VW/2));   /* what you steer: the hero, or the drone (#271) */
