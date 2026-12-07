@@ -216,14 +216,14 @@ function check(src) {
       if (back) say('H', back + ' far card triangles face away from their own normal, so the sun lights their back and the far plant is darker than the near one');
     }
     /* the innermost shell, and every leaf that stays exactly where it is near */
-    const cl = { s: 'leaf_fill', leaf: 'oak_leaf', mode: 'canopy', r: 0.4, lsc: 0.15, count: 60, seed: 21 };
+    const cl = { s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'canopy', r: 0.4, lsc: 0.15, count: 60, seed: 21 };
     const all = W.leafCloud(cl, V.near), out = W.leafCloud(cl, Object.assign({}, V.near, { inner: false }));
-    const per = W.LEAFSHAPES.oak_leaf.v.length, chunks = c => { const o = []; for (let i = 0; i < c.pos.length; i += per) o.push(c.pos.slice(i, i + per).join(',')); return o; };
+    const per = W.LEAFSHAPES.lobed_leaf_1.v.length, chunks = c => { const o = []; for (let i = 0; i < c.pos.length; i += per) o.push(c.pos.slice(i, i + per).join(',')); return o; };
     const A = chunks(all), O = chunks(out);
     if (!(O.length < A.length)) say('H', 'a canopy with its innermost shell left out lays as many leaves as with it (' + O.length + ' of ' + A.length + ')');
     let j = 0; O.forEach(c => { while (j < A.length && A[j] !== c) j++; j++; });
     if (j > A.length) say('H', 'a leaf that stays when the innermost shell is left out is not where it is near: leaving a leaf out moves the others');
-    const small = { s: 'leaf_fill', leaf: 'marigold_floret', mode: 'mound', r: 0.2, lsc: 0.1, count: 12, seed: 2 };
+    const small = { s: 'leaf_fill', leaf: 'ruffled_floret_1', mode: 'mound', r: 0.2, lsc: 0.1, count: 12, seed: 2 };
     if (W.leafCloud(small, V.far).idx.length / 3 !== 12 * 4) say('H', 'far, a cloud of 12 flowers does not keep all 12 as cards, so a bed\'s few flowers thin out with distance'); }
 
   /* I: copies */
@@ -317,7 +317,7 @@ function main() {
   if (red.length) { red.forEach(r => console.log('FAIL ' + r)); console.log('\nTHE PLANT CHECK: ' + red.length + ' red.'); return 1; }
   const X = load(src)();
   notes.forEach(n => console.log(n));
-  console.log('green: the plant builder holds ' + Object.keys(X.LEAFSHAPES).length + ' leaf shapes, each named by its look and a number and keeping its facts (' + Object.keys(X.LEAFSHAPES).join(', ') + '), builds a plant of every kind of part the same on every visit, its primitives byte for byte as the shape builder and its leaves on both faces in the time of day, places a cloud\'s leaves by its own axes without changing their size, colours each leaf corner by its own k, and refuses a file with any of 30 faults, building nothing.');
+  console.log('green: the plant builder holds ' + Object.keys(X.LEAFSHAPES).length + ' leaf shapes, each named by its look and a number and keeping its facts (' + Object.keys(X.LEAFSHAPES).join(', ') + '), builds a plant of every kind of part the same on every visit, its primitives byte for byte as the shape builder and its leaves on both faces in the time of day, places a cloud\'s leaves by its own axes without changing their size, colours each leaf corner by its own k, refuses a file with any of 30 faults, building nothing; and far away draws each leaf as a card of four triangles, keeping every leaf that stays where it is near, and draws any number of copies of a plant in three draws.');
   return 0;
 }
 

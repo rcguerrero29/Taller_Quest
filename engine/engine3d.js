@@ -557,12 +557,12 @@ const PLANTVIEW=Object.freeze({near:Object.freeze({keep:1,grow:1,inner:true,card
    each end, as wide as the leaf; three quarters of the rectangle round it, as a leaf's outline about is. Its normal is the
    leaf's own up, out of its face (a leaf's own normals curl both ways and average to almost nothing), its k at the foot the leaf's lowest, at the tip its highest, and the mean on the sides. Worked out
    once a shape and kept */
-const LEAFCARDS={};
-function leafCard(name){if(LEAFCARDS[name])return LEAFCARDS[name];
+const LEAFCARDS=new Map();
+function leafCard(name){if(LEAFCARDS.has(name))return LEAFCARDS.get(name);
   const L=LEAFSHAPES[name],nv=L.v.length/3;let zl=0,ym=0,kl=1,kh=0,ks=0;
   for(let i=0;i<nv;i++){zl=Math.max(zl,Math.abs(L.v[3*i+2]));ym+=L.v[3*i+1]/nv;kl=Math.min(kl,L.k[i]);kh=Math.max(kh,L.k[i]);ks+=L.k[i]/nv;}
   const N=[0,1,0],v=[[-0.5,ym,0],[-0.25,ym,-zl],[0.25,ym,-zl],[0.5,ym,0],[0.25,ym,zl],[-0.25,ym,zl]];
-  return LEAFCARDS[name]=Object.freeze({v:[].concat(...v),n:[].concat(...v.map(()=>N)),k:[kl,ks,ks,kh,ks,ks],i:[0,5,1,1,5,2,2,5,4,2,4,3]});} /* wound so its front faces its normal: a back face is lit as the other side */
+  const card=Object.freeze({v:[].concat(...v),n:[].concat(...v.map(()=>N)),k:[kl,ks,ks,kh,ks,ks],i:[0,5,1,1,5,2,2,5,4,2,4,3]});LEAFCARDS.set(name,card);return card;} /* wound so its front faces its normal: a back face is lit as the other side */
 function leafCloud(p,o){o=o||PLANTVIEW.near;if(p.count<=PLANTVIEW.few)o=Object.assign({},o,{keep:1,grow:1,inner:true});
   const L=o.card?leafCard(p.leaf):LEAFSHAPES[p.leaf],V=L.v,N=L.n,K=L.k,I=L.i,vc=V.length/3,rnd=leafDice(p.seed===undefined?1:p.seed);
   const pos=[],nor=[],k=[],idx=[],n=Math.max(1,Math.round(p.count*o.keep)),r=p.r,ax=r*(p.sx||1),ay=r*(p.sy||1),az=r*(p.sz||1),lsc=p.lsc*o.grow,GA=2.399963229728653;
