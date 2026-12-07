@@ -13978,11 +13978,13 @@ function findChromium() {
                 && !shutToPeople(w.grid[y][x]) && w.grid[y][x] !== 'N' && !DOORSET.has(w.rows[y][x]) && !troDanger(world, x, y)
                 && !(wanderCuts(world) || new Set()).has(x + ',' + y) && Math.abs(x - n.hx) + Math.abs(y - n.hy) <= WANDER_R
                 && !(x === px && y === py) && !(x === Math.round(fx) && y === Math.round(fy)));
-              let n = ppl.find(q => q.mv && q.mt < 0.6), t;
-              if (!n && (n = ppl.find(q => !q.mv && free(q)))) { t = free(n); n.face = t[0] > n.x ? 1 : t[0] < n.x ? -1 : n.face; n.mv = t; n.mt = 0; if (w.grid[t[1]]) w.grid[t[1]][t[0]] = 'N'; }
-              let k = 0; const f = () => {
+              /* A person late in a step (past 0.6 of it) cannot be used, and one cannot be started while he is mid-step: wait for
+                 that step to end, then start one. Asked again every frame, so a step that ends, or a square that frees, is seen. */
+              let n = null, k = 0; const f = () => {
+                if (!(n && n.mv)) { n = ppl.find(q => q.mv && q.mt < 0.6) || null; let t;
+                  if (!n && (n = ppl.find(q => !q.mv && free(q)) || null)) { t = free(n); n.face = t[0] > n.x ? 1 : t[0] < n.x ? -1 : n.face; n.mv = t; n.mt = 0; if (w.grid[t[1]]) w.grid[t[1]][t[0]] = 'N'; } }
                 if (n && n.mv && n.mt > 0 && n.mt < 0.6) { document.getElementById('mapbtn').click(); return res({ who: (typeof npcName === 'function' && npcName(n.npc)) || n.npc, i: w.npcs.indexOf(n) }); }
-                if (!n || !n.mv || ++k > 400) { document.getElementById('mapbtn').click(); return res({ never: true }); } requestAnimationFrame(f); };
+                if (++k > 400) { document.getElementById('mapbtn').click(); return res({ never: true }); } requestAnimationFrame(f); };
               requestAnimationFrame(f); })) : null;
             if (!go && !await mapOpen(p)) { MP.push('the map button could not be pressed (' + size + '), so where the map opens was not asked'); continue; }
             if (!await until(p, () => !document.getElementById('mapov').hidden, null, 2000)) { MP.push('the map did not open (' + size + ')'); continue; }
