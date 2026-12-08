@@ -92,6 +92,25 @@ waiting for input nobody is going to give it.
 
 ---
 
+## Planted faults in slices that each finish
+
+*The owner's confirmed rule of 2026-12-08.* That day
+a browser test's self-test ran its 46 planted faults in one long browser run; the browser closed partway through, and the whole
+run was lost and done again. A crash of the run is not a finding about the guard, and it should cost one slice, not the
+day. So, for every run that plants faults to prove a browser test works:
+
+1. A run that takes more than about 20 minutes, or has crashed once, runs in slices of about **eight** faults, each slice
+   in a browser of its own (`--selftest --from 0 --to 7`, then `--from 8 --to 15`, and on).
+2. A slice that crashes is run again alone, smaller if needed. Slices already finished stay done.
+3. The run with nothing planted is done once, on its own: a slice skips it.
+4. A planted fault that comes back green is a gap in the guard, fixed before the pull request. Never run it again until it
+   happens to pass.
+5. A test whose planted faults cannot yet be run in slices gets that option (`--from N --to M`, numbered from 0, both ends
+   included) the next time it is worked on.
+6. The rework of the browser checks confirmed the same day carries this rule into every check it touches.
+
+---
+
 ## The one line under all of it
 
 Reading a guard tells you what its author meant. Only a plant tells you what it does.
