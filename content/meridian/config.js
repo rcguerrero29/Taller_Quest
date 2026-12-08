@@ -1,6 +1,10 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v329";
+const GAMEV="mq-v330";
+/* mq-v330 (2026-12-08): a building from an outline may say fronts, a kit of pieces along a side (a bay with its arched window and
+   shuttered upper window, the tall entrance block with its round arch, a fan window on slim columns, plain stucco) under one
+   cornice, band and pillars, in the building's one mesh in 3D; a building that says no fronts is built exactly as before.
+   Meridian declares no outlines, so every world here is as it was (engine/engine.js, grep "FRONTS (mq-v330") */
 /* mq-v329 (2026-12-07): a building from an outline may say a roof: flat with a low wall round its edge, hip, gable or a tower's
    spire, each part of the building's one mesh in 3D, its top asked by the cutaway where the line crosses it; a building that says
    no roof is built exactly as before. Meridian declares no outlines, so every world here is as it was (engine/engine.js, grep

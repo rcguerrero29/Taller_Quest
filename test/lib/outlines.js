@@ -21,12 +21,18 @@
        rise (a flat roof's low wall), the roof's colour on it; a tile under it as high as the roof is over the tile's middle;
        the cutaway asking the roof where the line crosses it (the tower's slope hides the player though its walls cannot); and
        from above and on the map, a sloped roof in its own colour, a flat one still in its cap.
+   3¾ · FRONTS (mq-v330), ON A PAGE OF THEIR OWN, in the same two places: the entrance block on the slanted building, a bay and
+       a fan on the square one's south side and plain wall with urns on its north. Each must stand with its fronts as declared
+       and draw in every camera; in 3D its building's one mesh carries every triangle its fronts' parts cost, the entrance
+       block as tall as its lift, tinted by the time of day, and see-through, fronts and all, when it hides the player.
    4 · CLOSED BY DEFAULT. A page declaring two outlines that overlap stamps nothing and says so at boot, in red.
    5 · IN PLAIN NODE, NO BROWSER: `node test/lib/outlines.js` (grep `function nodeCheck`). The outline code is cut out of the
        engine's two files and run on vendor/three.min.js: every rule on its plant as in 2; a building with no roof built here
        and on the engine it replaced (origin/main, or --base <ref>), byte for byte; each kind of roof's triangles, top, colours,
        slopes and the faces it turns to the light; a flat roof's low wall along every side of an L; and the height the
-       cutaway and a tile ask of a roof, held to the roof the mesh draws. */
+       cutaway and a tile ask of a roof, held to the roof the mesh draws; every front rule on its plant; and each kind of front
+       piece built into its building's one mesh after the building as it is with none, on the floor, out from its own sides
+       and within their ends, the entrance block as tall as its lift. */
 'use strict';
 const OK = { pts: [[1, 0], [4, 0], [4, 2], [1.5, 2]], wall: '#AA8866', cap: '#664433', h: 2 };
 const DEFS = { t: ['..........', '..........', '..........', '....E.....'] };
@@ -96,6 +102,46 @@ const REDS = [
     ['a hip on an L', { kind: 'hip', rise: 1 }, 'four-cornered rectangle', 'L'],
     ['a tower on an L', { kind: 'tower', rise: 1 }, 'convex outline: this one turns inward at corner 3', 'L'],
   ].map(([why, roof, words, pts]) => ['roof', why, { t: [Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})] }, null, words]),
+  /* FRONTS (mq-v330): every way a front can be wrong, each by its rule and the words that say which; on the rectangle, whose
+     side 0 is three tiles long and side 1 two, at h 2 unless the plant says another height */
+  ...[
+    ['fronts that are one front, not a list', { edge: 0, pieces: [{ kind: 'wall', w: 3 }] }, 'fronts are a list'],
+    ['a front that is a number', [3], 'front 0 is 3'],
+    ['a front that says a key it does not have', [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }], door: 1 }], 'front 0 says "door"'],
+    ['a front\'s trim by name', [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }], trim: 'white' }], 'front 0 trim is "white"'],
+    ['a front\'s upper storey one digit short', [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }], upper: '#12345' }], 'front 0 upper is "#12345"'],
+    ['urns that are a word', [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }], urns: 'yes' }], 'front 0 urns is "yes"'],
+    ['a side the ring has not', [{ edge: 4, pieces: [{ kind: 'wall', w: 3 }] }], 'front 0 edge is 4'],
+    ['a side below nought', [{ edge: -1, pieces: [{ kind: 'wall', w: 3 }] }], 'front 0 edge is -1'],
+    ['half a side', [{ edge: 0.5, pieces: [{ kind: 'wall', w: 3 }] }], 'front 0 edge is 0.5'],
+    ['a front that names no side', [{ pieces: [{ kind: 'wall', w: 3 }] }], 'front 0 edge is undefined'],
+    ['two fronts on one side', [{ edge: 1, pieces: [{ kind: 'wall', w: 2 }] }, { edge: 1, pieces: [{ kind: 'wall', w: 2 }] }], 'front 1 stands on side 1, and front 0 already does'],
+    ['a front with no pieces', [{ edge: 0, pieces: [] }], 'front 0 has no pieces'],
+    ['a front whose pieces are not a list', [{ edge: 0, pieces: { kind: 'wall', w: 3 } }], 'front 0 has no pieces'],
+    ['a piece that is a word', [{ edge: 0, pieces: ['bay'] }], 'front 0 piece 0 is "bay"'],
+    ['a piece of a kind there is not', [{ edge: 0, pieces: [{ kind: 'tower', w: 3 }] }], 'front 0 piece 0 kind is "tower"'],
+    ['a piece whose kind is a word every object answers to', [{ edge: 0, pieces: [{ kind: 'toString', w: 3 }] }], 'front 0 piece 0 kind is "toString"'],
+    ['a piece that says a key its kind has not', [{ edge: 0, pieces: [{ kind: 'wall', w: 3, awn: '#2F4F8A' }] }], 'front 0 piece 0 says "awn", which a wall does not have'],
+    ['a gate that says a bay\'s lamp', [{ edge: 0, pieces: [{ kind: 'gate', w: 3, lift: 1, lamp: true }] }], 'front 0 piece 0 says "lamp", which a gate does not have'],
+    ['a bay too narrow', [{ edge: 0, pieces: [{ kind: 'bay', w: 0.5 }, { kind: 'wall', w: 2.5 }] }], 'front 0 piece 0 w is 0.5'],
+    ['a bay too wide', [{ edge: 0, pieces: [{ kind: 'bay', w: 4.5 }] }], 'front 0 piece 0 w is 4.5'],
+    ['a gate too narrow', [{ edge: 0, pieces: [{ kind: 'gate', w: 1.5, lift: 1 }, { kind: 'wall', w: 1.5 }] }], 'front 0 piece 0 w is 1.5'],
+    ['a fan too wide', [{ edge: 1, pieces: [{ kind: 'fan', w: 3.5 }] }], 'front 0 piece 0 w is 3.5'],
+    ['a piece with no width', [{ edge: 0, pieces: [{ kind: 'wall' }] }], 'front 0 piece 0 w is undefined'],
+    ['a width without end', [{ edge: 0, pieces: [{ kind: 'wall', w: Infinity }] }], 'front 0 piece 0 w is Infinity'],
+    ['a width in words', [{ edge: 0, pieces: [{ kind: 'wall', w: '3' }] }], 'front 0 piece 0 w is "3"'],
+    ['a gate with no lift', [{ edge: 0, pieces: [{ kind: 'gate', w: 3 }] }], 'front 0 piece 0 lift is undefined'],
+    ['a gate lifted too little', [{ edge: 0, pieces: [{ kind: 'gate', w: 3, lift: 0.4 }] }], 'front 0 piece 0 lift is 0.4'],
+    ['a gate lifted too far', [{ edge: 0, pieces: [{ kind: 'gate', w: 3, lift: 3.01 }] }], 'front 0 piece 0 lift is 3.01'],
+    ['a gate\'s colour in numbers', [{ edge: 0, pieces: [{ kind: 'gate', w: 3, lift: 1, c: 0xF2EDE4 }] }], 'front 0 piece 0 c is 15920612'],
+    ['an awning by name', [{ edge: 0, pieces: [{ kind: 'bay', w: 3, awn: 'blue' }] }], 'front 0 piece 0 awn is "blue"'],
+    ['a lamp that is a word', [{ edge: 0, pieces: [{ kind: 'bay', w: 3, lamp: 'on' }] }], 'front 0 piece 0 lamp is "on"'],
+    ['a bay with an awning and a canopy', [{ edge: 0, pieces: [{ kind: 'bay', w: 3, awn: '#2F4F8A', canopy: '#3A3A3A' }] }], 'both an awning and a canopy'],
+    ['a bay on a building too low for two storeys', [{ edge: 0, pieces: [{ kind: 'bay', w: 3 }] }], 'needs 1.5 or more', 1.4],
+    ['a fan on a building too low for two storeys', [{ edge: 0, pieces: [{ kind: 'fan', w: 1 }, { kind: 'wall', w: 2 }] }], 'needs 1.5 or more', 1],
+    ['pieces short of their side', [{ edge: 0, pieces: [{ kind: 'bay', w: 2 }] }], 'front 0 pieces are 2 tiles wide in all, and side 0 is 3 long'],
+    ['pieces past the end of their side', [{ edge: 1, pieces: [{ kind: 'bay', w: 1.5 }, { kind: 'wall', w: 1 }] }], 'front 0 pieces are 2.5 tiles wide in all, and side 1 is 2 long'],
+  ].map(([why, fronts, words, h]) => ['front', why, { t: [Object.assign({}, OK, { pts: RECT, fronts }, h ? { h } : {})] }, null, words]),
 ];
 /* and every roof that is right names nothing, each kind at both ends of its range, with a colour and without one */
 const GOODS = [
@@ -108,7 +154,19 @@ const GOODS = [
   ['a tower on the slanted ring', { kind: 'tower', rise: 0.2 }],
   ['a tower on a convex ring with a corner in a straight side', { kind: 'tower', rise: 6, c: '#4A5A7A' }, [[1, 0], [2.5, 0], [4, 0], [4, 2], [1, 2]]],
   ['a roof that is said and left undefined', undefined],
-].map(([why, roof, pts]) => [why, Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})]);
+].map(([why, roof, pts]) => [why, Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})]).concat([
+  /* and every front that is right names nothing: each kind at both ends of its width, with every thing it may say and without */
+  ['a front of plain wall on the slanted ring\'s first side', { fronts: [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }] }] }],
+  ['a front on a slanting side, its widths adding up to its length', { fronts: [{ edge: 2, pieces: [{ kind: 'wall', w: 2.5 }] }] }],
+  ['a bay and a fan at their narrowest, and a bay with a canopy and no lamp', { pts: RECT, fronts: [{ edge: 0, pieces: [{ kind: 'bay', w: 1 }, { kind: 'fan', w: 1 }, { kind: 'bay', w: 1, canopy: '#3A3A3A', lamp: false }] }] }],
+  ['every key a front and a bay may say', { pts: RECT, fronts: [{ edge: 0, trim: '#F2EDE4', upper: '#C98A4B', urns: true, pieces: [{ kind: 'bay', w: 3, awn: '#2F4F8A', shutter: '#3F6B4A', lamp: true }] }] }],
+  ['a gate at its narrowest, lifted least and most, its own colour', { pts: RECT, fronts: [{ edge: 1, pieces: [{ kind: 'gate', w: 2, lift: 0.5 }] }, { edge: 3, pieces: [{ kind: 'gate', w: 2, lift: 3, c: '#f2ede4' }] }] }],
+  ['a bay at its widest, a fan at its widest', { pts: [[0, 0], [7, 0], [7, 1], [0, 1]], fronts: [{ edge: 0, pieces: [{ kind: 'bay', w: 4 }, { kind: 'fan', w: 3 }] }, { edge: 2, pieces: [{ kind: 'wall', w: 0.5 }, { kind: 'wall', w: 6.5 }] }] }],
+  ['two storeys on a building just tall enough', { pts: RECT, h: 1.5, fronts: [{ edge: 0, pieces: [{ kind: 'bay', w: 3 }] }] }],
+  ['plain wall on a building too low for two storeys', { pts: RECT, h: 0.5, fronts: [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }] }] }],
+  ['no fronts at all, said as an empty list', { fronts: [] }],
+  ['fronts said and left undefined', { fronts: undefined }],
+].map(([why, more]) => [why, Object.assign({}, OK, more)]));
 
 module.exports = async function outlineCheck({ browser, file, page, boot }) {
   const P = [], said = [];
@@ -355,6 +413,66 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
     if (seen.length === ROUNDS.length) said.push('roofs planted in the same places stand in every camera, ' + seen.join(', then ') + (B ? '' : ' (with room for one building only, the hip and the gable were NOT asked)'));
   }
 
+  /* ---- 3¾ · fronts (mq-v330), in the same two places, on a page of their own: the entrance block on the slanted building's
+     first side; on the square, a bay with an awning and lanterns and a fan on its south side and plain wall with urns on its
+     north. Each stands as declared, in every camera; in 3D in its building's one mesh, every triangle its parts cost; the
+     entrance block as tall as its lift; the building tinted by the time of day, and see-through, fronts and all, when it hides
+     the player ---- */
+  if (!plan.declared && plan.at) {
+    const { id, A, B, hero } = plan.at;
+    const slant = [[A[0], A[1]], [A[0] + 2, A[1]], [A[0] + 2, A[1] + 2], [A[0] + 0.5, A[1] + 2]];
+    const square = B ? [[B[0], B[1]], [B[0] + 2, B[1]], [B[0] + 2, B[1] + 2], [B[0], B[1] + 2]] : null;
+    const want = [{ o: { pts: slant, wall: '#D8B98A', cap: '#C9A877', h: 2.4, roof: { kind: 'flat', wall: 0.3 },
+        fronts: [{ edge: 0, pieces: [{ kind: 'gate', w: 2, lift: 0.8, c: '#F2EDE4' }] }] }, walls: 8 + 2 + 24, top: 3.2 }]
+      .concat(B ? [{ o: { pts: square, wall: '#7A7F45', cap: '#5E6236', h: 1.6, fronts: [{ edge: 2, trim: '#B5562F', pieces: [{ kind: 'bay', w: 1, awn: '#2F4F8A', lamp: true }, { kind: 'fan', w: 1 }] },
+        { edge: 0, urns: true, pieces: [{ kind: 'wall', w: 2 }] }] }, walls: 8 + 2, top: null }] : []);
+    const decl = { [id]: want.map(w => w.o) };
+    const pp = await browser.newPage({ viewport: { width: 480, height: 900 } });
+    const err = []; pp.on('pageerror', e => err.push(e.message));
+    await pp.route('**', r => r.request().url().startsWith('file://') ? r.continue() : r.abort());
+    await pp.addInitScript(d => { window.OUTLINES = d; }, decl);
+    await pp.goto('file://' + file);
+    await boot(pp);
+    const r = await pp.evaluate(([id, hero, want]) => {
+      const R = [], L = OUTL[id] || [], N = want.length;
+      if (OUTLBAD.length) R.push('the planted fronts were refused: ' + OUTLBAD[0].rule + ': ' + OUTLBAD[0].msg);
+      if (L.length !== N) { R.push(L.length + ' of the ' + N + ' planted buildings with fronts stand'); return { R }; }
+      want.forEach((wt, i) => { if (JSON.stringify(L[i].fronts) !== JSON.stringify(wt.o.fronts)) R.push('building ' + i + ' stands with the fronts ' + JSON.stringify(L[i].fronts) + ', and it was declared ' + JSON.stringify(wt.o.fronts)); });
+      if (R.length) return { R };   /* a front that does not stand as declared is said here, and nothing below asks it anything more */
+      if (typeof t3FrontParts !== 'function' || typeof t3BakeParts !== 'function') { R.push('the engine has no t3FrontParts and t3BakeParts, so no front can be built'); return { R }; }
+      enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
+      const rd = document.getElementById('reader'); if (rd) rd.hidden = true;
+      const keep = { world, px, py, fx, fy, cam: camMode, dir, held, moving, yaw: typeof T3 !== 'undefined' && T3 ? T3.yaw : 0 };
+      try {
+        world = id; px = fx = hero[0]; py = fy = hero[1]; moving = false; held = null;
+        ['top', 'front', 'iso'].forEach(c => { camSet(c); try { draw(); } catch (e) { R.push(id + ' with fronts in ' + c + ' throws: ' + e.message); } });
+        const has3d = typeof T3 !== 'undefined' && typeof draw3d === 'function' && !!window.THREE && (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0);
+        if (!has3d) return { R, has3d };
+        camSet('3d'); T3.yaw = 0; T3.turn = null; let ok = false; try { ok = draw3d(); } catch (e) { R.push(id + ' with fronts in 3d throws: ' + e.message); }
+        if (!ok || T3.fail) { R.push(id + ' with fronts did not render in 3D'); return { R, has3d }; }
+        const bl = T3.group.children.filter(q => q.userData && q.userData.building);
+        if (bl.length !== N) R.push(bl.length + ' building meshes stand in 3D for the ' + N + ' outline(s) with fronts, and it is one each, fronts and all');
+        want.forEach((wt, i) => { const q = bl.find(m => m.userData.outline === i); if (!q) return;
+          const n = q.geometry.attributes.position.count / 3, f = t3BakeParts(t3FrontParts(L[i]), tc, null).pos.length / 9;
+          if (!f) R.push('building ' + i + '\'s fronts are built of nothing');
+          if (n !== wt.walls + f) R.push('building ' + i + ' costs ' + n + ' triangles, and with its fronts it is ' + (wt.walls + f) + ' (' + wt.walls + ' its own, ' + f + ' its fronts\')');
+          if (wt.top !== null) { let ymax = -Infinity; const P = q.geometry.attributes.position; for (let j = 0; j < P.count; j++) ymax = Math.max(ymax, P.getY(j));
+            if (Math.abs(ymax - wt.top) > 1e-5) R.push('building ' + i + '\'s entrance block reaches ' + ymax + ', and with its lift it is ' + wt.top); }
+          if (T3.tintables.indexOf(q.userData.solid3 || q.material) < 0) R.push('building ' + i + ' with fronts is not tinted by the time of day'); });
+        const bA = bl.find(q => q.userData.outline === 0), near = t3Near(hero[0], hero[1], 0).map(p => p.o);
+        if (bA && near.indexOf(bA) >= 0) { draw3d();
+          if (!(bA.userData.glass3 && bA.material === bA.userData.glass3)) R.push('the building with fronts that hides the player is not drawn see-through');
+          if (bA.children.length) R.push('the building with fronts that hides the player carries ' + bA.children.length + ' mesh(es) of its own, which its glass does not reach'); }
+        if (T3.errors && T3.errors.length) R.push('the 3D camera noted: ' + String(T3.errors[0]).slice(0, 160));
+        return { R, has3d, hid: !!(bA && near.indexOf(bA) >= 0) };
+      } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; dir = keep.dir; held = keep.held; moving = keep.moving; if (typeof T3 !== 'undefined' && T3) T3.yaw = keep.yaw; camSet(keep.cam); }
+    }, [id, hero, want]);
+    r.R.forEach(m => P.push('fronts: ' + m));
+    if (err.length) P.push('the page with fronts threw: ' + err[0].split('\n')[0]);
+    await pp.close();
+    if (!r.R.length && !err.length) said.push('fronts planted in the same places stand in every camera' + (r.has3d ? ', in 3D in their buildings\' one mesh, every triangle their parts cost' + (r.hid ? ', and see-through with the building that hides the player' : ' (no building hid the player, so the glass was NOT asked)') : ' (this shell has no 3D)') + (B ? '' : ' (with room for one building only, the bay and the fan were NOT asked)'));
+  }
+
   /* ---- 4 · closed by default: a declaration with a fault stands nothing ---- */
   if (!plan.declared && plan.at) {
     const { id, A } = plan.at, sq = [[A[0], A[1]], [A[0] + 2, A[1]], [A[0] + 2, A[1] + 2], [A[0], A[1] + 2]];
@@ -406,8 +524,11 @@ function nodeCheck(argv) {
     const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s, label + "'s engine.js")).join('\n');
     const ol = cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on', label + "'s engine.js");
     const t3 = cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(', label + "'s engine3d.js");
-    const names = ['outlineFaults', 't3Outlines', 'olRoofAt', 'olTopAt', 'olCap', 'olRise', 'olMid', 'outlineIn'];
-    const code = '(function(tc,T3){let world="t";const OUTL={};\n' + helpers + '\n' + ol + '\n' + t3 + '\n;return {OUTL,' +
+    const names = ['outlineFaults', 't3Outlines', 'olRoofAt', 'olTopAt', 'olCap', 'olRise', 'olMid', 'outlineIn', 't3FrontParts', 'OLFRONT'];
+    /* the shape builder too (its sentinels, parts.cutBuilder), for a front is baked by its bake; an engine whose outlines read
+       nothing of it builds every building exactly as it would without it */
+    const sb = parts.cutBuilder(e3, label + "'s engine3d.js").code;
+    const code = '(function(tc,T3){let world="t";const OUTL={};const t3Note=()=>{};\n' + helpers + '\n' + sb + '\n' + ol + '\n' + t3 + '\n;return {OUTL,' +
       names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
     const T3 = { tintables: [] };
     return Object.assign(vm.runInContext(code, ctx, { filename: label + ' (outlines)' })(parts.THEME_TC, T3), { T3, label });
@@ -426,7 +547,7 @@ function nodeCheck(argv) {
       if (!got.some(f => f.rule === rule && (!words || f.msg.indexOf(words) >= 0)))
         F.push('the rule "' + rule + '" did not go red on its plant (' + why + (words ? ', saying ' + JSON.stringify(words) : '') + '): it named ' + (got.map(f => f.rule + ' (' + f.msg + ')').join(', ') || 'nothing')); });
     [['the good outline', OK]].concat(GOODS).forEach(([why, g]) => T.outlineFaults({ t: [g] }, DEFS, PLACES).forEach(f => F.push(why + ' is refused: ' + f.rule + ': ' + f.msg)));
-    said.push(REDS.length + ' plants each named their rule, ' + REDS.filter(r => r[0] === 'roof').length + ' of them a roof\'s, and ' + (GOODS.length + 1) + ' good outlines named nothing');
+    said.push(REDS.length + ' plants each named their rule, ' + REDS.filter(r => r[0] === 'roof').length + ' of them a roof\'s and ' + REDS.filter(r => r[0] === 'front').length + ' a front\'s, and ' + (GOODS.length + 1) + ' good outlines named nothing');
   }
 
   /* ---- a building with no roof is today's, byte for byte ---- */
@@ -545,6 +666,59 @@ function nodeCheck(argv) {
     if (JSON.stringify(got) !== JSON.stringify([1.7, 1.7, 0, '#6B3A26'])) F.push('a building with no roof is asked its height and its colour and answers ' + JSON.stringify(got) + ', and it is [1.7,1.7,0,"#6B3A26"]');
   }
   if (!F.some(f => KINDS.some(k => f.startsWith(k[0])))) said.push(KINDS.length + ' roofs, every kind, each the triangles its kind costs (flat 6 a side, hip 6 or 4 on a square, gable 6, tower 1 a side), its top where its rise puts it, its slopes facing the sky in its colour, and the height asked of it the height it draws');
+  /* ---- each kind of front (mq-v330): baked into the building's one mesh, every triangle its parts cost and nothing more; out
+     from its own side and no other, along it and not past its ends; on the floor and no lower; the entrance block as tall as
+     its lift; nothing of it in a building that says no fronts ---- */
+  const FRONTS = [
+    ['a bay with an awning and lanterns, a fan and a bay with a canopy, on the south side', rect([1, 0, 4, 2]), 2, { kind: 'flat', wall: 0.2 },
+      [{ edge: 2, urns: true, upper: '#C98A4B', pieces: [{ kind: 'bay', w: 1, awn: '#2F4F8A', lamp: true }, { kind: 'fan', w: 1 }, { kind: 'bay', w: 1, canopy: '#3A3A3A' }] }]],
+    ['the entrance block between two bays, on the north side of a ring written the other way round', rect([0, 0, 5, 2]).reverse(), 2.2, undefined,
+      [{ edge: 2, trim: '#F1E6D2', pieces: [{ kind: 'bay', w: 1.5 }, { kind: 'gate', w: 2, lift: 0.9, c: '#F2EDE4' }, { kind: 'bay', w: 1.5, shutter: '#2F4F3A' }] }]],
+    ['fronts on two sides, one of plain wall, under a tower roof', rect([1, 1, 3, 3]), 1.5, { kind: 'tower', rise: 1 },
+      [{ edge: 0, pieces: [{ kind: 'wall', w: 2 }] }, { edge: 1, urns: true, pieces: [{ kind: 'fan', w: 2 }] }]],
+    ['a fan on each straight side of an eight-sided round building, stucco on each slanted one', [[1.5, 0], [2.5, 0], [3.5, 1], [3.5, 2], [2.5, 3], [1.5, 3], [0.5, 2], [0.5, 1]], 1.8, { kind: 'tower', rise: 1.3, c: '#B5562F' },
+      [0, 2, 4, 6].map(edge => ({ edge, pieces: [{ kind: 'fan', w: 1 }] })).concat([1, 3, 5, 7].map(edge => ({ edge, pieces: [{ kind: 'wall', w: Math.SQRT2 }] })))],
+  ];
+  if (typeof T.t3FrontParts !== 'function') F.push(T.label + ' has no t3FrontParts, so no front can be built');
+  else FRONTS.forEach(([why, pts, h, roof, fronts]) => {
+    const decl = { pts, wall: '#D8B98A', cap: '#C9A877', h, fronts }; if (roof) decl.roof = roof;
+    const bad = T.outlineFaults({ t: [decl] }, { t: Array(4).fill('.'.repeat(8)) }, []);
+    if (bad.length) { F.push(why + ' is refused: ' + bad[0].rule + ': ' + bad[0].msg); return; }
+    const mk = withFronts => { const ol = { pts, wall: decl.wall, cap: decl.cap, h, tiles: [] }; if (roof) ol.roof = roof; if (withFronts) ol.fronts = fronts; return ol; };
+    let a, b; try { a = build(T, mk(false)); b = build(T, mk(true)); } catch (e) { F.push(why + ' throws as it is built: ' + e.message); return; }
+    if (b.length !== 1) { F.push(why + ' stands ' + b.length + ' meshes, and it is one, fronts and all'); return; }
+    const n0 = a[0].geometry.attributes.position.count / 3, n1 = b[0].geometry.attributes.position.count / 3;
+    const fp = T.t3FrontParts(mk(true));
+    const P = b[0].geometry.attributes.position.array, A0 = a[0].geometry.attributes.position.array;
+    let same = true; for (let i = 0; i < A0.length && same; i++) if (P[i] !== A0[i]) same = false;
+    if (!same) F.push(why + ': the building under its fronts is not built as it is with none (its first ' + A0.length / 9 + ' triangles differ)');
+    if (n1 <= n0) F.push(why + ' costs ' + n1 + ' triangles with its fronts and ' + n0 + ' with none, so nothing of its fronts stands');
+    if (!fp.length) F.push(why + ': its fronts are built of no parts');
+    /* every corner the fronts add: on the floor or above it; outside the ring only by its fronted sides, out from them and within
+       reach of them; and along them, not past their ends */
+    const N = pts.length, sides = fronts.map(f => { const p = pts[f.edge], q = pts[(f.edge + 1) % N], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      return { p, q, len, ux: (q[0] - p[0]) / len, uz: (q[1] - p[1]) / len }; });
+    let below = 0, stray = 0, past = 0, ymax = -Infinity; const out = sides.map(() => 0);
+    for (let j = A0.length; j < P.length; j += 3) { const x = P[j], y = P[j + 1], z = P[j + 2]; ymax = Math.max(ymax, y);
+      if (y < -1e-6) below++;
+      if (T.outlineIn(pts, x, z)) continue;
+      sides.forEach((sd, k) => { const rx = x - sd.p[0], rz = z - sd.p[1], along = rx * sd.ux + rz * sd.uz, off = Math.abs(rx * sd.uz - rz * sd.ux);
+        if (off > 0.05 && off <= 0.5 && along > -0.05 && along < sd.len + 0.05) out[k]++; });
+      const at = sides.map(sd => { const rx = x - sd.p[0], rz = z - sd.p[1], along = rx * sd.ux + rz * sd.uz, off = Math.abs(rx * sd.uz - rz * sd.ux);
+        return off > 0.5 ? 0 : along < -0.1 || along > sd.len + 0.1 ? 1 : 2; });
+      if (at.indexOf(2) < 0) { if (at.indexOf(1) >= 0) past++; else stray++; } }
+    if (below) F.push(why + ': ' + below + ' corner(s) of its fronts stand below the floor');
+    out.forEach((k, i) => { if (!k) F.push(why + ': nothing of the front on side ' + fronts[i].edge + ' stands out from that side'); });
+    if (stray) F.push(why + ': ' + stray + ' corner(s) of its fronts stand outside the building away from every side that has a front');
+    if (past) F.push(why + ': ' + past + ' corner(s) of its fronts reach past the end of their side');
+    const gates = fronts.flatMap(f => f.pieces).filter(q => q.kind === 'gate');
+    if (gates.length) { const want = h + Math.max(...gates.map(q => q.lift));
+      if (!(ymax >= want - 1e-6 && ymax <= want + 1e-6)) F.push(why + ': its entrance block reaches ' + ymax + ', and with its lift it is ' + want); }
+    else { const urns = fronts.some(f => f.urns), roofTop = h + (roof ? (roof.kind === 'flat' ? roof.wall : roof.rise) : 0);
+      if (!urns && ymax > h + 1e-6 && ymax > roofTop + 1e-6) F.push(why + ': its fronts reach ' + ymax + ', above its walls and its roof, with no entrance block and no urns'); }
+    if (!near(b[0].t3Top, a[0].t3Top)) F.push(why + ' says it is ' + b[0].t3Top + ' tall with its fronts and ' + a[0].t3Top + ' without');
+  });
+  if (!F.some(f => FRONTS.some(k => f.startsWith(k[0])))) said.push(FRONTS.length + ' buildings with fronts, every kind of piece, each its building as it is with none and its fronts after it in the same one mesh, on the floor, out from its own sides and within their ends, the entrance block as tall as its lift');
   F.forEach(f => console.log('FAIL: outlines: ' + f));
   if (!F.length) console.log('OK: outlines in plain node: ' + said.join('; '));
   return F.length ? 1 : 0;

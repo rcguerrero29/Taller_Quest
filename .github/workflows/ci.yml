@@ -90,7 +90,7 @@ jobs:
       # Buildings from outlines in plain node (test/lib/outlines.js, grep `function nodeCheck`): every rule on its plant, roofs
       # included; each kind of roof built and measured; and a building with no roof built byte for byte as the base builds it,
       # so a roof never changes a building that says none. The base is chosen as the plants' step above chooses it.
-      - name: Buildings from outlines follow their rules, every kind of roof is built as it says, and one with no roof is built as before
+      - name: Buildings from outlines follow their rules, every kind of roof and front piece is built as it says, and one with neither is built as before
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
