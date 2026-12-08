@@ -190,7 +190,9 @@ const IDLEN=40;
    The kinds of piece (OLFRONT, below), every one a solid in front of the wall, so walking and the tiles are as before:
      bay    a round-arched window below the band and a framed window with two shutters above it; it may say `awn` (a cloth
             awning over the lower window, #rrggbb) or `canopy` (a metal canopy there instead, #rrggbb), `shutter` (#rrggbb;
-            left out, the upper storey a shade darker) and `lamp` (true: a wall lantern beside the lower window)
+            left out, the upper storey a shade darker), `lamp` (true: a wall lantern beside the lower window) and `display`
+            (one of FRONTDISPLAY: a shop window, a glass case standing out from the wall in place of the lower window and
+            wider than it, its goods lit behind clear glass and glowing at night)
      gate   the tall entrance block: a large round arch from the floor, as deep as a doorway, the block standing `lift` tiles
             above the wall; it may say `c` (#rrggbb; left out, the trim), the colour of the block
      fan    a fan-spoke arched window standing on two slim columns
@@ -225,8 +227,11 @@ function olRoofShape(kind,P,say,at){const n=P.length;
       if(cr*A<0){say("roof",at,"has a tower roof, and a tower roof takes only a convex outline: this one turns inward at corner "+j);break;}}}}
 /* what each kind of front piece may say: how wide it may be, in tiles; the numbers it must say, each with its range; the
    colours (#rrggbb) and the true-or-false it may say; and the keys of a front itself */
+/* the window displays a bay may say (`display`), each a set of goods the 3D camera stands behind its glass (engine3d.js,
+   grep "THE WINDOW DISPLAYS"); the two lists are one list, and the outline check holds them so */
+const FRONTDISPLAY=Object.freeze(["clothes","shoes","sport","bags","jewellery","cafe"]);
 const OLFRONT=Object.freeze({
-  bay:Object.freeze({w:Object.freeze([1,4]),num:Object.freeze({}),col:Object.freeze(["awn","canopy","shutter"]),flag:Object.freeze(["lamp"])}),
+  bay:Object.freeze({w:Object.freeze([1,4]),num:Object.freeze({}),col:Object.freeze(["awn","canopy","shutter"]),flag:Object.freeze(["lamp"]),pick:Object.freeze({display:FRONTDISPLAY})}),
   gate:Object.freeze({w:Object.freeze([2,6]),num:Object.freeze({lift:Object.freeze([0.5,3])}),col:Object.freeze(["c"]),flag:Object.freeze([])}),
   fan:Object.freeze({w:Object.freeze([1,3]),num:Object.freeze({}),col:Object.freeze([]),flag:Object.freeze([])}),
   wall:Object.freeze({w:Object.freeze([0.5,12]),num:Object.freeze({}),col:Object.freeze([]),flag:Object.freeze([])})});
@@ -248,7 +253,7 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
     f.pieces.forEach((p,i)=>{const pa=fa+" piece "+i;
       if(!p||typeof p!=="object"||Array.isArray(p)){say("front",at,pa+" is "+olSay(p)+", and a piece is an object");whole=false;return;}
       if(!Object.prototype.hasOwnProperty.call(OLFRONT,p.kind)){say("front",at,pa+" kind is "+olSay(p.kind)+", and a piece is \"bay\", \"gate\", \"fan\" or \"wall\"");whole=false;return;}
-      const K=OLFRONT[p.kind],may=["kind","w"].concat(Object.keys(K.num),K.col,K.flag);
+      const K=OLFRONT[p.kind],pick=K.pick||{},may=["kind","w"].concat(Object.keys(K.num),K.col,K.flag,Object.keys(pick));
       Object.keys(p).forEach(key=>{if(may.indexOf(key)<0)say("front",at,pa+" says "+JSON.stringify(key)+", which a "+p.kind+" does not have");});
       if(typeof p.w!=="number"||!isFinite(p.w)||p.w<K.w[0]||p.w>K.w[1]){say("front",at,pa+" w is "+olSay(p.w)+", and a "+p.kind+" is from "+K.w[0]+" to "+K.w[1]+" tiles wide");whole=false;}
       else sum+=p.w;
@@ -256,6 +261,7 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
         if(typeof v!=="number"||!isFinite(v)||v<lo||v>hi)say("front",at,pa+" "+key+" is "+olSay(v)+", and a "+p.kind+"'s "+key+" is a number of tiles from "+lo+" to "+hi);});
       K.col.forEach(key=>{if(p[key]!==undefined&&!hex(p[key]))say("front",at,pa+" "+key+" is "+olSay(p[key])+", not #rrggbb");});
       K.flag.forEach(key=>{if(p[key]!==undefined&&typeof p[key]!=="boolean")say("front",at,pa+" "+key+" is "+olSay(p[key])+", and it is true or false");});
+      Object.keys(pick).forEach(key=>{if(p[key]!==undefined&&pick[key].indexOf(p[key])<0)say("front",at,pa+" "+key+" is "+olSay(p[key])+", and a "+p.kind+"'s "+key+" is one of "+pick[key].map(v=>JSON.stringify(v)).join(", "));});
       if(p.awn!==undefined&&p.canopy!==undefined)say("front",at,pa+" says both an awning and a canopy, and a bay has one or the other");
       if(p.kind!=="wall"&&typeof h==="number"&&isFinite(h)&&h<FRONTMINH)say("front",at,pa+" is a "+p.kind+", which has two storeys, and the building is "+h+" tiles tall: it needs "+FRONTMINH+" or more");});
     if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}

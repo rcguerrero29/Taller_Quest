@@ -137,6 +137,9 @@ const REDS = [
     ['an awning by name', [{ edge: 0, pieces: [{ kind: 'bay', w: 3, awn: 'blue' }] }], 'front 0 piece 0 awn is "blue"'],
     ['a lamp that is a word', [{ edge: 0, pieces: [{ kind: 'bay', w: 3, lamp: 'on' }] }], 'front 0 piece 0 lamp is "on"'],
     ['a bay with an awning and a canopy', [{ edge: 0, pieces: [{ kind: 'bay', w: 3, awn: '#2F4F8A', canopy: '#3A3A3A' }] }], 'both an awning and a canopy'],
+    ['a window display by a name it does not have', [{ edge: 0, pieces: [{ kind: 'bay', w: 3, display: 'toys' }] }], 'front 0 piece 0 display is "toys"'],
+    ['a window display that is only true', [{ edge: 0, pieces: [{ kind: 'bay', w: 3, display: true }] }], 'front 0 piece 0 display is true'],
+    ['a window display on a fan', [{ edge: 0, pieces: [{ kind: 'fan', w: 1, display: 'clothes' }, { kind: 'wall', w: 2 }] }], 'says "display", which a fan does not have'],
     ['a bay on a building too low for two storeys', [{ edge: 0, pieces: [{ kind: 'bay', w: 3 }] }], 'needs 1.5 or more', 1.4],
     ['a fan on a building too low for two storeys', [{ edge: 0, pieces: [{ kind: 'fan', w: 1 }, { kind: 'wall', w: 2 }] }], 'needs 1.5 or more', 1],
     ['pieces short of their side', [{ edge: 0, pieces: [{ kind: 'bay', w: 2 }] }], 'front 0 pieces are 2 tiles wide in all, and side 0 is 3 long'],
@@ -163,6 +166,7 @@ const GOODS = [
   ['a gate at its narrowest, lifted least and most, its own colour', { pts: RECT, fronts: [{ edge: 1, pieces: [{ kind: 'gate', w: 2, lift: 0.5 }] }, { edge: 3, pieces: [{ kind: 'gate', w: 2, lift: 3, c: '#f2ede4' }] }] }],
   ['a bay at its widest, a fan at its widest', { pts: [[0, 0], [7, 0], [7, 1], [0, 1]], fronts: [{ edge: 0, pieces: [{ kind: 'bay', w: 4 }, { kind: 'fan', w: 3 }] }, { edge: 2, pieces: [{ kind: 'wall', w: 0.5 }, { kind: 'wall', w: 6.5 }] }] }],
   ['two storeys on a building just tall enough', { pts: RECT, h: 1.5, fronts: [{ edge: 0, pieces: [{ kind: 'bay', w: 3 }] }] }],
+  ['every window display, one a bay', { pts: [[0, 0], [6, 0], [6, 1], [0, 1]], fronts: [{ edge: 0, pieces: ['clothes', 'shoes', 'sport', 'bags', 'jewellery', 'cafe'].map(d => ({ kind: 'bay', w: 1, display: d })) }] }],
   ['plain wall on a building too low for two storeys', { pts: RECT, h: 0.5, fronts: [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }] }] }],
   ['no fronts at all, said as an empty list', { fronts: [] }],
   ['fronts said and left undefined', { fronts: undefined }],
@@ -524,7 +528,7 @@ function nodeCheck(argv) {
     const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s, label + "'s engine.js")).join('\n');
     const ol = cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on', label + "'s engine.js");
     const t3 = cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(', label + "'s engine3d.js");
-    const names = ['outlineFaults', 't3Outlines', 'olRoofAt', 'olTopAt', 'olCap', 'olRise', 'olMid', 'outlineIn', 't3FrontParts', 'OLFRONT'];
+    const names = ['outlineFaults', 't3Outlines', 'olRoofAt', 'olTopAt', 'olCap', 'olRise', 'olMid', 'outlineIn', 't3FrontParts', 'OLFRONT', 'FRONTDISPLAY', 'T3DISPLAY', 't3BakeParts'];
     /* the shape builder too (its sentinels, parts.cutBuilder), for a front is baked by its bake; an engine whose outlines read
        nothing of it builds every building exactly as it would without it */
     const sb = parts.cutBuilder(e3, label + "'s engine3d.js").code;
@@ -678,6 +682,9 @@ function nodeCheck(argv) {
       [{ edge: 0, pieces: [{ kind: 'wall', w: 2 }] }, { edge: 1, urns: true, pieces: [{ kind: 'fan', w: 2 }] }]],
     ['a fan on each straight side of an eight-sided round building, stucco on each slanted one', [[1.5, 0], [2.5, 0], [3.5, 1], [3.5, 2], [2.5, 3], [1.5, 3], [0.5, 2], [0.5, 1]], 1.8, { kind: 'tower', rise: 1.3, c: '#B5562F' },
       [0, 2, 4, 6].map(edge => ({ edge, pieces: [{ kind: 'fan', w: 1 }] })).concat([1, 3, 5, 7].map(edge => ({ edge, pieces: [{ kind: 'wall', w: Math.SQRT2 }] })))],
+    ['four window displays, two with awnings and one with lanterns, on the south side', rect([1, 0, 7, 2]), 2.2, { kind: 'flat', wall: 0.2 },
+      [{ edge: 2, pieces: [{ kind: 'bay', w: 1.5, display: 'clothes', awn: '#B5562F', lamp: true }, { kind: 'bay', w: 1.5, display: 'shoes' },
+        { kind: 'bay', w: 1, display: 'jewellery', awn: '#3E6B4A' }, { kind: 'bay', w: 2, display: 'cafe' }] }]],
   ];
   if (typeof T.t3FrontParts !== 'function') F.push(T.label + ' has no t3FrontParts, so no front can be built');
   else FRONTS.forEach(([why, pts, h, roof, fronts]) => {
@@ -717,7 +724,26 @@ function nodeCheck(argv) {
     else { const urns = fronts.some(f => f.urns), roofTop = h + (roof ? (roof.kind === 'flat' ? roof.wall : roof.rise) : 0);
       if (!urns && ymax > h + 1e-6 && ymax > roofTop + 1e-6) F.push(why + ': its fronts reach ' + ymax + ', above its walls and its roof, with no entrance block and no urns'); }
     if (!near(b[0].t3Top, a[0].t3Top)) F.push(why + ' says it is ' + b[0].t3Top + ' tall with its fronts and ' + a[0].t3Top + ' without');
+    /* a window display (grep "THE WINDOW DISPLAYS"): its glass a see-through child of the building, its light a child the night
+       does not dim, its goods in the building's one mesh drawn fine; a building with none has no children at all */
+    const shows = fronts.some(f => f.pieces.some(q => q.display)), kids = b[0].children.map(k => k.userData || {});
+    const glassK = kids.filter(k => k.glass).length, litK = kids.filter(k => k.lit).length;
+    if (!shows && kids.length) F.push(why + ' has no window display and stands ' + kids.length + ' child mesh(es) under its building');
+    if (shows) {
+      if (glassK !== 1) F.push(why + ': its window displays stand ' + glassK + ' glass meshes, and they are one, see-through');
+      if (litK !== 1) F.push(why + ': its window displays stand ' + litK + ' lit meshes, and they are one, which the night does not dim');
+      const lit = b[0].children.find(k => k.userData && k.userData.lit);
+      if (lit && (T.T3.tintables.indexOf(lit.material) >= 0 || lit.material.type !== 'MeshBasicMaterial')) F.push(why + ': its window light is dimmed at night (' + lit.material.type + (T.T3.tintables.indexOf(lit.material) >= 0 ? ', washed with the hour' : '') + ')');
+      const bare = q => { const r = Object.assign({}, q); delete r.lit; delete r.fine; return r; };
+      const solid = fp.filter(q => !q.lit && !q.fine && !(q.a < 1)).map(bare), goods = fp.filter(q => q.fine && !q.lit && !(q.a < 1)).map(bare);
+      const tri = L => T.t3BakeParts(L, null, null).pos.length / 9, coarse = tri(goods), drawn = n1 - n0 - tri(solid);
+      if (!goods.length) F.push(why + ': its window displays hold no goods');
+      else if (!(drawn > coarse * 2)) F.push(why + ': its goods cost ' + drawn + ' triangles in the building, and drawn coarse they cost ' + coarse + ': they are not drawn fine');
+    }
   });
+  /* the displays a bay may say and the goods the 3D camera stands for them are one list */
+  if (T.FRONTDISPLAY && T.T3DISPLAY && JSON.stringify(T.FRONTDISPLAY.slice().sort()) !== JSON.stringify(Object.keys(T.T3DISPLAY).sort()))
+    F.push('the window displays a bay may say are ' + T.FRONTDISPLAY.join(', ') + ', and the 3D camera stands goods for ' + Object.keys(T.T3DISPLAY).join(', '));
   if (!F.some(f => FRONTS.some(k => f.startsWith(k[0])))) said.push(FRONTS.length + ' buildings with fronts, every kind of piece, each its building as it is with none and its fronts after it in the same one mesh, on the floor, out from its own sides and within their ends, the entrance block as tall as its lift');
   F.forEach(f => console.log('FAIL: outlines: ' + f));
   if (!F.length) console.log('OK: outlines in plain node: ' + said.join('; '));
