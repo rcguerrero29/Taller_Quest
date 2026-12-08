@@ -405,13 +405,18 @@ const t3MeshOf=(parts,tag,at)=>{
      A vertex-coloured Lambert has no per-vertex alpha, so the panes of one tile become a second mesh,
      transparent, drawn without writing depth, hung as a CHILD of the tile's mesh: still one object per tile
      to everything that walks the group, one draw call more only where there is glass. */
-  const solid=parts.filter(p=>!(p.a<1)),glass=parts.filter(p=>p.a<1);
+  /* A LIGHT (`lit`, 2026-12-08, for the street's lamp post): a part that gives light is drawn in its own colour whatever the
+     hour, as a front's lanterns are (grep "THE FRONTS"): a third mesh, hung as a child like the glass, and not a tintable, so
+     the night does not dim it. A pane is glass first: a part with both is a pane. A tile with no such part builds exactly as
+     before, the same two lists in the same order, and nothing is added to it. */
+  const solid=parts.filter(p=>!(p.a<1)&&!p.lit),glass=parts.filter(p=>p.a<1),lights=parts.filter(p=>p.lit&&!(p.a<1));
   const mat=new THREE.MeshLambertMaterial({vertexColors:true}); /* white × the vertex colour; the tint multiplies it like a texture */
   T3.tintables.push(mat);
   const m=new THREE.Mesh(bake(solid),mat);m.userData=tag;
   if(glass.length){const byA={};glass.forEach(p=>{(byA[p.a]=byA[p.a]||[]).push(p);});
     Object.keys(byA).forEach(a=>{const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:+a,depthWrite:false});
       T3.tintables.push(gm);const gmesh=new THREE.Mesh(bake(byA[a]),gm);gmesh.userData={glass:true,a:+a};m.add(gmesh);});}
+  if(lights.length){const lmesh=new THREE.Mesh(bake(lights),new THREE.MeshBasicMaterial({vertexColors:true}));lmesh.userData={lit:true};m.add(lmesh);}
   m.t3Top=top===-Infinity?0:top; /* the tallest ink in the thing itself, glass included — what anything set on it stands on */
   m.t3Span=top===-Infinity?null:[sx0,sx1,sz0,sz1]; /* and how far out it reaches, in the mesh's own frame */
   return m;};
