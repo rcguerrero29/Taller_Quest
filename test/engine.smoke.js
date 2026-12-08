@@ -13969,10 +13969,22 @@ function findChromium() {
             await sizeTo(p, w, h, full, wasFull); wasFull = !!full;
             const s0 = await p.evaluate(streetAt), seen0 = s0 ? await look(p, s0) : null;
             /* a person set walking, and the map opened with its button while the step is under way */
-            const go = walkIn ? await p.evaluate(() => new Promise(res => { const ppl = (WORLDS[world].npcs || []).filter(n => wanders(n));
-              ppl.forEach(n => { if (!n.mv) n.wnext = 0; });
-              let k = 0; const f = () => { const n = ppl.find(q => q.mv && q.mt > 0 && q.mt < 0.6);
-                if (n) { document.getElementById('mapbtn').click(); return res({ who: (typeof npcName === 'function' && npcName(n.npc)) || n.npc, i: WORLDS[world].npcs.indexOf(n) }); }
+            /* THE CHECK STARTS THE STEP ITSELF. A person beside you holds still by design, so a conversation is never a chase, and
+               this check never moves you: waiting on the dice for somebody to walk could wait for ever once the one wanderer had
+               stepped beside you, and on some starting numbers did, from the fourth size on. So the check starts one step the way
+               the engine does (wanderUpdate: the same four squares and the same rules, the square claimed at once), with no roll,
+               so the dice are left as they were; a person already mid-step is used as he is. Nobody with a free square stays red. */
+            const go = walkIn ? await p.evaluate(() => new Promise(res => { const w = WORLDS[world], ppl = (w.npcs || []).filter(n => wanders(n));
+              const free = n => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => [n.x + d[0], n.y + d[1]]).find(([x, y]) => x >= 0 && y >= 0 && x < w.W && y < w.H
+                && !shutToPeople(w.grid[y][x]) && w.grid[y][x] !== 'N' && !DOORSET.has(w.rows[y][x]) && !troDanger(world, x, y)
+                && !(wanderCuts(world) || new Set()).has(x + ',' + y) && Math.abs(x - n.hx) + Math.abs(y - n.hy) <= WANDER_R
+                && !(x === px && y === py) && !(x === Math.round(fx) && y === Math.round(fy)));
+              /* A person late in a step (past 0.6 of it) cannot be used, and one cannot be started while he is mid-step: wait for
+                 that step to end, then start one. Asked again every frame, so a step that ends, or a square that frees, is seen. */
+              let n = null, k = 0; const f = () => {
+                if (!(n && n.mv)) { n = ppl.find(q => q.mv && q.mt < 0.6) || null; let t;
+                  if (!n && (n = ppl.find(q => !q.mv && free(q)) || null)) { t = free(n); n.face = t[0] > n.x ? 1 : t[0] < n.x ? -1 : n.face; n.mv = t; n.mt = 0; if (w.grid[t[1]]) w.grid[t[1]][t[0]] = 'N'; } }
+                if (n && n.mv && n.mt > 0 && n.mt < 0.6) { document.getElementById('mapbtn').click(); return res({ who: (typeof npcName === 'function' && npcName(n.npc)) || n.npc, i: w.npcs.indexOf(n) }); }
                 if (++k > 400) { document.getElementById('mapbtn').click(); return res({ never: true }); } requestAnimationFrame(f); };
               requestAnimationFrame(f); })) : null;
             if (!go && !await mapOpen(p)) { MP.push('the map button could not be pressed (' + size + '), so where the map opens was not asked'); continue; }
