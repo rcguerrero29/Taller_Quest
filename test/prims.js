@@ -645,7 +645,7 @@ function selftest() {
   const GLASS = '{vertexColors:true,transparent:true,opacity:+a,depthWrite:false}';
   const cases = [
     { name: 'nothing planted' },
-    { name: 'a sphere with nine segments round instead of eight', neu: e => plant(e, 'SphereGeometry(p.r||0.1,8,6)', 'SphereGeometry(p.r||0.1,9,6)'), want: /spheres the games draw would look different/ },
+    { name: 'a sphere with nine segments round instead of eight', neu: e => plant(e, 'SphereGeometry(p.r||0.1,F?20:8,F?14:6)', 'SphereGeometry(p.r||0.1,F?20:9,F?14:6)'), want: /spheres the games draw would look different/ },
     { name: 'a cache key that forgot rb (a cone-shaped pot and a straight one share a shape)', neu: e => plant(e, 'p.rt,p.rb,', 'p.rt,'), want: /differ only in rb came out the same/ },
     { name: 'parts turned in another order, XYZ', neu: e => plant(e, '"YXZ"', '"XYZ"'), want: /would look different/ },
     { name: 'the default grey one shade lighter', neu: e => plant(e, '"#888888"', '"#898989"'), want: /colours changed/ },
@@ -691,7 +691,7 @@ function selftest() {
     { name: 'today\'s mix reading where the thing stands', neu: e => plant(e, 'out[0]=foot.r+(top.r-foot.r)*k;', 'out[0]=(foot.r+(top.r-foot.r)*k)*(at&&at.x>3?0.9:1);'), want: /today's mix of a part's two colours changes with where the thing stands/ },
     { name: 'the one list left open to change (not frozen)', neu: e => plant(e, 'const PARTKEYS=Object.freeze({', 'const PARTKEYS=({'), want: /is not frozen/ },
     { name: 'the builder reading a key the one list does not name (p.sw)', neu: e => plant(e, 'sc.set(p.sx||1,', 'sc.set(p.sx||p.sw||1,'), want: /reads `sw` off a part, which the one list of what a part may say does not name/ },
-    { name: 'the builder reading a key the one list does not name by destructuring (a cylinder\'s seg), which no `p.<key>` shows', neu: e => plant(e, 'else if(s==="cyl")g=new THREE.CylinderGeometry(p.rt!==undefined?p.rt:(p.r||0.1),p.rb!==undefined?p.rb:(p.r||0.1),p.h||0.1,10);', 'else if(s==="cyl"){const {seg}=p;g=new THREE.CylinderGeometry(p.rt!==undefined?p.rt:(p.r||0.1),p.rb!==undefined?p.rb:(p.r||0.1),p.h||0.1,seg||10);}'), want: /reads `seg` off a part, which the one list of what a part may say does not name/ },
+    { name: 'the builder reading a key the one list does not name by destructuring (a cylinder\'s seg), which no `p.<key>` shows', neu: e => plant(e, 'else if(s==="cyl")g=new THREE.CylinderGeometry(p.rt!==undefined?p.rt:(p.r||0.1),p.rb!==undefined?p.rb:(p.r||0.1),p.h||0.1,F?24:10);', 'else if(s==="cyl"){const {seg}=p;g=new THREE.CylinderGeometry(p.rt!==undefined?p.rt:(p.r||0.1),p.rb!==undefined?p.rb:(p.r||0.1),p.h||0.1,seg||10);}'), want: /reads `seg` off a part, which the one list of what a part may say does not name/ },
     { name: 'the builder reading a key the one list does not name as p?.sw', neu: e => plant(e, 'sc.set(p.sx||1,', 'sc.set(p.sx||p?.sw||1,'), want: /reads `sw` off a part/ },
     { name: 'a colour called a size on the one list (cb)', neu: e => plant(e, 'cb:"colour"', 'cb:"size"'), want: /calls `cb` a size, but the builder does not draw it as one/ },
     { name: 'an arc called a size on the one list', neu: e => plant(e, 'arc:"angle"', 'arc:"size"'), want: /calls `arc` a size, but the builder does not draw it as one: as it goes 0\.2, 0\.4 and 0\.6 a torus's corners do not move evenly/ },
