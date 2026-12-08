@@ -425,6 +425,14 @@ tiles tall. A front is part of the building's one mesh in 3D and stands in no ot
 before. Any fault in a front is a fault of its outline, `CRIT outline: front: …`, and stands nothing. An outline that says no
 fronts is built exactly as before. `node test/lib/outlines.js` plants every rule and measures every kind.
 
+**Window displays on a bay** (`display`, mq-v331) — a `bay` may say `display`, one of `clothes`, `shoes`, `sport`, `bags`,
+`jewellery` or `cafe`. Its lower window becomes a shallow glass case standing out from the wall, wider than the plain window
+and under a flatter arch: a lit back panel, a stage, a light bar, clear glass at the front and sides, and the goods of its kind,
+lifted on shelves and stands as a real window does. The panel and the bar keep their light at night, so the window glows after
+dark. A wide bay holds two or more sets of goods side by side, each in its own colours and every other one mirrored. The goods
+are drawn with finer balls and cylinders than the rest of the world, since they are seen up close behind glass. Any other
+display is a fault of its outline; a bay with no display is built exactly as before. The shop's inside is not built.
+
 **`TROLLEYAT` — an optional seam with a boot audit of its own (as `OUTFITTAKE` is, §7), so it is worth its own paragraph.**
 One entry per line: `{world, row, from, to, stops}`. `stops` is a **list of platform tiles — the tile
 a person stands on to be served — beside the rails, never on them**, and it is a list rather than a
