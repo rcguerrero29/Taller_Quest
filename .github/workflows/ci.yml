@@ -103,8 +103,8 @@ jobs:
           else
             node test/lib/outlines.js --base HEAD
           fi
-      - name: Each world's record of where each leaf shape is used agrees with its plant files (and the check's own red cases first)
-        run: node scripts/leaf-uses.js --selftest && node scripts/leaf-uses.js --check
+      - name: Each world's record of where each leaf shape is used agrees with its plant files, and renaming a plant file's leaves changes nothing else (each check's own red cases first)
+        run: node scripts/leaf-uses.js --selftest && node scripts/leaf-uses.js --check && node scripts/plant-names.js --selftest
       # #316: every literal part the games draw is built through the shape builder on this change's engine and
       # on the base's (each on its own three.js), and one byte of difference, or one setting of the material it
       # is drawn with, is a red. Plain node, so it runs before the browser install. Its self-test runs first,

@@ -13,7 +13,8 @@
         PLANTDIALS (the world's switch for the dials) from outside, and gives plantFaults, t3PlantMesh and LEAFSHAPES
      B  every leaf shape is whole: three numbers a corner, a normal of length 1 and a k from 0 to 1 for each, triangles whose
         corners all exist, every number real, and a unit long (from -0.5 to 0.5 along its length); the table, every shape
-        and every list of numbers is frozen; every name is a look and a number, each look's numbers running from 1 with no
+        and every list of numbers is frozen; no shape is more than LEAFMOST (400) triangles, since one leaf is laid hundreds
+        of times in a plant and a heavier one is drawn lighter before it comes in; every name is a look and a number, each look's numbers running from 1 with no
         gap; and every shape keeps its facts (look, added, from) and nothing else beside its numbers
      N  given --base <ref>: every leaf shape the base's engine holds is still here under the same name, since a name once
         given is never changed or reused; a shape whose numbers changed is listed with every plant that uses it
@@ -33,6 +34,14 @@
      I  copies: one plant at many spots is three meshes however many copies; each copy's leaves are near or far by the
         camera's distance; each stands at its spot; nothing is culled for standing away from the shape's middle; and spots
         that are not real numbers inside the ceilings build nothing and say why
+     L  the second plant set's three settings: a ball drawn as round as it says (ws, hs), never finer than the finest the
+        engine draws, and everything else drawn as before once a plant is built; holes in a cloud (cutouts), read in the plant's
+        own frame, leaving out the leaves in them and moving no other; and a leaf keeping its own shading (preserveRelY); a branch
+        may say its shape is "sph", the default the files write, and no other; and a cone's layers (tier): every leaf of its count
+        inside the cone's height and width, its foot hanging lower than its tip, far about the far share of them, each where it
+        is near and none of the inner shell, and a layer with no height or another shape refused
+     P  the test garden (test/garden/<kind>.json, the plant files the test page grows, renamed by scripts/plant-names.js):
+        every file is named for its kind, passes every rule above and builds, near and far
      K  the dials: locked in a world that does not say exactly PLANTDIALS=true, where a dial asked for builds the file as it
         is, byte for byte, and says so; open, each dial changes what it says and nothing else (leaves times the dial, at least
         one; every cylinder and cone as thick times the dial; up to four extra branches, copies of a branch that marks its
@@ -90,6 +99,7 @@ const arr = a => a ? Array.from(a.array) : [];
 const sameArr = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const leavesOf = m => m && m.children.find(c => c.userData && c.userData.leaves);
 /* a leaf shape's name: its look, in words joined by _, and a number from 1 */
+const LEAFMOST = 400; /* the most triangles one leaf shape may have (the lighter cherry bunch, 2026-12-08: 371 of its 744) */
 const LEAFNAME = /^([a-z]+(?:_[a-z]+)*)_([1-9][0-9]*)$/;
 
 /* N: the names against the base's engine. Every name the base holds is still here, so none is changed or reused;
@@ -135,7 +145,8 @@ function check(src) {
     for (let i = 0; i < nv; i++) { const l = Math.hypot(L.n[3 * i], L.n[3 * i + 1], L.n[3 * i + 2]); if (Math.abs(l - 1) > 0.01) { say('B', 'the leaf ' + t + '\'s normal at corner ' + i + ' is ' + l.toFixed(3) + ' long, not 1'); break; } }
     if (!L.k.every(k => k >= 0 && k <= 1)) say('B', 'the leaf ' + t + ' has a k outside 0 to 1');
     const xs = L.v.filter((_, i) => i % 3 === 0), lo = Math.min(...xs), hi = Math.max(...xs);
-    if (Math.abs(lo + 0.5) > 0.002 || Math.abs(hi - 0.5) > 0.002) say('B', 'the leaf ' + t + ' runs from ' + lo.toFixed(3) + ' to ' + hi.toFixed(3) + ' along its length, not a unit from -0.5 to 0.5'); });
+    if (Math.abs(lo + 0.5) > 0.002 || Math.abs(hi - 0.5) > 0.002) say('B', 'the leaf ' + t + ' runs from ' + lo.toFixed(3) + ' to ' + hi.toFixed(3) + ' along its length, not a unit from -0.5 to 0.5');
+    if (L.i.length / 3 > LEAFMOST) say('B', 'the leaf ' + t + ' is ' + L.i.length / 3 + ' triangles, more than ' + LEAFMOST + ': one leaf is laid hundreds of times in a plant, so a shape that heavy is drawn lighter before it comes in'); });
 
   /* C: a good plant builds */
   const g = GOOD(), F = X.plantFaults(g);
@@ -303,11 +314,82 @@ function check(src) {
       ['pts', 'a branch point past the ceiling', c => { c.pts[1] = [9, 0, 0]; }, /pts are not a list/],
       ['pts', 'a branch with no length', c => { c.pts = [[0.2, 0.2, 0.2], [0.2, 0.2, 0.2]]; }, /path has no length/],
       ['droop', 'a droop of 2', c => { c.droop = 2; }, /droop is not a number from 0 to 1/],
-      ['key', 'a branch that says sx', c => { c.sx = 2; }, /only a cloud round a ball may say/]];
+      ['key', 'a branch that says sx', c => { c.sx = 2; }, /only a cloud round a ball may say/],
+      ['key', 'a branch that says its shape is a cone', c => { c.shape = 'cone'; }, /a branch may say only "sph"/]];
+    { const a = fresh().leafCloud(br(path), V.near), b = fresh().leafCloud(br(path, { shape: 'sph' }), V.near), F3 = fresh().plantFaults(plantOf(br(path, { shape: 'sph' })));
+      if (F3.length) say('J', 'a branch that says its shape is "sph", the default the plant files write on every cloud, is refused: ' + F3[0].msg);
+      else if (JSON.stringify(a.pos) !== JSON.stringify(b.pos)) say('J', 'a branch that says its shape is "sph" lays its leaves elsewhere than one that says nothing, where the shape says nothing to a branch'); }
     RB.forEach(([rule, what, make, why]) => { const c = br(path.map(q => q.slice())); make(c); const g = plantOf(c); let F2;
       try { F2 = fresh().plantFaults(g); } catch (e) { say('J', what + ' throws in plantFaults instead of being refused'); return; }
       if (!F2.some(f => f.rule === rule && why.test(f.msg))) say('J', what + ' is not refused by the rule "' + rule + '"' + (F2.length ? ' (refused only as: ' + F2.map(f => f.msg).join('; ').slice(0, 140) + ')' : ''));
       else { const Q = fresh(); let mm = null; try { mm = Q.t3PlantMesh(g, {}, null); } catch (e) {} if (mm) say('J', what + ' is refused, and built anyway'); } }); }
+
+  /* L: the three settings the second plant set brought (the owner's confirmed goal of 2026-12-08) */
+  /* L1, how round a ball is: drawn ws round and hs from top to bottom, never finer than the finest the engine draws; a ball
+     that says neither is the shape builder's own, and once a plant is built every other thing is drawn as before */
+  { const ball = e => ({ kind: 'one_ball', category: 'flora', height: 0.3, leafTypes: [], parts: [Object.assign({ s: 'sph', r: 0.1, y: 0.1, c: '#3E7030' }, e)] });
+    const W = fresh(), want = (ws, hs) => new W.THREE.SphereGeometry(0.1, ws, hs).toNonIndexed().attributes.position.count;
+    const count = e => { const m = fresh().t3PlantMesh(ball(e), {}, null); return m ? m.geometry.attributes.position.count : -1; };
+    if (count({ ws: 9, hs: 5 }) !== want(9, 5)) say('L', 'a ball that says ws 9 and hs 5 is not drawn 9 round and 5 from top to bottom (' + count({ ws: 9, hs: 5 }) + ' corners, where such a ball has ' + want(9, 5) + ')');
+    if (count({ ws: 20, hs: 14 }) !== want(20, 14)) say('L', 'a ball as fine as the finest the engine draws (20 by 14) is not drawn so');
+    if (count({ ws: 7 }) !== want(7, 6)) say('L', 'a ball that says only ws 7 is not drawn 7 round and, from top to bottom, as every ball is (6)');
+    const Q = fresh(), two = { kind: 'two_balls', category: 'flora', height: 0.3, leafTypes: [], parts: [{ s: 'sph', r: 0.1, ws: 9, hs: 5, c: '#3E7030' }, { s: 'sph', r: 0.1, x: 0.3, c: '#3E7030' }] };
+    const m2 = Q.t3PlantMesh(two, {}, null), n2 = m2 ? m2.geometry.attributes.position.count : -1;
+    if (n2 !== want(9, 5) + want(8, 6)) say('L', 'a plant of a ball that says 9 by 5 and a ball of the same size that says nothing does not draw the second as every ball is (' + n2 + ' corners, where they have ' + (want(9, 5) + want(8, 6)) + ')');
+    /* the very ball the plant asked for, handed to the shape builder afterwards as any other part: drawn as every ball is */
+    const after = Q.B.t3BakeParts([two.parts[0]], h => h).pos.length / 3;
+    if (after !== want(8, 6)) say('L', 'after a plant is built, the shape builder draws a ball that says ws and hs as the plant asked (' + after + ' corners), where outside a plant a ball is drawn as it always was'); }
+  /* L2, holes: no leaf of a cloud with a hole has its middle inside the hole, and every leaf it keeps is exactly where the same
+     cloud lays it with no hole, so a hole moves no other leaf; a hole is in the plant's frame, so it follows the cloud's place */
+  { const W = fresh(), per = W.LEAFSHAPES.lobed_leaf_1.v.length;
+    const cloud = o => Object.assign({ s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'canopy', r: 0.4, lsc: 0.12, count: 60, seed: 5, x: 0.2, y: 0.8, z: -0.1, c: '#7CB05A' }, o);
+    const leaves = c => { const o = []; for (let i = 0; i < c.pos.length; i += per) o.push(c.pos.slice(i, i + per).map(v => v.toFixed(6)).join(',')); return o; };
+    const mid = (c, i) => { const q = [0, 0, 0], n = per / 3; for (let j = i * per; j < (i + 1) * per; j += 3) for (let a = 0; a < 3; a++) q[a] += c.pos[j + a] / n; return q; };
+    const H = [0.2 + 0.3, 0.8 + 0.1, -0.1, 0.25], whole = W.leafCloud(cloud(), W.PLANTVIEW.near), holed = W.leafCloud(cloud({ cutouts: [H] }), W.PLANTVIEW.near);
+    const all = new Set(leaves(whole)), kept = leaves(holed);
+    if (!(kept.length < leaves(whole).length)) say('L', 'a cloud with a hole of radius 0.25 inside its crown lays as many leaves as with none, so the hole leaves nothing out');
+    if (!kept.every(k => all.has(k))) say('L', 'a leaf a cloud with a hole keeps is not where the same cloud lays it with no hole: leaving a leaf out moves the others');
+    const Lw = whole.pos.length / per; let inHole = 0;
+    for (let i = 0; i < Lw; i++) { const q = mid(whole, i), k = leaves({ pos: whole.pos.slice(i * per, (i + 1) * per) })[0], d = Math.hypot(q[0] + 0.2 - H[0], q[1] + 0.8 - H[1], q[2] - 0.1 - H[2]);
+      if (d < H[3] * 0.92 - 0.06 && kept.includes(k)) inHole++; }   /* the corners' mean is within half a leaf (0.06) of the leaf's middle */
+    if (inHole) say('L', inHole + ' leaf/leaves of a cloud with a hole keep their middle inside the hole');
+    /* the cloud and its hole moved together by 0.3 leave out the same leaves of it; a hole read in the cloud's own frame would not */
+    const moved = W.leafCloud(cloud({ x: 0.5, cutouts: [[H[0] + 0.3, H[1], H[2], H[3]]] }), W.PLANTVIEW.near);
+    if (JSON.stringify(leaves(moved)) !== JSON.stringify(kept)) say('L', 'a cloud moved 0.3 with its hole does not leave out the same leaves of it, so a hole is not read in the plant\'s own frame'); }
+  /* L3, a leaf keeping its own shading: each corner's k is its leaf's own k a little darkened low in the cloud, and a cloud that
+     does not say so is laid exactly as before */
+  { const W = fresh(), c = o => Object.assign({ s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'canopy', r: 0.4, lsc: 0.12, count: 30, seed: 2, c: '#7CB05A' }, o);
+    const a = W.leafCloud(c(), W.PLANTVIEW.near), b = W.leafCloud(c({ preserveRelY: false }), W.PLANTVIEW.near), k = W.leafCloud(c({ preserveRelY: true }), W.PLANTVIEW.near);
+    if (JSON.stringify(a) !== JSON.stringify(b)) say('L', 'a cloud that says preserveRelY false is not laid exactly as one that says nothing');
+    if (JSON.stringify(a.pos) !== JSON.stringify(k.pos)) say('L', 'a cloud that keeps its leaves\' own shading lays its leaves elsewhere, where only their shading should change');
+    const K = W.LEAFSHAPES.lobed_leaf_1.k, nv = K.length; let off = 0;
+    for (let i = 0; i < k.k.length; i++) { const own = K[i % nv]; if (!(k.k[i] <= own + 1e-9 && k.k[i] >= own * 0.72 - 1e-9)) off++; }
+    if (off) say('L', off + ' corner(s) of a cloud that keeps its leaves\' own shading are not their leaf\'s own k, from 0.72 of it to all of it'); }
+
+  /* L4, one layer of a cone */
+  { const W = fresh(), V = W.PLANTVIEW, per = W.LEAFSHAPES.lobed_leaf_1.v.length;
+    const tier = o => Object.assign({ s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'tier', shape: 'cone', r: 0.6, h: 0.5, sx: 1, sz: 1, lsc: 0.16, count: 80, seed: 21, c: '#396D48', cb: '#20432B' }, o);
+    const plantOf = c => ({ kind: 'one_layer', category: 'flora', height: 1, leafTypes: ['lobed_leaf_1'], parts: [c] });
+    const F0 = W.plantFaults(plantOf(tier()));
+    if (F0.length) say('L', 'a plant of one cone layer is refused: ' + F0[0].msg);
+    else {
+      const near = W.leafCloud(tier(), V.near), n = near.pos.length / per;
+      if (n !== 80) say('L', 'a cone layer of 80 lays ' + n + ' leaves near, not its count');
+      let out = 0; for (let i = 0; i < near.pos.length; i += 3) { const x = near.pos[i], y = near.pos[i + 1], z = near.pos[i + 2]; if (Math.abs(y) > 0.25 + 0.2 || Math.hypot(x, z) > 0.6 + 0.2) out++; }
+      if (out) say('L', out + ' corner(s) of a cone layer 0.5 high and 0.6 wide lie outside its height or width and a leaf\'s length');
+      const ys = []; for (let i = 0; i < near.pos.length; i += per) { let y = 0; for (let j = i + 1; j < i + per; j += 3) y += near.pos[j] / (per / 3); ys.push(y); }
+      if (!(Math.max(...ys) > 0.1 && Math.min(...ys) < -0.1)) say('L', 'a cone layer\'s leaves do not reach from near its tip to near its rim');
+      const tall = W.leafCloud(tier({ h: 1 }), V.near), span = c => { let a = Infinity, b = -Infinity; for (let i = 1; i < c.pos.length; i += 3) { a = Math.min(a, c.pos[i]); b = Math.max(b, c.pos[i]); } return b - a; };
+      if (!(span(tall) > span(near) * 1.5)) say('L', 'a cone layer twice as high is not taller, so its height does not place its leaves');
+      const far = W.leafCloud(tier(), V.far), cards = far.idx.length / 12, want = Math.round(80 * V.far.keep * 0.75);
+      if (Math.abs(cards - want) > 3) say('L', 'far, a cone layer of 80 keeps ' + cards + ' leaves, not about ' + want + ' (the far share of its outer shell)');
+      const nearK = W.leafCloud(tier(), Object.assign({}, V.far, { card: false, grow: 1 })), key = q => q.map(v => v.toFixed(6)).join(',');
+      const leaf = c => { const o = []; for (let i = 0; i < c.pos.length; i += per) o.push(key(c.pos.slice(i, i + per))); return o; }, all = new Set(leaf(near));
+      if (!leaf(nearK).every(k => all.has(k))) say('L', 'far, a leaf a cone layer keeps is not where it is near: leaving a leaf out moves the others');
+    }
+    [['h', 'a cone layer with no height', c => { delete c.h; }, /one layer of a cone with no height/], ['shape', 'a cone layer that says it is a ball', c => { c.shape = 'sph'; }, /a layer may say only "cone"/]].forEach(([rule, what, make, why]) => {
+      const c = tier(); make(c); const F2 = fresh().plantFaults(plantOf(c));
+      if (!F2.some(f => f.rule === rule && why.test(f.msg))) say('L', what + ' is not refused by the rule "' + rule + '"' + (F2.length ? ' (refused only as: ' + F2[0].msg + ')' : '')); }); }
 
   /* K: the dials */
   { const TREE = () => ({ kind: 'dial_tree', category: 'flora', height: 1.6, leafTypes: ['lobed_leaf_1'], parts: [
@@ -433,6 +515,16 @@ function check(src) {
     ['seed', 'a seed below 0', g => { g.parts[3].seed = -1; }],
     ['r', 'a cloud with no radius', g => { delete g.parts[3].r; }],
     ['lsc', 'a cloud whose leaves have no length', g => { g.parts[3].lsc = 0; }],
+    ['round', 'a ball drawn finer than the finest the engine draws', g => { g.parts[1].ws = 21; }],
+    ['round', 'a ball of one piece from top to bottom', g => { g.parts[1].hs = 1; }],
+    ['round', 'a ball of 9.5 pieces round', g => { g.parts[1].ws = 9.5; }],
+    ['key', 'a cylinder that says how round it is', g => { g.parts[0].ws = 9; }],
+    ['cutouts', 'a hole of three numbers', g => { g.parts[3].cutouts = [[0, 1, 0]]; }],
+    ['cutouts', 'a hole of radius 0', g => { g.parts[3].cutouts = [[0, 1, 0, 0]]; }],
+    ['cutouts', 'more holes than the ceiling', g => { g.parts[3].cutouts = Array.from({ length: 17 }, () => [0, 1, 0, 0.1]); }],
+    ['cutouts', 'holes that are not a list', g => { g.parts[3].cutouts = 'here'; }],
+    ['preserveRelY', 'preserveRelY that is neither true nor false', g => { g.parts[3].preserveRelY = 'yes'; }],
+    ['key', 'a single leaf that says it has holes', g => { g.parts[2].cutouts = [[0, 1, 0, 0.1]]; }],
     ['tris', 'leaves past the ceiling of triangles', g => { g.parts[3].leaf = 'feathered_leaf_2'; g.parts[3].count = 1990; g.parts[4].count = 1990; g.parts[5].leaf = 'feathered_leaf_2'; g.parts[5].count = 1000; }]];
   R.forEach(([rule, what, make]) => {
     let g = GOOD(); const r = make(g); if (r !== undefined) g = r;
@@ -445,9 +537,23 @@ function check(src) {
   return red;
 }
 
+/* P: every plant file of the test garden builds; a folder that is missing or empty is red, since the test page grows nothing */
+function garden(dir, fresh) {
+  const red = [], say = m => red.push('P  ' + m);
+  let files; try { files = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort(); } catch (e) { say('the test garden (' + path.relative(ROOT, dir) + ') cannot be read'); return { red, n: 0 }; }
+  if (!files.length) say('the test garden (' + path.relative(ROOT, dir) + ') holds no plant file');
+  files.forEach(f => { let a; try { a = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { say('test/garden/' + f + ' is not JSON a plant file can be read as'); return; }
+    if (!a || a.kind + '.json' !== f) { say('test/garden/' + f + ' is not named for its kind (' + JSON.stringify(String(a && a.kind).slice(0, 40)) + ')'); return; }
+    const W = fresh(), F = W.plantFaults(a);
+    if (F.length) { say('test/garden/' + f + ' is refused: ' + F.slice(0, 2).map(x => x.msg).join('; ')); return; }
+    if (!W.t3PlantMesh(a, {}, null) || !W.t3PlantMesh(a, {}, null, W.PLANTVIEW.far)) say('test/garden/' + f + ' builds nothing near or far: ' + W.notes.slice(0, 1).join('')); });
+  return { red, n: files.length };
+}
+
 function main() {
   const src = fs.readFileSync(path.join(ROOT, 'engine', 'engine3d.js'), 'utf8');
-  const red = check(src);
+  const red = check(src), G = red.length ? { red: [], n: 0 } : garden(path.join(ROOT, 'test', 'garden'), load(src));
+  red.push(...G.red);
   const bi = process.argv.indexOf('--base'), notes = [];
   if (bi > 0) {
     const ref = process.argv[bi + 1] || '';
@@ -468,6 +574,7 @@ function main() {
   if (red.length) { red.forEach(r => console.log('FAIL ' + r)); console.log('\nTHE PLANT CHECK: ' + red.length + ' red.'); return 1; }
   const X = load(src)();
   notes.forEach(n => console.log(n));
+  console.log('green: the test garden\'s ' + G.n + ' plant files each pass every rule and build, near and far');
   console.log('green: the plant builder holds ' + Object.keys(X.LEAFSHAPES).length + ' leaf shapes, each named by its look and a number and keeping its facts (' + Object.keys(X.LEAFSHAPES).join(', ') + '), builds a plant of every kind of part the same on every visit, its primitives byte for byte as the shape builder and its leaves on both faces in the time of day, places a cloud\'s leaves by its own axes without changing their size, colours each leaf corner by its own k, refuses a file with any of 30 faults, building nothing; and far away draws each leaf as a card of four triangles, keeping every leaf that stays where it is near, and draws any number of copies of a plant in three draws; and lays a branch cloud\'s leaves along its own path from foot to tip, far away too.');
   return 0;
 }
@@ -486,13 +593,14 @@ function selftest() {
     ['the leaves coloured without the theme', () => plant('c.set(tint(p.c||"#888888"));cb.copy(c);', 'c.set(p.c||"#888888");cb.copy(c);'), /without the player's colour theme/],
     ['a faulty file built anyway', () => plant('if(F.length){t3Note(', 'if(false&&F.length){t3Note('), /is refused, and built anyway/],
     ['a faulty file refused without a word', () => plant('if(F.length){t3Note(', 'if(F.length){(()=>{})('), /builds nothing and does not say why/],
-    ['a key a part may not say let through', () => plant('if(!PLANTKEYS[kind].includes(k))say(', 'if(false)say('), /says a key its kind may not say/],
+    ['a key a part may not say let through', () => plant('if(!PLANTKEYS[kind].includes(k)&&', 'if(false&&'), /says a key its kind may not say/],
     ['the count ceiling removed', () => plant('p.count>=1&&p.count<=PLANTMAX.count', 'p.count>=1'), /a cloud past the ceiling is not refused/],
     ['the triangle ceiling removed', () => plant('if(tris>PLANTMAX.tris)', 'if(false)'), /leaves past the ceiling of triangles is not refused/],
     ['a drape hung with more leaves a strand than its count gives', () => plant('per=Math.max(1,Math.round(Math.max(4,Math.round(p.count/S))*o.keep))', 'per=Math.max(1,Math.round(Math.max(5,Math.round(p.count/S))*o.keep))'), /a drape eight strands/],
     ['a leaf name looked up through what every object has', () => plant('(typeof p.leaf==="string"&&Object.prototype.hasOwnProperty.call(LEAFSHAPES,p.leaf))', '(typeof p.leaf==="string"&&(p.leaf in LEAFSHAPES))'), /a leaf named after something every object has/],
-    ['a plant\'s primitives built with their own material', () => plant('const m=t3MeshOf(prims,tag,at);', 'const m=t3MeshOf(prims,tag,at);m.material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});'), /another material than the shape builder's/],
+    ['a plant\'s primitives built with their own material', () => plant('const m=t3MeshOf(prims,tag,at,round);', 'const m=t3MeshOf(prims,tag,at,round);m.material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});'), /another material than the shape builder's/],
     ['the leaf table left open to change', () => plant('Object.freeze(L);});return Object.freeze(t);}', 'Object.freeze(L);});return t;}'), /LEAFSHAPES is not frozen/],
+    ['the heavy cherry bunch in the engine', () => plant('["v","n","k","i"].forEach(a=>Object.freeze(L[a]));', 'if(L.i.length>1000)L.i=L.i.concat(L.i);["v","n","k","i"].forEach(a=>Object.freeze(L[a]));'), /blossom_cluster_1 is 742 triangles, more than 400/],
     ['a leaf\'s numbers left open to change', () => plant('["v","n","k","i"].forEach(a=>Object.freeze(L[a]));', ''), /one of its lists of numbers is not frozen/],
     ['a leaf named after its plant', () => plant('\n  lobed_leaf_1:{', '\n  oak_leaf:{'), /is not named by its look and a number/],
     ['a look numbered with a gap', () => plant('\n  feathered_leaf_2:{', '\n  feathered_leaf_3:{'), /numbered 1, 3, not from 1 with no gap/],
@@ -533,6 +641,17 @@ function selftest() {
     ['the copies passing the dials by', () => plant('a=plantWithDials(a,d,"plant copies "', 'void plantWithDials(a,d,"plant copies "'), /copies of a plant built with the leaves dial at a quarter/],
     ['a canopy let mark wood', () => plant('["pts","droop","wood"].forEach', '["pts","droop"].forEach'), /a canopy that marks wood is not refused/],
     ['a wood mark on a ball let through', () => plant('&&(w.s==="cyl"||w.s==="cone")', ''), /a branch whose wood is a ball is not refused/],
+    ['how round a ball is never handed to the shape builder', () => plant('const m=t3MeshOf(prims,tag,at,round);', 'const m=t3MeshOf(prims,tag,at);'), /a ball that says ws 9 and hs 5 is not drawn/],
+    ['a ball drawn as the plant asked everywhere after', () => plant('finally{T3ROUND=was;}', 'finally{}'), /after a plant is built, the shape builder draws a ball that says ws and hs/],
+    ['the finest ball let past', () => plant('ws:Object.freeze([3,20])', 'ws:Object.freeze([3,40])'), /a ball drawn finer than the finest the engine draws is not refused/],
+    ['the holes never looked at', () => plant('if(holes&&inHole(c,fwd,ls))return;', ''), /lays as many leaves as with none/],
+    ['a hole read in the cloud\'s own frame', () => plant('holes&&new THREE.Matrix4().compose(new THREE.Vector3(p.x||0,p.y||0,p.z||0)', 'holes&&new THREE.Matrix4().compose(new THREE.Vector3(0,0,0)'), /a hole is not read in the plant's own frame|the hole leaves nothing out/],
+    ['a leaf left out of a hole drawn from the dice afresh', () => plant('const put=(c,fwd,up,roll,ls,hr)=>{if(holes&&inHole(c,fwd,ls))return;', 'const put=(c,fwd,up,roll,ls,hr)=>{if(holes&&inHole(c,fwd,ls)){rnd();return;}'), /leaving a leaf out moves the others/],
+    ['a leaf\'s own shading never kept', () => plant('keepY?K[i]*(0.72+0.28*hr):', 'false?K[i]*(0.72+0.28*hr):'), /are not their leaf's own k/],
+    ['a branch let say a cone', () => plant('if(p.shape!==undefined&&p.shape!=="sph")say(', 'if(false)say('), /a branch that says its shape is a cone is not refused/],
+    ['a cone layer laid flat whatever its height', () => plant('py=h*(0.5-u)', 'py=0.5-u'), /twice as high is not taller|outside its height/],
+    ['a cone layer keeping its inner shell far', () => plant('&&(o.inner||!isInner))put([px,py,pz]', ')put([px,py,pz]'), /far, a cone layer of 80 keeps/],
+    ['a cone layer with no height let through', () => plant('if(!(typeof p.h==="number"&&p.h>0))say("h"', 'if(false)say("h"'), /a cone layer with no height is not refused/],
     ['the end mark doubled', () => plant('/* ---- plant-builder:end ---- */', '/* ---- plant-builder:end ---- */\n/* plant-builder:end */'), /once each/]];
   let bad = 0, n = 0;
   CASES.forEach(([name, make, want]) => {
@@ -543,6 +662,17 @@ function selftest() {
     if (!red.some(r => want.test(r))) { console.log('FAIL the plant "' + name + '" is not red in its own sentence' + (red.length ? ' (it printed: ' + red.slice(0, 2).join(' | ').slice(0, 300) + ')' : ' (the check stayed green)')); bad++; }
     else console.log('red, as it should be: ' + name);
   });
+  /* P: a garden file planted with a fault, misnamed, or the garden emptied, each in a folder outside the repository */
+  { const os = require('os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'garden-')), fresh = load(src);
+    const one = fs.readdirSync(path.join(ROOT, 'test', 'garden')).filter(f => f.endsWith('.json'))[0];
+    const good = one ? JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'garden', one), 'utf8')) : null;
+    const G = [['a garden file with a ball drawn finer than the engine draws', d => { const a = JSON.parse(JSON.stringify(good)); a.parts.push({ s: 'sph', r: 0.1, ws: 30 }); fs.writeFileSync(path.join(d, a.kind + '.json'), JSON.stringify(a)); }, /is refused: part \d+'s ws is not a whole number/],
+      ['a garden file not named for its kind', d => { fs.writeFileSync(path.join(d, 'other.json'), JSON.stringify(good)); }, /is not named for its kind/],
+      ['an empty garden', () => {}, /holds no plant file/]];
+    G.forEach(([name, make, want], i) => { n++; const d = path.join(tmp, 'g' + i); fs.mkdirSync(d); if (good) make(d); const r = garden(d, fresh).red;
+      if (!good || !r.some(x => want.test(x))) { console.log('FAIL the plant "' + name + '" is not red in its own sentence' + (r.length ? ' (it printed: ' + r[0].slice(0, 200) + ')' : ' (the check stayed green)')); bad++; }
+      else console.log('red, as it should be: ' + name); });
+    fs.rmSync(tmp, { recursive: true, force: true }); }
   /* N, against a base: the engine as it is stands for the base, and a change renames one of its shapes */
   { n++; const renamed = plant('\n  round_petal_1:{', '\n  round_petal_2:{'), r = namesAgainst(renamed, src);
     if (!r.red.some(x => /round_petal_1, which the base holds, is gone/.test(x))) { console.log('FAIL the plant "a leaf shape renamed between the base and the change" is not red in its own sentence'); bad++; }
