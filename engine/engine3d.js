@@ -863,6 +863,82 @@ function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o
     else if(T.length===2){const d=q=>along?Math.abs(q[0]-B[0]):Math.abs(q[1]-B[1]),[tb,ta]=d(T[0])<=d(T[1])?T:[T[1],T[0]];
       face(a3,b3,lift(tb),cr,inn);face(a3,lift(tb),lift(ta),cr,inn);}
     else if(T.length===1)face(a3,b3,lift(T[0]),cr,inn);}}
+/* THE FRONTS (mq-v330; engine.js, grep "FRONTS (mq-v330"): each piece of a front is built by its kind (T3FRONT) as parts, the
+   engine's own primitives, in a frame of its own: x along the side, the piece from -w/2 to w/2; z out from the wall, its face at
+   nought; y up from the floor. The trim every front carries (t3FrontTrim) is built in the same frame, at its place along the
+   side. Each is then turned to face out from its side and set where it stands, and the whole front is baked by the shape
+   builder's bake (t3BakeParts) into the building's one mesh, in the same material: a front costs no draw of its own, the
+   cutaway's glass takes it with its building, and an outline that says no fronts is built exactly as before. A round arch is a
+   ring of half a turn (a torus, `arc` π) for its moulding, and a half disc for its opening: a half ring as thick as its own
+   radius, pressed flat (sz), so nothing of it hangs below the line the arch springs from. Every number below is in tiles. */
+const T3F=Object.freeze({pane:"#26323A",dark:"#1E1A17",lamp:"#2B2B2B",glow:"#F3D37A",face:0.024,pillar:0.14,band:0.07,cornice:0.18});
+const t3HalfDisc=(r,x,y,z,c)=>({s:"torus",r:r/2,t:r/2,arc:Math.PI,x,y,z,sz:0.012/(r/2),c});   /* a flat half disc of radius r, its flat side at y */
+const t3Arch=(r,x,y,z,c)=>({s:"torus",r,t:0.025,arc:Math.PI,x,y,z,c});                      /* the moulding round an arch of radius r */
+/* the height of the band (the floor of the upper storey) on a building of height h */
+const t3BandY=h=>Math.round(h*0.48*1000)/1000;
+const T3FRONT=Object.freeze({
+  /* a round-arched window below the band, a framed window with two shutters above; an awning or a canopy, and lanterns */
+  bay(p,c){const w=p.w,h=c.h,yb=c.yb,L=[],ww=Math.min(0.55,w*0.5),y0=0.14,ys=yb-0.1-ww/2,uw=Math.min(0.4,w*0.38),u0=yb+0.14,u1=h-0.26,uh=u1-u0;
+    L.push({s:"box",w:ww,h:ys-y0,d:T3F.face,x:0,y:(y0+ys)/2,z:T3F.face/2,c:T3F.pane},t3HalfDisc(ww/2,0,ys,T3F.face/2,T3F.pane),
+      t3Arch(ww/2+0.03,0,ys,0.03,c.trim),{s:"box",w:ww+0.1,h:0.035,d:0.07,x:0,y:y0-0.017,z:0.035,c:c.trim});
+    L.push({s:"box",w:uw+0.08,h:uh+0.08,d:0.016,x:0,y:(u0+u1)/2,z:0.008,c:c.trim},{s:"box",w:uw,h:uh,d:T3F.face,x:0,y:(u0+u1)/2,z:0.016+T3F.face/2-0.008,c:T3F.pane});
+    const sc=p.shutter||shadeHex(c.upper,-0.3);
+    [-1,1].forEach(k=>L.push({s:"box",w:uw/2,h:uh,d:0.02,x:k*(uw/2+uw/4+0.05),y:(u0+u1)/2,z:0.012,c:sc,cb:shadeHex(sc,-0.15)}));
+    const top=ys+ww/2+0.1;
+    if(p.awn){const dp=0.34,tilt=0.45,cz=Math.cos(tilt)*dp,dy=Math.sin(tilt)*dp;
+      L.push({s:"box",w:ww+0.18,h:0.02,d:dp,x:0,y:top+0.04-dy/2,z:cz/2,rx:tilt,c:p.awn},
+        {s:"box",w:ww+0.18,h:0.07,d:0.012,x:0,y:top+0.04-dy-0.035,z:cz,c:shadeHex(p.awn,-0.2)});}
+    else if(p.canopy){const dp=0.38,yc=top+0.06,dy=0.26,len=Math.hypot(dy,dp-0.02);
+      L.push({s:"box",w:ww+0.22,h:0.025,d:dp,x:0,y:yc,z:dp/2,c:p.canopy});
+      [-1,1].forEach(k=>L.push({s:"cyl",r:0.008,h:len,x:k*(ww/2+0.06),y:yc+dy/2,z:(dp-0.02)/2,rx:-Math.atan2(dp-0.02,dy),c:shadeHex(p.canopy,-0.35)}));}
+    if(p.lamp)[-1,1].forEach(k=>{const x=k*(ww/2+0.15),y=ys+0.04;
+      L.push({s:"box",w:0.03,h:0.03,d:0.08,x,y:y+0.06,z:0.04,c:T3F.lamp},{s:"cyl",rt:0.03,rb:0.02,h:0.03,x,y:y-0.045,z:0.09,c:T3F.lamp},
+        {s:"sph",r:0.032,x,y,z:0.09,c:T3F.glow},{s:"cone",r:0.045,h:0.04,x,y:y+0.05,z:0.09,c:T3F.lamp});});
+    return L;},
+  /* the tall entrance block: two piers and a head, `lift` above the wall, a round arch from the floor as deep as the block */
+  gate(p,c){const w=p.w,H=c.h+p.lift,D=0.3,bc=p.c||c.trim,wa=Math.min(w-0.6,w*0.62),pw=(w-wa)/2,ya=Math.min(c.h*0.55,H-0.25-wa/2),L=[];
+    [-1,1].forEach(k=>L.push({s:"box",w:pw,h:H,d:D,x:k*(w/2-pw/2),y:H/2,z:D/2,c:bc,cb:shadeHex(bc,-0.12)},
+      {s:"box",w:pw+0.04,h:0.06,d:D+0.04,x:k*(w/2-pw/2),y:ya-0.03,z:D/2+0.01,c:shadeHex(bc,0.12)}));   /* the piers, and the imposts the arch springs from */
+    L.push({s:"box",w:wa,h:H-ya,d:D,x:0,y:ya+(H-ya)/2,z:D/2,c:bc},t3HalfDisc(wa/2,0,ya,D+0.006,T3F.dark),
+      {s:"box",w:wa,h:ya,d:T3F.face,x:0,y:ya/2,z:T3F.face/2,c:T3F.dark},t3Arch(wa/2+0.04,0,ya,D+0.02,shadeHex(bc,0.12)),
+      {s:"box",w:w+0.12,h:0.1,d:D+0.1,x:0,y:H-0.05,z:D/2+0.03,c:shadeHex(bc,0.12)},{s:"box",w:w+0.04,h:0.05,d:D+0.06,x:0,y:H-0.125,z:D/2+0.01,c:shadeHex(bc,0.06)});
+    return L;},
+  /* a tall arched window, its spokes fanned from the arch's centre, on two slim columns */
+  fan(p,c){const w=p.w,h=c.h,ys=c.yb+0.05,fw=Math.max(0.3,Math.min(w*0.6,1.2,2*(h-0.22-ys))),r=fw/2,y0=0.14,L=[];
+    L.push({s:"box",w:fw,h:ys-y0,d:T3F.face,x:0,y:(y0+ys)/2,z:T3F.face/2,c:T3F.pane},t3HalfDisc(r,0,ys,T3F.face/2,T3F.pane),t3Arch(r+0.03,0,ys,0.03,c.trim));
+    [-1,1].forEach(k=>L.push({s:"cyl",r:0.03,h:ys-y0+0.02,x:k*(r+0.02),y:(y0+ys)/2,z:0.05,c:c.trim},{s:"box",w:0.08,h:0.04,d:0.08,x:k*(r+0.02),y:ys,z:0.05,c:c.trim}));
+    for(let j=1;j<6;j++){const a=Math.PI*j/6;L.push({s:"box",w:r,h:0.018,d:0.02,x:Math.cos(a)*r/2,y:ys+Math.sin(a)*r/2,z:T3F.face+0.008,rz:a,c:c.trim});}
+    L.push({s:"box",w:fw,h:0.025,d:0.02,x:0,y:ys,z:T3F.face+0.008,c:c.trim},{s:"box",w:fw+0.1,h:0.035,d:0.07,x:0,y:y0-0.017,z:0.035,c:c.trim});
+    return L;},
+  /* plain stucco: the wall itself, and the trim the front carries */
+  wall(){return [];}});
+/* what every front carries, at its place along its side (`len` long, its pieces ending at the widths in `cut`): a pillar at
+   each end and between each two pieces (none against a gate, which stands on its own piers), the band across every piece but
+   a gate and a fan, the cornice along the whole side, the upper storey's colour, and an urn at each end on the roofline */
+function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb;let u=0;
+  const at=(q,x)=>Object.assign(q,{x});
+  if(f.upper)L.push({s:"box",w:len,h:h-yb,d:0.008,x:len/2,y:(yb+h)/2,z:0.004,c:f.upper});
+  ps.forEach((p,i)=>{const x0=u,x1=u+p.w;u=x1;
+    if(p.kind!=="gate"&&p.kind!=="fan")L.push(at({s:"box",w:p.w,h:T3F.band,d:T3F.band,y:yb,z:T3F.band/2,c:c.trim},(x0+x1)/2));
+    const left=i===0||(ps[i-1].kind!=="gate"&&p.kind!=="gate");
+    if(left&&p.kind!=="gate")L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x0+(i===0?T3F.pillar/2:0)));
+    if(i===ps.length-1&&p.kind!=="gate")L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x1-T3F.pillar/2));});
+  L.push({s:"box",w:len,h:0.05,d:0.1,x:len/2,y:h-0.12,z:0.05,c:c.trim},{s:"box",w:len,h:0.08,d:T3F.cornice,x:len/2,y:h-0.04,z:T3F.cornice/2,c:shadeHex(c.trim,0.08)});
+  if(f.urns){const y0=h+(o.roof&&o.roof.kind==="flat"?o.roof.wall:0);
+    [0.12,len-0.12].forEach(x=>L.push({s:"box",w:0.16,h:0.08,d:0.16,x,y:y0+0.04,z:-0.06,c:c.trim},{s:"cyl",rt:0.035,rb:0.05,h:0.06,x,y:y0+0.11,z:-0.06,c:c.trim},
+      {s:"sph",r:0.08,sy:1.2,x,y:y0+0.22,z:-0.06,c:c.trim,cb:shadeHex(c.trim,-0.15)},{s:"sph",r:0.03,x,y:y0+0.33,z:-0.06,c:c.trim}));}
+  return L;}
+/* the fronts of outline `o` as parts where they stand: each side's pieces and trim, turned to face out from it */
+function t3FrontParts(o){const P=o.pts,n=P.length,out=[];
+  (o.fronts||[]).forEach(f=>{const a=P[f.edge],b=P[(f.edge+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len;
+    let nx=uz,nz=-ux;if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}   /* out, whichever way the ring was written */
+    const yaw=Math.atan2(nx,nz),cs=Math.cos(yaw),sn=Math.sin(yaw),s=Math.sign(ux*cs-uz*sn)||1;   /* the piece's x runs along the side, one way or the other */
+    const c={h:o.h,yb:t3BandY(o.h),trim:f.trim||shadeHex(o.wall,0.15),upper:f.upper||o.wall};
+    const place=(L,u)=>L.forEach(q=>{const x=(q.x||0)*s,z=q.z||0,ou=u+x;   /* along the side, from corner a; out from the wall */
+      out.push(Object.assign({},q,{x:a[0]+ux*ou+nx*z,z:a[1]+uz*ou+nz*z,ry:(q.ry||0)+yaw}));});
+    t3FrontTrim(o,f,len,c).forEach(q=>place([Object.assign({},q,{x:0})],q.x));
+    let u=0;f.pieces.forEach(p=>{place(T3FRONT[p.kind](p,c),u+p.w/2);u+=p.w;});});
+  return out;}
 function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.length)return;
   L.forEach((o,i)=>{const P=o.pts,n=P.length,h=o.h,pos=[],nor=[],col=[];
     const cw=new THREE.Color(tc(o.wall)),cf=new THREE.Color(tc(shadeHex(o.wall,-0.25))),cc=new THREE.Color(tc(o.cap));
@@ -881,6 +957,8 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
     for(let t=0;t<cnt;t+=3){const v=q=>{const k=(ix?ix[t+q]:t+q)*3;return [sp[k],h,-sp[k+1]];};tri(v(0),v(1),v(2),[0,1,0],cc,cc,cc);}
     sg.dispose();}
     if(o.roof)t3Roof(o,tri,cw);
+    if(o.fronts){const B=t3BakeParts(t3FrontParts(o),tc,null);   /* the fronts, in the same one mesh (grep "THE FRONTS") */
+      for(let i=0;i<B.pos.length;i++){pos.push(B.pos[i]);nor.push(B.nor[i]);col.push(B.col[i]);}}
     const geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));

@@ -412,6 +412,19 @@ outline, `CRIT outline: roof: …` with a sentence saying which, and stands noth
 roof is built exactly as before. `node test/lib/outlines.js` (no browser) measures every kind and holds a building with no roof
 byte for byte to the engine before it; `test/engine.smoke.js` plants one of each kind on pages of their own.
 
+**Fronts on an outline** (`fronts`, mq-v330) — an outline may say a list of the sides that carry a front, each
+`{edge:<j>, pieces:[…], trim?, upper?, urns?}`, standing on the side from corner `j` to the next corner. Its pieces stand side
+by side from corner `j`, each `{kind, w, …}` with `w` its width in tiles, and their widths add up to the side's length exactly.
+The kinds: `bay` (1 to 4 wide: a round-arched window below, a framed window with two shutters above; it may say `awn` or
+`canopy`, a colour each, one or the other, `shutter`, a colour, and `lamp:true`); `gate` (2 to 6 wide, `lift` 0.5 to 3: the
+tall entrance block with a large round arch, standing `lift` above the wall; it may say `c`, its colour); `fan` (1 to 3 wide: a
+fan-spoke arched window on two slim columns); `wall` (0.5 to 12 wide: plain stucco). Every front carries a cornice, a band at
+the upper storey and a pillar at each end and between pieces, in `trim` (left out, the wall a shade lighter); `upper` colours
+the upper storey; `urns:true` sets an urn on the roofline at each end. A bay, a gate and a fan need a building at least 1.5
+tiles tall. A front is part of the building's one mesh in 3D and stands in no other camera; walking and the tiles are as
+before. Any fault in a front is a fault of its outline, `CRIT outline: front: …`, and stands nothing. An outline that says no
+fronts is built exactly as before. `node test/lib/outlines.js` plants every rule and measures every kind.
+
 **`TROLLEYAT` — an optional seam with a boot audit of its own (as `OUTFITTAKE` is, §7), so it is worth its own paragraph.**
 One entry per line: `{world, row, from, to, stops}`. `stops` is a **list of platform tiles — the tile
 a person stands on to be served — beside the rails, never on them**, and it is a list rather than a
