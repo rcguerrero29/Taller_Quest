@@ -13,7 +13,8 @@
         PLANTDIALS (the world's switch for the dials) from outside, and gives plantFaults, t3PlantMesh and LEAFSHAPES
      B  every leaf shape is whole: three numbers a corner, a normal of length 1 and a k from 0 to 1 for each, triangles whose
         corners all exist, every number real, and a unit long (from -0.5 to 0.5 along its length); the table, every shape
-        and every list of numbers is frozen; every name is a look and a number, each look's numbers running from 1 with no
+        and every list of numbers is frozen; no shape is more than LEAFMOST (400) triangles, since one leaf is laid hundreds
+        of times in a plant and a heavier one is drawn lighter before it comes in; every name is a look and a number, each look's numbers running from 1 with no
         gap; and every shape keeps its facts (look, added, from) and nothing else beside its numbers
      N  given --base <ref>: every leaf shape the base's engine holds is still here under the same name, since a name once
         given is never changed or reused; a shape whose numbers changed is listed with every plant that uses it
@@ -98,6 +99,7 @@ const arr = a => a ? Array.from(a.array) : [];
 const sameArr = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const leavesOf = m => m && m.children.find(c => c.userData && c.userData.leaves);
 /* a leaf shape's name: its look, in words joined by _, and a number from 1 */
+const LEAFMOST = 400; /* the most triangles one leaf shape may have (the lighter cherry bunch, 2026-12-08: 371 of its 744) */
 const LEAFNAME = /^([a-z]+(?:_[a-z]+)*)_([1-9][0-9]*)$/;
 
 /* N: the names against the base's engine. Every name the base holds is still here, so none is changed or reused;
@@ -143,7 +145,8 @@ function check(src) {
     for (let i = 0; i < nv; i++) { const l = Math.hypot(L.n[3 * i], L.n[3 * i + 1], L.n[3 * i + 2]); if (Math.abs(l - 1) > 0.01) { say('B', 'the leaf ' + t + '\'s normal at corner ' + i + ' is ' + l.toFixed(3) + ' long, not 1'); break; } }
     if (!L.k.every(k => k >= 0 && k <= 1)) say('B', 'the leaf ' + t + ' has a k outside 0 to 1');
     const xs = L.v.filter((_, i) => i % 3 === 0), lo = Math.min(...xs), hi = Math.max(...xs);
-    if (Math.abs(lo + 0.5) > 0.002 || Math.abs(hi - 0.5) > 0.002) say('B', 'the leaf ' + t + ' runs from ' + lo.toFixed(3) + ' to ' + hi.toFixed(3) + ' along its length, not a unit from -0.5 to 0.5'); });
+    if (Math.abs(lo + 0.5) > 0.002 || Math.abs(hi - 0.5) > 0.002) say('B', 'the leaf ' + t + ' runs from ' + lo.toFixed(3) + ' to ' + hi.toFixed(3) + ' along its length, not a unit from -0.5 to 0.5');
+    if (L.i.length / 3 > LEAFMOST) say('B', 'the leaf ' + t + ' is ' + L.i.length / 3 + ' triangles, more than ' + LEAFMOST + ': one leaf is laid hundreds of times in a plant, so a shape that heavy is drawn lighter before it comes in'); });
 
   /* C: a good plant builds */
   const g = GOOD(), F = X.plantFaults(g);
@@ -597,6 +600,7 @@ function selftest() {
     ['a leaf name looked up through what every object has', () => plant('(typeof p.leaf==="string"&&Object.prototype.hasOwnProperty.call(LEAFSHAPES,p.leaf))', '(typeof p.leaf==="string"&&(p.leaf in LEAFSHAPES))'), /a leaf named after something every object has/],
     ['a plant\'s primitives built with their own material', () => plant('const m=t3MeshOf(prims,tag,at,round);', 'const m=t3MeshOf(prims,tag,at,round);m.material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});'), /another material than the shape builder's/],
     ['the leaf table left open to change', () => plant('Object.freeze(L);});return Object.freeze(t);}', 'Object.freeze(L);});return t;}'), /LEAFSHAPES is not frozen/],
+    ['the heavy cherry bunch in the engine', () => plant('["v","n","k","i"].forEach(a=>Object.freeze(L[a]));', 'if(L.i.length>1000)L.i=L.i.concat(L.i);["v","n","k","i"].forEach(a=>Object.freeze(L[a]));'), /blossom_cluster_1 is 742 triangles, more than 400/],
     ['a leaf\'s numbers left open to change', () => plant('["v","n","k","i"].forEach(a=>Object.freeze(L[a]));', ''), /one of its lists of numbers is not frozen/],
     ['a leaf named after its plant', () => plant('\n  lobed_leaf_1:{', '\n  oak_leaf:{'), /is not named by its look and a number/],
     ['a look numbered with a gap', () => plant('\n  feathered_leaf_2:{', '\n  feathered_leaf_3:{'), /numbered 1, 3, not from 1 with no gap/],
