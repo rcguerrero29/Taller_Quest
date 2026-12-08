@@ -418,7 +418,8 @@ const t3MeshOf=(parts,tag,at)=>{
      {s:"leaf_fill", leaf:<name>, mode, shape, r, h, sx,sy,sz, lsc, count, seed, x,y,z, rx,ry,rz, c, cb}
          a cloud of `count` leaves of that shape, each about `lsc` long, scattered over a ball of radius r whose three axes
          are r·sx, r·sy and r·sz (here sx, sy and sz are the cloud's own axes, NOT a stretch: a leaf in a long cloud keeps its
-         own shape), in one of the ways named in LEAFMODES. The cloud is the same on every visit: its scatter is worked out
+         own shape), in one of the ways named in LEAFMODES; a branch cloud instead says pts, a path of 2 to 32 points in its own
+         frame, and droop (0 to 1), and lays its leaves along that path, so each branch of a plant carries its own leaves. The cloud is the same on every visit: its scatter is worked out
          from its own `seed` and nothing else, so two copies of a plant differ only by where they stand.
    On a leaf, c and cb are the colour at the leaf's tip side and at its foot: each corner mixes them by how far up the LEAF it
    is (the shape's own `k`, 0 to 1), not by its height in the world, because a leaf hanging upside down is still darker at its
@@ -477,16 +478,16 @@ const LEAFSHAPES=leafFreeze({
     k:[.456,.352,.24,.352,.456,.501,.398,.285,.398,.501,.537,.433,.321,.433,.537,.577,.473,.361,.473,.577,.607,.503,.391,.503,.607,.647,.544,.431,.544,.647,.688,.584,.472,.584,.688,.723,.619,.507,.619,.723,.768,.665,.552,.665,.768,.814,.71,.598,.71,.814,.849,.745,.633,.745,.849,.889,.786,.673,.786,.889,.925,.821,.709,.821,.925,.96,.856,.744,.856,.96],
     i:[0,1,6,0,6,5,1,2,7,1,7,6,2,3,8,2,8,7,3,4,9,3,9,8,5,6,11,5,11,10,6,7,12,6,12,11,7,8,13,7,13,12,8,9,14,8,14,13,10,11,16,10,16,15,11,12,17,11,17,16,12,13,18,12,18,17,13,14,19,13,19,18,15,16,21,15,21,20,16,17,22,16,22,21,17,18,23,17,23,22,18,19,24,18,24,23,20,21,26,20,26,25,21,22,27,21,27,26,22,23,28,22,28,27,23,24,29,23,29,28,25,26,31,25,31,30,26,27,32,26,32,31,27,28,33,27,33,32,28,29,34,28,34,33,30,31,36,30,36,35,31,32,37,31,37,36,32,33,38,32,38,37,33,34,39,33,39,38,35,36,41,35,41,40,36,37,42,36,42,41,37,38,43,37,43,42,38,39,44,38,44,43,40,41,46,40,46,45,41,42,47,41,47,46,42,43,48,42,48,47,43,44,49,43,49,48,45,46,51,45,51,50,46,47,52,46,52,51,47,48,53,47,53,52,48,49,54,48,54,53,50,51,56,50,56,55,51,52,57,51,57,56,52,53,58,52,58,57,53,54,59,53,59,58,55,56,61,55,61,60,56,57,62,56,62,61,57,58,63,57,63,62,58,59,64,58,64,63,60,61,66,60,66,65,61,62,67,61,67,66,62,63,68,62,68,67,63,64,69,63,69,68]}});
 /* how a cloud may scatter its leaves; the first three plants use these five */
-const LEAFMODES=Object.freeze(["canopy","mound","drape","pad","rosette"]);
+const LEAFMODES=Object.freeze(["canopy","mound","drape","pad","rosette","branch"]);
 /* THE CEILINGS, per file: none of today's plants comes near them */
-const PLANTMAX=Object.freeze({parts:400,count:2000,tris:250000,len:8,turn:8*Math.PI,stretch:16});
+const PLANTMAX=Object.freeze({parts:400,count:2000,tris:250000,len:8,turn:8*Math.PI,stretch:16,copies:4096,reach:4096,pts:32});
 const PLANTTOP=Object.freeze(["kind","category","height","leafTypes","parts"]);
 const PLANTPRIM=Object.freeze(["box","sph","cyl","cone","torus"]);
 /* the keys each kind of plant part may say, and nothing else; a primitive may say what the one list says, except glass */
 const PLANTKEYS=Object.freeze({
   prim:Object.freeze(Object.keys(PARTKEYS).filter(k=>PARTKEYS[k]!=="glass")),
   leaf:Object.freeze(["s","leaf","x","y","z","rx","ry","rz","sx","sy","sz","c","cb"]),
-  leaf_fill:Object.freeze(["s","leaf","mode","shape","r","h","sx","sy","sz","lsc","count","seed","x","y","z","rx","ry","rz","c","cb"])});
+  leaf_fill:Object.freeze(["s","leaf","mode","shape","r","h","sx","sy","sz","lsc","count","seed","x","y","z","rx","ry","rz","c","cb","pts","droop","wood"])});
 const PLANTHEX=/^#[0-9a-fA-F]{6}$/;
 /* EVERY FAULT IN A PLANT FILE, as {rule, msg}; an empty list is the only pass */
 function plantFaults(a){
@@ -521,6 +522,15 @@ function plantFaults(a){
     if(kind==="leaf"){tris+=lt;return;}
     if(!LEAFMODES.includes(p.mode))say("mode","part "+i+"'s mode "+JSON.stringify(String(p.mode).slice(0,20))+" is none the engine knows ("+LEAFMODES.join(", ")+")");
     if(p.shape!==undefined&&p.shape!=="sph"&&p.shape!=="cone")say("shape","part "+i+"'s shape is neither \"sph\" nor \"cone\"");
+    if(p.mode==="branch"){ /* a branch lays its leaves along its own path, so the ball's axes and shape say nothing to it */
+      ["sx","sy","sz","shape","h"].forEach(k=>{if(p[k]!==undefined)say("key","part "+i+" is a branch cloud and says "+k+", which only a cloud round a ball may say");});
+      const P=p.pts,pt=q=>Array.isArray(q)&&q.length===3&&q.every(v=>typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<=PLANTMAX.len);
+      if(!(Array.isArray(P)&&P.length>=2&&P.length<=PLANTMAX.pts&&P.every(pt)))say("pts","part "+i+" is a branch cloud whose pts are not a list of 2 to "+PLANTMAX.pts+" points, each three real numbers from -"+PLANTMAX.len+" to "+PLANTMAX.len);
+      else if(!(P.slice(1).reduce((s,q,j)=>s+Math.hypot(q[0]-P[j][0],q[1]-P[j][1],q[2]-P[j][2]),0)>0.001))say("pts","part "+i+" is a branch cloud whose path has no length");
+      if(p.droop!==undefined&&!(typeof p.droop==="number"&&Number.isFinite(p.droop)&&p.droop>=0&&p.droop<=1))say("droop","part "+i+"'s droop is not a number from 0 to 1");}
+    else ["pts","droop","wood"].forEach(k=>{if(p[k]!==undefined)say("key","part "+i+" says "+k+", which only a branch cloud may say");});
+    if(p.mode==="branch"&&p.wood!==undefined){const w=a.parts[p.wood];
+      if(!(Number.isInteger(p.wood)&&p.wood>=0&&p.wood<a.parts.length&&w&&typeof w==="object"&&(w.s==="cyl"||w.s==="cone")))say("wood","part "+i+"'s wood is not the number of a cylinder or cone part of this plant");}
     if(!(Number.isInteger(p.count)&&p.count>=1&&p.count<=PLANTMAX.count)){say("count","part "+i+"'s count is not a whole number from 1 to "+PLANTMAX.count);return;}
     if(p.seed!==undefined&&!(Number.isInteger(p.seed)&&p.seed>=0&&p.seed<=4294967295))say("seed","part "+i+"'s seed is not a whole number from 0 to 4294967295");
     if(!(typeof p.r==="number"&&p.r>0))say("r","part "+i+" is a cloud with no radius above 0");
@@ -540,24 +550,63 @@ function leafAxes(fwd,up,roll){const x=lfNorm(fwd);let u=up;
   let z=lfNorm(lfCross(x,u)),y=lfNorm(lfCross(z,x));
   if(roll){const c=Math.cos(roll),s=Math.sin(roll),y2=[y[0]*c+z[0]*s,y[1]*c+z[1]*s,y[2]*c+z[2]*s],z2=[-y[0]*s+z[0]*c,-y[1]*s+z[1]*c,-y[2]*s+z[2]*c];y=y2;z=z2;}
   return [x,y,z];}
+/* TWO WAYS TO DRAW A PLANT, near and far (the second step of the plant work). Near is the file as it is. Far is for street
+   distance, where a leaf is a few pixels: every leaf is its CARD, a flat six-cornered outline of the same length and width
+   in four triangles, lit and shaded as the leaf is (leafCard, below), in place of a shape of 32 to 216 triangles; a cloud
+   lays `keep` of its leaves, each `grow` times as long so the crown stays as full, except a cloud of `few` leaves or fewer,
+   which keeps them all as they are (the flowers of a bed are a few, and they are what is seen); and it leaves out the leaves on its
+   innermost shell (those a canopy or a mound tucks inside itself, where no camera sees them from that far). A copy is drawn far once the camera is `farFrom` tiles from it or more. These are STARTING
+   numbers: they are settled by pictures of both, side by side at the game's camera from all four turns, and by measuring
+   on the owner's laptop and phone, before any plant enters a world. */
+const PLANTVIEW=Object.freeze({near:Object.freeze({keep:1,grow:1,inner:true,card:false}),far:Object.freeze({keep:0.6,grow:1.15,inner:false,card:true}),
+  farFrom:14,innerBelow:0.46,few:24});
 /* THE CLOUD, in its own frame: {pos, nor, k, idx}; k is how far up its leaf each corner is, already mixed with how high in the
-   cloud the leaf sits, as the plant files do it */
-function leafCloud(p){
-  const L=LEAFSHAPES[p.leaf],V=L.v,N=L.n,K=L.k,I=L.i,vc=V.length/3,rnd=leafDice(p.seed===undefined?1:p.seed);
-  const pos=[],nor=[],k=[],idx=[],n=p.count,r=p.r,ax=r*(p.sx||1),ay=r*(p.sy||1),az=r*(p.sz||1),lsc=p.lsc,GA=2.399963229728653;
+   cloud the leaf sits, as the plant files do it. `o` is near or far (PLANTVIEW); a leaf left out still takes its numbers from
+   the dice, so every leaf that stays is exactly where it is near */
+/* A LEAF'S CARD: six corners in the leaf's own plane, foot and tip at its two ends and two on each side at a quarter in from
+   each end, as wide as the leaf; three quarters of the rectangle round it, as a leaf's outline about is. Its normal is the
+   leaf's own up, out of its face (a leaf's own normals curl both ways and average to almost nothing), its k at the foot the leaf's lowest, at the tip its highest, and the mean on the sides. Worked out
+   once a shape and kept */
+const LEAFCARDS=new Map();
+function leafCard(name){if(LEAFCARDS.has(name))return LEAFCARDS.get(name);
+  const L=LEAFSHAPES[name],nv=L.v.length/3;let zl=0,ym=0,kl=1,kh=0,ks=0;
+  for(let i=0;i<nv;i++){zl=Math.max(zl,Math.abs(L.v[3*i+2]));ym+=L.v[3*i+1]/nv;kl=Math.min(kl,L.k[i]);kh=Math.max(kh,L.k[i]);ks+=L.k[i]/nv;}
+  const N=[0,1,0],v=[[-0.5,ym,0],[-0.25,ym,-zl],[0.25,ym,-zl],[0.5,ym,0],[0.25,ym,zl],[-0.25,ym,zl]];
+  const card=Object.freeze({v:[].concat(...v),n:[].concat(...v.map(()=>N)),k:[kl,ks,ks,kh,ks,ks],i:[0,5,1,1,5,2,2,5,4,2,4,3]});LEAFCARDS.set(name,card);return card;} /* wound so its front faces its normal: a back face is lit as the other side */
+function leafCloud(p,o){o=o||PLANTVIEW.near;if(p.count<=PLANTVIEW.few)o=Object.assign({},o,{keep:1,grow:1,inner:true});
+  const L=o.card?leafCard(p.leaf):LEAFSHAPES[p.leaf],V=L.v,N=L.n,K=L.k,I=L.i,vc=V.length/3,rnd=leafDice(p.seed===undefined?1:p.seed);
+  const pos=[],nor=[],k=[],idx=[],n=Math.max(1,Math.round(p.count*o.keep)),r=p.r,ax=r*(p.sx||1),ay=r*(p.sy||1),az=r*(p.sz||1),lsc=p.lsc*o.grow,GA=2.399963229728653;
   const put=(c,fwd,up,roll,ls,hr)=>{const [bx,by,bz]=leafAxes(fwd,up,roll),base=pos.length/3;
     for(let i=0;i<vc;i++){const vx=V[3*i]*ls,vy=V[3*i+1]*ls,vz=V[3*i+2]*ls,nx=N[3*i],ny=N[3*i+1],nz=N[3*i+2];
       pos.push(c[0]+bx[0]*vx+by[0]*vy+bz[0]*vz,c[1]+bx[1]*vx+by[1]*vy+bz[1]*vz,c[2]+bx[2]*vx+by[2]*vy+bz[2]*vz);
       nor.push(bx[0]*nx+by[0]*ny+bz[0]*nz,bx[1]*nx+by[1]*ny+bz[1]*nz,bx[2]*nx+by[2]*ny+bz[2]*nz);
       k.push(Math.max(0,Math.min(1,hr*(0.55+0.45*K[i]))));}
     for(let i=0;i<I.length;i++)idx.push(base+I[i]);};
-  if(p.mode==="drape"){const S=8,per=Math.max(4,Math.round(n/S));
+  if(p.mode==="drape"){const S=8,per=Math.max(1,Math.round(Math.max(4,Math.round(p.count/S))*o.keep));
     for(let s=0;s<S;s++){const th=s*GA+(rnd()-0.5)*0.3,rF=0.22+0.62*Math.sqrt((s+0.3)/S),cx=Math.cos(th)*ax*rF,cz=Math.sin(th)*az*rF,
         drop=ay*0.88*Math.sqrt(Math.max(0.18,1-rF*rF*0.72));
       for(let m=0;m<per;m++){const v=(m+0.3+0.3*rnd())/per,py=drop*(1-2*v),side=th+(m%2?0.55:-0.55)+(rnd()-0.5)*0.4,
           fwd=[Math.cos(side)*0.32,-0.94,Math.sin(side)*0.32],up=[Math.cos(th),0.2,Math.sin(th)],ls=lsc*(0.88+0.24*rnd()),
           hr=Math.max(0.08,Math.min(1,0.22+0.78*(1-v)*(0.72+0.28*rF)));
         put([cx+Math.cos(side)*0.03,py,cz+Math.sin(side)*0.03],fwd,up,(rnd()-0.5)*0.5,ls,hr);}}}
+  else if(p.mode==="branch"){ /* along the branch's own path, pts in the cloud's frame: each leaf at a point along it, the whole
+           path covered from foot to tip, turned round it by the golden angle and set out from it by up to r, fullest in the
+           middle and smaller toward the tip, hanging by droop (0 to 1). Every leaf draws its numbers whether it is kept or
+           not, and far away the leaves kept are spread evenly along the path, so each is exactly where it is near */
+    const P=p.pts,cum=[0],dr=p.droop===undefined?0.45:p.droop,all=p.count;
+    for(let s=0;s<P.length-1;s++)cum.push(cum[s]+Math.hypot(P[s+1][0]-P[s][0],P[s+1][1]-P[s][1],P[s+1][2]-P[s][2]));
+    const tot=Math.max(1e-4,cum[cum.length-1]);
+    for(let q=0;q<all;q++){const u=Math.max(0.02,Math.min(0.99,(q+0.15+0.7*rnd())/all)),want=u*tot;let s=0;
+      while(s<P.length-2&&cum[s+1]<want)s++;
+      const lt=Math.max(0,Math.min(1,(want-cum[s])/Math.max(1e-5,cum[s+1]-cum[s]))),A=P[s],B=P[s+1],
+        T=lfNorm([B[0]-A[0],B[1]-A[1],B[2]-A[2]]),U=lfNorm(lfCross(T,Math.abs(T[1])>0.9?[1,0,0]:[0,1,0])),W=lfNorm(lfCross(U,T)),
+        phi=q*GA+(rnd()-0.5)*0.65,cp=Math.cos(phi),sp=Math.sin(phi),rd=[U[0]*cp+W[0]*sp,U[1]*cp+W[1]*sp,U[2]*cp+W[2]*sp],
+        env=Math.sin(Math.PI*Math.min(0.96,0.14+0.86*u)),off=r*(0.2+0.78*Math.sqrt(rnd()))*(0.55+0.45*env),
+        c=[A[0]+(B[0]-A[0])*lt+rd[0]*off,A[1]+(B[1]-A[1])*lt+rd[1]*off-dr*0.3*off,A[2]+(B[2]-A[2])*lt+rd[2]*off],
+        fwd=[rd[0]*0.78+T[0]*0.22+(rnd()-0.5)*0.22,rd[1]*0.7-dr*0.48+(rnd()-0.5)*0.18,rd[2]*0.78+T[2]*0.22+(rnd()-0.5)*0.22],
+        ls=lsc*(1.06-0.34*u)*(0.86+0.28*rnd()),hr=Math.max(0.28,Math.min(1,0.72+0.22*rd[1]+0.12*(1-u)+0.08*rnd())),
+        roll=(rnd()-0.5)*0.85;
+      if(o.keep>=1||Math.floor((q+1)*o.keep)>Math.floor(q*o.keep))put(c,fwd,[0,1,0],roll,ls,hr);}}
   else if(p.mode==="pad"){
     for(let q=0;q<n;q++){const rF=Math.sqrt((q+0.4)/n)*0.9,th=q*GA+(rnd()-0.5)*0.45,layer=((q%3)-1)*0.48+(rnd()-0.5)*0.22,
         env=Math.sqrt(Math.max(0.15,1-rF*rF*0.68)),px=Math.cos(th)*rF*ax,pz=Math.sin(th)*rF*az,py=layer*ay*env*0.82,
@@ -574,18 +623,19 @@ function leafCloud(p){
         th=q*GA+(rnd()-0.5)*0.38,ux=Math.cos(th)*rh,uz=Math.sin(th)*rh,pick=rnd(),
         radF=pick<0.62?(0.78+0.14*rnd()):(pick<0.88?(0.5+0.22*rnd()):(0.18+0.26*rnd())),
         fwd=[ux+(rnd()-0.5)*0.55,uy+0.32+(rnd()-0.5)*0.35,uz+(rnd()-0.5)*0.55],
-        ls=lsc*(radF<0.55?1.24:0.9+0.26*rnd()),hr=Math.max(0.05,Math.min(1,(0.42+0.58*uy)*(radF<0.58?0.52:0.9+0.18*rnd())));
-      put([ux*ax*radF,uy*ay*radF,uz*az*radF],fwd,[0,1,0],(rnd()-0.5)*0.85,ls,hr);}}
+        ls=lsc*(radF<0.55?1.24:0.9+0.26*rnd()),hr=Math.max(0.05,Math.min(1,(0.42+0.58*uy)*(radF<0.58?0.52:0.9+0.18*rnd()))),
+        roll=(rnd()-0.5)*0.85; /* drawn before the leaf is kept or left out, so leaving one out moves no other */
+      if(o.inner||radF>=PLANTVIEW.innerBelow)put([ux*ax*radF,uy*ay*radF,uz*az*radF],fwd,[0,1,0],roll,ls,hr);}}
   return {pos,nor,k,idx};}
 /* ONE LEAF, in its own frame, a unit long */
-function leafOne(p){const L=LEAFSHAPES[p.leaf];return {pos:L.v.slice(),nor:L.n.slice(),k:L.k.slice(),idx:L.i.slice()};}
+function leafOne(p,o){const L=o&&o.card?leafCard(p.leaf):LEAFSHAPES[p.leaf];return {pos:L.v.slice(),nor:L.n.slice(),k:L.k.slice(),idx:L.i.slice()};}
 /* THE LEAVES OF A PLANT, baked like the shape builder bakes parts: every leaf placed and turned (YXZ) where its part says,
    a single leaf stretched too, and each corner coloured from its part's c and cb by its k. Hands back unindexed positions,
    normals and colours, ready for one geometry */
-function t3BakeLeaves(list,tint,at){tint=tint||tc;
+function t3BakeLeaves(list,tint,at,o){tint=tint||tc;
   const m4=new THREE.Matrix4(),nm=new THREE.Matrix3(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),tr=new THREE.Vector3(),
     v=new THREE.Vector3(),c=new THREE.Color(),cb=new THREE.Color(),mix=[0,0,0],pos=[],nor=[],col=[];
-  list.forEach(p=>{const g=p.s==="leaf_fill"?leafCloud(p):leafOne(p);
+  list.forEach(p=>{const g=p.s==="leaf_fill"?leafCloud(p,o):leafOne(p,o);
     e.set(p.rx||0,p.ry||0,p.rz||0,"YXZ");q.setFromEuler(e);
     if(p.s==="leaf_fill")sc.set(1,1,1);else sc.set(p.sx||1,p.sy||1,p.sz||1);   /* a cloud's sx, sy and sz are its axes, already laid */
     tr.set(p.x||0,p.y||0,p.z||0);m4.compose(tr,q,sc);nm.getNormalMatrix(m4);
@@ -595,13 +645,60 @@ function t3BakeLeaves(list,tint,at){tint=tint||tc;
       t3CornerMix(c,cb,g.k[i],at,mix);col.push(mix[0],mix[1],mix[2]);});});
   return {pos,nor,col};}
 /* A PLANT AS A MESH: the primitives through the shape builder (t3MeshOf, exactly as any part), the leaves as one child mesh
-   drawn on both faces. A file with any fault builds nothing and says why. `tag` and `at` are t3MeshOf's */
-function t3PlantMesh(a,tag,at){
+   drawn on both faces. A file with any fault builds nothing and says why. `tag` and `at` are t3MeshOf's; `o` is near (left
+   out) or far (PLANTVIEW) */
+/* THE PLANT DIALS (the owner's confirmed goals of 2026-12-06 and 2026-12-07): three dials that change how a plant is drawn and
+   never its file, so its look can be tuned without a new file. LOCKED unless the world turns them on with exactly
+   `const PLANTDIALS=true;` in its own files; in a world that says nothing, a dial asked for changes nothing and says so.
+     leaves    every cloud's count times this, from a quarter to twice, at least one leaf a cloud
+     trunk     every cylinder and cone, the trunk and the branches together, this many times as thick, from half to one and a half
+     branches  0 to 4 extra branches: each a copy of one of the plant's own branches, a branch cloud that names its wood (the
+               cylinder or cone it grows on) with that wood, turned round the plant's middle into the widest gap between its
+               branches, its leaves from their own seed so no two copies match; a plant that marks no branch gets none
+   A plant the dials take over a ceiling is refused whole, like any other file. The ranges are the session's choice, easy to change. */
+const PLANTDIALRANGE=Object.freeze({leaves:Object.freeze([0.25,2]),trunk:Object.freeze([0.5,1.5]),branches:Object.freeze([0,4])});
+function plantDialsOn(){return typeof PLANTDIALS!=="undefined"&&PLANTDIALS===true;}
+function dialFaults(d){const F=[];
+  if(!d||typeof d!=="object"||Array.isArray(d))return ["the dials are not an object"];
+  Object.keys(d).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(PLANTDIALRANGE,k))F.push("there is no dial called "+JSON.stringify(k.slice(0,20)));});
+  Object.keys(PLANTDIALRANGE).forEach(k=>{if(d[k]===undefined)return;const v=d[k],[lo,hi]=PLANTDIALRANGE[k];
+    if(!(typeof v==="number"&&Number.isFinite(v)&&v>=lo&&v<=hi&&(k!=="branches"||Number.isInteger(v))))F.push("the "+k+" dial is not "+(k==="branches"?"a whole number":"a number")+" from "+lo+" to "+hi);});
+  return F;}
+/* a new plant file, the old one with the dials turned: the old one is not touched */
+function plantDialed(a,d){const b=JSON.parse(JSON.stringify(a)),lv=d.leaves===undefined?1:d.leaves,tk=d.trunk===undefined?1:d.trunk,nb=d.branches||0;
+  b.parts.forEach(p=>{
+    if(p.s==="leaf_fill")p.count=Math.max(1,Math.round(p.count*lv));
+    else if(tk===1)return;
+    else if(p.s==="cyl"){p.rt=(p.rt!==undefined?p.rt:(p.r||0.1))*tk;p.rb=(p.rb!==undefined?p.rb:(p.r||0.1))*tk;}
+    else if(p.s==="cone")p.r=(p.r||0.1)*tk;});
+  const marked=b.parts.filter(p=>p.s==="leaf_fill"&&p.mode==="branch"&&p.wood!==undefined);
+  if(!nb||!marked.length)return b;
+  const Y=new THREE.Vector3(0,1,0),TAU=2*Math.PI,wrap=x=>((x+Math.PI)%TAU+TAU)%TAU-Math.PI;
+  const angleOf=p=>{const t=p.pts[p.pts.length-1],v=new THREE.Vector3(t[0],t[1],t[2]).applyEuler(new THREE.Euler(p.rx||0,p.ry||0,p.rz||0,"YXZ"));
+    return Math.atan2((p.z||0)+v.z,(p.x||0)+v.x);};
+  const taken=marked.map(angleOf);
+  for(let e=0;e<nb;e++){const srt=taken.slice().sort((x,y)=>x-y);let gap=-1,from0=srt[0];
+    srt.forEach((x,i)=>{const g=(i+1<srt.length?srt[i+1]:srt[0]+TAU)-x;if(g>gap){gap=g;from0=x;}});
+    const want=wrap(from0+gap/2),src=marked[e%marked.length],turn=angleOf(src)-want; /* turning about y by t moves an angle by -t */
+    const spin=q=>{const v=new THREE.Vector3(q.x||0,q.y||0,q.z||0).applyAxisAngle(Y,turn);q.x=v.x;q.y=v.y;q.z=v.z;q.ry=(q.ry||0)+turn;return q;};
+    const wood=spin(JSON.parse(JSON.stringify(b.parts[src.wood]))),cloud=spin(JSON.parse(JSON.stringify(src)));
+    cloud.seed=(((src.seed===undefined?1:src.seed)+7919*(e+1))%4294967296)>>>0;
+    b.parts.push(wood);cloud.wood=b.parts.length-1;b.parts.push(cloud);taken.push(want);}
+  return b;}
+/* the plant to build: the file itself, or the file with the dials turned when the world allows it; null, said why, when not */
+function plantWithDials(a,d,who){
+  if(d===undefined||d===null)return a;
+  if(!plantDialsOn()){t3Note(who,"the plant dials are locked in this world, so the plant is built as its file says");return a;}
+  const DF=dialFaults(d);if(DF.length){t3Note(who,DF.slice(0,3).join("; ")+", so nothing is built");return null;}
+  const F=plantFaults(a);if(F.length)return a; /* the file's own faults are said by the build */
+  return plantDialed(a,d);}
+function t3PlantMesh(a,tag,at,o,d){
+  a=plantWithDials(a,d,"plant "+(a&&typeof a.kind==="string"?a.kind.slice(0,40):"?"));if(!a)return null;
   const F=plantFaults(a);
   if(F.length){t3Note("plant "+(a&&typeof a.kind==="string"?a.kind.slice(0,40):"?"),F.length+" fault(s), so nothing is built: "+F.slice(0,3).map(f=>f.msg).join("; "));return null;}
   const prims=a.parts.filter(p=>p.s!=="leaf"&&p.s!=="leaf_fill"),leaves=a.parts.filter(p=>p.s==="leaf"||p.s==="leaf_fill");
   const m=t3MeshOf(prims,tag,at);
-  if(leaves.length){const b=t3BakeLeaves(leaves,tc,at),geo=new THREE.BufferGeometry();
+  if(leaves.length){const b=t3BakeLeaves(leaves,tc,at,o),geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.Float32BufferAttribute(b.pos,3));
     geo.setAttribute("normal",new THREE.Float32BufferAttribute(b.nor,3));
     geo.setAttribute("color",new THREE.Float32BufferAttribute(b.col,3));
@@ -610,6 +707,35 @@ function t3PlantMesh(a,tag,at){
     let top=m.t3Top||0;for(let i=1;i<b.pos.length;i+=3)if(b.pos[i]>top)top=b.pos[i];m.t3Top=top;}
   m.userData=Object.assign({},m.userData,{plant:a.kind});
   return m;}
+/* MANY COPIES OF ONE PLANT, DRAWN TOGETHER: `spots` is a list of {x, z, ry} in tiles (where each copy stands and how it is
+   turned), at most PLANTMAX.copies. The plant is built once near and once far, and each of three meshes (its primitives,
+   which are the same near and far, its near leaves and its far leaves) draws every copy it holds in one draw call, so a
+   hundred copies cost three draw calls, not two hundred. Hands back a group; its t3Place(x, y, z) puts each copy's leaves in
+   the near or the far mesh by how far the camera at (x, y, z) is from it, and is called whenever the camera moves. A faulty plant, or a spot that is not real numbers
+   inside the ceilings, builds nothing and says why. */
+function t3PlantCopies(a,spots,tag,at,d){
+  const why=!Array.isArray(spots)||spots.length<1||spots.length>PLANTMAX.copies?"its spots are not a list of 1 to "+PLANTMAX.copies:
+    (spots.find(s=>!s||typeof s!=="object"||![s.x,s.z,s.ry===undefined?0:s.ry].every(v=>typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<=PLANTMAX.reach))
+      ?"a spot is not x, z and ry as real numbers no further than "+PLANTMAX.reach+" from 0":null);
+  if(why){t3Note("plant copies "+(a&&typeof a.kind==="string"?a.kind.slice(0,40):"?"),why+", so nothing is built");return null;}
+  a=plantWithDials(a,d,"plant copies "+(a&&typeof a.kind==="string"?a.kind.slice(0,40):"?"));if(!a)return null;
+  const near=t3PlantMesh(a,tag,at,PLANTVIEW.near);if(!near)return null;
+  const far=t3PlantMesh(a,tag,at,PLANTVIEW.far),g=new THREE.Group(),n=spots.length;
+  const make=(src,name)=>{if(!src||!src.geometry.attributes.position.count)return null;
+    const im=new THREE.InstancedMesh(src.geometry,src.material,n);im.count=0;im.frustumCulled=false; /* the copies stand far from the shape's own middle (the library says so today too; this keeps it so if the library changes) */
+    im.userData={copies:name};g.add(im);return im;};
+  const lv=m=>m.children.find(c=>c.userData&&c.userData.leaves);
+  const M={prim:make(near,"primitives"),nearLeaf:make(lv(near),"near leaves"),farLeaf:make(lv(far),"far leaves")};
+  far.material.dispose();T3.tintables.splice(T3.tintables.indexOf(far.material),1);far.geometry.dispose(); /* far's primitives are near's */
+  const mats=spots.map(s=>new THREE.Matrix4().compose(new THREE.Vector3(s.x,0,s.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.ry||0,0,"YXZ")),new THREE.Vector3(1,1,1)));
+  if(M.prim){mats.forEach((m4,i)=>M.prim.setMatrixAt(i,m4));M.prim.count=n;M.prim.instanceMatrix.needsUpdate=true;}
+  g.userData={plantCopies:a.kind,n};g.t3Top=near.t3Top;
+  g.t3Place=(cx,cy,cz)=>{let nn=0,nf=0;
+    spots.forEach((s,i)=>{const isNear=Math.hypot(s.x-cx,cy,s.z-cz)<PLANTVIEW.farFrom,im=isNear?M.nearLeaf:M.farLeaf;
+      if(im)im.setMatrixAt(isNear?nn:nf,mats[i]);if(isNear)nn++;else nf++;});
+    [[M.nearLeaf,nn],[M.farLeaf,nf]].forEach(([im,c])=>{if(im){im.count=c;im.instanceMatrix.needsUpdate=true;}});
+    return {near:nn,far:nf};};
+  return g;}
 /* ---- plant-builder:end ---- */
 /* one tile of the floor pass, painted into ctx where the 2D cameras paint it (x*32, y*32): checker, speckle,
    walkable art, water, the darkening beside a solid and the pad under a shape. The single picture and every
