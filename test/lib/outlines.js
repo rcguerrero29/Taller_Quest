@@ -289,6 +289,7 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
         if (L.length !== N) { R.push(L.length + ' of the ' + N + ' planted roofed buildings stand'); return { R }; }
         if (typeof olCap !== 'function' || typeof olRoofAt !== 'function') { R.push('the engine has no olCap and olRoofAt, so no camera can ask a roof anything'); return { R }; }
         want.forEach((wt, i) => { if (JSON.stringify(L[i].roof) !== JSON.stringify(wt.o.roof)) R.push('building ' + i + ' stands with the roof ' + JSON.stringify(L[i].roof) + ', and it was declared ' + JSON.stringify(wt.o.roof)); });
+        if (R.length) return { R };   /* a roof that does not stand as declared is said here, and nothing below asks it anything more */
         enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
         const rd = document.getElementById('reader'); if (rd) rd.hidden = true;
         const keep = { world, px, py, fx, fy, cam: camMode, dir, held, moving, yaw: typeof T3 !== 'undefined' && T3 ? T3.yaw : 0 };
