@@ -306,14 +306,20 @@ function t3Reuse(key){
 const PARTKEYS=Object.freeze({s:"shape",x:"place",y:"place",z:"place",w:"size",h:"size",d:"size",r:"size",rt:"size",rb:"size",t:"size",
   arc:"angle",rx:"angle",ry:"angle",rz:"angle",sx:"stretch",sy:"stretch",sz:"stretch",c:"colour",cb:"colour",a:"glass"});
 const meshGeo={};
-const t3Prim=p=>{const s=p.s||"box",n=v=>v===undefined?"":+v;
-  const key=s+"|"+[p.w,p.h,p.d,p.r,p.rt,p.rb,p.t,p.arc].map(n).join("|");
+/* HOW FINE A ROUND SHAPE IS DRAWN. Low on purpose (a ball is 8 round, a cylinder 10): a tile is about 35 px on a phone at the
+   game's camera, and finer would cost triangles nobody sees. The one exception is a window display's goods (grep "THE WINDOW
+   DISPLAYS"; the owner's confirmed goal of 2026-12-08), seen up close behind glass: those are baked with this set to 1, which
+   draws a ball 20 round, a cylinder 24, a cone 20 and a ring 10 by 28, and set back to 0 the moment they are baked. Nothing
+   else ever sets it, so everything else is built exactly as before. */
+let T3FINE=0;
+const t3Prim=p=>{const s=p.s||"box",n=v=>v===undefined?"":+v,F=T3FINE?1:0;
+  const key=s+"|"+[p.w,p.h,p.d,p.r,p.rt,p.rb,p.t,p.arc].map(n).join("|")+(F?"|fine":"");
   if(meshGeo[key])return meshGeo[key];
   let g;
-  if(s==="sph")g=new THREE.SphereGeometry(p.r||0.1,8,6);
-  else if(s==="cyl")g=new THREE.CylinderGeometry(p.rt!==undefined?p.rt:(p.r||0.1),p.rb!==undefined?p.rb:(p.r||0.1),p.h||0.1,10);
-  else if(s==="cone")g=new THREE.ConeGeometry(p.r||0.1,p.h||0.2,8);
-  else if(s==="torus")g=new THREE.TorusGeometry(p.r||0.2,p.t||0.03,6,14,p.arc||Math.PI*2); /* an arch is a torus with an arc, standing in the XY plane */
+  if(s==="sph")g=new THREE.SphereGeometry(p.r||0.1,F?20:8,F?14:6);
+  else if(s==="cyl")g=new THREE.CylinderGeometry(p.rt!==undefined?p.rt:(p.r||0.1),p.rb!==undefined?p.rb:(p.r||0.1),p.h||0.1,F?24:10);
+  else if(s==="cone")g=new THREE.ConeGeometry(p.r||0.1,p.h||0.2,F?20:8);
+  else if(s==="torus")g=new THREE.TorusGeometry(p.r||0.2,p.t||0.03,F?10:6,F?28:14,p.arc||Math.PI*2); /* an arch is a torus with an arc, standing in the XY plane */
   else g=new THREE.BoxGeometry(p.w||0.1,p.h||0.1,p.d||0.1);
   return meshGeo[key]=g.toNonIndexed();};
 /* THE ONE PLACE A CORNER'S TWO COLOURS ARE MIXED: every corner of a part that names a second colour takes its colour from
@@ -876,22 +882,158 @@ const t3HalfDisc=(r,x,y,z,c)=>({s:"torus",r:r/2,t:r/2,arc:Math.PI,x,y,z,sz:0.012
 const t3Arch=(r,x,y,z,c)=>({s:"torus",r,t:0.025,arc:Math.PI,x,y,z,c});                      /* the moulding round an arch of radius r */
 /* the height of the band (the floor of the upper storey) on a building of height h */
 const t3BandY=h=>Math.round(h*0.48*1000)/1000;
+/* THE WINDOW DISPLAYS (the owner's confirmed goal of 2026-12-08; engine.js, grep "FRONTDISPLAY"): a bay that says `display`
+   stands a shallow glass case out from its wall in place of its lower window, wider than that window, under a flatter arch.
+   Inside: a lit back panel, a stage, a light bar, and the goods of its kind, set in cells across the case (one set a cell,
+   about three quarters of a tile each). The panel and the bar are LIT: baked apart, in a material the night wash does not dim,
+   so the window glows when the street goes dark. The glass is a second, see-through bake. Nothing of the building's inside is
+   built: the case stands in front of the wall like every piece. Every goods set below is a SKELETON, simple shapes standing
+   in for the drafts to come; each is written in a cell's own frame: x across it (-cw/2 to cw/2), y up from the stage, z out
+   from the back panel (0) to the glass (dp), nothing taller than H. Every number is in tiles. The fourth argument is the cell's
+   place in its case (0, 1, ...): a set takes its colours from it, and every other cell is drawn mirrored, so two cells of one
+   window are siblings, not copies. Goods keep real proportions to each other (a dress form about five shoe-lengths tall), and,
+   as a real window does, they are lifted to the eye on shelves, risers and stands rather than left on the floor. */
+const T3DSP=Object.freeze({depth:0.22,sill:0.2,rise:0.2,cell:0.75,panel:"#F4E6CC",floor:"#6B3A2E",glass:"#D6E8EE",ga:0.18,bar:"#FFF4D6"});
+const t3Lit=q=>Object.assign(q,{lit:1});
+const T3DISPLAY=Object.freeze({
+  /* clothes: a dress form in a fitted dress on a turned stand, and folded tops in stacks on a low table */
+  clothes(cw,dp,H,k){const L=[],x=-cw*0.2,zc=dp*0.5,dress=["#C25B7A","#3E6B8A","#D9A441"][(k||0)%3],dk=shadeHex(dress,-0.22),iron="#3A3330";
+    L.push({s:"cyl",rt:0.03,rb:0.05,h:0.012,x,y:0.006,z:zc,c:iron},{s:"cyl",r:0.006,h:H*0.42,x,y:H*0.21,z:zc,c:iron},
+      {s:"cone",r:0.09,h:H*0.3,x,y:H*0.39,z:zc,c:dress,cb:dk},                       /* the skirt, flaring to its hem */
+      {s:"torus",r:0.088,t:0.004,x,y:H*0.245,z:zc,rx:Math.PI/2,c:dk},                  /* the hem's turned edge */
+      {s:"cyl",rt:0.036,rb:0.03,h:0.018,x,y:H*0.55,z:zc,c:shadeHex(dress,-0.35)},       /* a waist sash */
+      {s:"cyl",rt:0.046,rb:0.032,h:H*0.16,x,y:H*0.64,z:zc,c:dress,cb:dk},               /* the bodice */
+      {s:"sph",r:0.047,sy:0.45,x,y:H*0.72,z:zc,c:dress},                                /* the shoulders */
+      {s:"cyl",r:0.012,h:0.03,x,y:H*0.75,z:zc,c:"#E8DCC8"},{s:"sph",r:0.014,x,y:H*0.79,z:zc,c:iron});
+    [-1,1].forEach(k=>L.push({s:"cyl",rt:0.016,rb:0.02,h:0.05,x:x+k*0.05,y:H*0.69,z:zc,rz:k*0.5,c:dress}));  /* cap sleeves */
+    const tx=cw*0.22,ty=H*0.26;
+    L.push({s:"box",w:cw*0.34,h:0.016,d:dp*0.62,x:tx,y:ty,z:zc,c:"#8A5A3A",cb:"#6B4527"});
+    [-1,1].forEach(k=>[-1,1].forEach(j=>L.push({s:"box",w:0.012,h:ty,d:0.012,x:tx+k*cw*0.14,y:ty/2,z:zc+j*dp*0.24,c:"#6B4527"})));
+    [["#F2EDE4","#5E7FA0","#E8B23A","#F2EDE4"],["#2F4A6D","#C9C6BE","#7A2E3A"]].forEach((st,s)=>{const sx=tx+(s?0.06:-0.06),sz=zc+(s?0.01:-0.01);
+      st.forEach((c2,i)=>{const y=ty+0.019+i*0.02,ox=((i*7+s*3)%3-1)*0.003;
+        L.push({s:"box",w:0.1,h:0.018,d:0.08,x:sx+ox,y,z:sz,c:c2,cb:shadeHex(c2,-0.18)},
+          {s:"box",w:0.1,h:0.003,d:0.002,x:sx+ox,y:y+0.002,z:sz+0.041,c:shadeHex(c2,-0.28)});});});  /* each fold's crease at the front */
+    return L;},
+  /* shoes: pairs on three glass shelves held by two uprights at the back, and on a cream riser on the floor, each shoe with its
+     sole, heel, toe cap, collar and laces */
+  shoes(cw,dp,H,k){const L=[],pal=[["#2F4A6D","#F2EDE4"],["#7A4A2A","#3A2A1E"],["#B5562F","#EDE3D3"],["#E8E4DA","#C9C6BE"],["#3A3A3A","#2A2420"]];
+    const shoe=(x,y,z,up,sole,turn)=>{const s=Math.sin(turn),c=Math.cos(turn),at=(dx,dz)=>({x:x+dx*c+dz*s,z:z-dx*s+dz*c});
+      const P=(o,dx,dz)=>Object.assign(o,at(dx,dz),{ry:turn});
+      L.push(P({s:"box",w:0.036,h:0.008,d:0.084,y:y+0.004,c:sole},0,0),                                  /* the sole */
+        P({s:"box",w:0.034,h:0.016,d:0.05,y:y+0.016,c:up,cb:shadeHex(up,-0.25)},0,-0.012),                 /* the quarter */
+        P({s:"sph",r:0.019,sx:0.95,sy:0.6,sz:1.3,y:y+0.014,c:up,cb:shadeHex(up,-0.25)},0,0.024),           /* the toe */
+        P({s:"box",w:0.032,h:0.024,d:0.014,y:y+0.024,c:shadeHex(up,-0.12)},0,-0.032),                      /* the heel counter */
+        P({s:"box",w:0.026,h:0.004,d:0.016,y:y+0.03,c:shadeHex(up,-0.4)},0,-0.016));                       /* the collar's opening */
+      [0,1,2].forEach(i=>L.push(P({s:"box",w:0.02,h:0.002,d:0.002,y:y+0.026-i*0.002,c:"#F4EFE6"},0,-0.002+i*0.008)));};  /* laces */
+    const pair=(x,y,z,n,t0)=>{const[up,so]=pal[n%pal.length];shoe(x-0.022,y,z,up,so,t0-0.06);shoe(x+0.022,y,z,up,so,t0+0.1);};
+    const zs=dp*0.34,sd=dp*0.55,chrome="#C9CCCC";
+    [-1,1].forEach(j=>L.push({s:"cyl",r:0.006,h:H*0.86,x:j*cw*0.4,y:H*0.43,z:0.012,c:chrome}));
+    [0.3,0.56,0.82].forEach((f,i)=>{const y=H*f;
+      L.push({s:"box",w:cw*0.84,h:0.008,d:sd,x:0,y,z:zs,c:"#E4EEF0",a:0.55});
+      [-1,1].forEach(j=>L.push({s:"box",w:0.01,h:0.012,d:sd*0.9,x:j*cw*0.4,y:y-0.01,z:zs,c:chrome}));
+      [-0.2,0.2].forEach((u,m)=>pair(u*cw,y+0.004,zs+0.01,(k||0)+i*2+m,(m?0.25:-0.2)));});
+    L.push({s:"box",w:cw*0.7,h:0.05,d:dp*0.3,x:0,y:0.025,z:dp*0.78,c:"#EDE3D3",cb:"#D2C6B2"});
+    pair(-cw*0.12,0.05,dp*0.78,(k||0)+6,0.35);
+    return L;},
+  /* sportswear: a shirt on a hanger, a running shoe on a clear block, and a ball on a ring stand */
+  sport(cw,dp,H,k){const L=[],zc=dp*0.5,shirt=["#2E7D6B","#2F4A6D","#B5562F"][(k||0)%3],dk=shadeHex(shirt,-0.22);
+    const hx=-cw*0.22,hy=H*0.78;
+    L.push({s:"cyl",r:0.004,h:0.03,x:hx,y:hy+0.015,z:zc,c:"#9A9A96"},{s:"torus",r:0.008,t:0.0025,arc:Math.PI*1.2,x:hx,y:hy+0.032,z:zc,c:"#9A9A96"},   /* the hook */
+      {s:"box",w:0.15,h:0.006,d:0.008,x:hx,y:hy,z:zc,c:"#B8A58A"},
+      {s:"box",w:0.12,h:H*0.36,d:0.02,x:hx,y:hy-H*0.18-0.01,z:zc,c:shirt,cb:dk},                                    /* the body */
+      {s:"box",w:0.04,h:0.008,d:0.022,x:hx,y:hy-0.008,z:zc,c:shadeHex(shirt,-0.35)},                                  /* the collar */
+      {s:"box",w:0.12,h:0.012,d:0.021,x:hx,y:hy-H*0.36,z:zc,c:"#F2EDE4"},                                             /* a contrasting hem band */
+      {s:"box",w:0.012,h:H*0.3,d:0.021,x:hx-0.035,y:hy-H*0.16,z:zc+0.001,c:"#F2EDE4"});                                /* a side stripe */
+    [-1,1].forEach(k=>L.push({s:"box",w:0.05,h:0.07,d:0.018,x:hx+k*0.078,y:hy-0.04,z:zc,rz:k*0.55,c:shirt,cb:dk}));     /* the sleeves */
+    const bx=cw*0.02,by=H*0.16;
+    L.push({s:"box",w:0.1,h:by,d:0.08,x:bx,y:by/2,z:zc,c:"#E4EEF0",a:0.55});                                           /* the clear block */
+    const up="#E8E4DA",acc="#D84A5B";
+    L.push({s:"box",w:0.038,h:0.014,d:0.09,x:bx,y:by+0.007,z:zc,c:"#F7F5F0",cb:"#C9C6BE"},                             /* the thick sole */
+      {s:"box",w:0.036,h:0.002,d:0.09,x:bx,y:by+0.001,z:zc,c:acc},                                                    /* the tread */
+      {s:"box",w:0.034,h:0.02,d:0.05,x:bx,y:by+0.024,z:zc-0.014,c:up,cb:shadeHex(up,-0.2)},
+      {s:"sph",r:0.019,sx:0.95,sy:0.65,sz:1.35,x:bx,y:by+0.02,z:zc+0.024,c:up,cb:shadeHex(up,-0.2)},
+      {s:"box",w:0.036,h:0.014,d:0.028,x:bx,y:by+0.024,z:zc-0.002,c:acc},                                             /* a colour panel, no mark */
+      {s:"box",w:0.01,h:0.02,d:0.008,x:bx,y:by+0.042,z:zc-0.04,c:acc});                                               /* the heel tab */
+    const rx=cw*0.28,ry=H*0.12,r=0.05;
+    L.push({s:"cyl",rt:0.03,rb:0.036,h:ry,x:rx,y:ry/2,z:zc,c:"#3A3A3A"},{s:"torus",r:0.03,t:0.005,x:rx,y:ry,z:zc,rx:Math.PI/2,c:"#9A9A96"},
+      {s:"sph",r,x:rx,y:ry+r-0.004,z:zc,c:"#E07A2E",cb:"#B4561C"});
+    [[0,0],[Math.PI/2,0],[0,Math.PI/2]].forEach(([a,b])=>L.push({s:"torus",r:r*1.005,t:0.0022,x:rx,y:ry+r-0.004,z:zc,rx:a,ry:b,c:"#2A2420"}));  /* the ball's seams */
+    return L;},
+  /* bags and luggage: a structured handbag on a plinth, and a small hard-shell suitcase with its handle up */
+  bags(cw,dp,H,k){const L=[],zc=dp*0.5,ph=H*0.4,bag=["#7A2E3A","#3A2A1E","#C9A27A"][(k||0)%3],dk=shadeHex(bag,-0.25),gold="#D8B25A",bx=-cw*0.2;
+    L.push({s:"cyl",rt:0.06,rb:0.07,h:ph,x:bx,y:ph/2,z:zc,c:"#EDE3D3",cb:"#C9BFAE"},{s:"cyl",r:0.064,h:0.006,x:bx,y:ph+0.003,z:zc,c:"#D8CDB8"},
+      {s:"box",w:0.13,h:0.08,d:0.05,x:bx,y:ph+0.046,z:zc,c:bag,cb:dk},                                                 /* the body */
+      {s:"box",w:0.134,h:0.034,d:0.052,x:bx,y:ph+0.073,z:zc+0.001,c:shadeHex(bag,-0.1)},                               /* the flap */
+      {s:"box",w:0.13,h:0.002,d:0.002,x:bx,y:ph+0.056,z:zc+0.027,c:shadeHex(bag,-0.4)},                                /* the flap's stitched edge */
+      {s:"box",w:0.022,h:0.014,d:0.006,x:bx,y:ph+0.058,z:zc+0.027,c:gold},                                             /* the clasp */
+      {s:"torus",r:0.038,t:0.005,arc:Math.PI,x:bx,y:ph+0.088,z:zc,c:dk});                                              /* the handle */
+    [-1,1].forEach(k=>L.push({s:"sph",r:0.005,x:bx+k*0.038,y:ph+0.089,z:zc,c:gold}));                                   /* the handle's rings */
+    const sx=cw*0.2,sw=0.17,sh=H*0.55,sd=0.08,sc=["#4A6E8A","#8A3A3A","#5E6B5A"][(k||0)%3],sdk=shadeHex(sc,-0.25),w0=0.014;
+    L.push({s:"box",w:sw,h:sh,d:sd,x:sx,y:w0+sh/2,z:zc,c:sc,cb:sdk});
+    [-0.045,0,0.045].forEach(dx=>L.push({s:"box",w:0.012,h:sh-0.02,d:0.003,x:sx+dx,y:w0+sh/2,z:zc+sd/2+0.001,c:shadeHex(sc,0.12)}));  /* the shell's ribs */
+    L.push({s:"box",w:sw+0.002,h:0.004,d:sd+0.002,x:sx,y:w0+sh*0.52,z:zc,c:"#2A2A2A"});                               /* the zip line */
+    [-1,1].forEach(k=>{L.push({s:"cyl",r:0.0045,h:0.12,x:sx+k*0.035,y:w0+sh+0.06,z:zc-sd*0.3,c:"#9A9A96"},             /* the pulled-up handle */
+      {s:"cyl",r:0.012,h:0.01,x:sx+k*0.06,y:0.012,z:zc+sd*0.3,rz:Math.PI/2,c:"#2A2A2A"},{s:"cyl",r:0.012,h:0.01,x:sx+k*0.06,y:0.012,z:zc-sd*0.3,rz:Math.PI/2,c:"#2A2A2A"});});
+    L.push({s:"box",w:0.085,h:0.014,d:0.014,x:sx,y:w0+sh+0.12,z:zc-sd*0.3,c:"#2A2A2A"},{s:"box",w:0.05,h:0.01,d:0.012,x:sx,y:w0+sh+0.006,z:zc,c:"#2A2A2A"});
+    return L;},
+  /* jewellery: two velvet busts wearing necklaces, and a tray of rings, each under its own small light */
+  jewellery(cw,dp,H,k){const L=[],zc=dp*0.5,vel="#2B2440",vdk=shadeHex(vel,-0.3),gold="#D8B25A",silver="#D7D7D2",gems=["#3E8ED0","#C2304A","#3FA36B","#F2EDE4"];
+    [[-0.3,H*0.58,gold],[0.02,H*0.72,silver]].forEach(([u,h,m],i)=>{const x=u*cw;
+      L.push({s:"cyl",rt:0.02,rb:0.03,h:0.012,x,y:0.006,z:zc,c:vdk},{s:"cyl",r:0.008,h:h-0.07,x,y:(h-0.07)/2,z:zc,c:vdk},
+        {s:"cone",r:0.055,h:0.055,x,y:h-0.04,z:zc,rx:Math.PI,c:vel,cb:vdk,sz:0.55},                                   /* the chest */
+        {s:"cyl",rt:0.013,rb:0.016,h:0.04,x,y:h,z:zc,c:vel});                                                          /* the neck */
+      L.push({s:"torus",r:0.022,t:0.0018,x,y:h-0.016,z:zc+0.006,rx:Math.PI/2+0.55,c:m},
+        {s:"sph",r:0.007,x,y:h-0.036,z:zc+0.022,c:gems[i]},{s:"torus",r:0.0075,t:0.0012,x,y:h-0.036,z:zc+0.022,c:m});
+      [-1,1].forEach(k=>L.push({s:"sph",r:0.002,x:x+k*0.012,y:h-0.025,z:zc+0.016,c:m}));});
+    const tx=cw*0.28,ty=H*0.4;
+    L.push({s:"cyl",r:0.012,h:ty,x:tx,y:ty/2,z:zc,c:vdk},{s:"box",w:0.13,h:0.014,d:0.09,x:tx,y:ty+0.007,z:zc,rx:-0.2,c:vel,cb:vdk},
+      {s:"box",w:0.136,h:0.006,d:0.096,x:tx,y:ty+0.001,z:zc,rx:-0.2,c:gold});
+    for(let r=0;r<2;r++)for(let k=0;k<4;k++){const x=tx-0.045+k*0.03,z=zc-0.02+r*0.04,y=ty+0.018+(0.02-r*0.04)*Math.tan(0.2);
+      L.push({s:"torus",r:0.007,t:0.0016,x,y,z,c:(k+r)%2?gold:silver},{s:"sph",r:0.003,x,y:y+0.008,z,c:gems[(k+r*2)%4]});}
+    L.push(t3Lit({s:"cyl",rt:0.01,rb:0.014,h:0.012,x:-cw*0.14,y:H*0.95,z:zc,c:"#FFF4D6"}),t3Lit({s:"cyl",rt:0.01,rb:0.014,h:0.012,x:tx,y:H*0.95,z:zc,c:"#FFF4D6"}));
+    return L;},
+  /* cafe and sweets: cups and saucers on a shelf, a plate of sugared churros, a tray of custard tarts and shell-topped
+     sweet buns, and a blank chalkboard on an easel */
+  cafe(cw,dp,H,k){const L=[],zc=dp*0.55,sy=H*0.42,wood="#8A5A3A",cup="#F2EDE4",cdk="#D8D2C6",sx=-cw*0.18;
+    L.push({s:"box",w:cw*0.46,h:0.014,d:dp*0.42,x:sx,y:sy,z:dp*0.3,c:wood,cb:"#6B4527"});
+    [-1,1].forEach(k=>L.push({s:"box",w:0.01,h:sy,d:dp*0.36,x:sx+k*cw*0.2,y:sy/2,z:dp*0.3,c:"#6B4527"}));
+    [-0.12,0,0.12].forEach((u,i)=>{const x=sx+u*cw*0.9,z=dp*0.3;
+      L.push({s:"cyl",r:0.026,h:0.004,x,y:sy+0.009,z,c:cup},{s:"cyl",rt:0.019,rb:0.014,h:0.028,x,y:sy+0.025,z,c:cup,cb:cdk},
+        {s:"cyl",r:0.0165,h:0.002,x,y:sy+0.039,z,c:i===1?"#5A3A24":"#E2D6C0"},                                         /* coffee in one, the rest empty */
+        {s:"torus",r:0.007,t:0.0022,x:x+0.02,y:sy+0.026,z,c:cup});});
+    const py=H*0.14,px=-cw*0.1;
+    L.push({s:"box",w:cw*0.62,h:py,d:dp*0.36,x:px,y:py/2,z:dp*0.74,c:"#EDE3D3",cb:"#D2C6B2"});                           /* the low riser */
+    L.push({s:"cyl",r:0.05,h:0.005,x:px-0.1,y:py+0.003,z:dp*0.74,c:cup});
+    [-0.02,0,0.02].forEach((dz,i)=>L.push({s:"cyl",r:0.008,h:0.1,x:px-0.1+(i-1)*0.004,y:py+0.012+i%2*0.008,z:dp*0.74+dz,rz:Math.PI/2,ry:0.2-i*0.2,c:"#C98E48",cb:"#9A6A30"}));
+    [-1,0,1].forEach(i=>L.push({s:"sph",r:0.003,x:px-0.1+i*0.03,y:py+0.022,z:dp*0.74,c:"#FBF6EC"}));                    /* sugar */
+    L.push({s:"box",w:0.12,h:0.006,d:0.07,x:px+0.05,y:py+0.003,z:dp*0.74,c:"#B8B8B2"});
+    [[-0.04,-0.018],[0,-0.018],[0.04,-0.018]].forEach(([dx,dz])=>L.push({s:"cyl",rt:0.014,rb:0.012,h:0.01,x:px+0.05+dx,y:py+0.011,z:dp*0.74+dz,c:"#C98E48"},
+      {s:"cyl",r:0.011,h:0.002,x:px+0.05+dx,y:py+0.016,z:dp*0.74+dz,c:"#F0C54A",cb:"#D99A2B"}));                          /* custard tarts */
+    [[-0.03,0.018,"#F3E2C6"],[0.02,0.018,"#E9A9B5"]].forEach(([dx,dz,top])=>L.push({s:"sph",r:0.02,sy:0.55,x:px+0.05+dx,y:py+0.014,z:dp*0.74+dz,c:"#D9A45B",cb:"#B07A3A"},
+      {s:"sph",r:0.018,sy:0.32,x:px+0.05+dx,y:py+0.022,z:dp*0.74+dz,c:top}));                                              /* sweet buns with a sugar shell */
+    const bx=cw*0.3,bh=H*0.62;
+    L.push({s:"box",w:cw*0.26,h:bh,d:0.012,x:bx,y:bh/2+0.03,z:dp*0.4,rx:-0.12,c:wood},{s:"box",w:cw*0.22,h:bh-0.03,d:0.014,x:bx,y:bh/2+0.03,z:dp*0.4+0.002,rx:-0.12,c:"#24302B"},
+      {s:"box",w:cw*0.22,h:0.008,d:0.02,x:bx,y:0.045,z:dp*0.42,c:wood});                                                  /* the chalk ledge */
+    [-1,1].forEach(k=>L.push({s:"cyl",r:0.005,h:bh+0.04,x:bx+k*cw*0.1,y:(bh+0.04)/2,z:dp*0.32,rx:0.12,c:"#6B4527"}));
+    return L;}});
 const T3FRONT=Object.freeze({
   /* a round-arched window below the band, a framed window with two shutters above; an awning or a canopy, and lanterns */
-  bay(p,c){const w=p.w,h=c.h,yb=c.yb,L=[],ww=Math.min(0.55,w*0.5),y0=0.14,ys=yb-0.1-ww/2,uw=Math.min(0.4,w*0.38),u0=yb+0.14,u1=h-0.26,uh=u1-u0;
-    L.push({s:"box",w:ww,h:ys-y0,d:T3F.face,x:0,y:(y0+ys)/2,z:T3F.face/2,c:T3F.pane},t3HalfDisc(ww/2,0,ys,T3F.face/2,T3F.pane),
+  bay(p,c){const w=p.w,h=c.h,yb=c.yb,L=[],sd=!!p.display,ww=sd?Math.min(w-0.3,1.6):Math.min(0.55,w*0.5),ar=sd?Math.min(ww/2,T3DSP.rise):ww/2,
+    y0=sd?T3DSP.sill:0.14,ys=yb-0.1-ar,uw=Math.min(0.4,w*0.38),u0=yb+0.14,u1=h-0.26,uh=u1-u0;
+    if(sd)t3DisplayCase(L,p.display,ww,ar,y0,ys,c);
+    else L.push({s:"box",w:ww,h:ys-y0,d:T3F.face,x:0,y:(y0+ys)/2,z:T3F.face/2,c:T3F.pane},t3HalfDisc(ww/2,0,ys,T3F.face/2,T3F.pane),
       t3Arch(ww/2+0.03,0,ys,0.03,c.trim),{s:"box",w:ww+0.1,h:0.035,d:0.07,x:0,y:y0-0.017,z:0.035,c:c.trim});
     L.push({s:"box",w:uw+0.08,h:uh+0.08,d:0.016,x:0,y:(u0+u1)/2,z:0.008,c:c.trim},{s:"box",w:uw,h:uh,d:T3F.face,x:0,y:(u0+u1)/2,z:0.016+T3F.face/2-0.008,c:T3F.pane});
     const sc=p.shutter||shadeHex(c.upper,-0.3);
     [-1,1].forEach(k=>L.push({s:"box",w:uw/2,h:uh,d:0.02,x:k*(uw/2+uw/4+0.05),y:(u0+u1)/2,z:0.012,c:sc,cb:shadeHex(sc,-0.15)}));
-    const top=ys+ww/2+0.1;
+    const top=ys+ar+0.1;
     if(p.awn){const dp=0.34,tilt=0.45,cz=Math.cos(tilt)*dp,dy=Math.sin(tilt)*dp;
       L.push({s:"box",w:ww+0.18,h:0.02,d:dp,x:0,y:top+0.04-dy/2,z:cz/2,rx:tilt,c:p.awn},
         {s:"box",w:ww+0.18,h:0.07,d:0.012,x:0,y:top+0.04-dy-0.035,z:cz,c:shadeHex(p.awn,-0.2)});}
     else if(p.canopy){const dp=0.38,yc=top+0.06,dy=0.26,len=Math.hypot(dy,dp-0.02);
       L.push({s:"box",w:ww+0.22,h:0.025,d:dp,x:0,y:yc,z:dp/2,c:p.canopy});
       [-1,1].forEach(k=>L.push({s:"cyl",r:0.008,h:len,x:k*(ww/2+0.06),y:yc+dy/2,z:(dp-0.02)/2,rx:-Math.atan2(dp-0.02,dy),c:shadeHex(p.canopy,-0.35)}));}
-    if(p.lamp)[-1,1].forEach(k=>{const x=k*(ww/2+0.15),y=ys+0.04;
+    if(p.lamp)[-1,1].forEach(k=>{const x=sd?k*(ww/2+0.05):k*(ww/2+0.15),y=sd?ys+ar*0.6:ys+0.04;
       L.push({s:"box",w:0.03,h:0.03,d:0.08,x,y:y+0.06,z:0.04,c:T3F.lamp},{s:"cyl",rt:0.03,rb:0.02,h:0.03,x,y:y-0.045,z:0.09,c:T3F.lamp},
         {s:"sph",r:0.032,x,y,z:0.09,c:T3F.glow},{s:"cone",r:0.045,h:0.04,x,y:y+0.05,z:0.09,c:T3F.lamp});});
     return L;},
@@ -912,6 +1054,23 @@ const T3FRONT=Object.freeze({
     return L;},
   /* plain stucco: the wall itself, and the trim the front carries */
   wall(){return [];}});
+/* the glass case of a bay's window display, into `L` in the bay's frame: `ww` wide, from the sill `y0` to the arch's spring `ys`,
+   the arch `ar` high above it on the wall, standing T3DSP.depth out from the wall (grep "THE WINDOW DISPLAYS") */
+function t3DisplayCase(L,kind,ww,ar,y0,ys,c){const dp=T3DSP.depth,gh=ys-y0,sy=ar/(ww/2),fr=shadeHex(c.trim,-0.08);
+  L.push({s:"box",w:ww+0.08,h:y0,d:dp+0.04,x:0,y:y0/2,z:(dp+0.04)/2,c:shadeHex(c.trim,-0.12)},                    /* the plinth it stands on */
+    t3Lit({s:"box",w:ww,h:gh,d:0.006,x:0,y:y0+gh/2,z:0.004,c:T3DSP.panel}),t3Lit(Object.assign(t3HalfDisc(ww/2,0,ys,0.004,T3DSP.panel),{sy})),
+    Object.assign(t3Arch(ww/2+0.03,0,ys,0.03,c.trim),{sy}),
+    {s:"box",w:ww,h:0.03,d:dp,x:0,y:y0+0.015,z:dp/2,c:T3DSP.floor},                                                     /* the stage */
+    {s:"box",w:ww+0.08,h:0.04,d:dp+0.04,x:0,y:ys+0.02,z:(dp+0.04)/2,c:c.trim},                                           /* its lid */
+    t3Lit({s:"box",w:ww-0.06,h:0.012,d:0.02,x:0,y:ys-0.012,z:dp*0.7,c:T3DSP.bar}),                                       /* the light bar */
+    {s:"box",w:ww,h:gh,d:0.008,x:0,y:y0+gh/2,z:dp,c:T3DSP.glass,a:T3DSP.ga});                                           /* the glass, front */
+  [-1,1].forEach(k=>L.push({s:"box",w:0.008,h:gh,d:dp,x:k*ww/2,y:y0+gh/2,z:dp/2,c:T3DSP.glass,a:T3DSP.ga},              /* and sides */
+    {s:"box",w:0.025,h:gh,d:0.025,x:k*ww/2,y:y0+gh/2,z:dp,c:fr}));
+  L.push({s:"box",w:ww,h:0.02,d:0.025,x:0,y:y0+0.04,z:dp,c:fr});
+  const n=Math.max(1,Math.round(ww/T3DSP.cell)),cw=ww/n,H=gh-0.06;
+  for(let k=0;k<n;k++){const cx=-ww/2+cw*(k+0.5);
+    T3DISPLAY[kind](cw,dp,H,k).forEach(q=>{if(k%2){q.x=-(q.x||0);if(q.ry)q.ry=-q.ry;if(q.rz)q.rz=-q.rz;}               /* every other cell mirrored */
+      L.push(Object.assign(q,{x:(q.x||0)+cx,y:(q.y||0)+y0+0.03,z:q.z||0,fine:1}));});}}   /* the goods: drawn fine */
 /* what every front carries, at its place along its side (`len` long, its pieces ending at the widths in `cut`): a pillar at
    each end and between each two pieces (none against a gate, which stands on its own piers), the band across every piece but
    a gate and a fan, the cornice along the whole side, the upper storey's colour, and an urn at each end on the roofline */
@@ -957,14 +1116,27 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
     for(let t=0;t<cnt;t+=3){const v=q=>{const k=(ix?ix[t+q]:t+q)*3;return [sp[k],h,-sp[k+1]];};tri(v(0),v(1),v(2),[0,1,0],cc,cc,cc);}
     sg.dispose();}
     if(o.roof)t3Roof(o,tri,cw);
-    if(o.fronts){const B=t3BakeParts(t3FrontParts(o),tc,null);   /* the fronts, in the same one mesh (grep "THE FRONTS") */
-      for(let i=0;i<B.pos.length;i++){pos.push(B.pos[i]);nor.push(B.nor[i]);col.push(B.col[i]);}}
+    let glassP=[],litP=[];
+    if(o.fronts){const FP=t3FrontParts(o),bare=q=>{const r=Object.assign({},q);delete r.lit;delete r.fine;return r;};
+      glassP=FP.filter(q=>!q.lit&&q.a<1);litP=FP.filter(q=>q.lit).map(bare);
+      const B=t3BakeParts(FP.filter(q=>!q.lit&&!q.fine&&!(q.a<1)),tc,null);   /* the fronts, in the same one mesh (grep "THE FRONTS") */
+      for(let i=0;i<B.pos.length;i++){pos.push(B.pos[i]);nor.push(B.nor[i]);col.push(B.col[i]);}
+      const fine=FP.filter(q=>q.fine&&!q.lit&&!(q.a<1)).map(bare);   /* a display's goods, drawn fine, in the same mesh (grep "HOW FINE") */
+      if(fine.length){T3FINE=1;let G;try{G=t3BakeParts(fine,tc,null);}finally{T3FINE=0;}
+        for(let i=0;i<G.pos.length;i++){pos.push(G.pos[i]);nor.push(G.nor[i]);col.push(G.col[i]);}}}
     const geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
     geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
     const mat=new THREE.MeshLambertMaterial({vertexColors:true});T3.tintables.push(mat);
-    const m=new THREE.Mesh(geo,mat);m.userData={outline:i,building:true};m.t3Top=h+olRise(o);grp.add(m);});}
+    const m=new THREE.Mesh(geo,mat);m.userData={outline:i,building:true};m.t3Top=h+olRise(o);grp.add(m);
+    /* a window display's glass and its light (grep "THE WINDOW DISPLAYS"): children of the building, like a tile's glass */
+    const kid=(parts,mt,tag)=>{const B=t3BakeParts(parts,tc,null),g=new THREE.BufferGeometry();
+      g.setAttribute("position",new THREE.Float32BufferAttribute(B.pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(B.nor,3));
+      g.setAttribute("color",new THREE.Float32BufferAttribute(B.col,3));const k=new THREE.Mesh(g,mt);k.userData=tag;m.add(k);};
+    if(glassP.length){const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false});T3.tintables.push(gm);
+      kid(glassP,gm,{glass:true,a:T3DSP.ga});}
+    if(litP.length)kid(litP,new THREE.MeshBasicMaterial({vertexColors:true}),{lit:true});});}   /* not a tintable: the night does not dim it */
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
