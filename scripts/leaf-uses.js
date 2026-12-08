@@ -68,10 +68,17 @@ function run(root, mode) {
   });
   return { bad, wrote };
 }
-/* every plant in this repository that uses a shape, as world/kind */
+/* every plant in this repository that uses a shape, as world/kind, and then the test page's, as test garden/kind (test/garden,
+   the plant files the test page grows, which belong to no world: an edit to a shape changes them too) */
 function usesOf(name, root = ROOT) {
   const out = [], bad = [];
   worldsOf(root).forEach(w => { const ps = plantsOf(root, w, bad); (ps || []).forEach(p => { if (p.leaves.includes(name)) out.push(w + '/' + p.kind); }); });
+  const g = path.join(root, 'test', 'garden');
+  if (fs.existsSync(g)) fs.readdirSync(g).filter(f => f.endsWith('.json') && KIND.test(f.slice(0, -5))).sort().forEach(f => {
+    let a = null; try { a = JSON.parse(fs.readFileSync(path.join(g, f), 'utf8')); } catch (e) { return; }   /* a garden file that cannot be read is the plant check's red */
+    const leaves = new Set((a && Array.isArray(a.leafTypes) ? a.leafTypes : []).map(String));
+    (a && Array.isArray(a.parts) ? a.parts : []).forEach(p => { if (p && p.leaf !== undefined) leaves.add(String(p.leaf)); });
+    if (leaves.has(name)) out.push('test garden/' + f.slice(0, -5)); });
   return out;
 }
 
