@@ -2,7 +2,8 @@
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
 const GAMEV="mq-v332";
 /* mq-v332 (2026-12-08): the plant builder learns three things the second plant set says (how round a ball is drawn, holes in a
-   cloud of leaves, and a leaf keeping its own shading) and holds ten more leaf shapes; no world grows a plant, so every world
+   cloud of leaves, and a leaf keeping its own shading), lays leaves in a cone's layers for the conifers, and holds twelve
+   more leaf shapes; no world grows a plant, so every world
    draws exactly as before.
    mq-v331 (2026-12-08): a shop bay on an outline's front may say a window display (clothes, shoes, sport, bags, jewellery or
    cafe): a shallow glass case with its goods, lit from behind and glowing at night; a bay with no display is built exactly as

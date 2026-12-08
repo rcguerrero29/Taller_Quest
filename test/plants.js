@@ -36,7 +36,9 @@
      L  the second plant set's three settings: a ball drawn as round as it says (ws, hs), never finer than the finest the
         engine draws, and everything else drawn as before once a plant is built; holes in a cloud (cutouts), read in the plant's
         own frame, leaving out the leaves in them and moving no other; and a leaf keeping its own shading (preserveRelY); a branch
-        may say its shape is "sph", the default the files write, and no other
+        may say its shape is "sph", the default the files write, and no other; and a cone's layers (tier): every leaf of its count
+        inside the cone's height and width, its foot hanging lower than its tip, far about the far share of them, each where it
+        is near and none of the inner shell, and a layer with no height or another shape refused
      P  the test garden (test/garden/<kind>.json, the plant files the test page grows, renamed by scripts/plant-names.js):
         every file is named for its kind, passes every rule above and builds, near and far
      K  the dials: locked in a world that does not say exactly PLANTDIALS=true, where a dial asked for builds the file as it
@@ -361,6 +363,31 @@ function check(src) {
     for (let i = 0; i < k.k.length; i++) { const own = K[i % nv]; if (!(k.k[i] <= own + 1e-9 && k.k[i] >= own * 0.72 - 1e-9)) off++; }
     if (off) say('L', off + ' corner(s) of a cloud that keeps its leaves\' own shading are not their leaf\'s own k, from 0.72 of it to all of it'); }
 
+  /* L4, one layer of a cone */
+  { const W = fresh(), V = W.PLANTVIEW, per = W.LEAFSHAPES.lobed_leaf_1.v.length;
+    const tier = o => Object.assign({ s: 'leaf_fill', leaf: 'lobed_leaf_1', mode: 'tier', shape: 'cone', r: 0.6, h: 0.5, sx: 1, sz: 1, lsc: 0.16, count: 80, seed: 21, c: '#396D48', cb: '#20432B' }, o);
+    const plantOf = c => ({ kind: 'one_layer', category: 'flora', height: 1, leafTypes: ['lobed_leaf_1'], parts: [c] });
+    const F0 = W.plantFaults(plantOf(tier()));
+    if (F0.length) say('L', 'a plant of one cone layer is refused: ' + F0[0].msg);
+    else {
+      const near = W.leafCloud(tier(), V.near), n = near.pos.length / per;
+      if (n !== 80) say('L', 'a cone layer of 80 lays ' + n + ' leaves near, not its count');
+      let out = 0; for (let i = 0; i < near.pos.length; i += 3) { const x = near.pos[i], y = near.pos[i + 1], z = near.pos[i + 2]; if (Math.abs(y) > 0.25 + 0.2 || Math.hypot(x, z) > 0.6 + 0.2) out++; }
+      if (out) say('L', out + ' corner(s) of a cone layer 0.5 high and 0.6 wide lie outside its height or width and a leaf\'s length');
+      const ys = []; for (let i = 0; i < near.pos.length; i += per) { let y = 0; for (let j = i + 1; j < i + per; j += 3) y += near.pos[j] / (per / 3); ys.push(y); }
+      if (!(Math.max(...ys) > 0.1 && Math.min(...ys) < -0.1)) say('L', 'a cone layer\'s leaves do not reach from near its tip to near its rim');
+      const tall = W.leafCloud(tier({ h: 1 }), V.near), span = c => { let a = Infinity, b = -Infinity; for (let i = 1; i < c.pos.length; i += 3) { a = Math.min(a, c.pos[i]); b = Math.max(b, c.pos[i]); } return b - a; };
+      if (!(span(tall) > span(near) * 1.5)) say('L', 'a cone layer twice as high is not taller, so its height does not place its leaves');
+      const far = W.leafCloud(tier(), V.far), cards = far.idx.length / 12, want = Math.round(80 * V.far.keep * 0.75);
+      if (Math.abs(cards - want) > 3) say('L', 'far, a cone layer of 80 keeps ' + cards + ' leaves, not about ' + want + ' (the far share of its outer shell)');
+      const nearK = W.leafCloud(tier(), Object.assign({}, V.far, { card: false, grow: 1 })), key = q => q.map(v => v.toFixed(6)).join(',');
+      const leaf = c => { const o = []; for (let i = 0; i < c.pos.length; i += per) o.push(key(c.pos.slice(i, i + per))); return o; }, all = new Set(leaf(near));
+      if (!leaf(nearK).every(k => all.has(k))) say('L', 'far, a leaf a cone layer keeps is not where it is near: leaving a leaf out moves the others');
+    }
+    [['h', 'a cone layer with no height', c => { delete c.h; }, /one layer of a cone with no height/], ['shape', 'a cone layer that says it is a ball', c => { c.shape = 'sph'; }, /a layer may say only "cone"/]].forEach(([rule, what, make, why]) => {
+      const c = tier(); make(c); const F2 = fresh().plantFaults(plantOf(c));
+      if (!F2.some(f => f.rule === rule && why.test(f.msg))) say('L', what + ' is not refused by the rule "' + rule + '"' + (F2.length ? ' (refused only as: ' + F2[0].msg + ')' : '')); }); }
+
   /* K: the dials */
   { const TREE = () => ({ kind: 'dial_tree', category: 'flora', height: 1.6, leafTypes: ['lobed_leaf_1'], parts: [
       { s: 'cyl', rt: 0.04, rb: 0.07, h: 1.0, y: 0.5, c: '#5A3E2B' },
@@ -618,6 +645,9 @@ function selftest() {
     ['a leaf left out of a hole drawn from the dice afresh', () => plant('const put=(c,fwd,up,roll,ls,hr)=>{if(holes&&inHole(c,fwd,ls))return;', 'const put=(c,fwd,up,roll,ls,hr)=>{if(holes&&inHole(c,fwd,ls)){rnd();return;}'), /leaving a leaf out moves the others/],
     ['a leaf\'s own shading never kept', () => plant('keepY?K[i]*(0.72+0.28*hr):', 'false?K[i]*(0.72+0.28*hr):'), /are not their leaf's own k/],
     ['a branch let say a cone', () => plant('if(p.shape!==undefined&&p.shape!=="sph")say(', 'if(false)say('), /a branch that says its shape is a cone is not refused/],
+    ['a cone layer laid flat whatever its height', () => plant('py=h*(0.5-u)', 'py=0.5-u'), /twice as high is not taller|outside its height/],
+    ['a cone layer keeping its inner shell far', () => plant('&&(o.inner||!isInner))put([px,py,pz]', ')put([px,py,pz]'), /far, a cone layer of 80 keeps/],
+    ['a cone layer with no height let through', () => plant('if(!(typeof p.h==="number"&&p.h>0))say("h"', 'if(false)say("h"'), /a cone layer with no height is not refused/],
     ['the end mark doubled', () => plant('/* ---- plant-builder:end ---- */', '/* ---- plant-builder:end ---- */\n/* plant-builder:end */'), /once each/]];
   let bad = 0, n = 0;
   CASES.forEach(([name, make, want]) => {
