@@ -397,6 +397,21 @@ plain floor (`.`) only, never on a door, a portal, a spawn or a stop, and two ma
 stands nothing and says why at boot (`CRIT outline: …`). Say nothing and nothing changes. `test/engine.smoke.js` (grep
 `outlines:`) holds every rule to a red and plants two buildings on a page of its own to see them in every camera.
 
+**A roof on an outline** (`roof`, mq-v329) — an outline may say one, an object that names its kind; heights are in tiles:
+`{kind:"flat",wall:0.3}` a flat top at `h` with a low wall round its whole edge (0.05 to 0.6 tall), on any outline;
+`{kind:"hip",rise:1.2}` sloped on all four sides to a ridge, or to a point on a square (rise 0.1 to 3);
+`{kind:"gable",rise:1,along:"x"}` a ridge along `"x"` or `"y"`, its two end walls filled in the wall colour (rise 0.1 to 3);
+`{kind:"tower",rise:2.4}` a spire from the whole edge to one point over the outline's centre (rise 0.2 to 6). Any kind may add
+`c:"#rrggbb"`: a sloped roof's colour (left out, the `cap`), or a flat roof's low wall (left out, the `wall`; its top stays the
+`cap`). Hip and gable take only a rectangle with its sides along x and y (four corners); a tower only a convex outline. In 3D the
+roof is part of the building's one mesh (no extra draw), its slopes lit by their own tilt, and the cutaway and a tile's height
+ask the roof where they cross it. The flat cameras and the map draw the building as before, its top in a sloped roof's own
+colour. A fault in a roof (an unknown kind or key, a number out of its range or not a number, a colour not `#rrggbb`, a gable
+with no axis, a hip or gable on anything but such a rectangle, a tower on an outline that turns inward) is a fault of its
+outline, `CRIT outline: roof: …` with a sentence saying which, and stands nothing, like every other. An outline that says no
+roof is built exactly as before. `node test/lib/outlines.js` (no browser) measures every kind and holds a building with no roof
+byte for byte to the engine before it; `test/engine.smoke.js` plants one of each kind on pages of their own.
+
 **`TROLLEYAT` — an optional seam with a boot audit of its own (as `OUTFITTAKE` is, §7), so it is worth its own paragraph.**
 One entry per line: `{world, row, from, to, stops}`. `stops` is a **list of platform tiles — the tile
 a person stands on to be served — beside the rails, never on them**, and it is a list rather than a

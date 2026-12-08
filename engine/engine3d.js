@@ -821,7 +821,48 @@ function t3GroundNear(grp,hx,hz,all){
    tile (it stands on many), only which outline it is: the cutaway asks the shape (t3Near), the height of a tile asks the
    outline (t3TileTop), and a tap on it (t3Pick) hands back an object with no x and y, which every reader of a tap already
    treats as no tile of its own. A world with no outline stands nothing here. Outside the shape builder's sentinels on purpose:
-   test/prims.js holds those lines byte for byte, and this reads the world. */
+   test/prims.js holds those lines byte for byte, and this reads the world.
+   A ROOF (mq-v329, engine.js grep "ROOFS (mq-v329") is part of the same one mesh, in the same material, so it costs no draw of
+   its own; each face carries the normal of its own slope, so the light falls on each slope as it falls on a wall. A flat roof
+   keeps the top at h and adds its low wall (t3Roof); a sloped one stands in place of the top. An outline with no roof is built
+   exactly as before: test/lib/outlines.js builds it here and on the engine it replaced and holds the two byte for byte. */
+const T3PARAPET=0.1;   /* how thick a flat roof's low wall is, in tiles */
+/* the roof of outline `o`, its triangles handed to `tri` (t3Outlines's own), the top of its walls in `cw`. In triangles, for a
+   ring of n corners: flat 6n (its low wall: outside, inside and top, on every side); hip 6 (4 on a square, a point); gable 6
+   (two slopes and two end walls); tower n (one from each side to the point). */
+function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o);
+  const cr=new THREE.Color(tc(r.c||(r.kind==="flat"?o.wall:o.cap)));
+  /* a face lit by its own slope: its normal from its corners, turned away from `inn`, a point inside the building */
+  const face=(a,b,c,col,inn)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    if(nx*((a[0]+b[0]+c[0])/3-inn[0])+ny*((a[1]+b[1]+c[1])/3-inn[1])+nz*((a[2]+b[2]+c[2])/3-inn[2])<0){nx=-nx;ny=-ny;nz=-nz;}
+    tri(a,b,c,[nx,ny,nz],col,col,col);};
+  if(r.kind==="flat"){const N=[],I=[];   /* each side's outward normal, and each corner moved in by the wall's thickness */
+    for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);let nx=dz/len,nz=-dx/len;
+      if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}N.push([nx,nz]);}
+    for(let j=0;j<n;j++){const u=N[(j+n-1)%n],v=N[j],k=Math.min(4,1/(1+u[0]*v[0]+u[1]*v[1]));   /* the mitre, kept short at a sharp corner */
+      I.push([P[j][0]-T3PARAPET*k*(u[0]+v[0]),P[j][1]-T3PARAPET*k*(u[1]+v[1])]);}
+    for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],ia=I[j],ib=I[(j+1)%n],o3=[N[j][0],0,N[j][1]],i3=[-N[j][0],0,-N[j][1]];
+      tri([a[0],h,a[1]],[b[0],h,b[1]],[b[0],top,b[1]],o3,cr,cr,cr);tri([a[0],h,a[1]],[b[0],top,b[1]],[a[0],top,a[1]],o3,cr,cr,cr);
+      tri([ia[0],h,ia[1]],[ib[0],h,ib[1]],[ib[0],top,ib[1]],i3,cr,cr,cr);tri([ia[0],h,ia[1]],[ib[0],top,ib[1]],[ia[0],top,ia[1]],i3,cr,cr,cr);
+      tri([a[0],top,a[1]],[b[0],top,b[1]],[ib[0],top,ib[1]],[0,1,0],cr,cr,cr);tri([a[0],top,a[1]],[ib[0],top,ib[1]],[ia[0],top,ia[1]],[0,1,0],cr,cr,cr);}
+    return;}
+  if(r.kind==="tower"){const c=olMid(P),ap=[c[0],top,c[1]],inn=[c[0],h,c[1]];
+    for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n];face([a[0],h,a[1]],[b[0],h,b[1]],ap,cr,inn);}
+    return;}
+  /* hip and gable, on a rectangle: the ridge's two ends; a side rises to those of them as far from its line as its slope runs,
+     and a gable's end wall to the one that stands on its line */
+  const [x0,z0,x1,z1]=olBox(P),cx=(x0+x1)/2,cz=(z0+z1)/2,ha=(x1-x0)/2,hb=(z1-z0)/2,inn=[cx,h,cz];
+  let R,m;
+  if(r.kind==="gable"){R=r.along==="x"?[[x0,cz],[x1,cz]]:[[cx,z0],[cx,z1]];m=r.along==="x"?hb:ha;}
+  else{m=Math.min(ha,hb);R=ha>=hb?[[x0+m,cz],[x1-m,cz]]:[[cx,z0+m],[cx,z1-m]];if(ha===hb)R=[R[0]];}
+  const C=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],lift=p=>[p[0],top,p[1]];
+  for(let j=0;j<4;j++){const A=C[j],B=C[(j+1)%4],along=A[1]===B[1],off=q=>along?Math.abs(q[1]-A[1]):Math.abs(q[0]-A[0]);
+    const T=R.filter(q=>Math.abs(off(q)-m)<1e-9),E=R.filter(q=>off(q)<1e-9),a3=[A[0],h,A[1]],b3=[B[0],h,B[1]];
+    if(E.length===1)face(a3,b3,lift(E[0]),cw,inn);   /* a gable's end wall (asked first: its far ridge end may lie at m too) */
+    else if(T.length===2){const d=q=>along?Math.abs(q[0]-B[0]):Math.abs(q[1]-B[1]),[tb,ta]=d(T[0])<=d(T[1])?T:[T[1],T[0]];
+      face(a3,b3,lift(tb),cr,inn);face(a3,lift(tb),lift(ta),cr,inn);}
+    else if(T.length===1)face(a3,b3,lift(T[0]),cr,inn);}}
 function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.length)return;
   L.forEach((o,i)=>{const P=o.pts,n=P.length,h=o.h,pos=[],nor=[],col=[];
     const cw=new THREE.Color(tc(o.wall)),cf=new THREE.Color(tc(shadeHex(o.wall,-0.25))),cc=new THREE.Color(tc(o.cap));
@@ -834,16 +875,18 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
       if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}   /* out, whichever way the ring was written */
       const a0=[a[0],0,a[1]],b0=[b[0],0,b[1]],b1=[b[0],h,b[1]],a1=[a[0],h,a[1]],nv=[nx,0,nz];
       tri(a0,b0,b1,nv,cf,cf,cw);tri(a0,b1,a1,nv,cf,cw,cw);}
+    if(!o.roof||o.roof.kind==="flat"){   /* the top at h: a building's roof, or the floor a flat roof's low wall stands round */
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1]))),sg=new THREE.ShapeGeometry(sh);
     const sp=sg.attributes.position.array,ix=sg.index?sg.index.array:null,cnt=ix?ix.length:sp.length/3;
     for(let t=0;t<cnt;t+=3){const v=q=>{const k=(ix?ix[t+q]:t+q)*3;return [sp[k],h,-sp[k+1]];};tri(v(0),v(1),v(2),[0,1,0],cc,cc,cc);}
-    sg.dispose();
+    sg.dispose();}
+    if(o.roof)t3Roof(o,tri,cw);
     const geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
     geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
     const mat=new THREE.MeshLambertMaterial({vertexColors:true});T3.tintables.push(mat);
-    const m=new THREE.Mesh(geo,mat);m.userData={outline:i,building:true};m.t3Top=h;grp.add(m);});}
+    const m=new THREE.Mesh(geo,mat);m.userData={outline:i,building:true};m.t3Top=h+olRise(o);grp.add(m);});}
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
@@ -5311,12 +5354,15 @@ function t3Near(x,y,yaw,fake){ /* the pieces nearest (x,y) that hide you at this
     if(d>0.4&&d<T3CAMD&&side<0.9&&t3Hides(p.h,d))hits.push({p,d});});
   /* A BUILDING FROM AN OUTLINE (engine.js, grep "BUILDINGS FROM OUTLINES") is one object over many tiles, so it is asked by its
      SHAPE: walking from you toward the camera, and a little to either side, does the line pass over its footprint where it
-     stands tall enough to hide you? Then the whole building goes to glass, as one; every other building stays as it is. */
+     stands tall enough to hide you? Then the whole building goes to glass, as one; every other building stays as it is.
+     A ROOF counts by its height WHERE the line crosses it (olTopAt), not by its walls alone and not by its peak everywhere: a low
+     building under a steep roof hides you behind its slope though its walls could not, and a spire's point is over its middle,
+     not over the edge you stand by. With no roof olTopAt is h, so a building without one is asked exactly as before. */
   const blds=fake?[]:T3.group.children.filter(o=>o.userData&&o.userData.building&&typeof OUTL==="object"&&OUTL[world]&&OUTL[world][o.userData.outline])
     .filter(o=>{const ol=OUTL[world][o.userData.outline];
       for(let t=0.5;t<T3CAMD;t+=0.25)for(const s of [-0.45,0,0.45]){const px=hx+ux*t+uz*s,pz=hz+uz*t-ux*s;
-        if(outlineIn(ol.pts,px,pz)&&t3Hides(ol.h,t))return true;}
-      return false;}).map(o=>({x:hx,z:hz,h:OUTL[world][o.userData.outline].h,o}));
+        if(outlineIn(ol.pts,px,pz)&&t3Hides(olTopAt(ol,px,pz),t))return true;}
+      return false;}).map(o=>{const ol=OUTL[world][o.userData.outline];return {x:hx,z:hz,h:ol.h+olRise(ol),o};});
   /* the buildings join the list in ONE place, whether or not anything else hides you (a check that asks one case asks both) */
   const dmin=hits.length?Math.min(...hits.map(e=>e.d)):0; /* the nearest thing; its neighbours one tile either side, in the same row */
   const near=hits.length?pieces.filter(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
@@ -5372,7 +5418,7 @@ function t3Reveal(){
 function t3TileTop(x,y){ /* how high the top of a tile is: its floor or tread, or the roof of whatever is built on it */
   const w=CW();if(y<0||y>=w.H||x<0||x>=w.W)return 0;
   if(!SOLID.has(w.grid[y][x]))return stairLift(w,x,y);
-  if(w.grid[y][x]===OUTLINEG){const o=olAt(world,x,y);if(o)return o.h;}   /* a building from an outline: its roof */
+  if(w.grid[y][x]===OUTLINEG){const o=olAt(world,x,y);if(o)return olRoofAt(o,x+0.5,y+0.5);}   /* a building from an outline: its roof, over the tile's middle (h, with no roof or a flat one) */
   if(T3.topMemoKey!==T3.builtKey){T3.topMemo={};T3.topMemoKey=T3.builtKey;}
   const k=x+","+y;if(k in T3.topMemo)return T3.topMemo[k];
   let top=0;(T3.group?T3.group.children:[]).forEach(o=>{const u=o.userData;if(!u||u.stub||u.apron||u.x!==x||u.y!==y)return;top=Math.max(top,t3Top(o));});
