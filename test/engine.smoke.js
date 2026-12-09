@@ -893,6 +893,7 @@ function findChromium() {
       const build = (g, x, y, o) => { const fn = shapeOf(g); if (!fn) return null; try { return fn(Object.assign({ x, y }, o || {})); } catch (e) { R.push('the library\'s "' + g + '" throws when it is built at (' + x + ',' + y + '): ' + e.message); return null; } };
       const say = (g, s) => R.push(SHAPEBIND[g] ? 'the library\'s "' + g + '" (SHAPES.' + SHAPEBIND[g] + ') is not its own letter\'s drawing: ' + s : 'the engine\'s library has no shape for its own "' + g + '" (SHAPEBIND does not bind it): ' + s);
       const CHECKED = {};
+      const WEARS = g => typeof wearsArt === 'function' && wearsArt(g);   /* the gate's own question (clause 5), asked here as it asks it */
       try {
         /* D — the desk the drawing draws: a slab with the floor showing under it, the screen above it */
         CHECKED.D = 1;
@@ -1185,6 +1186,67 @@ function findChromium() {
                   if (!d.h.length || ext(d.h).z1 < 0.295 + 0.2) R.push('the library\'s fridge, open: its ' + w + ' door leaves its handle behind'); });
                 if (!o.some(p => p.inside && lum(p.c) >= 200)) R.push('the library\'s fridge, open, is not lined white inside — open, a fridge is the light inside it'); } }
           } finally { world = keepK; delete WORLDS[KID]; }
+        }
+
+        /* THE STREET'S FIVE (2026-12-08): ⫯ a lamp post, ◡ a bowl planter, ⚱ an urn, ⨅ a bench, ⊺ a short post. Each
+           built in a small plaza laid for the purpose and measured through the engine's own bake against the person (about
+           1.0 tall, a knee about a quarter of that) and the tile it stands on, never against the shape's own numbers: it
+           stands on the floor inside its own square; a lamp's light is over a person's head; a bench is sat at the knee,
+           its back behind the seat, turned to face open ground; a bowl is wider at its rim than at its foot, its flowers
+           one kind to a bowl and not one kind to every bowl; a short post is under the waist. The parts say what they are
+           (`part`), so a piece that should be there and is not is said by name. */
+        {
+          const SP = ['#########', '#.......#', '#.⫯.◡.⚱.#', '#.......#', '#.⨅.⊺.◡.#', '#.......#', '#◡.#.#.◡#', '##.#⨅#.##', '#########'];
+          const SID = '__street_probe', keepS = world;
+          WORLDS[SID] = { rows: SP.slice(), rows0: SP.slice(), grid: SP.map(r => r.split('')), npcs: [], W: SP[0].length, H: SP.length };
+          world = SID;
+          const sst = (g, s) => R.push('the library\'s street piece "' + g + '" (SHAPES.' + (SHAPEBIND[g] || '?') + '): ' + s);
+          const of = (ps, k) => ps.filter(p => p.part === k);
+          try {
+            const AT = { '⫯': [2, 2], '◡': [4, 2], '⚱': [6, 2], '⨅': [2, 4], '⊺': [4, 4] }, got = {};
+            Object.keys(AT).forEach(g => { const ps = build(g, AT[g][0], AT[g][1]);
+              if (!ps) { sst(g, 'there is no shape for it at all'); return; }
+              const e = ext(ps); tri[g] = e.tris; got[g] = { ps, e };
+              if (Math.abs(e.lo) > 0.005) sst(g, 'its lowest point is at ' + f3(e.lo) + ' — a thing on a street stands on the floor (0)');
+              if (e.x0 < -0.5 || e.x1 > 0.5 || e.z0 < -0.5 || e.z1 > 0.5) sst(g, 'it reaches out of its own square (' + [e.x0, e.x1, e.z0, e.z1].map(f3).join(', ') + ')');
+              if (ps.some(p => !p.part)) sst(g, ps.filter(p => !p.part).length + ' of its parts do not say what they are');
+              if (WEARS(g)) sst(g, 'it is drawn as furniture, so the gate would ask it to be its drawing — a street piece is a prop'); });
+            const L = got['⫯'];
+            if (L) { const { ps, e } = L, gl = ps.filter(p => +p.a < 1), lt = of(ps, 'light'), sh = of(ps, 'shaft');
+              if (e.hi < 1.6 || e.hi > 2.4) sst('⫯', 'it stands ' + f3(e.hi) + ' tall — a lamp post holds its light over a person\'s head, 1.60 to 2.40');
+              if (!gl.length) sst('⫯', 'it has no glass round its light');
+              if (!lt.length) sst('⫯', 'it has no light'); else { const le = ext(lt); if ((le.lo + le.hi) / 2 < 1.5) sst('⫯', 'its light is at ' + f3((le.lo + le.hi) / 2) + ', under a person\'s head and a half (1.50)'); }
+              if (!sh.length) sst('⫯', 'it has no shaft'); else { const se = ext(sh); if (se.x1 - se.x0 > 0.15) sst('⫯', 'its shaft is ' + f3(se.x1 - se.x0) + ' across — a post, not a column (0.15 at most)'); } }
+            const U = got['⚱'];
+            if (U) { const { ps, e } = U;
+              if (e.hi < 0.8 || e.hi > 1.2) sst('⚱', 'it stands ' + f3(e.hi) + ' tall, plinth and plant — an urn by a path reaches a person\'s waist and over, 0.80 to 1.20');
+              ['plinth', 'body', 'lip'].forEach(k => { if (!of(ps, k).length) sst('⚱', 'it has no ' + k); });
+              const pe = of(ps, 'plinth').length && ext(of(ps, 'plinth')), be = of(ps, 'body').length && ext(of(ps, 'body'));
+              if (pe && be && be.lo < pe.hi - 0.001) sst('⚱', 'its pot sinks into its plinth'); }
+            const S = got['⊺'];
+            if (S) { const { e } = S;
+              if (e.hi < 0.35 || e.hi > 0.6) sst('⊺', 'it stands ' + f3(e.hi) + ' tall — a short post is under a person\'s waist and over the knee, 0.35 to 0.60');
+              if (e.x1 - e.x0 > 0.25 || e.z1 - e.z0 > 0.25) sst('⊺', 'it is ' + f3(e.x1 - e.x0) + ' across — a post, not a block (0.25 at most)'); }
+            const Bw = got['◡'];
+            if (Bw) { const { ps, e } = Bw, rim = of(ps, 'rim'), ft = of(ps, 'foot'), fl = of(ps, 'flower');
+              if (e.hi < 0.45 || e.hi > 0.9) sst('◡', 'it stands ' + f3(e.hi) + ' tall, flowers and all — a bowl on its foot is about knee to waist, 0.45 to 0.90');
+              if (!rim.length || !ft.length) sst('◡', 'it has no ' + (rim.length ? 'foot' : 'rim'));
+              else { const re = ext(rim), fe = ext(ft); if (re.x1 - re.x0 < 2 * (fe.x1 - fe.x0)) sst('◡', 'its rim (' + f3(re.x1 - re.x0) + ') is not twice as wide as its foot (' + f3(fe.x1 - fe.x0) + ') — a bowl, not a pot');
+                if (!of(ps, 'leaves').some(p => ext([p]).hi > re.hi)) sst('◡', 'nothing green rises over its rim — a planted bowl'); }
+              if (!fl.length) sst('◡', 'it has no flowers');
+              else if (new Set(fl.map(p => p.c)).size !== 1) sst('◡', 'its flowers are ' + new Set(fl.map(p => p.c)).size + ' colours — a bowl is planted with one kind');
+              const kinds = new Set([[4, 2], [6, 4], [1, 6], [7, 6]].map(([x, y]) => { const q = build('◡', x, y); return q ? (of(q, 'flower')[0] || {}).c : null; }));
+              if (kinds.size < 2) sst('◡', 'four bowls along both axes of the plaza are all planted alike — the kind is chosen bowl by bowl'); }
+            const Bn = got['⨅'];
+            if (Bn) { const { ps } = Bn, seat = of(ps, 'seat'), back = of(ps, 'back');
+              if (!seat.length || !back.length) sst('⨅', 'it has no ' + (seat.length ? 'back' : 'seat'));
+              else { const se = ext(seat), be = ext(back), sz = (se.z0 + se.z1) / 2, bz = (be.z0 + be.z1) / 2;
+                if (se.hi < 0.22 || se.hi > 0.34) sst('⨅', 'its seat is at ' + f3(se.hi) + ' — a bench is sat at a person\'s knee, 0.22 to 0.34');
+                if (be.lo < se.hi - 0.01) sst('⨅', 'its back starts under its seat');
+                if (!(bz < sz - 0.05)) sst('⨅', 'in the open it does not face south, the way the engine turns a thing with nothing in front of it — its back is not behind its seat');
+                const hem = build('⨅', 4, 7); if (hem) { const s2 = ext(of(hem, 'seat')), b2 = ext(of(hem, 'back'));
+                  if (!((b2.z0 + b2.z1) / 2 > (s2.z0 + s2.z1) / 2 + 0.05)) sst('⨅', 'walled in on three sides, open only to the north, it does not turn to face the open side'); } } }
+          } finally { world = keepS; delete WORLDS[SID]; }
         }
       } finally { world = keepW; delete WORLDS[PID]; if (addS) SOLID.delete('S'); }
       Object.keys(SHAPES).forEach(k => { const fn = SHAPES[k]; if (typeof fn === 'function' && fn.drawing && !CHECKED[fn.drawing])
