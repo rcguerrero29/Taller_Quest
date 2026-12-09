@@ -41,7 +41,8 @@
         inside the cone's height and width, its foot hanging lower than its tip, far about the far share of them, each where it
         is near and none of the inner shell, and a layer with no height or another shape refused
      P  the test garden (test/garden/<kind>.json, the plant files the test page grows, renamed by scripts/plant-names.js):
-        every file is named for its kind, passes every rule above and builds, near and far
+        every file is named for its kind, passes every rule above and builds, near and far; and the test page's list of trees
+        in their seasons (GARDEN in test/garden-lib.js) names every file in the folder, once, and no file the folder lacks
      K  the dials: locked in a world that does not say exactly PLANTDIALS=true, where a dial asked for builds the file as it
         is, byte for byte, and says so; open, each dial changes what it says and nothing else (leaves times the dial, at least
         one; every cylinder and cone as thick times the dial; up to four extra branches, copies of a branch that marks its
@@ -537,8 +538,10 @@ function check(src) {
   return red;
 }
 
-/* P: every plant file of the test garden builds; a folder that is missing or empty is red, since the test page grows nothing */
-function garden(dir, fresh) {
+/* P: every plant file of the test garden builds; a folder that is missing or empty is red, since the test page grows nothing.
+   Given the test page's list (kinds), it must name each file in the folder once and nothing else, or the page shows an empty
+   place for a tree that is there, or asks for a file that is not */
+function garden(dir, fresh, kinds) {
   const red = [], say = m => red.push('P  ' + m);
   let files; try { files = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort(); } catch (e) { say('the test garden (' + path.relative(ROOT, dir) + ') cannot be read'); return { red, n: 0 }; }
   if (!files.length) say('the test garden (' + path.relative(ROOT, dir) + ') holds no plant file');
@@ -547,12 +550,17 @@ function garden(dir, fresh) {
     const W = fresh(), F = W.plantFaults(a);
     if (F.length) { say('test/garden/' + f + ' is refused: ' + F.slice(0, 2).map(x => x.msg).join('; ')); return; }
     if (!W.t3PlantMesh(a, {}, null) || !W.t3PlantMesh(a, {}, null, W.PLANTVIEW.far)) say('test/garden/' + f + ' builds nothing near or far: ' + W.notes.slice(0, 1).join('')); });
+  if (kinds) {
+    const have = new Set(files.map(f => f.slice(0, -5)));
+    kinds.forEach((k, i) => { if (kinds.indexOf(k) !== i) say('the test page names ' + k + ' twice'); else if (!have.has(k)) say('the test page names ' + k + ', which the test garden does not hold'); });
+    files.forEach(f => { if (!kinds.includes(f.slice(0, -5))) say('test/garden/' + f + ' is not on the test page\'s list of trees in their seasons (test/garden-lib.js)'); });
+  }
   return { red, n: files.length };
 }
 
 function main() {
   const src = fs.readFileSync(path.join(ROOT, 'engine', 'engine3d.js'), 'utf8');
-  const red = check(src), G = red.length ? { red: [], n: 0 } : garden(path.join(ROOT, 'test', 'garden'), load(src));
+  const red = check(src), G = red.length ? { red: [], n: 0 } : garden(path.join(ROOT, 'test', 'garden'), load(src), require('./garden-lib.js').GARDEN.map(g => g.kind));
   red.push(...G.red);
   const bi = process.argv.indexOf('--base'), notes = [];
   if (bi > 0) {
@@ -574,7 +582,7 @@ function main() {
   if (red.length) { red.forEach(r => console.log('FAIL ' + r)); console.log('\nTHE PLANT CHECK: ' + red.length + ' red.'); return 1; }
   const X = load(src)();
   notes.forEach(n => console.log(n));
-  console.log('green: the test garden\'s ' + G.n + ' plant files each pass every rule and build, near and far');
+  console.log('green: the test garden\'s ' + G.n + ' plant files each pass every rule and build, near and far, and the test page names each of them once and nothing else');
   console.log('green: the plant builder holds ' + Object.keys(X.LEAFSHAPES).length + ' leaf shapes, each named by its look and a number and keeping its facts (' + Object.keys(X.LEAFSHAPES).join(', ') + '), builds a plant of every kind of part the same on every visit, its primitives byte for byte as the shape builder and its leaves on both faces in the time of day, places a cloud\'s leaves by its own axes without changing their size, colours each leaf corner by its own k, refuses a file with any of 30 faults, building nothing; and far away draws each leaf as a card of four triangles, keeping every leaf that stays where it is near, and draws any number of copies of a plant in three draws; and lays a branch cloud\'s leaves along its own path from foot to tip, far away too.');
   return 0;
 }
@@ -668,8 +676,10 @@ function selftest() {
     const good = one ? JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'garden', one), 'utf8')) : null;
     const G = [['a garden file with a ball drawn finer than the engine draws', d => { const a = JSON.parse(JSON.stringify(good)); a.parts.push({ s: 'sph', r: 0.1, ws: 30 }); fs.writeFileSync(path.join(d, a.kind + '.json'), JSON.stringify(a)); }, /is refused: part \d+'s ws is not a whole number/],
       ['a garden file not named for its kind', d => { fs.writeFileSync(path.join(d, 'other.json'), JSON.stringify(good)); }, /is not named for its kind/],
-      ['an empty garden', () => {}, /holds no plant file/]];
-    G.forEach(([name, make, want], i) => { n++; const d = path.join(tmp, 'g' + i); fs.mkdirSync(d); if (good) make(d); const r = garden(d, fresh).red;
+      ['an empty garden', () => {}, /holds no plant file/],
+      ['the test page naming a tree the garden does not hold', d => { fs.writeFileSync(path.join(d, good.kind + '.json'), JSON.stringify(good)); }, /the test page names no_such_tree, which the test garden does not hold/, () => [good.kind, 'no_such_tree']],
+      ['a garden file the test page does not name', d => { fs.writeFileSync(path.join(d, good.kind + '.json'), JSON.stringify(good)); }, /is not on the test page's list/, () => []]];
+    G.forEach(([name, make, want, kinds], i) => { n++; const d = path.join(tmp, 'g' + i); fs.mkdirSync(d); if (good) make(d); const r = garden(d, fresh, kinds && good ? kinds() : undefined).red;
       if (!good || !r.some(x => want.test(x))) { console.log('FAIL the plant "' + name + '" is not red in its own sentence' + (r.length ? ' (it printed: ' + r[0].slice(0, 200) + ')' : ' (the check stayed green)')); bad++; }
       else console.log('red, as it should be: ' + name); });
     fs.rmSync(tmp, { recursive: true, force: true }); }
