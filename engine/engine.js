@@ -3257,9 +3257,11 @@ TILEDRAW["⊺"]=rc=>{const{sx,sy}=rc; /* a short post from above: its round cap 
       ctx.fillStyle="rgba(15,12,20,.2)";ctx.beginPath();ctx.ellipse(sx+17,sy+18,5,3.6,0,0,7);ctx.fill();
       ctx.fillStyle=tc("#34363A");ctx.beginPath();ctx.arc(sx+16,sy+16,3.6,0,7);ctx.fill();
       ctx.fillStyle="rgba(255,255,255,.3)";ctx.fillRect(sx+14.6,sy+14.4,1.6,1.4);};
-TILESIDE["⫯"]=rc=>{const{sx,sy}=rc; /* a lamp post standing: its foot, the tall iron shaft with its rings, the lantern and its roof */
+TILESIDE["⫯"]=rc=>{const{sx,sy}=rc; /* a lamp post standing: its foot, the tall iron shaft with its rings, the lantern and its roof,
+      at its shape's own sizes (32 to a tile: the shaft 0.1 across is 3), and its contact shadow, as the cone's (TILESIDE["C"]) */
+      ctx.fillStyle="rgba(15,12,20,.20)";ctx.beginPath();ctx.ellipse(sx+16,sy+29.4,7,2,0,0,7);ctx.fill();
       ctx.fillStyle=tc("#26282C");ctx.fillRect(sx+12,sy+26,8,3);ctx.fillRect(sx+13,sy+24,6,2);
-      ctx.fillRect(sx+15,sy+0,2,24);ctx.fillRect(sx+14,sy+16,4,1.2);ctx.fillRect(sx+13.5,sy+-1,5,1.5);
+      ctx.fillRect(sx+14.5,sy+0,3,24);ctx.fillRect(sx+14,sy+16,4,1.2);ctx.fillRect(sx+13.5,sy+-1,5,1.5);
       ctx.fillStyle="#F4DC9A";ctx.fillRect(sx+13,sy+-6,6,5);ctx.fillStyle=tc("#26282C");ctx.fillRect(sx+13,sy+-6,0.8,5);ctx.fillRect(sx+18.2,sy+-6,0.8,5);
       ctx.beginPath();ctx.moveTo(sx+12,sy+-6);ctx.lineTo(sx+16,sy+-9);ctx.lineTo(sx+20,sy+-6);ctx.closePath();ctx.fill();ctx.fillRect(sx+15.5,sy+-10.5,1,1.6);};
 TILESIDE["◡"]=rc=>{const{sx,sy}=rc; /* a bowl planter standing: a foot, a short stem, the wide stone bowl and the green over its rim */
@@ -3278,10 +3280,13 @@ TILESIDE["⨅"]=rc=>{const{sx,sy}=rc; /* a bench standing: the iron ends, the se
       ctx.fillStyle=tc("#2E3033");ctx.fillRect(sx+3,sy+16,2,13);ctx.fillRect(sx+27,sy+16,2,13);
       ctx.fillStyle=tc("#8A5A34");ctx.fillRect(sx+2,sy+23,28,2.2);
       ctx.fillStyle=tc("#6F4527");[17,19.6].forEach(yy=>ctx.fillRect(sx+2,sy+yy,28,1.6));};
-TILESIDE["⊺"]=rc=>{const{sx,sy}=rc; /* a short post standing: its foot, the body, a band and the round cap */
-      ctx.fillStyle=tc("#34363A");ctx.fillRect(sx+13.5,sy+27,5,2);ctx.fillRect(sx+14.5,sy+22,3,5);
-      ctx.fillStyle=tc("#4A4D52");ctx.fillRect(sx+14.2,sy+22.5,3.6,0.9);
-      ctx.fillStyle=tc("#34363A");ctx.beginPath();ctx.arc(sx+16,sy+22,1.9,Math.PI,0);ctx.fill();};
+TILESIDE["⊺"]=rc=>{const{sx,sy}=rc; /* a short post standing: its foot, the body, a band and the round cap, at its shape's own
+      sizes (32 to a tile: about half a tile tall, the body 0.14 across), and its contact shadow, as the cone's (TILESIDE["C"]) */
+      ctx.fillStyle="rgba(15,12,20,.20)";ctx.beginPath();ctx.ellipse(sx+16,sy+29.4,6,1.8,0,0,7);ctx.fill();
+      ctx.fillStyle=tc("#34363A");ctx.fillRect(sx+13,sy+27,6,2);ctx.fillRect(sx+13.7,sy+17,4.6,10);
+      ctx.fillStyle=tc("#4A4D52");ctx.fillRect(sx+13.4,sy+16.6,5.2,1);
+      ctx.fillStyle=tc("#34363A");ctx.beginPath();ctx.ellipse(sx+16,sy+16.6,2.3,1.7,0,Math.PI,0);ctx.fill();
+      ctx.fillStyle=tc("#4A4D52");ctx.fillRect(sx+15.4,sy+14.2,1.2,1);};
 if(typeof TILEART_SIDE!=="undefined")Object.assign(TILESIDE,TILEART_SIDE);
 /* ---------- ONE ENTRY PER GLYPH, WITH SLOTS — the view registry ----------
    A pack describes what a glyph looks like. It used to do that in two tables with two holes:
