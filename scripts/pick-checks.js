@@ -21,7 +21,8 @@
    workflow that lists the checks changes. A change to this table runs its own red cases (its row below), which prove
    how it picks; the files the same change touches pick the rest as any change's do.
    THE GUARD. Every check the workflow names (.github/workflows/ci.yml) must be a row here, and every row's file must
-   exist; otherwise nothing is picked and it exits 2, so a new check cannot be skipped without anyone noticing.
+   exist; otherwise nothing is picked and it exits 2, so a new check cannot be skipped without anyone noticing. It reads
+   a check in a sub-folder too (test/lib/outlines.js): reading only one folder deep, it missed that one until 2026-12-09.
    A check that fails is run once more, alone, before it counts as a failure (a busy machine fails some of them). */
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process'), os = require('os');
@@ -58,6 +59,9 @@ const CHECKS = [
   { self: 'scripts/leaf-uses.js', run: 'node scripts/leaf-uses.js --check', selftest: 'node scripts/leaf-uses.js --selftest', quick: true, reads: ['engine/engine3d.js', 'test/plants.js', 'test/lib/', 'vendor/', 'content/', 'test/garden/'] },
   { self: 'scripts/plant-names.js', selftest: 'node scripts/plant-names.js --selftest', quick: true, reads: ['engine/engine3d.js', 'test/plants.js', 'test/lib/', 'vendor/'] },
   { self: 'test/bump.js', run: 'node test/bump.js {base}', quick: true, reads: ['engine/', 'content/meridian/config.js', 'content/horno/config.js', 'content/gauge/', 'sw.js'] },
+  /* buildings from outlines in plain node: it cuts the outline code out of the engine's two drawing files and runs it on the
+     vendored 3D library, against the same code at {base} (test/engine.smoke.js also calls it in the browser) */
+  { self: 'test/lib/outlines.js', run: 'node test/lib/outlines.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/'] },
   /* --ci reads what the workflow hands it; by hand it is told it is a pull request into main, as GitHub would tell it */
   { self: 'test/prims.js', run: 'EVENT=pull_request BASE_REF=main node test/prims.js --ci', selftest: 'node test/prims.js --selftest', reads: ['content/meridian/', 'content/horno/', 'engine/engine3d.js', 'engine/shapes.js', 'vendor/'] },
   { self: 'test/smoke.js', run: 'node test/smoke.js', reads: ['content/meridian/', 'test/has.js'].concat(GAME) },
@@ -96,7 +100,7 @@ function named(file) {
 }
 /* the guard: the workflow's checks against the table */
 function guard(table, workflowText) {
-  const listed = new Set(), re = /node\s+((?:test|scripts|docs\/templates|\.github\/scripts)\/[\w.-]+\.js)/g;
+  const listed = new Set(), re = /node\s+((?:test|scripts|docs\/templates|\.github\/scripts)\/(?:[\w.-]+\/)*[\w.-]+\.js)/g;
   let m;
   while ((m = re.exec(workflowText))) listed.add(m[1]);
   const rows = new Set(table.map(c => c.self)), bad = [];
@@ -187,13 +191,17 @@ function selftest() {
   const wf = fs.readFileSync(path.join(ROOT, WORKFLOW), 'utf8');
   ok(guard(CHECKS, wf).length === 0, 'the table has a row for every check the workflow runs: ' + guard(CHECKS, wf).join('; '));
   ok(guard(CHECKS.filter(c => c.self !== 'test/horno.js'), wf).some(s => /test\/horno\.js/.test(s)), 'a check the workflow runs with no row is caught');
+  ok(guard(CHECKS.filter(c => c.self !== 'test/lib/outlines.js'), wf).some(s => /test\/lib\/outlines\.js/.test(s)), 'a check the workflow runs from a sub-folder, with no row, is caught');
+  ok(guard([], 'run: node test/lib/a/b.js --base x && node scripts/c.js').join(' ').includes('test/lib/a/b.js'), 'a check two folders down is read whole, not cut at its first folder');
+  p = pick(CHECKS, ['engine/engine3d.js']);
+  ok(has(p, 'test/lib/outlines.js', 'main'), 'a change to the engine\'s 3D file runs the outline check');
   ok(guard(CHECKS.concat([{ self: 'test/no-such-check.js', reads: [] }]), wf).some(s => /no-such-check/.test(s)), 'a row for a file that does not exist is caught');
   const red = redLines('  THE DICE: the dice started from 7 on every page\nCOUNT-ONLY: one\nFAIL (index.html)\n- the tram drives through the cat\nError: the page closed\n    at one (x.js:1)\n    at two (x.js:2)\n    at three (x.js:3)\n[pid=12][err] dbus noise');
   ok(/the tram drives through the cat/.test(red), 'a red\'s own line is kept, not only its last lines: ' + red);
   ok(/started from 7/.test(red), 'the dice\'s starting number is kept with a red: ' + red);
   ok(/the third/.test(redLines('one\ntwo\nthe third')) && !/FAIL/.test(redLines('one\ntwo\nthe third')), 'a check with no FAIL line keeps its last lines');
   if (fails.length) { console.log('RED — the check picker:\n- ' + fails.join('\n- ')); process.exit(1); }
-  console.log('OK — the check picker: 16 cases, each as it should be.');
+  console.log('OK — the check picker: 19 cases, each as it should be.');
 }
 
 /* ---------- the command line ---------- */
