@@ -386,7 +386,14 @@ function findChromium() {
       {
         const gnd = T3.group.children.find(o => o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters
           && o.geometry.parameters.width === w.W && o.geometry.parameters.height === w.H);
-        const src = gnd && gnd.material && gnd.material.map && gnd.material.map.image;
+        /* A WORLD WHOSE FLOOR IS BAKED IN BLOCKS (THE GROUND IN BLOCKS, engine/engine3d.js) has no one plane the size of the
+           world, only the blocks near the camera, so there was nothing here to read and the check went red on the first long
+           world it met (2026-12-09). Its floor is read from the same bake the blocks are cut from, the whole of it at the
+           blocks' own scale, so every tile is asked and not only those near the camera; the control below (a pad that is
+           certainly there must be seen) still asks it of this world's own picture. */
+        const big = !gnd && typeof t3GroundBig === 'function' && t3GroundBig(w) && typeof t3GroundBake === 'function';
+        const src = gnd ? gnd.material && gnd.material.map && gnd.material.map.image
+          : big ? t3GroundBake(w, 0, 0, w.W, w.H, typeof t3GroundK === 'function' ? t3GroundK() : 1, 0) : null;
         const hasMesh = g => (typeof tileView === 'function') && !!tileView(g, 'mesh');
         /* CAN THIS TILE EVER SHOW A SHAPE? `stands`, never `standsUp`. `standsUp` also demands a
            side drawing, which is the flat front camera's question; the 3D camera's walkable branch
