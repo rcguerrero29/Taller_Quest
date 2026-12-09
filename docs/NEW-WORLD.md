@@ -370,7 +370,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL DOORS DOORLOOK SOLIDX PETPASS OUTLINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM DOORS DOORLOOK SOLIDX PETPASS OUTLINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -432,6 +432,50 @@ lifted on shelves and stands as a real window does. The panel and the bar keep t
 dark. A wide bay holds two or more sets of goods side by side, each in its own colours and every other one mirrored. The goods
 are drawn with finer balls and cylinders than the rest of the world, since they are seen up close behind glass. Any other
 display is a fault of its outline; a bay with no display is built exactly as before. The shop's inside is not built.
+
+**`PLANDRAW` and `PLANZOOM`** (maps.js or config.js, mq-v334) — your world's own drawing of the map, and zoom on it. The
+engine draws the map (the ◉ button) from your rows, a tile at a time in `MAPCOL`'s colours. A world whose map should look
+like something else — a hand-drawn chart, a printed guide — draws it itself: `PLANDRAW` is an object by world id, each
+a function the engine calls **in place of its own tiles** for that world's panel of the map. Everything the engine draws
+over the tiles still comes after yours: the paper's folds, your `TOWNLBL` labels, the quest marks, where the player is going
+and the ◉. It is handed `(g, m)`: `g` the map's 2D context, already moved to your panel's top left corner, clipped to it
+and zoomed, so you draw at 0,0 at `m.s` (10) canvas px a tile whatever the zoom; and `m`, which holds only what a drawing
+needs: `world`, `rows` (your rows as they stand now, a copy you cannot change), `W` `H` (in tiles), `outlines` (your
+`OUTLINES` buildings, a copy, `[]` where there are none), `s`, `zoom` (1 to the most you allow: use it to choose how much
+detail to draw, never to scale; what you draw grows with the ground, so a word you want steady is drawn at its size
+divided by `zoom`), `you` (where the player stands in this world, `{x, y}` in tiles, fractional while walking,
+or `null` when he is elsewhere) and `lang`. Set any style you like; balance your own `save`/`restore`. A drawing for a world
+the map shows no panel of is never called.
+
+```js
+const PLANDRAW={yard:(g,m)=>{
+  const s=m.s;
+  g.fillStyle="#F3EAD2";g.fillRect(0,0,m.W*s,m.H*s);                      /* the cream ground */
+  [[1,1,4,3,"Hall A"],[6,1,3,2,"Kiosk"]].forEach(([x,y,w,h,name])=>{
+    g.fillStyle="#CDBF9C";g.fillRect(x*s+2,y*s+3,w*s,h*s);                 /* a side, so it stands up a little */
+    g.fillStyle="#FBF5E4";g.fillRect(x*s,y*s,w*s,h*s);
+    g.fillStyle="#4A3E22";g.font="700 8px sans-serif";g.textAlign="center";
+    g.fillText(name,(x+w/2)*s,(y+h/2)*s+3);
+    if(m.zoom>=2){g.font="600 4px sans-serif";g.fillText("open 9–6",(x+w/2)*s,(y+h/2)*s+8);}   /* detail for a closer look */
+  });}};
+const PLANZOOM={max:4};
+```
+
+`PLANZOOM` — `true`, or `{max}` (held to 1.5–6; `true` is 3) — puts two buttons under the map, − and +, named in your
+`UI` words `zoomOut` and `zoomIn` (the camera's zoom words; the engine's own where you name none). They step from the whole
+map (1) by ×1.5 up to `max`, the last step landing on `max`; the map's ground (your drawing, or the engine's tiles) is drawn
+larger round where the player is (the tile he stands on, or his building's door when he is in a room), never past the
+paper's edge, while your `TOWNLBL` labels, the marks, where he is going and the ◉ move with their places and keep the size
+they have at zoom 1. A tap on a mark is read back through the zoom. A button at its end says so to a screen reader and stays where the keyboard reaches it. The map takes no
+pinch and no wheel: it has never read a touch other than a tap. With `PLANZOOM` the map's canvas is drawn finer (as many
+times as the window's pixels need) and shown smoothed, so a close look stays sharp. Kept for the visit, never stored.
+
+Either key alone works: `PLANZOOM` zooms the engine's own tiles, and `PLANDRAW` with no zoom is drawn once, at 1. Once
+your drawing has drawn a panel, the line under the map leaves out "doors & stairs in gold", which only the engine's tiles
+promise. A drawing that throws leaves its panel to the engine's tiles and is told once in the console (`CRIT plan: …`); a
+key that names no world, or a value that is not a function, draws nothing and is told at boot. **Say neither and the map is
+the engine's, pixel for pixel, with no buttons** — `test/lib/mapseam.js` (run by `test/engine.smoke.js`, grep `mapseam:`)
+holds every world of every shell to the engine before the change, and plants a drawing and zoom on a page of its own.
 
 **`TROLLEYAT` — an optional seam with a boot audit of its own (as `OUTFITTAKE` is, §7), so it is worth its own paragraph.**
 One entry per line: `{world, row, from, to, stops}`. `stops` is a **list of platform tiles — the tile

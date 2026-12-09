@@ -11586,6 +11586,16 @@ function findChromium() {
 
   }
   if (runs('map')) {   /* ---- the part `map` ---- */
+  /* ---- A WORLD'S OWN DRAWING OF ITS MAP, AND ZOOM ON THE MAP (mq-v334, engine/engine.js grep "A WORLD'S OWN DRAWING OF ITS MAP") ----
+     A world that declares neither PLANDRAW nor PLANZOOM draws, in every world it has, the map the engine before this change
+     drew, pixel for pixel, with no zoom button; a drawing and zoom planted on a page of their own (never in any pack's
+     content) are called with what a drawing needs and held to their limits, by the keyboard; and a faulty declaration is
+     closed. The check is test/lib/mapseam.js, a file of its own so a fault can be planted against it alone. */
+  {
+    const mapSeamCheck = require('./lib/mapseam.js');
+    const MS = await mapSeamCheck({ browser, file, root, boot, rafs });
+    fails.push(...MS.map(m => 'mapseam: ' + m));
+  }
   /* ---- WHEREVER THE MAP OPENS IT SHOWS WHERE YOU ARE, AND THE EDGE ARROW WAITS TO BE TURNED ON ----
      Two rules, each asked of the screen a person is looking at, never of the function that ought to produce it:
        · the caption under the map says "◉ you are here", so wherever the map opens the ◉ is drawn where you are — in
