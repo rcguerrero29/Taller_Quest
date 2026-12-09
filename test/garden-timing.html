@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Timing a street of trees</title>
+<!-- TIMING A STREET OF TREES (the owner's confirmed goal of 2026-12-08, the plants' second step): one garden tree, copied down both
+     sides of a street the way a world would plant it (the engine's own t3PlantCopies), seen from the game's own camera walking
+     slowly along it, with the time each frame took. It is for timing on a real laptop and a real phone before any tree enters a
+     world. A test page only: no world reads it, and the site build does not publish it. Open it from the repository's root through
+     any local server, for example `python3 -m http.server 8000` and then http://localhost:8000/test/garden-timing.html (a phone on
+     the same network opens the laptop's address instead of localhost).
+       ?kind=oak_tree   which garden file to plant (any name in test/garden/); oak_tree by default
+       ?n=40            how many copies, half on each side of the walk, 2 tiles off it and 3 tiles apart (1 to 400)
+       ?secs=8          how long each timing walks, after one second to settle (2 to 60)
+       ?go=1, ?go=all   start timing this tree, or every tree, as soon as the page is ready
+     "Time every tree" walks a street of each of the 30 files in turn and fills the table. Numbers taken in a background tab, or
+     with the screen asleep, are not real; keep the page in front until it says it is done.
+     The script needs 'unsafe-eval' for the reason test/garden.html gives. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #1d2228; color: #f3efe6; font: 14px/1.35 system-ui, sans-serif; }
+  #view { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+         padding: max(8px, env(safe-area-inset-top)) 10px 8px; background: rgba(20, 24, 30, .82); }
+  #bar select, #bar button, #bar input { font: inherit; color: #f3efe6; background: #343b45; border: 1px solid #56606d;
+         border-radius: 6px; padding: 6px 10px; min-height: 36px; }
+  #bar input { width: 4.5em; }
+  #bar button:disabled { opacity: .5; }
+  #status { flex: 1 1 100%; font-size: 12px; color: #d9d2c3; }
+  #results { position: fixed; left: 0; right: 0; bottom: 0; max-height: 48%; overflow: auto; background: rgba(20, 24, 30, .9);
+         padding: 6px 8px max(8px, env(safe-area-inset-bottom)); font-size: 11px; }
+  #results[hidden] { display: none; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: right; padding: 2px 3px; border-bottom: 1px solid #39414c; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  td.slow { color: #ffb38a; font-weight: 600; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="A street of copied trees in 3D"></canvas>
+<div id="bar">
+  <label>Tree <select id="kind" aria-label="Which garden file"></select></label>
+  <label>Copies <input id="n" type="number" min="1" max="400" inputmode="numeric" aria-label="How many copies"></label>
+  <button id="one">Time this tree</button>
+  <button id="all">Time every tree</button>
+  <div id="status" role="status">Loading the engine's plant builder…</div>
+</div>
+<div id="results" hidden>
+  <table>
+    <thead><tr><th>file</th><th>ms mid</th><th>ms 5%</th><th>fps</th><th>triangles</th><th>calls</th><th>near/far</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="device"></div>
+</div>
+<script src="../vendor/three.min.js"></script>
+<script src="garden-lib.js"></script>
+<script src="garden-timing.js"></script>
+</body>
+</html>
