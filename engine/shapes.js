@@ -946,7 +946,7 @@ const SHAPES=(function(){
       {s:"cyl",x:0,y:1.68,z:0,rt:0.07,rb:0.04,h:0.06,c:IRON2,part:"capital"},          /* the capital the lantern sits on */
       {s:"cyl",x:0,y:1.715,z:0,r:0.1,h:0.02,c:IRON,part:"lantern"},
       {s:"box",x:0,y:1.84,z:0,w:0.15,h:0.23,d:0.15,c:LAMP,a:0.55,part:"lantern"},     /* the glass, warm */
-      {s:"sph",x:0,y:1.83,z:0,r:0.045,c:"#FFF1C4",lit:1,part:"light"});   /* the light itself, lit: the night does not dim it */
+      {s:"sph",x:0,y:1.83,z:0,r:0.045,c:"#FFF1C4",part:"light"});   /* the bulb, pale; it does not glow at night (a light that glows is a later step) */
     [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>p.push({s:"box",x:a*0.078,y:1.84,z:b*0.078,w:0.016,h:0.24,d:0.016,c:IRON,part:"lantern"}));
     p.push({s:"cone",x:0,y:2.0,z:0,r:0.13,h:0.1,c:IRON,part:"roof"},{s:"sph",x:0,y:2.07,z:0,r:0.022,c:IRON2,part:"finial"});
     return p;};
