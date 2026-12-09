@@ -17503,8 +17503,11 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
     return droneAt();
   }
   async function flyTo(tx, ty) {
-    let a = await droneAt();
-    for (let n = 0; a && (a.x !== tx || a.y !== ty) && n < (Math.abs(tx - a.x) + Math.abs(ty - a.y)) * 2 + 6; n++) {
+    /* the step allowance is set once, from where the flight starts. Worked out again from the distance LEFT at every step,
+       it shrank by two while the count grew by one, so no flight longer than about eight tiles could finish (a flight of d
+       tiles needs d steps; the old bound let n reach only about (2d+6)/3) */
+    let a = await droneAt(); const budget = a ? (Math.abs(tx - a.x) + Math.abs(ty - a.y)) * 2 + 6 : 0;
+    for (let n = 0; a && (a.x !== tx || a.y !== ty) && n < budget; n++) {
       const d = a.x < tx ? 'right' : a.x > tx ? 'left' : a.y < ty ? 'down' : 'up';
       a = await flyStep(d);
       const h = await heroSame(); if (!h.ok) return { a, hero: h };
