@@ -928,8 +928,72 @@ const SHAPES=(function(){
   wardrobe.drawing="⎕";
   planter.walk=true;grass.walk=true;
 
+  /* ---------- THE STREET (2026-12-08) — a lamp post, a bowl planter, an urn, a bench and a short post ----------
+     The pieces a path or a plaza is dressed with, each built the way it is made: an iron post cast in its sections
+     and a lantern set on its top; a bowl of cast stone on its foot, filled and planted; a thrown pot on a stone plinth;
+     a bench of two cast ends with slats bolted across them; a post cast round with its cap. Plain, so any world's street
+     may take them, in the order of the joints; what a world plants in them, beyond a mound of green and a few flowers,
+     is its own. Units as everywhere here: a tile is 1.0, a person about 1.0 tall, y up from the floor. */
+  const IRON="#26282C",IRON2="#3A3D43",LAMP="#F4DC9A",STONE="#C9B89B",STONE2="#A8977B",RIMSTONE="#D8CAB0",
+        POT="#B5643C",POT2="#8E4A2A",PLINTH="#CDBFA6",PLINTH2="#DDD1BA",SLAT="#8A5A34",SLAT2="#6F4527",
+        GREEN="#3E7C4F",GREEN2="#27492F",AGAVE="#4E7A3A",BLOOM=["#C8323C","#E8D7DA","#D85A8C"];
+  const lampPost=()=>{const p=[];
+    p.push({s:"cyl",x:0,y:0.06,z:0,rt:0.13,rb:0.15,h:0.12,c:IRON,part:"foot"},         /* the foot, cast first */
+      {s:"cyl",x:0,y:0.15,z:0,rt:0.08,rb:0.1,h:0.06,c:IRON2,part:"foot"},
+      {s:"cyl",x:0,y:0.9,z:0,rt:0.035,rb:0.05,h:1.5,c:IRON,part:"shaft"},              /* the shaft, from 0.15 to 1.65 */
+      {s:"torus",x:0,y:0.45,z:0,r:0.055,t:0.015,rx:Math.PI/2,c:IRON2,part:"ring"},
+      {s:"torus",x:0,y:1.2,z:0,r:0.045,t:0.012,rx:Math.PI/2,c:IRON2,part:"ring"},
+      {s:"cyl",x:0,y:1.68,z:0,rt:0.07,rb:0.04,h:0.06,c:IRON2,part:"capital"},          /* the capital the lantern sits on */
+      {s:"cyl",x:0,y:1.715,z:0,r:0.1,h:0.02,c:IRON,part:"lantern"},
+      {s:"box",x:0,y:1.84,z:0,w:0.15,h:0.23,d:0.15,c:LAMP,a:0.55,part:"lantern"},     /* the glass, warm */
+      {s:"sph",x:0,y:1.83,z:0,r:0.045,c:"#FFF1C4",part:"light"});   /* the bulb, pale; it does not glow at night (a light that glows is a later step) */
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>p.push({s:"box",x:a*0.078,y:1.84,z:b*0.078,w:0.016,h:0.24,d:0.016,c:IRON,part:"lantern"}));
+    p.push({s:"cone",x:0,y:2.0,z:0,r:0.13,h:0.1,c:IRON,part:"roof"},{s:"sph",x:0,y:2.07,z:0,r:0.022,c:IRON2,part:"finial"});
+    return p;};
+  const bowlPlanter=({x,y})=>{const p=[];
+    p.push({s:"cyl",x:0,y:0.04,z:0,r:0.16,h:0.08,c:STONE2,part:"foot"},
+      {s:"cyl",x:0,y:0.14,z:0,rt:0.08,rb:0.1,h:0.12,c:STONE2,part:"stem"},
+      {s:"cyl",x:0,y:0.32,z:0,rt:0.4,rb:0.17,h:0.24,c:STONE,part:"bowl"},              /* the bowl, 0.20 to 0.44 */
+      {s:"torus",x:0,y:0.44,z:0,r:0.39,t:0.03,rx:Math.PI/2,c:RIMSTONE,part:"rim"},
+      {s:"cyl",x:0,y:0.43,z:0,r:0.36,h:0.02,c:"#2F2216",part:"soil"});
+    for(let i=0;i<7;i++){const a=i/7*6.283+rnd(x,y,i,1)*0.6,d=i?0.2+rnd(x,y,i,2)*0.06:0;   /* the mound, planted as one bed */
+      p.push({s:"sph",x:Math.cos(a)*d,y:0.5+(i?0:0.05)+rnd(x,y,i,3)*0.03,z:Math.sin(a)*d,r:0.13+rnd(x,y,i,4)*0.03,sy:0.6,c:i%2?GREEN:GREEN2,part:"leaves"});}
+    const k=seed(x*5+3,y*3+1,BLOOM.length);                                             /* one kind of flower to a bowl, chosen when it was planted */
+    for(let i=0;i<10;i++){const a=i/10*6.283+rnd(x,y,i,5),d=0.08+rnd(x,y,i,6)*0.22;
+      p.push({s:"sph",x:Math.cos(a)*d,y:0.585+rnd(x,y,i,7)*0.03-d*0.12,z:Math.sin(a)*d,r:0.03,sy:0.6,c:BLOOM[k],part:"flower"});}
+    return p;};
+  const urn=({x,y})=>{const p=[];
+    p.push({s:"box",x:0,y:0.1,z:0,w:0.4,h:0.2,d:0.4,c:PLINTH,part:"plinth"},
+      {s:"box",x:0,y:0.215,z:0,w:0.44,h:0.03,d:0.44,c:PLINTH2,part:"plinth"},
+      {s:"cyl",x:0,y:0.265,z:0,rt:0.08,rb:0.13,h:0.07,c:POT2,part:"foot"},              /* the pot, thrown: foot, body, shoulder, neck, lip */
+      {s:"sph",x:0,y:0.48,z:0,r:0.2,sy:1.05,c:POT,part:"body"},
+      {s:"torus",x:0,y:0.62,z:0,r:0.13,t:0.022,rx:Math.PI/2,c:POT2,part:"shoulder"},
+      {s:"cyl",x:0,y:0.69,z:0,rt:0.11,rb:0.085,h:0.08,c:POT,part:"neck"},
+      {s:"torus",x:0,y:0.735,z:0,r:0.12,t:0.026,rx:Math.PI/2,c:POT2,part:"lip"});
+    [-1,1].forEach(sd=>p.push({s:"torus",x:sd*0.2,y:0.56,z:0,r:0.05,t:0.013,arc:Math.PI,rz:sd>0?-Math.PI/2:Math.PI/2,c:POT2,part:"handle"}));
+    const n=5+seed(x,y,2);                                                              /* an agave in it, its leaves off one rosette */
+    for(let i=0;i<n;i++){const a=i/n*6.283+rnd(x,y,i,1)*0.4;
+      p.push({s:"cone",x:Math.cos(a)*0.05,y:0.86,z:Math.sin(a)*0.05,r:0.03,h:0.26,rx:Math.sin(a)*0.55,rz:-Math.cos(a)*0.55,c:AGAVE,part:"plant"});}
+    return p;};
+  const bench=({x,y})=>{const p=[];
+    [-0.41,0.41].forEach(ex=>p.push(                                                     /* the two cast ends */
+      {s:"box",x:ex,y:0.13,z:0.12,w:0.04,h:0.26,d:0.04,c:IRON,part:"end"},
+      {s:"box",x:ex,y:0.27,z:-0.11,w:0.04,h:0.54,d:0.04,rx:-0.14,c:IRON,part:"end"},
+      {s:"box",x:ex,y:0.255,z:0,w:0.04,h:0.03,d:0.3,c:IRON,part:"end"},
+      {s:"box",x:ex,y:0.39,z:0.03,w:0.045,h:0.03,d:0.3,c:IRON,part:"arm"},
+      {s:"box",x:ex,y:0.33,z:0.155,w:0.03,h:0.12,d:0.03,c:IRON,part:"arm"}));
+    [0.11,0.04,-0.03,-0.1].forEach(z=>p.push({s:"box",x:0,y:0.285,z,w:0.9,h:0.025,d:0.06,c:SLAT,part:"seat"}));   /* the seat, slats bolted across */
+    [0.36,0.44,0.52].forEach((yy,i)=>p.push({s:"box",x:0,y:yy,z:-0.135-i*0.011,w:0.9,h:0.055,d:0.02,rx:-0.14,c:SLAT2,part:"back"}));
+    return turned(p,facing(x,y));};
+  const shortPost=()=>[
+    {s:"cyl",x:0,y:0.03,z:0,r:0.09,h:0.06,c:IRON,part:"foot"},
+    {s:"cyl",x:0,y:0.24,z:0,rt:0.065,rb:0.075,h:0.36,c:"#34363A",part:"body"},
+    {s:"torus",x:0,y:0.37,z:0,r:0.068,t:0.012,rx:Math.PI/2,c:IRON2,part:"band"},
+    {s:"sph",x:0,y:0.42,z:0,r:0.068,sy:0.7,c:"#34363A",part:"cap"},
+    {s:"sph",x:0,y:0.475,z:0,r:0.018,c:IRON2,part:"cap"}];
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
-          freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn};
+          freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
+          lampPost,bowlPlanter,urn,bench,shortPost};
   return SH;
 })();
 
@@ -978,7 +1042,8 @@ const SHAPEBIND={P:"plant",J:"tree",D:"desk",T:"table",H:"crate",S:"shelving",
                  "3":"hurdle","4":"tunnel","5":"weavePoles",   /* the agility gear, mq-v232: walkable, `stand`, so the gate's solidity clause lets them through */
                  b:"planter",g:"grass",X:"siteSign",            /* 2026-10-04: the planters, the grass and the site sign, so a world need not draw its own */
                  "▉":"freezer","⬒":"upperCupboard","⬓":"lowerCupboard","☷":"drawers","⊤":"wallShelf","━":"worktop",
-                 "⎕":"wardrobe"};                                  /* 2026-10-30: the closet, a letter no world laid before it */
+                 "⎕":"wardrobe",
+                 "⫯":"lampPost","◡":"bowlPlanter","⚱":"urn","⨅":"bench","⊺":"shortPost"};   /* 2026-12-08: the street's five, letters no world laid before them */                                  /* 2026-10-30: the closet, a letter no world laid before it */
 /* THE KITCHEN WALL'S SIX (2026-10-29) are letters no world lays today, chosen for that: no pack, shell or test in this
    repository writes any of them, so binding them changes nothing anywhere until a world names one in its SHAPETAKE. Each
    draws what it is in its square, seen from the front, so a map row can be read: ▉ a block the square's whole height

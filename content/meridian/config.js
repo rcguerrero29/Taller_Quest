@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v332";
+const GAMEV="mq-v333";
+/* mq-v333 (2026-12-09): five street pieces as plain shapes (a lamp post, a bowl planter, an urn, a bench and a short post), letters no world lays, taken only by a world that names them; nothing else of the engine changed and no world changed. */
 /* mq-v332 (2026-12-08): the plant builder learns three things the second plant set says (how round a ball is drawn, holes in a
    cloud of leaves, and a leaf keeping its own shading), lays leaves in a cone's layers for the conifers, and holds fourteen
    more leaf shapes (one of them a lighter drawing of a blossom cluster); no world grows a plant, so every world

@@ -115,7 +115,7 @@ const TS=32;
    walk around it, but be kicked aside. A cone is not a wall — it is a thing one
    person moves with a foot. It is a `stand` tile now: walkable, still drawn standing. */
 const SOLID=new Set(["#","D","K","P","B","F","G","X","T","W","V","A","U","Q","J","⊓","◺",
-  "▉","⬒","⬓","☷","⊤","━","◧","⎕"]); /* ⊓ the stair mass, ◺ the rail — the engine's own flight (#4); then the kitchen wall's six pieces (2026-10-29), a kitchen column and the closet (2026-10-30), none of which a world laid before */
+  "▉","⬒","⬓","☷","⊤","━","◧","⎕","⫯","◡","⚱","⨅","⊺"]); /* the street's five (2026-12-08): a lamp post, a bowl planter, an urn, a bench and a short post, also letters no world laid before;  ⊓ the stair mass, ◺ the rail — the engine's own flight (#4); then the kitchen wall's six pieces (2026-10-29), a kitchen column and the closet (2026-10-30), none of which a world laid before */
 /* THE KITCHEN COLUMN'S AND THE CLOSET'S LETTERS (2026-10-30), named once here because the cameras ask about them long
    before the seam that lays them (grep "THE KITCHEN LAYOUT", "THE CLOSET"); and the walls laid, by room, empty until a
    world declares one. A world that lays neither letter and declares no layout never reaches anything that reads them. */
@@ -1533,7 +1533,9 @@ const IZH={"#":20,B:20,Q:17,Z:17,U:20,W:12,V:10,D:9,K:9,T:8,S:13,H:8,I:9,A:9,P:1
      fridge's 12; a piece hung high is drawn from the floor to its top, as the bookcase's 13; a piece under the worktop is a
      step under the counter's 9; the worktop is the counter's; the closet stands over a person, a wardrobe's 15. A kitchen
      column (◧) is as tall as the tallest place in it, asked of the layout (isoH, below), and 9 when nothing is laid. */
-  "▉":12,"⬒":13,"⊤":13,"⬓":8,"☷":8,"━":9,"◧":9,"⎕":15};
+  "▉":12,"⬒":13,"⊤":13,"⬓":8,"☷":8,"━":9,"◧":9,"⎕":15,
+  /* THE STREET'S FIVE (2026-12-08): a block a lamp post's height, and the rest as tall as they stand, the wall's 20 a tile */
+  "⫯":16,"◡":8,"⚱":10,"⨅":6,"⊺":5};
 /* a pack-declared tile takes its iso height from its declared lift (lift 13 ≈ 20px, the
    wall) — this table used to be the only source, so a content window stood 6px short */
 const izh=g=>IZH[g]||((TILES[g]&&TILES[g].lift)?Math.round(TILES[g].lift*1.5):14);
@@ -1561,6 +1563,7 @@ function drawIso(){
   const w=CW();
   ISOCOL=ISOCOL||{"#":C.wall,D:C.desk,K:C.counter,T:"#C9A96A",W:"#AEB6BE",V:"#3A3F46",A:"#B08B5A",U:C.wall,
     "▉":"#A9B6C3","⬒":C.desk,"⬓":C.desk,"☷":C.desk,"⊤":C.deskTop,"━":"#A39FAE","◧":C.desk,"⎕":C.desk,   /* the kitchen's and the closet's, their shapes' own colours (2026-10-30) */
+    "⫯":"#2B2D31","◡":"#C9B89B","⚱":"#B5643C","⨅":"#8A5A34","⊺":"#34363A",   /* the street's five, their shapes' own colours (2026-12-08) */
     ...BASECOL,...(typeof MAPCOL!=="undefined"?MAPCOL:{})};
   const[qx,qy]=focusXY(),hx=(qx-qy)*ISW/2,hy=(qx+qy)*ISH/2;   /* the camera looks at what you steer: the hero, or the drone (#271) */
   const ox=VW/2-hx,oy=VH/2-hy;isoOg=[ox,oy];
@@ -3225,6 +3228,65 @@ TILESIDE["◧"]=rc=>{const gs=kitLetters(rc.x,rc.y);
       if(!gs.length&&kitFreeAt(rc.x,rc.y)){kitTapeFlat(rc.sx,rc.sy+TS-6,6);return;}
       if(!gs.length){ctx.fillStyle=tc(C.desk);ctx.fillRect(rc.sx,rc.sy+2,TS,TS-2);return;}
       gs.forEach(g=>{const f=TILESIDE[g]||TILEDRAW[g];if(f)f(rc);});};
+/* THE STREET'S FIVE (2026-12-08): a lamp post, a bowl planter, an urn, a bench and a short post, the pieces a path or a
+   plaza is dressed with. Letters no world lays today, each drawn as what it is: from above (TILEDRAW) the round of its
+   foot and what tops it, and standing (TILESIDE) its outline on the floor line, as tall as its shape (engine/shapes.js,
+   grep "THE STREET"). They are props, so a world that does not take the shapes sees these drawings standing in 3D. */
+TILEDRAW["⫯"]=rc=>{const{sx,sy}=rc; /* a lamp post from above: its round foot, the lantern's roof over it, the light in it */
+      ctx.fillStyle="rgba(15,12,20,.22)";ctx.beginPath();ctx.ellipse(sx+17,sy+18,8,6,0,0,7);ctx.fill();
+      ctx.fillStyle=tc("#3A3D43");ctx.beginPath();ctx.arc(sx+16,sy+16,5,0,7);ctx.fill();
+      ctx.fillStyle="#F4DC9A";ctx.beginPath();ctx.arc(sx+16,sy+16,3.4,0,7);ctx.fill();
+      ctx.fillStyle=tc("#26282C");ctx.beginPath();ctx.moveTo(sx+16,sy+11);ctx.lineTo(sx+21,sy+16);ctx.lineTo(sx+16,sy+21);ctx.lineTo(sx+11,sy+16);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#E8C36A";ctx.fillRect(sx+15,sy+15,2,2);};
+TILEDRAW["◡"]=rc=>{const{sx,sy}=rc; /* a bowl planter from above: the stone rim, the soil, a mound of leaves and flowers */
+      ctx.fillStyle=tc("#D8CAB0");ctx.beginPath();ctx.arc(sx+16,sy+16,13,0,7);ctx.fill();
+      ctx.fillStyle="#2F2216";ctx.beginPath();ctx.arc(sx+16,sy+16,11,0,7);ctx.fill();
+      ctx.fillStyle=tc("#3E7C4F");ctx.beginPath();ctx.arc(sx+16,sy+16,9,0,7);ctx.fill();
+      ctx.fillStyle=tc("#27492F");[[12,13],[20,14],[15,20],[19,19]].forEach(([a,b])=>{ctx.beginPath();ctx.arc(sx+a,sy+b,3.2,0,7);ctx.fill();});
+      ctx.fillStyle=tc("#C8323C");[[13,17],[18,12],[21,19],[16,15]].forEach(([a,b])=>ctx.fillRect(sx+a,sy+b,2,2));};
+TILEDRAW["⚱"]=rc=>{const{sx,sy}=rc; /* an urn from above: its square plinth, the round body, the dark mouth with a plant in it */
+      ctx.fillStyle=tc("#CDBFA6");ctx.fillRect(sx+7,sy+7,18,18);ctx.fillStyle=tc("#B3A58C");ctx.fillRect(sx+7,sy+23,18,2);
+      ctx.fillStyle=tc("#B5643C");ctx.beginPath();ctx.arc(sx+16,sy+16,7,0,7);ctx.fill();
+      ctx.fillStyle=tc("#8E4A2A");ctx.beginPath();ctx.arc(sx+16,sy+16,4.6,0,7);ctx.fill();
+      ctx.fillStyle=tc("#4E7A3A");[[0,-3],[3,1],[-3,1],[0,3]].forEach(([a,b])=>{ctx.beginPath();ctx.ellipse(sx+16+a,sy+16+b,1.4,3,Math.atan2(b,a)+1.57,0,7);ctx.fill();});};
+TILEDRAW["⨅"]=rc=>{const{sx,sy}=rc; /* a bench from above: four slats of the seat, the back's along its far side, the iron ends */
+      ctx.fillStyle=tc("#8A5A34");[12,16,20,24].forEach(yy=>ctx.fillRect(sx+2,sy+yy,28,3));
+      ctx.fillStyle=tc("#6F4527");ctx.fillRect(sx+2,sy+8,28,2.4);
+      ctx.fillStyle=tc("#2E3033");ctx.fillRect(sx+3,sy+8,2,19);ctx.fillRect(sx+27,sy+8,2,19);};
+TILEDRAW["⊺"]=rc=>{const{sx,sy}=rc; /* a short post from above: its round cap and the light on it */
+      ctx.fillStyle="rgba(15,12,20,.2)";ctx.beginPath();ctx.ellipse(sx+17,sy+18,5,3.6,0,0,7);ctx.fill();
+      ctx.fillStyle=tc("#34363A");ctx.beginPath();ctx.arc(sx+16,sy+16,3.6,0,7);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.3)";ctx.fillRect(sx+14.6,sy+14.4,1.6,1.4);};
+TILESIDE["⫯"]=rc=>{const{sx,sy}=rc; /* a lamp post standing: its foot, the tall iron shaft with its rings, the lantern and its roof,
+      at its shape's own sizes (32 to a tile: the shaft 0.1 across is 3), and its contact shadow, as the cone's (TILESIDE["C"]) */
+      ctx.fillStyle="rgba(15,12,20,.20)";ctx.beginPath();ctx.ellipse(sx+16,sy+29.4,7,2,0,0,7);ctx.fill();
+      ctx.fillStyle=tc("#26282C");ctx.fillRect(sx+12,sy+26,8,3);ctx.fillRect(sx+13,sy+24,6,2);
+      ctx.fillRect(sx+14.5,sy+0,3,24);ctx.fillRect(sx+14,sy+16,4,1.2);ctx.fillRect(sx+13.5,sy+-1,5,1.5);
+      ctx.fillStyle="#F4DC9A";ctx.fillRect(sx+13,sy+-6,6,5);ctx.fillStyle=tc("#26282C");ctx.fillRect(sx+13,sy+-6,0.8,5);ctx.fillRect(sx+18.2,sy+-6,0.8,5);
+      ctx.beginPath();ctx.moveTo(sx+12,sy+-6);ctx.lineTo(sx+16,sy+-9);ctx.lineTo(sx+20,sy+-6);ctx.closePath();ctx.fill();ctx.fillRect(sx+15.5,sy+-10.5,1,1.6);};
+TILESIDE["◡"]=rc=>{const{sx,sy}=rc; /* a bowl planter standing: a foot, a short stem, the wide stone bowl and the green over its rim */
+      ctx.fillStyle=tc("#A8977B");ctx.fillRect(sx+12,sy+26,8,3);ctx.fillRect(sx+14,sy+23,4,3);
+      ctx.fillStyle=tc("#C9B89B");ctx.beginPath();ctx.moveTo(sx+4,sy+17);ctx.lineTo(sx+28,sy+17);ctx.lineTo(sx+22,sy+23);ctx.lineTo(sx+10,sy+23);ctx.closePath();ctx.fill();
+      ctx.fillStyle=tc("#D8CAB0");ctx.fillRect(sx+3.5,sy+16,25,1.6);
+      ctx.fillStyle=tc("#3E7C4F");ctx.beginPath();ctx.ellipse(sx+16,sy+15,11,4.5,0,Math.PI,0);ctx.fill();
+      ctx.fillStyle=tc("#C8323C");[[10,13],[16,11],[21,13]].forEach(([a,b])=>ctx.fillRect(sx+a,sy+b,2,2));};
+TILESIDE["⚱"]=rc=>{const{sx,sy}=rc; /* an urn standing: the stone plinth, the foot, the round body, its neck and lip, the plant in it */
+      ctx.fillStyle=tc("#CDBFA6");ctx.fillRect(sx+9,sy+22,14,7);ctx.fillStyle=tc("#DDD1BA");ctx.fillRect(sx+8.5,sy+21,15,1.4);
+      ctx.fillStyle=tc("#8E4A2A");ctx.fillRect(sx+13.5,sy+19,5,2);
+      ctx.fillStyle=tc("#B5643C");ctx.beginPath();ctx.ellipse(sx+16,sy+14,6.5,6,0,0,7);ctx.fill();
+      ctx.fillStyle=tc("#8E4A2A");ctx.fillRect(sx+13,sy+7,6,2.4);ctx.fillRect(sx+12,sy+6,8,1.4);
+      ctx.fillStyle=tc("#4E7A3A");[[-3,-6],[0,-8],[3,-6]].forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(sx+16,sy+6);ctx.lineTo(sx+16+a-1,sy+6+b);ctx.lineTo(sx+16+a+1,sy+6+b);ctx.closePath();ctx.fill();});};
+TILESIDE["⨅"]=rc=>{const{sx,sy}=rc; /* a bench standing: the iron ends, the seat's edge, the back's slats over it */
+      ctx.fillStyle=tc("#2E3033");ctx.fillRect(sx+3,sy+16,2,13);ctx.fillRect(sx+27,sy+16,2,13);
+      ctx.fillStyle=tc("#8A5A34");ctx.fillRect(sx+2,sy+23,28,2.2);
+      ctx.fillStyle=tc("#6F4527");[17,19.6].forEach(yy=>ctx.fillRect(sx+2,sy+yy,28,1.6));};
+TILESIDE["⊺"]=rc=>{const{sx,sy}=rc; /* a short post standing: its foot, the body, a band and the round cap, at its shape's own
+      sizes (32 to a tile: about half a tile tall, the body 0.14 across), and its contact shadow, as the cone's (TILESIDE["C"]) */
+      ctx.fillStyle="rgba(15,12,20,.20)";ctx.beginPath();ctx.ellipse(sx+16,sy+29.4,6,1.8,0,0,7);ctx.fill();
+      ctx.fillStyle=tc("#34363A");ctx.fillRect(sx+13,sy+27,6,2);ctx.fillRect(sx+13.7,sy+17,4.6,10);
+      ctx.fillStyle=tc("#4A4D52");ctx.fillRect(sx+13.4,sy+16.6,5.2,1);
+      ctx.fillStyle=tc("#34363A");ctx.beginPath();ctx.ellipse(sx+16,sy+16.6,2.3,1.7,0,Math.PI,0);ctx.fill();
+      ctx.fillStyle=tc("#4A4D52");ctx.fillRect(sx+15.4,sy+14.2,1.2,1);};
 if(typeof TILEART_SIDE!=="undefined")Object.assign(TILESIDE,TILEART_SIDE);
 /* ---------- ONE ENTRY PER GLYPH, WITH SLOTS — the view registry ----------
    A pack describes what a glyph looks like. It used to do that in two tables with two holes:
@@ -3273,7 +3335,8 @@ Object.assign(TILES,{
   I:{lift:6,kind:"furniture"},W:{lift:8,kind:"appliance"},V:{lift:8,kind:"appliance"},
   "▉":{lift:8,kind:"appliance"},"⬒":{lift:9,kind:"furniture"},"⬓":{lift:6,kind:"furniture"},   /* the kitchen wall's pieces (2026-10-29): */
   "☷":{lift:6,kind:"furniture"},"⊤":{lift:9,kind:"furniture"},"━":{lift:6,kind:"furniture"},   /* engine/shapes.js, grep "THE KITCHEN WALL" */
-  "◧":{lift:9,kind:"furniture"},"⎕":{lift:10,kind:"furniture"},   /* a kitchen column (grep "THE KITCHEN LAYOUT") and the closet (grep "THE CLOSET"), 2026-10-30 */
+  "◧":{lift:9,kind:"furniture"},"⎕":{lift:10,kind:"furniture"},
+  "⫯":{lift:13,kind:"prop"},"◡":{lift:6,kind:"prop"},"⚱":{lift:8,kind:"prop"},"⨅":{lift:5,kind:"prop"},"⊺":{lift:4,kind:"prop"},   /* the street's five (2026-12-08): props, seen standing, grep "THE STREET'S FIVE" */   /* a kitchen column (grep "THE KITCHEN LAYOUT") and the closet (grep "THE CLOSET"), 2026-10-30 */
   F:{lift:5,kind:"fence"},G:{lift:5,kind:"fence"},
   C:{lift:6,kind:"marker",stand:true,light:true},X:{lift:6,kind:"site"},   /* light: you kick it, you do not walk around it */
   P:{lift:6,kind:"nature"},J:{lift:0,kind:"tree"},
