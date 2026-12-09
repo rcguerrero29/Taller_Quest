@@ -92,6 +92,49 @@ waiting for input nobody is going to give it.
 
 ---
 
+## Planted faults in slices that each finish
+
+*The owner's confirmed rule of 2026-12-08.* That day
+a browser test's self-test ran its 46 planted faults in one long browser run; the browser closed partway through, and the whole
+run was lost and done again. A crash of the run is not a finding about the guard, and it should cost one slice, not the
+day. So, for every run that plants faults to prove a browser test works:
+
+1. A run of more than about 15 minutes, or one that has crashed once, runs in slices of at most **eight** faults, each slice
+   in a browser of its own (`--selftest --from 0 --to 7`, then `--from 8 --to 15`, and on).
+2. A slice that crashes is run again alone, smaller if needed. Slices already finished stay done.
+3. The run with nothing planted is done once, on its own: a slice skips it.
+4. A planted fault that comes back green is a gap in the guard, fixed before the pull request. Never run it again until it
+   happens to pass.
+5. A test whose planted faults cannot yet be run in slices gets that option (`--from N --to M`, numbered from 0, both ends
+   included) the next time it is worked on.
+6. The rework of the browser checks confirmed the same day carries this rule into every check it touches.
+
+## Small tests in chunks that keep their results
+
+*The owner's confirmed goal of 2026-12-09.* The same week, one self-test ran for more than 80 minutes and was stopped with
+nothing kept, a study waited hours on runs it could have counted, and a one-line version change pulled in about 40
+minutes of tests that could not be affected by it. No run should cost hours, and no stop should cost what was already
+found. So, for every test and every self-test:
+
+1. **Work out how long a run takes before starting it.** Count its planted faults and multiply by one fault's run, or read
+   its last measured time. A run of more than about 15 minutes is not started whole: it runs in its chunks.
+2. **Chunks are as small as is sensible.** A self-test's chunk is a slice of at most eight planted faults; an ordinary
+   test's chunk takes about 15 minutes or less, and less where the test allows. Each planted fault runs only the part of
+   the test it was planted for, not the whole test.
+3. **A chunk keeps its result the moment it finishes.** It writes down its result, its time and the faults it caught,
+   outside the repository, so a stop, a crash or a restart loses only the chunk in progress.
+4. **The next run carries on.** It skips a chunk that already has a result for exactly the same code; any change to the
+   code that chunk tests throws its result away, so an old green is not trusted.
+5. **A change runs only the chunks it can affect.** A change that only moves the version number does not count as touching
+   every test that reads the file it sits in.
+6. **Nothing a test catches is given up.** Every fault is still caught in its own sentence, and the chunks together ask
+   exactly what the whole test asked, counted before and after.
+7. **Timing is counted, not waited for.** A study of how long the tests take multiplies a count by one measured run; it does
+   not run a long test whole just to time it. While a chunk runs, other work goes on.
+8. A test that cannot yet run in chunks gets them the next time it is worked on, longest first.
+
+---
+
 ## The one line under all of it
 
 Reading a guard tells you what its author meant. Only a plant tells you what it does.
