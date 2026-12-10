@@ -1,7 +1,8 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
 const GAMEV="mq-v336";
-/* mq-v336 (2026-12-10; mq-v335 is taken by the niche, portal and crest pieces): a world may draw its own panel of the map (PLANDRAW, by world) and zoom in and out on the map (PLANZOOM), centred on where you are; a world that declares neither draws the map it always did, pixel for pixel, with no zoom buttons. */
+/* mq-v336 (2026-12-10): a world may draw its own panel of the map (PLANDRAW, by world) and zoom in and out on the map (PLANZOOM), centred on where you are; a world that declares neither draws the map it always did, pixel for pixel, with no zoom buttons. */
+/* mq-v335 (2026-12-09): two more front pieces a front may say, a shallow blind arch in the wall (`niche`) and a tall arched way into a covered walkway (`portal`, the look only, where the tile band stops), and an arched parapet on an entrance block (`crest`); a front that says none of them is built exactly as before, and no world changed. */
 /* mq-v334 (2026-12-09): a one-storey arched shop bay (`arch`) and a sloped clay-tile band at the eave (`tiles`) a front may say, which stops at an entrance block; a front that says neither is built exactly as before, and no world changed. */
 /* mq-v333 (2026-12-09): five street pieces as plain shapes (a lamp post, a bowl planter, an urn, a bench and a short post), letters no world lays, taken only by a world that names them; nothing else of the engine changed and no world changed. */
 /* mq-v332 (2026-12-08): the plant builder learns three things the second plant set says (how round a ball is drawn, holes in a

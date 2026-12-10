@@ -417,16 +417,23 @@ byte for byte to the engine before it; `test/engine.smoke.js` plants one of each
 by side from corner `j`, each `{kind, w, …}` with `w` its width in tiles, and their widths add up to the side's length exactly.
 The kinds: `bay` (1 to 4 wide: a round-arched window below, a framed window with two shutters above; it may say `awn` or
 `canopy`, a colour each, one or the other, `shutter`, a colour, and `lamp:true`); `gate` (2 to 6 wide, `lift` 0.5 to 3: the
-tall entrance block with a large round arch, standing `lift` above the wall; it may say `c`, its colour); `fan` (1 to 3 wide: a
+tall entrance block with a large round arch, standing `lift` above the wall; it may say `c`, its colour, and `crest:true`
+(mq-v335: an upright arched parapet on its top, 0.6 above it, in `trim`)); `fan` (1 to 3 wide: a
 fan-spoke arched window on two slim columns); `arch` (1 to 4 wide, mq-v334: a one-storey shop bay, one tall round arch to
 the floor with a keystone, glass with slim bars and an iron fan in the arch, no upper window and no band across it; it may say
-`awn`, a colour, and `display`, as a bay does); `wall` (0.5 to 12 wide: plain stucco). Every front carries a cornice, a band at
-the upper storey and a pillar at each end and between pieces, in `trim` (left out, the wall a shade lighter); `upper` colours
+`awn`, a colour, and `display`, as a bay does); `niche` (1 to 2 wide, mq-v335: a shallow blind arch in the wall, no door and no
+glass, a moulded arch and a sill round a back a shade darker than the wall, its crown a little under an arch's; it may say `c`,
+the colour of its back); `portal` (2 to 4 wide, mq-v335: the way into a covered walkway, a tall round-arched opening from the
+floor between two pilasters, with a keystone, its crown at the eave of a front without tiles, so above any shop arch's; it may
+say `c`, the colour of its surround; the look only, the outline stays solid and nobody walks through it); `wall` (0.5 to 12
+wide: plain stucco). Every front carries a cornice, a band at the upper storey (none across an arch, a niche or a portal) and a
+pillar at each end and between pieces (none against a gate or a portal, which stand on their own), in `trim` (left out, the
+wall a shade lighter); `upper` colours
 the upper storey; `urns:true` sets an urn on the roofline at each end; `tiles` (a colour, mq-v334) lays a sloped clay-tile
 band along the front at the eave with a cream band in `trim` under it, the wall above it standing as the parapet, and the band
-stops at each `gate` and starts again after it. A bay, an arch, a gate and a fan need a building at least 1.5 tiles tall, and
-so does a front that says `tiles`; an arch springs as high as its eave allows and is pressed flatter where it is too wide for
-a round arch under it. A front is part of the building's one mesh in 3D and stands in no other camera; walking and the tiles are as
+stops at each `gate` and each `portal` and starts again after it. A bay, an arch, a niche, a gate and a fan need a building at
+least 1.5 tiles tall, and so does a front that says `tiles`; a portal needs 2; an arch springs as high as its eave allows and
+is pressed flatter where it is too wide for a round arch under it, and so is a portal under its crown. A front is part of the building's one mesh in 3D and stands in no other camera; walking and the tiles are as
 before. Any fault in a front is a fault of its outline, `CRIT outline: front: …`, and stands nothing. An outline that says no
 fronts is built exactly as before. `node test/lib/outlines.js` plants every rule and measures every kind.
 
