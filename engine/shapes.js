@@ -1032,7 +1032,7 @@ const SHAPES=(function(){
     /* the rafters, from the ledger over the beam, their tails cut back on the underside */
     const n=7;for(let i=0;i<n;i++){const x=-W/2+0.18+i*(W-0.36)/(n-1);
       p.push({s:"box",x,y:(YB+YR)/2,z:(zb+0.12+D/2-0.06)/2,w:0.07,h:YR-YB,d:D/2-0.06-zb-0.12,c:DARKT,cb:DARK,part:"rafter",top:1},
-             {s:"box",x,y:YR-0.035,z:D/2-0.035,w:0.07,h:0.07,d:0.07,c:DARKT,part:"rafter"});}
+             {s:"box",x,y:YR-0.035,z:D/2-0.035,w:0.07,h:0.07,d:0.07,c:DARKT,part:"rafter",top:1});}
     /* the battens across them, open to the sky */
     for(let j=0;j<5;j++){const z=zb+0.3+j*(D-0.45)/4;
       p.push({s:"box",x:0,y:YR+0.02,z,w:W-0.06,h:0.04,d:0.06,c:DARKT,part:"batten",top:1});}

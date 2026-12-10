@@ -2,7 +2,7 @@
    and the shop's: a person walks under its beam into the door (2.5 m clear); under the one-storey shop it stands against
    (6.75 m); its back on the shop's wall; dark timber on round cream columns. */
 'use strict';
-module.exports = ({ ps, e, of, ext, f3, lum, M, span }) => {
+module.exports = ({ ps, e, of, ext, f3, lum, M, span, geo }) => {
   const R = [], [w, d] = span, mid = q => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 });
   if (e.hi > M(6.75)) R.push('it stands ' + f3(e.hi) + ' (' + (e.hi * 1.8).toFixed(1) + ' m), over the one-storey shop it stands against (6.75 m)');
   if (Math.abs(e.z0 + d / 2) > 0.01) R.push('its back is at ' + f3(e.z0) + ', not on the shop\'s wall behind it (' + f3(-d / 2) + ')');
@@ -24,14 +24,20 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span }) => {
   /* dark timber: the beam, the ledger, the rafters and battens */
   ['beam', 'ledger', 'rafter', 'batten'].forEach(k => of(k).forEach(p => { if (lum(p.c) > 90) R.push('its ' + k + ' is ' + p.c + ', and its timber is dark (a light of 90 at most)'); }));
   if (!of('ledger').length || ext(of('ledger')).z0 > -d / 2 + 0.01) R.push('nothing of it is fixed to the shop\'s wall behind it (a ledger)');
-  /* its brackets carry: each runs from its foot on the wall to its head under the ledger or the beam it holds up, and both
-     ends touch (a bracket's ends are where its stick ends: its middle, half its length along the way it is turned) */
-  const WALL = 0.06, IN = 0.03, held = ['ledger', 'beam'].map(k => of(k)).flat().map(p => ext([p]));
-  of('bracket').forEach((p, i) => { const L = (p.d || 0) / 2, rx = p.rx || 0, ry = p.ry || 0, u = [Math.cos(rx) * Math.sin(ry), -Math.sin(rx), Math.cos(rx) * Math.cos(ry)];
-    const [foot, head] = [-1, 1].map(s => [p.x + s * L * u[0], p.y + s * L * u[1], p.z + s * L * u[2]]).sort((a, b) => a[1] - b[1]);
-    if (foot[2] > -d / 2 + WALL) R.push('its bracket ' + i + ' has its foot at (' + foot.map(f3).join(', ') + '), off the shop\'s wall (within ' + f3(WALL) + ' of ' + f3(-d / 2) + ')');
-    if (!held.some(q => head[0] >= q.x0 - IN && head[0] <= q.x1 + IN && head[2] >= q.z0 - IN && head[2] <= q.z1 + IN && head[1] >= q.lo - IN && head[1] <= q.hi + IN))
-      R.push('its bracket ' + i + ' ends at (' + head.map(f3).join(', ') + '), under neither the ledger nor the beam (within ' + f3(IN) + '), so it carries nothing'); });
+  /* its brackets carry, measured as each is drawn: its foot on the shop's wall (the bracket as baked reaches the wall, within
+     0.005), its head pressed up under the ledger or the beam it carries (the head's end is over that part's underside, and
+     the bracket as baked reaches its underside, no gap over 0.005 and no deeper into it than 0.03), and most of it (0.6 of
+     its length or more) out in the open below, not hidden inside the ledger or the beam, so it is seen to carry */
+  const GAP = 0.005, INTO = 0.03, SEEN = 0.6, carried = ['ledger', 'beam'].map(k => of(k)).flat();
+  of('bracket').forEach((p, i) => { const [foot, head] = geo.ends(p).sort((a, b) => a[1] - b[1]), be = ext([p]);
+    if (be.z0 > -d / 2 + GAP) R.push('its bracket ' + i + ' reaches back to ' + f3(be.z0) + ', off the shop\'s wall (' + f3(-d / 2) + ', within ' + f3(GAP) + ')');
+    if (foot[2] > head[2]) R.push('its bracket ' + i + ' has its foot at (' + foot.map(f3).join(', ') + '), out from the wall past its head');
+    const under = carried.filter(q => { const qe = ext([q]); return head[0] >= qe.x0 && head[0] <= qe.x1 && head[2] >= qe.z0 && head[2] <= qe.z1 && be.hi >= qe.lo - GAP && be.hi <= qe.lo + INTO; });
+    if (!under.length) R.push('its bracket ' + i + ' reaches up to ' + f3(be.hi) + ' with its head at (' + head.map(f3).join(', ') + '), not pressed up under the ledger or the beam (their undersides ' +
+      carried.map(q => f3(ext([q]).lo)).join(', ') + ', no gap over ' + f3(GAP) + ' and no deeper than ' + f3(INTO) + '), so it carries nothing');
+    let out = 0; const N = 40; for (let k = 0; k <= N; k++) { const t = k / N, q = [0, 1, 2].map(j => foot[j] + t * (head[j] - foot[j]));
+      if (carried.every(c => geo.boxDist(c, q) > 0)) out++; }
+    if (out / (N + 1) < SEEN) R.push('its bracket ' + i + ' is ' + Math.round(100 * out / (N + 1)) + '% out in the open and the rest inside the ledger or the beam, hidden (' + Math.round(100 * SEEN) + '% at least)'); });
   if (of('rafter').length < 5) R.push('it has ' + of('rafter').length + ' rafters, and a pergola\'s roof is five or more');
   /* the tails of the rafters run on past the beam */
   const r = of('rafter').length && ext(of('rafter')), b = beam.length && ext(beam);
