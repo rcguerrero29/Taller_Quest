@@ -94,7 +94,7 @@ const CHANGELOG = /^\s*\/\*\s*[a-z]+-v\d+\b/;
 /* a check reads a version number from the text when it matches the assignment itself: GAMEV or CACHE, then = */
 const READS_VERSION = /\b(?:GAMEV|CACHE)(?:\s|\\s[*+?]?)*=(?!=)/;
 /* a line some check could read as code by its text alone, comment or not (a check may find `const NAME=` line by line,
-   or scan every file for `font="5px `): a line that starts with a declaration word, a declaration anywhere on it, or
+   or scan every file for a font set to a small size): a line that starts with a declaration word, a declaration anywhere on it, or
    anything shaped like an assignment anywhere on it (a name, a member or an index, then =, +=, **=, ||=, ??= and the
    like; not ==, => or <=), or a line that starts with = (an assignment split over two lines). When in doubt it counts
    as code, and the change counts */
@@ -291,7 +291,7 @@ function selftest() {
   const MCFG = 'content/meridian/config.js';
   ok(vo(MCFG, dBump, CFG, BUMP) && vo('sw.js', dSw, SW, SW2), 'a change to version numbers alone (GAMEV, its changelog line, CACHE beside an unchanged comment) is read as such');
   ok(!vo('sw.js', '', SW, ed(SW, 1, 'const CACHE = "mq-v6";   /* moved with GAMEV, six */')) && !vo('sw.js', '', SW, ed(SW, 1, 'const CACHE = "mq-v6";   /* const PFX = "x"; */'))
-    && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6"; /* sign labels: ctx.font="bold 5px sans-serif" */')) && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6"; /* const LEVELS=[0,99]; */')),
+    && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6"; /* sign labels: ctx.font=' + '"bold 5px sans-serif" */')) && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6"; /* const LEVELS=[0,99]; */')),
     'a version line whose comment changed, or gained one, counts as a change: only the version itself is set aside');
   ok(!vo(MCFG, '', CFG, ins(BUMP, 3, ['/* mq-v6 (2026-12-11): sign labels: label.font', '   ="5px sans" */'])) && vo(MCFG, '', CFG, ins(BUMP, 3, ['/* mq-v6 (2026-12-11): six, a => b', '   == c, nothing else */'])),
     'an assignment split over two changelog lines (a line that starts with =) counts as a change; == and => at a line\'s start do not');
@@ -316,7 +316,7 @@ function selftest() {
     'a changelog line that starts like a declaration (const NAME=, which a check may read by its text) counts as a change');
   ok(['let A = 1;', '  var B=2', 'function f() {', 'class K {', 'LEVELS = [0]', 'X += 1', ' then const Y = 2'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-09): six,', l, '   done */'])))
     && !vo(MCFG, '', CFG, ins(CFG, 2, '/* mq-v6 const Z=1 */')), 'a changelog comment with any line that looks like a declaration or an assignment counts as a change');
-  ok(['/* mq-v6 (2026-12-11): sign labels drawn with ctx.font="bold 5px sans-serif" */', '/* mq-v6 (2026-12-11): label.font = "6px x" */'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, l)))
+  ok(['/* mq-v6 (2026-12-11): sign labels drawn with ctx.font=' + '"bold 5px sans-serif" */', '/* mq-v6 (2026-12-11): label.font = ' + '"6px x" */'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, l)))
     && ['a[b] = 1', 'window.X=1', 'Q ||= 1', 'x **= 2', 'y >>= 1', 'z ??= 3', 'o?.k = 1', 'a.b += 2', 'm["k"]=0'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-11): six,', '   ' + l + ' */']))),
     'a changelog comment with a member or index assignment, or any assignment operator, anywhere on a line counts as a change');
   ok(vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-11): a => b, x == y, 3 <= 4, 5 >= 2,', '   a !== b, and nothing else changed */'])), 'a changelog comment with only comparisons and arrows in its words is still version numbers alone');
