@@ -59,7 +59,7 @@ const rules = (ps, { ext, f3, lum, M, span }) => {
 /* ITS DEPTH IS A SETTING (2026-12-10): `depth`, in tiles, front to back. Half a tile when nothing says otherwise, and then the
    very parts it gave before it took a setting, byte for byte (DEFAULT_SHA below is what it gave on the day the setting came:
    a change to the arcade as it stands by default is a change to this number, said in the commit). It takes a depth from a
-   quarter of a tile to a tile and a half (LEAST, MOST: ASSUMED, the range the owner has not settled; under a quarter its
+   quarter of a tile to a tile and a half (LEAST, MOST: the range the owner settled, its deepest a roofed passage; under a quarter its
    piers are slabs thinner than half their width and the arches are holes in a screen, over a tile and a half each arch is a
    passage more than half again as long as it is wide). Everything of it that runs front to back follows the depth: the
    plinth, the piers, the soffit under each arch, the voussoirs and the imposts on both faces, the keystones, the wall over the
@@ -67,7 +67,7 @@ const rules = (ps, { ext, f3, lum, M, span }) => {
    rule above holds at the least, at a tile and at the most as at the default. A depth it does not take (not a number, not
    finite, outside the range, or not the setting's own: one the settings inherit, an object's prototype answering for it)
    builds the arcade as it is by default, and so does a setting it does not know. `spanOf(settings)` is its footprint at that
-   depth. These numbers are the owner's (or ASSUMED for him), never read from the arcade. */
+   depth. These numbers are the owner's, settled by him, never read from the arcade. */
 const DEFAULT = 0.5, LEAST = 0.25, MOST = 1.5;
 const DEEP = ['d', 'sz'];   /* what of a part the depth may change: how deep it is, and a ring's scale front to back */
 const DEFAULT_SHA = '264c44fd189d27d516f8be55f2d17607353d46ce2fc2815f584025fb43f5cc08';

@@ -1095,7 +1095,7 @@ const SHAPES=(function(){
      the three arches turned from them, the wall laid over the arches, and a cream cap along the top, a cornice under its
      coping. Warm orange stucco; four tiles across, a walkway's width, its ends on the blocks' walls (it stands `at`
      "walkway"); the arches spring at about 3.2 m and their crowns stand about 4 m clear, the cap about 5.1 m up.
-     ITS DEPTH IS A SETTING (mq-v346): `depth`, in tiles front to back, half a tile (0.9 m) when nothing says otherwise, and then
+     ITS DEPTH IS A SETTING (mq-v352): `depth`, in tiles front to back, half a tile (0.9 m) when nothing says otherwise, and then
      the very parts it gave before. It takes a number from a quarter of a tile to a tile and a half (ARCADE_DEPTH; under a quarter
      its piers are slabs thinner than half their width, over a tile and a half each arch is a passage more than half again as
      long as it is wide), and anything else (text, not finite, out of that range, or a depth the settings only inherit) builds
