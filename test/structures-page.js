@@ -18,6 +18,7 @@
   const view = ['game', 'eye'].includes(q.get('view')) ? q.get('view') : 'look';
   const shown = want ? [want] : view === 'look' ? all : all.slice(0, 1);
   const street = q.get('street') !== '0';
+  const plant = q.get('plant');            /* a plant for a structure that takes one, by name; the structure itself checks the name */
   let turn = Math.max(0, Math.min(4, parseFloat(q.get('turn') || '0') || 0)) * Math.PI / 2;   /* in quarter turns: 0.5 is an eighth */
   const state = window.structState = { ready: false, built: [], names: all.slice(), view, notes: [] };
   const status = document.getElementById('status'), say = t => { status.textContent = t; };
@@ -113,13 +114,19 @@
   (async () => {
     let S;
     try { S = await loadBuilder(); } catch (e) { say('The engine\'s shape builder did not load: ' + e.message); state.error = e.message; state.ready = true; return; }
+    /* the engine's theme palette (engine/engine.js `const C`), which a plant the library grows in a pot is painted from in the game;
+       this page loads no engine.js, so it is read from the engine's text, as the builder is */
+    if (plant !== null && typeof window.C === 'undefined') try {
+      const m = (await (await fetch('../engine/engine.js', { cache: 'no-store' })).text()).match(/\nconst C=(\{[\s\S]*?\});/);
+      if (m) window.C = new Function('return (' + m[1] + ');')(); } catch (e) { state.notes.push('the engine\'s palette: ' + e.message); }
     if (!all.length) { say('The shape library has no structure (no SHAPES function says its span).'); state.ready = true; return; }
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(total + 60, deep + 60), new THREE.MeshLambertMaterial({ color: G.LOOK.ground }));
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
     const box = (w, h, d, x, y, z, c) => { const m = S.t3MeshOf([{ s: 'box', x, y, z, w, h, d, c }], {}, null); scene.add(m); return m; };
     shown.forEach((k, i) => {
       const fn = lib[k], [w, d] = fn.span, x0 = xs[i], root = new THREE.Group(); root.position.x = x0; scene.add(root);
-      let ps; try { ps = fn({ name: NAME }); } catch (e) { state.notes.push(k + ': ' + e.message); return; }
+      let ps; try { ps = fn(plant === null ? { name: NAME } : { name: NAME, plant }); } catch (e) { state.notes.push(k + ': ' + e.message); return; }
+      if (plant !== null && typeof fn.choose === 'function') { const c = fn.choose(plant); if (c && c.why) state.turnedDown = c.why; }
       const m = S.t3MeshOf(ps, { structure: k }, null); root.add(m); tallest = Math.max(tallest, m.t3Top || 0);
       ps.filter(p => p.slot === 'name' && p.text).forEach(p => nameOn(p, root));
       if (street && fn.at === 'walkway') {   /* the paving of the walkway, and a block of shops on each side of it */
@@ -139,7 +146,7 @@
     });
     if (street && shown.some(k => lib[k].at === 'walkway')) label('shops, 6.75 m', xs[0] - lib[shown[0]].span[0] / 2 - 0.3, BLOCK.h + 0.3, 1.2);
     state.notes.push(...S.notes);
-    say(state.built.map(b => b.name + ' (' + b.parts + ' parts, ' + (b.top * 1.8).toFixed(1) + ' m tall)').join(' · ') + '. Drag or ⟲ ⟳ to turn.');
+    say(state.built.map(b => b.name + ' (' + b.parts + ' parts, ' + (b.top * 1.8).toFixed(1) + ' m tall)').join(' · ') + '. ' + (state.turnedDown ? state.turnedDown + ' ' : '') + 'Drag or ⟲ ⟳ to turn.');
     draw(); state.ready = true;
   })();
 })();
