@@ -1,7 +1,8 @@
-/* THE TEST GARDEN, its page (test/garden.html; what it is and how to open it is said there). The 30 trees stand in rows, one
+/* THE TEST GARDEN, its page (test/garden.html; what it is and how to open it is said there). The trees stand in rows, one
    tree to a row and its seasons across it (spring, summer, autumn, winter), each built by the engine's own plant builder from
-   its file in test/garden/. A season a tree has no file for is an empty place, named. window.gardenState says when the page is
-   ready and what it built, for a script that takes its pictures. */
+   its file in test/garden/. A season a tree has no file for is an empty place, named. An evergreen (its place is "every",
+   test/garden-lib.js) has one look all year, so its row holds its files instead, each named. The camera takes in the
+   tallest tree shown. window.gardenState says when the page is ready and what it built, for a script that takes its pictures. */
 (function () {
   'use strict';
   const G = window.GardenLib, THREE = window.THREE;
@@ -66,24 +67,28 @@
   (async () => {
     let X;
     try { X = await G.loadEngine('../'); } catch (e) { say('The engine\'s plant builder did not load: ' + e.message); state.ready = true; state.error = e.message; return; }
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(span.w + 4, span.d + 4), groundMat); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    /* the ground reaches well past the rows, for the camera a tall tree pulls back */
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(span.w + 40, span.d + 40), groundMat); ground.rotation.x = -Math.PI / 2; scene.add(ground);
     const list = G.GARDEN.filter(g => shown.includes(g.tree));
     if (square) label(shown[0], 0, 0.05, -ROWGAP * 1.15, 'row');
     if (many) {
-      shown.forEach(t => { const s = spot(t, 'spring'); label(t, s.x - 2.6, 0.05, s.z - 0.9, 'row'); });
+      shown.forEach(t => { const s = spot(t, 'spring'), ever = G.GARDEN.some(g => g.tree === t && g.season === 'every'); label(t + (ever ? ', all year' : ''), s.x - 2.6, 0.05, s.z - 0.9, 'row'); });
       G.SEASONS.forEach(season => { const s = spot(shown[shown.length - 1], season); label(season, s.x, 0.05, s.z + ROWGAP * 0.45); });
     }
     const cell = (text, s, gap) => { if (!many) label(text, s.x, 0.05, s.z + 0.9); else if (gap) label(gap, s.x, 0.05, s.z, 'gap'); };
-    for (const t of shown) for (const season of G.SEASONS) {
-      const g = list.find(x => x.tree === t && x.season === season), s = spot(t, season);
-      if (!g) { cell(season + ': no file', s, 'no file'); continue; }
+    let tallest = 0;
+    for (const t of shown) for (const [i, season] of G.SEASONS.entries()) {
+      const ever = list.filter(x => x.tree === t && x.season === 'every');   /* an evergreen's files stand in its row in order */
+      const g = ever.length ? ever[i] : list.find(x => x.tree === t && x.season === season), s = spot(t, season);
+      if (!g) { if (!ever.length) cell(season + ': no file', s, 'no file'); continue; }
       state.asked++;
       let a; try { a = await G.loadPlant('../', g.kind); } catch (e) { state.refused.push(g.kind + ': ' + e.message); continue; }
       const before = X.notes.length, m = X.t3PlantMesh(a, { plant: g.kind }, null, far ? X.PLANTVIEW.far : X.PLANTVIEW.near);
       if (!m) { state.refused.push(g.kind + ': ' + (X.notes.slice(before).join('; ') || 'built nothing')); cell(season + ': refused', s, 'refused'); continue; }
-      m.position.set(s.x, 0, s.z); scene.add(m); state.built++;
-      cell(season, s, null);
+      m.position.set(s.x, 0, s.z); scene.add(m); state.built++; tallest = Math.max(tallest, m.t3Top || 0);
+      cell(ever.length ? g.kind.replace(/_/g, ' ') : season, s, null);
     }
+    span.h = Math.max(span.h, tallest);
     state.notes = X.notes.slice();
     say(state.built + ' of ' + state.asked + ' plant files built' + (far ? ', each as it is drawn far away' : '') +
       (state.refused.length ? '; refused: ' + state.refused.join(' | ') : '') + '. Drag or ⟲ ⟳ to turn.');

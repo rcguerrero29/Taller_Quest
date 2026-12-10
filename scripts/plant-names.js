@@ -25,7 +25,8 @@ const RENAME = Object.freeze({
   aspen_leaf: 'rounded_leaf_1', catkin_tassel: 'tassel_1', snow_ridge: 'snow_ridge_1', birch_leaf: 'toothed_leaf_1',
   cherry_leaf: 'oval_leaf_1', jacaranda_pod: 'seed_pod_1',
   maple_leaf: 'hand_leaf_1', willow_leaf: 'narrow_leaf_1',
-  cherry_bunch: 'blossom_cluster_1', cherry_petal: 'notched_petal_1', pine_needle: 'needle_spray_1', pine_snow_pad: 'snow_pad_1'
+  cherry_bunch: 'blossom_cluster_1', cherry_petal: 'notched_petal_1', pine_needle: 'needle_spray_1', pine_snow_pad: 'snow_pad_1',
+  fan_palm_leaf: 'fan_leaf_1'
 });
 
 /* the engine's check of a plant file, and the names of its shapes, read from the engine as it is */
