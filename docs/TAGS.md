@@ -64,6 +64,7 @@ complaint: it is why nobody can write a validator, a form, or a document that sa
 | Part keys | `engine/engine3d.js`, grep `THE ONE LIST OF WHAT A PART MAY SAY` (`PARTKEYS`) | 21, each with its kind: `s` shape · `x y z` place · `w h d r rt rb t` size · `arc rx ry rz` angle · `sx sy sz` stretch · `c cb` colour · `a` glass; the one list every reader of parts takes its keys from, and `cb`, a second colour by height, added 2026-11-08 — registered below |
 | Kitchen kinds and rows | `engine/kitchen.js` `KITCHEN` | 7 kinds, **closed and only ever added to**; 3 rows (`upper` `counter` `lower`) and `tall`; 3 fullnesses (`room` `almost` `full`, 2026-10-30); 4 finishes (`wood` `white` `violet` `grey`, 2026-10-30, **only ever added to**), `unfinished` (`counter`), `most` (40) and the rules (`add` `move` `canMove` `moveTo` `remove` `paint` `paintAll` `compact`), with `gaps` (sprint 5) — registered below |
 | Kitchen layout | pack `KITCHENWALLS` (by room) or `kitchenLay(room, layout)`; `engine/engine.js`, grep `THE KITCHEN LAYOUT` | `wall` `free` `places` `page` `store` `gaps` `things` `keep`; a place's `kind` `row` `col` `name` `full` `finish` `id`; a thing's `id` `n` `name` `parts` `stand` `pic`; **closed**: any other key refuses the layout whole, and a thing off its list is refused whole — registered below |
+| Map drawing and zoom | pack `PLANDRAW` (by world), `PLANZOOM`; `engine/engine.js`, grep `A WORLD'S OWN DRAWING OF ITS MAP` | `PLANDRAW`: a function `(g, m)` per world id, called in place of the engine's tiles for that world's panel of the map, `m` closed: `world` `rows` `W` `H` `outlines` `s` `zoom` `you` `lang`; `PLANZOOM`: `true` or `{max}`, held to `1.5`–`6` (unset 3); unset is today's map and no zoom — registered below |
 | Camera zoom | pack `CAMZOOM`; `engine/engine.js`, grep `THE CAMERA'S ZOOM` | `true` or `{min, max}`, each a number held to `0.4`–`2`; unset is no zoom — registered below |
 | Outfit | a look's `outfit`; pack `OUTFITTAKE`; `engine/engine.js`, grep `THE OUTFITS A WORLD TURNS ON` | `formal` for every world · `apron` on request, only where the world's `OUTFITTAKE` names it · every other word the everyday clothes; a list written wrong turns nothing on and is told once at boot, `CRIT outfit: …` in the console — registered below |
 | Body | pack `BODYTAKE`, `BODYREST`; `engine/engine3d.js`, grep `THE JOINTED BODY` (`SKELETONS`, `BODYNEAR`) | 1 skeleton, **only ever added to**: `person`, 19 joints (`hips spine chest neck head`, `shoulder elbow wrist` and `upleg knee ankle toe` each `_l` `_r`); turned on only where `BODYTAKE` names it; unset is the card — registered below |
@@ -509,6 +510,18 @@ helper, and the person who hits it will be reading their content files, not `san
   of where it stands today, each held to `0.4`–`2` (unset `0.5` and `1.6`). The camera keeps its angle and moves along its
   own line. Moved by the wheel over the 3D picture, two fingers, and two buttons beside the turn; kept for the visit, never
   stored. **Saying nothing is no zoom**: no buttons, no wheel, no pinch, the camera exactly where it stood.
+- **Registered 2026-12-09 — `PLANDRAW` and `PLANZOOM`.** `PLANDRAW`, an object by world id, each a function `(g, m)`
+  the engine calls in place of its own tiles for that world's panel of the map: `g` the map's context, moved to the panel's
+  corner, clipped to it and zoomed; `m` exactly `world` `rows` (a copy that cannot change) `W` `H` `outlines` (a copy) `s`
+  `zoom` `you` (`{x, y}` in that world, or `null`) `lang`. The folds, labels, marks and ◉ are still drawn over it. A key
+  naming no world or a value that is not a function draws nothing and is told at boot in red; a drawing that throws leaves
+  the engine's tiles and is told once. `PLANZOOM`, `true` or `{max}` (`1.5`–`6`, unset `3`): two buttons under the map step
+  from 1 by ×1.5 to `max`, the ground drawn larger round where you are and never past the paper's edge, the labels, marks
+  and ◉ moved with their places at their size at 1, named with `zoomIn` `zoomOut` (below:
+  the camera's words, now read by the map's zoom too). Rule 1 passes: a drawing of a map and how near it is drawn. Rule 2
+  passes: every field is a map's in any world. Neither collides with a word already here (`PLANSCALE` is the map's layout,
+  not its drawing). **Saying neither is today's map, pixel for pixel, and no buttons**; `test/lib/mapseam.js` holds it there
+  against the engine before the change, in every world. **Not** decided: panning a zoomed map by hand, pinch and wheel.
 - **Registered 2026-10-30 — a world's words for the kitchen, the closet and the zoom**, in its `UI` strings per language:
   `kitOpen` (the slot's word for Open), `kitKinds` (a kind's name, `{fridge: …}`, for a place with no name of its own),
   `kitWhich` (the title of the page that offers each place of a column), `closet` (the slot beside a closet), `closetTitle`
