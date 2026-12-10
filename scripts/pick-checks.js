@@ -93,9 +93,11 @@ const VERSION_LINE = { 'config.js': new RegExp(String.raw`^\s*const\s+GAMEV\s*=\
 const CHANGELOG = /^\s*\/\*\s*[a-z]+-v\d+\b/;
 /* a check reads a version number from the text when it matches the assignment itself: GAMEV or CACHE, then = */
 const READS_VERSION = /\b(?:GAMEV|CACHE)(?:\s|\\s[*+?]?)*=(?!=)/;
-/* a line some check could read as code by its text alone, comment or not (a check may find `const NAME=` line by line):
-   a declaration or an assignment at the start of the line, or a declaration anywhere on it */
-const DECLARED = /^\s*(?:(?:const|let|var|function|class|export|import)\b|[A-Za-z_$][\w$]*\s*[-+*\/%&|^]?=(?!=))|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)/;
+/* a line some check could read as code by its text alone, comment or not (a check may find `const NAME=` line by line,
+   or scan every file for `font="5px `): a line that starts with a declaration word, a declaration anywhere on it, or
+   anything shaped like an assignment anywhere on it (a name, a member or an index, then =, +=, **=, ||=, ??= and the
+   like; not ==, => or <=). When in doubt it counts as code, and the change counts */
+const DECLARED = /^\s*(?:const|let|var|function|class|export|import)\b|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)|[\w$\]]\s*(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*\/%&|^])?=(?![=>])/;
 /* where a changelog comment that opens on line j ends: the line it closes on, with nothing after the close; -1 when it is
    not one (it does not open with a version, it never closes, something follows its close, or a line of it looks like a
    declaration) */
@@ -133,7 +135,7 @@ function versionOnlyFiles(base, changed) {
   return changed.filter(f => {
     if (!VERSION_LINE[path.posix.basename(f)]) return false;
     try {
-      const diff = cp.execFileSync('git', ['diff', '-U0', base, '--', f], { cwd: ROOT, encoding: 'utf8' });
+      const diff = cp.execFileSync('git', ['diff', '-U0', '--end-of-options', base, '--', f], { cwd: ROOT, encoding: 'utf8' });
       const before = cp.execFileSync('git', ['show', base + ':' + f], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
       return versionOnlyDiff(f, diff, before, fs.readFileSync(path.join(ROOT, f), 'utf8'));
     } catch (e) { return false; }
@@ -307,6 +309,10 @@ function selftest() {
     'a changelog line that starts like a declaration (const NAME=, which a check may read by its text) counts as a change');
   ok(['let A = 1;', '  var B=2', 'function f() {', 'class K {', 'LEVELS = [0]', 'X += 1', ' then const Y = 2'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-09): six,', l, '   done */'])))
     && !vo(MCFG, '', CFG, ins(CFG, 2, '/* mq-v6 const Z=1 */')), 'a changelog comment with any line that looks like a declaration or an assignment counts as a change');
+  ok(['/* mq-v6 (2026-12-11): sign labels drawn with ctx.font="bold 5px sans-serif" */', '/* mq-v6 (2026-12-11): label.font = "6px x" */'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, l)))
+    && ['a[b] = 1', 'window.X=1', 'Q ||= 1', 'x **= 2', 'y >>= 1', 'z ??= 3', 'o?.k = 1', 'a.b += 2', 'm["k"]=0'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-11): six,', '   ' + l + ' */']))),
+    'a changelog comment with a member or index assignment, or any assignment operator, anywhere on a line counts as a change');
+  ok(vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-11): a => b, x == y, 3 <= 4, 5 >= 2,', '   a !== b, and nothing else changed */'])), 'a changelog comment with only comparisons and arrows in its words is still version numbers alone');
   const LOG = ins(CFG, 2, '/* mq-v5 (2026-12-02): a note added to the changelog */');
   ok(vo(MCFG, '@@ -2,0 +3 @@\n+' + LOG[2] + '\n', CFG, LOG), 'a changelog line alone, beside GAMEV, is version numbers alone');
   ok(!vo(MCFG, '', CFG, ed(CFG, 5, 'const LEVELS=[0,99];')), 'any other edit to the same file counts as a change');
