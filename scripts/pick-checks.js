@@ -96,8 +96,9 @@ const READS_VERSION = /\b(?:GAMEV|CACHE)(?:\s|\\s[*+?]?)*=(?!=)/;
 /* a line some check could read as code by its text alone, comment or not (a check may find `const NAME=` line by line,
    or scan every file for `font="5px `): a line that starts with a declaration word, a declaration anywhere on it, or
    anything shaped like an assignment anywhere on it (a name, a member or an index, then =, +=, **=, ||=, ??= and the
-   like; not ==, => or <=). When in doubt it counts as code, and the change counts */
-const DECLARED = /^\s*(?:const|let|var|function|class|export|import)\b|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)|[\w$\]]\s*(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*\/%&|^])?=(?![=>])/;
+   like; not ==, => or <=), or a line that starts with = (an assignment split over two lines). When in doubt it counts
+   as code, and the change counts */
+const DECLARED = /^\s*(?:const|let|var|function|class|export|import)\b|^\s*=(?![=>])|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)|[\w$\]]\s*(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*\/%&|^])?=(?![=>])/;
 /* where a changelog comment that opens on line j ends: the line it closes on, with nothing after the close; -1 when it is
    not one (it does not open with a version, it never closes, something follows its close, or a line of it looks like a
    declaration) */
@@ -110,7 +111,7 @@ function changelogEnd(lines, j) {
   }
   return -1;
 }
-/* a text with its version line marked in place and its changelog comments (in a config.js, the run straight after GAMEV)
+/* a text with its version literal masked in place and its changelog comments (in a config.js, the run straight after GAMEV)
    taken out; null when the file's name is not one that holds a version */
 function withoutVersions(file, text) {
   const re = VERSION_LINE[path.posix.basename(file)];
@@ -118,7 +119,8 @@ function withoutVersions(file, text) {
   const lines = String(text).split('\n'), out = [];
   for (let i = 0; i < lines.length; i++) {
     if (!re.test(lines[i])) { out.push(lines[i]); continue; }
-    out.push('\u0000 the version line');
+    /* only the version literal is set aside: anything else on the line (a comment after it included) must be unchanged */
+    out.push(lines[i].replace(new RegExp(VERSION_LITERAL), '"\u0000 the version"'));
     if (path.posix.basename(file) !== 'config.js') continue;
     for (let end; (end = changelogEnd(lines, i + 1)) >= 0;) i = end;
   }
@@ -285,9 +287,14 @@ function selftest() {
   const vo = (file, d, a0, a1) => versionOnlyDiff(file, d, a0.join('\n'), a1.join('\n'));
   const BUMP = ins(ed(CFG, 1, 'const GAMEV="mq-v6";'), 2, '/* mq-v6 (2026-12-09): six */');
   const dBump = '@@ -2 +2 @@\n-' + CFG[1] + '\n+' + BUMP[1] + '\n@@ -2,0 +3 @@\n+' + BUMP[2] + '\n';
-  const SW2 = ed(SW, 1, 'const CACHE = "mq-v6";   /* moved with GAMEV, six */'), dSw = '@@ -2 +2 @@\n-' + SW[1] + '\n+' + SW2[1] + '\n';
+  const SW2 = ed(SW, 1, 'const CACHE = "mq-v6";   /* moved with GAMEV */'), dSw = '@@ -2 +2 @@\n-' + SW[1] + '\n+' + SW2[1] + '\n';
   const MCFG = 'content/meridian/config.js';
-  ok(vo(MCFG, dBump, CFG, BUMP) && vo('sw.js', dSw, SW, SW2), 'a change to version numbers alone (GAMEV, its changelog line, CACHE and its comment) is read as such');
+  ok(vo(MCFG, dBump, CFG, BUMP) && vo('sw.js', dSw, SW, SW2), 'a change to version numbers alone (GAMEV, its changelog line, CACHE beside an unchanged comment) is read as such');
+  ok(!vo('sw.js', '', SW, ed(SW, 1, 'const CACHE = "mq-v6";   /* moved with GAMEV, six */')) && !vo('sw.js', '', SW, ed(SW, 1, 'const CACHE = "mq-v6";   /* const PFX = "x"; */'))
+    && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6"; /* sign labels: ctx.font="bold 5px sans-serif" */')) && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6"; /* const LEVELS=[0,99]; */')),
+    'a version line whose comment changed, or gained one, counts as a change: only the version itself is set aside');
+  ok(!vo(MCFG, '', CFG, ins(BUMP, 3, ['/* mq-v6 (2026-12-11): sign labels: label.font', '   ="5px sans" */'])) && vo(MCFG, '', CFG, ins(BUMP, 3, ['/* mq-v6 (2026-12-11): six, a => b', '   == c, nothing else */'])),
+    'an assignment split over two changelog lines (a line that starts with =) counts as a change; == and => at a line\'s start do not');
   const LONG = ins(ed(CFG, 1, 'const GAMEV="mq-v6";'), 2, ['/* mq-v6 (2026-12-09): six, said', '   over three lines, with a /* inside', '   (engine/engine.js, grep "SIX") */']);
   ok(vo(MCFG, '', CFG, LONG), 'a changelog comment over several lines, beside GAMEV, is version numbers alone');
   const ALL = [MCFG, 'sw.js'];
