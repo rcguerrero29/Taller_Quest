@@ -370,7 +370,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM DOORS DOORLOOK SOLIDX PETPASS OUTLINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY DOORS DOORLOOK SOLIDX PETPASS OUTLINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -476,6 +476,32 @@ promise. A drawing that throws leaves its panel to the engine's tiles and is tol
 key that names no world, or a value that is not a function, draws nothing and is told at boot. **Say neither and the map is
 the engine's, pixel for pixel, with no buttons** — `test/lib/mapseam.js` (run by `test/engine.smoke.js`, grep `mapseam:`)
 holds every world of every shell to the engine before the change, and plants a drawing and zoom on a page of its own.
+
+**`PLANDIRECTORY`** (maps.js or config.js, mq-v336) — the engine's own drawing of your map in the look of a shopping
+centre's printed directory, switched on with one key: `true` for every place the map draws a panel of, or a list of place
+ids for only those. It draws from what your world already has, nothing new: a warm cream ground, walkable floor a lighter
+cream, `nature` tiles soft green (grass where they are walked on, a planted bed where they are solid), `water` soft blue,
+the engine's road (`≈`, or a tile you give `kind:"road"` in `TILEMETA`) light grey with a thin dashed middle on a road two
+tiles or more across and stripes on the crossing (`-`). Every wall and facade tile stands up a little, seen at a slant from
+the south: its top in your `MAPCOL` colour softened toward the cream, its south face a shade darker, a thin edge and a soft
+shadow, so a room is a floor plan with raised walls and its furniture small flat shapes. Your `OUTLINES` buildings stand up
+by their own `h`: the roof in its roof colour (a sloped roof's `c`, else `cap`), the walls that face south in `wall`, a
+nearer building in front of a farther one. A door that leads somewhere is a gold mark on top of everything; every door is
+a gap in its wall. Your `TOWNLBL` labels are written in small capitals with a light halo, in their own colour where it is
+dark and a dark ink where it is light (a pale label was written for a dark building), and one standing on an outline
+moves up with its roof. Labels, marks, where the player is going and the ◉ keep their size however near the map is.
+
+```js
+const PLANDIRECTORY=true;              /* every place the map draws */
+/* const PLANDIRECTORY=["yard","hall"];   or only these */
+```
+
+With `PLANDIRECTORY` the map zooms (as `PLANZOOM: true`, to 3) unless you say `PLANZOOM` yourself: `false` for no zoom,
+`{max}` for another depth. A place with a `PLANDRAW` of its own keeps it. A value that is neither `true` nor a list, and a
+name that is no place, draw nothing and are told at boot in red (`CRIT plan: …`); if the look ever fails on a panel, that
+panel is the engine's tiles and it is told once. **Leave it out and the map is the engine's, pixel for pixel** —
+`test/lib/mapseam.js` holds that, and plants the look with buildings of two heights on a page of its own: every panel drawn,
+each building raised, a room a floor plan, every mark tapped at the nearest zoom and the farthest.
 
 **`TROLLEYAT` — an optional seam with a boot audit of its own (as `OUTFITTAKE` is, §7), so it is worth its own paragraph.**
 One entry per line: `{world, row, from, to, stops}`. `stops` is a **list of platform tiles — the tile

@@ -10083,7 +10083,7 @@ function youRing(dot){
 const RINGCLEAR=2;
 function planWord(g2,t,x,y){     /* a word just written on the plan: what, where, how, and the box its letters fill */
   const m=g2.measureText(t);
-  return {t,x,y,font:g2.font,align:g2.textAlign,base:g2.textBaseline,ls:g2.letterSpacing,
+  return {t,x,y,font:g2.font,align:g2.textAlign,base:g2.textBaseline,ls:g2.letterSpacing,fvc:g2.fontVariantCaps,
     b:[x-m.actualBoundingBoxLeft,y-m.actualBoundingBoxAscent,x+m.actualBoundingBoxRight,y+m.actualBoundingBoxDescent]};}
 function ringClear(g2,words,cx,cy,rc,bw){   /* called just before the ring (radius rc, bw wide) is drawn; returns what puts its words back through it, or null */
   const R=rc+bw/2+1.5,e=RINGCLEAR+1,near=words.filter(q=>q.b[0]-e<cx+R&&q.b[2]+e>cx-R&&q.b[1]-e<cy+R&&q.b[3]+e>cy-R);
@@ -10096,7 +10096,7 @@ function ringClear(g2,words,cx,cy,rc,bw){   /* called just before the ring (radi
   return ()=>{const cut=document.createElement("canvas");cut.width=cut.height=N;
     const k=cut.getContext("2d");k.setTransform(T.a,T.b,T.c,T.d,T.e-X,T.f-Y);
     k.fillStyle=k.strokeStyle="#000";k.lineWidth=2*RINGCLEAR;k.lineJoin="round";
-    near.forEach(q=>{k.font=q.font;k.textAlign=q.align;k.textBaseline=q.base;if(k.letterSpacing!==undefined&&q.ls!==undefined)k.letterSpacing=q.ls;
+    near.forEach(q=>{k.font=q.font;k.textAlign=q.align;k.textBaseline=q.base;if(k.letterSpacing!==undefined&&q.ls!==undefined)k.letterSpacing=q.ls;if(k.fontVariantCaps!==undefined&&q.fvc)k.fontVariantCaps=q.fvc;
       k.fillText(q.t,q.x,q.y);k.strokeText(q.t,q.x,q.y);});                   /* each letter, and RINGCLEAR px round it */
     /* only where the ring itself is drawn: nothing else moves. The band is the ring's width and 2 px more each side, so
        every pixel the ring's soft edge touches lies wholly inside it and is put back whole. At 1 px more in all (until
@@ -10146,19 +10146,211 @@ const PLANDRAWS=(()=>{const D=typeof PLANDRAW!=="undefined"?PLANDRAW:undefined,o
     else out[id]=D[id];});
   return out;})();
 const PLANDRAWTOLD=new Set();
-/* one panel drawn by its world's own drawing: true where it was, false where the engine draws it (none, or it threw) */
+/* ═══════════ THE DIRECTORY LOOK OF THE MAP (mq-v336) ═══════════
+   One optional key, off until a pack declares it:
+     const PLANDIRECTORY=true;            every place the map draws a panel of, drawn in the directory look
+     const PLANDIRECTORY=["yard","hall"]; only the places it names
+   The engine's own drawing of a panel, in place of its tiles, the way a shopping centre's printed directory is drawn: a warm
+   cream ground, walkable floor a lighter cream, grass and planting soft green, water soft blue, roads a light grey with a
+   thin dashed line down the middle of a road at least two tiles across and stripes on a crossing; every building RAISED a
+   little in a light oblique projection: its roof lifted straight up the screen, the walls that face south shown below it,
+   a thin darker edge and a soft shadow to the south-east. It is drawn from what the world already has and nothing new:
+   · its rows, read by WHAT each tile is (TILES kind), never by its letter: a wall or a facade is a wall, raised
+     PLANDIR.lift of a tile, its top its map colour (MAPCOL) softened toward the cream and its face a shade darker, the
+     engine's own tones where the world gave it none, so a room's walls are raised strips with their tops lighter and its
+     floor is cream, a floor plan; furniture, appliances and props are small flat shapes in their map colour, softened;
+     a fence is a line; a tree a soft green crown; a walkable `nature` tile grass and a solid one a planted bed; water is
+     `water`; a road is the engine's road letter "≈" or a world's `road` kind, its crossing the engine's "-";
+   · its OUTLINES buildings, each raised by its own height (`h` × PLANDIR.K tiles on the screen), drawn south edge last so
+     a nearer building stands in front of a farther one: the roof in its roof colour (olCap: a sloped roof's own colour,
+     else the cap), a flat roof with its low wall as a line just inside its edge, the walls that face south in the wall
+     colour (a side turned east or west a shade darker), a darker edge round each, and a soft shadow;
+   · its doors: every tile a door leads from (portalsOf) and every door letter (DOORSET) is a GAP in its wall, and a door
+     that leads somewhere is drawn ON TOP of everything in the engine's gold, the mark the line under the map promises;
+     a stair that leads nowhere is three treads.
+   Everything the engine draws over a panel still comes after it, as for PLANDRAW: the folds, the labels, the marks, where
+   you are going and the ◉, at their size whatever the zoom. A label (TOWNLBL) on a panel drawn this way is written in the
+   look's own hand: small capitals, a letter of tracking, a light halo round each letter, in its own colour where that is
+   dark and in the look's ink where it is light (a pale label was written for a dark building); a label that stands on a
+   building from an outline moves up with its roof, never past the paper's top.
+   With PLANDIRECTORY the map zooms (PLANZOOM true) unless the pack says otherwise (`const PLANZOOM=false`, or {max}).
+   A world's own drawing (PLANDRAW) of a place wins over this look for that place. A value that is neither true nor a
+   list of places, and a name that is no place, are told at boot in red and draw nothing; if the drawing ever throws, its
+   panel is the engine's own tiles and it is told once. A pack that declares no PLANDIRECTORY gets the map it always did,
+   pixel for pixel (test/lib/mapseam.js). */
+const PLANDIRS=(()=>{const D=typeof PLANDIRECTORY!=="undefined"?PLANDIRECTORY:undefined,out=new Set();
+  if(D===undefined||D===false)return out;
+  if(D===true){Object.keys(WORLDS).forEach(id=>out.add(id));return out;}
+  if(!Array.isArray(D)||!D.length){let say;try{say=JSON.stringify(D);}catch(e){say=String(D);}
+    mqwarn("plan","PLANDIRECTORY is "+String(say).slice(0,40)+", and it is true or a list of places, so every map is the engine's own",true);return out;}
+  D.forEach(id=>{if(typeof id!=="string"||!Object.prototype.hasOwnProperty.call(WORLDS,id))mqwarn("plan","PLANDIRECTORY names "+JSON.stringify(id)+", which is not a place, so it draws nothing",true);
+    else out.add(id);});
+  return out;})();
+/* `true` is every place, those a game builds later included: each is taken the first time it is asked about, so a place that
+   is let go of (by a check, to see the engine's own tiles beside the look) stays let go of */
+const PLANDIRALL=typeof PLANDIRECTORY!=="undefined"&&PLANDIRECTORY===true,PLANDIRSEEN=new Set(PLANDIRS);
+function planDirWants(id){
+  if(PLANDIRALL&&!PLANDIRSEEN.has(id)&&Object.prototype.hasOwnProperty.call(WORLDS,id)){PLANDIRSEEN.add(id);PLANDIRS.add(id);}
+  return PLANDIRS.has(id);}
+/* a panel to be drawn in the directory look: the place is wanted, and no drawing of the world's own takes it */
+const planDirOn=id=>planDirWants(id)&&!Object.prototype.hasOwnProperty.call(PLANDRAWS,id);
+/* the panels the look drew in the drawing of the map now under way (its labels are written in its hand only there) */
+let PLANDIRDREW=new Set();
+/* the look's colours, and how far a building stands up: `lift` a wall of tiles, in tiles; `K` tiles on the screen a tile of an outline's height */
+const PLANDIR=Object.freeze({ground:"#F1EBDD",floor:"#FAF6EC",grass:"#C9DDB3",plant:"#A6C78B",plantEdge:"#7FA866",
+  water:"#B3D2E6",waterLine:"#DCEBF5",road:"#DFDDD8",roadLine:"#FCFCFA",wallTop:"#EAE1CD",wallFace:"#C4B69B",cream:"#F7F1E3",
+  edge:"rgba(74,60,36,.58)",shadow:"rgba(74,58,30,.15)",gold:"#E0B45C",goldEdge:"#94701F",thing:"#B9AC95",fence:"#B49A76",
+  tread:"#B9AE92",ink:"#3B3328",halo:"rgba(255,251,241,.94)",lift:0.42,K:0.42});
+const pdOk=h=>typeof h==="string"&&/^#[0-9a-fA-F]{6}$/.test(h);
+const pdRGB=h=>{const v=parseInt(h.slice(1),16);return [v>>16&255,v>>8&255,v&255];};
+const pdHex=a=>"#"+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
+const pdMix=(a,b,t)=>{const A=pdRGB(a),B=pdRGB(b);return pdHex(A.map((v,i)=>v+(B[i]-v)*t));};
+const pdShade=(a,f)=>pdHex(pdRGB(a).map(v=>v*f));
+const pdLuma=h=>{const [r,g,b]=pdRGB(h);return 0.299*r+0.587*g+0.114*b;};
+/* what a tile is, to this look: read off its kind (TILES), the engine's road and crossing letters, and whether it is solid */
+function pdKind(g){
+  if(g===OUTLINEG)return "outline";
+  const k=(TILES[g]||{}).kind;
+  if(k==="wall"||k==="facade")return "wall";
+  if(k==="water")return "water";
+  if(g==="≈"||k==="road")return "road";
+  if(g==="-")return "cross";
+  if(k==="tree")return "tree";
+  if(k==="nature")return SOLID.has(g)?"plant":"grass";
+  if(k==="fence")return "fence";
+  if(k==="stair")return "stair";
+  if(SOLID.has(g)||k==="furniture"||k==="appliance"||k==="prop"||k==="marker"||k==="site"||k==="transit"||k==="gear")return "thing";
+  return "floor";}
+/* a wall tile's two tones: its map colour softened toward the cream for its top, and a shade darker for its face */
+function pdWallTones(g,col){
+  const c=col[g];if(!pdOk(c))return {top:PLANDIR.wallTop,face:PLANDIR.wallFace};
+  return {top:pdMix(c,PLANDIR.cream,0.5),face:pdShade(pdMix(c,PLANDIR.cream,0.22),0.9)};}
+/* how far a label at x,y (tiles) of a place moves up with the building it stands on, in tiles: an outline's lift, else 0 */
+function planDirLift(id,x,y){const o=olAt(id,Math.floor(x),Math.floor(y));return o?o.h*PLANDIR.K:0;}
+/* the directory look of one panel, called as a PLANDRAW is (grep "A WORLD'S OWN DRAWING OF ITS MAP"), with the same `m` */
+function planDirectory(g,m){
+  const s=m.s,W=m.W,H=m.H,rows=m.rows,P=PLANDIR,col={...BASECOL,...(typeof MAPCOL!=="undefined"?MAPCOL:{})};
+  const lw=Math.max(0.35,0.9/Math.sqrt(m.zoom||1)),L=P.lift*s;
+  const go=new Set();portalsOf(m.world).forEach(p=>go.add(p.x+","+p.y));
+  const at=(x,y)=>(y>=0&&y<H&&x>=0&&x<W)?rows[y][x]:"";
+  const K=[];for(let y=0;y<H;y++){K.push([]);for(let x=0;x<W;x++){const c=at(x,y);
+    K[y].push(go.has(x+","+y)?"door":(DOORSET.has(c)||(TILES[c]||{}).kind==="door")?"gap":pdKind(c));}}
+  const kd=(x,y)=>(y>=0&&y<H&&x>=0&&x<W)?K[y][x]:"";
+  const up=(x,y)=>{const k=kd(x,y);return k==="wall"||k==="outline";};
+  /* 1 · the ground and every flat area, one path a colour so neighbouring tiles meet without a seam */
+  g.fillStyle=P.ground;g.fillRect(0,0,W*s,H*s);
+  const fills={},add=(c,x,y)=>{(fills[c]=fills[c]||new Path2D()).rect(x*s,y*s,s,s);};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=K[y][x];
+    if(k==="water")add(P.water,x,y);else if(k==="road"||k==="cross")add(P.road,x,y);
+    else if(k==="grass"||k==="plant")add(P.grass,x,y);else if(k!=="wall"&&k!=="outline")add(P.floor,x,y);}
+  Object.keys(fills).forEach(c=>{g.fillStyle=c;g.fill(fills[c]);});
+  /* 2 · what is painted on the ground: a road's dashed middle, a crossing's stripes, water's ripple */
+  g.lineCap="butt";
+  const run=(x,y,dx,dy)=>{let a=0,b=0;const r=k=>k==="road"||k==="cross";
+    while(r(kd(x-dx*(a+1),y-dy*(a+1))))a++;while(r(kd(x+dx*(b+1),y+dy*(b+1))))b++;return [a,b];};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=K[y][x];
+    if(k==="road"){const [u,d]=run(x,y,0,1),[l,r]=run(x,y,1,0),across=u+d+1,along=l+r+1;
+      g.strokeStyle=P.roadLine;g.lineWidth=lw*1.2;
+      if(across>=2&&along>=across&&along>=3){const c=(y-u)+across/2;
+        if(y<c&&c<=y+1){g.beginPath();g.moveTo(x*s+s*0.2,c*s);g.lineTo(x*s+s*0.7,c*s);g.stroke();}}
+      else if(along>=2&&across>along&&across>=3){const c=(x-l)+along/2;
+        if(x<c&&c<=x+1){g.beginPath();g.moveTo(c*s,y*s+s*0.2);g.lineTo(c*s,y*s+s*0.7);g.stroke();}}}
+    else if(k==="cross"){const [l,r]=run(x,y,1,0),[u,d]=run(x,y,0,1);g.fillStyle=P.roadLine;
+      if(l+r>=u+d)[0.18,0.58].forEach(f=>g.fillRect(x*s+s*0.12,y*s+s*f,s*0.76,s*0.22));
+      else [0.18,0.58].forEach(f=>g.fillRect(x*s+s*f,y*s+s*0.12,s*0.22,s*0.76));}
+    else if(k==="water"&&(x+y)%3===0){g.strokeStyle=P.waterLine;g.lineWidth=lw;g.beginPath();
+      g.moveTo(x*s+s*0.15,y*s+s*0.55);g.quadraticCurveTo(x*s+s*0.5,y*s+s*0.35,x*s+s*0.85,y*s+s*0.55);g.stroke();}}
+  /* 3 · the things that stand on the floor, drawn flat: furniture and props, fences, trees and beds, a stair's treads */
+  const rr=(x0,y0,w,h,r)=>{g.beginPath();if(g.roundRect)g.roundRect(x0,y0,w,h,r);else g.rect(x0,y0,w,h);};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=K[y][x],c=at(x,y),sx=x*s,sy=y*s;
+    if(k==="thing"){const t=pdOk(col[c])?pdMix(col[c],P.cream,0.35):P.thing;
+      g.fillStyle=t;rr(sx+s*0.18,sy+s*0.22,s*0.64,s*0.56,s*0.1);g.fill();
+      g.strokeStyle=pdShade(t,0.7);g.lineWidth=lw*0.8;g.stroke();}
+    else if(k==="fence"){const same=(ax,ay)=>kd(ax,ay)==="fence",ew=same(x-1,y)||same(x+1,y),ns=same(x,y-1)||same(x,y+1);
+      g.strokeStyle=pdOk(col[c])?pdMix(col[c],P.cream,0.3):P.fence;g.lineWidth=Math.max(0.8,s*0.12);g.lineCap="round";g.beginPath();
+      if(ew&&!ns){g.moveTo(sx,sy+s/2);g.lineTo(sx+s,sy+s/2);}
+      else if(ns&&!ew){g.moveTo(sx+s/2,sy);g.lineTo(sx+s/2,sy+s);}
+      else if(ew&&ns){g.moveTo(sx,sy+s/2);g.lineTo(sx+s/2,sy+s/2);g.lineTo(sx+s/2,sy+s);}
+      else{g.moveTo(sx+s*0.2,sy+s/2);g.lineTo(sx+s*0.8,sy+s/2);}
+      g.stroke();g.lineCap="butt";}
+    else if(k==="tree"||k==="plant"){g.fillStyle=P.plant;g.strokeStyle=P.plantEdge;g.lineWidth=lw*0.8;
+      g.beginPath();g.arc(sx+s/2,sy+s/2,s*(k==="tree"?0.4:0.3),0,7);g.fill();g.stroke();}
+    else if(k==="grass"&&(x*7+y*3)%4===0){g.strokeStyle=P.plantEdge;g.lineWidth=lw*0.7;g.beginPath();
+      [[0.35,0.62,0.3,0.42],[0.5,0.62,0.52,0.38],[0.65,0.62,0.72,0.44]].forEach(([a,b,c2,d])=>{g.moveTo(sx+s*a,sy+s*b);g.lineTo(sx+s*c2,sy+s*d);});g.stroke();}
+    else if(k==="stair"){g.strokeStyle=P.tread;g.lineWidth=lw;g.beginPath();
+      [0.25,0.5,0.75].forEach(f=>{g.moveTo(sx+s*0.12,sy+s*f);g.lineTo(sx+s*0.88,sy+s*f);});g.stroke();}}
+  /* 4 · every raised thing's soft shadow, to the south-east, under them all */
+  const sh=new Path2D();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(K[y][x]==="wall")sh.rect(x*s+L*0.55,y*s+L*0.3,s,s);
+  const OL=(m.outlines||[]).map(o=>{const pts=o.pts.map(p=>[p[0]*s,p[1]*s]),hh=o.h*P.K*s;
+    let A=0;pts.forEach((p,j)=>{const q=pts[(j+1)%pts.length];A+=p[0]*q[1]-q[0]*p[1];});
+    return {o,pts,hh,A,south:Math.max(...o.pts.map(p=>p[1]))};}).sort((a,b)=>a.south-b.south);
+  OL.forEach(b=>{b.pts.forEach((p,j)=>{const q=[p[0]+b.hh*0.35,p[1]+b.hh*0.18];j?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1]);});sh.closePath();});
+  g.fillStyle=P.shadow;g.fill(sh);
+  /* 5 · the raised things, the farther first: each row of wall tiles, and each outline once the rows north of its south edge are up */
+  const olDraw=b=>{const {o,pts,hh,A}=b,n=pts.length,wall=pdOk(o.wall)?o.wall:P.wallFace,cap=olCap(o),roof=pdOk(cap)?cap:P.wallTop;
+    g.lineWidth=lw;g.lineJoin="round";
+    for(let j=0;j<n;j++){const a=pts[j],c=pts[(j+1)%n],ex=c[0]-a[0],ey=c[1]-a[1],len=Math.hypot(ex,ey)||1;
+      const nx=(A>0?ey:-ey)/len,ny=(A>0?-ex:ex)/len;
+      if(ny<=0.01)continue;                                   /* a wall turned away from the viewer is hidden behind its roof */
+      g.fillStyle=Math.abs(nx)<0.2?wall:pdShade(wall,nx>0?0.95:0.86);g.strokeStyle=pdShade(wall,0.6);
+      g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.lineTo(c[0],c[1]-hh);g.lineTo(a[0],a[1]-hh);g.closePath();g.fill();g.stroke();}
+    g.fillStyle=roof;g.strokeStyle=pdShade(wall,0.55);g.beginPath();pts.forEach((p,j)=>j?g.lineTo(p[0],p[1]-hh):g.moveTo(p[0],p[1]-hh));g.closePath();g.fill();g.stroke();
+    if(o.roof&&o.roof.kind==="flat"){const cx=pts.reduce((v,p)=>v+p[0],0)/n,cy=pts.reduce((v,p)=>v+p[1],0)/n-hh;
+      g.strokeStyle=pdShade(pdOk(o.roof.c)?o.roof.c:wall,0.88);g.beginPath();
+      pts.forEach((p,j)=>{const X=cx+(p[0]-cx)*0.92,Y=cy+(p[1]-hh-cy)*0.92;j?g.lineTo(X,Y):g.moveTo(X,Y);});g.closePath();g.stroke();}};
+  let oi=0;
+  for(let y=0;y<H;y++){
+    while(oi<OL.length&&OL[oi].south<y+1)olDraw(OL[oi++]);
+    const tops={},faces={},edge=new Path2D();let any=false;
+    for(let x=0;x<W;x++){if(K[y][x]!=="wall")continue;any=true;
+      const T=pdWallTones(at(x,y),col),sx=x*s,sy=y*s,face=!up(x,y+1);
+      (tops[T.top]=tops[T.top]||new Path2D()).rect(sx,sy-L,s,s);
+      if(face)(faces[T.face]=faces[T.face]||new Path2D()).rect(sx,sy+s-L,s,L);
+      if(!up(x,y-1)){edge.moveTo(sx,sy-L);edge.lineTo(sx+s,sy-L);}
+      if(!up(x-1,y)){edge.moveTo(sx,sy-L);edge.lineTo(sx,face?sy+s:sy+s-L);}
+      if(!up(x+1,y)){edge.moveTo(sx+s,sy-L);edge.lineTo(sx+s,face?sy+s:sy+s-L);}
+      if(face){edge.moveTo(sx,sy+s);edge.lineTo(sx+s,sy+s);}}
+    if(!any)continue;
+    Object.keys(faces).forEach(c=>{g.fillStyle=c;g.fill(faces[c]);});
+    Object.keys(tops).forEach(c=>{g.fillStyle=c;g.fill(tops[c]);});
+    g.strokeStyle=P.edge;g.lineWidth=lw;g.stroke(edge);}
+  while(oi<OL.length)olDraw(OL[oi++]);
+  /* 6 · on top of everything: every door that leads somewhere, in gold */
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(K[y][x]==="door"){
+    g.fillStyle=P.gold;rr(x*s+s*0.1,y*s+s*0.1,s*0.8,s*0.8,s*0.16);g.fill();g.strokeStyle=P.goldEdge;g.lineWidth=lw;g.stroke();}}
+/* a label (TOWNLBL) on a panel drawn in the directory look: small capitals with a letter of tracking and a light halo, in its
+   own colour where that is dark and the look's ink where it is light; standing on a building from an outline, it moves up
+   with the roof, never past the paper's top. Kept at its size whatever the zoom, as every label is. */
+function planDirLabel(g2,l,pn,s,es,Z,words){
+  const t=es?l.es:l.en,sz=l.s||10,c=pdOk(l.c)&&pdLuma(l.c)<150?l.c:PLANDIR.ink;
+  g2.font="700 "+sz+"px sans-serif";
+  if(g2.fontVariantCaps!==undefined)g2.fontVariantCaps="small-caps";
+  if(g2.letterSpacing!==undefined)g2.letterSpacing="0.5px";
+  const lift=planDirLift(pn.world,l.x,l.y)*s,base=(l.y+pn.oy)*s;
+  let lx=(l.x+pn.ox)*s,ly=Math.min(base,Math.max(base-lift,sz*0.8));if(Z)[lx,ly]=Z(lx,ly);lx+=(l.dx||0);
+  g2.lineJoin="round";g2.lineWidth=3;g2.strokeStyle=PLANDIR.halo;g2.strokeText(t,lx,ly);
+  g2.fillStyle=c;g2.fillText(t,lx,ly);words.push(planWord(g2,t,lx,ly));
+  if(g2.fontVariantCaps!==undefined)g2.fontVariantCaps="normal";
+  if(g2.letterSpacing!==undefined)g2.letterSpacing="0px";
+  g2.lineJoin="miter";g2.lineWidth=1;}
+/* one panel drawn by its world's own drawing, or in the directory look: "own" or "dir" where it was, false where the
+   engine draws its tiles (neither, or it threw) */
 function planOwn(g2,p2,ww,s,z){
-  const f=Object.prototype.hasOwnProperty.call(PLANDRAWS,p2.world)?PLANDRAWS[p2.world]:null;if(!f)return false;
+  const own=Object.prototype.hasOwnProperty.call(PLANDRAWS,p2.world)?PLANDRAWS[p2.world]:null;
+  const f=own||(planDirWants(p2.world)?planDirectory:null);if(!f)return false;
   const m={world:p2.world,rows:Object.freeze(ww.rows.slice()),W:ww.W,H:ww.H,
     outlines:JSON.parse(JSON.stringify(OUTL[p2.world]||[])),s,zoom:z,you:world===p2.world?{x:fx,y:fy}:null,lang};
   let ok=true;
   g2.save();g2.beginPath();g2.rect(p2.ox*s,p2.oy*s,ww.W*s,ww.H*s);g2.clip();g2.translate(p2.ox*s,p2.oy*s);
   try{f(g2,m);}catch(e){ok=false;
-    if(!PLANDRAWTOLD.has(p2.world)){PLANDRAWTOLD.add(p2.world);mqwarn("plan","PLANDRAW."+p2.world+" threw ("+String(e&&e.message||e).slice(0,80)+"), so its map is the engine's own",true);}}
+    if(!PLANDRAWTOLD.has(p2.world)){PLANDRAWTOLD.add(p2.world);mqwarn("plan",(own?"PLANDRAW."+p2.world:"the directory look of "+p2.world)+" threw ("+String(e&&e.message||e).slice(0,80)+"), so its map is the engine's own",true);}}
   g2.restore();
-  return ok;}
+  if(ok&&!own)PLANDIRDREW.add(p2.world);
+  return ok?(own?"own":"dir"):false;}
 const PLANZSTEP=1.5,PLANMAXPX=4096;
-const PLANZ=(()=>{const Z=typeof PLANZOOM!=="undefined"?PLANZOOM:undefined;
+/* PLANZOOM unset, and the directory look asked for: zoom, to 3 (grep "THE DIRECTORY LOOK OF THE MAP") */
+const PLANZ=(()=>{const Z=typeof PLANZOOM!=="undefined"?PLANZOOM:(PLANDIRS.size?true:undefined);
   if(Z!==true&&!(Z&&typeof Z==="object"&&!Array.isArray(Z)))return {on:false,levels:[1]};
   const m=Z===true?undefined:Z.max,hi=typeof m==="number"&&isFinite(m)?Math.max(1.5,Math.min(6,m)):3,levels=[1];
   while(levels[levels.length-1]*PLANZSTEP<hi-1e-9)levels.push(levels[levels.length-1]*PLANZSTEP);
@@ -10221,8 +10413,9 @@ function drawTown(){
   if(V.on)zoomIn();                                     /* zoomed: the ground of the plan, and only it, drawn larger round where you are */
   const col={...BASECOL,...(typeof MAPCOL!=="undefined"?MAPCOL:{})};
   let own=false;                                        /* a world's own drawing drew a panel (grep "A WORLD'S OWN DRAWING OF ITS MAP") */
+  PLANDIRDREW=new Set();                                /* and the panels the directory look drew (grep "THE DIRECTORY LOOK OF THE MAP") */
   panels.forEach(p2=>{const ww=WORLDS[p2.world];
-    if(planOwn(g2,p2,ww,s,V.z)){own=true;return;}
+    const drew=planOwn(g2,p2,ww,s,V.z);if(drew){if(drew==="own")own=true;return;}   /* the directory look draws the doors in gold, so the line under the plan still says so */
     for(let y=0;y<ww.H;y++)for(let x=0;x<ww.W;x++)
       planTile(g2,ww,x,y,(x+p2.ox)*s,(y+p2.oy)*s,s,col);});
   /* the folds: a shade on one side of the crease and a highlight on the other, because a fold is
@@ -10249,6 +10442,7 @@ function drawTown(){
     /* a label with no `world` belongs to the first panel, which is what every row meant before
        there was more than one — so an existing pack's labels do not move */
     const pn=l.world?planPanelOf(l.world):panels[0];if(!pn)return;
+    if(PLANDIRDREW.has(pn.world)){planDirLabel(g2,l,pn,s,es,Z,words);return;}   /* in the directory look's own hand (grep "THE DIRECTORY LOOK OF THE MAP") */
     g2.font="700 "+(l.s||10)+"px sans-serif";g2.fillStyle=l.c||"#3A2F17";
     const t=es?l.es:l.en;let lx=(l.x+pn.ox)*s,ly=(l.y+pn.oy)*s;if(Z)[lx,ly]=Z(lx,ly);lx+=(l.dx||0);
     g2.fillText(t,lx,ly);words.push(planWord(g2,t,lx,ly));});

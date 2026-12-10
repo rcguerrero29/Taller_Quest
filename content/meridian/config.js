@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v334";
+const GAMEV="mq-v336";
+/* mq-v336 (2026-12-10): the engine can draw a world's map in the look of a printed directory (PLANDIRECTORY, true or a list of places): a cream ground, buildings and walls raised a little, doors in gold, labels in small capitals with a halo, and zoom on; no world switches it on, so every map is as before, pixel for pixel. (mq-v335 is taken by another change under review.) */
 /* mq-v334 (2026-12-09): a world may draw its own panel of the map (PLANDRAW, by world) and zoom in and out on the map (PLANZOOM), centred on where you are; a world that declares neither draws the map it always did, pixel for pixel, with no zoom buttons. */
 /* mq-v333 (2026-12-09): five street pieces as plain shapes (a lamp post, a bowl planter, an urn, a bench and a short post), letters no world lays, taken only by a world that names them; nothing else of the engine changed and no world changed. */
 /* mq-v332 (2026-12-08): the plant builder learns three things the second plant set says (how round a ball is drawn, holes in a
