@@ -41,6 +41,7 @@ const NOTES = ['docs/', '.claude/', '.github/', 'AGENTS.md', 'CLAUDE.md', 'READM
    GitHub run hands it, so by hand it is listed, not run, with that reason. */
 const CHECKS = [
   { self: SELF, selftest: 'node scripts/pick-checks.js --selftest', quick: true, reads: [] },
+  { self: 'scripts/run-checks.js', selftest: 'node scripts/run-checks.js --selftest', quick: true, reads: [] },
   { self: 'test/keys.js', run: 'node test/keys.js', selftest: 'node test/keys.js --selftest', quick: true, reads: ['*'] },
   { self: 'test/authors.js', run: 'node test/authors.js {base} HEAD', selftest: 'node test/authors.js --selftest', quick: true, reads: ['*'] },
   { self: 'test/vendored.js', run: 'node test/vendored.js', quick: true, reads: ['vendor/', 'qr.js', 'test/vendor.sha256'] },
@@ -205,13 +206,20 @@ function selftest() {
 }
 
 /* ---------- the command line ---------- */
+/* the change's list against a comparison point: what this file's command line prints, and what the check runner
+   (scripts/run-checks.js) runs, from this one function, so the two never pick differently */
+function planFor(base) {
+  const bad = guard(CHECKS, fs.readFileSync(path.join(ROOT, WORKFLOW), 'utf8'));
+  if (bad.length) return { bad };
+  const changed = changedFiles(base), p = pick(CHECKS, changed);
+  return { bad, changed, p, r: report(p, changed) };
+}
 if (require.main === module) {
   const a = process.argv.slice(2);
   if (a.includes('--selftest')) { selftest(); process.exit(0); }
   const bi = a.indexOf('--base'), base = bi >= 0 ? a[bi + 1] : 'origin/main';
-  const bad = guard(CHECKS, fs.readFileSync(path.join(ROOT, WORKFLOW), 'utf8'));
+  const { bad, r } = planFor(base);
   if (bad.length) { console.log('THE TABLE IS OUT OF DATE — nothing picked:\n- ' + bad.join('\n- ')); process.exit(2); }
-  const changed = changedFiles(base), p = pick(CHECKS, changed), r = report(p, changed);
   console.log(r.out.join('\n'));
   if (!a.includes('--run')) { console.log(`\nTO RUN (${r.run.length}):\n- ` + r.run.join('\n- ') + `\n\nSKIPPED (${r.skip.length}):\n- ` + r.skip.join('\n- ')); process.exit(0); }
   const res = runAll(r.run.map(l => l.split('  — ')[0]), base);
@@ -221,4 +229,4 @@ if (require.main === module) {
   console.log(`\nSkipped (${r.skip.length}):\n- ` + r.skip.join('\n- '));
   process.exit(failed.length ? 1 : 0);
 }
-module.exports = { CHECKS, pick, guard, deps, named, redLines };
+module.exports = { CHECKS, pick, guard, deps, named, redLines, planFor };

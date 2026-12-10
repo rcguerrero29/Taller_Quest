@@ -63,8 +63,12 @@ and only he approves a deploy to the live site.
 - When anything under `engine/` changes, bump `GAMEV` in `content/meridian/config.js` and `CACHE` in
   `sw.js` together (`test/bump.js` checks it), or returning players never get the change.
 - **Before you open a pull request, run the checks your change touches** (the owner's confirmed goal of 2026-11-23):
-  `node scripts/pick-checks.js --run` reads the files you changed, runs the checks that read them from one table,
-  reruns a failure once alone, and prints the list your pull request carries, each check skipped with its reason. A
+  `node scripts/run-checks.js --base origin/main` runs exactly the checks the picker (`scripts/pick-checks.js`) takes
+  from one table for the files you changed: a check that offers parts runs as one slice per part, the checks that open
+  a browser take turns on two slots, each slice's result is kept outside the repository the moment it ends (`--resume`
+  after a stop runs only what is not yet green), and each failure runs once more alone. It prints each slice's time and
+  the list your pull request carries, each check skipped with its reason; `--plan` shows the slices and an estimate and
+  runs nothing. `node scripts/pick-checks.js` alone prints what would run, and why. A
   file the table does not know runs every check, and a check the workflow runs with no row in the table stops it.
   Every check still runs on GitHub on every pull request. The game's suites, which it picks for any change to the
   engine or a world (set `CHROMIUM_PATH` if Chromium is not in a standard place):
