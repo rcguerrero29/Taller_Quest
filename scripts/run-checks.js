@@ -550,18 +550,31 @@ async function selftest() {
     let lf = null; await runPlan({ slices: [{ cmd: 'p', lock: '/x/_site' }], exec: async s => { lf = s.lockFile; return { code: 0, out: '' }; }, kept: { file: path.join(tmp, 'lf.jsonl'), key: 'l' }, times: path.join(tmp, 'lf-times.json'), locks: ['L1', 'L2'], log: () => {} });
     want(lf === '/x/_site.lock', 'the run hands a slice the lock beside the folder its row names', String(lf));
 
-    /* 13. stopped for any reason it can catch: the slices still running go with their whole process group */
+    /* 13. stopped for any reason it can catch: the slices still running go with their whole process group.
+       A process number is read only once the file holds a whole number above 0: a file still being written reads
+       empty, and an empty read is 0, which would pass a case whether or not its slice was left running. */
+    const readPid = async (file, ms) => {
+      for (const end = Date.now() + ms; ; await new Promise(x => setTimeout(x, 100))) {
+        let t = ''; try { t = fs.readFileSync(file, 'utf8').trim(); } catch (e) {}
+        if (/^[1-9][0-9]*$/.test(t) && Number(t) > 0) return Number(t);
+        if (Date.now() >= end) return null;
+      }
+    };
+    const pidT = path.join(tmp, 'pid-read');
+    fs.writeFileSync(pidT, ''); const pE = await readPid(pidT, 300); fs.writeFileSync(pidT, '0'); const p0 = await readPid(pidT, 300); fs.writeFileSync(pidT, '-4'); const pN = await readPid(pidT, 300);
+    fs.writeFileSync(pidT, ''); setTimeout(() => fs.writeFileSync(pidT, '4242\n'), 250); const pL = await readPid(pidT, 3000);
+    want(pE === null && p0 === null && pN === null && pL === 4242, 'a process number is read only once its file holds a whole number above 0: empty, 0 and below are waited past, never used',
+      JSON.stringify({ empty: pE, zero: p0, below: pN, late: pL }));
     const stopCase = async how => {
       const pidf = path.join(tmp, 'stop-' + how), js = path.join(tmp, 'stop-' + how + '.js');
       fs.writeFileSync(js, 'const R = require(' + JSON.stringify(__filename) + '); R.installStops();\n' +
-        'R.realExec(' + JSON.stringify(tmp) + ', ' + JSON.stringify(path.join(tmp, 'stoplogs')) + ')({ cmd: "s", run: "echo $$ > ' + pidf + '; exec sleep 30" }, {});\n' +
+        'R.realExec(' + JSON.stringify(tmp) + ', ' + JSON.stringify(path.join(tmp, 'stoplogs')) + ')({ cmd: "s", run: "echo $$ > ' + pidf + '.tmp && mv -f ' + pidf + '.tmp ' + pidf + '; exec sleep 30" }, {});\n' +
         (how === 'exit' ? 'setTimeout(() => process.exit(3), 700);\n' : 'setInterval(() => {}, 1000);\n'));
       const c = cp.spawn(process.execPath, [js], { stdio: 'ignore' });
       let exited = false; c.on('exit', () => { exited = true; });
       try {
-        for (let i = 0; i < 80 && !fs.existsSync(pidf); i++) await new Promise(x => setTimeout(x, 100));
-        if (!fs.existsSync(pidf)) return 'its slice never said it had started';
-        const pid = Number(fs.readFileSync(pidf, 'utf8').trim());
+        const pid = await readPid(pidf, 8000);
+        if (!pid) return 'its slice never wrote its process number (a whole number above 0) within 8 s';
         if (how !== 'exit') c.kill(how);
         const ended = await new Promise(x => { if (exited || c.exitCode !== null || c.signalCode !== null) return x(true); c.on('exit', () => x(true)); setTimeout(() => x(false), 10000); });
         if (!ended) return 'its runner did not end within 10 s of the ' + how;
@@ -576,15 +589,15 @@ async function selftest() {
     const cleanCase = async (name, ignores) => {
       const ready = path.join(tmp, name + '-ready'), mark = path.join(tmp, name + '-clean'), child = path.join(tmp, name + '-child.js'), js = path.join(tmp, name + '.js');
       fs.writeFileSync(child, 'const fs = require("fs");\nprocess.on("SIGTERM", () => { ' + (ignores ? '' : 'setTimeout(() => { fs.writeFileSync(' + JSON.stringify(mark) + ', "x"); process.exit(0); }, 300);') + ' });\n' +
-        'fs.writeFileSync(' + JSON.stringify(ready) + ', String(process.pid)); setInterval(() => {}, 1000);\n');
+        'fs.writeFileSync(' + JSON.stringify(ready + '.tmp') + ', String(process.pid)); fs.renameSync(' + JSON.stringify(ready + '.tmp') + ', ' + JSON.stringify(ready) + '); setInterval(() => {}, 1000);\n');
       fs.writeFileSync(js, 'const R = require(' + JSON.stringify(__filename) + '); R.installStops(null, 1500);\n' +
         'R.realExec(' + JSON.stringify(tmp) + ', ' + JSON.stringify(path.join(tmp, 'stoplogs')) + ')({ cmd: "c", run: "exec " + ' + JSON.stringify(JSON.stringify(process.execPath) + ' ' + JSON.stringify(child)) + ' }, {});\nsetInterval(() => {}, 1000);\n');
       const c = cp.spawn(process.execPath, [js], { stdio: 'ignore' });
       let exited = false; c.on('exit', () => { exited = true; });
       try {
-        for (let i = 0; i < 80 && !fs.existsSync(ready); i++) await new Promise(x => setTimeout(x, 100));
-        if (!fs.existsSync(ready)) return { error: 'its check never said it was ready, so nothing was stopped' };
-        const pid = Number(fs.readFileSync(ready, 'utf8').trim()), t0 = Date.now();
+        const pid = await readPid(ready, 8000);
+        if (!pid) return { error: 'its check never wrote its process number (a whole number above 0) within 8 s, so nothing was stopped' };
+        const t0 = Date.now();
         c.kill('SIGTERM'); const ended = await new Promise(x => { if (exited) return x(true); c.on('exit', () => x(true)); setTimeout(() => x(false), 10000); }); const took = Date.now() - t0; await new Promise(x => setTimeout(x, 200));
         let alive = false; try { process.kill(pid, 0); alive = !/\) Z /.test(fs.readFileSync('/proc/' + pid + '/stat', 'utf8')); } catch (x) { alive = false; }
         if (alive) try { process.kill(pid, 'SIGKILL'); } catch (x) {}
