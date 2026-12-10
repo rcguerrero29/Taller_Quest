@@ -1250,7 +1250,7 @@ const SHAPES=(function(){
     const k=BEDPLANTS[name];
     if(k.height>BEDLINE)                                                             /* built, and too tall for a bed: a tree */
       return {plant:null,why:"A "+k.say+" is too tall for a planter bed: it stands "+k.height+" tiles ("+(k.height*1.8).toFixed(1)+" m) over its soil, and a bed takes plants up to "+
-        BEDLINE+" ("+(BEDLINE*1.8).toFixed(2)+" m), so that none stands taller than a person once it is planted; the bed keeps its own planting."};
+        BEDLINE+" ("+(BEDLINE*1.8).toFixed(2)+" m), so that none stands higher than a person once it is planted; the bed keeps its own planting."};
     if(!own(BEDGROW,name))                                                           /* low enough, and nothing yet lifts it out: not called too tall */
       return {plant:null,why:"A "+k.say+" is low enough for a planter bed, but the bed has no way yet to lift it out of what it grew in, so the bed keeps its own planting."};
     return {plant:name,why:null};};
