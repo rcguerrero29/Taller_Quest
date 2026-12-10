@@ -9,7 +9,8 @@
    by test/lib/parts.js) on vendor/three.min.js, so what is measured is what a camera would be handed.
 
    1 · EVERY STRUCTURE, the same questions. There is at least one (nothing to measure is a red, not a pass); none is bound to
-       a letter; its span is two sizes and `at` one of the three places; it builds, and builds the same twice, and the same
+       a letter; its span is two sizes and `at` one of the three places, and the same after every build and every question its
+       own check asks as before the first (a copy is taken and frozen first, and every question asked of the copy); it builds, and builds the same twice, and the same
        with a name or without one but for the name; every part is a primitive the builder knows, every number in it is a
        number (every size, place, turn and scale a number and finite; text such as "0.5" is not one), and every part says what
        it is (`part`); the builder notes no fault; its lowest point is on the floor; and
@@ -110,11 +111,24 @@ function check() {
     const fn = SHAPES[k], say = s => R.push('the structure SHAPES.' + k + ': ' + s);
     if (!files.includes(k)) say('nothing measures it — it has no test/structures/' + k + '.js');
     if (bound.includes(k)) say('a letter binds it (SHAPEBIND), so a world could lay it on one tile, and it covers several');
-    const sp = fn.span;
-    if (!Array.isArray(sp) || sp.length !== 2 || !sp.every(v => typeof v === 'number' && isFinite(v) && v > 0)) { say('its span is ' + JSON.stringify(sp) + ', and a span is [w, d], two sizes in tiles'); continue; }
+    const sp0 = fn.span;
+    if (!Array.isArray(sp0) || sp0.length !== 2 || !sp0.every(v => typeof v === 'number' && isFinite(v) && v > 0)) { say('its span is ' + JSON.stringify(sp0) + ', and a span is [w, d], two sizes in tiles'); continue; }
     if (!AT.includes(fn.at)) say('it says it stands at ' + JSON.stringify(fn.at) + ', and a structure stands at one of ' + AT.join(', '));
+    /* ITS SPAN AS IT WAS BEFORE ANYTHING WAS BUILT, copied and frozen here, and every question below asked of the copy. The
+       shape's own span (fn.span) is what a world reads to lay it, so it is read again after every build, here and in its own
+       check (`build` below), and after everything (`held`, also handed to its own check for what else it asks, such as a
+       footprint at a setting): a build or a footprint that writes into it, whether a new list or the same list changed, is
+       red, said once, at the first moment it is seen. Measured against the shape's span itself, a leak would move both sides
+       of every comparison together and pass */
+    const sp = Object.freeze(sp0.slice()), SPAN = JSON.stringify(sp);
+    const told = o => { try { const j = JSON.stringify(o); return j === undefined ? String(o) : j; } catch (err) { return String(o); } };
+    let leaked = false;
+    const held = when => { if (leaked) return; const now = fn.span; let j; try { j = JSON.stringify(now); } catch (err) { j = String(now); }
+      if (j !== SPAN || !Array.isArray(now)) { leaked = true; say(when + ', its own span (SHAPES.' + k + '.span) reads ' + j + ', and before anything was built it was ' + SPAN +
+        ': what a build or a footprint asked leaves in the shape itself, and a world lays it by that span'); } };
+    const build = o => { const q = fn(o); held('built with ' + told(o)); return q; };
     let ps, again, named;
-    try { ps = fn({}); again = fn({}); named = fn({ name: 'Los Jacarandas' }); } catch (e) { say('it throws when it is built: ' + e.message); continue; }
+    try { ps = build({}); again = build({}); named = build({ name: 'Los Jacarandas' }); } catch (e) { say('it throws when it is built: ' + e.message); continue; }
     if (!Array.isArray(ps) || !ps.length) { say('it builds ' + JSON.stringify(ps) + ', not a list of parts'); continue; }
     if (JSON.stringify(ps) !== JSON.stringify(again)) say('built twice, it is not the same thing twice');
     const bare = q => JSON.stringify(q.map(p => { const c = Object.assign({}, p); delete c.text; return c; }));
@@ -148,9 +162,10 @@ function check() {
     let own; try { own = require(path.join(DIR, k + '.js')); } catch (err) { if (files.includes(k)) say('test/structures/' + k + '.js does not load: ' + err.message); continue; }
     if (typeof own !== 'function') { say('test/structures/' + k + '.js is not a function of the parts'); continue; }
     const of = key => ps.filter(p => p.part === key);
-    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), shape: fn, sky, geo });
+    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build, held, shape: fn, sky, geo });
     if (!Array.isArray(out)) say('test/structures/' + k + '.js answered ' + JSON.stringify(out) + ', not a list of what is wrong');
     else out.forEach(s => say(s));
+    held('after its own check (test/structures/' + k + '.js) built it and asked what it asks');
   }
   return { R: [...new Set(R)], C, names };   /* a fault true of several like parts is said once */
 }
