@@ -2,9 +2,31 @@
    person's: a raised bed knee to thigh high (0.45 to 0.9 m) and a sitter's reach across (1.0 to 2.0 m deep), in clay-coloured
    block, its edge scalloped, its plants spiky and one round, standing over its rim. */
 'use strict';
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const rgb = h => { const n = parseInt(String(h || '#000000').slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-module.exports = ({ ps, e, of, ext, f3, M }) => {
+/* THE BED AS DRAWN (the owner's confirmed rule of 2026-12-10): with no plant chosen, every part it gives, in order, exactly as it
+   was drawn when he looked at it (mq-v343, the branch it was drawn on), fingerprinted; and so with a setting it cannot use. */
+const AS_DRAWN = 'f9957d02e5c5ae418f6a48ebfe086c40178f29df06b2c1fb7b07e6de7926d8f4';
+const print = q => crypto.createHash('sha256').update(JSON.stringify(q)).digest('hex');
+/* EVERY PLANT THE GAME HAS BUILT, as found in the shape library on 2026-12-10: the name a bed is planted with, and the shape it
+   grows in. The leaf-built trees of the test garden (test/garden/) and a world's own dressed plants are not the library's, and
+   the library cannot reach them. A tree is in the list so that it can be turned down. */
+const FOUND = { leafyPlant: 'plant', marigold: 'planter', beddingFlowers: 'bowlPlanter', agave: 'urn', grassTuft: 'grass', tree: 'tree' };
+const PERSON = 1.0;   /* a person's height: a plant a bed takes does not stand taller than a person once it is planted */
+/* settings a bed cannot use, each of which must leave it as drawn and throw nothing */
+const BAD = [['a name nobody built', 'cactus'], ['a name in other letters', 'Marigold'], ['a name with a space', ' marigold'], ['an empty name', ''],
+  ['__proto__', '__proto__'], ['constructor', 'constructor'], ['toString', 'toString'], ['hasOwnProperty', 'hasOwnProperty'], ['valueOf', 'valueOf'],
+  ['a number', 42], ['not a number', NaN], ['true', true], ['an object', {}], ['a list', ['marigold']], ['a function', () => 'marigold']];
+/* the engine's own palette (engine/engine.js `const C`), which the potted plant's leaves are painted from in the game */
+const palette = () => { const m = fs.readFileSync(path.join(__dirname, '..', '..', 'engine', 'engine.js'), 'utf8').match(/\nconst C=(\{[\s\S]*?\});/);
+  return m ? new Function('return (' + m[1] + ');')() : null; };
+const plantsOf = (q, PARTS) => q.filter(p => !PARTS.includes(p.part));
+
+module.exports = ({ ps, e, of, ext, f3, M, build, judge, shapes }) => {
   const R = [];
+  const hadC = Object.prototype.hasOwnProperty.call(globalThis, 'C'), oldC = globalThis.C;
+  if (!hadC) globalThis.C = palette();
+  try { planted({ ps, ext, f3, build, judge, shapes, R }); } finally { if (!hadC) delete globalThis.C; else globalThis.C = oldC; }
   const first = k => ps.findIndex(p => p.part === k), ORDER = ['block', 'coping', 'scallop', 'soil'];
   ORDER.forEach(k => { if (first(k) < 0) R.push('it has no ' + k); });
   for (let i = 1; i < ORDER.length; i++) if (first(ORDER[i - 1]) >= 0 && first(ORDER[i]) >= 0 && first(ORDER[i]) < first(ORDER[i - 1]))
@@ -43,3 +65,80 @@ module.exports = ({ ps, e, of, ext, f3, M }) => {
   else if (by.w.length === by.e.length && by.w.every((p, i) => Math.abs(p.h - by.e[i].h) < 1e-6 && Math.abs(p.rx - by.e[i].rx) < 1e-6)) R.push('its two spiky rosettes are one rosette stamped twice, and each grew its own way');
   return R;
 };
+
+/* THE BED PLANTED WITH A PLANT ALREADY BUILT (the owner's confirmed rules of 2026-12-10): chosen by name when it is placed; only a
+   plant that fits a bed, a tree turned down with a sentence saying why; anything else leaves the bed as drawn. A plant goes in
+   the way it was made: set into the soil, inside the walls, as many as fit the bed's length at its own spread. */
+function planted({ ps, ext, f3, build, judge, shapes, R }) {
+  const fn = shapes && shapes.planterBed;
+  if (print(ps) !== AS_DRAWN) R.push('with no plant chosen it is not the bed as drawn (its fingerprint moved), and with none chosen it keeps its own planting as drawn');
+  let bare; try { bare = build(); } catch (err) { bare = err; }
+  if (bare instanceof Error || print(bare) !== AS_DRAWN) R.push('built with no setting at all it is not the bed as drawn' + (bare instanceof Error ? ' (it throws: ' + bare.message + ')' : ''));
+  const asDrawn = (o, say) => { let q; try { q = build(o); } catch (err) { R.push(say + ', it throws (' + err.message + '), and a setting it cannot use leaves the bed as drawn'); return; }
+    if (print(q) !== AS_DRAWN) R.push(say + ', it is not the bed as drawn, and a setting it cannot use leaves it as drawn with its own planting'); };
+  BAD.forEach(([what, v]) => asDrawn({ plant: v }, 'asked for ' + what + ' as its plant'));
+  asDrawn({ plant: undefined }, 'with its plant left unsaid'); asDrawn({ plant: null }, 'with its plant said to be none');
+  asDrawn(null, 'given nothing (null) for its settings'); asDrawn('marigold', 'given a word for its settings instead of a list of them');
+  asDrawn({ get plant() { throw new Error('a setting that throws when it is read'); } }, 'given a setting that throws when it is read');
+  /* the list it is planted from: own names only, each what the library grows */
+  const T = fn && fn.plants, choose = fn && fn.choose;
+  if (!T || typeof T !== 'object' || typeof choose !== 'function') { R.push('it has no list of the plants it can be planted with (SHAPES.planterBed.plants) and no way to ask for one by name (SHAPES.planterBed.choose)'); return; }
+  if (!Object.isFrozen(T) || Object.values(T).some(k => !Object.isFrozen(k))) R.push('its list of plants can be changed after it is built, and a list a setting is looked up in is fixed');
+  const names = Object.keys(T);
+  Object.keys(FOUND).filter(n => !names.includes(n)).forEach(n => R.push('its list leaves out the ' + n + ' (SHAPES.' + FOUND[n] + '), a plant the game has built'));
+  names.filter(n => FOUND[n] === undefined || !Object.prototype.hasOwnProperty.call(FOUND, n)).forEach(n => R.push('its list names a ' + n + ', which is not a plant the game has built'));
+  names.filter(n => Object.prototype.hasOwnProperty.call(FOUND, n) && T[n].from !== FOUND[n]).forEach(n => R.push('its ' + n + ' says it grows in SHAPES.' + T[n].from + ', and it grows in SHAPES.' + FOUND[n]));
+  BAD.forEach(([what, v]) => { let c; try { c = choose(v); } catch (err) { R.push('asked by name for ' + what + ', it throws (' + err.message + ')'); return; }
+    if (!c || c.plant !== null || typeof c.why !== 'string' || c.why.length < 20) R.push('asked by name for ' + what + ', it does not say, in a sentence, that it keeps its own planting');
+    else if (typeof v === 'string' && v.trim().length > 2 && !Object.keys(FOUND).some(n => n.includes(v.trim())) && c.why.includes(v.trim())) R.push('asked by name for ' + what + ', its sentence repeats the name it was given, and words nobody checked are not said back'); });
+  const none = choose(undefined); if (!none || none.plant !== null || none.why !== null) R.push('asked for no plant, it answers ' + JSON.stringify(none) + ', and no plant chosen is nothing to explain');
+  /* the bed as drawn, round the plant: what a chosen plant changes is the planting and nothing else */
+  const PARTS = ['block', 'coping', 'scallop', 'soil'], walls = JSON.stringify(ps.filter(p => PARTS.includes(p.part)));
+  const soil = ps.find(p => p.part === 'soil'); if (!soil) return;
+  const top = soil.y + soil.h / 2, sx = soil.w / 2, sz = soil.d / 2;
+  names.filter(n => Object.prototype.hasOwnProperty.call(FOUND, n)).forEach(n => {
+    const k = T[n], src = shapes[k.from], seed = Array.isArray(k.seed) ? k.seed : [0, 0], c = choose(n), say = 'with ' + n + ' chosen';
+    if (typeof src !== 'function') return;
+    /* how tall it stands as the game grew it, from where it meets its soil: the tree from the floor, the rest from the bed */
+    if (k.from === 'tree') { const t = ext(src({ x: seed[0], y: seed[1] })).hi;
+      if (top + t <= PERSON) R.push('a tree (' + f3(t) + ' tall) would stand no taller than a person in it, and a tree is too tall for a bed');
+      if (Math.abs(k.height - t) > 0.02) R.push('its list says the tree is ' + k.height + ' tall, and it measures ' + f3(t));
+      if (!c || c.plant !== null || typeof c.why !== 'string' || !/too tall/.test(c.why)) R.push('asked by name for a tree, it does not turn it down with a sentence saying it is too tall for a bed');
+      else if (!new RegExp(String(k.height)).test(c.why)) R.push('it turns the tree down without saying how tall it is (' + k.height + ')');
+      let q; try { q = build({ plant: n }); } catch (err) { R.push('asked for a tree, it throws (' + err.message + ')'); return; }
+      if (print(q) !== AS_DRAWN) R.push('asked for a tree, it does not keep its own planting as drawn');
+      return; }
+    if (!c || c.plant !== n || c.why !== null) { R.push('asked by name for its ' + n + ', it does not plant it (' + JSON.stringify(c) + ')'); return; }
+    let q; try { q = build({ plant: n }); } catch (err) { R.push(say + ', it throws (' + err.message + ')'); return; }
+    judge(q).forEach(t => R.push(say + ': ' + t));
+    if (JSON.stringify(q.filter(p => PARTS.includes(p.part))) !== walls) R.push(say + ', its walls, coping, scallops or soil are not the bed as drawn');
+    const pl = plantsOf(q, PARTS);
+    if (pl.some(p => p.part === 'spiky plant' || p.part === 'shrub')) R.push(say + ', its own planting is still in it beside it');
+    const rows = []; pl.forEach(p => { if (!Number.isInteger(p.plant) || p.plant < 0) return; (rows[p.plant] = rows[p.plant] || []).push(p); });
+    if (pl.some(p => !Number.isInteger(p.plant) || p.plant < 0)) R.push(say + ', ' + pl.filter(p => !Number.isInteger(p.plant)).length + ' of its parts do not say which plant of the row they are (plant)');
+    const n_ = Math.floor(soil.w / k.spacing + 1e-9), got = rows.filter(Boolean).length;
+    if (got !== n_ || rows.length !== n_) R.push(say + ', it is planted with ' + got + ', and ' + n_ + ' fit its length (' + f3(soil.w) + ') at its spread (' + k.spacing + ')');
+    let tallest = 0;
+    rows.forEach((r, j) => { if (!r) return; const x = ext(r);
+      tallest = Math.max(tallest, x.hi - top);
+      if (x.x0 < -sx - 0.001 || x.x1 > sx + 0.001 || x.z0 < -sz - 0.001 || x.z1 > sz + 0.001) R.push(say + ', its plant ' + j + ' reaches out over the walls (x ' + f3(x.x0) + ' to ' + f3(x.x1) + ', z ' + f3(x.z0) + ' to ' + f3(x.z1) + '; the soil is ' + f3(2 * sx) + ' by ' + f3(2 * sz) + ')');
+      if (x.lo < top - 0.05 || x.lo > top + 0.06) R.push(say + ', its plant ' + j + ' meets the ground at ' + f3(x.lo) + ', and it is set into the soil (' + f3(top) + ')');
+      if (x.hi > PERSON + 0.001) R.push(say + ', its plant ' + j + ' stands ' + f3(x.hi) + ' over the ground, taller than a person (' + PERSON + '), and a bed takes the low and middle plants');
+      const nx = rows[j + 1] && ext(rows[j + 1]); if (nx && nx.x0 < x.x1 - 0.001) R.push(say + ', its plants ' + j + ' and ' + (j + 1) + ' grow into each other (' + f3(x.x1 - nx.x0) + ')');
+      /* grown as the game grew it: every part one of the parts it grows with in the shape it came from, from its own seed, all
+         moved by one step and nothing else changed */
+      const from = src({ x: seed[0], y: seed[1] + j }), KEEP = q2 => { const o = Object.assign({}, q2); delete o.x; delete o.y; delete o.z; delete o.part; delete o.top; delete o.plant; return JSON.stringify(o); };
+      let dv = null, used = new Set(), bad = 0;
+      r.forEach(p => { const i = from.findIndex((s0, ii) => !used.has(ii) && KEEP(s0) === KEEP(p) && (!dv || [p.x - s0.x, p.y - s0.y, p.z - s0.z].every((v, a) => Math.abs(v - dv[a]) < 1e-9)));
+        if (i < 0) { bad++; return; } used.add(i); if (!dv) dv = [p.x - from[i].x, p.y - from[i].y, p.z - from[i].z]; });
+      if (bad) R.push(say + ', ' + bad + ' part(s) of its plant ' + j + ' are not the ' + n + ' as SHAPES.' + k.from + ' grows it from its seed (' + seed[0] + ', ' + (seed[1] + j) + '), moved as one'); });
+    const alike = rows.filter(Boolean).map(r => JSON.stringify(r.map(p => { const o = Object.assign({}, p); o.x -= r[0].x; o.z -= r[0].z; delete o.plant; return o; })));   /* each as it stands round its own first part */
+    if (alike.length > 1 && new Set(alike).size === 1) R.push(say + ', its ' + alike.length + ' plants are one plant stamped ' + alike.length + ' times, and each grew its own way');
+    if (Math.abs(k.height - tallest) > 0.02) R.push('its list says the ' + n + ' is ' + k.height + ' tall, and planted it measures ' + f3(tallest));
+    /* at its own spread: neighbours' leaves meet, within 0.05 (9 cm), and do not pass through each other (above). Measured as the
+       gap itself, not as a plant's width: a tuft that leans to one side needs more room than its width says */
+    const gaps = rows.filter(Boolean).slice(1).map((r, j) => ext(r).x0 - ext(rows[j]).x1);
+    if (gaps.length && Math.min(...gaps) > 0.05) R.push('its list spaces the ' + n + ' ' + k.spacing + ' apart, and planted so the closest two are still ' + f3(Math.min(...gaps)) + ' apart, so the row is planted thinner than its spread (0.05 or less)');
+  });
+}
+

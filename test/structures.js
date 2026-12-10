@@ -27,6 +27,9 @@
        on it), unless the structure names it as covered on purpose (`covered`, a list of part names, on its SHAPES function). The
        per-structure checks are handed `sky`, and `geo` to measure a part as it is drawn: a stick's two ends, and how far
        a point is from a box turned and scaled as the builder turns and scales it.
+       A structure that takes a setting builds other things with other words; `judge` puts the questions above to any such
+       build (each answer a sentence, none when all is well), and `shapes` is the library itself, so a check can build what a
+       structure takes a part from and compare.
    2 · EACH STRUCTURE ITS OWN, in test/structures/<its name>.js: a function handed the built parts, what is measured of
        them, and the structure itself to build again with other words, which answers with what is wrong, each in a sentence. Its numbers are the person's and the world's (a person
        about 1.0 tall, a tile 1.0, 1.8 m in the world that will use them), never the structure's own. Every structure must
@@ -119,6 +122,8 @@ function check() {
     if (JSON.stringify(ps) !== JSON.stringify(again)) say('built twice, it is not the same thing twice');
     const bare = q => JSON.stringify(q.map(p => { const c = Object.assign({}, p); delete c.text; return c; }));
     if (bare(ps) !== bare(named)) say('given a name it builds something else, and a name changes nothing but the words on it');
+    /* the questions every build of it answers: the bare one here, and each build its own check makes with other words (`judge`) */
+    const judge = (ps, say) => {
     ps.forEach((p, i) => {
       if (!kinds.includes(p.s || 'box')) say('its part ' + i + ' is a "' + p.s + '", which the builder does not know');
       Object.keys(p).forEach(key => { if ((typeof p[key] === 'number' || NUM.includes(key)) && !(typeof p[key] === 'number' && isFinite(p[key])))
@@ -144,11 +149,14 @@ function check() {
     ps.forEach((p, i) => { if (p.top && !covered.includes(p.part) && sky.area[i] < Math.min(OPEN, OWN * sky.own[i]))
       say('its ' + p.part + ' (part ' + i + ') says it is open to the sky on top, and it is uppermost over ' + f3(sky.area[i]) + ' of its own ' + f3(sky.own[i]) +
         ' (' + OWN + ' of it, or ' + f3(OPEN) + ', at least): it is buried under what lies on it' + (covered.length ? '' : ', and the structure does not name it as covered on purpose (covered)')); });
+    return { e, sky }; };
+    const { e, sky } = judge(ps, say);
     C.push(k + ' ' + e.tris);
     let own; try { own = require(path.join(DIR, k + '.js')); } catch (err) { if (files.includes(k)) say('test/structures/' + k + '.js does not load: ' + err.message); continue; }
     if (typeof own !== 'function') { say('test/structures/' + k + '.js is not a function of the parts'); continue; }
     const of = key => ps.filter(p => p.part === key);
-    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo });
+    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo, shapes: SHAPES,
+      judge: q => { const r = []; judge(q, t => r.push(t)); return r; } });
     if (!Array.isArray(out)) say('test/structures/' + k + '.js answered ' + JSON.stringify(out) + ', not a list of what is wrong');
     else out.forEach(s => say(s));
   }
