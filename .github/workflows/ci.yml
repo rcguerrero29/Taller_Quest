@@ -103,6 +103,10 @@ jobs:
           else
             node test/lib/outlines.js --base HEAD
           fi
+      # The walkway's structures (engine/shapes.js, grep "THE WALKWAY'S STRUCTURES"): the library's pieces bigger than a tile,
+      # bound to no letter, each built through the engine's own shape builder in plain node and measured (test/structures.js).
+      - name: The walkway's structures stand on the floor, inside their spans, and measure as their own checks say
+        run: node test/structures.js
       - name: Each world's record of where each leaf shape is used agrees with its plant files, and renaming a plant file's leaves changes nothing else (each check's own red cases first)
         run: node scripts/leaf-uses.js --selftest && node scripts/leaf-uses.js --check && node scripts/plant-names.js --selftest
       # #316: every literal part the games draw is built through the shape builder on this change's engine and

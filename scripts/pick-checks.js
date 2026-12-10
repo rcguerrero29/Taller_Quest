@@ -62,6 +62,9 @@ const CHECKS = [
   /* buildings from outlines in plain node: it cuts the outline code out of the engine's two drawing files and runs it on the
      vendored 3D library, against the same code at {base} (test/engine.smoke.js also calls it in the browser) */
   { self: 'test/lib/outlines.js', run: 'node test/lib/outlines.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/'] },
+  /* the walkway's structures in plain node: the shape library's pieces bigger than a tile, each through the engine's builder,
+     each measured by its own file in test/structures/ */
+  { self: 'test/structures.js', run: 'node test/structures.js', quick: true, reads: ['engine/shapes.js', 'engine/engine3d.js', 'test/structures/', 'vendor/'] },
   /* --ci reads what the workflow hands it; by hand it is told it is a pull request into main, as GitHub would tell it */
   { self: 'test/prims.js', run: 'EVENT=pull_request BASE_REF=main node test/prims.js --ci', selftest: 'node test/prims.js --selftest', reads: ['content/meridian/', 'content/horno/', 'engine/engine3d.js', 'engine/shapes.js', 'vendor/'] },
   { self: 'test/smoke.js', run: 'node test/smoke.js', reads: ['content/meridian/', 'test/has.js'].concat(GAME) },
