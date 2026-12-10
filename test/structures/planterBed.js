@@ -8,6 +8,11 @@ const rgb = h => { const n = parseInt(String(h || '#000000').slice(1, 7), 16); r
    was drawn when he looked at it (mq-v343, the branch it was drawn on), fingerprinted; and so with a setting it cannot use. */
 const AS_DRAWN = 'f9957d02e5c5ae418f6a48ebfe086c40178f29df06b2c1fb7b07e6de7926d8f4';
 const print = q => crypto.createHash('sha256').update(JSON.stringify(q)).digest('hex');
+/* A PLANT THAT STAYS IN ONE ROW (the owner's confirmed choice of 2026-12-10 puts the small plants in two staggered rows and
+   changes nothing else): planted in one row down the middle, every part, in order, exactly as it was planted before the rows
+   (mq-v347 as first pushed), fingerprinted. A plant planted in one row with no fingerprint here is a red: say what it was. */
+const ONE_ROW = { leafyPlant: 'a76ba77197f8610abf31b652f695a44a83d80988beca11790af1e3278530a493',
+  grassTuft: 'ad46ef88555731f8e544f46d8bb042c171c56635177f6c2daf51fb0b9cc68cfa' };
 /* EVERY PLANT THE GAME HAS BUILT, as found in the shape library on 2026-12-10: the name a bed is planted with, and the shape it
    grows in. The leaf-built trees of the test garden (test/garden/) and a world's own dressed plants are not the library's, and
    the library cannot reach them. A tree is in the list so that it can be turned down. */
@@ -45,6 +50,14 @@ const WHOLE = {
   beddingFlowers: (src, took) => { const L = idx(src, s => s.part === 'leaves'), m = L.filter(i => took.includes(src[i])); if (m.length !== 1) return null;
     const near = f => L.reduce((b, i) => Math.hypot(src[i].x - f.x, src[i].z - f.z) < Math.hypot(src[b].x - f.x, src[b].z - f.z) ? i : b);
     return m.concat(idx(src, f => f.part === 'flower' && near(f) === m[0])); } };
+/* WHERE EACH PLANT STANDS in what it grew in, this check's own reading (not the bed's): where its stem, its crown or its blades
+   meet the soil, the point a gardener sets on the row's line. A bed plants each by it, so the rows are measured by it. */
+const ROOT = {
+  leafyPlant: src => { const s = src.find(p => green(p.c) && p.s === 'cyl'); return s ? [s.x, s.z] : null; },   /* its stem */
+  grassTuft: src => src[0] && src[0].s === 'cyl' ? [src[0].x, src[0].z] : null,                        /* the fist of soil it holds */
+  agave: src => { const l = src.find(p => p.part === 'lip'); return l ? [l.x, l.z] : null; },           /* the urn's mouth */
+  marigold: (src, took) => { const h = took.find(p => src.filter(s => s.s === 'sph' && oneAxis(s, p)).length >= 3); return h ? [h.x, h.z] : null; },   /* its head's stem */
+  beddingFlowers: (src, took) => { const m = took.filter(p => p.part === 'leaves'); return m.length === 1 ? [m[0].x, m[0].z] : null; } };   /* its mound */
 
 module.exports = ({ ps, e, of, ext, f3, M, build, judge, shapes }) => {
   const R = [];
@@ -125,6 +138,11 @@ function planted({ ps, ext, f3, build, judge, shapes, R }) {
      the side of it its own measured height puts it (below), so the sentence that turns a tree down is true */
   const line = fn.line;
   if (typeof line !== 'number' || !isFinite(line) || line <= 0) { R.push('its line between a plant that fits and one too tall (SHAPES.planterBed.line) is ' + JSON.stringify(line) + ', and it is a height over the soil, a number'); return; }
+  /* THE LINE between a plant planted in two staggered rows and one that stays in one (SHAPES.planterBed.rowLine, a spread front
+     to back): a number, no more than half the soil's depth, so that two plants as deep as it allows fit across the soil */
+  const rowLine = fn.rowLine;
+  if (typeof rowLine !== 'number' || !isFinite(rowLine) || rowLine <= 0) { R.push('its line between a plant planted in two rows and one in one row (SHAPES.planterBed.rowLine) is ' + JSON.stringify(rowLine) + ', and it is a spread front to back, a number'); return; }
+  if (2 * rowLine > soil.d + 0.001) R.push('its line for two rows is ' + rowLine + ' front to back, and two plants that deep (' + f3(2 * rowLine) + ') do not fit across its soil (' + f3(soil.d) + ')');
   if (top + line > PERSON + 0.001) R.push('its line between a plant that fits and one too tall is ' + line + ' over its soil, and a plant that tall, set in its soil (' + f3(top) + ' up), stands ' + f3(top + line) + ' over the ground, taller than a person (' + PERSON + ')');
   names.filter(n => Object.prototype.hasOwnProperty.call(FOUND, n)).forEach(n => {
     const k = T[n], src = shapes[k.from], seed = Array.isArray(k.seed) ? k.seed : [0, 0], c = choose(n), say = 'with ' + n + ' chosen';
@@ -149,16 +167,19 @@ function planted({ ps, ext, f3, build, judge, shapes, R }) {
     const pl = plantsOf(q, PARTS);
     if (pl.some(p => p.part === 'spiky plant' || p.part === 'shrub')) R.push(say + ', its own planting is still in it beside it');
     const rows = []; pl.forEach(p => { if (!Number.isInteger(p.plant) || p.plant < 0) return; (rows[p.plant] = rows[p.plant] || []).push(p); });
-    if (pl.some(p => !Number.isInteger(p.plant) || p.plant < 0)) R.push(say + ', ' + pl.filter(p => !Number.isInteger(p.plant)).length + ' of its parts do not say which plant of the row they are (plant)');
-    const n_ = Math.floor(soil.w / k.spacing + 1e-9), got = rows.filter(Boolean).length;
-    if (got !== n_ || rows.length !== n_) R.push(say + ', it is planted with ' + got + ', and ' + n_ + ' fit its length (' + f3(soil.w) + ') at its spread (' + k.spacing + ')');
-    let tallest = 0;
+    if (pl.some(p => !Number.isInteger(p.plant) || p.plant < 0)) R.push(say + ', ' + pl.filter(p => !Number.isInteger(p.plant)).length + ' of its parts do not say which plant of the bed they are (plant)');
+    /* one row or two, by its spread front to back as planted: the deepest of its plants, front to back, against the line */
+    const box = rows.map(r => r && ext(r)), deep = Math.max(...box.filter(Boolean).map(x => x.z1 - x.z0)), two = deep <= rowLine;
+    if (typeof k.depth !== 'number' || Math.abs(k.depth - deep) > 0.02) R.push('its list says the ' + n + ' spreads ' + k.depth + ' front to back, and planted its deepest measures ' + f3(deep));
+    const n_ = Math.floor(soil.w / k.spacing + 1e-9), want_ = two ? 2 * n_ - 1 : n_, got = rows.filter(Boolean).length;
+    if (got !== want_ || rows.length !== want_) R.push(say + ', it is planted with ' + got + ', and ' + (two ? n_ + ' in a first row and ' + (n_ - 1) + ' in a second row in its gaps (' + want_ + ')' : n_) +
+      ' fit its length (' + f3(soil.w) + ') at its spread (' + k.spacing + ')' + (two ? ', a plant ' + f3(deep) + ' deep front to back going in two rows (' + rowLine + ' or less)' : ''));
+    let tallest = 0; const roots = [];
     rows.forEach((r, j) => { if (!r) return; const x = ext(r);
       tallest = Math.max(tallest, x.hi - top);
       if (x.x0 < -sx - 0.001 || x.x1 > sx + 0.001 || x.z0 < -sz - 0.001 || x.z1 > sz + 0.001) R.push(say + ', its plant ' + j + ' reaches out over the walls (x ' + f3(x.x0) + ' to ' + f3(x.x1) + ', z ' + f3(x.z0) + ' to ' + f3(x.z1) + '; the soil is ' + f3(2 * sx) + ' by ' + f3(2 * sz) + ')');
       if (x.lo < top - 0.05 || x.lo > top + 0.06) R.push(say + ', its plant ' + j + ' meets the ground at ' + f3(x.lo) + ', and it is set into the soil (' + f3(top) + ')');
       if (x.hi > PERSON + 0.001) R.push(say + ', its plant ' + j + ' stands ' + f3(x.hi) + ' over the ground, taller than a person (' + PERSON + '), and a bed takes the low and middle plants');
-      const nx = rows[j + 1] && ext(rows[j + 1]); if (nx && nx.x0 < x.x1 - 0.001) R.push(say + ', its plants ' + j + ' and ' + (j + 1) + ' grow into each other (' + f3(x.x1 - nx.x0) + ')');
       /* grown as the game grew it: every part one of the parts it grows with in the shape it came from, from its own seed, all
          moved by one step and nothing else changed */
       const from = src({ x: seed[0], y: seed[1] + j }), KEEP = q2 => { const o = Object.assign({}, q2); delete o.x; delete o.y; delete o.z; delete o.part; delete o.top; delete o.plant; return JSON.stringify(o); };
@@ -169,17 +190,50 @@ function planted({ ps, ext, f3, build, judge, shapes, R }) {
       /* and the other way: every part of the plant as it grew is there, and no part of what it grew in */
       const want = WHOLE[n] && WHOLE[n](from, [...used].map(i => from[i])), kinds = l => l.map(i => from[i].s).join(', ');
       if (!want) { R.push(say + ', its plant ' + j + ' is not one ' + n + ' as SHAPES.' + k.from + ' grows it (this check cannot find the plant it was taken from)'); return; }
+      const rt = dv && ROOT[n] && ROOT[n](from, [...used].map(i => from[i]));
+      if (rt) roots[j] = [rt[0] + dv[0], rt[1] + dv[2]]; else R.push(say + ', this check cannot find where its plant ' + j + ' stands (its stem, its crown or its blades)');
       const left = want.filter(i => !used.has(i)), more = [...used].filter(i => !want.includes(i));
       if (left.length) R.push(say + ', its plant ' + j + ' is planted with ' + left.length + ' of its own part(s) left out (' + kinds(left) + '), and a plant goes in whole, as SHAPES.' + k.from + ' grew it');
       if (more.length) R.push(say + ', its plant ' + j + ' is planted with ' + more.length + ' part(s) of what it grew in, or of another plant (' + kinds(more) + ')'); });
+    /* THE ROWS, measured where each plant stands: one row down the middle, or a first row at its spread along the bed and a
+       second row behind it, each plant half a spacing along, in the gap between two of the first row's */
+    const lines = {}; roots.forEach((r, j) => { if (r) (lines[Math.round(r[1] * 1e6)] = lines[Math.round(r[1] * 1e6)] || []).push(j); });
+    const L = Object.keys(lines).map(Number).sort((a, b) => b - a).map(z => lines[z].sort((a, b) => roots[a][0] - roots[b][0]));   /* the front row first */
+    const xs = l => l.map(j => roots[j][0]), zOf = l => roots[l[0]][1];
+    if (L.length !== (two ? 2 : 1)) R.push(say + ', its plants stand in ' + L.length + ' row(s) front to back, and ' + (two ? 'a plant whose deepest spreads ' + f3(deep) + ' front to back (half its soil, ' + rowLine + ', or less) is planted in two staggered rows' :
+      'a plant that spreads ' + f3(deep) + ' front to back (more than ' + rowLine + ') stays in one row down the middle'));
+    else {
+      const first = xs(L[0]);
+      if (first.length !== n_) R.push(say + ', its first row has ' + first.length + ' plants, and ' + n_ + ' fit its length at its spread (' + k.spacing + ')');
+      first.slice(1).forEach((x, i) => { if (Math.abs(x - first[i] - k.spacing) > 1e-6) R.push(say + ', two neighbours of its first row stand ' + f3(x - first[i]) + ' apart, and a row is planted at its spread (' + k.spacing + ')'); });
+      if (Math.abs(first[0] + first[first.length - 1]) > 1e-6) R.push(say + ', its first row is not in the middle of the bed\'s length (it runs ' + f3(first[0]) + ' to ' + f3(first[first.length - 1]) + ')');
+      if (!two && Math.abs(zOf(L[0])) > 1e-6) R.push(say + ', its one row stands ' + f3(zOf(L[0])) + ' off the middle of the bed, front to back, and one row goes down the middle');
+      if (two) { const second = xs(L[1]);
+        if (second.length !== n_ - 1) R.push(say + ', its second row has ' + second.length + ' plants, and one fewer than its first (' + (n_ - 1) + ') sit in the first row\'s gaps');
+        second.forEach((x, i) => { const mid = first[i + 1] === undefined ? NaN : (first[i] + first[i + 1]) / 2;
+          if (!(Math.abs(x - mid) <= 1e-6)) R.push(say + ', a plant of its second row stands at ' + f3(x) + ' along the bed, and the second row is set half a spacing along from the first, each in the gap between two of the first row\'s' + (isFinite(mid) ? ' (' + f3(mid) + ')' : '')); }); } }
+    /* LEAVES THAT MEET AND DO NOT PASS THROUGH EACH OTHER. Along a row, today's rule (2026-12-10): neighbours' leaves overlap by
+       no more than 0.001 along the bed, and the closest two of the first row are no more than 0.05 apart, so the list's spread is
+       the room the plant takes (the second row is held to the first row's spacing by the stagger, below, and its plants, grown
+       from later seeds, may come smaller: the marigold's closest two there are 0.089 apart). And
+       between the two rows, the same 0.001: no plant's leaves pass into another's both along the bed and front to back at once,
+       and where a plant of one row stands across from one of the other the closest leaves are no more than 0.05 apart, so the
+       rows are planted no thinner than their leaves need */
+    L.forEach((l, row) => { const gaps = [];
+      l.slice(1).forEach((j, i) => { const a = box[l[i]], b = box[j]; if (b.x0 < a.x1 - 0.001) R.push(say + ', its plants ' + l[i] + ' and ' + j + ' grow into each other (' + f3(a.x1 - b.x0) + ')'); gaps.push(b.x0 - a.x1); });
+      if (row === 0 && gaps.length && Math.min(...gaps) > 0.05) R.push('its list spaces the ' + n + ' ' + k.spacing + ' apart, and planted so the closest two of its first row are still ' + f3(Math.min(...gaps)) + ' apart, so the row is planted thinner than its spread (0.05 or less)'); });
+    if (L.length === 2) { let across = Infinity;
+      L[0].forEach(a => L[1].forEach(b => { const A = box[a], B_ = box[b], ox = Math.min(A.x1, B_.x1) - Math.max(A.x0, B_.x0), oz = Math.min(A.z1, B_.z1) - Math.max(A.z0, B_.z0);
+        if (ox > 0.001 && oz > 0.001) R.push(say + ', its plants ' + a + ' (first row) and ' + b + ' (second row) grow into each other (' + f3(ox) + ' along the bed and ' + f3(oz) + ' front to back)');
+        if (ox > 0.001) across = Math.min(across, -oz); }));
+      if (!isFinite(across)) R.push(say + ', no plant of its second row stands across from one of its first, and the rows are staggered so each sits in a gap');
+      else if (across > 0.05) R.push(say + ', its two rows are planted ' + f3(across) + ' apart where their leaves come closest, thinner than their leaves need (0.05 or less)'); }
+    if (!two && (!Object.prototype.hasOwnProperty.call(ONE_ROW, n) || print(q) !== ONE_ROW[n])) R.push(say + ', planted in one row it is not the bed as it was planted in one row before the two rows' +
+      (Object.prototype.hasOwnProperty.call(ONE_ROW, n) ? ' (its fingerprint moved)' : ' (this check has no fingerprint of it: say what it was)') + ', and a plant that stays in one row is planted as before');
     const alike = rows.filter(Boolean).map(r => JSON.stringify(r.map(p => { const o = Object.assign({}, p); o.x -= r[0].x; o.z -= r[0].z; delete o.plant; return o; })));   /* each as it stands round its own first part */
     if (alike.length > 1 && new Set(alike).size === 1) R.push(say + ', its ' + alike.length + ' plants are one plant stamped ' + alike.length + ' times, and each grew its own way');
     if (Math.abs(k.height - tallest) > 0.02) R.push('its list says the ' + n + ' is ' + k.height + ' tall, and planted it measures ' + f3(tallest));
     if (tallest > line + 0.001) R.push(say + ', it stands ' + f3(tallest) + ' over its soil, over the bed\'s line (' + line + '), and the bed takes it as if it fitted');
-    /* at its own spread: neighbours' leaves meet, within 0.05 (9 cm), and do not pass through each other (above). Measured as the
-       gap itself, not as a plant's width: a tuft that leans to one side needs more room than its width says */
-    const gaps = rows.filter(Boolean).slice(1).map((r, j) => ext(r).x0 - ext(rows[j]).x1);
-    if (gaps.length && Math.min(...gaps) > 0.05) R.push('its list spaces the ' + n + ' ' + k.spacing + ' apart, and planted so the closest two are still ' + f3(Math.min(...gaps)) + ' apart, so the row is planted thinner than its spread (0.05 or less)');
   });
 }
 
