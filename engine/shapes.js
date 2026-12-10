@@ -1096,10 +1096,12 @@ const SHAPES=(function(){
      coping. Warm orange stucco; four tiles across, a walkway's width, its ends on the blocks' walls (it stands `at`
      "walkway"); the arches spring at about 3.2 m and their crowns stand about 4 m clear, the cap about 5.1 m up.
      ITS DEPTH IS A SETTING (mq-v352): `depth`, in tiles front to back, half a tile (0.9 m) when nothing says otherwise, and then
-     the very parts it gave before. It takes a number from a quarter of a tile to a tile and a half (ARCADE_DEPTH; under a quarter
-     its piers are slabs thinner than half their width, over a tile and a half each arch is a passage more than half again as
-     long as it is wide), and anything else (text, not finite, out of that range, or a depth the settings only inherit) builds
-     it as by default. Everything that runs front to back follows it: the plinth, the piers, the soffit under each arch (its
+     the very parts it gave before. It takes a number from a quarter of a tile to a tile and a half (ARCADE_DEPTH). The half-tile
+     default, with the arches, the trim and the top following the depth, is the owner's, and so is the deepest, a tile and a
+     half (2.7 m), a covered passage or a short hall (each arch then 1.65 times as long as it is wide). The shallowest, a
+     quarter of a tile (0.45 m), is the builder's choice: half the default, where each free pier is still 0.25 deep against
+     0.34 wide (0.74 of its width), so it reads as a pier and not a slab. Anything else (text, not finite, out of that range, a
+     Number or String wrapped as an object, or a depth the settings only inherit) builds it as by default. Everything that runs front to back follows it: the plinth, the piers, the soffit under each arch (its
      ring, as deep as the wall), the voussoirs and imposts on both faces, the keystones, the wall over the arches and the cap;
      the trim stands as far proud of each face at every depth. `spanOf(settings)` is its footprint at that depth. */
   const STUCCO="#DB7A41",STUCCO2="#B95F2E",RINGO="#E89159",SOCLE="#A9552B",CAPC="#F2E7CE",CAPC2="#DCCDAF";

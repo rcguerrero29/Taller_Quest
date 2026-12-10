@@ -59,16 +59,26 @@ const rules = (ps, { ext, f3, lum, M, span }) => {
 /* ITS DEPTH IS A SETTING (2026-12-10): `depth`, in tiles, front to back. Half a tile when nothing says otherwise, and then the
    very parts it gave before it took a setting, byte for byte (DEFAULT_SHA below is what it gave on the day the setting came:
    a change to the arcade as it stands by default is a change to this number, said in the commit). It takes a depth from a
-   quarter of a tile to a tile and a half (LEAST, MOST: the range the owner settled, its deepest a roofed passage; under a quarter its
-   piers are slabs thinner than half their width and the arches are holes in a screen, over a tile and a half each arch is a
-   passage more than half again as long as it is wide). Everything of it that runs front to back follows the depth: the
-   plinth, the piers, the soffit under each arch, the voussoirs and the imposts on both faces, the keystones, the wall over the
-   arches and the cap, so every part is as much deeper or shallower as the arcade is, and nothing across or up moves. Every
-   rule above holds at the least, at a tile and at the most as at the default. A depth it does not take (not a number, not
-   finite, outside the range, or not the setting's own: one the settings inherit, an object's prototype answering for it)
-   builds the arcade as it is by default, and so does a setting it does not know. `spanOf(settings)` is its footprint at that
-   depth. These numbers are the owner's, settled by him, never read from the arcade. */
+   quarter of a tile to a tile and a half (LEAST, MOST). WHOSE NUMBERS THESE ARE: the default, half a tile, with the arches, the
+   trim and the top following the depth, is the owner's, and so is the deepest, a tile and a half (MOST, 2.7 m), deep enough
+   to read as a covered passage or a short hall (each arch then a passage 1.65 times as long as it is wide). The shallowest, a
+   quarter of a tile (LEAST, 0.45 m), is the BUILDER'S CHOICE, not the owner's: it is half the default, and there each free
+   pier is still 0.25 deep against 0.34 wide (0.74 of its width, the end piers 0.83 of theirs), so it reads as a pier and not
+   as a slab with holes in it. Everything of it that runs front to back follows the depth: the plinth, the piers, the soffit
+   under each arch, the voussoirs and the imposts on both faces, the keystones, the wall over the arches and the cap, so every
+   part is as much deeper or shallower as the arcade is, and nothing across or up moves. Every rule above holds, every part is
+   its default part but for how deep it is, and the footprint it says holds it, at EVERY depth it takes, swept below (SWEEP):
+   every step of 0.05 from the least to the most, the default, and depths between the steps, so a fault that shows only in
+   part of the range is found. A depth it does not take (not a number, not finite, outside the range, not a plain number but
+   a Number or a String wrapped as an object, or not the setting's own: one the settings inherit, an object's prototype
+   answering for it) builds the arcade as it is by default, and so does a setting it does not know. `spanOf(settings)` is its
+   footprint at that depth. None of these numbers is read from the arcade. */
 const DEFAULT = 0.5, LEAST = 0.25, MOST = 1.5;
+/* every depth it is built at and measured: the steps of 0.05 from the least to the most (counted in hundredths, so 0.05 added
+   twenty-five times does not drift past the most), the default, and depths between the steps, near each end and in the middle */
+const STEP = 0.05, BETWEEN = [0.2501, 0.31, 0.4999, 0.5001, 0.618, 0.777, 0.93, 1.0499, 1.234, 1.4999];
+const SWEEP = [...new Set([...Array(Math.round((MOST - LEAST) / STEP) + 1).keys()].map(k => Math.round((LEAST + k * STEP) * 100) / 100)
+  .concat(DEFAULT, BETWEEN))].sort((a, b) => a - b);
 const DEEP = ['d', 'sz'];   /* what of a part the depth may change: how deep it is, and a ring's scale front to back */
 const DEFAULT_SHA = '264c44fd189d27d516f8be55f2d17607353d46ce2fc2815f584025fb43f5cc08';
 const crypto = require('crypto'), fs = require('fs'), path = require('path');
@@ -94,7 +104,11 @@ module.exports = h => {
   const sizes = q => { const r = ext([q]); return { a: r.x1 - r.x0, u: r.hi - r.lo, d: q.s === 'torus' ? 2 * (q.t || 0) * (q.sz === undefined ? 1 : q.sz) : r.z1 - r.z0,
     x: (r.x0 + r.x1) / 2, y: (r.hi + r.lo) / 2, z: (r.z0 + r.z1) / 2 }; };
   const s0 = ps.map(sizes);
-  [LEAST, 1, MOST].forEach(d => {
+  /* nothing to sweep is not a pass: the sweep starts at the least, ends at the most, holds the default and every step between */
+  const steps = [...Array(Math.round((MOST - LEAST) / STEP) + 1).keys()].map(k => LEAST + k * STEP), has = v => SWEEP.some(d => Math.abs(d - v) < 1e-9);
+  if (SWEEP[0] !== LEAST || SWEEP[SWEEP.length - 1] !== MOST || steps.length < 2 || !steps.concat(DEFAULT, BETWEEN).every(has) || SWEEP.some(d => !(d >= LEAST && d <= MOST)))
+    R.push('its depths are measured at ' + SWEEP.join(', ') + ', and they run from ' + LEAST + ' to ' + MOST + ' by ' + STEP + ', with the default (' + DEFAULT + ') and the depths between');
+  SWEEP.forEach(d => {
     let q; try { q = build({ depth: d }); } catch (err) { R.push(at(d) + 'it throws: ' + err.message); return; }
     if (!Array.isArray(q) || !q.length) { R.push(at(d) + 'it builds ' + JSON.stringify(q) + ', not a list of parts'); return; }
     rules(q, h).forEach(s => R.push(at(d) + s));
@@ -144,7 +158,8 @@ module.exports = h => {
   const odd = Object.create({ depth: 1 });
   const bad = [['the words "1"', { depth: '1' }], ['nothing (null)', { depth: null }], ['not a number', { depth: NaN }], ['no end', { depth: Infinity }],
     ['less than nothing', { depth: -0.5 }], ['nothing at all', { depth: 0 }], ['just under the least', { depth: LEAST - 0.001 }], ['just over the most', { depth: MOST + 0.001 }],
-    ['a list', { depth: [1] }], ['yes', { depth: true }], ['a box', { depth: { valueOf: () => 1 } }], ['a depth its settings inherit', odd],
+    ['a list', { depth: [1] }], ['yes', { depth: true }], ['a box', { depth: { valueOf: () => 1 } }],
+    ['a number wrapped as an object (new Number(1))', { depth: new Number(1) }], ['text wrapped as an object (new String("1"))', { depth: new String('1') }], ['a depth its settings inherit', odd],
     ['a depth hidden under __proto__', JSON.parse('{"__proto__":{"depth":1}}')], ['a setting it does not know', { width: 9 }], ['no settings at all', undefined], ['null settings', null], ['a number for settings', 7]];
   bad.forEach(([say, o]) => { let q; try { q = build(o); } catch (err) { R.push('told ' + say + ' for its depth, it throws: ' + err.message); return; }
     if (JSON.stringify(q) !== JSON.stringify(ps)) R.push('told ' + say + ' for its depth, it builds something other than the arcade as it is by default (it takes a number from ' + LEAST + ' to ' + MOST + ' and nothing else)');
