@@ -130,7 +130,8 @@ module.exports = (arg) => {
         if (g.hi > roof.lo - 0.1) R.push(k + 'its window reaches ' + f3(g.hi) + ', into the roof over it (' + f3(roof.lo) + ')');
         /* a frame round the opening, not a part that only says it is one: iron bars down both sides of the glass from its sill
            and one across it where its round head springs, the sides reaching up to that bar, every bar inside the wall's own
-           thickness and inside the opening, all of them the porch's iron (its lantern's, the darkest colour the lantern is) */
+           thickness and inside the opening, all of them the porch's iron (its lantern's, the darkest colour the lantern is), each a real
+           bar and solid (below) */
         const frame = q.filter(p => p.part === 'window frame'), fb = frame.map(box), FT = 0.01;
         if (!frame.length) R.push(k + 'its window has no frame (window frame)');
         else {
@@ -149,6 +150,20 @@ module.exports = (arg) => {
           const iron = q.filter(p => p.part === 'lantern').map(p => p.c).sort((a, b) => lum(a) - lum(b))[0];
           if (!iron || lum(iron) > 80) R.push(k + 'there is no dark iron in its lanterns (' + J(iron) + ') to measure its window\'s frame by');
           else frame.filter(p => p.c !== iron).forEach(p => R.push(k + 'a bar of its window\'s frame is ' + p.c + ', and the frame is the porch\'s iron (' + iron + ', its lanterns\')'));
+          /* every bar a real bar: its cross-section (its two thinner sizes as the builder draws it; the third is its length) no
+             thinner than the frame's thinner side as built, less 0.002 (about 4 mm). That side is read off the frame itself, the
+             thinner side of its stoutest bar, so one bar thinned is measured against the others; and the frame is no thinner than
+             the pane it holds (the glass's own thickness, read off its glass) nor than FRAMEMIN. FRAMEMIN, 0.02 (about 3.6 cm), is
+             THE BUILDER'S CHOICE, not the owner's: under the 0.025 the porch is built with, so that a frame thinned all together,
+             which moves the side it is read by with it, is still seen */
+          const FRAMEMIN = 0.02, sect = b => [b.x1 - b.x0, b.hi - b.lo, b.z1 - b.z0].sort((a, c) => a - c);
+          const stout = Math.max(...fb.map(b => sect(b)[0])), panes = glass.filter(p => p.part !== 'window frame' && (p.s || 'box') === 'box').map(p => sect(box(p))[0]);
+          const pane = panes.length ? Math.max(...panes) : 0, least = Math.max(stout, pane, FRAMEMIN);
+          fb.forEach(b => { const [t1, t2] = sect(b);
+            if (t1 < least - 0.002) R.push(k + 'a bar of its window\'s frame (x ' + f3(b.x0) + ' to ' + f3(b.x1) + ', z ' + f3(b.z0) + ' to ' + f3(b.z1) + ', up ' + f3(b.lo) + ' to ' + f3(b.hi) + ') is ' + f3(t1) + ' by ' + f3(t2) + ' across, and every bar of the frame is a real bar, no thinner than ' + f3(least) + ' (the frame\'s thinner side as built is ' + f3(stout) + ', the glass it holds is ' + f3(pane) + ' thick, and the least a bar may be is ' + f3(FRAMEMIN) + ', the builder\'s choice)'); });
+          /* and solid, as the lanterns' iron is: a bar with `a` under 1 is glass to the engine (it hangs every part with a < 1 in
+             its see-through mesh; engine/engine3d.js, grep "glass=parts.filter"), and the same test is asked here */
+          frame.filter(p => p.a < 1).forEach(p => R.push(k + 'a bar of its window\'s frame is see-through (a ' + J(p.a) + '), and the frame is solid iron, as its lanterns\' iron is (no a under 1)'));
         }
         /* through the glass is light: across the wall's whole depth, nothing but the glass and its frame over its lower half */
         const inside = (p, t) => (p.s || 'box') === 'box' ? geo.boxDist(p, t) === 0 : (b => b.x0 < t[0] && b.x1 > t[0] && b.lo < t[1] && b.hi > t[1] && b.z0 < t[2] && b.z1 > t[2])(box(p));
@@ -170,9 +185,11 @@ module.exports = (arg) => {
     return g; };
   /* THE URN every finial is measured by: the one on the front-east corner of the porch as it is built for nothing. A finial is the
      same urn when it has as many pieces, each piece the same primitive, the same size and set at the same place on the urn (from
-     the urn's foot, within 0.002, about 4 mm) and the same colour, and the whole urn as drawn the same width, depth and height */
+     the urn's foot, within 0.002, about 4 mm), the same colour and as solid, and the whole urn as drawn the same width, depth and
+     height */
   const ref = (() => { const g = cornersOf(base[1]).get('front-east'); return g ? { parts: g.parts, b: ext(g.parts) } : null; })();
   if (!ref) R.push('the porch built for nothing has no finial on its front-east corner, so there is no urn to measure the others by');
+  const aSaid = v => v === undefined ? 'of none (solid)' : J(v);
   const SIZE = ['w', 'h', 'd', 'r', 'rt', 'rb', 't', 'arc', 'sx', 'sy', 'sz', 'rx', 'ry', 'rz'], UT = 0.002;
   const sameUrn = (G, b) => { if (!ref) return [];
     if (G.parts.length !== ref.parts.length) return ['is ' + G.parts.length + ' pieces, and the front-east urn is ' + ref.parts.length];
@@ -184,7 +201,9 @@ module.exports = (arg) => {
         if (!(typeof av === 'number' && Math.abs(av - cv) <= UT)) say('has ' + n + ' ' + J(a) + ', and on the front-east urn it is ' + J(c)); });
       ['x', 'y', 'z'].forEach(n => { const a = (p[n] || 0) - f0[n], c = (r[n] || 0) - r0[n];   /* across, either way round (a corner may be the mirror of another); up, as it is */
         if (n === 'y' ? Math.abs(a - c) > UT : Math.abs(Math.abs(a) - Math.abs(c)) > UT) say('is set ' + f3(a) + ' from the urn\'s foot along ' + n + ', and on the front-east urn ' + f3(c)); });
-      if (p.c !== r.c || p.cb !== r.cb) say('is ' + J(p.c) + (p.cb ? ' to ' + J(p.cb) : '') + ', and on the front-east urn ' + J(r.c) + (r.cb ? ' to ' + J(r.cb) : '')); });
+      if (p.c !== r.c || p.cb !== r.cb) say('is ' + J(p.c) + (p.cb ? ' to ' + J(p.cb) : '') + ', and on the front-east urn ' + J(r.c) + (r.cb ? ' to ' + J(r.cb) : ''));
+      /* see-through or solid, as the engine reads it (a part with a under 1 is glass), and when see-through, as see-through */
+      if ((p.a < 1) !== (r.a < 1) || (p.a < 1 && p.a !== r.a)) say('has a ' + aSaid(p.a) + ', and on the front-east urn it has a ' + aSaid(r.a)); });
     [['wide', 'x0', 'x1'], ['deep', 'z0', 'z1'], ['tall', 'lo', 'hi']].forEach(([n, a, c]) => { const got = b[c] - b[a], want = ref.b[c] - ref.b[a];
       if (Math.abs(got - want) > 0.005) out.push('is ' + f3(got) + ' ' + n + ' as drawn, and the front-east urn is ' + f3(want)); });
     return out; };
@@ -195,6 +214,10 @@ module.exports = (arg) => {
          a nearness allowance would let a finial stand half off it) */
       const off = Math.max(pb.x0 - b.x0, b.x1 - pb.x1, pb.z0 - b.z0, b.z1 - pb.z1);
       if (off > 0.002) R.push(k + 'its finial on its ' + c + ' corner reaches ' + f3(off) + ' past the pier under it (its footprint x ' + f3(b.x0) + ' to ' + f3(b.x1) + ', z ' + f3(b.z0) + ' to ' + f3(b.z1) + '; the pier\'s x ' + f3(pb.x0) + ' to ' + f3(pb.x1) + ', z ' + f3(pb.z0) + ' to ' + f3(pb.z1) + '), and a finial stands over a pier');
+      /* solid, every piece of it, as the engine reads a part (a under 1 is glass): so a see-through urn is red on the front-east
+         corner too, which the others are measured by */
+      const clear = G.parts.filter(p => p.a < 1);
+      if (clear.length) R.push(k + 'its finial on its ' + c + ' corner is see-through in ' + clear.length + ' of its ' + G.parts.length + ' pieces (a ' + [...new Set(clear.map(p => J(p.a)))].join(', ') + '), and a finial is solid, as the urn it is cut from is (no a under 1)');
       const un = sameUrn(G, b);   /* the first three differences, and how many more, so a finial drawn at another size is one red and not thirty */
       if (un.length) R.push(k + 'its finial on its ' + c + ' corner is not the urn on its front-east corner, and it is the same urn on every corner: ' + un.slice(0, 3).join('; ') + (un.length > 3 ? '; and ' + (un.length - 3) + ' more' : ''));
       const under = q.filter(p => p.part !== 'finial').map(box).filter(x => x.x0 < m.x && x.x1 > m.x && x.z0 < m.z && x.z1 > m.z), top = under.length ? Math.max(...under.map(x => x.hi)) : 0;
