@@ -243,12 +243,14 @@ function dirFirst() {
    on a road's thin dashed middle), named by the nearest of the colours asked about, each as the paper's own shade over the
    plan leaves it there (drawTown's vignette, the same gradient worked out here) and as a raised thing's soft shadow does */
 function dirLive([id, wet]) {
-  const cv = document.getElementById('mapcv'), g = cv.getContext('2d'), s = 10, P = PLANDIR, keep = TOWNLBL.splice(0, TOWNLBL.length);
-  const added = wet && Array.isArray(TOWNPLAN) && !planPanelOf(wet) ?
+  /* a world may have no words on its plan at all (TOWNLBL undeclared, as the test worlds): then there is nothing to set aside */
+  const LBL = typeof TOWNLBL !== 'undefined' && Array.isArray(TOWNLBL) ? TOWNLBL : null;
+  const cv = document.getElementById('mapcv'), g = cv.getContext('2d'), s = 10, P = PLANDIR, keep = LBL ? LBL.splice(0, LBL.length) : [];
+  const added = wet && typeof TOWNPLAN !== 'undefined' && Array.isArray(TOWNPLAN) && !planPanelOf(wet) ?
     (TOWNPLAN.push({ world: wet, ox: 0, oy: Math.max(...planPanels().map(q => q.oy + WORLDS[q.world].H)) + 1 }), true) : false;
   let d, V, panels, drew, CVW, CVH;
   try { mapDest = null; drawTown(); V = planView; CVW = cv.width; CVH = cv.height; d = g.getImageData(0, 0, CVW, CVH).data; panels = planPanels(); drew = new Set(PLANDIRDREW); }
-  finally { TOWNLBL.push(...keep); if (added) TOWNPLAN.pop(); drawTown(); }
+  finally { if (LBL) LBL.push(...keep); if (added) TOWNPLAN.pop(); drawTown(); }
   const CW = Math.max(...panels.map(q => q.ox + WORLDS[q.world].W)) * s, CH = Math.max(...panels.map(q => q.oy + WORLDS[q.world].H)) * s;
   const r0 = Math.min(CW, CH) * 0.32, r1 = Math.max(CW, CH) * 0.62;
   const rgb = h => { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
@@ -605,7 +607,10 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
         most(live.road, 'a road', 'road grey'); most(live.dash, 'a road two tiles or more across', 'dashed along its middle'); most(live.water, 'water', 'water blue'); most(live.grass, 'grass', 'grass green');
         /* a label on a raised building, in a pale colour: written in the look's ink, in small capitals, risen with the roof; and one
            by the north edge of a lower panel kept inside its own panel */
-        const lab = decl ? await p.evaluate(dirLabels, [{ world: first, i: decl[first].length - 1 }, north ? { world: spots.second, i: 0 } : null]) : [];
+        /* a world with no words on its plan (TOWNLBL undeclared) draws none, so there is no label to ask about: said, not passed */
+        const words = await p.evaluate(() => typeof TOWNLBL !== 'undefined' && Array.isArray(TOWNLBL));
+        if (decl && !words) said.push('COUNT-ONLY: this world has no words on its plan (no TOWNLBL), so how the directory look writes a label was not asked here');
+        const lab = decl && words ? await p.evaluate(dirLabels, [{ world: first, i: decl[first].length - 1 }, north ? { world: spots.second, i: 0 } : null]) : [];
         lab.forEach(q => { const g = q.got, who = 'a pale label on a building ' + q.h + ' tiles tall in ' + q.world;
           if (!g) { F.push(who + ' was not written on the map'); return; }
           if (g.fill !== q.ink) F.push(who + ' is written in ' + g.fill + ', and a pale label is written in the look\'s ink ' + q.ink);
@@ -615,7 +620,7 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
             if (q.base - q.lift - q.sz * 0.8 >= q.top) said.push('COUNT-ONLY: the label by the north edge of ' + q.world + ' would not reach the panel above, so keeping it in its panel was not asked about');
             else if (g.b[1] < q.top - 0.5) F.push(who + ', by its north edge, reaches ' + g.b[1].toFixed(1) + ' px, above the top of its panel at ' + q.top.toFixed(1) + ' px, into the panel above'); }
           else if (!(g.y <= q.base - q.lift / 2)) F.push(who + ' rises ' + (q.base - g.y).toFixed(1) + ' px with a roof ' + q.lift.toFixed(1) + ' px up'); });
-        if (decl && !lab.length) F.push('no label was planted on a building for the directory look');
+        if (decl && words && !lab.length) F.push('no label was planted on a building for the directory look');
         if (decl && !north) said.push('COUNT-ONLY: the second panel has no plain floor by its north edge, so a label there was not asked about');
         /* every mark tapped at zoom 1 and at the highest zoom, the ◉ the same size at both */
         const taps = [], ring = [];
