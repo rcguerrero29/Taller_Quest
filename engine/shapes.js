@@ -1023,14 +1023,15 @@ const SHAPES=(function(){
              {s:"cyl",x,y:0.11,z:zc,rt:0.1,rb:0.12,h:0.06,c:COLC,part:"column"},
              {s:"cyl",x,y:(0.14+YC-0.12)/2,z:zc,rt:0.08,rb:0.095,h:YC-0.12-0.14,c:COLC,cb:COLC2,part:"column"},
              {s:"cyl",x,y:YC-0.08,z:zc,rt:0.12,rb:0.085,h:0.08,c:COLC,part:"column"},
-             {s:"box",x,y:YC-0.02,z:zc,w:0.26,h:0.04,d:0.26,c:COLC,part:"column"});});
-    /* the ledger on the wall, on two brackets, and the beam across the columns */
-    p.push({s:"box",x:0,y:YB-0.1,z:zb+0.06,w:W-0.1,h:0.2,d:0.12,c:DARK,cb:DARK2,part:"ledger"});
-    [-1,1].forEach(s=>p.push(stick([s*(W/2-0.35),YB-0.55,zb+0.03],[s*(W/2-0.35),YB-0.2,zb+0.3],0.07,0.07,DARK,"bracket")));
-    p.push({s:"box",x:0,y:(YC+YB)/2,z:zc,w:W,h:YB-YC,d:0.13,c:DARK,cb:DARK2,part:"beam"});
+             {s:"box",x,y:YC-0.02,z:zc,w:0.26,h:0.04,d:0.26,c:COLC,part:"column",top:1});});
+    /* the ledger on the wall, on two brackets, and the beam across the columns. Each bracket is a strut: its foot on the wall,
+       0.3 (54 cm) under the ledger, and its head pressed up under the ledger's front edge, so the ledger sits on it */
+    p.push({s:"box",x:0,y:YB-0.1,z:zb+0.06,w:W-0.1,h:0.2,d:0.12,c:DARK,cb:DARK2,part:"ledger",top:1});
+    [-1,1].forEach(s=>p.push(stick([s*(W/2-0.35),YB-0.2-0.3,zb+0.035],[s*(W/2-0.35),YB-0.2+0.005,zb+0.085],0.07,0.07,DARK,"bracket")));
+    p.push({s:"box",x:0,y:(YC+YB)/2,z:zc,w:W,h:YB-YC,d:0.13,c:DARK,cb:DARK2,part:"beam",top:1});
     /* the rafters, from the ledger over the beam, their tails cut back on the underside */
     const n=7;for(let i=0;i<n;i++){const x=-W/2+0.18+i*(W-0.36)/(n-1);
-      p.push({s:"box",x,y:(YB+YR)/2,z:(zb+0.12+D/2-0.06)/2,w:0.07,h:YR-YB,d:D/2-0.06-zb-0.12,c:DARKT,cb:DARK,part:"rafter"},
+      p.push({s:"box",x,y:(YB+YR)/2,z:(zb+0.12+D/2-0.06)/2,w:0.07,h:YR-YB,d:D/2-0.06-zb-0.12,c:DARKT,cb:DARK,part:"rafter",top:1},
              {s:"box",x,y:YR-0.035,z:D/2-0.035,w:0.07,h:0.07,d:0.07,c:DARKT,part:"rafter"});}
     /* the battens across them, open to the sky */
     for(let j=0;j<5;j++){const z=zb+0.3+j*(D-0.45)/4;
@@ -1056,16 +1057,16 @@ const SHAPES=(function(){
     [-1,1].forEach(s=>{
       p.push({s:"box",x:0,y:YC+0.02,z:s*(D/2-0.07),w:W,h:0.04,d:0.14,c:CLAYC,part:"coping",top:1},
              {s:"box",x:s*(W/2-0.07),y:YC+0.02,z:0,w:0.14,h:0.04,d:D-0.28,c:CLAYC,part:"coping",top:1});
-      along(W,u=>p.push({s:"cyl",x:u,y:YC+0.04,z:s*(D/2-0.07),r:SR,h:0.06,rx:Math.PI/2,c:CLAYC,cb:CLAY,part:"scallop"}));
-      along(D-0.28,u=>p.push({s:"cyl",x:s*(W/2-0.07),y:YC+0.04,z:u,r:SR,h:0.06,rz:Math.PI/2,c:CLAYC,cb:CLAY,part:"scallop"}));});
+      along(W,u=>p.push({s:"cyl",x:u,y:YC+0.04,z:s*(D/2-0.07),r:SR,h:0.06,rx:Math.PI/2,c:CLAYC,cb:CLAY,part:"scallop",top:1}));
+      along(D-0.28,u=>p.push({s:"cyl",x:s*(W/2-0.07),y:YC+0.04,z:u,r:SR,h:0.06,rz:Math.PI/2,c:CLAYC,cb:CLAY,part:"scallop",top:1}));});
     /* the soil, then the planting: two spiky rosettes, each grown its own way, and a round shrub */
     p.push({s:"box",x:0,y:YC-0.03,z:0,w:W-2*TH,h:0.04,d:D-2*TH,c:SOIL,part:"soil",top:1});
     [[-0.58,0.02,1],[0.6,-0.04,2]].forEach(([px,pz,k])=>{const n=9+k;
       for(let i=0;i<n;i++){const a=i/n*6.283+rnd(k,3,i,1)*0.5,lean=0.3+rnd(k,3,i,2)*0.35,h=0.36+rnd(k,3,i,3)*0.14,sl=Math.sin(lean)*h/2;
-        p.push({s:"cone",x:px+Math.cos(a)*(0.04+sl),y:YC-0.01+Math.cos(lean)*h/2,z:pz+Math.sin(a)*(0.04+sl),r:0.035,h,rx:Math.sin(a)*lean,rz:-Math.cos(a)*lean,c:i%2?SPIKE:SPIKE2,part:"spiky plant"});}});
-    p.push({s:"sph",x:0.02,y:YC+0.2,z:0,r:0.24,sy:0.85,c:SHRUB,cb:SHRUB2,part:"shrub"});
+        p.push({s:"cone",x:px+Math.cos(a)*(0.04+sl),y:YC-0.01+Math.cos(lean)*h/2,z:pz+Math.sin(a)*(0.04+sl),r:0.035,h,rx:Math.sin(a)*lean,rz:-Math.cos(a)*lean,c:i%2?SPIKE:SPIKE2,part:"spiky plant",top:1});}});
+    p.push({s:"sph",x:0.02,y:YC+0.2,z:0,r:0.24,sy:0.85,c:SHRUB,cb:SHRUB2,part:"shrub",top:1});
     [[0.16,0.24,0.08],[-0.15,0.22,-0.06],[0.03,0.3,-0.12],[0,0.17,0.15]].forEach(([dx,dy,dz])=>
-      p.push({s:"sph",x:0.02+dx,y:YC+dy,z:dz,r:0.13,c:SHRUB,cb:SHRUB2,part:"shrub"}));
+      p.push({s:"sph",x:0.02+dx,y:YC+dy,z:dz,r:0.13,c:SHRUB,cb:SHRUB2,part:"shrub",top:1}));
     return p;};
   planterBed.span=[2.0,0.9];planterBed.at="ground";
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,

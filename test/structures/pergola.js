@@ -24,6 +24,14 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span }) => {
   /* dark timber: the beam, the ledger, the rafters and battens */
   ['beam', 'ledger', 'rafter', 'batten'].forEach(k => of(k).forEach(p => { if (lum(p.c) > 90) R.push('its ' + k + ' is ' + p.c + ', and its timber is dark (a light of 90 at most)'); }));
   if (!of('ledger').length || ext(of('ledger')).z0 > -d / 2 + 0.01) R.push('nothing of it is fixed to the shop\'s wall behind it (a ledger)');
+  /* its brackets carry: each runs from its foot on the wall to its head under the ledger or the beam it holds up, and both
+     ends touch (a bracket's ends are where its stick ends: its middle, half its length along the way it is turned) */
+  const WALL = 0.06, IN = 0.03, held = ['ledger', 'beam'].map(k => of(k)).flat().map(p => ext([p]));
+  of('bracket').forEach((p, i) => { const L = (p.d || 0) / 2, rx = p.rx || 0, ry = p.ry || 0, u = [Math.cos(rx) * Math.sin(ry), -Math.sin(rx), Math.cos(rx) * Math.cos(ry)];
+    const [foot, head] = [-1, 1].map(s => [p.x + s * L * u[0], p.y + s * L * u[1], p.z + s * L * u[2]]).sort((a, b) => a[1] - b[1]);
+    if (foot[2] > -d / 2 + WALL) R.push('its bracket ' + i + ' has its foot at (' + foot.map(f3).join(', ') + '), off the shop\'s wall (within ' + f3(WALL) + ' of ' + f3(-d / 2) + ')');
+    if (!held.some(q => head[0] >= q.x0 - IN && head[0] <= q.x1 + IN && head[2] >= q.z0 - IN && head[2] <= q.z1 + IN && head[1] >= q.lo - IN && head[1] <= q.hi + IN))
+      R.push('its bracket ' + i + ' ends at (' + head.map(f3).join(', ') + '), under neither the ledger nor the beam (within ' + f3(IN) + '), so it carries nothing'); });
   if (of('rafter').length < 5) R.push('it has ' + of('rafter').length + ' rafters, and a pergola\'s roof is five or more');
   /* the tails of the rafters run on past the beam */
   const r = of('rafter').length && ext(of('rafter')), b = beam.length && ext(beam);
