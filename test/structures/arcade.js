@@ -136,9 +136,11 @@ module.exports = h0 => {
   /* every build and every footprint asked goes through these two, which say so if the settings it was told came back changed:
      settings a caller hands on to the next build would carry what one build wrote into them */
   /* ITS SPAN, AS IT WAS BEFORE ANYTHING WAS BUILT: `span` is a frozen copy test/structures.js took before the first build, and
-     every comparison here is with it. `held(when)` reads the shape's own span again (SHAPES.arcade.span, what a world lays it
-     by) and says, once, if it is not that copy: test/structures.js calls it after every build, and here it is called after
-     every footprint asked too. Without it, a build or a footprint that wrote into the shape's span would pass */
+     every comparison here is with it. `held(when)` reads every structure's own properties again (SHAPES.arcade.span, what a
+     world lays it by, its `at`, and every other, and the other structures' too) and says, once for each, what is not as it
+     was before anything was built: test/structures.js calls it after every build, and here it is called after every
+     footprint asked too. Without it, a build or a footprint that wrote into the shape's span, or into another structure,
+     would pass */
   if (typeof h.held !== 'function' || !Object.isFrozen(span)) R.push('test/structures.js did not hand its check a frozen copy of its span and a way to read the span again (held), so a build that writes into its span could pass');
   const held = typeof h.held === 'function' ? h.held : () => {};
   let buildTape = null;   /* while it is a list, the depth every build was told, in order, as it was handed to the build */
@@ -276,6 +278,17 @@ module.exports = h0 => {
   bad.forEach(([say, o]) => { let q; try { q = build(o, say + ' for its depth'); } catch (err) { R.push('told ' + say + ' for its depth, it throws: ' + err.message); return; }
     if (JSON.stringify(q) !== JSON.stringify(ps)) R.push('told ' + say + ' for its depth, it builds something other than the arcade as it is by default (it takes a number from ' + LEAST + ' to ' + MOST + ' and nothing else)');
     if (spanOf && JSON.stringify(spanOf(o, say + ' for its depth')) !== JSON.stringify(span)) R.push('told ' + say + ' for its depth, it says a footprint of ' + JSON.stringify(spanOf(o, say + ' for its depth')) + ', not the one it has by default'); });
+  /* ITS DEPTH BESIDE THE OTHER SETTING test/structures.js builds every structure with, its name (`name`, handed over): told a
+     depth and a name together, at its shallowest, deepest and a depth between, it builds what it builds told the depth alone
+     but for the words on it (text), and says the same footprint. A depth that is read only when nothing else is said would
+     pass every question above, each of which says the depth alone */
+  const bareOf = q => JSON.stringify(q.map(p => { const c = Object.assign({}, p); delete c.text; return c; }));
+  if (typeof h.name !== 'string' || !h.name) R.push('test/structures.js did not hand its check the name it builds every structure with (name), so a depth told beside a name is not tried');
+  else [LEAST, 0.777, MOST].forEach(d => { const both = { depth: d, name: h.name }, say = 'a depth of ' + d + ' and a name';
+    let a, b; try { a = build({ depth: d }, 'a depth of ' + d); b = build(both, say); } catch (err) { R.push('told ' + say + ', it throws: ' + err.message); return; }
+    if (!Array.isArray(b) || bareOf(a) !== bareOf(b)) R.push(at(d) + 'told a name beside it, it builds something other than it builds told the depth alone (but for the words on it), and a name changes nothing but the words');
+    if (spanOf && JSON.stringify(spanOf(both, 'at ' + say)) !== JSON.stringify(spanOf({ depth: d }, 'at a depth of ' + d)))
+      R.push(at(d) + 'told a name beside it, it says a footprint of ' + JSON.stringify(spanOf(both, 'at ' + say)) + ', and told the depth alone ' + JSON.stringify(spanOf({ depth: d }, 'at a depth of ' + d)) + ': a name does not change where it stands'); });
   /* WHAT ONE BUILD HANDS BACK IS ITS OWN, asked last because it changes what it is handed: told nothing, and told its deepest,
      a caller changes every part it was handed and adds one; built the same way again, it is what it was (by its fingerprint,
      and the deepest as it was first built), not the changed parts. A build that hands out one list to every caller shares
