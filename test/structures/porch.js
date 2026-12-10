@@ -20,7 +20,7 @@ const BAD = [{ wall: 'Door' }, { wall: 'doorway' }, { wall: '' }, { wall: ' door
   { finials: [1] }, { finials: [null] }, { finials: [['back-east']] }, { finials: sparse },
   { finials: ['front-east', 'front-east', 'front-west', 'front-west', 'back-east'] }];
 module.exports = (arg) => {
-  const { ext, f3, M, span, build, geo } = arg, R = [], [w, d] = span;
+  const { ext, f3, M, span, build, geo, lum } = arg, R = [], [w, d] = span;
   R.push(...measure(arg, { finials: true }));
   /* the porch's settings, read off the engine's own library (its `refused`, which says in a sentence what it will not do) */
   let lib = null;
@@ -128,7 +128,28 @@ module.exports = (arg) => {
         if (Math.abs(gz - wz) > 0.02) R.push(k + 'its window is ' + f3(gz - wz) + ' off the middle of its wall, and it is centred');
         const roof = ext(q.filter(p => p.part === 'roof'));
         if (g.hi > roof.lo - 0.1) R.push(k + 'its window reaches ' + f3(g.hi) + ', into the roof over it (' + f3(roof.lo) + ')');
-        if (!q.some(p => p.part === 'window frame')) R.push(k + 'its window has no frame (window frame)');
+        /* a frame round the opening, not a part that only says it is one: iron bars down both sides of the glass from its sill
+           and one across it where its round head springs, the sides reaching up to that bar, every bar inside the wall's own
+           thickness and inside the opening, all of them the porch's iron (its lantern's, the darkest colour the lantern is) */
+        const frame = q.filter(p => p.part === 'window frame'), fb = frame.map(box), FT = 0.01;
+        if (!frame.length) R.push(k + 'its window has no frame (window frame)');
+        else {
+          const walls = q.filter(p => p.part === 'wall' && inLine(p, 0.15)).map(box);
+          if (!walls.length) R.push(k + 'its window has no wall round it to sit in');
+          else { const wx0 = Math.min(...walls.map(b => b.x0)), wx1 = Math.max(...walls.map(b => b.x1));
+            fb.forEach(b => { const out = Math.max(wx0 - b.x0, b.x1 - wx1, g.z0 - b.z0, b.z1 - g.z1, g.lo - b.lo, b.hi - g.hi);
+              if (out > 0.005) R.push(k + 'a bar of its window\'s frame (x ' + f3(b.x0) + ' to ' + f3(b.x1) + ', z ' + f3(b.z0) + ' to ' + f3(b.z1) + ', up ' + f3(b.lo) + ' to ' + f3(b.hi) + ') stands ' + f3(out) + ' outside the wall\'s thickness (x ' + f3(wx0) + ' to ' + f3(wx1) + ') or the opening (z ' + f3(g.z0) + ' to ' + f3(g.z1) + ', up ' + f3(g.lo) + ' to ' + f3(g.hi) + '), and a window\'s frame sits in its wall, round its opening'); }); }
+          const heads = fb.filter(b => b.z0 < g.z0 + FT && b.z1 > g.z1 - FT && (b.lo + b.hi) / 2 > (g.lo + g.hi) / 2 && b.hi - b.lo < 0.1), head = heads.length ? Math.min(...heads.map(b => b.lo)) : null;
+          if (head === null) R.push(k + 'its window\'s frame has no bar across the whole opening at its head (from ' + f3(g.z0) + ' to ' + f3(g.z1) + ', in the upper half of the glass)');
+          [['one side', g.z0, b => b.z0 < g.z0 + FT && b.z1 > g.z0 - FT && b.z1 < g.z0 + 0.06], ['the other side', g.z1, b => b.z1 > g.z1 - FT && b.z0 < g.z1 + FT && b.z0 > g.z1 - 0.06]].forEach(([nm, ez, at]) => {
+            const up = fb.filter(at), lo = up.length ? Math.min(...up.map(b => b.lo)) : null, hi = up.length ? Math.max(...up.map(b => b.hi)) : null;
+            if (!up.length) R.push(k + 'its window\'s frame has no bar down ' + nm + ' of the glass (at z ' + f3(ez) + ')');
+            else { if (lo > g.lo + FT) R.push(k + 'its window\'s frame down ' + nm + ' of the glass starts ' + f3(lo - g.lo) + ' over the sill, and it runs from the sill');
+              if (head !== null && hi < head - 0.005) R.push(k + 'its window\'s frame down ' + nm + ' of the glass stops ' + f3(head - hi) + ' short of the bar across its head, and the frame is closed round the opening'); } });
+          const iron = q.filter(p => p.part === 'lantern').map(p => p.c).sort((a, b) => lum(a) - lum(b))[0];
+          if (!iron || lum(iron) > 80) R.push(k + 'there is no dark iron in its lanterns (' + J(iron) + ') to measure its window\'s frame by');
+          else frame.filter(p => p.c !== iron).forEach(p => R.push(k + 'a bar of its window\'s frame is ' + p.c + ', and the frame is the porch\'s iron (' + iron + ', its lanterns\')'));
+        }
         /* through the glass is light: across the wall's whole depth, nothing but the glass and its frame over its lower half */
         const inside = (p, t) => (p.s || 'box') === 'box' ? geo.boxDist(p, t) === 0 : (b => b.x0 < t[0] && b.x1 > t[0] && b.lo < t[1] && b.hi > t[1] && b.z0 < t[2] && b.z1 > t[2])(box(p));
         const solid = q.filter(p => !(typeof p.a === 'number' && p.a < 1) && p.part !== 'window frame' && inLine(p, 0.2));
@@ -147,7 +168,26 @@ module.exports = (arg) => {
       const c = bmid(best.b), name = (c.z > zm ? 'front-' : 'back-') + (c.x > 0 ? 'east' : 'west');
       if (!g.has(name)) g.set(name, { parts: [], pier: best.b }); g.get(name).parts.push(p); });
     return g; };
-  const urnSize = (() => { const g = cornersOf(base[1]).get('front-east'); return g ? g.parts.length : 0; })();
+  /* THE URN every finial is measured by: the one on the front-east corner of the porch as it is built for nothing. A finial is the
+     same urn when it has as many pieces, each piece the same primitive, the same size and set at the same place on the urn (from
+     the urn's foot, within 0.002, about 4 mm) and the same colour, and the whole urn as drawn the same width, depth and height */
+  const ref = (() => { const g = cornersOf(base[1]).get('front-east'); return g ? { parts: g.parts, b: ext(g.parts) } : null; })();
+  if (!ref) R.push('the porch built for nothing has no finial on its front-east corner, so there is no urn to measure the others by');
+  const SIZE = ['w', 'h', 'd', 'r', 'rt', 'rb', 't', 'arc', 'sx', 'sy', 'sz', 'rx', 'ry', 'rz'], UT = 0.002;
+  const sameUrn = (G, b) => { if (!ref) return [];
+    if (G.parts.length !== ref.parts.length) return ['is ' + G.parts.length + ' pieces, and the front-east urn is ' + ref.parts.length];
+    const out = [], foot = B => ({ x: (B.x0 + B.x1) / 2, y: B.lo, z: (B.z0 + B.z1) / 2 }), f0 = foot(b), r0 = foot(ref.b);
+    G.parts.forEach((p, i) => { const r = ref.parts[i], say = t => out.push('its piece ' + i + ' (a ' + (r.s || 'box') + ') ' + t);
+      if ((p.s || 'box') !== (r.s || 'box')) { say('is a ' + (p.s || 'box') + ', and on the front-east urn it is a ' + (r.s || 'box')); return; }
+      SIZE.forEach(n => { const a = n in p ? p[n] : undefined, c = n in r ? r[n] : undefined, dflt = /^s[xyz]$/.test(n) ? 1 : 0;
+        const av = a === undefined ? dflt : a, cv = c === undefined ? dflt : c;
+        if (!(typeof av === 'number' && Math.abs(av - cv) <= UT)) say('has ' + n + ' ' + J(a) + ', and on the front-east urn it is ' + J(c)); });
+      ['x', 'y', 'z'].forEach(n => { const a = (p[n] || 0) - f0[n], c = (r[n] || 0) - r0[n];   /* across, either way round (a corner may be the mirror of another); up, as it is */
+        if (n === 'y' ? Math.abs(a - c) > UT : Math.abs(Math.abs(a) - Math.abs(c)) > UT) say('is set ' + f3(a) + ' from the urn\'s foot along ' + n + ', and on the front-east urn ' + f3(c)); });
+      if (p.c !== r.c || p.cb !== r.cb) say('is ' + J(p.c) + (p.cb ? ' to ' + J(p.cb) : '') + ', and on the front-east urn ' + J(r.c) + (r.cb ? ' to ' + J(r.cb) : '')); });
+    [['wide', 'x0', 'x1'], ['deep', 'z0', 'z1'], ['tall', 'lo', 'hi']].forEach(([n, a, c]) => { const got = b[c] - b[a], want = ref.b[c] - ref.b[a];
+      if (Math.abs(got - want) > 0.005) out.push('is ' + f3(got) + ' ' + n + ' as drawn, and the front-east urn is ' + f3(want)); });
+    return out; };
   const finialsOf = (o, want) => { const q = build(o), k = 'told ' + J(o) + ', ', g = cornersOf(q), got = CORNERS.filter(c => g.has(c));
     if (J(got) !== J(want)) R.push(k + 'its finials stand on ' + (got.join(', ') || 'no corner') + ', and it was told ' + (want.join(', ') || 'none'));
     g.forEach((G, c) => { const b = ext(G.parts), m = bmid(b), pb = G.pier;
@@ -155,7 +195,8 @@ module.exports = (arg) => {
          a nearness allowance would let a finial stand half off it) */
       const off = Math.max(pb.x0 - b.x0, b.x1 - pb.x1, pb.z0 - b.z0, b.z1 - pb.z1);
       if (off > 0.002) R.push(k + 'its finial on its ' + c + ' corner reaches ' + f3(off) + ' past the pier under it (its footprint x ' + f3(b.x0) + ' to ' + f3(b.x1) + ', z ' + f3(b.z0) + ' to ' + f3(b.z1) + '; the pier\'s x ' + f3(pb.x0) + ' to ' + f3(pb.x1) + ', z ' + f3(pb.z0) + ' to ' + f3(pb.z1) + '), and a finial stands over a pier');
-      if (G.parts.length !== urnSize) R.push(k + 'its finial on its ' + c + ' corner is ' + G.parts.length + ' pieces, and it is the same urn on every corner (' + urnSize + ')');
+      const un = sameUrn(G, b);   /* the first three differences, and how many more, so a finial drawn at another size is one red and not thirty */
+      if (un.length) R.push(k + 'its finial on its ' + c + ' corner is not the urn on its front-east corner, and it is the same urn on every corner: ' + un.slice(0, 3).join('; ') + (un.length > 3 ? '; and ' + (un.length - 3) + ' more' : ''));
       const under = q.filter(p => p.part !== 'finial').map(box).filter(x => x.x0 < m.x && x.x1 > m.x && x.z0 < m.z && x.z1 > m.z), top = under.length ? Math.max(...under.map(x => x.hi)) : 0;
       if (b.lo > top + 0.01) R.push(k + 'its finial on its ' + c + ' corner floats ' + f3(b.lo - top) + ' over what is under it');
       if (b.lo < top - 0.01) R.push(k + 'its finial on its ' + c + ' corner is sunk ' + f3(top - b.lo) + ' into what is under it'); });
