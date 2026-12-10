@@ -1326,9 +1326,12 @@ function findChromium() {
               if (!(Array.isArray(T) && Object.isFrozen(T) && ['seat', 'fairing_top', 'mudguard_front', 'mudguard_rear'].every(k => T.includes(k)))) mbs('it does not name, frozen, the parts whose tops face the sky, among them its seat, its fairing\'s top and both mudguards (SHAPES.motorbike.tops)');
               else { const none = T.filter(k => !of(ps, k).length); if (none.length) mbs('it names ' + none.join(', ') + ' among its tops and has no such part'); }
               /* the world's colours, and nothing that is not one */
-              let cps = null, bad = null; try { cps = MB({ body: '#123456', trim: '#ABCDEF' }); bad = MB({ body: 'red', trim: 'url(x)' }); } catch (er) { mbs('it throws when it is handed colours: ' + er.message); }
+              /* not colours: words, a url, and ones that start with # but are not #rrggbb, so a rule loosened to /^#/ or left unanchored is caught */
+              const NOTC = ['red', 'url(x)', '#zzz', '#fff', '#abcdef;x', '#12345', '#1234567'];
+              let cps = null, bad = null; try { cps = MB({ body: '#123456', trim: '#ABCDEF' }); bad = NOTC.map(v => [v, MB({ body: v, trim: v })]); } catch (er) { mbs('it throws when it is handed colours: ' + er.message); }
               if (cps && !(cps.some(p => p.c === '#123456') && cps.some(p => p.c === '#ABCDEF'))) mbs('handed a body colour and a trim colour, it does not wear them both');
-              if (bad && (bad.some(p => !/^#[0-9a-fA-F]{6}$/.test(p.c)) || JSON.stringify(bad) !== JSON.stringify(ps))) mbs('handed a colour that is not one (#rrggbb), it does not keep its own colours');
+              if (bad) { const kept = bad.filter(([, b]) => b.some(p => !/^#[0-9a-fA-F]{6}$/.test(p.c)) || JSON.stringify(b) !== JSON.stringify(ps)).map(([v]) => JSON.stringify(v));
+                if (kept.length) mbs('handed ' + kept.join(', ') + ' — not a colour (#rrggbb) — it does not keep its own colours, the same bike as built with none'); }
               if (JSON.stringify(MB()) !== JSON.stringify(ps) || JSON.stringify(MB({ x: 3, y: 5 })) !== JSON.stringify(ps)) mbs('two builds, or two places, give two different bikes — it is pressed and moulded, the same bike every time');
             }
           }
