@@ -188,7 +188,8 @@ const IDLEN=40;
    and a stucco pillar at each end and between each two pieces, in `trim` (#rrggbb; left out, the wall a shade lighter); `upper`
    (#rrggbb) colours the upper storey (left out, it is the wall); `urns` (true) sets an urn on the roofline at each end of it;
    `tiles` (#rrggbb; mq-v334) lays a sloped band of clay tiles along the wall at the eave, in that colour, with a cream band
-   under it and the wall above it standing as the parapet; the band stops at an entrance block (a gate) and goes on past it.
+   under it and the wall above it standing as the parapet; the band stops at an entrance block (a gate) or a portal and goes
+   on past it.
    The kinds of piece (OLFRONT, below), every one a solid in front of the wall, so walking and the tiles are as before:
      bay    a round-arched window below the band and a framed window with two shutters above it; it may say `awn` (a cloth
             awning over the lower window, #rrggbb) or `canopy` (a metal canopy there instead, #rrggbb), `shutter` (#rrggbb;
@@ -196,14 +197,21 @@ const IDLEN=40;
             (one of FRONTDISPLAY: a shop window, a glass case standing out from the wall in place of the lower window and
             wider than it, its goods lit behind clear glass and glowing at night)
      gate   the tall entrance block: a large round arch from the floor, as deep as a doorway, the block standing `lift` tiles
-            above the wall; it may say `c` (#rrggbb; left out, the trim), the colour of the block
+            above the wall; it may say `c` (#rrggbb; left out, the trim), the colour of the block, and `crest` (true; mq-v335:
+            an upright arched parapet standing on the block's top, 0.6 above it and so higher than the wall's cap, in the front's trim)
      fan    a fan-spoke arched window standing on two slim columns
      arch   (mq-v334) one tall storey of shop front: a round arch to the floor in a stucco surround with a keystone, glass with
             thin bars below its spring and an iron fan in the arch, no upper window and no band across it; it may say `awn`
             (#rrggbb: a flat cloth awning across it at the spring) and `display` (one of FRONTDISPLAY, as a bay's)
+     niche  (mq-v335) a shallow blind arch in the wall: no door and no glass, a moulded arch and a sill round a back a shade
+            darker than the wall, as tall as an arch beside it; it may say `c` (#rrggbb), the colour of its back
+     portal (mq-v335) the way into a covered walkway: a tall round-arched opening from the floor, its crown higher than a
+            shop arch's, between two pilasters, with a keystone; the tile band stops at it. It is the look only: the outline
+            stays solid, and nobody walks through it. It may say `c` (#rrggbb; left out, the trim), the colour of its surround
      wall   plain stucco
-   A bay, a gate and a fan have two storeys and an arch one tall one, so each needs a building at least FRONTMINH tiles tall,
-   and so does a front that says `tiles`. Like a roof, a front is a
+   A bay, a gate and a fan have two storeys and an arch and a niche one tall one, so each needs a building at least FRONTMINH
+   tiles tall, and so does a front that says `tiles`; a portal rises through both storeys and needs PORTALMINH. Like a roof, a
+   front is a
    part of its outline: any fault in one is a fault of the outline, rule "front", and nothing of the outline stands. An outline
    that says no fronts is built exactly as before, in every camera; only the 3D camera stands a front, in the building's own one
    mesh (engine3d.js, grep "THE FRONTS"). */
@@ -238,11 +246,13 @@ function olRoofShape(kind,P,say,at){const n=P.length;
 const FRONTDISPLAY=Object.freeze(["clothes","shoes","sport","bags","jewellery","cafe"]);
 const OLFRONT=Object.freeze({
   bay:Object.freeze({w:Object.freeze([1,4]),num:Object.freeze({}),col:Object.freeze(["awn","canopy","shutter"]),flag:Object.freeze(["lamp"]),pick:Object.freeze({display:FRONTDISPLAY})}),
-  gate:Object.freeze({w:Object.freeze([2,6]),num:Object.freeze({lift:Object.freeze([0.5,3])}),col:Object.freeze(["c"]),flag:Object.freeze([])}),
+  gate:Object.freeze({w:Object.freeze([2,6]),num:Object.freeze({lift:Object.freeze([0.5,3])}),col:Object.freeze(["c"]),flag:Object.freeze(["crest"])}),
   fan:Object.freeze({w:Object.freeze([1,3]),num:Object.freeze({}),col:Object.freeze([]),flag:Object.freeze([])}),
   arch:Object.freeze({w:Object.freeze([1,4]),num:Object.freeze({}),col:Object.freeze(["awn"]),flag:Object.freeze([]),pick:Object.freeze({display:FRONTDISPLAY})}),
+  niche:Object.freeze({w:Object.freeze([1,2]),num:Object.freeze({}),col:Object.freeze(["c"]),flag:Object.freeze([])}),
+  portal:Object.freeze({w:Object.freeze([2,4]),num:Object.freeze({}),col:Object.freeze(["c"]),flag:Object.freeze([])}),
   wall:Object.freeze({w:Object.freeze([0.5,12]),num:Object.freeze({}),col:Object.freeze([]),flag:Object.freeze([])})});
-const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,FRONTFIT=1e-6;
+const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,PORTALMINH=2,FRONTFIT=1e-6;
 /* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height */
 function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},r3=v=>Math.round(v*1000)/1000;
   if(!Array.isArray(F)){say("front",at,"fronts is "+olSay(F)+", and fronts are a list");return;}
@@ -260,7 +270,7 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
     const a=P[e],b=P[(e+1)%n],len=Math.hypot(b[0]-a[0],b[1]-a[1]);let sum=0,whole=true;
     f.pieces.forEach((p,i)=>{const pa=fa+" piece "+i;
       if(!p||typeof p!=="object"||Array.isArray(p)){say("front",at,pa+" is "+olSay(p)+", and a piece is an object");whole=false;return;}
-      if(!Object.prototype.hasOwnProperty.call(OLFRONT,p.kind)){say("front",at,pa+" kind is "+olSay(p.kind)+", and a piece is \"bay\", \"arch\", \"gate\", \"fan\" or \"wall\"");whole=false;return;}
+      if(!Object.prototype.hasOwnProperty.call(OLFRONT,p.kind)){say("front",at,pa+" kind is "+olSay(p.kind)+", and a piece is \"bay\", \"arch\", \"niche\", \"portal\", \"gate\", \"fan\" or \"wall\"");whole=false;return;}
       const K=OLFRONT[p.kind],an=(/^[aeiou]/.test(p.kind)?"an ":"a ")+p.kind,pick=K.pick||{},may=["kind","w"].concat(Object.keys(K.num),K.col,K.flag,Object.keys(pick));
       Object.keys(p).forEach(key=>{if(may.indexOf(key)<0)say("front",at,pa+" says "+JSON.stringify(key)+", which "+an+" does not have");});
       if(typeof p.w!=="number"||!isFinite(p.w)||p.w<K.w[0]||p.w>K.w[1]){say("front",at,pa+" w is "+olSay(p.w)+", and "+an+" is from "+K.w[0]+" to "+K.w[1]+" tiles wide");whole=false;}
@@ -271,7 +281,8 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
       K.flag.forEach(key=>{if(p[key]!==undefined&&typeof p[key]!=="boolean")say("front",at,pa+" "+key+" is "+olSay(p[key])+", and it is true or false");});
       Object.keys(pick).forEach(key=>{if(p[key]!==undefined&&pick[key].indexOf(p[key])<0)say("front",at,pa+" "+key+" is "+olSay(p[key])+", and "+an+"'s "+key+" is one of "+pick[key].map(v=>JSON.stringify(v)).join(", "));});
       if(p.awn!==undefined&&p.canopy!==undefined)say("front",at,pa+" says both an awning and a canopy, and a bay has one or the other");
-      if(p.kind!=="wall"&&typeof h==="number"&&isFinite(h)&&h<FRONTMINH)say("front",at,pa+" is "+(p.kind==="arch"?"an arch, which is one tall storey":"a "+p.kind+", which has two storeys")+", and the building is "+h+" tiles tall: it needs "+FRONTMINH+" or more");});
+      const mh=p.kind==="portal"?PORTALMINH:FRONTMINH;
+      if(p.kind!=="wall"&&typeof h==="number"&&isFinite(h)&&h<mh)say("front",at,pa+" is "+(p.kind==="arch"||p.kind==="niche"?an+", which is one tall storey":p.kind==="portal"?"a portal, which rises through both storeys":"a "+p.kind+", which has two storeys")+", and the building is "+h+" tiles tall: it needs "+mh+" or more");});
     if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}
 /* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
    olCap     the colour the flat cameras and the map show its top in: a sloped roof's own colour where it gives one, else the cap
@@ -332,8 +343,9 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
              tiles too), urns not true or false, tiles on a building under FRONTMINH, a side the ring has not or one another
              front stands on, no pieces; a piece is not an object,
              names no kind there is, says a key its kind does not have, a width or a number out of its range or not finite,
-             a colour not #rrggbb, a flag not true or false, an awning and a canopy both; a piece of two storeys, or an
-             arch, on a building under FRONTMINH; or pieces whose widths do not fill their side exactly */
+             a colour not #rrggbb, a flag not true or false (a gate's crest too), an awning and a canopy both; a piece of
+             two storeys, an arch or a niche on a building under FRONTMINH, a portal under PORTALMINH; or pieces whose widths
+             do not fill their side exactly */
 function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
   if(decl===undefined)return F;
   if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","OUTLINES","is not an object of worlds");return F;}
