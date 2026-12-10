@@ -991,9 +991,75 @@ const SHAPES=(function(){
     {s:"torus",x:0,y:0.37,z:0,r:0.068,t:0.012,rx:Math.PI/2,c:IRON2,part:"band"},
     {s:"sph",x:0,y:0.42,z:0,r:0.068,sy:0.7,c:"#34363A",part:"cap"},
     {s:"sph",x:0,y:0.475,z:0,r:0.018,c:IRON2,part:"cap"}];
+  /* ---------- THE WALKWAY'S STRUCTURES (2026-12-10) — pieces bigger than a tile, bound to no letter ----------
+     A canopy, a porch, an arcade, a pergola and a planter bed are built over and beside a walkway, and each covers more than
+     one tile, so none of them is a letter: SHAPEBIND names none of them, no world's SHAPETAKE can take one, and nothing in
+     any world reads them. Today only the test page (test/structures.html) stands them and only test/structures.js measures
+     them. Each is built in a frame of its own: the middle of its footprint at (0,0), x across, its front toward +z, y up from
+     the floor, in tiles (1.0 a tile and a person about 1.0 tall; 1.8 m where a world's tile is 1.8 m). Each says, on itself:
+       span   [w, d]   the footprint in tiles, which every part stays inside
+       at     where it stands: "walkway" (across or over one, between the blocks either side), "front" (against a building's
+              front, which is behind it, at -z) or "ground" (on open ground)
+     and each part says what it is (`part`), in the order a builder puts the thing up, so a check can name what is missing.
+     A surface open to the sky on top (a roof, a ledge, a slat, a cap, a bed's soil) is a part of its own and says `top:1`, so a
+     later layer laid on what is uppermost (snow) can find it without taking the thing apart. */
+  /* a straight member from point a to point b (each [x,y,z]), w wide and h deep across it: its length runs along its own z,
+     turned yaw-first (YXZ) so a rafter pitched up a slope keeps its top face on the slope */
+  const stick=(a,b,w,h,c,part,more)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz)||1e-6;
+    return Object.assign({s:"box",x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,z:(a[2]+b[2])/2,w,h,d:L,ry:Math.atan2(dx,dz),rx:-Math.asin(dy/L),c,part},more||{});};
+  /* what one side of a four-sided thing has, on all four: the parts built for the front (+z), turned a quarter at a time */
+  const fourSides=f=>[0,1,2,3].flatMap(k=>turned(f(k),k*Math.PI/2));
+
+  /* THE CANOPY (2026-12-10): a tall open timber canopy over a walkway's mouth, as a carpenter raises one. Footings set, four
+     tall posts stood on them at the corners only, braced to a ring of beams; four hip rafters from the corners to a king
+     post at the peak, jack rafters up each face to the hips, and open slats nailed across them, so the pyramid is a roof
+     you see the sky through. Under the peak a large iron hoop hangs on four rods with its lamps, and across the front a
+     dark sign board hangs from the beam, its face left for the name a world gives (`name`: carried on the board's face part,
+     `slot:"name"`, as `text`; the parts draw no letters, so whoever stands it writes the name there). Four tiles across,
+     a walkway's width, its peak at 5.4 (about 9.7 m), over a one-storey row of shops; nothing but the four posts comes
+     down below the sign, so the walkway under it stays open. */
+  const TIMBER="#7B5536",TIMBER2="#5A3B23",BEAM="#5C3D25",BEAM2="#4A311D",RAFTER="#6E4C2F",SLATW="#A47C52",SLATW2="#8A6542",
+        FOOTING="#C4B8A2",FOOTING2="#A3967F",BOARD="#2A2421",BOARD2="#1E1A18",BRASS="#B08A4A",HOOP="#2A2B2F",GLOW="#FFE6A3";
+  const canopy=(o)=>{const p=[],name=o&&typeof o.name==="string"?o.name:"";
+    const PC=1.72,YB=3.18,YP=3.42,YK=5.08,HP=1.86,EV=1.94,k=(YK-YP)/HP,roofY=t=>YK-k*t;   /* posts' centres, beam foot, plate, peak; the slope */
+    /* the footings, then the posts on them, one at each corner */
+    fourSides(()=>[{s:"box",x:PC,y:0.11,z:PC,w:0.38,h:0.22,d:0.38,c:FOOTING,cb:FOOTING2,part:"footing"}]).forEach(q=>p.push(q));
+    fourSides(()=>[{s:"box",x:PC,y:(0.22+YB)/2,z:PC,w:0.2,h:YB-0.22,d:0.2,c:TIMBER,cb:TIMBER2,part:"post"}]).forEach(q=>p.push(q));
+    /* the ring of beams on the posts, each lapped past the corners, then the braces from post to beam */
+    fourSides(()=>[{s:"box",x:0,y:YB+0.12,z:PC,w:2*PC+0.42,h:0.24,d:0.17,c:BEAM,cb:BEAM2,part:"beam"}]).forEach(q=>p.push(q));
+    fourSides(()=>[stick([PC-0.06,YB-0.62,PC],[PC-0.62,YB-0.02,PC],0.08,0.08,BEAM,"brace"),
+                   stick([PC,YB-0.62,PC-0.06],[PC,YB-0.02,PC-0.62],0.08,0.08,BEAM,"brace")]).forEach(q=>p.push(q));
+    /* the king post at the peak, then the hips from each corner up to it */
+    p.push({s:"box",x:0,y:YK-0.2,z:0,w:0.2,h:0.62,d:0.2,c:TIMBER,cb:TIMBER2,part:"king post"});
+    fourSides(()=>[stick([EV-0.06,roofY(EV-0.06)-0.09,EV-0.06],[0.1,roofY(0.1)-0.09,0.1],0.11,0.16,RAFTER,"hip")]).forEach(q=>p.push(q));
+    /* the jack rafters up each face, from the eave to the hip (the middle one to the king post) */
+    fourSides(()=>[-1.2,-0.6,0,0.6,1.2].map(x=>{const t=Math.max(Math.abs(x),0.1);
+      return stick([x,roofY(EV)-0.08,EV],[x,roofY(t)-0.08,t],0.08,0.13,RAFTER,"rafter");})).forEach(q=>p.push(q));
+    /* the slats across them, each as long as the face is wide where it lies, with the sky between */
+    const tilt=Math.atan(k);
+    fourSides(()=>{const L=[];for(let t=0.42;t<=EV+0.001;t+=0.2)
+      L.push({s:"box",x:0,y:roofY(t)+0.015,z:t,w:2*t-0.06,h:0.035,d:0.12,rx:tilt,c:SLATW,cb:SLATW2,part:"slat",top:1});return L;}).forEach(q=>p.push(q));
+    p.push({s:"cyl",x:0,y:YK+0.16,z:0,rt:0.05,rb:0.13,h:0.1,c:BEAM,part:"cap",top:1},{s:"cone",x:0,y:YK+0.29,z:0,r:0.06,h:0.18,c:HOOP,part:"cap"});
+    /* the hoop, hung on four rods from the king post's foot, and its lamps */
+    const YR=2.98,RR=0.72;
+    fourSides(()=>[stick([0,YK-0.5,0.02],[RR*0.7071,YR+0.02,RR*0.7071],0.022,0.022,HOOP,"rod")]).forEach(q=>p.push(q));
+    p.push({s:"torus",x:0,y:YR,z:0,r:RR,t:0.04,rx:Math.PI/2,c:HOOP,part:"hoop"},
+           {s:"torus",x:0,y:YR-0.09,z:0,r:RR*0.93,t:0.018,rx:Math.PI/2,c:HOOP,part:"hoop"});
+    for(let i=0;i<6;i++){const a=(i+0.5)/6*Math.PI*2,lx=Math.cos(a)*RR,lz=Math.sin(a)*RR;
+      p.push({s:"cyl",x:lx,y:YR+0.05,z:lz,rt:0.045,rb:0.03,h:0.06,c:BRASS,part:"lamp"},{s:"sph",x:lx,y:YR+0.12,z:lz,r:0.05,sy:1.3,c:GLOW,lit:1,part:"light"});}
+    /* the sign board across the front, hung from the beam on two straps, its frame, and the face left for the name */
+    const SZ=PC+0.14,SY=YB-0.36,SW=3.0,SH=0.46;
+    [-1.05,1.05].forEach(x=>p.push({s:"box",x,y:YB-0.06,z:SZ,w:0.05,h:0.2,d:0.02,c:HOOP,part:"strap"}));
+    p.push({s:"box",x:0,y:SY,z:SZ,w:SW,h:SH,d:0.06,c:BOARD,cb:BOARD2,part:"sign"},
+           {s:"box",x:0,y:SY+SH/2-0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign"},
+           {s:"box",x:0,y:SY-SH/2+0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign"},
+           {s:"box",x:0,y:SY,z:SZ+0.034,w:SW-0.3,h:SH-0.12,d:0.01,c:BOARD,part:"sign",slot:"name",text:name});
+    return p;};
+  canopy.span=[4,4];canopy.at="walkway";
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
-          lampPost,bowlPlanter,urn,bench,shortPost};
+          lampPost,bowlPlanter,urn,bench,shortPost,
+          canopy};
   return SH;
 })();
 
