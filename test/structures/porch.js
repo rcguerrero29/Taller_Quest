@@ -43,6 +43,21 @@ module.exports = (arg) => {
     [Object.create({ wall: 'door' }), Object.create({ finials: ['back-east'] })].forEach(o => { if (s === -1) o.side = -1;
       if (J(build(o)) !== J(base[s])) R.push('handed a setting it does not own (' + J(Object.getPrototypeOf(o)) + ', on the prototype of what it is handed), it took it, and it reads only what it is handed itself'); });
   });
+  /* WHAT ITS COMMENT PROMISES of a prototype, it does: the comment over the porch (WHAT IT MAY BE TOLD) lists its settings, and
+     where it says a setting is read only off what it is handed itself ("never off a prototype"), that setting handed on a
+     prototype leaves the porch as it is. A sentence that names no setting but says "each", "every" or "all" means all of them. */
+  const TRY = { side: { side: -1 }, wall: { wall: 'door' }, finials: { finials: ['back-east'] } };   /* each one away from what it is told by default */
+  let doc = '';
+  try { const src = fs.readFileSync(path.join(__dirname, '..', '..', 'engine', 'shapes.js'), 'utf8'), i = src.indexOf('WHAT IT MAY BE TOLD'); if (i >= 0) doc = src.slice(i, src.indexOf('*/', i)); } catch (err) { /* said below */ }
+  const listed = [...doc.matchAll(/^\s{4,}([a-z]+)\s{2,}\S/gm)].map(m => m[1]);
+  if (!doc || J(listed) !== J(Object.keys(TRY))) R.push('the comment over the porch does not list its settings (WHAT IT MAY BE TOLD: side, wall, finials), so what it promises of them cannot be checked; it listed ' + J(listed));
+  doc.replace(/\s+/g, ' ').split(/(?<=[.;])\s/).filter(t => /never off a prototype/.test(t)).forEach(t => {
+    const named = listed.filter(n => t.includes('`' + n + '`')), own = named.length ? named : /\b(each|every|all)\b/i.test(t) ? listed : [];
+    if (!own.length) R.push('the comment over the porch says something is never read off a prototype without saying which setting: "' + t + '"');
+    own.filter(n => Object.prototype.hasOwnProperty.call(TRY, n)).forEach(n => { const o = TRY[n];
+      if (J(build(Object.create(o))) !== J(base[1])) R.push('its comment says ' + n + ' is never read off a prototype ("' + t + '"), and handed ' + J(o) + ' on the prototype of what it is handed, it takes it'); }); });
+  /* and `side` handed on a prototype is taken as it always was (the porch as built took it; a caller that hands one gets what it got) */
+  if (J(build(Object.create({ side: -1 }))) !== J(base[-1])) R.push('handed side -1 on the prototype of what it is handed, it builds something other than it did before these settings came (the porch as built took it)');
   if (refused) {
     const r = refused({ finials: ['front-east', 'middle'] });
     if (!Array.isArray(r) || !r.some(t => /middle/.test(t) && CORNERS.every(c => t.includes(c)))) R.push('told finials ["front-east","middle"], its sentence does not name the corner it has not got (middle) and the four it has');
@@ -74,8 +89,13 @@ module.exports = (arg) => {
     if (pw.length !== 2) { R.push('its walled ' + (s === 1 ? 'west' : 'east') + ' side has ' + pw.length + ' piers, and it is walled between two, front and back'); return; }
     const wl = { z0: pw[0].z1, z1: pw[1].z0 }, wx = (pw[0].x0 + pw[0].x1) / 2, wz = (wl.z0 + wl.z1) / 2, sideName = s === 1 ? 'west' : 'east';
     const inLine = (p, half) => { const q = box(p); return q.x1 > wx - half && q.x0 < wx + half; };
-    /* where along the walled side a person walks through: no part but the floor between ankle height and 2.1 m */
-    const ways = q => { const stops = q.filter(p => p.part !== 'floor' && inLine(p, 0.1)).map(box).filter(b => b.hi > 0.06 && b.lo < M(2.1) - 0.002), runs = [];
+    /* where along the walled side a person walks through: no part but the floor between ankle height and 2.1 m. Asked "is the
+       wall shut?" it looks at the wall's line (a gap in the wall is a gap whatever stands beyond it); asked "can a person walk
+       through?" it looks along the whole way through, from the porch's outer edge on that side, through the wall's whole
+       thickness, to half a tile inside, so a door leaf set in the wall's depth or hung on either face of it shuts the way */
+    const through = { x0: Math.min(-s * w / 2, wx + s * 0.5), x1: Math.max(-s * w / 2, wx + s * 0.5) };
+    const inWay = p => { const b = box(p); return b.x1 > through.x0 && b.x0 < through.x1; };
+    const ways = (q, walk) => { const stops = q.filter(p => p.part !== 'floor' && (walk ? inWay(p) : inLine(p, 0.1))).map(box).filter(b => b.hi > 0.06 && b.lo < M(2.1) - 0.002), runs = [];
       let cur = null;
       for (let z = wl.z0 + 0.0025; z < wl.z1; z += 0.005) { const open = !stops.some(b => b.z0 < z && b.z1 > z);
         if (open) { if (!cur) runs.push(cur = { z0: z, z1: z }); else cur.z1 = z; } else cur = null; }
@@ -89,9 +109,10 @@ module.exports = (arg) => {
       const rest = x => J(x.filter(p => !WALLOWN(p)));
       if (rest(q) !== rest(plain)) R.push(k + 'more of it changes than its walled side');
       if (!q.some(p => WALLOWN(p) && inLine(p, 0.15))) R.push(k + 'its ' + sideName + ' side is no longer walled');
-      const runs = ways(q), glass = glassOf(q);
+      const runs = ways(q, kind === 'door'), glass = glassOf(q);
       if (kind === 'door') {
-        if (runs.length !== 1) { R.push(k + 'a person walks through its ' + sideName + ' wall in ' + runs.length + ' places, and a doorway is one'); return; }
+        if (runs.length !== 1) { const inMid = q.filter(p => p.part !== 'floor' && inWay(p) && box(p).z0 < wz && box(p).z1 > wz && box(p).hi > 0.06 && box(p).lo < M(2.1) - 0.002).map(p => p.part);
+          R.push(k + 'a person walks through its ' + sideName + ' wall in ' + runs.length + ' places, and a doorway is one' + (runs.length ? '' : ' (in the way at its middle, below 2.1 m: ' + ([...new Set(inMid)].join(', ') || 'nothing at the very middle') + ')')); return; }
         const r = runs[0], wide = r.z1 - r.z0, mz = (r.z0 + r.z1) / 2;
         if (wide < M(0.8)) R.push(k + 'its doorway is ' + f3(wide) + ' wide (' + (wide * 1.8).toFixed(2) + ' m), and a person walks through a doorway 0.8 m wide or more');
         if (Math.abs(mz - wz) > 0.02) R.push(k + 'its doorway is ' + f3(mz - wz) + ' off the middle of its wall, and it is centred');
@@ -124,13 +145,16 @@ module.exports = (arg) => {
     q.filter(p => p.part === 'finial').forEach(p => { const m = bmid(box(p)); let best = null, bd = Infinity;
       pi.forEach(o => { const c = bmid(o.b), dd = Math.hypot(c.x - m.x, c.z - m.z); if (dd < bd) { bd = dd; best = o; } });
       const c = bmid(best.b), name = (c.z > zm ? 'front-' : 'back-') + (c.x > 0 ? 'east' : 'west');
-      if (!g.has(name)) g.set(name, { parts: [], far: 0 }); const G = g.get(name); G.parts.push(p); G.far = Math.max(G.far, bd); });
+      if (!g.has(name)) g.set(name, { parts: [], pier: best.b }); g.get(name).parts.push(p); });
     return g; };
   const urnSize = (() => { const g = cornersOf(base[1]).get('front-east'); return g ? g.parts.length : 0; })();
   const finialsOf = (o, want) => { const q = build(o), k = 'told ' + J(o) + ', ', g = cornersOf(q), got = CORNERS.filter(c => g.has(c));
     if (J(got) !== J(want)) R.push(k + 'its finials stand on ' + (got.join(', ') || 'no corner') + ', and it was told ' + (want.join(', ') || 'none'));
-    g.forEach((G, c) => { const b = ext(G.parts), m = bmid(b);
-      if (G.far > 0.15) R.push(k + 'its finial on its ' + c + ' corner stands ' + f3(G.far) + ' off the pier under it, and a finial stands over a pier');
+    g.forEach((G, c) => { const b = ext(G.parts), m = bmid(b), pb = G.pier;
+      /* over a pier: the finial's whole footprint inside the footprint of the pier it is nearest (a back half pier is 0.24 deep, so
+         a nearness allowance would let a finial stand half off it) */
+      const off = Math.max(pb.x0 - b.x0, b.x1 - pb.x1, pb.z0 - b.z0, b.z1 - pb.z1);
+      if (off > 0.002) R.push(k + 'its finial on its ' + c + ' corner reaches ' + f3(off) + ' past the pier under it (its footprint x ' + f3(b.x0) + ' to ' + f3(b.x1) + ', z ' + f3(b.z0) + ' to ' + f3(b.z1) + '; the pier\'s x ' + f3(pb.x0) + ' to ' + f3(pb.x1) + ', z ' + f3(pb.z0) + ' to ' + f3(pb.z1) + '), and a finial stands over a pier');
       if (G.parts.length !== urnSize) R.push(k + 'its finial on its ' + c + ' corner is ' + G.parts.length + ' pieces, and it is the same urn on every corner (' + urnSize + ')');
       const under = q.filter(p => p.part !== 'finial').map(box).filter(x => x.x0 < m.x && x.x1 > m.x && x.z0 < m.z && x.z1 > m.z), top = under.length ? Math.max(...under.map(x => x.hi)) : 0;
       if (b.lo > top + 0.01) R.push(k + 'its finial on its ' + c + ' corner floats ' + f3(b.lo - top) + ' over what is under it');

@@ -1035,9 +1035,10 @@ const SHAPES=(function(){
      behind; an urn-shaped finial on each pedestal; a lantern on each front pier and, at their feet, the street's urns
      (`urn`, above) with their agaves. Its back edge is the shop front (it stands `at` "front"); about 4.7 m across (5.2 m at its
      ledge) and to the tops of its finials about 6.4 m, under a one-storey row of shops.
-     WHAT IT MAY BE TOLD, so a later corner can ask without the porch being rebuilt (2026-12-10). Each is read off what it is
-     handed itself, never off a prototype; a word it does not know leaves the porch as it is, and `porch.refused(o)` says in a
-     sentence what it would not take. Told nothing new, it is the porch above, part for part.
+     WHAT IT MAY BE TOLD, so a later corner can ask without the porch being rebuilt (2026-12-10). `wall` and `finials` are each
+     read off what it is handed itself, never off a prototype; `side` is read as it was before they came, a prototype's too, so
+     a caller that hands one gets what it got. A word it does not know leaves the porch as it is, and `porch.refused(o)` says
+     in a sentence what it would not take. Told nothing new, it is the porch above, part for part.
        side     1 the narrow arch on the east (+x), -1 on the west; the other side is walled
        wall     what the walled side is: "plain" (a plain wall, as it was built), "door" (a doorway centred in it, 0.9 m wide and
                 as tall as the clear way under the side arch, 2.1 m, open, in a cream frame with a keystone) or "window" (a
