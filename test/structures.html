@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>The walkway's structures</title>
+<!-- THE WALKWAY'S STRUCTURES, A TEST PAGE: the pieces of the engine's shape library that are bigger than a tile (engine/shapes.js,
+     grep "THE WALKWAY'S STRUCTURES"), each with a person beside it for scale and, where it stands between buildings or against
+     one, plain one-storey blocks of shops (6.75 m) where those would be. No letter binds a structure and no world reads this
+     page; the site build does not publish test/. Open it from the repository's root through any local server, for example
+     `python3 -m http.server 8000` and then http://localhost:8000/test/structures.html.
+       ?piece=canopy   one structure (every one side by side, by default)
+       ?view=game      the game's own camera (7.4 back, 6.2 up), on a person standing in front of the piece
+       ?view=eye       a person's eye, 1.6 m up, a few steps in front of it
+       ?turn=0..3      the overview turned a quarter at a time
+       ?street=0       no blocks either side or behind
+     A name a structure carries (a sign's, `slot:"name"`) is written here in an invented name, as a world would write its own.
+     The page needs 'unsafe-eval' because the engine's shape builder is cut out of engine/engine3d.js and run here, as the
+     garden page runs it (test/garden-lib.js); engine/shapes.js is loaded as it is. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #1d2228; color: #f3efe6; font: 14px/1.35 system-ui, sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+         padding: max(8px, env(safe-area-inset-top)) 10px 8px; background: rgba(20, 24, 30, .78); }
+  #bar select, #bar button { font: inherit; color: #f3efe6; background: #343b45; border: 1px solid #56606d; border-radius: 6px;
+         padding: 6px 10px; min-height: 36px; }
+  #status { flex: 1 1 100%; font-size: 12px; color: #d9d2c3; }
+  .lab { position: fixed; transform: translate(-50%, 0); pointer-events: none; font-size: 12px; white-space: nowrap;
+         background: rgba(20, 24, 30, .72); padding: 1px 6px; border-radius: 4px; }
+  .lab.row { font-weight: 600; font-size: 13px; background: rgba(107, 90, 47, .85); }
+  body.bare #bar, body.bare .lab { display: none; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="The walkway's structures in 3D"></canvas>
+<div id="bar">
+  <label>Piece <select id="piece" aria-label="Which structure"></select></label>
+  <label>View <select id="view-pick" aria-label="Which view">
+    <option value="look">around it</option><option value="game">the game's camera</option><option value="eye">a person's eye</option>
+  </select></label>
+  <button id="turnL" aria-label="Turn left">⟲</button>
+  <button id="turnR" aria-label="Turn right">⟳</button>
+  <div id="status" role="status">Loading the engine's shape builder…</div>
+</div>
+<div id="labels"></div>
+<script src="../vendor/three.min.js"></script>
+<script src="../engine/shapes.js"></script>
+<script src="garden-lib.js"></script>
+<script src="structures-page.js"></script>
+</body>
+</html>
