@@ -26,7 +26,8 @@
        part under another's foot shows none of itself; a tenth leaves room for the ring of a collar showing round what stands
        on it), unless the structure names it as covered on purpose (`covered`, a list of part names, on its SHAPES function). The
        per-structure checks are handed `sky`, and `geo` to measure a part as it is drawn: a stick's two ends, and how far
-       a point is from a box turned and scaled as the builder turns and scales it.
+       a point is from a box turned and scaled as the builder turns and scales it, and `bake` to have the builder bake any
+       parts and read every triangle it would draw.
        A structure that takes a setting builds other things with other words; `judge` puts the questions above to any such
        build (each answer a sentence, none when all is well), and `shapes` is the library itself, so a check can build what a
        structure takes a part from and compare.
@@ -155,7 +156,7 @@ function check() {
     let own; try { own = require(path.join(DIR, k + '.js')); } catch (err) { if (files.includes(k)) say('test/structures/' + k + '.js does not load: ' + err.message); continue; }
     if (typeof own !== 'function') { say('test/structures/' + k + '.js is not a function of the parts'); continue; }
     const of = key => ps.filter(p => p.part === key);
-    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo, shapes: SHAPES,
+    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo, shapes: SHAPES, bake: q => B.t3BakeParts(q, h => h),
       judge: q => { const r = []; judge(q, t => r.push(t)); return r; } });
     if (!Array.isArray(out)) say('test/structures/' + k + '.js answered ' + JSON.stringify(out) + ', not a list of what is wrong');
     else out.forEach(s => say(s));

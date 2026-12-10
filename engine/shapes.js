@@ -1064,13 +1064,16 @@ const SHAPES=(function(){
      depth front to back (0.7), so two of it fit across the soil; a deeper one (the leafy plant, 0.53, and the grass tuft, 0.43,
      whose blades lean) stays in its one row down the middle. Where the rows go front to back (`rows`, the first row and the
      second, from the bed's middle): as close as their leaves allow, so the two rows' leaves meet and do not pass through each
-     other, and the planting in the middle of the soil, the room left at the front and at the back the same. Both are the
-     builder's choices, measured: BEDROWS 0.35, and the rows 0.325 apart for the marigold, 0.315 for the bedding flowers and 0.235
-     for the agave (near a gardener's triangle, the spacing times 0.87, and never closer than the leaves allow). */
+     other; no leaf passing into the walls, the coping included, which overhangs the soil's edge by 0.04 (a leaf may rest on it,
+     as the leaves of two plants may touch, by 0.001 and no more); and the planting in the middle of the soil, the bare soil left
+     at the front and at the back the same within 0.005. Both are the builder's choices, measured: BEDROWS 0.35, and the rows 0.32
+     apart for the marigold (0.157 to the front, 0.163 to the back: of the six settings to a millimetre that keep all three, the
+     one whose leaves rest least on the coping, 0.0006; a bed of it is planted as tight as it gets), 0.315 for the bedding flowers and 0.235 for the agave (near a gardener's triangle,
+     the spacing times 0.87, and never closer than the leaves allow). */
   const BEDROWS=0.35;
   const BEDPLANTS=Object.freeze({
     leafyPlant:Object.freeze({from:"plant",say:"leafy plant",height:0.51,spacing:0.55,depth:0.53,seed:Object.freeze([1,0])}),
-    marigold:Object.freeze({from:"planter",say:"marigold",height:0.30,spacing:0.35,depth:0.34,rows:Object.freeze([0.161,-0.164]),seed:Object.freeze([1,0])}),
+    marigold:Object.freeze({from:"planter",say:"marigold",height:0.30,spacing:0.35,depth:0.34,rows:Object.freeze([0.157,-0.163]),seed:Object.freeze([1,0])}),
     beddingFlowers:Object.freeze({from:"bowlPlanter",say:"bedding flower",height:0.18,spacing:0.35,depth:0.32,rows:Object.freeze([0.154,-0.161]),seed:Object.freeze([1,0])}),
     agave:Object.freeze({from:"urn",say:"agave",height:0.23,spacing:0.25,depth:0.23,rows:Object.freeze([0.115,-0.12]),seed:Object.freeze([1,0])}),
     grassTuft:Object.freeze({from:"grass",say:"grass tuft",height:0.29,spacing:0.4,depth:0.43,seed:Object.freeze([1,0])}),

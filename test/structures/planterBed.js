@@ -59,11 +59,35 @@ const ROOT = {
   marigold: (src, took) => { const h = took.find(p => src.filter(s => s.s === 'sph' && oneAxis(s, p)).length >= 3); return h ? [h.x, h.z] : null; },   /* its head's stem */
   beddingFlowers: (src, took) => { const m = took.filter(p => p.part === 'leaves'); return m.length === 1 ? [m[0].x, m[0].z] : null; } };   /* its mound */
 
-module.exports = ({ ps, e, of, ext, f3, M, build, judge, shapes }) => {
+/* HOW FAR A PLANT PASSES INTO THE BED'S WALL. The soil's edge is not the wall's: the coping is laid on the wall's top course
+   and overhangs the soil, so a leaf can stand inside the soil's edge and still pass into the coping. So every triangle the
+   builder would draw of a plant is measured against every part of the wall as the bed built it (its blocks, its coping and its
+   scallops, each the box the builder bakes round it; a scallop's box is a little more than its round, and stands outside the
+   soil). A triangle is cut down to what lies inside a box drawn `t` in from every face: if anything is left, some of it is `t`
+   or more inside. How deep it goes, to the nearest face, is found by halving `t`. Touching a wall is allowed (0.001); passing
+   into it is not. */
+const clip = (poly, a, v, s) => { const out = [];
+  for (let i = 0; i < poly.length; i++) { const P = poly[i], Q = poly[(i + 1) % poly.length], dp = s * (P[a] - v), dq = s * (Q[a] - v);
+    if (dp >= 0) out.push(P);
+    if ((dp >= 0) !== (dq >= 0)) { const t = dp / (dp - dq); out.push(P.map((c, k) => c + (Q[k] - c) * t)); } }
+  return out; };
+const reaches = (tri, b, t) => { let poly = tri;
+  for (let a = 0; a < 3 && poly.length; a++) { poly = clip(poly, a, b.min[a] + t, 1); if (poly.length) poly = clip(poly, a, b.max[a] - t, -1); }
+  return poly.length > 0; };
+const into = (pos, boxes, tol) => { let deep = 0, where = null;
+  for (let i = 0; i + 8 < pos.length; i += 9) { const tri = [[pos[i], pos[i + 1], pos[i + 2]], [pos[i + 3], pos[i + 4], pos[i + 5]], [pos[i + 6], pos[i + 7], pos[i + 8]]];
+    boxes.forEach(b => { if ([0, 1, 2].some(a => Math.max(tri[0][a], tri[1][a], tri[2][a]) <= b.min[a] + tol || Math.min(tri[0][a], tri[1][a], tri[2][a]) >= b.max[a] - tol)) return;
+      if (!reaches(tri, b, Math.max(tol, deep))) return;
+      let lo = Math.max(tol, deep), hi = Math.min(...[0, 1, 2].map(a => (b.max[a] - b.min[a]) / 2));
+      for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (reaches(tri, b, m)) lo = m; else hi = m; }
+      deep = lo; where = b.part; }); }
+  return { deep, where }; };
+
+module.exports = ({ ps, e, of, ext, f3, M, build, judge, shapes, bake }) => {
   const R = [];
   const hadC = Object.prototype.hasOwnProperty.call(globalThis, 'C'), oldC = globalThis.C;
   if (!hadC) globalThis.C = palette();
-  try { planted({ ps, ext, f3, build, judge, shapes, R }); } finally { if (!hadC) delete globalThis.C; else globalThis.C = oldC; }
+  try { planted({ ps, ext, f3, build, judge, shapes, bake, R }); } finally { if (!hadC) delete globalThis.C; else globalThis.C = oldC; }
   const first = k => ps.findIndex(p => p.part === k), ORDER = ['block', 'coping', 'scallop', 'soil'];
   ORDER.forEach(k => { if (first(k) < 0) R.push('it has no ' + k); });
   for (let i = 1; i < ORDER.length; i++) if (first(ORDER[i - 1]) >= 0 && first(ORDER[i]) >= 0 && first(ORDER[i]) < first(ORDER[i - 1]))
@@ -106,7 +130,7 @@ module.exports = ({ ps, e, of, ext, f3, M, build, judge, shapes }) => {
 /* THE BED PLANTED WITH A PLANT ALREADY BUILT (the owner's confirmed rules of 2026-12-10): chosen by name when it is placed; only a
    plant that fits a bed, a tree turned down with a sentence saying why; anything else leaves the bed as drawn. A plant goes in
    the way it was made: set into the soil, inside the walls, as many as fit the bed's length at its own spread. */
-function planted({ ps, ext, f3, build, judge, shapes, R }) {
+function planted({ ps, ext, f3, build, judge, shapes, bake, R }) {
   const fn = shapes && shapes.planterBed;
   if (print(ps) !== AS_DRAWN) R.push('with no plant chosen it is not the bed as drawn (its fingerprint moved), and with none chosen it keeps its own planting as drawn');
   let bare; try { bare = build(); } catch (err) { bare = err; }
@@ -167,6 +191,10 @@ function planted({ ps, ext, f3, build, judge, shapes, R }) {
     const pl = plantsOf(q, PARTS);
     if (pl.some(p => p.part === 'spiky plant' || p.part === 'shrub')) R.push(say + ', its own planting is still in it beside it');
     const rows = []; pl.forEach(p => { if (!Number.isInteger(p.plant) || p.plant < 0) return; (rows[p.plant] = rows[p.plant] || []).push(p); });
+    /* the wall the plants stand inside, as this bed built it: its blocks, its coping and its scallops, each as the builder bakes it */
+    const wallBoxes = typeof bake === 'function' ? q.filter(p => p.part === 'block' || p.part === 'coping' || p.part === 'scallop').map(p => { const x = ext([p]);
+      return { part: p.part, min: [x.x0, x.lo, x.z0], max: [x.x1, x.hi, x.z1] }; }) : [];
+    if (!wallBoxes.length || !wallBoxes.some(b => b.part === 'coping')) R.push(say + ', this check has no wall of it to measure its plants against (its blocks and its coping, baked)');
     if (pl.some(p => !Number.isInteger(p.plant) || p.plant < 0)) R.push(say + ', ' + pl.filter(p => !Number.isInteger(p.plant)).length + ' of its parts do not say which plant of the bed they are (plant)');
     /* one row or two, by its spread front to back as planted: the deepest of its plants, front to back, against the line */
     const box = rows.map(r => r && ext(r)), deep = Math.max(...box.filter(Boolean).map(x => x.z1 - x.z0)), two = deep <= rowLine;
@@ -178,6 +206,11 @@ function planted({ ps, ext, f3, build, judge, shapes, R }) {
     rows.forEach((r, j) => { if (!r) return; const x = ext(r);
       tallest = Math.max(tallest, x.hi - top);
       if (x.x0 < -sx - 0.001 || x.x1 > sx + 0.001 || x.z0 < -sz - 0.001 || x.z1 > sz + 0.001) R.push(say + ', its plant ' + j + ' reaches out over the walls (x ' + f3(x.x0) + ' to ' + f3(x.x1) + ', z ' + f3(x.z0) + ' to ' + f3(x.z1) + '; the soil is ' + f3(2 * sx) + ' by ' + f3(2 * sz) + ')');
+      /* and inside the WALLS, not only the soil: no leaf passes into the coping that overhangs the soil, nor into a block or a scallop */
+      const tris = wallBoxes.length ? bake(r).pos : [];
+      if (wallBoxes.length && !tris.length) R.push(say + ', its plant ' + j + ' bakes to no triangles at all, so there was nothing of it to measure against the walls');
+      const w_ = into(tris, wallBoxes, 0.001);
+      if (w_.deep > 0) R.push(say + ', its plant ' + j + ' passes ' + w_.deep.toFixed(4) + ' into the bed\'s ' + w_.where + ' (touching is allowed, 0.001), and every plant stands whole inside the walls');
       if (x.lo < top - 0.05 || x.lo > top + 0.06) R.push(say + ', its plant ' + j + ' meets the ground at ' + f3(x.lo) + ', and it is set into the soil (' + f3(top) + ')');
       if (x.hi > PERSON + 0.001) R.push(say + ', its plant ' + j + ' stands ' + f3(x.hi) + ' over the ground, taller than a person (' + PERSON + '), and a bed takes the low and middle plants');
       /* grown as the game grew it: every part one of the parts it grows with in the shape it came from, from its own seed, all
@@ -227,7 +260,11 @@ function planted({ ps, ext, f3, build, judge, shapes, R }) {
         if (ox > 0.001 && oz > 0.001) R.push(say + ', its plants ' + a + ' (first row) and ' + b + ' (second row) grow into each other (' + f3(ox) + ' along the bed and ' + f3(oz) + ' front to back)');
         if (ox > 0.001) across = Math.min(across, -oz); }));
       if (!isFinite(across)) R.push(say + ', no plant of its second row stands across from one of its first, and the rows are staggered so each sits in a gap');
-      else if (across > 0.05) R.push(say + ', its two rows are planted ' + f3(across) + ' apart where their leaves come closest, thinner than their leaves need (0.05 or less)'); }
+      else if (across > 0.05) R.push(say + ', its two rows are planted ' + f3(across) + ' apart where their leaves come closest, thinner than their leaves need (0.05 or less)');
+      /* THE PLANTING IN THE MIDDLE OF THE SOIL, front to back: the bare soil left in front of the first row's leaves and behind the
+         second's the same, within 0.005 (a centimetre), so the bed does not read as planted against one wall */
+      const all = ext(pl), front = sz - all.z1, back = all.z0 + sz;
+      if (!(Math.abs(front - back) <= 0.005)) R.push(say + ', its two rows leave ' + f3(front) + ' of bare soil in front of their leaves and ' + f3(back) + ' behind them, and the planting is set in the middle of the soil, the room the same at the front and the back (within 0.005)'); }
     if (!two && (!Object.prototype.hasOwnProperty.call(ONE_ROW, n) || print(q) !== ONE_ROW[n])) R.push(say + ', planted in one row it is not the bed as it was planted in one row before the two rows' +
       (Object.prototype.hasOwnProperty.call(ONE_ROW, n) ? ' (its fingerprint moved)' : ' (this check has no fingerprint of it: say what it was)') + ', and a plant that stays in one row is planted as before');
     const alike = rows.filter(Boolean).map(r => JSON.stringify(r.map(p => { const o = Object.assign({}, p); o.x -= r[0].x; o.z -= r[0].z; delete o.plant; return o; })));   /* each as it stands round its own first part */
