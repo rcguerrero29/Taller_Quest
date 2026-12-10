@@ -975,9 +975,13 @@ function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o
 const T3F=Object.freeze({pane:"#26323A",dark:"#1E1A17",lamp:"#2B2B2B",glow:"#F3D37A",iron:"#1F1D1B",face:0.024,pillar:0.14,band:0.07,cornice:0.18});
 /* THE TILE BAND (mq-v334; engine.js, grep "`tiles`"): a front that says `tiles` lays a slope of clay tiles along its wall, its
    low edge `drop` below the top of the wall (the eave), `deep` out from the wall and climbing `rise` back to it, ribbed every
-   `rib` along it, with a cream band under it; the wall above the slope stands as the parapet. It stops at a gate (TILESTOP),
-   which stands on its own piers above the wall, and goes on past it. An arch (below) springs low enough to clear it. */
-const T3TILE=Object.freeze({drop:0.7,deep:0.42,rise:0.24,rib:0.3}),TILESTOP=Object.freeze(["gate"]);
+   `rib` along it, with a cream band under it; the wall above the slope stands as the parapet. It stops at a gate, which stands
+   on its own piers above the wall, and at a portal (mq-v335), which rises through it (TILESTOP), and goes on past each. An
+   arch (below) springs low enough to clear it. */
+const T3TILE=Object.freeze({drop:0.7,deep:0.42,rise:0.24,rib:0.3}),TILESTOP=Object.freeze(["gate","portal"]);
+/* (mq-v335) the pieces that stand on piers of their own, so no pillar of the trim stands against them, and the pieces no band
+   crosses at the floor of the upper storey (t3FrontTrim); and a gate's crest, `rise` above the block's top (grep "crest") */
+const T3OWNPIERS=Object.freeze(["gate","portal"]),T3NOBAND=Object.freeze(["gate","fan","arch","niche","portal"]),T3CREST=Object.freeze({rise:0.6,thick:0.1});
 const t3Eave=(h,tiles)=>tiles?h-T3TILE.drop:h-0.2;   /* the height a front's tallest opening must stay under, tiles or none */
 const t3HalfDisc=(r,x,y,z,c)=>({s:"torus",r:r/2,t:r/2,arc:Math.PI,x,y,z,sz:0.012/(r/2),c});   /* a flat half disc of radius r, its flat side at y */
 const t3Arch=(r,x,y,z,c)=>({s:"torus",r,t:0.025,arc:Math.PI,x,y,z,c});                      /* the moulding round an arch of radius r */
@@ -1145,6 +1149,15 @@ const T3FRONT=Object.freeze({
     L.push({s:"box",w:wa,h:H-ya,d:D,x:0,y:ya+(H-ya)/2,z:D/2,c:bc},t3HalfDisc(wa/2,0,ya,D+0.006,T3F.dark),
       {s:"box",w:wa,h:ya,d:T3F.face,x:0,y:ya/2,z:T3F.face/2,c:T3F.dark},t3Arch(wa/2+0.04,0,ya,D+0.02,shadeHex(bc,0.12)),
       {s:"box",w:w+0.12,h:0.1,d:D+0.1,x:0,y:H-0.05,z:D/2+0.03,c:shadeHex(bc,0.12)},{s:"box",w:w+0.04,h:0.05,d:D+0.06,x:0,y:H-0.125,z:D/2+0.01,c:shadeHex(bc,0.06)});
+    /* (mq-v335) its crest: an upright arched slab on the middle of the block's top, T3CREST.rise tall to the top of the block
+       at its crown, in the front's trim (whatever the block's own colour): a flat disc turned to face out, its lower half
+       inside the block and its upper half pressed to the crest's height, so its faces light flat from any side; a round rim
+       as thick as the slab over the disc's edge; and a plinth at each foot */
+    if(p.crest){const t=T3CREST.thick/2,R=Math.min(w/2-0.15,0.8),cr=T3CREST.rise-0.12,sy=cr/(R+t),lt=shadeHex(c.trim,0.08);
+      L.push({s:"cyl",r:R,h:2*t,x:0,y:H,z:D/2,rx:Math.PI/2,sz:sy,c:c.trim},                                           /* the slab */
+        Object.assign(t3Arch(R,0,H,D/2,lt),{t,sy}),                                                                  /* its rim */
+        {s:"box",w:0.16,h:0.12,d:0.16,x:0,y:H+T3CREST.rise-0.06,z:D/2,c:lt});                                      /* the block at its crown */
+      [-1,1].forEach(k=>L.push({s:"box",w:0.2,h:0.1,d:0.2,x:k*R,y:H+0.05,z:D/2,c:c.trim}));}                     /* the plinths */
     return L;},
   /* a tall arched window, its spokes fanned from the arch's centre, on two slim columns */
   fan(p,c){const w=p.w,h=c.h,ys=c.yb+0.05,fw=Math.max(0.3,Math.min(w*0.6,1.2,2*(h-0.22-ys))),r=fw/2,y0=0.14,L=[];
@@ -1175,6 +1188,32 @@ const T3FRONT=Object.freeze({
       L.push({s:"box",w:ww+0.1,h:0.025,d:dp,x:0,y:ys+0.02-dy/2,z:cz/2,rx:tilt,c:p.awn},
         {s:"box",w:ww+0.1,h:0.08,d:0.012,x:0,y:ys+0.02-dy-0.04,z:cz,c:shadeHex(p.awn,-0.2)});}
     return L;},
+  /* (mq-v335) a shallow blind arch in the wall, no door and no glass: its back a shade darker than the wall (or `c`), the hood
+     of the arch darker still, a moulded arch and reveals in the trim round it, a sill on a corbel. Its crown stands a little
+     under an arch's beside it, at most 2.6 times as tall as it is wide, on a sill at least 0.3 off the floor. */
+  niche(p,c){const w=p.w,L=[],nw=Math.min(0.72,0.42+(w-1)*0.3),r=nw/2,top=c.eave-0.2,y0=Math.max(0.3,top-nw*2.6),ys=Math.max(y0+0.05,top-r),
+      ar=Math.max(0.05,Math.min(r,top-ys)),sy=ar/r,bk=p.c||shadeHex(c.upper,-0.2),tr=c.trim;
+    L.push({s:"box",w:nw,h:ys-y0,d:0.01,x:0,y:(y0+ys)/2,z:0.005,c:bk},Object.assign(t3HalfDisc(r,0,ys,0.006,shadeHex(bk,-0.15)),{sy}),   /* the back and its hood */
+      Object.assign(t3Arch(r+0.04,0,ys,0.04,tr),{t:0.04,sy:(ar+0.04)/(r+0.04)}),                                                    /* the arch */
+      {s:"box",w:nw+0.16,h:0.05,d:0.11,x:0,y:y0-0.025,z:0.055,c:tr},{s:"box",w:nw*0.5,h:0.1,d:0.07,x:0,y:y0-0.1,z:0.035,c:shadeHex(tr,-0.08)});   /* the sill, its corbel */
+    [-1,1].forEach(k=>L.push({s:"box",w:0.05,h:ys-y0,d:0.07,x:k*(r+0.025),y:(y0+ys)/2,z:0.035,c:tr}));                          /* the reveals */
+    return L;},
+  /* (mq-v335) the way into a covered walkway: a tall round arch from the floor, dark beyond it, between two pilasters on plinths
+     with an impost at the spring, the block over the arch as deep as they are, a moulding round the arch and a keystone that
+     breaks into the cornice. Its crown stands at the eave a front without tiles has, under the cornice, so above any shop
+     arch's (which stays under its eave), and the tile band stops either side of it (TILESTOP). The look only: the outline
+     behind it stays solid. */
+  portal(p,c){const w=p.w,h=c.h,L=[],PW=0.26,D=0.16,sc=p.c||c.trim,lt=shadeHex(sc,0.1),wa=w-2*PW,r=wa/2,pt=h-0.145,top=h-0.2,
+      ys=Math.max(0.7,Math.min(h*0.62,top-r)),ar=Math.min(r,top-ys),sy=ar/r,kt=Math.min(h-0.1,ys+ar+0.3);
+    [-1,1].forEach(k=>{const x=k*(w/2-PW/2),xo=k*0.02;                     /* the plinth and the impost stand out inward only */
+      L.push({s:"box",w:PW,h:pt,d:D,x,y:pt/2,z:D/2,c:sc,cb:shadeHex(sc,-0.12)},                                   /* a pilaster */
+        {s:"box",w:PW+0.04,h:0.18,d:D+0.04,x:x-xo,y:0.09,z:D/2+0.01,c:shadeHex(sc,-0.06)},                         /* its plinth */
+        {s:"box",w:PW+0.06,h:0.07,d:D+0.05,x:x-xo*1.5,y:ys-0.035,z:D/2+0.015,c:lt});});                             /* its impost */
+    L.push({s:"box",w:wa,h:pt-ys,d:D,x:0,y:(ys+pt)/2,z:D/2,c:sc},                                                     /* the block over the arch */
+      Object.assign(t3HalfDisc(r,0,ys,D+0.006,T3F.dark),{sy}),{s:"box",w:wa,h:ys,d:T3F.face,x:0,y:ys/2,z:T3F.face/2,c:T3F.dark},   /* the dark beyond */
+      Object.assign(t3Arch(r+0.03,0,ys,D+0.02,lt),{t:0.04,sy:(ar+0.03)/(r+0.03)}),                                  /* the moulding */
+      {s:"box",w:0.22,h:kt-(ys+ar-0.04),d:0.22,x:0,y:(kt+ys+ar-0.04)/2,z:0.11,c:lt});                                /* the keystone */
+    return L;},
   /* plain stucco: the wall itself, and the trim the front carries */
   wall(){return [];}});
 /* the glass case of a bay's window display, into `L` in the bay's frame: `ww` wide, from the sill `y0` to the arch's spring `ys`,
@@ -1195,20 +1234,20 @@ function t3DisplayCase(L,kind,ww,ar,y0,ys,c){const dp=T3DSP.depth,gh=ys-y0,sy=ar
     T3DISPLAY[kind](cw,dp,H,k).forEach(q=>{if(k%2){q.x=-(q.x||0);if(q.ry)q.ry=-q.ry;if(q.rz)q.rz=-q.rz;}               /* every other cell mirrored */
       L.push(Object.assign(q,{x:(q.x||0)+cx,y:(q.y||0)+y0+0.03,z:q.z||0,fine:1}));});}}   /* the goods: drawn fine */
 /* what every front carries, at its place along its side (`len` long, its pieces ending at the widths in `cut`): a pillar at
-   each end and between each two pieces (none against a gate, which stands on its own piers), the band across every piece but
-   a gate, a fan and an arch, the cornice along the whole side, the upper storey's colour, an urn at each end on the roofline,
-   and, where it says `tiles`, the tile band along every run of pieces between gates (grep "THE TILE BAND") */
+   each end and between each two pieces (none against a gate or a portal, which stand on their own piers: T3OWNPIERS), the band
+   across every piece but those of T3NOBAND, the cornice along the whole side, the upper storey's colour, an urn at each end on the roofline,
+   and, where it says `tiles`, the tile band along every run of pieces between gates and portals (grep "THE TILE BAND") */
 function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb;let u=0;
-  const at=(q,x)=>Object.assign(q,{x});
+  const at=(q,x)=>Object.assign(q,{x}),own=k=>T3OWNPIERS.indexOf(k)>=0;
   if(f.upper)L.push({s:"box",w:len,h:h-yb,d:0.008,x:len/2,y:(yb+h)/2,z:0.004,c:f.upper});
   ps.forEach((p,i)=>{const x0=u,x1=u+p.w;u=x1;
-    if(p.kind!=="gate"&&p.kind!=="fan"&&p.kind!=="arch")L.push(at({s:"box",w:p.w,h:T3F.band,d:T3F.band,y:yb,z:T3F.band/2,c:c.trim},(x0+x1)/2));
-    const left=i===0||(ps[i-1].kind!=="gate"&&p.kind!=="gate");
-    if(left&&p.kind!=="gate")L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x0+(i===0?T3F.pillar/2:0)));
-    if(i===ps.length-1&&p.kind!=="gate")L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x1-T3F.pillar/2));});
+    if(T3NOBAND.indexOf(p.kind)<0)L.push(at({s:"box",w:p.w,h:T3F.band,d:T3F.band,y:yb,z:T3F.band/2,c:c.trim},(x0+x1)/2));
+    const left=i===0||(!own(ps[i-1].kind)&&!own(p.kind));
+    if(left&&!own(p.kind))L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x0+(i===0?T3F.pillar/2:0)));
+    if(i===ps.length-1&&!own(p.kind))L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x1-T3F.pillar/2));});
   L.push({s:"box",w:len,h:0.05,d:0.1,x:len/2,y:h-0.12,z:0.05,c:c.trim},{s:"box",w:len,h:0.08,d:T3F.cornice,x:len/2,y:h-0.04,z:T3F.cornice/2,c:shadeHex(c.trim,0.08)});
   if(f.tiles){const T=T3TILE,ye=c.eave,sl=Math.hypot(T.deep,T.rise),tilt=Math.atan2(T.rise,T.deep),dk=shadeHex(f.tiles,-0.22),rb=shadeHex(f.tiles,0.08),runs=[];
-    let r0=null;u=0;ps.forEach(p=>{const x0=u,x1=u+p.w;u=x1;                                     /* the runs of pieces between gates */
+    let r0=null;u=0;ps.forEach(p=>{const x0=u,x1=u+p.w;u=x1;                          /* the runs of pieces between gates and portals */
       if(TILESTOP.indexOf(p.kind)>=0){if(r0!==null)runs.push([r0,x0]);r0=null;}else if(r0===null)r0=x0;});
     if(r0!==null)runs.push([r0,len]);
     runs.forEach(([x0,x1])=>{const rl=x1-x0,xm=(x0+x1)/2;if(rl<=0)return;
