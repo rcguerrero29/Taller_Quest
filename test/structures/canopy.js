@@ -2,7 +2,7 @@
    walkway's and the person's: a walkway four tiles wide; its peak 9 to 10 m up, over a one-storey row of shops (7 m); the
    walk under it open below 4 m but at its four corners; a hoop wider than a person is tall, under the peak and over the walk. */
 'use strict';
-module.exports = ({ ps, e, of, ext, f3, lum, M, span, named }) => {
+module.exports = ({ ps, e, of, ext, f3, lum, M, span, named, sky }) => {
   const R = [], [w, d] = span;
   if (e.hi < M(9) || e.hi > M(10)) R.push('its peak is at ' + f3(e.hi) + ' (' + (e.hi * 1.8).toFixed(1) + ' m), and a tall canopy over a row of one-storey shops peaks 9 to 10 m up (' + f3(M(9)) + ' to ' + f3(M(10)) + ')');
   if (e.x1 - e.x0 < 3.6 || e.z1 - e.z0 < 3.6) R.push('it is ' + f3(e.x1 - e.x0) + ' across and ' + f3(e.z1 - e.z0) + ' deep, and it covers the mouth of a walkway four tiles wide (3.6 or more each way)');
@@ -25,14 +25,29 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span, named }) => {
   ps.forEach(p => { const pe = ext([p]);
     if (pe.lo < M(4) && !corner({ x: (pe.x0 + pe.x1) / 2, z: (pe.z0 + pe.z1) / 2 }))
       R.push('its ' + p.part + ' comes down to ' + f3(pe.lo) + ' (' + (pe.lo * 1.8).toFixed(1) + ' m) away from the corners, in the way of the walk under it (4 m, ' + f3(M(4)) + ')'); });
-  /* an open roof: slats with the sky between them, four hips and rafters under them */
-  const slats = of('slat');
-  if (of('hip').length !== 4) R.push('it has ' + of('hip').length + ' hip rafters, and a four-sided roof has four');
-  if (of('rafter').length < 12) R.push('it has ' + of('rafter').length + ' rafters up its faces, under the 12 that carry slats across four faces');
-  if (slats.length < 16) R.push('it has ' + slats.length + ' slats, under the 16 a roof of slats on four faces needs');
-  else { const area = slats.reduce((a, p) => { const q = ext([p]); return a + (q.x1 - q.x0) * (q.z1 - q.z0); }, 0), roof = (e.x1 - e.x0) * (e.z1 - e.z0);
-    if (area > 0.75 * roof) R.push('its slats cover ' + Math.round(100 * area / roof) + '% of the roof seen from above, and an open roof of slats shows the sky between them (75% at most)');
-    if (area < 0.3 * roof) R.push('its slats cover ' + Math.round(100 * area / roof) + '% of the roof seen from above — a few sticks, not a roof (30% at least)'); }
+  /* an open roof, on each of its four faces: a hip at each corner between two faces, rafters up the face, slats across them,
+     and the sky between the slats. A face is the quarter of the roof seen from above between two hips; a part belongs to the
+     face its middle is over. Covered is what the sky sees at or over the eaves (the slats' foot, less 0.05, 9 cm, for the frame they
+     sit on), whatever part it is (slat, rafter, hip, beam, or a board somebody laid over them), but the cap and the king post
+     on the peak, which are small; each face's covered share is read on its own, so one face boarded over and three left open,
+     or one face left bare, is seen. */
+  const slats = of('slat'), FACE = ['front', 'east', 'back', 'west'];
+  const midOf = p => { const q = ext([p]); return { x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 }; };
+  const faceOf = m => Math.abs(m.z) >= Math.abs(m.x) ? (m.z > 0 ? 0 : 2) : (m.x > 0 ? 1 : 3);
+  const hips = of('hip'), quad = new Set(hips.map(p => { const m = midOf(p); return (m.x > 0 ? 'E' : 'W') + (m.z > 0 ? 'F' : 'B'); }));
+  if (hips.length !== 4 || quad.size !== 4) R.push('it has ' + hips.length + ' hip rafters over ' + quad.size + ' of its corners, and a four-sided roof has four, one down each corner');
+  const per = k => { const n = [0, 0, 0, 0]; of(k).forEach(p => n[faceOf(midOf(p))]++); return n; };
+  per('rafter').forEach((n, f) => { if (n < 3) R.push('its ' + FACE[f] + ' face has ' + n + ' rafters, under the 3 that carry slats up a face'); });
+  per('slat').forEach((n, f) => { if (n < 4) R.push('its ' + FACE[f] + ' face has ' + n + ' slats, under the 4 a face of slats needs'); });
+  const PEAK = ['cap', 'king post'];
+  PEAK.forEach(k => { const a = ps.reduce((t, p, i) => t + (p.part === k ? sky.area[i] : 0), 0);
+    if (a > 0.1) R.push('its ' + k + ' covers ' + f3(a) + ' of the roof seen from above, and what crowns the peak is small (0.1 at most)'); });
+  if (slats.length) { const se = ext(slats), eave = Math.max(-se.x0, se.x1, -se.z0, se.z1), floor = se.lo - 0.05, cov = [0, 0, 0, 0], all = [0, 0, 0, 0];
+    sky.each((x, z, y, i) => { if (Math.max(Math.abs(x), Math.abs(z)) > eave) return; const f = faceOf({ x, z }); all[f]++;
+      if (i >= 0 && y >= floor && !PEAK.includes(ps[i].part)) cov[f]++; });
+    all.forEach((n, f) => { const share = n ? cov[f] / n : 0;
+      if (share > 0.75) R.push('its ' + FACE[f] + ' face is ' + Math.round(100 * share) + '% covered seen from above, and an open roof of slats shows the sky between them (75% at most)');
+      if (share < 0.3) R.push('its ' + FACE[f] + ' face is ' + Math.round(100 * share) + '% covered seen from above — a few sticks, not a roof (30% at least)'); }); }
   /* the hoop, under the peak and over the walk, with its lights */
   const hoop = of('hoop'), kp = of('king post');
   if (!hoop.length) R.push('it has no hoop hanging under its peak');
@@ -41,7 +56,18 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span, named }) => {
     if (he.x1 - he.x0 < 1.1) R.push('its hoop is ' + f3(he.x1 - he.x0) + ' across — a large ring, wider than a person is tall (1.1 or more)');
     if (he.lo < M(4)) R.push('its hoop hangs down to ' + f3(he.lo) + ', in the way of the walk under it (' + f3(M(4)) + ')');
     if (!kp.length) R.push('it has no king post for its peak, and its hoop hangs from one');
-    else if (he.hi > ext(kp).lo) R.push('its hoop reaches ' + f3(he.hi) + ', over the foot of the king post it hangs from (' + f3(ext(kp).lo) + ')'); }
+    else if (he.hi > ext(kp).lo) R.push('its hoop reaches ' + f3(he.hi) + ', over the foot of the king post it hangs from (' + f3(ext(kp).lo) + ')');
+    /* it hangs on rods, each from the ring to the king post or the frame over it, touching both: a rod's end is where its
+       stick ends (its middle, half its length along the way it is turned) */
+    const rods = of('rod'), END = 0.05, IN = 0.03, rings = hoop.filter(p => p.s === 'torus');
+    if (rods.length < 3) R.push('its hoop hangs on ' + rods.length + ' rods, and a ring hangs level on three or more');
+    const holds = ['king post', 'beam', 'hip'].map(k => of(k)).flat().map(p => ext([p]));
+    rods.forEach((p, i) => { const L = (p.d || 0) / 2, rx = p.rx || 0, ry = p.ry || 0, u = [Math.cos(rx) * Math.sin(ry), -Math.sin(rx), Math.cos(rx) * Math.cos(ry)];
+      const ends = [-1, 1].map(s => [p.x + s * L * u[0], p.y + s * L * u[1], p.z + s * L * u[2]]).sort((a, b) => a[1] - b[1]), [lo, up] = ends;
+      const onRing = rings.some(q => Math.abs(Math.hypot(lo[0] - (q.x || 0), lo[2] - (q.z || 0)) - q.r) <= END && Math.abs(lo[1] - (q.y || 0)) <= (q.t || 0) + IN);
+      if (!onRing) R.push('its rod ' + i + ' ends below at (' + lo.map(f3).join(', ') + '), not on its ring (within ' + f3(END) + ')');
+      const held = holds.some(q => up[0] >= q.x0 - IN && up[0] <= q.x1 + IN && up[2] >= q.z0 - IN && up[2] <= q.z1 + IN && up[1] >= q.lo - IN && up[1] <= q.hi + IN);
+      if (!held) R.push('its rod ' + i + ' ends above at (' + up.map(f3).join(', ') + '), touching neither the king post nor the frame (within ' + f3(IN) + ')'); }); }
   if (of('light').filter(p => p.lit).length < 4) R.push('its hoop carries ' + of('light').filter(p => p.lit).length + ' lights, and a hoop of lamps carries four or more, lit');
   /* the sign board, dark, across one face, its face left for a name */
   const sign = of('sign'), slot = ps.filter(p => p.slot === 'name');
