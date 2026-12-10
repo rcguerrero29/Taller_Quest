@@ -20,7 +20,7 @@ const BAD = [{ wall: 'Door' }, { wall: 'doorway' }, { wall: '' }, { wall: ' door
   { finials: [1] }, { finials: [null] }, { finials: [['back-east']] }, { finials: sparse },
   { finials: ['front-east', 'front-east', 'front-west', 'front-west', 'back-east'] }];
 module.exports = (arg) => {
-  const { ext, f3, M, span, build, geo, lum } = arg, R = [], [w, d] = span;
+  const { ext, f3, M, span, build, geo, lum, skyFaults } = arg, R = [], [w, d] = span;
   R.push(...measure(arg, { finials: true }));
   /* the porch's settings, read off the engine's own library (its `refused`, which says in a sentence what it will not do) */
   let lib = null;
@@ -77,6 +77,10 @@ module.exports = (arg) => {
     if (Math.abs(x.lo) > 0.005) R.push(k + 'its lowest point is at ' + f3(x.lo) + ', and it stands on the floor (0)');
     if (x.x0 < -w / 2 - 0.001 || x.x1 > w / 2 + 0.001 || x.z0 < -d / 2 - 0.001 || x.z1 > d / 2 + 0.001) R.push(k + 'it reaches out of its span (' + w + ' by ' + d + ')');
     if (J(q) !== J(build(o))) R.push(k + 'built twice, it is not the same thing twice');
+    /* what of it is open to the sky says so (top), asked of this build as the structures check asks it of the porch built for
+       nothing: a finial on a back corner, a doorway's frame or a window's sill is as much under snow as the roof */
+    if (typeof skyFaults !== 'function') R.push('the structures check hands no sky check (skyFaults), so what of each porch it builds is open to the sky is not asked');
+    else skyFaults(q).forEach(t => R.push(k + t));
     return true; };
   const again = (o, opt) => { const q = build(o), of2 = n => q.filter(p => p.part === n);
     measure(Object.assign({}, arg, { ps: q, e: ext(q), of: of2 }), Object.assign({ side: o.side }, opt)).forEach(t => R.push('told ' + J(o) + ', ' + t)); return q; };
@@ -128,18 +132,42 @@ module.exports = (arg) => {
         if (Math.abs(gz - wz) > 0.02) R.push(k + 'its window is ' + f3(gz - wz) + ' off the middle of its wall, and it is centred');
         const roof = ext(q.filter(p => p.part === 'roof'));
         if (g.hi > roof.lo - 0.1) R.push(k + 'its window reaches ' + f3(g.hi) + ', into the roof over it (' + f3(roof.lo) + ')');
+        /* THE GLASS SITS IN THE OPENING, in the wall: every piece of glass inside the wall's own thickness, and along the wall and
+           up it between the wall's courses either side of the opening (the courses that stand beside the middle of the glass's
+           height), and all of it one pane in one plane: each piece of glass, across the wall's thickness, touches the flat pane's
+           (its box glass) within a tenth of that pane's own thickness, read off the glass as built (0.02, so 0.002, about 4 mm) */
+        const walls = q.filter(p => p.part === 'wall' && inLine(p, 0.15)).map(box);
+        const flat = glass.filter(p => (p.s || 'box') === 'box'), pane = flat.length ? ext(flat) : null;
+        const own = p => [Math.abs((p.w || 0) * (p.sx === undefined ? 1 : p.sx)), Math.abs((p.h || 0) * (p.sy === undefined ? 1 : p.sy)), Math.abs((p.d || 0) * (p.sz === undefined ? 1 : p.sz))];
+        const paneT = flat.length ? Math.max(...flat.map(p => Math.min(...own(p)))) : 0, HOLD = paneT / 10;
+        const across = (b, c) => Math.max(b.x0 - c.x1, c.x0 - b.x1);   /* how far apart two boxes stand across the wall's thickness (x), under 0 when they overlap */
+        const where = b => 'x ' + f3(b.x0) + ' to ' + f3(b.x1) + ', z ' + f3(b.z0) + ' to ' + f3(b.z1) + ', up ' + f3(b.lo) + ' to ' + f3(b.hi);
+        if (!walls.length) R.push(k + 'its window has no wall round it to sit in');
+        if (!pane) R.push(k + 'its window has no flat pane of glass (a box with a under 1) to measure the rest of its glass and its frame by');
+        if (walls.length) { const wx0 = Math.min(...walls.map(b => b.x0)), wx1 = Math.max(...walls.map(b => b.x1)), gm = (g.lo + g.hi) / 2;
+          const beside = walls.filter(b => b.lo < gm && b.hi > gm), lft = beside.filter(b => (b.z0 + b.z1) / 2 < wz), rgt = beside.filter(b => (b.z0 + b.z1) / 2 > wz);
+          if (!lft.length || !rgt.length) R.push(k + 'its window has no wall course on both sides of its opening (beside the middle of its glass\'s height), so the opening it sits in is not there');
+          else { const oz0 = Math.max(...lft.map(b => b.z1)), oz1 = Math.min(...rgt.map(b => b.z0));
+            glass.forEach(p => { const b = box(p), out = Math.max(wx0 - b.x0, b.x1 - wx1), side_ = Math.max(oz0 - b.z0, b.z1 - oz1);
+              if (out > 0.002) R.push(k + 'a piece of its window\'s glass (a ' + (p.s || 'box') + ', ' + where(b) + ') stands ' + f3(out) + ' out of the wall\'s thickness (x ' + f3(wx0) + ' to ' + f3(wx1) + '), and a window\'s glass sits in its wall');
+              if (side_ > 0.002) R.push(k + 'a piece of its window\'s glass (a ' + (p.s || 'box') + ', ' + where(b) + ') runs ' + f3(side_) + ' into the wall beside its opening (the opening is z ' + f3(oz0) + ' to ' + f3(oz1) + '), and a window\'s glass sits in its opening'); }); } }
+        if (pane) glass.filter(p => !flat.includes(p)).forEach(p => { const b = box(p), gap = across(b, pane);
+          if (gap > HOLD) R.push(k + 'a piece of its window\'s glass (a ' + (p.s || 'box') + ', ' + where(b) + ') stands ' + f3(gap) + ' off its flat pane across the wall\'s thickness (the pane is x ' + f3(pane.x0) + ' to ' + f3(pane.x1) + '), and its glass is one pane in one plane (within ' + f3(HOLD) + ', a tenth of the pane\'s own thickness)'); });
         /* a frame round the opening, not a part that only says it is one: iron bars down both sides of the glass from its sill
            and one across it where its round head springs, the sides reaching up to that bar, every bar inside the wall's own
-           thickness and inside the opening, all of them the porch's iron (its lantern's, the darkest colour the lantern is), each a real
-           bar and solid (below) */
+           thickness and inside the opening, each touching the pane it holds, every colour each bar carries the porch's iron (its
+           lantern's, the darkest colour the lantern is) and nothing else said of it, each a real bar, square to its opening, and
+           solid (below) */
         const frame = q.filter(p => p.part === 'window frame'), fb = frame.map(box), FT = 0.01;
         if (!frame.length) R.push(k + 'its window has no frame (window frame)');
         else {
-          const walls = q.filter(p => p.part === 'wall' && inLine(p, 0.15)).map(box);
-          if (!walls.length) R.push(k + 'its window has no wall round it to sit in');
-          else { const wx0 = Math.min(...walls.map(b => b.x0)), wx1 = Math.max(...walls.map(b => b.x1));
+          if (walls.length) { const wx0 = Math.min(...walls.map(b => b.x0)), wx1 = Math.max(...walls.map(b => b.x1));
             fb.forEach(b => { const out = Math.max(wx0 - b.x0, b.x1 - wx1, g.z0 - b.z0, b.z1 - g.z1, g.lo - b.lo, b.hi - g.hi);
               if (out > 0.005) R.push(k + 'a bar of its window\'s frame (x ' + f3(b.x0) + ' to ' + f3(b.x1) + ', z ' + f3(b.z0) + ' to ' + f3(b.z1) + ', up ' + f3(b.lo) + ' to ' + f3(b.hi) + ') stands ' + f3(out) + ' outside the wall\'s thickness (x ' + f3(wx0) + ' to ' + f3(wx1) + ') or the opening (z ' + f3(g.z0) + ' to ' + f3(g.z1) + ', up ' + f3(g.lo) + ' to ' + f3(g.hi) + '), and a window\'s frame sits in its wall, round its opening'); }); }
+          /* each bar holds the pane: across the wall's thickness it touches the flat pane, within a tenth of the pane's own
+             thickness, as the glass's pieces touch each other (above) */
+          if (pane) frame.forEach((p, i) => { const b = fb[i], gap = across(b, pane);
+            if (gap > HOLD) R.push(k + 'a bar of its window\'s frame (' + where(b) + ') stands ' + f3(gap) + ' off the pane it holds across the wall\'s thickness (the pane is x ' + f3(pane.x0) + ' to ' + f3(pane.x1) + '), and a frame holds its glass: each bar touches the pane, within ' + f3(HOLD) + ' (a tenth of the pane\'s own thickness)'); });
           const heads = fb.filter(b => b.z0 < g.z0 + FT && b.z1 > g.z1 - FT && (b.lo + b.hi) / 2 > (g.lo + g.hi) / 2 && b.hi - b.lo < 0.1), head = heads.length ? Math.min(...heads.map(b => b.lo)) : null;
           if (head === null) R.push(k + 'its window\'s frame has no bar across the whole opening at its head (from ' + f3(g.z0) + ' to ' + f3(g.z1) + ', in the upper half of the glass)');
           [['one side', g.z0, b => b.z0 < g.z0 + FT && b.z1 > g.z0 - FT && b.z1 < g.z0 + 0.06], ['the other side', g.z1, b => b.z1 > g.z1 - FT && b.z0 < g.z1 + FT && b.z0 > g.z1 - 0.06]].forEach(([nm, ez, at]) => {
@@ -149,18 +177,34 @@ module.exports = (arg) => {
               if (head !== null && hi < head - 0.005) R.push(k + 'its window\'s frame down ' + nm + ' of the glass stops ' + f3(head - hi) + ' short of the bar across its head, and the frame is closed round the opening'); } });
           const iron = q.filter(p => p.part === 'lantern').map(p => p.c).sort((a, b) => lum(a) - lum(b))[0];
           if (!iron || lum(iron) > 80) R.push(k + 'there is no dark iron in its lanterns (' + J(iron) + ') to measure its window\'s frame by');
-          else frame.filter(p => p.c !== iron).forEach(p => R.push(k + 'a bar of its window\'s frame is ' + p.c + ', and the frame is the porch\'s iron (' + iron + ', its lanterns\')'));
-          /* every bar a real bar: its cross-section (its two thinner sizes as the builder draws it; the third is its length) no
-             thinner than the frame's thinner side as built, less 0.002 (about 4 mm). That side is read off the frame itself, the
-             thinner side of its stoutest bar, so one bar thinned is measured against the others; and the frame is no thinner than
-             the pane it holds (the glass's own thickness, read off its glass) nor than FRAMEMIN. FRAMEMIN, 0.02 (about 3.6 cm), is
-             THE BUILDER'S CHOICE, not the owner's: under the 0.025 the porch is built with, so that a frame thinned all together,
-             which moves the side it is read by with it, is still seen */
-          const FRAMEMIN = 0.02, sect = b => [b.x1 - b.x0, b.hi - b.lo, b.z1 - b.z0].sort((a, c) => a - c);
-          const stout = Math.max(...fb.map(b => sect(b)[0])), panes = glass.filter(p => p.part !== 'window frame' && (p.s || 'box') === 'box').map(p => sect(box(p))[0]);
-          const pane = panes.length ? Math.max(...panes) : 0, least = Math.max(stout, pane, FRAMEMIN);
-          fb.forEach(b => { const [t1, t2] = sect(b);
-            if (t1 < least - 0.002) R.push(k + 'a bar of its window\'s frame (x ' + f3(b.x0) + ' to ' + f3(b.x1) + ', z ' + f3(b.z0) + ' to ' + f3(b.z1) + ', up ' + f3(b.lo) + ' to ' + f3(b.hi) + ') is ' + f3(t1) + ' by ' + f3(t2) + ' across, and every bar of the frame is a real bar, no thinner than ' + f3(least) + ' (the frame\'s thinner side as built is ' + f3(stout) + ', the glass it holds is ' + f3(pane) + ' thick, and the least a bar may be is ' + f3(FRAMEMIN) + ', the builder\'s choice)'); });
+          else frame.forEach(p => ['c', 'cb'].forEach(n => { if (n === 'c' ? p.c !== iron : (n in p && p.cb !== iron))
+            R.push(k + 'a bar of its window\'s frame is ' + J(p[n]) + (n === 'cb' ? ' at its foot (cb, the colour it shades to)' : '') + ', and every colour a bar of the frame carries is the porch\'s iron (' + iron + ', its lanterns\')'); }));
+          /* and nothing else is said of a bar: where it stands, its size, its turn, its stretch, its colours and its name, the
+             keys the frame is built with (and `a`, refused below in its own sentence). A key a bar may not say is refused, whatever
+             it is: a later key that draws a bar as light, or fine, or as anything but iron, is not let through by being new (a
+             bar that is not a box is refused below, in a sentence of its own) */
+          const BARKEYS = ['s', 'x', 'y', 'z', 'w', 'h', 'd', 'rx', 'ry', 'rz', 'sx', 'sy', 'sz', 'c', 'cb', 'part', 'a'];
+          frame.forEach((p, i) => (p.s || 'box') === 'box' && Object.keys(p).filter(n => !BARKEYS.includes(n)).forEach(n => R.push(k + 'a bar of its window\'s frame (' + where(fb[i]) + ') says ' + n + ' ' + J(p[n]) + ', and a bar of the frame says only where it stands, its size, its turn, its stretch, its colours (the iron) and its name')));
+          /* every bar a real bar, measured by its OWN size, not by the box it fills in the world (a blade 1 mm thick turned 45
+             degrees about its length fills a box 3 cm square): a bar is a box, and its cross-section is its two thinner sizes as
+             it is drawn, w, h and d each times its stretch (sx, sy, sz); the third is its length. No bar thinner than the frame's
+             thinner side as built, less 0.002 (about 4 mm). That side is read off the frame itself, the thinner side of its
+             stoutest bar, so one bar thinned is measured against the others; and the frame is no thinner than the pane it holds
+             (the flat glass's own thickness) nor than FRAMEMIN. FRAMEMIN, 0.02 (about 3.6 cm), is THE BUILDER'S CHOICE, not the
+             owner's: under the 0.025 the porch is built with, so that a frame thinned all together, which moves the side it is
+             read by with it, is still seen.
+             And every bar SQUARE TO ITS OPENING: turned only by quarter turns, so its own sides run along the wall, up it and
+             through it, as the frame is built (none of its bars is turned any other way). That is also the builder's choice: a
+             frame that wants a bar on the slant is a new decision, and this line changes with it. A bar of another shape (a
+             round rod) is not measured here, so it is refused in a sentence rather than passed */
+          const FRAMEMIN = 0.02, sect = p => own(p).sort((a, c) => a - c), bars = frame.filter(p => (p.s || 'box') === 'box');
+          frame.filter(p => !bars.includes(p)).forEach(p => R.push(k + 'a bar of its window\'s frame (' + where(box(p)) + ') is a ' + p.s + ', and the frame is built of square bars (boxes), the only bar this check measures by its own size'));
+          const R3 = p => geo.rot(p), square = p => R3(p).every(r => r.every(v => Math.abs(v) < 1e-6 || Math.abs(Math.abs(v) - 1) < 1e-6));
+          bars.forEach(p => { if (!square(p)) R.push(k + 'a bar of its window\'s frame (' + where(box(p)) + ') is turned ' + ['rx', 'ry', 'rz'].filter(n => p[n]).map(n => n + ' ' + f3(p[n])).join(', ') + ', off square to its opening, and every bar of the frame runs along the wall, up it or through it (turned only by quarter turns), as built'); });
+          const stout = bars.length ? Math.max(...bars.map(p => sect(p)[0])) : 0;
+          const least = Math.max(stout, paneT, FRAMEMIN);
+          bars.forEach(p => { const [t1, t2] = sect(p);
+            if (t1 < least - 0.002) R.push(k + 'a bar of its window\'s frame (' + where(box(p)) + ') is ' + f3(t1) + ' by ' + f3(t2) + ' across, by its own size, and every bar of the frame is a real bar, no thinner than ' + f3(least) + ' (the frame\'s thinner side as built is ' + f3(stout) + ', the glass it holds is ' + f3(paneT) + ' thick, and the least a bar may be is ' + f3(FRAMEMIN) + ', the builder\'s choice)'); });
           /* and solid, as the lanterns' iron is: a bar with `a` under 1 is glass to the engine (it hangs every part with a < 1 in
              its see-through mesh; engine/engine3d.js, grep "glass=parts.filter"), and the same test is asked here */
           frame.filter(p => p.a < 1).forEach(p => R.push(k + 'a bar of its window\'s frame is see-through (a ' + J(p.a) + '), and the frame is solid iron, as its lanterns\' iron is (no a under 1)'));
@@ -185,8 +229,9 @@ module.exports = (arg) => {
     return g; };
   /* THE URN every finial is measured by: the one on the front-east corner of the porch as it is built for nothing. A finial is the
      same urn when it has as many pieces, each piece the same primitive, the same size and set at the same place on the urn (from
-     the urn's foot, within 0.002, about 4 mm), the same colour and as solid, and the whole urn as drawn the same width, depth and
-     height */
+     the urn's foot, within 0.002, about 4 mm), the same colour and as solid, saying the same of itself in every other key it
+     says (whether the sky sees its top, `top`, and any key a part may carry, now or later: a key on one and not the other is a
+     difference), and the whole urn as drawn the same width, depth and height */
   const ref = (() => { const g = cornersOf(base[1]).get('front-east'); return g ? { parts: g.parts, b: ext(g.parts) } : null; })();
   if (!ref) R.push('the porch built for nothing has no finial on its front-east corner, so there is no urn to measure the others by');
   const aSaid = v => v === undefined ? 'of none (solid)' : J(v);
@@ -203,7 +248,12 @@ module.exports = (arg) => {
         if (n === 'y' ? Math.abs(a - c) > UT : Math.abs(Math.abs(a) - Math.abs(c)) > UT) say('is set ' + f3(a) + ' from the urn\'s foot along ' + n + ', and on the front-east urn ' + f3(c)); });
       if (p.c !== r.c || p.cb !== r.cb) say('is ' + J(p.c) + (p.cb ? ' to ' + J(p.cb) : '') + ', and on the front-east urn ' + J(r.c) + (r.cb ? ' to ' + J(r.cb) : ''));
       /* see-through or solid, as the engine reads it (a part with a under 1 is glass), and when see-through, as see-through */
-      if ((p.a < 1) !== (r.a < 1) || (p.a < 1 && p.a !== r.a)) say('has a ' + aSaid(p.a) + ', and on the front-east urn it has a ' + aSaid(r.a)); });
+      if ((p.a < 1) !== (r.a < 1) || (p.a < 1 && p.a !== r.a)) say('has a ' + aSaid(p.a) + ', and on the front-east urn it has a ' + aSaid(r.a));
+      /* and every other key either says, said the same: what is read above (its primitive, its sizes, its place, its colours,
+         its glass) is read there; all else, `top` among it, is compared as it is written, so no key is left out by not being listed */
+      const READ = ['s', 'x', 'y', 'z', 'c', 'cb', 'a', ...SIZE];
+      [...new Set([...Object.keys(p), ...Object.keys(r)])].filter(n => !READ.includes(n)).forEach(n => { if (J(p[n]) !== J(r[n]))
+        say('says ' + n + ' ' + (n in p ? J(p[n]) : 'nothing') + ', and on the front-east urn ' + (n in r ? J(r[n]) : 'nothing') + (n === 'top' ? ' (whether the sky sees its top, so a later layer of snow finds it)' : '')); }); });
     [['wide', 'x0', 'x1'], ['deep', 'z0', 'z1'], ['tall', 'lo', 'hi']].forEach(([n, a, c]) => { const got = b[c] - b[a], want = ref.b[c] - ref.b[a];
       if (Math.abs(got - want) > 0.005) out.push('is ' + f3(got) + ' ' + n + ' as drawn, and the front-east urn is ' + f3(want)); });
     return out; };
@@ -234,6 +284,13 @@ module.exports = (arg) => {
       if (rest(q) !== rest(base[s])) R.push('told ' + J(o) + ', more of it changes than its finials');
       if (curve(q) !== curve(base[s])) R.push('told ' + J(o) + ', the curve of its top edge changes, and it sweeps down as it did');
       again(o, { finials: false }); });
+    /* told a walled side and all four finials at once, it is that walled side and those finials together, and sound (the sky
+       check among it): each setting changes only its own parts */
+    ['door', 'window'].forEach(kind => { const o = Object.assign({ wall: kind, finials: CORNERS.slice() }, S), q = finialsOf(o, CORNERS.slice());
+      if (!sound(o, q)) return;
+      const wallOnly = build(Object.assign({ wall: kind }, S)), finOnly = build(Object.assign({ finials: CORNERS.slice() }, S));
+      if (J(q.filter(p => p.part !== 'finial')) !== J(wallOnly.filter(p => p.part !== 'finial')) || J(q.filter(p => !WALLOWN(p))) !== J(finOnly.filter(p => !WALLOWN(p))))
+        R.push('told ' + J(o) + ', it is not its ' + kind + ' and its four finials together: one setting changes the other\'s parts'); });
     const a = build(Object.assign({ finials: ['back-west', 'front-east', 'back-west'] }, S)), b = build(Object.assign({ finials: ['front-east', 'back-west'] }, S));
     if (J(a) !== J(b)) R.push('told the same corners in another order or twice, it builds something else');
   });

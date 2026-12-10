@@ -26,7 +26,9 @@
        part under another's foot shows none of itself; a tenth leaves room for the ring of a collar showing round what stands
        on it), unless the structure names it as covered on purpose (`covered`, a list of part names, on its SHAPES function). The
        per-structure checks are handed `sky`, and `geo` to measure a part as it is drawn: a stick's two ends, and how far
-       a point is from a box turned and scaled as the builder turns and scales it.
+       a point is from a box turned and scaled as the builder turns and scales it; and `skyFaults`, these same questions of
+       what is open to the sky asked of any other build of the structure, so one that may be told other things (the porch's
+       walled side, its finials) asks them of each thing it builds.
    2 · EACH STRUCTURE ITS OWN, in test/structures/<its name>.js: a function handed the built parts, what is measured of
        them, and the structure itself to build again with other words, which answers with what is wrong, each in a sentence. Its numbers are the person's and the world's (a person
        about 1.0 tall, a tile 1.0, 1.8 m in the world that will use them), never the structure's own. Every structure must
@@ -71,6 +73,27 @@ function skyOf(ps, w, d, bake) {
   const area = new Float64Array(ps.length); W.forEach(i => { if (i >= 0) area[i] += SKYCELL * SKYCELL; });
   const each = f => { for (let ii = 0; ii < nx; ii++) for (let jj = 0; jj < nz; jj++) { const c = ii * nz + jj; f(x0 + (ii + 0.5) * SKYCELL, z0 + (jj + 0.5) * SKYCELL, Y[c], W[c]); } };
   return { cell: SKYCELL, area, own, each };
+}
+
+/* WHAT IS OPEN TO THE SKY SAYS SO, of one build of a structure (`ps`, over its span w by d; `covered` the part names it covers on
+   purpose; `bake` the engine's builder): every sentence of what is wrong, the same sentences whichever build it is asked of. The
+   check below asks it of each structure built for nothing, and hands it to the structure's own check (`skyFaults`) so a
+   structure that may be told other things asks it of each of them too. */
+function skyCheck(ps, w, d, covered, bake) {
+  const R = [], say = s => R.push(s);
+  const tops = ps.filter(p => p.top);
+  if (!tops.length) say('none of its parts is marked as open to the sky on top (top), so nothing laid on it later could find its top surfaces');
+  const sky = skyOf(ps, w, d, bake), bare_ = {};
+  ps.forEach((p, i) => { if (!p.top && sky.area[i] > 0) { const b = bare_[p.part] = bare_[p.part] || { n: 0, a: 0 }; b.n++; b.a += sky.area[i]; } });
+  let bareAll = 0;
+  Object.entries(bare_).forEach(([n, b]) => { bareAll += b.a; if (b.a >= OPEN) say((b.n === 1 ? 'its ' + n + ' is' : b.n + ' of its ' + n + ' parts are') + ' uppermost, open to the sky, over ' +
+    f3(b.a) + (b.n === 1 ? '' : ' in all') + ' (' + f3(OPEN) + ' or more) and ' + (b.n === 1 ? 'does' : 'do') + ' not say so (top), so a later layer laid on what is uppermost would not find ' + (b.n === 1 ? 'it' : 'them')); });
+  if (bareAll >= OPEN && Object.values(bare_).every(b => b.a < OPEN)) say('the parts of it that do not say top (' + Object.keys(bare_).join(', ') + ') are uppermost, open to the sky, over ' + f3(bareAll) +
+    ' together (' + f3(OPEN) + ' or more), so a later layer laid on what is uppermost would not find them');
+  ps.forEach((p, i) => { if (p.top && !covered.includes(p.part) && sky.area[i] < Math.min(OPEN, OWN * sky.own[i]))
+    say('its ' + p.part + ' (part ' + i + ') says it is open to the sky on top, and it is uppermost over ' + f3(sky.area[i]) + ' of its own ' + f3(sky.own[i]) +
+      ' (' + OWN + ' of it, or ' + f3(OPEN) + ', at least): it is buried under what lies on it' + (covered.length ? '' : ', and the structure does not name it as covered on purpose (covered)')); });
+  return R;
 }
 
 /* A PART AS IT IS DRAWN: the builder turns a part by ry, then rx, then rz (each about the part's own middle) after scaling it
@@ -132,23 +155,14 @@ function check() {
     const [w, d] = sp;
     if (e.x0 < -w / 2 - 0.001 || e.x1 > w / 2 + 0.001 || e.z0 < -d / 2 - 0.001 || e.z1 > d / 2 + 0.001)
       say('it reaches out of its own span (' + w + ' by ' + d + '): x ' + f3(e.x0) + ' to ' + f3(e.x1) + ', z ' + f3(e.z0) + ' to ' + f3(e.z1));
-    const tops = ps.filter(p => p.top);
-    if (!tops.length) say('none of its parts is marked as open to the sky on top (top), so nothing laid on it later could find its top surfaces');
-    const sky = skyOf(ps, w, d, q => B.t3BakeParts(q, h => h)), bare_ = {}, covered = Array.isArray(fn.covered) ? fn.covered : [];
-    ps.forEach((p, i) => { if (!p.top && sky.area[i] > 0) { const b = bare_[p.part] = bare_[p.part] || { n: 0, a: 0 }; b.n++; b.a += sky.area[i]; } });
-    let bareAll = 0;
-    Object.entries(bare_).forEach(([n, b]) => { bareAll += b.a; if (b.a >= OPEN) say((b.n === 1 ? 'its ' + n + ' is' : b.n + ' of its ' + n + ' parts are') + ' uppermost, open to the sky, over ' +
-      f3(b.a) + (b.n === 1 ? '' : ' in all') + ' (' + f3(OPEN) + ' or more) and ' + (b.n === 1 ? 'does' : 'do') + ' not say so (top), so a later layer laid on what is uppermost would not find ' + (b.n === 1 ? 'it' : 'them')); });
-    if (bareAll >= OPEN && Object.values(bare_).every(b => b.a < OPEN)) say('the parts of it that do not say top (' + Object.keys(bare_).join(', ') + ') are uppermost, open to the sky, over ' + f3(bareAll) +
-      ' together (' + f3(OPEN) + ' or more), so a later layer laid on what is uppermost would not find them');
-    ps.forEach((p, i) => { if (p.top && !covered.includes(p.part) && sky.area[i] < Math.min(OPEN, OWN * sky.own[i]))
-      say('its ' + p.part + ' (part ' + i + ') says it is open to the sky on top, and it is uppermost over ' + f3(sky.area[i]) + ' of its own ' + f3(sky.own[i]) +
-        ' (' + OWN + ' of it, or ' + f3(OPEN) + ', at least): it is buried under what lies on it' + (covered.length ? '' : ', and the structure does not name it as covered on purpose (covered)')); });
+    const covered = Array.isArray(fn.covered) ? fn.covered : [], skyFaults = q => skyCheck(q, w, d, covered, q2 => B.t3BakeParts(q2, h => h));
+    const sky = skyOf(ps, w, d, q => B.t3BakeParts(q, h => h));
+    skyFaults(ps).forEach(say);
     C.push(k + ' ' + e.tris);
     let own; try { own = require(path.join(DIR, k + '.js')); } catch (err) { if (files.includes(k)) say('test/structures/' + k + '.js does not load: ' + err.message); continue; }
     if (typeof own !== 'function') { say('test/structures/' + k + '.js is not a function of the parts'); continue; }
     const of = key => ps.filter(p => p.part === key);
-    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo });
+    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo, skyFaults });
     if (!Array.isArray(out)) say('test/structures/' + k + '.js answered ' + JSON.stringify(out) + ', not a list of what is wrong');
     else out.forEach(s => say(s));
   }
@@ -161,4 +175,4 @@ if (require.main === module) {
   if (R.length) { R.forEach(s => console.log('FAIL — ' + s)); process.exit(1); }
   console.log('OK — ' + names.length + ' structure(s) built, on the floor, inside their spans, and measured: ' + names.join(', '));
 }
-module.exports = { check };
+module.exports = { check, skyCheck };
