@@ -168,10 +168,16 @@ function redLines(text) {
   const dice = lines.filter(l => /^\s*THE DICE: the dice started from/.test(l)).slice(-1);
   return reds.concat(dice.filter(d => !reds.includes(d))).map(l => l.trim()).join(' / ');
 }
-function runAll(cmds, base) {
+/* the folder a row's own lock guards, for a command as the table writes it ({base} still in it), or null */
+const lockOf = cmd => { const row = CHECKS.find(c => c.lock && (c.run === cmd || c.selftest === cmd)); return row ? row.lock : null; };
+/* runs each command, and once more alone when red. A row that names a folder it builds into (`lock`) runs inside
+   `flock <that folder>.lock`, the same lock the check runner takes, so the two never build there at once */
+function runAll(cmds, base, lockFor) {
   if (!isSha(base)) throw new Error('the comparison point must be a resolved commit');
+  const lockOfCmd = lockFor || lockOf;
   const res = [], dir = path.join(os.tmpdir(), 'pick-checks-' + process.pid); let n = 0;
-  const once = cmd => { const r = cp.spawnSync('bash', ['-c', cmd.replace(/\{base\}/g, base)], { cwd: ROOT, encoding: 'utf8', timeout: 25 * 60 * 1000, maxBuffer: 1 << 28 });
+  const once = cmd => { const lk = lockOfCmd(cmd), argv = (lk ? ['flock', path.resolve(lk) + '.lock'] : []).concat(['bash', '-c', cmd.replace(/\{base\}/g, base)]);
+    const r = cp.spawnSync(argv[0], argv.slice(1), { cwd: ROOT, encoding: 'utf8', timeout: 25 * 60 * 1000, maxBuffer: 1 << 28 });
     const all = (r.stdout || '') + (r.stderr || ''); let log = null;
     try { fs.mkdirSync(dir, { recursive: true }); log = path.join(dir, (++n) + '.log'); fs.writeFileSync(log, '$ ' + cmd + '\n' + all); } catch (e) { log = null; }
     return { code: r.status === null ? 'timed out' : r.status, tail: redLines(all), log }; };
@@ -221,6 +227,11 @@ function selftest() {
   const cli2 = cp.spawnSync(process.execPath, [__filename, '--base', 'x;touch${IFS}' + path.join(scratch, 'pwned') + ';#', '--run'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
   ok(cli.status === 2 && !fs.existsSync(cliOut) && cli2.status === 2 && !fs.existsSync(path.join(scratch, 'pwned')) && /ASKED WRONGLY/.test(cli.stdout + cli2.stdout), 'the command line refuses --base --output=<file> and a name git does not know, and nothing is written or run: ' + cli.status + ' ' + cli2.status);
   fs.rmSync(scratch, { recursive: true, force: true });
+  /* --run holds a row's own lock too: a command that tries the same lock without waiting finds it held */
+  const lockScratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pick-checks-lock-')), lockDir = path.join(lockScratch, 'site');
+  const held = runAll(['flock -n -E 7 ' + JSON.stringify(lockDir + '.lock') + ' true'], head, () => lockDir), free = runAll(['true'], head, () => null);
+  fs.rmSync(lockScratch, { recursive: true, force: true }); fs.rmSync(path.join(os.tmpdir(), 'pick-checks-' + process.pid), { recursive: true, force: true });
+  ok(held[0].first.code === 7 && free[0].first.code === 0 && lockOf('bash scripts/build-site.sh /tmp/_site && node test/public.js /tmp/_site') === '/tmp/_site', '--run builds the published site inside the lock beside its folder, as the check runner does');
   const locked = CHECKS.filter(c => c.lock);
   ok(locked.length > 0 && locked.every(c => path.isAbsolute(c.lock) && String(c.run).includes(c.lock)), 'a row\'s own lock names, in full, the folder its command builds into');
   const red = redLines('  THE DICE: the dice started from 7 on every page\nCOUNT-ONLY: one\nFAIL (index.html)\n- the tram drives through the cat\nError: the page closed\n    at one (x.js:1)\n    at two (x.js:2)\n    at three (x.js:3)\n[pid=12][err] dbus noise');

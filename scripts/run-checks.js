@@ -33,7 +33,8 @@
    is not exactly the shape this writes is not trusted, and its slice runs again.
    STOPPED. On SIGINT, SIGTERM or SIGHUP every slice still running is sent SIGTERM with its whole process group and given
    a few seconds to clean up after itself (a browser check closes its browser); whatever is left then is killed. Nothing
-   new starts once a stop is asked. On any other end it can catch, whatever is still running is killed.
+   new starts once a stop is asked, a slice that ends after it is neither kept nor counted as passed, whatever its exit,
+   and the run ends with 130 and no report. On any other end it can catch, whatever is still running is killed.
    A RED IS RUN AGAIN ALONE. When every slice has ended, each red runs once more holding BOTH browser slots, so nothing
    else on the machine opens a browser beside it; the report says when one then passed alone, and a red that stays red
    carries the lines that explain it and the file that holds its whole output.
@@ -239,6 +240,9 @@ function realExec(root, logDir) {
 }
 const LIVE = new Set();
 let STOPPING = false;
+const isStopping = () => STOPPING;
+/* once a stop is asked, the run ends only through the stop (130): the caller waits here instead of reporting */
+function whenStopped() { return STOPPING ? new Promise(() => {}) : null; }
 function stopAll(sig) { LIVE.forEach(ch => { try { process.kill(-ch.pid, sig || 'SIGTERM'); } catch (e) {} }); }
 /* every slice still running is stopped with its process group. On SIGINT, SIGTERM or SIGHUP: SIGTERM first, then a wait of
    up to `grace` for them to end (their own cleanup runs), then SIGKILL to what is left, then the exit. On any other exit
@@ -262,12 +266,15 @@ async function runPlan(o) {
   const todo = [];
   slices.forEach(s => { const g = o.resume && k.last.get(s.cmd); if (g && g.code === 0) res.set(s.cmd, { kept: g }); else todo.push(s); });
   /* the code is read again as each slice ends: a slice that ran while it changed is not kept under the old key */
+  const stopping = o.stopping || isStopping;
   const finish = (s, r, start, alone, first) => {
+    /* a slice that ends once a stop is asked was cut short, whatever its exit: it is neither kept nor passed */
+    if (stopping()) r = Object.assign({}, r, { code: 'stopped', out: (r.out || '') + '\nstopped with the run\n' });
     const rec = { v: 2, key: o.kept.key, cmd: s.cmd, code: r.code, seconds: Math.round((now() - start) / 1000), start: new Date(start).toISOString(), alone, first: alone ? first : null };
     let keyNow = o.kept.key; try { keyNow = o.keyNow ? o.keyNow() : o.kept.key; } catch (e) { keyNow = null; }
     const moved = keyNow !== o.kept.key;
-    if (!moved) keep(o.kept.file, rec);
-    if (r.code === 0) keepTime(o.times, s.cmd, rec.seconds);
+    if (!moved && !stopping()) keep(o.kept.file, rec);
+    if (r.code === 0 && !moved) keepTime(o.times, s.cmd, rec.seconds);
     log((alone ? 'alone: ' : '') + (r.code === 0 ? 'green' : 'RED (' + r.code + ')') + ' in ' + span(rec.seconds) + ' — ' + s.cmd + (moved ? ' (the code changed while it ran: not kept)' : ''));
     return Object.assign({ rec, moved, tail: r.code === 0 ? '' : P.redLines(r.out), out: r.out }, r);
   };
@@ -546,7 +553,8 @@ async function selftest() {
         'R.realExec(' + JSON.stringify(tmp) + ', ' + JSON.stringify(path.join(tmp, 'stoplogs')) + ')({ cmd: "s", run: "echo $$ > ' + pidf + '; exec sleep 30" }, {});\n' +
         (how === 'exit' ? 'setTimeout(() => process.exit(3), 700);\n' : 'setInterval(() => {}, 1000);\n'));
       const c = cp.spawn(process.execPath, [js], { stdio: 'ignore' });
-      for (let i = 0; i < 50 && !fs.existsSync(pidf); i++) await new Promise(x => setTimeout(x, 100));
+      for (let i = 0; i < 80 && !fs.existsSync(pidf); i++) await new Promise(x => setTimeout(x, 100));
+      if (!fs.existsSync(pidf)) { c.kill('SIGKILL'); return 'its slice never said it had started'; }
       const pid = Number(fs.readFileSync(pidf, 'utf8').trim());
       if (how !== 'exit') c.kill(how);
       await new Promise(x => c.on('exit', x)); await new Promise(x => setTimeout(x, 500));
@@ -554,26 +562,43 @@ async function selftest() {
       if (alive) try { process.kill(pid, 'SIGKILL'); } catch (x) {}
       return alive;
     };
-    for (const how of ['SIGHUP', 'SIGINT', 'exit']) want(!(await stopCase(how)), 'a slice still running is stopped with the runner on ' + how, 'it was left running');
+    for (const how of ['SIGHUP', 'SIGINT', 'exit']) { const left = await stopCase(how); want(!left, 'a slice still running is stopped with the runner on ' + how, left === true ? 'it was left running' : left); }
     /* a check's own SIGTERM handler runs before anything is killed; one that ignores SIGTERM is killed after the grace */
     const cleanCase = async (name, ignores) => {
       const ready = path.join(tmp, name + '-ready'), mark = path.join(tmp, name + '-clean'), child = path.join(tmp, name + '-child.js'), js = path.join(tmp, name + '.js');
       fs.writeFileSync(child, 'const fs = require("fs");\nprocess.on("SIGTERM", () => { ' + (ignores ? '' : 'setTimeout(() => { fs.writeFileSync(' + JSON.stringify(mark) + ', "x"); process.exit(0); }, 300);') + ' });\n' +
         'fs.writeFileSync(' + JSON.stringify(ready) + ', String(process.pid)); setInterval(() => {}, 1000);\n');
       fs.writeFileSync(js, 'const R = require(' + JSON.stringify(__filename) + '); R.installStops(null, 1500);\n' +
-        'R.realExec(' + JSON.stringify(tmp) + ', ' + JSON.stringify(path.join(tmp, 'stoplogs')) + ')({ cmd: "c", run: "exec node ' + child + '" }, {});\nsetInterval(() => {}, 1000);\n');
+        'R.realExec(' + JSON.stringify(tmp) + ', ' + JSON.stringify(path.join(tmp, 'stoplogs')) + ')({ cmd: "c", run: "exec " + ' + JSON.stringify(JSON.stringify(process.execPath) + ' ' + JSON.stringify(child)) + ' }, {});\nsetInterval(() => {}, 1000);\n');
       const c = cp.spawn(process.execPath, [js], { stdio: 'ignore' });
-      for (let i = 0; i < 80 && !fs.existsSync(ready); i++) await new Promise(x => setTimeout(x, 100));
-      const pid = Number(fs.readFileSync(ready, 'utf8').trim()), t0 = Date.now();
-      c.kill('SIGTERM'); const ended = await new Promise(x => { c.on('exit', () => x(true)); setTimeout(() => x(false), 10000); }); const took = Date.now() - t0; if (!ended) c.kill('SIGKILL'); await new Promise(x => setTimeout(x, 200));
-      let alive = false; try { process.kill(pid, 0); alive = !/\) Z /.test(fs.readFileSync('/proc/' + pid + '/stat', 'utf8')); } catch (x) { alive = false; }
-      if (alive) try { process.kill(pid, 'SIGKILL'); } catch (x) {}
-      return { cleaned: fs.existsSync(mark), alive, took, ended };
+      let exited = false; c.on('exit', () => { exited = true; });
+      try {
+        for (let i = 0; i < 80 && !fs.existsSync(ready); i++) await new Promise(x => setTimeout(x, 100));
+        if (!fs.existsSync(ready)) return { error: 'its check never said it was ready, so nothing was stopped' };
+        const pid = Number(fs.readFileSync(ready, 'utf8').trim()), t0 = Date.now();
+        c.kill('SIGTERM'); const ended = await new Promise(x => { if (exited) return x(true); c.on('exit', () => x(true)); setTimeout(() => x(false), 10000); }); const took = Date.now() - t0; await new Promise(x => setTimeout(x, 200));
+        let alive = false; try { process.kill(pid, 0); alive = !/\) Z /.test(fs.readFileSync('/proc/' + pid + '/stat', 'utf8')); } catch (x) { alive = false; }
+        if (alive) try { process.kill(pid, 'SIGKILL'); } catch (x) {}
+        return { cleaned: fs.existsSync(mark), alive, took, ended };
+      } finally { if (!exited) try { c.kill('SIGKILL'); } catch (x) {} }
     };
     const cl = await cleanCase('cleans', false);
     want(cl.cleaned && !cl.alive && cl.ended, 'a stopped slice\'s own SIGTERM handler runs to its end before the runner exits', JSON.stringify(cl));
     const ig = await cleanCase('ignores', true);
     want(!ig.alive && ig.ended && ig.took >= 1400 && ig.took < 6000, 'a slice that ignores SIGTERM is killed once the grace has run out', JSON.stringify(ig));
+    const stK = path.join(tmp, 'stopping.jsonl'), stRun = await runPlan({ slices: [{ cmd: 'z1' }], exec: async () => ({ code: 0, out: '' }), kept: { file: stK, key: 's' }, times: path.join(tmp, 'st-times.json'), locks: ['L1', 'L2'], log: () => {}, stopping: () => true });
+    want(stRun.res.get('z1').first.code === 'stopped' && !fs.existsSync(stK) && report([{ cmd: 'z1' }], stRun, 'x').red === 1, 'a slice that exits 0 once a stop is asked counts as stopped, not passed, and is not kept', JSON.stringify(stRun.res.get('z1').first.code));
+    /* a slice whose cleanup exits 0 after the stop is not kept and not passed, and the run ends with 130 */
+    const sr = path.join(tmp, 'sr-ready'), sk = path.join(tmp, 'sr.jsonl'), sjs = path.join(tmp, 'sr.js');
+    fs.writeFileSync(sjs, 'const R = require(' + JSON.stringify(__filename) + '); R.installStops(null, 3000);\n' +
+      'R.runPlan({ slices: [{ cmd: "cleans", run: ' + JSON.stringify("echo $$ > " + JSON.stringify(sr) + "; trap 'sleep 0.3; exit 0' TERM; sleep 30 & wait") + ' }], exec: R.realExec(' + JSON.stringify(tmp) + ', ' + JSON.stringify(path.join(tmp, 'srlogs')) + '), kept: { file: ' + JSON.stringify(sk) + ', key: "k" }, times: ' + JSON.stringify(path.join(tmp, 'sr-times.json')) + ', locks: ["L1", "L2"], log: () => {} })\n' +
+      '  .then(run => { const halt = R.whenStopped(); if (halt) return halt; process.exit(run.res.get("cleans").first.code === 0 ? 0 : 1); });\n');
+    const sc = cp.spawn(process.execPath, [sjs], { stdio: 'ignore' }); let scode = null; const sdone = new Promise(x => sc.on('exit', (code, sig) => { scode = code === null ? sig : code; x(); }));
+    for (let i = 0; i < 80 && !fs.existsSync(sr); i++) await new Promise(x => setTimeout(x, 100));
+    if (fs.existsSync(sr)) sc.kill('SIGINT');
+    await Promise.race([sdone, new Promise(x => setTimeout(x, 10000))]); if (scode === null) try { sc.kill('SIGKILL'); } catch (x) {}
+    let srKept = ''; try { srKept = fs.readFileSync(sk, 'utf8').trim(); } catch (x) {}
+    want(fs.existsSync(sr) && scode === 130 && srKept === '', 'a slice whose cleanup exits 0 after a stop is neither kept nor passed, and the run ends with 130, not 0', JSON.stringify({ started: fs.existsSync(sr), exit: scode, kept: srKept }));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   console.log(bad.length ? '\nTHE CHECK RUNNER SELF-TEST: ' + bad.length + ' red.' : '\nTHE CHECK RUNNER SELF-TEST: every case as it should be.');
   return bad.length ? 1 : 0;
@@ -606,10 +631,11 @@ async function main() {
   }
   installStops(() => console.log('\nstopped: each slice that had ended is kept; run again with --resume to carry on'));
   const run = await runPlan({ slices, exec: realExec(ROOT, store), kept: { file: path.join(store, 'runs', key + '.jsonl'), key }, keyNow: () => codeKey(ROOT, b.sha, points), times: timesFile, resume: A.resume, log: l => process.stderr.write(l + '\n') });
+  const halt = whenStopped(); if (halt) return halt;
   saveLogs(run, path.join(store, 'logs', key));
   const rep = report(slices, run, `${A.base} (${b.sha.slice(0, 12)})`);
   console.log('\n' + rep.text + `\n\nSkipped (${r.skip.length}):\n- ` + r.skip.join('\n- '));
   return rep.red || rep.moved ? 1 : 0;
 }
 if (require.main === module) main().then(c => process.exit(c), e => { console.error(e && e.stack || e); process.exit(1); });
-module.exports = { readArgs, resolveBase, partsOf, slicesOf, planOf, checkPlan, planCommands, ownPoints, codeKey, storeDir, queueOrder, estimate, realExec, installStops, runPlan, report, readKept, ownLock, LOCKS, LOCK_DIR };
+module.exports = { readArgs, resolveBase, partsOf, slicesOf, planOf, checkPlan, planCommands, ownPoints, codeKey, storeDir, queueOrder, estimate, realExec, installStops, whenStopped, runPlan, report, readKept, ownLock, LOCKS, LOCK_DIR };
