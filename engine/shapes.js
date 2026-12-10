@@ -1085,9 +1085,11 @@ const SHAPES=(function(){
     if(!own(BEDPLANTS,name))                                                         /* not a word, or not one of the list's own names */
       return {plant:null,why:"No plant of that name is built for the game (a bed takes "+Object.keys(BEDGROW).join(", ")+"), so the bed keeps its own planting."};
     const k=BEDPLANTS[name];
-    if(k.height>BEDLINE||!own(BEDGROW,name))                                         /* built, and too tall for a bed: a tree */
+    if(k.height>BEDLINE)                                                             /* built, and too tall for a bed: a tree */
       return {plant:null,why:"A "+k.say+" is too tall for a planter bed: it stands "+k.height+" tiles ("+(k.height*1.8).toFixed(1)+" m) over its soil, and a bed takes plants up to "+
         BEDLINE+" ("+(BEDLINE*1.8).toFixed(2)+" m), so that none stands taller than a person once it is planted; the bed keeps its own planting."};
+    if(!own(BEDGROW,name))                                                           /* low enough, and nothing yet lifts it out: not called too tall */
+      return {plant:null,why:"A "+k.say+" is low enough for a planter bed, but the bed has no way yet to lift it out of what it grew in, so the bed keeps its own planting."};
     return {plant:name,why:null};};
   const planterBed=o=>{const p=[],W=2.0,D=0.9,BL=0.3,BH=0.12,J=0.012,TH=0.1,YC=3*BH;
     let want;try{want=o!==null&&typeof o==="object"?o.plant:undefined;}catch(e){want=undefined;}   /* a setting that cannot be read is no setting */
