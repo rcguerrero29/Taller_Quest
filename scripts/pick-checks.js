@@ -93,12 +93,17 @@ const VERSION_LINE = { 'config.js': new RegExp(String.raw`^\s*const\s+GAMEV\s*=\
 const CHANGELOG = /^\s*\/\*\s*[a-z]+-v\d+\b/;
 /* a check reads a version number from the text when it matches the assignment itself: GAMEV or CACHE, then = */
 const READS_VERSION = /\b(?:GAMEV|CACHE)(?:\s|\\s[*+?]?)*=(?!=)/;
+/* a line some check could read as code by its text alone, comment or not (a check may find `const NAME=` line by line):
+   a declaration or an assignment at the start of the line, or a declaration anywhere on it */
+const DECLARED = /^\s*(?:(?:const|let|var|function|class|export|import)\b|[A-Za-z_$][\w$]*\s*[-+*\/%&|^]?=(?!=))|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)/;
 /* where a changelog comment that opens on line j ends: the line it closes on, with nothing after the close; -1 when it is
-   not one (it does not open with a version, it never closes, or something follows its close) */
+   not one (it does not open with a version, it never closes, something follows its close, or a line of it looks like a
+   declaration) */
 function changelogEnd(lines, j) {
   if (j >= lines.length || !CHANGELOG.test(lines[j])) return -1;
   for (let k = j; k < lines.length; k++) {
-    const l = k === j ? lines[k].replace(/^\s*\/\*/, '') : lines[k], at = l.indexOf('*/');
+    const l = k === j ? lines[k].replace(/^\s*\/\*\s*[a-z]+-v\d+/, '') : lines[k], at = l.indexOf('*/');
+    if (DECLARED.test(l)) return -1;
     if (at >= 0) return /^\*\/\s*$/.test(l.slice(at)) ? k : -1;
   }
   return -1;
@@ -297,6 +302,11 @@ function selftest() {
   ok(has(p, 'test/engine.smoke.js', 'main'), 'with nothing read as version numbers alone, the config picks as before');
   const NEXT = ed(ed(CFG, 1, BUMP[1]), 5, 'const LEVELS=[0,50];');
   ok(!vo(MCFG, '@@ -2 +2 @@\n-' + CFG[1] + '\n+' + NEXT[1] + '\n@@ -6 +6 @@\n-' + CFG[5] + '\n+' + NEXT[5] + '\n', CFG, NEXT), 'a version line next to a real change counts as a change');
+  const DCFG = ed(ed(CFG, 3, '/* mq-v4 (2026-11-30): four, with a line of code in it'), 4, 'const CATPOSETAKE=["greet","back"]; */');
+  ok(!vo(MCFG, '', DCFG, ed(DCFG, 4, 'const CATPOSETAKE=["greet","purr"]; */')) && !vo(MCFG, '', CFG, ins(BUMP, 3, 'const CATPOSETAKE=["curl"]; */').map((x, i) => i === 2 ? '/* mq-v6 (2026-12-09): six,' : x)),
+    'a changelog line that starts like a declaration (const NAME=, which a check may read by its text) counts as a change');
+  ok(['let A = 1;', '  var B=2', 'function f() {', 'class K {', 'LEVELS = [0]', 'X += 1', ' then const Y = 2'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-09): six,', l, '   done */'])))
+    && !vo(MCFG, '', CFG, ins(CFG, 2, '/* mq-v6 const Z=1 */')), 'a changelog comment with any line that looks like a declaration or an assignment counts as a change');
   const LOG = ins(CFG, 2, '/* mq-v5 (2026-12-02): a note added to the changelog */');
   ok(vo(MCFG, '@@ -2,0 +3 @@\n+' + LOG[2] + '\n', CFG, LOG), 'a changelog line alone, beside GAMEV, is version numbers alone');
   ok(!vo(MCFG, '', CFG, ed(CFG, 5, 'const LEVELS=[0,99];')), 'any other edit to the same file counts as a change');
