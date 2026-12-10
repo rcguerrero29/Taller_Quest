@@ -8,22 +8,29 @@
 
    WHAT IT RUNS. Exactly the list the check picker gives for the change (scripts/pick-checks.js, planFor: the same function
    its own command line prints from), nothing added and nothing left out. The comparison point is read strictly and must be
-   a point git knows; given wrongly, nothing runs and it exits 2.
+   a point git knows; given wrongly, nothing runs and it exits 2. Only the commit it names (its sha) is put into the
+   commands, never the name as typed: a branch name may hold ; $ & | or a backtick, and the commands run through a shell.
    IN SLICES. A check whose file says it can be asked in parts (`[--part a|b|c]` in its own usage line, today the engine's
    check) runs as one slice per part, the parts read from that line so a part added there is a slice here. The plan is
    checked against the picker's list before anything runs: a slice missing or one too many, and nothing runs.
-   AT ONCE, OR IN THE QUEUE. A slice whose check opens a browser waits for one of the machine's two browser slots,
-   browser.lock and browser2.lock in the agents' shared temporary folder (claude-<user id> under /tmp, whatever TMPDIR
-   says), the same two every other run on this machine takes (held
-   with flock, so the slot is free the moment its holder ends, crashes included). A check opens a browser when its own
+   AT ONCE, OR IN THE QUEUE. A slice whose check opens a browser waits for one of two browser slots, browser.lock and
+   browser2.lock in the slot folder: $CHECK_SLOTS_DIR, or check-slots in the system's temporary folder. Runs that share a
+   machine take turns only when they point CHECK_SLOTS_DIR at the same folder; the report's first line names the folder
+   used. The slots are held with flock, so a slot is free the moment its holder ends, crashes included. A check whose
+   row names a lock of its own (`lock`: the published-site check builds into one fixed folder) holds that lock, in the
+   same folder, while it runs. Playwright is found through the caller's NODE_PATH. A check opens a browser when its own
    file or a module it requires loads Playwright, or when it starts another check that does (test/gauge.js starts the
    engine's check). Those slices go longest first, by the times kept from earlier runs; one with no kept time goes first
    of all. Every other slice starts at once, a few side by side, with no slot.
    KEPT THE MOMENT IT ENDS. Each slice writes one line the moment it ends (its exit, its seconds, its command, when it
    started) OUTSIDE the repository, under $CHECKS_DIR or ~/.cache/taller-quest-checks, filed under the code it ran on: the
-   commit, the comparison point, and anything not yet committed. --resume skips each slice whose last line for exactly
-   that code is green, so a stop loses only the slices in progress. A line that is not exactly the shape this writes is
-   not trusted, and its slice runs again.
+   commit, the comparison point, every comparison point a check names on its own (plants' --base origin/main, prims'
+   BASE_REF), and anything not yet committed. The code is read again as each slice ends: a slice that ran while the code
+   changed is not kept, and the report says so. --resume skips each slice whose last line for exactly that code is
+   green, so a stop loses only the slices in progress; one that passed only alone is reported as such again. A line that
+   is not exactly the shape this writes is not trusted, and its slice runs again.
+   STOPPED. On SIGINT, SIGTERM or SIGHUP, and on any end it can catch, every slice still running is stopped with its
+   whole process group.
    A RED IS RUN AGAIN ALONE. When every slice has ended, each red runs once more holding BOTH browser slots, so nothing
    else on the machine opens a browser beside it; the report says when one then passed alone, and a red that stays red
    carries the lines that explain it and the file that holds its whole output.
@@ -33,8 +40,9 @@
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..');
 const P = require('./pick-checks.js');
-const LOCK_DIR = path.join('/tmp', 'claude-' + (typeof process.getuid === 'function' ? process.getuid() : 0));
+const LOCK_DIR = path.resolve(process.env.CHECK_SLOTS_DIR || path.join(os.tmpdir(), 'check-slots'));
 const LOCKS = [path.join(LOCK_DIR, 'browser.lock'), path.join(LOCK_DIR, 'browser2.lock')];
+const ownLock = name => path.join(LOCK_DIR, String(name).replace(/[^\w-]/g, '_') + '.lock');
 const AT_ONCE = 4;                    // slices with no browser that run side by side
 const TIMEOUT = 30 * 60 * 1000;       // a slice that has not ended in half an hour is stopped and counts as red
 const WAIT = 3000;                    // how often a slot held by someone else is tried again
@@ -97,9 +105,10 @@ function usesBrowser(file, ctx, seen) {
 }
 function slicesOf(cmd, ctx) {
   const row = rowOf(cmd, ctx), file = row ? row.self : fileOf(cmd), browser = usesBrowser(file, ctx);
+  const lock = row && row.lock && withBase(row.run, ctx) === cmd ? { lock: row.lock } : {};
   const parts = row && withBase(row.run, ctx) === cmd ? partsOf(ctx.read(file)) : null;
-  if (parts) return parts.map(p => ({ cmd: cmd + ' --part ' + p, of: cmd, browser }));
-  return [{ cmd, of: cmd, browser }];
+  if (parts) return parts.map(p => Object.assign({ cmd: cmd + ' --part ' + p, of: cmd, browser }, lock));
+  return [Object.assign({ cmd, of: cmd, browser }, lock)];
 }
 function planOf(picked, ctx) { return picked.flatMap(c => slicesOf(c, ctx)); }
 /* the plan against the picker's list: every picked check has every one of its slices once, and nothing else is there */
@@ -111,34 +120,61 @@ function checkPlan(picked, slices, ctx) {
   seen.forEach((n, s) => { if (!want.has(s)) bad.push('the plan runs ' + s + ', which the picker did not ask for'); else if (n > 1) bad.push('the plan runs ' + s + ' ' + n + ' times'); });
   return bad;
 }
+/* the picker's list as commands to run: the comparison point put in as its sha, never as the name it was given */
+function planCommands(runLines, sha) {
+  if (!/^[0-9a-f]{40}$/.test(String(sha))) throw new Error('the comparison point must be a resolved commit');
+  return runLines.map(l => l.split('  — ')[0].replace(/\{base\}/g, sha));
+}
+/* the comparison points a command names on its own, not the run's: `--base <ref>` and `BASE_REF=<branch>` (origin/<branch>) */
+function ownPoints(cmds, sha) {
+  const out = new Set();
+  cmds.forEach(c => {
+    for (const m of String(c).matchAll(/--base\s+(\S+)/g)) if (m[1] !== sha) out.add(m[1]);
+    for (const m of String(c).matchAll(/\bBASE_REF=(\S+)/g)) out.add('origin/' + m[1]);
+  });
+  return [...out].sort();
+}
 function realCtx(base) {
   return { table: P.CHECKS, base, depsOf: f => P.deps(f), read: f => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return ''; } } };
 }
 
 /* ---------- what is kept, outside the repository ---------- */
+/* a path with every link in it followed: the real path of its nearest folder that exists, and the rest after it */
+function realNearest(p) {
+  let q = path.resolve(p); const rest = [];
+  while (!fs.existsSync(q)) { const up = path.dirname(q); if (up === q) break; rest.unshift(path.basename(q)); q = up; }
+  return path.join(fs.realpathSync(q), ...rest);
+}
+function isInside(root, d) {
+  const rel = path.relative(realNearest(root), realNearest(d));
+  return rel === '' || (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel));
+}
 function storeDir(root) {
   const d = path.resolve(process.env.CHECKS_DIR || path.join(os.homedir(), '.cache', 'taller-quest-checks'));
-  const rel = path.relative(path.resolve(root), d);
-  if (!rel.startsWith('..') && !path.isAbsolute(rel)) throw new Error('what the runner keeps would be inside the repository (' + d + '); it is kept outside it');
+  if (isInside(root, d)) throw new Error('what the runner keeps would be inside the repository (' + d + '); it is kept outside it');
   return d;
 }
-/* the code a run is for: the commit, the comparison point, and a fingerprint of anything not yet committed */
-function codeKey(root, baseSha) {
+/* the code a run is for: the commit, the comparison point, the commits of the points checks name on their own, and a
+   fingerprint of anything not yet committed */
+function codeKey(root, baseSha, points) {
   const git = a => cp.execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
   const head = git(['rev-parse', 'HEAD']).trim(), h = crypto.createHash('sha256');
+  (points || []).forEach(p => { const r = cp.spawnSync('git', ['rev-parse', '--verify', '--quiet', p + '^{commit}'], { cwd: root, encoding: 'utf8' }); h.update(p + '=' + (r.status === 0 ? r.stdout.trim() : 'unknown') + '\0'); });
   h.update(git(['diff', 'HEAD', '--binary']));
   git(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean).sort().forEach(f => { h.update(f + '\0'); try { h.update(fs.readFileSync(path.join(root, f))); } catch (e) {} h.update('\0'); });
   return head.slice(0, 12) + '-' + baseSha.slice(0, 12) + '-' + h.digest('hex').slice(0, 16);
 }
-const SHAPE = ['v', 'key', 'cmd', 'code', 'seconds', 'start', 'alone'];
+const SHAPE = ['v', 'key', 'cmd', 'code', 'seconds', 'start', 'alone', 'first'];
+const okCode = c => Number.isInteger(c) || c === 'timed out' || c === 'stopped';
 function readKept(file, key) {
   let text = ''; try { text = fs.readFileSync(file, 'utf8'); } catch (e) { return { last: new Map(), untrusted: 0 }; }
   const last = new Map(); let untrusted = 0;
   text.split('\n').filter(Boolean).forEach(l => {
     let o; try { o = JSON.parse(l); } catch (e) { untrusted++; return; }
-    const ok = o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).sort().join() === [...SHAPE].sort().join() && o.v === 1 &&
-      typeof o.key === 'string' && typeof o.cmd === 'string' && (Number.isInteger(o.code) || o.code === 'timed out' || o.code === 'stopped') && Number.isInteger(o.seconds) && o.seconds >= 0 &&
-      typeof o.start === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(o.start) && typeof o.alone === 'boolean';
+    const ok = o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).sort().join() === [...SHAPE].sort().join() && o.v === 2 &&
+      typeof o.key === 'string' && typeof o.cmd === 'string' && okCode(o.code) && Number.isInteger(o.seconds) && o.seconds >= 0 &&
+      typeof o.start === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(o.start) && typeof o.alone === 'boolean' &&
+      (o.alone ? okCode(o.first) && o.first !== 0 : o.first === null);
     if (!ok) untrusted++; else if (o.key === key) last.set(o.cmd, o);
   });
   return { last, untrusted };
@@ -173,14 +209,14 @@ function realExec(root, logDir) {
   return (slice, mode) => new Promise(resolve => {
     const started = path.join(logDir, 'started-' + process.pid + '-' + (++n));
     const inner = ['bash', '-c', 'date +%s%N > "$RUN_CHECKS_STARTED"; exec bash -c "$RUN_CHECKS_CMD"'];
-    const locks = mode.slot ? [mode.slot] : mode.both || [];
+    const own = slice.lockFile ? [slice.lockFile] : [];
+    const locks = (mode.slot ? [mode.slot] : mode.both || []).concat(own);
     locks.forEach(l => { try { fs.mkdirSync(path.dirname(l), { recursive: true }); } catch (e) {} });
-    /* -n: a slot held by someone else is said at once (flock's own exit, 75 here, and no start written) */
-    const argv = mode.slot ? ['flock', '-n', '-E', '75', mode.slot].concat(inner) : mode.both ? ['flock', mode.both[0], 'flock', mode.both[1]].concat(inner) : inner;
+    /* -n: a slot held by someone else is said at once (flock's own exit, 75 here, and no start written); a lock of the
+       check's own is waited for inside the slot, and the check starts only once it holds every lock it needs */
+    const ownPart = own.flatMap(l => ['flock', l]);
+    const argv = (mode.slot ? ['flock', '-n', '-E', '75', mode.slot] : mode.both ? ['flock', mode.both[0], 'flock', mode.both[1]] : []).concat(ownPart, inner);
     const env = Object.assign({}, process.env, { RUN_CHECKS_STARTED: started, RUN_CHECKS_CMD: slice.run });
-    /* where this machine keeps Playwright: put after whatever NODE_PATH already says, never in place of it */
-    const TOOLS = '/opt/node-tools/node_modules';
-    if (fs.existsSync(TOOLS) && !(env.NODE_PATH || '').split(':').includes(TOOLS)) env.NODE_PATH = (env.NODE_PATH ? env.NODE_PATH + ':' : '') + TOOLS;
     const ch = cp.spawn(argv[0], argv.slice(1), { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     LIVE.add(ch); let out = '', done = false;
     ch.on('error', e => { out += 'could not start ' + argv[0] + ': ' + e.message + '\n'; });
@@ -195,7 +231,12 @@ function realExec(root, logDir) {
   });
 }
 const LIVE = new Set();
-function stopAll() { LIVE.forEach(ch => { try { process.kill(-ch.pid, 'SIGTERM'); } catch (e) {} }); }
+function stopAll(sig) { LIVE.forEach(ch => { try { process.kill(-ch.pid, sig || 'SIGTERM'); } catch (e) {} }); }
+/* every slice still running is stopped with its process group: on SIGINT, SIGTERM or SIGHUP, and on any exit */
+function installStops(say) {
+  ['SIGINT', 'SIGTERM', 'SIGHUP'].forEach(sig => process.on(sig, () => { stopAll('SIGTERM'); if (say) say(sig); process.exit(130); }));
+  process.on('exit', () => stopAll('SIGKILL'));
+}
 
 /* ---------- the run: o = { slices, exec, kept: {file, key}, times: file, locks, log, sleep, now } ---------- */
 async function runPlan(o) {
@@ -204,14 +245,17 @@ async function runPlan(o) {
   if (k.untrusted) log(k.untrusted + ' kept line(s) are not the shape this writes, so they are not trusted');
   const todo = [];
   slices.forEach(s => { const g = o.resume && k.last.get(s.cmd); if (g && g.code === 0) res.set(s.cmd, { kept: g }); else todo.push(s); });
-  const finish = (s, r, start, alone) => {
-    const rec = { v: 1, key: o.kept.key, cmd: s.cmd, code: r.code, seconds: Math.round((now() - start) / 1000), start: new Date(start).toISOString(), alone };
-    keep(o.kept.file, rec);
+  /* the code is read again as each slice ends: a slice that ran while it changed is not kept under the old key */
+  const finish = (s, r, start, alone, first) => {
+    const rec = { v: 2, key: o.kept.key, cmd: s.cmd, code: r.code, seconds: Math.round((now() - start) / 1000), start: new Date(start).toISOString(), alone, first: alone ? first : null };
+    let keyNow = o.kept.key; try { keyNow = o.keyNow ? o.keyNow() : o.kept.key; } catch (e) { keyNow = null; }
+    const moved = keyNow !== o.kept.key;
+    if (!moved) keep(o.kept.file, rec);
     if (r.code === 0) keepTime(o.times, s.cmd, rec.seconds);
-    log((alone ? 'alone: ' : '') + (r.code === 0 ? 'green' : 'RED (' + r.code + ')') + ' in ' + span(rec.seconds) + ' — ' + s.cmd);
-    return Object.assign({ rec, tail: r.code === 0 ? '' : P.redLines(r.out), out: r.out }, r);
+    log((alone ? 'alone: ' : '') + (r.code === 0 ? 'green' : 'RED (' + r.code + ')') + ' in ' + span(rec.seconds) + ' — ' + s.cmd + (moved ? ' (the code changed while it ran: not kept)' : ''));
+    return Object.assign({ rec, moved, tail: r.code === 0 ? '' : P.redLines(r.out), out: r.out }, r);
   };
-  const runOne = async (s, mode) => { const start = now(); const r = await exec(Object.assign({ run: s.run || s.cmd }, s), mode); return { r, start: Number.isFinite(r.startedAt) ? r.startedAt : start }; };
+  const runOne = async (s, mode) => { const start = now(); const r = await exec(Object.assign({ run: s.run || s.cmd }, s, s.lock ? { lockFile: (o.ownLock || ownLock)(s.lock) } : {}), mode); return { r, start: Number.isFinite(r.startedAt) ? r.startedAt : start }; };
   /* no browser: a few at once, from the start */
   const quick = todo.filter(s => !s.browser), queue = queueOrder(todo.filter(s => s.browser), times);
   const quickWorker = async () => { for (let s; (s = quick.shift());) { const { r, start } = await runOne(s, {}); res.set(s.cmd, { first: finish(s, r, start, false) }); } };
@@ -234,25 +278,30 @@ async function runPlan(o) {
     const x = res.get(s.cmd);
     if (!x || x.kept || x.first.code === 0) continue;
     log('again, alone, holding both browser slots: ' + s.cmd);
-    const { r, start } = await runOne(s, { both: locks }); x.again = finish(s, r, start, true);
+    const { r, start } = await runOne(s, { both: locks }); x.again = finish(s, r, start, true, x.first.code);
   }
   return { res, seconds: Math.round((now() - t0) / 1000) };
 }
 
 /* ---------- the report ---------- */
-function report(slices, run, base) {
+function report(slices, run, base, slotDir) {
   const lines = [], md = [];
-  let own = 0, red = 0;
+  let own = 0, red = 0, moved = 0;
   slices.forEach(s => {
     const x = run.res.get(s.cmd);
+    if (x.kept && x.kept.alone) { lines.push(`- ${s.cmd}: failed (${x.kept.first}), then passed alone, already for this code (kept from ${x.kept.start}, ${span(x.kept.seconds)} alone)`); md.push(`- \`${s.cmd}\`: failed (${x.kept.first}), then passed alone (kept for this code)`); return; }
     if (x.kept) { lines.push(`- ${s.cmd}: already green for this code (kept from ${x.kept.start}, ${span(x.kept.seconds)})`); md.push(`- \`${s.cmd}\`: passed (kept green for this code)`); return; }
     const f = x.first, a = x.again; own += f.rec.seconds + (a ? a.rec.seconds : 0);
+    const last = a || f;
+    if (last.moved && last.code === 0) { moved++; lines.push(`- ${s.cmd}: passed in ${span(last.rec.seconds)}, but the code changed while it ran, so it is not kept and does not count as green`); md.push(`- \`${s.cmd}\`: NOT COUNTED — the code changed while it ran`); return; }
     if (f.code === 0) { lines.push(`- ${s.cmd}: passed in ${span(f.rec.seconds)}`); md.push(`- \`${s.cmd}\`: passed`); }
     else if (a && a.code === 0) { lines.push(`- ${s.cmd}: failed (${f.code}) in ${span(f.rec.seconds)}, then passed alone in ${span(a.rec.seconds)}`); md.push(`- \`${s.cmd}\`: failed (${f.code}), then passed alone`); }
     else { red++; const w = a || f; lines.push(`- ${s.cmd}: FAILED (${f.code}${a ? ', and again alone: ' + a.code : ''}) — ${w.tail}${w.log ? ' (the whole output: ' + w.log + ')' : ''}`); md.push(`- \`${s.cmd}\`: FAILED (${f.code}${a ? `, and again alone: ${a.code}` : ''})`); }
   });
-  const head = `${slices.length} slice(s): ${red ? red + ' RED' : 'every one green'}. From start to end ${span(run.seconds)}; the slices' own times add up to ${span(own)}.`;
-  return { red, text: [head, ''].concat(lines, ['', `### Checks run by hand (run by scripts/run-checks.js against ${base}; every check also runs on GitHub)`, ''], md).join('\n') };
+  const verdict = red || moved ? [red ? red + ' RED' : '', moved ? moved + ' ran while the code changed' : ''].filter(Boolean).join(', ') : 'every one green';
+  const head = `${slices.length} slice(s): ${verdict}. From start to end ${span(run.seconds)}; the slices' own times add up to ${span(own)}.`;
+  const slots = `Browser slots: ${slotDir || LOCK_DIR} (CHECK_SLOTS_DIR; runs on one machine share slots only when it names the same folder).`;
+  return { red, moved, text: [slots, head, ''].concat(lines, ['', `### Checks run by hand (run by scripts/run-checks.js against ${base}; every check also runs on GitHub)`, ''], md).join('\n') };
 }
 /* a red's whole output goes to a file outside the repository, named in the report */
 function saveLogs(run, dir) {
@@ -358,7 +407,7 @@ async function selftest() {
     fs.appendFileSync(keptFile, JSON.stringify({ v: 1, key: 'k', cmd: 'b9', code: 0, seconds: 1, start: 'x', alone: false }) + '\n{not json\n');
     want(readKept(keptFile, 'k').untrusted === 2, 'a kept line of another shape is not trusted', readKept(keptFile, 'k').untrusted);
     /* a malformed green kept for a slice is not trusted: --resume runs that slice again */
-    const mf = path.join(tmp, 'mal.jsonl'), mk1 = c => ({ v: 1, key: 'm', cmd: c, code: 0, seconds: 2, start: '2026-01-01T00:00:00.000Z', alone: false });
+    const mf = path.join(tmp, 'mal.jsonl'), mk1 = c => ({ v: 2, key: 'm', cmd: c, code: 0, seconds: 2, start: '2026-01-01T00:00:00.000Z', alone: false, first: null });
     fs.writeFileSync(mf, [JSON.stringify(mk1('q1')), JSON.stringify(Object.assign(mk1('q2'), { seconds: '2' })), JSON.stringify(Object.assign(mk1('b1'), { extra: 1 })), JSON.stringify(mk1('b2')).replace('"code":0', '"code":"0"'), JSON.stringify(mk1('b3'))].join('\n') + '\n');
     calls = []; await go(fake(() => 0), { resume: true, kept: { file: mf, key: 'm' } });
     want(calls.map(c => c.split('@')[0]).sort().join() === 'b1,b2,q2', 'a kept green of another shape (a time as text, a field too many, an exit as text) is not trusted, and its slice runs again', calls.join());
@@ -412,6 +461,72 @@ async function selftest() {
     let refused = false; try { storeDir(ROOT); } catch (x) { refused = /inside the repository/.test(x.message); }
     if (was === undefined) delete process.env.CHECKS_DIR; else process.env.CHECKS_DIR = was;
     want(refused, 'what the runner keeps, asked to be inside the repository, is refused', 'not refused');
+    /* the same, by a folder whose name starts with two dots, or through a link that leads into the repository */
+    const link = path.join(tmp, 'into-repo'); fs.symlinkSync(ROOT, link);
+    const refusedAt = d => { const w = process.env.CHECKS_DIR; process.env.CHECKS_DIR = d; let no = false; try { storeDir(ROOT); } catch (x) { no = /inside the repository/.test(x.message); } if (w === undefined) delete process.env.CHECKS_DIR; else process.env.CHECKS_DIR = w; return no; };
+    want(refusedAt(path.join(ROOT, '..kept')) && refusedAt(path.join(link, 'kept')) && refusedAt(link), 'a store in a folder named ..kept inside the repository, or reached through a link into it, is refused', 'not refused');
+    want(!refusedAt(path.join(tmp, 'store-outside')) && !refusedAt(path.join(ROOT, '..', path.basename(ROOT) + '-kept')), 'a store outside the repository, beside it included, is not refused', 'refused');
+
+    /* 9. the comparison point goes into the commands as its sha, never as the name it was given */
+    const SHA = 'a'.repeat(40), evil = 'x;touch${IFS}pwned;`id`|$(id)&';
+    const pc = planCommands(['node t/a.js {base} HEAD  — quick', 'node t/b.js --range {base}..HEAD  — reads x'], SHA);
+    want(pc.join('|') === 'node t/a.js ' + SHA + ' HEAD|node t/b.js --range ' + SHA + '..HEAD' && !pc.join('').includes(evil), 'the commands carry the comparison point\'s sha, not its name', pc.join('|'));
+    let thrown = false; try { planCommands(['node t/a.js {base}'], evil); } catch (x) { thrown = true; }
+    want(thrown, 'a name that is not a resolved sha is never put into a command', 'put in');
+    const cli3 = cp.spawnSync(process.execPath, [__filename, '--base', 'HEAD', '--plan'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+    const headSha = cp.execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+    want(cli3.status === 0 && !/ HEAD\.\.HEAD| HEAD HEAD/.test(cli3.stdout) && cli3.stdout.includes(headSha.slice(0, 12)), 'the plan names the point as its commit, not as the word given', cli3.stdout.split('\n').filter(l => /HEAD/.test(l)).slice(0, 3).join(' / '));
+
+    /* 10. the key: the points a check names on its own are part of it, and the code is read again as each slice ends */
+    const op = ownPoints(['node test/plants.js --base origin/main', 'EVENT=pull_request BASE_REF=next node test/prims.js --ci', 'node test/lib/outlines.js --base ' + SHA, 'node test/bump.js ' + SHA], SHA);
+    want(op.join() === 'origin/main,origin/next', 'a check\'s own --base and BASE_REF are read as comparison points of its own', op.join());
+    const k0 = codeKey(ROOT, headSha, []), k1x = codeKey(ROOT, headSha, ['HEAD']), k2x = codeKey(ROOT, headSha, ['HEAD~1']);
+    want(k0 !== k1x && k1x !== k2x && k1x === codeKey(ROOT, headSha, ['HEAD']), 'the key changes when a point a check names on its own moves, and only then', [k0, k1x, k2x].join(' '));
+    const mvFile = path.join(tmp, 'moved.jsonl'); let mvKey = 'k1', mvCalls = 0;
+    const mvExec = async s => { mvCalls++; if (s.cmd === 'm2') { await new Promise(x => setTimeout(x, 50)); mvKey = 'k2'; } return { code: 0, out: '' }; };
+    const mv = await runPlan({ slices: [{ cmd: 'm1' }, { cmd: 'm2' }], exec: mvExec, kept: { file: mvFile, key: 'k1' }, keyNow: () => mvKey, times: path.join(tmp, 'mv-times.json'), locks: ['L1', 'L2'], log: () => {} });
+    const mvRep = report([{ cmd: 'm1' }, { cmd: 'm2' }], mv, 'x', '/slots');
+    want(!readKept(mvFile, 'k1').last.has('m2') && readKept(mvFile, 'k1').last.has('m1') && mvRep.moved === 1 && /m2: passed in \d+ s, but the code changed while it ran, so it is not kept/.test(mvRep.text) && /1 ran while the code changed/.test(mvRep.text),
+      'a slice that ran while the code changed is not kept as green, and the report says so', mvRep.text);
+    want(mvRep.text.split('\n')[0] === 'Browser slots: /slots (CHECK_SLOTS_DIR; runs on one machine share slots only when it names the same folder).', 'the report\'s first line names the slot folder', mvRep.text.split('\n')[0]);
+    const envSlots = d => cp.spawnSync(process.execPath, ['-e', 'console.log(require(process.argv[1]).LOCKS.join())', __filename], { encoding: 'utf8', env: Object.assign({}, process.env, d === undefined ? { CHECK_SLOTS_DIR: '' } : { CHECK_SLOTS_DIR: d }) }).stdout.trim();
+    want(envSlots(path.join(tmp, 'sl')) === [path.join(tmp, 'sl', 'browser.lock'), path.join(tmp, 'sl', 'browser2.lock')].join() && envSlots(undefined) === [path.join(os.tmpdir(), 'check-slots', 'browser.lock'), path.join(os.tmpdir(), 'check-slots', 'browser2.lock')].join(),
+      'the slots are in CHECK_SLOTS_DIR, or in check-slots in the temporary folder', envSlots(path.join(tmp, 'sl')) + ' / ' + envSlots(undefined));
+
+    /* 11. a slice that passed only alone is kept as such, and --resume reports it the same way */
+    const afFile = path.join(tmp, 'alone.jsonl'), afS = [{ cmd: 'f1' }, { cmd: 'f2' }];
+    await runPlan({ slices: afS, exec: async (s, m) => ({ code: s.cmd === 'f2' && !m.both ? 3 : 0, out: 'FAIL once\n' }), kept: { file: afFile, key: 'a' }, times: path.join(tmp, 'af-times.json'), locks: ['L1', 'L2'], log: () => {} });
+    let afCalls = 0; const afRun = await runPlan({ slices: afS, exec: async () => { afCalls++; return { code: 0, out: '' }; }, kept: { file: afFile, key: 'a' }, times: path.join(tmp, 'af-times.json'), locks: ['L1', 'L2'], log: () => {}, resume: true });
+    const afRep = report(afS, afRun, 'x');
+    want(afCalls === 0 && /f2: failed \(3\), then passed alone, already for this code/.test(afRep.text) && /`f2`: failed \(3\), then passed alone \(kept for this code\)/.test(afRep.text) && /`f1`: passed \(kept green/.test(afRep.text),
+      '--resume reports a slice that passed only alone as it did the first time', afRep.text);
+
+    /* 12. a check's own lock: the published-site check holds one, and waits for it */
+    const pub = slicesOf(withBase(P.CHECKS.find(r => r.self === 'test/public.js').run, R), R);
+    want(pub.length === 1 && pub[0].lock === 'site' && !pub[0].browser, 'the published-site check, which builds into one fixed folder, holds a lock of its own and no browser slot', JSON.stringify(pub));
+    const own = path.join(tmp, 'own.lock'), h3 = cp.spawn('flock', [own, 'sleep', '1.5'], { stdio: 'ignore' });
+    await new Promise(x => setTimeout(x, 200)); const t3 = Date.now();
+    const ownRun = await realExec(ROOT, logDir)({ cmd: 'own', run: 'date +%s%N', lockFile: own }, {}); h3.kill();
+    want(ownRun.code === 0 && Number(ownRun.out.trim()) / 1e6 - t3 > 1000, 'a slice with a lock of its own waits while another run holds it', Math.round(Number(ownRun.out.trim()) / 1e6 - t3) + ' ms');
+    let lf = null; await runPlan({ slices: [{ cmd: 'p', lock: 'site' }], exec: async s => { lf = s.lockFile; return { code: 0, out: '' }; }, kept: { file: path.join(tmp, 'lf.jsonl'), key: 'l' }, times: path.join(tmp, 'lf-times.json'), locks: ['L1', 'L2'], log: () => {}, ownLock: n => '/locks/' + n + '.lock' });
+    want(lf === '/locks/site.lock', 'the run hands a slice its own lock by name', String(lf));
+
+    /* 13. stopped for any reason it can catch: the slices still running go with their whole process group */
+    const stopCase = async how => {
+      const pidf = path.join(tmp, 'stop-' + how), js = path.join(tmp, 'stop-' + how + '.js');
+      fs.writeFileSync(js, 'const R = require(' + JSON.stringify(__filename) + '); R.installStops();\n' +
+        'R.realExec(' + JSON.stringify(tmp) + ', ' + JSON.stringify(path.join(tmp, 'stoplogs')) + ')({ cmd: "s", run: "echo $$ > ' + pidf + '; exec sleep 30" }, {});\n' +
+        (how === 'exit' ? 'setTimeout(() => process.exit(3), 700);\n' : 'setInterval(() => {}, 1000);\n'));
+      const c = cp.spawn(process.execPath, [js], { stdio: 'ignore' });
+      for (let i = 0; i < 50 && !fs.existsSync(pidf); i++) await new Promise(x => setTimeout(x, 100));
+      const pid = Number(fs.readFileSync(pidf, 'utf8').trim());
+      if (how !== 'exit') c.kill(how);
+      await new Promise(x => c.on('exit', x)); await new Promise(x => setTimeout(x, 500));
+      let alive = false; try { process.kill(pid, 0); alive = !/\) Z /.test(fs.readFileSync('/proc/' + pid + '/stat', 'utf8')); } catch (x) { alive = false; }
+      if (alive) try { process.kill(pid, 'SIGKILL'); } catch (x) {}
+      return alive;
+    };
+    for (const how of ['SIGHUP', 'SIGINT', 'exit']) want(!(await stopCase(how)), 'a slice still running is stopped with the runner on ' + how, 'it was left running');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   console.log(bad.length ? '\nTHE CHECK RUNNER SELF-TEST: ' + bad.length + ' red.' : '\nTHE CHECK RUNNER SELF-TEST: every case as it should be.');
   return bad.length ? 1 : 0;
@@ -427,26 +542,27 @@ async function main() {
   const b = resolveBase(A.base);
   if (b.error) { console.log('THE CHECK RUNNER WAS ASKED WRONGLY — nothing run: ' + b.error); return 2; }
   if (cp.spawnSync('flock', ['--version'], { stdio: 'ignore' }).status !== 0) { console.log('THE CHECK RUNNER CANNOT RUN HERE — nothing run: it needs flock (util-linux) to hold the browser slots'); return 2; }
-  const { bad, r } = P.planFor(A.base);
+  const { bad, r } = P.planFor(b.sha);
   if (bad.length) { console.log('THE TABLE IS OUT OF DATE — nothing run:\n- ' + bad.join('\n- ')); return 2; }
-  const ctx = realCtx(A.base), picked = r.run.map(l => withBase(l.split('  — ')[0], ctx));
+  const ctx = realCtx(b.sha), picked = planCommands(r.run, b.sha), points = ownPoints(picked, b.sha);
   const slices = planOf(picked, ctx), wrong = checkPlan(picked, slices, ctx);
   if (wrong.length) { console.log('THE PLAN DOES NOT MATCH THE PICKER\'S LIST — nothing run:\n- ' + wrong.join('\n- ')); return 2; }
   let store; try { store = storeDir(ROOT); } catch (e) { console.log('RED — ' + e.message); return 1; }
-  const key = codeKey(ROOT, b.sha), timesFile = path.join(store, 'times.json'), times = readTimes(timesFile), est = estimate(slices, times);
+  const key = codeKey(ROOT, b.sha, points), timesFile = path.join(store, 'times.json'), times = readTimes(timesFile), est = estimate(slices, times);
   console.log(r.out.join('\n'));
-  console.log(`\n${picked.length} check(s) picked against ${A.base}, run as ${slices.length} slice(s); ${slices.filter(s => s.browser).length} wait for a browser slot.`);
+  console.log(`Browser slots: ${LOCK_DIR}`);
+  console.log(`\n${picked.length} check(s) picked against ${A.base} (${b.sha.slice(0, 12)}), run as ${slices.length} slice(s); ${slices.filter(s => s.browser).length} wait for a browser slot.`);
   console.log(est.unknown === slices.length ? 'No estimate yet: no slice has a kept time from an earlier run.' : `Estimate from the kept times: about ${span(est.seconds)}${est.unknown ? ` for the slices that have one; ${est.unknown} slice(s) have none yet and are not counted, so it may be longer` : ''}.`);
   if (A.plan) {
     queueOrder(slices, times).forEach(s => console.log(`- ${s.cmd}${s.browser ? '  [browser slot]' : ''}${Number.isInteger(times[s.cmd]) ? '  (' + span(times[s.cmd]) + ' last time)' : ''}`));
     console.log(`\nSkipped (${r.skip.length}):\n- ` + r.skip.join('\n- ')); return 0;
   }
-  ['SIGINT', 'SIGTERM'].forEach(sig => process.on(sig, () => { stopAll(); console.log('\nstopped: each slice that had ended is kept; run again with --resume to carry on'); process.exit(130); }));
-  const run = await runPlan({ slices, exec: realExec(ROOT, store), kept: { file: path.join(store, 'runs', key + '.jsonl'), key }, times: timesFile, resume: A.resume, log: l => process.stderr.write(l + '\n') });
+  installStops(() => console.log('\nstopped: each slice that had ended is kept; run again with --resume to carry on'));
+  const run = await runPlan({ slices, exec: realExec(ROOT, store), kept: { file: path.join(store, 'runs', key + '.jsonl'), key }, keyNow: () => codeKey(ROOT, b.sha, points), times: timesFile, resume: A.resume, log: l => process.stderr.write(l + '\n') });
   saveLogs(run, path.join(store, 'logs', key));
-  const rep = report(slices, run, A.base);
+  const rep = report(slices, run, `${A.base} (${b.sha.slice(0, 12)})`);
   console.log('\n' + rep.text + `\n\nSkipped (${r.skip.length}):\n- ` + r.skip.join('\n- '));
-  return rep.red ? 1 : 0;
+  return rep.red || rep.moved ? 1 : 0;
 }
 if (require.main === module) main().then(c => process.exit(c), e => { console.error(e && e.stack || e); process.exit(1); });
-module.exports = { readArgs, resolveBase, partsOf, slicesOf, planOf, checkPlan, queueOrder, estimate, runPlan, report, readKept, LOCKS };
+module.exports = { readArgs, resolveBase, partsOf, slicesOf, planOf, checkPlan, planCommands, ownPoints, codeKey, storeDir, queueOrder, estimate, realExec, installStops, runPlan, report, readKept, LOCKS, LOCK_DIR };

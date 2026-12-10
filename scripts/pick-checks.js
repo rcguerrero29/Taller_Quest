@@ -71,7 +71,9 @@ const CHECKS = [
   { self: 'test/gauge.js', run: 'node test/gauge.js --world plain && node test/gauge.js --world 3d && node test/gauge.js --world lib', reads: ['content/gauge/', 'content/meridian/'].concat(GAME) },
   { self: 'test/horno.js', run: 'node test/horno.js', reads: ['content/horno/', 'content/meridian/'].concat(GAME) },
   { self: 'test/offline.js', run: 'node test/offline.js', reads: ['content/horno/', 'content/meridian/'].concat(GAME) },
-  { self: 'test/public.js', run: 'bash scripts/build-site.sh /tmp/_site && node test/public.js /tmp/_site', reads: SITE },
+  /* `lock`: it builds into one fixed folder every run on the machine shares, so the check runner holds a lock of that
+     name while it runs (scripts/run-checks.js) */
+  { self: 'test/public.js', run: 'bash scripts/build-site.sh /tmp/_site && node test/public.js /tmp/_site', lock: 'site', reads: SITE },
 ];
 
 /* ---------- reading the table ---------- */
