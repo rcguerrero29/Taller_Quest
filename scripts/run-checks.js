@@ -335,6 +335,10 @@ function saveLogs(run, dir) {
 /* ---------- its own red cases: plain node, made-up slices, files outside the repository ---------- */
 async function selftest() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'run-checks-selftest-')), bad = [];
+  /* the self-test ends 0 only by reaching its last line: if its event loop runs dry early (a wait that never settles),
+     the process ends 1 and says so, never 0 with cases left unrun */
+  let finished = false; process.exitCode = 1;
+  process.on('exit', () => { if (!finished) console.log('\nTHE CHECK RUNNER SELF-TEST ENDED BEFORE ALL ITS CASES RAN — red.'); });
   const want = (cond, what, got) => { if (cond) console.log('as it should be: ' + what); else { bad.push(what); console.log('FAIL ' + what + ' — ' + got); } };
   try {
     /* 1. a comparison point given wrongly: nothing runs */
@@ -553,14 +557,19 @@ async function selftest() {
         'R.realExec(' + JSON.stringify(tmp) + ', ' + JSON.stringify(path.join(tmp, 'stoplogs')) + ')({ cmd: "s", run: "echo $$ > ' + pidf + '; exec sleep 30" }, {});\n' +
         (how === 'exit' ? 'setTimeout(() => process.exit(3), 700);\n' : 'setInterval(() => {}, 1000);\n'));
       const c = cp.spawn(process.execPath, [js], { stdio: 'ignore' });
-      for (let i = 0; i < 80 && !fs.existsSync(pidf); i++) await new Promise(x => setTimeout(x, 100));
-      if (!fs.existsSync(pidf)) { c.kill('SIGKILL'); return 'its slice never said it had started'; }
-      const pid = Number(fs.readFileSync(pidf, 'utf8').trim());
-      if (how !== 'exit') c.kill(how);
-      await new Promise(x => c.on('exit', x)); await new Promise(x => setTimeout(x, 500));
-      let alive = false; try { process.kill(pid, 0); alive = !/\) Z /.test(fs.readFileSync('/proc/' + pid + '/stat', 'utf8')); } catch (x) { alive = false; }
-      if (alive) try { process.kill(pid, 'SIGKILL'); } catch (x) {}
-      return alive;
+      let exited = false; c.on('exit', () => { exited = true; });
+      try {
+        for (let i = 0; i < 80 && !fs.existsSync(pidf); i++) await new Promise(x => setTimeout(x, 100));
+        if (!fs.existsSync(pidf)) return 'its slice never said it had started';
+        const pid = Number(fs.readFileSync(pidf, 'utf8').trim());
+        if (how !== 'exit') c.kill(how);
+        const ended = await new Promise(x => { if (exited || c.exitCode !== null || c.signalCode !== null) return x(true); c.on('exit', () => x(true)); setTimeout(() => x(false), 10000); });
+        if (!ended) return 'its runner did not end within 10 s of the ' + how;
+        await new Promise(x => setTimeout(x, 500));
+        let alive = false; try { process.kill(pid, 0); alive = !/\) Z /.test(fs.readFileSync('/proc/' + pid + '/stat', 'utf8')); } catch (x) { alive = false; }
+        if (alive) try { process.kill(pid, 'SIGKILL'); } catch (x) {}
+        return alive;
+      } finally { if (!exited) try { c.kill('SIGKILL'); } catch (x) {} }
     };
     for (const how of ['SIGHUP', 'SIGINT', 'exit']) { const left = await stopCase(how); want(!left, 'a slice still running is stopped with the runner on ' + how, left === true ? 'it was left running' : left); }
     /* a check's own SIGTERM handler runs before anything is killed; one that ignores SIGTERM is killed after the grace */
@@ -600,6 +609,7 @@ async function selftest() {
     let srKept = ''; try { srKept = fs.readFileSync(sk, 'utf8').trim(); } catch (x) {}
     want(fs.existsSync(sr) && scode === 130 && srKept === '', 'a slice whose cleanup exits 0 after a stop is neither kept nor passed, and the run ends with 130, not 0', JSON.stringify({ started: fs.existsSync(sr), exit: scode, kept: srKept }));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  finished = true;
   console.log(bad.length ? '\nTHE CHECK RUNNER SELF-TEST: ' + bad.length + ' red.' : '\nTHE CHECK RUNNER SELF-TEST: every case as it should be.');
   return bad.length ? 1 : 0;
 }
