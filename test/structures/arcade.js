@@ -69,6 +69,7 @@ const rules = (ps, { ext, f3, lum, M, span }) => {
    builds the arcade as it is by default, and so does a setting it does not know. `spanOf(settings)` is its footprint at that
    depth. These numbers are the owner's (or ASSUMED for him), never read from the arcade. */
 const DEFAULT = 0.5, LEAST = 0.25, MOST = 1.5;
+const DEEP = ['d', 'sz'];   /* what of a part the depth may change: how deep it is, and a ring's scale front to back */
 const DEFAULT_SHA = '264c44fd189d27d516f8be55f2d17607353d46ce2fc2815f584025fb43f5cc08';
 const crypto = require('crypto'), fs = require('fs'), path = require('path');
 /* the footprint at a depth is said on the arcade itself (SHAPES.arcade.spanOf), which test/structures.js does not hand on: it is
@@ -86,7 +87,8 @@ module.exports = h => {
   const own = LIB().arcade, spanOf = own && typeof own.spanOf === 'function' ? own.spanOf : null;
   if (!spanOf) R.push('it does not say its footprint at a depth (spanOf), so nothing can lay the walkway or the blocks either side of a deeper one');
   else if (JSON.stringify(spanOf({})) !== JSON.stringify(span)) R.push('its footprint told nothing is ' + JSON.stringify(spanOf({})) + ', and its footprint is ' + JSON.stringify(span));
-  /* at each depth: the rules above, on the floor, inside its footprint, every number a number, and every part following */
+  /* at each depth: the rules above, every part its default part but for how deep it is (so of a kind the builder knows, every number
+     a number, and the same marked open to the sky), on the floor, inside its footprint, under its coping, and every part following */
   /* a part's size front to back as it is drawn: a box's as built; a ring's (the arch, whose tube is drawn with six facets, so
      as built it reaches only cos 30° of its depth) as its tube is drawn, twice its thickness as scaled front to back */
   const sizes = q => { const r = ext([q]); return { a: r.x1 - r.x0, u: r.hi - r.lo, d: q.s === 'torus' ? 2 * (q.t || 0) * (q.sz === undefined ? 1 : q.sz) : r.z1 - r.z0,
@@ -97,7 +99,26 @@ module.exports = h => {
     if (!Array.isArray(q) || !q.length) { R.push(at(d) + 'it builds ' + JSON.stringify(q) + ', not a list of parts'); return; }
     rules(q, h).forEach(s => R.push(at(d) + s));
     if (q.length !== ps.length || q.some((p, i) => p.part !== ps[i].part)) { R.push(at(d) + 'it is built of other parts than at the default (' + q.length + ' parts, and ' + ps.length + ' at the default, in the same order)'); return; }
-    q.forEach((p, i) => Object.keys(p).forEach(k => { if (typeof p[k] === 'number' && !isFinite(p[k])) R.push(at(d) + 'its part ' + i + ' (' + p.part + ') says ' + k + ' is ' + p[k]); }));
+    /* every part the default's in all but how deep it is. test/structures.js asks its questions of the arcade as built by
+       default only: that every part is a kind the builder knows, that every number is a number (text such as "0.5" is not one),
+       and that what says it is open to the sky on top (top) is uppermost and what is uppermost says so. A part that is its
+       default part but for its depth keeps all three: the same kind, the same marks, the same colours and the same numbers,
+       and only how deep it is (d, and for the ring its scale front to back, sz) a number of its own, finite and more than
+       nothing. So at each depth every key of every part is either one of those two, a number, or what it is at the default */
+    const odd = {};
+    q.forEach((p, i) => { const b = ps[i];
+      [...new Set(Object.keys(b).concat(Object.keys(p)))].forEach(k => { const v = p[k], u = b[k], key = p.part + '\u0000' + k;
+        const fault = DEEP.includes(k) ? !(typeof v === 'number' && isFinite(v) && v > 0)
+          : typeof v !== typeof u || (typeof v === 'number' ? !Object.is(v, u) : JSON.stringify(v) !== JSON.stringify(u));
+        if (fault) (odd[key] = odd[key] || { n: p.part, k, deep: DEEP.includes(k), i: [], v: [], u: [] }).i.push(i), odd[key].v.push(v), odd[key].u.push(u); }); });
+    const said = v => v === undefined ? 'nothing' : typeof v === 'number' ? String(v) : JSON.stringify(v) + (typeof v === 'string' ? ' (text)' : '');
+    const uniq = a => [...new Set(a.map(said))].join(', ');
+    const kinds = a => [...new Set(a.map(v => JSON.stringify(v === undefined ? 'box' : v)))].join(', ');
+    Object.values(odd).forEach(o => { const who = 'its ' + o.n + ' (part' + (o.i.length > 1 ? 's ' : ' ') + o.i.join(', ') + ')';
+      if (o.deep) R.push(at(d) + who + ' says ' + o.k + ' is ' + uniq(o.v) + ', and how deep a part is, is a number, finite and more than nothing');
+      else if (o.k === 's') R.push(at(d) + who + ' is a ' + kinds(o.v) + ', and at the default a ' + kinds(o.u) + ': the depth changes how deep a part is, not what kind of part it is, and only the default\'s kinds are asked whether the builder knows them');
+      else if (o.k === 'top') R.push(at(d) + who + ' says top is ' + uniq(o.v) + ', and at the default ' + uniq(o.u) + ': what is open to the sky on top is the same at every depth (the coping), and only the default is asked what the sky sees');
+      else R.push(at(d) + who + ' says ' + o.k + ' is ' + uniq(o.v) + ', and at the default ' + uniq(o.u) + ': the depth changes how deep a part is (d, and a ring\'s sz) and nothing else of it'); });
     const e = ext(q);
     if (Math.abs(e.lo) > 0.005) R.push(at(d) + 'its lowest point is at ' + f3(e.lo) + ' — it stands on the floor (0)');
     if (spanOf) { const [sw, sd] = spanOf({ depth: d });
