@@ -10181,7 +10181,7 @@ const PLANDRAWTOLD=new Set();
    you are going and the ◉, at their size whatever the zoom. A label (TOWNLBL) on a panel drawn this way is written in the
    look's own hand: small capitals, a letter of tracking, a light halo round each letter, in its own colour where that is
    dark and in the look's ink where it is light (a pale label was written for a dark building); a label that stands on a
-   building from an outline moves up with its roof, never past the paper's top.
+   building from an outline moves up with its roof, never past the top of its own panel.
    With PLANDIRECTORY the map zooms (PLANZOOM true) unless the pack says otherwise (`const PLANZOOM=false`, or {max}).
    A world's own drawing (PLANDRAW) of a place wins over this look for that place. A value that is neither true nor a
    list of places, and a name that is no place, are told at boot in red and draw nothing; if the drawing ever throws, its
@@ -10330,14 +10330,14 @@ function planDirectory(g,m){
     g.fillStyle=P.gold;rr(x*s+s*0.1,y*s+s*0.1,s*0.8,s*0.8,s*0.16);g.fill();g.strokeStyle=P.goldEdge;g.lineWidth=lw;g.stroke();}}
 /* a label (TOWNLBL) on a panel drawn in the directory look: small capitals with a letter of tracking and a light halo, in its
    own colour where that is dark and the look's ink where it is light; standing on a building from an outline, it moves up
-   with the roof, never past the paper's top. Kept at its size whatever the zoom, as every label is. */
+   with the roof, never past the top of its own panel (a panel below another keeps its labels to itself). Kept at its size whatever the zoom, as every label is. */
 function planDirLabel(g2,l,pn,s,es,Z,words){
   const t=es?l.es:l.en,sz=l.s||10,c=pdOk(l.c)&&pdLuma(l.c)<150?l.c:PLANDIR.ink;
   g2.font="700 "+sz+"px sans-serif";
   if(g2.fontVariantCaps!==undefined)g2.fontVariantCaps="small-caps";
   if(g2.letterSpacing!==undefined)g2.letterSpacing="0.5px";
   const lift=planDirLift(pn.world,l.x,l.y)*s,base=(l.y+pn.oy)*s;
-  let lx=(l.x+pn.ox)*s,ly=Math.min(base,Math.max(base-lift,sz*0.8));if(Z)[lx,ly]=Z(lx,ly);lx+=(l.dx||0);
+  let lx=(l.x+pn.ox)*s,ly=Math.min(base,Math.max(base-lift,pn.oy*s+sz*0.8));if(Z)[lx,ly]=Z(lx,ly);lx+=(l.dx||0);
   g2.lineJoin="round";g2.lineWidth=3;g2.strokeStyle=PLANDIR.halo;g2.strokeText(t,lx,ly);
   g2.fillStyle=c;g2.fillText(t,lx,ly);words.push(planWord(g2,t,lx,ly));
   if(g2.fontVariantCaps!==undefined)g2.fontVariantCaps="normal";

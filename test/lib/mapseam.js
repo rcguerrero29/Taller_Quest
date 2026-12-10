@@ -26,13 +26,19 @@
        told at boot in red and draw nothing; and PLANZOOM {max: 99} is held to 6.
    4 · THE DIRECTORY LOOK (mq-v336, engine/engine.js grep "THE DIRECTORY LOOK OF THE MAP"), ON PAGES OF ITS OWN (never in any
        pack's content): PLANDIRECTORY true, with two buildings from outlines of different heights and colours planted on plain
-       floor of the first panel (where it has room). Nothing is told at boot; every place is taken, and zoom is on to 3 with no
-       PLANZOOM. Every panel of the plan, and a room the plan does not draw made a panel for the asking, is drawn by the look,
+       floor of the first panel (where it has room), and a tall one by the north edge of the second. Nothing is told at boot;
+       every place is taken, and zoom is on to 3 with no PLANZOOM. Every panel of the plan, and a room the plan does not draw made a panel for the asking, is drawn by the look,
        and the map shows it (at least half the panel's pixels unlike the engine's own tiles). Drawn alone, finer, by the
        engine's own function: each building stands up (its roof colour above its footprint and over it, its wall colour below
        the roof); the room is a floor plan (a wall over floor is, up the screen from its foot, floor, the wall's face, the
        wall's top, the top the lighter; a quarter of it at least in the floor's cream; a thing with floor round it a small flat
-       shape with floor at its corner; its door gold). At zoom 1 and at the highest zoom every mark is tapped where it is drawn,
+       shape with floor at its corner; its door gold). On the map as the player sees it (the live canvas, through the engine's
+       own seam, a place with water made a panel for the asking): each planted building shows its roof colour and its wall
+       colour, a road is road grey with its dashed middle where it is two tiles or more across, water is water blue and grass is
+       grass green, where the tiles' letters put them. Two labels planted in a pale colour, each on a tall planted building
+       (one in the first panel, one by the north edge of the second): each is written in the look's ink, in small capitals, and
+       risen with its roof, and the one by the north edge stays inside its own panel. At zoom 1 and at the highest zoom every
+       mark is tapped where it is drawn,
        through the canvas's own click handler with nothing on the screen over it (a mark outside the frame brought into it by
        standing the player beside it), and one by the mouse; the ◉ reaches as far on the screen at both, within a pixel.
        Closed, on two more pages: PLANDIRECTORY "yes" is told at boot in red, draws nothing and turns no zoom on; a name that is
@@ -145,7 +151,8 @@ function plant([id, other, mode]) {
 
 /* IN THE PAGE, PLANTING NOTHING: the first panel's world and another; and for the directory look, two places on plain floor of
    the first panel where a building from an outline may stand (3 × 2 tiles, no door's landing, no person's spot, a tile apart),
-   and a room: the place the plan does not draw with the most wall, held only if it has a wall standing on floor */
+   a block on plain floor near the second panel's north edge, a room: the place the plan does not draw with the most wall,
+   held only if it has a wall standing on floor, and the place the plan does not draw with the most water */
 function dirSpots() {
   const id = planPanels()[0].world, other = Object.keys(WORLDS).find(k => k !== id) || null, w = WORLDS[id];
   const places = outlinePlaces().concat(arrivals()), isPlace = (x, y) => places.some(p => p.world === id && p.x === x && p.y === y);
@@ -154,12 +161,24 @@ function dirSpots() {
   for (let y = 1; y + 2 <= w.H - 1 && blocks.length < 2; y++) for (let x = 0; x + 3 <= w.W && blocks.length < 2; x++) {
     let ok = true; for (let dy = 0; dy < 2 && ok; dy++) for (let dx = 0; dx < 3 && ok; dx++) ok = free(x + dx, y + dy);
     if (ok && blocks.every(b => x + 3 < b[0] || x > b[0] + 3 || y + 2 < b[1] || y > b[1] + 2)) blocks.push([x, y]); }
+  /* and, in the second panel, a block on plain floor as near its north edge as there is (rows 0 to 2), for a tall building
+     whose label would rise out of the panel into the one above it */
+  const id2 = (planPanels()[1] || {}).world || null, w2 = id2 && WORLDS[id2];
+  const free2 = (x, y) => !!w2 && x >= 0 && y >= 0 && x < w2.W && y < w2.H && w2.rows0[y][x] === '.' && w2.grid[y][x] === '.' && !places.some(p => p.world === id2 && p.x === x && p.y === y);
+  let north = null;
+  for (let y = 0; y <= 2 && w2 && !north; y++) for (let x = 0; x + 3 <= w2.W && !north; x++) {
+    let ok = true; for (let dy = 0; dy < 2 && ok; dy++) for (let dx = 0; dx < 3 && ok; dx++) ok = free2(x + dx, y + dy);
+    if (ok) north = [x, y]; }
   const drawn = new Set(planPanels().map(p => p.world));
   let room = null, most = 0;
   Object.keys(WORLDS).filter(k => !drawn.has(k)).forEach(k => { const r = WORLDS[k].rows; let n = 0, onFloor = false;
     r.forEach((row, y) => [...row].forEach((g, x) => { if (pdKind(g) === 'wall') { n++; if (r[y + 1] && r[y + 1][x] === '.') onFloor = true; } }));
     if (onFloor && n > most) { most = n; room = k; } });
-  return [id, other, { blocks, room, second: (planPanels()[1] || {}).world || null }];
+  /* and the place the plan does not draw with the most water, for the asking whether water is drawn as water */
+  let wet = null, wetN = 0;
+  Object.keys(WORLDS).filter(k => !drawn.has(k)).forEach(k => { const n = WORLDS[k].rows.reduce((a, row) => a + [...row].filter(g => (TILES[g] || {}).kind === 'water').length, 0);
+    if (n > wetN) { wetN = n; wet = k; } });
+  return [id, other, { blocks, room, second: id2, north, wet }];
 }
 
 /* IN THE PAGE: the directory look of world `id` alone, on a canvas of its own `k` times finer, by the engine's own drawing, and a
@@ -213,6 +232,81 @@ function dirFirst() {
   for (const q of planMarks()) { const X = V.tx + (q.gx * s + s / 2) * V.z, Y = V.ty + (q.gy * s + s / 2) * V.z;
     if (X > 20 && Y > 20 && X < W - 20 && Y < H - 20) return { x: r.left + dx + X * V.k * k, y: r.top + dy + (PLANTOP + Y) * V.k * k, gx: q.gx, gy: q.gy }; }
   return null;
+}
+
+/* IN THE PAGE: the map as it is on the screen (the canvas the player sees, drawn by drawTown at zoom 1, every panel through the
+   engine's own seam, and a place with water the plan does not draw made a panel for the asking), read where the planted
+   buildings, a road, water and grass are. Tiles are found from their letters and
+   TILES, never through the look's own reading of them, so a look that reads a road as floor is caught. The plan's words are
+   set aside while it is read (they are written over the ground, and are asked about on their own below); the marks stay, so a
+   building is read at three points across it and the most of them counts. Each sample is the mean of 3 × 3 canvas pixels (one,
+   on a road's thin dashed middle), named by the nearest of the colours asked about, each as the paper's own shade over the
+   plan leaves it there (drawTown's vignette, the same gradient worked out here) and as a raised thing's soft shadow does */
+function dirLive([id, wet]) {
+  const cv = document.getElementById('mapcv'), g = cv.getContext('2d'), s = 10, P = PLANDIR, keep = TOWNLBL.splice(0, TOWNLBL.length);
+  const added = wet && Array.isArray(TOWNPLAN) && !planPanelOf(wet) ?
+    (TOWNPLAN.push({ world: wet, ox: 0, oy: Math.max(...planPanels().map(q => q.oy + WORLDS[q.world].H)) + 1 }), true) : false;
+  let d, V, panels, drew, CVW, CVH;
+  try { mapDest = null; drawTown(); V = planView; CVW = cv.width; CVH = cv.height; d = g.getImageData(0, 0, CVW, CVH).data; panels = planPanels(); drew = new Set(PLANDIRDREW); }
+  finally { TOWNLBL.push(...keep); if (added) TOWNPLAN.pop(); drawTown(); }
+  const CW = Math.max(...panels.map(q => q.ox + WORLDS[q.world].W)) * s, CH = Math.max(...panels.map(q => q.oy + WORLDS[q.world].H)) * s;
+  const r0 = Math.min(CW, CH) * 0.32, r1 = Math.max(CW, CH) * 0.62;
+  const rgb = h => { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
+  const mix = (c, q, a) => c.map((v, i) => v * (1 - a) + q[i] * a), SH = (P.shadow.match(/[\d.]+/g) || []).map(Number);
+  let last = '';
+  const px = (X, Y, names, r) => { const cx = Math.round((V.tx + V.z * X) * V.k), cy = Math.round((PLANTOP + V.ty + V.z * Y) * V.k), m = [0, 0, 0]; let n = 0;
+    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) { if (x < 0 || y < 0 || x >= CVW || y >= CVH) continue;
+      const i = (y * CVW + x) * 4; m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; n++; }
+    if (!n) return 'off the canvas'; m[0] /= n; m[1] /= n; m[2] /= n; last = 'rgb(' + m.map(Math.round).join(',') + ')';
+    const t = Math.max(0, Math.min(1, (Math.hypot(X - CW / 2, Y - CH / 2) - r0) / (r1 - r0))) * 0.16;
+    let best = null, bd = 1e9; Object.keys(names).forEach(k => { const c0 = rgb(names[k]);
+      [c0, mix(c0, SH, SH[3])].forEach(c => { const q = mix(c, [58, 44, 20], t), e = Math.hypot(m[0] - q[0], m[1] - q[1], m[2] - q[2]); if (e < bd) { bd = e; best = k; } }); });
+    return best; };
+  const flat = { 'road': P.road, 'the road\'s line': P.roadLine, 'the floor': P.floor, 'the ground': P.ground, 'grass': P.grass, 'water': P.water, 'a bed': P.plant };
+  const out = { buildings: [], road: { n: 0, ok: 0, bad: null }, dash: { n: 0, ok: 0, bad: null }, water: { n: 0, ok: 0, bad: null }, grass: { n: 0, ok: 0, bad: null } };
+  const pn0 = planPanelOf(id);
+  const most = (X0, X1, Y, names, want) => { const got = [0.25, 0.5, 0.75].map(f => [px(X0 + (X1 - X0) * f, Y, names, 1), last]), ok = got.filter(q => q[0] === want).length;
+    return ok >= 2 ? want : got.filter(q => q[0] !== want).map(q => q[0] + ', ' + q[1]).join('; '); };
+  (OUTL[id] || []).forEach(o => { const xs = o.pts.map(q => q[0]), ys = o.pts.map(q => q[1]), y0 = Math.min(...ys) * s, y1 = Math.max(...ys) * s, hh = o.h * P.K * s;
+    const X0 = (Math.min(...xs) + pn0.ox) * s, X1 = (Math.max(...xs) + pn0.ox) * s, oy = pn0.oy * s;
+    const names = { ...flat, 'its roof colour': olCap(o), 'its wall colour': o.wall };
+    out.buildings.push({ h: o.h, roof: most(X0, X1, oy + (y0 + y1) / 2 - hh, names, 'its roof colour'), face: most(X0, X1, oy + y1 - Math.min(hh, y1 - y0) / 2, names, 'its wall colour') }); });
+  const kindOf = c => c === '≈' || (TILES[c] || {}).kind === 'road' ? 'road' : c === '-' ? 'cross' : (TILES[c] || {}).kind;
+  const tally = (t, got, want, at) => { t.n++; if (got === want) t.ok++; else if (!t.bad) t.bad = at + ' reads ' + got + ', ' + last; };
+  panels.filter(q => drew.has(q.world)).forEach(q => { const w = WORLDS[q.world], r = w.rows, H = w.H, W = w.W;
+    const k = (x, y) => (y >= 0 && y < H && x >= 0 && x < W) ? kindOf(r[y][x]) : '', on = (x, y) => k(x, y) === 'road' || k(x, y) === 'cross';
+    const run = (x, y, dx, dy) => { let a = 0, b = 0; while (on(x - dx * (a + 1), y - dy * (a + 1))) a++; while (on(x + dx * (b + 1), y + dy * (b + 1))) b++; return [a, b]; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const kd = k(x, y), X = (x + q.ox) * s, Y = (y + q.oy) * s, at = q.world + ' ' + x + ',' + y;
+      if (kd === 'road') { const [u, dn] = run(x, y, 0, 1), [l, rt] = run(x, y, 1, 0), across = u + dn + 1, along = l + rt + 1;
+        if (across >= 2 && along >= across && along >= 3) { const c = (y - u) + across / 2;
+          tally(out.road, px(X + s * 0.5, Y + s * 0.2, flat, 1), 'road', at);
+          if (y < c && c <= y + 1) tally(out.dash, px(X + s * 0.45, (c + q.oy) * s, flat, 0), 'the road\'s line', at); }
+        else if (along >= 2 && across > along && across >= 3) { const c = (x - l) + along / 2;
+          tally(out.road, px(X + s * 0.2, Y + s * 0.5, flat, 1), 'road', at);
+          if (x < c && c <= x + 1) tally(out.dash, px((c + q.ox) * s, Y + s * 0.45, flat, 0), 'the road\'s line', at); }
+        else tally(out.road, px(X + s * 0.5, Y + s * 0.5, flat, 1), 'road', at); }
+      else if (kd === 'water' && (x + y) % 3 !== 0) tally(out.water, px(X + s * 0.5, Y + s * 0.5, flat, 1), 'water', at);
+      else if (kd === 'nature' && !SOLID.has(r[y][x]) && (x * 7 + y * 3) % 4 !== 0) tally(out.grass, px(X + s * 0.5, Y + s * 0.5, flat, 1), 'grass', at); } });
+  return out;
+}
+
+/* IN THE PAGE: two labels planted in the pale colour a label for a dark building is written in, each on a tall building from an
+   outline: one in the first panel, one in the second near its north edge, where a label rising with its roof would leave its
+   panel for the one above. The map is drawn as the player sees it, and each label is read as the engine records it, with the
+   fill it was written in (planWord, wrapped for the asking); then both are taken away and the map drawn again */
+function dirLabels([a, b]) {
+  const s = 10, V = planView, P = PLANDIR, rec = {}, real = planWord, L = [];
+  const plant = (t, world, o, y) => { if (!o) return; const xs = o.pts.map(q => q[0]), ys = o.pts.map(q => q[1]);
+    const l = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.min(...ys) + y, s: 10, c: '#F2EEE0', en: t, es: t };
+    if (world) l.world = world; L.push({ t, l, o, world }); TOWNLBL.push(l); };
+  plant('PLANTED ON A ROOF', null, a && OUTL[a.world][a.i], 1.5);
+  plant('PLANTED BY THE EDGE', b && b.world, b && OUTL[b.world][b.i], 1.2);
+  planWord = (g2, t, x, y) => { const w = real(g2, t, x, y); if (L.some(q => q.t === t)) rec[t] = { ...w, fill: String(g2.fillStyle).toLowerCase() }; return w; };
+  try { mapDest = null; drawTown(); }
+  finally { planWord = real; L.forEach(q => { const i = TOWNLBL.indexOf(q.l); if (i >= 0) TOWNLBL.splice(i, 1); }); drawTown(); }
+  return L.map(q => { const pn = q.world ? planPanelOf(q.world) : planPanels()[0];
+    return { t: q.t, world: pn.world, h: q.o.h, sz: q.l.s, lift: V.z * q.o.h * P.K * s, base: V.ty + V.z * (q.l.y + pn.oy) * s, top: V.ty + V.z * pn.oy * s,
+      ink: P.ink.toLowerCase(), got: rec[q.t] || null }; });
 }
 
 module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }) {
@@ -424,6 +518,9 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }), errs = [];
     const LOOK = [{ wall: '#9C5A3C', cap: '#E8C9A0', h: 1.2 }, { wall: '#5E7FA3', cap: '#BFD0E0', h: 3 }];
     const decl = spots && spots.blocks.length ? { [first]: spots.blocks.map(([x, y], i) => Object.assign({ pts: [[x, y], [x + 3, y], [x + 3, y + 2], [x, y + 2]] }, LOOK[i])) } : null;
+    /* and a tall one by the north edge of the second panel, for a label that would rise out of it */
+    const north = decl && spots.second && spots.north ? (([x, y]) => ({ pts: [[x, y], [x + 3, y], [x + 3, y + 2], [x, y + 2]], wall: '#7A6A8C', cap: '#D8CDE6', h: 8 }))(spots.north) : null;
+    if (north) decl[spots.second] = [north];
     await ctx.addInitScript(d => { window.PLANDIRECTORY = true; if (d) window.OUTLINES = d; }, decl);
     try {
       const p = await open(ctx, errs);
@@ -496,6 +593,30 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
           if (room.floorShare < 0.25) F.push('in ' + room.id + ' only ' + Math.round(room.floorShare * 100) + '% of the room is drawn in the floor\'s cream');
           if (room.thing && (room.thing.middle !== 'a flat shape' || room.thing.corner !== 'the floor')) F.push('in ' + room.id + ' the thing "' + room.thing.g + '" at ' + room.thing.x + ',' + room.thing.y + ' is not a small flat shape on the floor: its middle is ' + room.thing.middle + ' and its corner ' + room.thing.corner);
           if (room.door && room.door.is !== 'gold') F.push('in ' + room.id + ' the door at ' + room.door.x + ',' + room.door.y + ' is drawn as ' + room.door.is + ', and a door is marked in gold'); }
+        /* the map as the player sees it, not a drawing made for the asking: the planted buildings stand in their colours, a road
+           is road with its dashed middle, water is water and grass is grass, where the tiles' letters put them */
+        const live = await p.evaluate(dirLive, [first, spots && spots.wet]);
+        live.buildings.forEach((o, i) => {
+          if (o.roof !== 'its roof colour') F.push('on the map as it is shown, building ' + i + ' (' + o.h + ' tall) has ' + o.roof + ' where its roof stands, and it is its roof colour');
+          if (o.face !== 'its wall colour') F.push('on the map as it is shown, building ' + i + ' (' + o.h + ' tall) has ' + o.face + ' where its south wall stands, and it is its wall colour'); });
+        if (decl && !live.buildings.length) F.push('on the map as it is shown no building from an outline stands in ' + first + ', and ' + decl[first].length + ' were planted');
+        const most = (t, what, want) => { if (!t.n) said.push('COUNT-ONLY: no panel of the plan has ' + what + ', so its colour on the map was not asked about');
+          else if (t.ok * 2 <= t.n) F.push('on the map as it is shown, ' + what + ' is ' + want + ' in only ' + t.ok + ' of ' + t.n + ' tile(s) (' + t.bad + ')'); };
+        most(live.road, 'a road', 'road grey'); most(live.dash, 'a road two tiles or more across', 'dashed along its middle'); most(live.water, 'water', 'water blue'); most(live.grass, 'grass', 'grass green');
+        /* a label on a raised building, in a pale colour: written in the look's ink, in small capitals, risen with the roof; and one
+           by the north edge of a lower panel kept inside its own panel */
+        const lab = decl ? await p.evaluate(dirLabels, [{ world: first, i: decl[first].length - 1 }, north ? { world: spots.second, i: 0 } : null]) : [];
+        lab.forEach(q => { const g = q.got, who = 'a pale label on a building ' + q.h + ' tiles tall in ' + q.world;
+          if (!g) { F.push(who + ' was not written on the map'); return; }
+          if (g.fill !== q.ink) F.push(who + ' is written in ' + g.fill + ', and a pale label is written in the look\'s ink ' + q.ink);
+          if (g.fvc !== 'small-caps') F.push(who + ' is written in ' + (g.fvc === undefined ? 'letters whose case style the canvas does not say' : '"' + g.fvc + '" letters') + ', and the look writes small capitals');
+          if (!(g.y < q.base - 0.5)) F.push(who + ' stands at ' + g.y.toFixed(1) + ' px on its own row (' + q.base.toFixed(1) + ' px), and it rises with the roof');
+          if (q.world !== first) {
+            if (q.base - q.lift - q.sz * 0.8 >= q.top) said.push('COUNT-ONLY: the label by the north edge of ' + q.world + ' would not reach the panel above, so keeping it in its panel was not asked about');
+            else if (g.b[1] < q.top - 0.5) F.push(who + ', by its north edge, reaches ' + g.b[1].toFixed(1) + ' px, above the top of its panel at ' + q.top.toFixed(1) + ' px, into the panel above'); }
+          else if (!(g.y <= q.base - q.lift / 2)) F.push(who + ' rises ' + (q.base - g.y).toFixed(1) + ' px with a roof ' + q.lift.toFixed(1) + ' px up'); });
+        if (decl && !lab.length) F.push('no label was planted on a building for the directory look');
+        if (decl && !north) said.push('COUNT-ONLY: the second panel has no plain floor by its north edge, so a label there was not asked about');
         /* every mark tapped at zoom 1 and at the highest zoom, the ◉ the same size at both */
         const taps = [], ring = [];
         const level = async (z) => { ring.push(await p.evaluate(ringPx));
@@ -514,7 +635,9 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
         else if (Math.abs(ring[1] - ring[0]) > 1) F.push('on the directory look the ◉ reaches ' + ring[1].toFixed(1) + ' px on the screen at zoom ' + zTop + ' and ' + ring[0].toFixed(1) + ' px at zoom 1');
         if (!taps[0].n) said.push('COUNT-ONLY: the plan has no mark at the start of a game, so tapping one on the directory look was not asked about');
         if (!F.length) said.push('the directory look draws every panel (' + pn.map(q => q.world + (q.room ? ', a room made a panel' : '')).join(', ') + ') and the map shows it; '
-          + up.length + ' building(s) from outlines stand raised, roof over wall; ' + (room ? room.id + ' is a floor plan (' + Math.round(room.floorShare * 100) + '% floor, walls raised with lighter tops' + (room.thing ? ', its "' + room.thing.g + '" a flat shape' : '') + (room.door ? ', its door gold' : '') + ')' : 'no room')
+          + up.length + ' building(s) from outlines stand raised, roof over wall, on the map as shown too; road grey on ' + live.road.ok + ' of ' + live.road.n + ' road tile(s), dashed on ' + live.dash.ok + ' of ' + live.dash.n
+          + ', water on ' + live.water.ok + ' of ' + live.water.n + ', grass on ' + live.grass.ok + ' of ' + live.grass.n + '; ' + lab.length + ' pale label(s) on roofs in the look\'s ink, small capitals, risen'
+          + (lab.length > 1 ? ', the one by a lower panel\'s north edge inside it' : '') + '; ' + (room ? room.id + ' is a floor plan (' + Math.round(room.floorShare * 100) + '% floor, walls raised with lighter tops' + (room.thing ? ', its "' + room.thing.g + '" a flat shape' : '') + (room.door ? ', its door gold' : '') + ')' : 'no room')
           + '; zoom on by itself to ' + zTop + '; ' + taps[0].n + ' mark(s) each chosen by a tap at zoom 1 and at ' + zTop + ' (' + taps[1].moved + ' brought into the frame), the ◉ ' + (ring[0] || 0).toFixed(1) + ' px and ' + (ring[1] || 0).toFixed(1) + ' px');
       }
       if (errs.length) F.push('the page with the directory look threw: ' + errs[0]);
