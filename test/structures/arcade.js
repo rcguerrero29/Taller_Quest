@@ -16,14 +16,19 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span }) => {
   [-1, 1].forEach(s => { const end = piers.find(q => (s < 0 ? q.x0 : q.x1) * s >= w / 2 - 0.005);
     if (!end) R.push('no pier of it stands against the block on its ' + (s < 0 ? 'west' : 'east') + ' side (at ' + f3(s * w / 2) + ')');
     else if (end.hi < e.hi - 0.3) R.push('its ' + (s < 0 ? 'west' : 'east') + ' end meets the block only to ' + f3(end.hi) + ', and it joins the block up to its cap'); });
-  /* three round arches in a row across, alike */
-  const arches = of('arch').map(p => ext([p])).sort((a, b) => mid(a).x - mid(b).x);
+  /* three round arches in a row across, alike. Round is a half circle: it rises from where it springs half as far as it spans
+     (a segmental arch of 150 degrees rises 0.77 of that, a pointed one more than 1.1), read on the arch as it is drawn; 3% is
+     what drawing the half circle in straight facets can take off its crown (eight facets to the half circle take 2%) */
+  const arches = of('arch').map(p => Object.assign(ext([p]), { p })).sort((a, b) => mid(a).x - mid(b).x), ROUND = 0.03, IMPOST = 0.05;
   if (arches.length !== 3) R.push('it turns ' + arches.length + ' arches, and an arcade of three turns three');
   else { const ws = arches.map(q => q.x1 - q.x0);
     if (Math.max(...ws) - Math.min(...ws) > 0.01) R.push('its arches are ' + ws.map(f3).join(', ') + ' wide, and an arcade\'s arches are alike');
-    arches.forEach((q, i) => { const x = mid(q).x;
-      ps.forEach(p => { const r = ext([p]); if (r.x1 > x - 0.25 && r.x0 < x + 0.25 && r.lo < M(3) && r.hi > 0.02 && p.part !== 'arch')
-        R.push('its ' + p.part + ' stands in the way under its arch ' + i + ' (below ' + f3(M(3)) + ', 3 m)'); });
+    arches.forEach((q, i) => { const x = mid(q).x, rise = q.hi - q.lo, half = (q.x1 - q.x0) / 2;
+      if (Math.abs(rise / half - 1) > ROUND) R.push('its arch ' + i + ' rises ' + f3(rise) + ' over a span of ' + f3(2 * half) + ', ' + (rise / half).toFixed(2) + ' of its half span, and a round arch rises its half span (within ' + Math.round(100 * ROUND) + '%)');
+      /* the whole opening under it, from the inside of the ring on one side to the other, less the imposts' lip (0.04) */
+      const open = q.p.s === 'torus' ? q.p.r - q.p.t - IMPOST : half - 0.14 - IMPOST;
+      ps.forEach(p => { const r = ext([p]); if (r.x1 > x - open && r.x0 < x + open && r.lo < M(3) && r.hi > 0.02 && p.part !== 'arch')
+        R.push('its ' + p.part + ' stands in the way under its arch ' + i + ' (below ' + f3(M(3)) + ', 3 m, within ' + f3(open) + ' of its middle)'); });
       if (q.lo < M(3)) R.push('its arch ' + i + ' springs at ' + f3(q.lo) + ', under 3 m (' + f3(M(3)) + ')'); }); }
   /* the voussoirs stand proud of the wall laid over them, so where each narrow course is cut to the arch is behind them */
   const vous = of('voussoir'), laid = of('wall');
