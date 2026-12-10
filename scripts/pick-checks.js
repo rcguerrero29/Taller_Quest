@@ -71,9 +71,9 @@ const CHECKS = [
   { self: 'test/gauge.js', run: 'node test/gauge.js --world plain && node test/gauge.js --world 3d && node test/gauge.js --world lib', reads: ['content/gauge/', 'content/meridian/'].concat(GAME) },
   { self: 'test/horno.js', run: 'node test/horno.js', reads: ['content/horno/', 'content/meridian/'].concat(GAME) },
   { self: 'test/offline.js', run: 'node test/offline.js', reads: ['content/horno/', 'content/meridian/'].concat(GAME) },
-  /* `lock`: it builds into one fixed folder every run on the machine shares, so the check runner holds a lock of that
-     name while it runs (scripts/run-checks.js) */
-  { self: 'test/public.js', run: 'bash scripts/build-site.sh /tmp/_site && node test/public.js /tmp/_site', lock: 'site', reads: SITE },
+  /* `lock`: the one fixed folder it builds into, which every run on the machine shares; the check runner holds
+     `<that folder>.lock` while it runs (scripts/run-checks.js) */
+  { self: 'test/public.js', run: 'bash scripts/build-site.sh /tmp/_site && node test/public.js /tmp/_site', lock: '/tmp/_site', reads: SITE },
 ];
 
 /* ---------- reading the table ---------- */
@@ -128,9 +128,19 @@ function pick(table, changed) {
   });
   return { rows, unknown, always, all };
 }
+/* the comparison point, read strictly: a name git knows as a commit, turned into its sha. A name that starts with '-'
+   would reach git as an option, and a branch name may hold shell characters, so only the sha is ever passed on */
+function resolvePoint(name, root) {
+  if (typeof name !== 'string' || !name || name.startsWith('-')) return { error: '--base needs the point to compare with after it (--base origin/main)' };
+  const r = cp.spawnSync('git', ['rev-parse', '--verify', '--quiet', '--end-of-options', name + '^{commit}'], { cwd: root || ROOT, encoding: 'utf8' });
+  const sha = String(r.stdout || '').trim();
+  return r.status === 0 && /^[0-9a-f]{40}$/.test(sha) ? { sha } : { error: 'git knows no commit called ' + name + ', so there is nothing to compare with' };
+}
+const isSha = s => /^[0-9a-f]{40}$/.test(String(s));
 function changedFiles(base) {
+  if (!isSha(base)) throw new Error('the comparison point must be a resolved commit');
   const sh = a => cp.execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-  const set = new Set(sh(['diff', '--name-only', base]).concat(sh(['ls-files', '--others', '--exclude-standard'])));
+  const set = new Set(sh(['diff', '--name-only', '--end-of-options', base, '--']).concat(sh(['ls-files', '--others', '--exclude-standard'])));
   return [...set].sort();
 }
 function report(p, changed) {
@@ -159,6 +169,7 @@ function redLines(text) {
   return reds.concat(dice.filter(d => !reds.includes(d))).map(l => l.trim()).join(' / ');
 }
 function runAll(cmds, base) {
+  if (!isSha(base)) throw new Error('the comparison point must be a resolved commit');
   const res = [], dir = path.join(os.tmpdir(), 'pick-checks-' + process.pid); let n = 0;
   const once = cmd => { const r = cp.spawnSync('bash', ['-c', cmd.replace(/\{base\}/g, base)], { cwd: ROOT, encoding: 'utf8', timeout: 25 * 60 * 1000, maxBuffer: 1 << 28 });
     const all = (r.stdout || '') + (r.stderr || ''); let log = null;
@@ -171,7 +182,8 @@ function runAll(cmds, base) {
 
 /* ---------- its own red cases ---------- */
 function selftest() {
-  const fails = [], ok = (cond, what) => { if (!cond) fails.push(what); };
+  const fails = [], ok = (cond, what) => { cases++; if (!cond) fails.push(what); };
+  let cases = 0;
   const has = (p, file, which) => p.rows.some(r => r.c.self === file && r[which]);
   let p = pick(CHECKS, ['engine/engine.js']);
   ok(has(p, 'test/smoke.js', 'main') && has(p, 'test/engine.smoke.js', 'main') && has(p, 'test/gauge.js', 'main'), 'a change to the engine runs the game\'s suites');
@@ -199,12 +211,24 @@ function selftest() {
   p = pick(CHECKS, ['engine/engine3d.js']);
   ok(has(p, 'test/lib/outlines.js', 'main'), 'a change to the engine\'s 3D file runs the outline check');
   ok(guard(CHECKS.concat([{ self: 'test/no-such-check.js', reads: [] }]), wf).some(s => /no-such-check/.test(s)), 'a row for a file that does not exist is caught');
+  /* the comparison point: only a resolved sha goes on, to git or into a command */
+  const head = cp.execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(), scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pick-checks-selftest-'));
+  ok(resolvePoint('HEAD').sha === head && /needs the point/.test(resolvePoint('--output=' + path.join(scratch, 'x')).error || '') && /no commit called/.test(resolvePoint('x;touch${IFS}pwned;#').error || ''), 'a comparison point is turned into its sha; one that starts with - or that git does not know is refused');
+  let threw = 0; try { changedFiles('HEAD'); } catch (e) { threw++; } try { runAll(['echo {base}'], 'x;echo pwned'); } catch (e) { threw++; }
+  ok(threw === 2, 'git and the commands are given only a resolved sha, never a name');
+  const cliOut = path.join(scratch, 'written-by-git');
+  const cli = cp.spawnSync(process.execPath, [__filename, '--base', '--output=' + cliOut], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+  const cli2 = cp.spawnSync(process.execPath, [__filename, '--base', 'x;touch${IFS}' + path.join(scratch, 'pwned') + ';#', '--run'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+  ok(cli.status === 2 && !fs.existsSync(cliOut) && cli2.status === 2 && !fs.existsSync(path.join(scratch, 'pwned')) && /ASKED WRONGLY/.test(cli.stdout + cli2.stdout), 'the command line refuses --base --output=<file> and a name git does not know, and nothing is written or run: ' + cli.status + ' ' + cli2.status);
+  fs.rmSync(scratch, { recursive: true, force: true });
+  const locked = CHECKS.filter(c => c.lock);
+  ok(locked.length > 0 && locked.every(c => path.isAbsolute(c.lock) && String(c.run).includes(c.lock)), 'a row\'s own lock names, in full, the folder its command builds into');
   const red = redLines('  THE DICE: the dice started from 7 on every page\nCOUNT-ONLY: one\nFAIL (index.html)\n- the tram drives through the cat\nError: the page closed\n    at one (x.js:1)\n    at two (x.js:2)\n    at three (x.js:3)\n[pid=12][err] dbus noise');
   ok(/the tram drives through the cat/.test(red), 'a red\'s own line is kept, not only its last lines: ' + red);
   ok(/started from 7/.test(red), 'the dice\'s starting number is kept with a red: ' + red);
   ok(/the third/.test(redLines('one\ntwo\nthe third')) && !/FAIL/.test(redLines('one\ntwo\nthe third')), 'a check with no FAIL line keeps its last lines');
   if (fails.length) { console.log('RED — the check picker:\n- ' + fails.join('\n- ')); process.exit(1); }
-  console.log('OK — the check picker: 19 cases, each as it should be.');
+  console.log(`OK — the check picker: ${cases} cases, each as it should be.`);
 }
 
 /* ---------- the command line ---------- */
@@ -219,16 +243,18 @@ function planFor(base) {
 if (require.main === module) {
   const a = process.argv.slice(2);
   if (a.includes('--selftest')) { selftest(); process.exit(0); }
-  const bi = a.indexOf('--base'), base = bi >= 0 ? a[bi + 1] : 'origin/main';
+  const bi = a.indexOf('--base'), name = bi >= 0 ? a[bi + 1] : 'origin/main', point = resolvePoint(name);
+  if (point.error) { console.log('THE CHECK PICKER WAS ASKED WRONGLY — nothing picked: ' + point.error); process.exit(2); }
+  const base = point.sha;
   const { bad, r } = planFor(base);
   if (bad.length) { console.log('THE TABLE IS OUT OF DATE — nothing picked:\n- ' + bad.join('\n- ')); process.exit(2); }
   console.log(r.out.join('\n'));
   if (!a.includes('--run')) { console.log(`\nTO RUN (${r.run.length}):\n- ` + r.run.join('\n- ') + `\n\nSKIPPED (${r.skip.length}):\n- ` + r.skip.join('\n- ')); process.exit(0); }
   const res = runAll(r.run.map(l => l.split('  — ')[0]), base);
   const failed = res.filter(x => x.first.code !== 0 && (!x.again || x.again.code !== 0));
-  console.log(`\n### Checks run by hand (picked by scripts/pick-checks.js against ${base}; every check also runs on GitHub)\n`);
+  console.log(`\n### Checks run by hand (picked by scripts/pick-checks.js against ${name} (${base.slice(0, 12)}); every check also runs on GitHub)\n`);
   res.forEach(x => console.log(`- \`${x.cmd.replace(/\{base\}/g, base)}\`: ${x.first.code === 0 ? 'passed' : x.again && x.again.code === 0 ? `failed (${x.first.code}), then passed run alone` : `FAILED (${x.first.code}${x.again ? `, and again alone: ${x.again.code}` : ''}) — ${(x.again || x.first).tail}${(x.again || x.first).log ? ` (the whole output: ${(x.again || x.first).log})` : ''}`}`));
   console.log(`\nSkipped (${r.skip.length}):\n- ` + r.skip.join('\n- '));
   process.exit(failed.length ? 1 : 0);
 }
-module.exports = { CHECKS, pick, guard, deps, named, redLines, planFor };
+module.exports = { CHECKS, pick, guard, deps, named, redLines, planFor, resolvePoint };
