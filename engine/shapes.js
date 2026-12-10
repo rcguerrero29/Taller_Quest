@@ -991,9 +991,109 @@ const SHAPES=(function(){
     {s:"torus",x:0,y:0.37,z:0,r:0.068,t:0.012,rx:Math.PI/2,c:IRON2,part:"band"},
     {s:"sph",x:0,y:0.42,z:0,r:0.068,sy:0.7,c:"#34363A",part:"cap"},
     {s:"sph",x:0,y:0.475,z:0,r:0.018,c:IRON2,part:"cap"}];
+  /* ---------- THE WALKWAY'S STRUCTURES (2026-12-10) — pieces bigger than a tile, bound to no letter ----------
+     A canopy, a porch, an arcade, a pergola and a planter bed are built over and beside a walkway, and each covers more than
+     one tile, so none of them is a letter: SHAPEBIND names none of them, no world's SHAPETAKE can take one, and nothing in
+     any world reads them. Today only the test page (test/structures.html) stands them and only test/structures.js measures
+     them. Each is built in a frame of its own: the middle of its footprint at (0,0), x across, its front toward +z, y up from
+     the floor, in tiles (1.0 a tile and a person about 1.0 tall; 1.8 m where a world's tile is 1.8 m). Each says, on itself:
+       span   [w, d]   the footprint in tiles, which every part stays inside
+       at     where it stands: "walkway" (across or over one, between the blocks either side), "front" (against a building's
+              front, which is behind it, at -z) or "ground" (on open ground)
+     and each part says what it is (`part`), in the order a builder puts the thing up, so a check can name what is missing.
+     A surface open to the sky on top (a roof, a ledge, a slat, a cap, a bed's soil) is a part of its own and says `top:1`, so a
+     later layer laid on what is uppermost (snow) can find it without taking the thing apart. */
+  /* a straight member from point a to point b (each [x,y,z]), w wide and h deep across it: its length runs along its own z,
+     turned yaw-first (YXZ) so a rafter pitched up a slope keeps its top face on the slope */
+  const stick=(a,b,w,h,c,part,more)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz)||1e-6;
+    return Object.assign({s:"box",x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,z:(a[2]+b[2])/2,w,h,d:L,ry:Math.atan2(dx,dz),rx:-Math.asin(dy/L),c,part},more||{});};
+  /* what one side of a four-sided thing has, on all four: the parts built for the front (+z), turned a quarter at a time */
+  const fourSides=f=>[0,1,2,3].flatMap(k=>turned(f(k),k*Math.PI/2));
+
+  /* A ROUND ARCH IN A WALL, as a mason turns one: the ring of the arch first (one band round the opening, as deep as the wall,
+     springing from the imposts at `ys`), its voussoirs set on it, an odd number, each a little proud of the wall's face, then
+     the wall laid over them: in the haunches in narrow courses, each cut to sit behind the voussoirs, and over the crown in one
+     course up to `top`. The voussoirs hide where each narrow course is cut, and the one course over the crown leaves no seam
+     there. Built across x with its middle at x 0 and its depth through z, for an opening `wd` wide; `c` the wall, `cr` the
+     ring and its voussoirs. */
+  const archWall=(wd,ys,top,deep,c,cr,part)=>{const r=wd/2,t=0.07,p=[{s:"torus",x:0,y:ys,z:0,r:r+t,t,arc:Math.PI,sz:deep/2/t,c:cr,part:"arch"}];
+    const N=Math.max(7,2*Math.round(r/0.16)+1),a=Math.PI/N,ri=r+0.012,vw=2*(ri+2*t)*Math.sin(a/2)+0.004;
+    for(let k=0;k<N;k++){const f=(k+0.5)*a,m=ri+t;
+      p.push({s:"box",x:m*Math.cos(f),y:ys+m*Math.sin(f),z:0,w:vw,h:2*t,d:deep+0.03,rz:f-Math.PI/2,c:cr,part:"voussoir"});}
+    const Rb=r+0.11,yU=Math.min(top,ys+Rb),n=Math.max(6,Math.round(wd/0.08)),s=wd/n;
+    for(let i=0;i<n;i++){const xa=-r+i*s,xb=xa+s,xo=Math.max(Math.abs(xa),Math.abs(xb)),yb=ys+Math.sqrt(Math.max(0,Rb*Rb-xo*xo));
+      if(yU-yb>0.005)p.push({s:"box",x:(xa+xb)/2,y:(yb+yU)/2,z:0,w:s+0.002,h:yU-yb,d:deep,c,part});}
+    if(top-yU>0.005)p.push({s:"box",x:0,y:(yU+top)/2,z:0,w:wd,h:top-yU,d:deep,c,part});
+    return p;};
+  const moved=(parts,dx,dz)=>parts.map(q=>({...q,x:q.x+dx,z:q.z+dz}));
+
+  /* THE PORCH (2026-12-10): an open corner porch in front of a shop's doors, built as a mason builds one. A tiled floor, raised
+     bases, square cream piers on them (two free at the front, two half piers against the shop front behind), imposts, then
+     the arches turned between them, a wide one across the front and a narrower one on the open side (`side`: 1 the east,
+     -1 the west; the other side is walled), the wall over each laid to the ledge; a flat roof, a heavy ledge round it, and
+     over the ledge a parapet whose top edge sweeps down in a curve from a pedestal at each front corner to the shop front
+     behind; an urn-shaped finial on each pedestal; a lantern on each front pier and, at their feet, the street's urns
+     (`urn`, above) with their agaves. Its back edge is the shop front (it stands `at` "front"); about 4.7 m across (5.2 m at its
+     ledge) and to the tops of its finials about 6.4 m, under a one-storey row of shops. */
+  const CREAM="#EFE5CE",CREAM2="#D9CBAE",SPAND="#E8DCC1",BASE="#CDBB98",BASE2="#B09C79",LEDGE="#F4ECD8",LEDGE2="#DCCFB4",
+        ROOFTOP="#B7AC97",FLOOR="#B66D4A",FLOOR2="#9E5A3B",RINGC="#F6EFDD";
+  const porch=(o)=>{const side=o&&o.side===-1?-1:1,p=[];
+    const W=2.6,D=1.7,DS=2.3,zb=-DS/2,zf=zb+D,PS=0.34,BS=0.44,BH=0.3,YS=1.3,YL=2.5,YLT=2.74,YT=2.98,Y0=2.75;
+    const xp=W/2-PS/2,zpf=zf-PS/2,zpb=zb+0.12;
+    /* the floor, the bases, the piers on them, the imposts */
+    p.push({s:"box",x:0,y:0.025,z:(zb+zf)/2,w:W-0.04,h:0.05,d:D,c:FLOOR,cb:FLOOR2,part:"floor",top:1});
+    [[-xp,zpf,BS,BS],[xp,zpf,BS,BS],[-xp,zb+0.16,BS,0.28],[xp,zb+0.16,BS,0.28]].forEach(([x,z,w,d])=>
+      p.push({s:"box",x,y:BH/2,z,w,h:BH,d,c:BASE,cb:BASE2,part:"base"},{s:"box",x,y:BH+0.02,z,w:w+0.04,h:0.04,d:d+0.04,c:BASE,part:"base"}));
+    [[-xp,zpf,PS],[xp,zpf,PS],[-xp,zpb,0.24],[xp,zpb,0.24]].forEach(([x,z,d])=>
+      p.push({s:"box",x,y:(BH+0.04+YL)/2,z,w:PS,h:YL-BH-0.04,d,c:CREAM,cb:CREAM2,part:"pier"}));
+    [[-xp,zpf,PS],[xp,zpf,PS],[-xp,zpb+0.03,0.24],[xp,zpb+0.03,0.24]].forEach(([x,z,d])=>
+      p.push({s:"box",x,y:YS-0.035,z,w:PS+0.06,h:0.07,d:d+0.06,c:LEDGE,part:"impost"}));
+    /* the arches: the wide one across the front, the narrow one on the open side, and the walled side */
+    archWall(W-2*PS,YS,YL,0.3,SPAND,RINGC,"spandrel").forEach(q=>p.push(moved([q],0,zpf)[0]));
+    const sd=(zf-PS)-(zb+0.24),sz=((zf-PS)+(zb+0.24))/2;
+    turned(archWall(sd,YS,YL,0.3,SPAND,RINGC,"spandrel"),Math.PI/2).forEach(q=>p.push(moved([q],side*xp,sz)[0]));
+    p.push({s:"box",x:0,y:YS+(W-2*PS)/2+0.2,z:zpf+0.01,w:0.15,h:0.22,d:0.34,c:LEDGE,part:"keystone"});
+    p.push({s:"box",x:-side*xp,y:(BH+YL)/2,z:sz,w:0.26,h:YL-BH,d:sd+0.01,c:SPAND,cb:CREAM2,part:"wall"});
+    /* the roof, the heavy ledge round its three open edges */
+    p.push({s:"box",x:0,y:(YL+YLT-0.06)/2,z:(zb+zf)/2,w:W-0.1,h:YLT-0.06-YL,d:D-0.02,c:ROOFTOP,part:"roof",top:1});
+    p.push({s:"box",x:0,y:YL+0.06,z:zf-0.15,w:W+0.08,h:0.12,d:0.38,c:LEDGE,cb:LEDGE2,part:"ledge"},
+           {s:"box",x:0,y:YL+0.18,z:zf-0.12,w:W+0.2,h:0.12,d:0.5,c:LEDGE,part:"ledge",top:1});
+    [-1,1].forEach(s=>p.push({s:"box",x:s*(W/2-0.15),y:YL+0.06,z:(zb+zf)/2,w:0.38,h:0.12,d:D,c:LEDGE,cb:LEDGE2,part:"ledge",top:1},
+                             {s:"box",x:s*(W/2-0.12),y:YL+0.18,z:(zb+zf-0.12)/2+0.06,w:0.5,h:0.12,d:D-0.06,c:LEDGE,part:"ledge",top:1}));
+    /* the parapet: a pedestal at each front corner, a low wall between them, and each side sweeping down to the shop front */
+    [-1,1].forEach(s=>p.push({s:"box",x:s*xp,y:(YLT+YT)/2,z:zpf,w:0.38,h:YT-YLT,d:0.38,c:CREAM,cb:CREAM2,part:"pedestal"},
+                             {s:"box",x:s*xp,y:YT+0.025,z:zpf,w:0.44,h:0.05,d:0.44,c:LEDGE,part:"pedestal",top:1}));
+    p.push({s:"box",x:0,y:YLT+0.08,z:zpf,w:W-0.76,h:0.16,d:0.22,c:CREAM,part:"parapet"},
+           {s:"box",x:0,y:YLT+0.18,z:zpf,w:W-0.76,h:0.04,d:0.28,c:LEDGE,part:"coping",top:1});
+    const zs=zf-0.36,yAt=u=>Y0+(YT-0.04-Y0)*(1-Math.sqrt(Math.max(0,1-u*u))),N=9,U=i=>Math.sin(i/N*Math.PI/2),zAt=u=>zb+0.015+u*(zs-zb-0.015);
+    [-1,1].forEach(s=>{const x=s*xp;
+      for(let i=0;i<N;i++){const ua=U(i),ub=U(i+1),ya=yAt(ua),yb=yAt(ub),top=(ya+yb)/2;
+        p.push({s:"box",x,y:(YLT+top)/2,z:(zAt(ua)+zAt(ub))/2,w:0.22,h:top-YLT,d:zAt(ub)-zAt(ua)+0.004,c:CREAM,cb:CREAM2,part:"parapet"});}
+      for(let i=0;i<N;i++){const ua=U(i),ub=U(i+1);
+        p.push(stick([x,yAt(ua)+0.01,zAt(ua)],[x,yAt(ub)+0.01,zAt(ub)],0.28,0.05,LEDGE,"coping",{top:1}));}});
+    /* a finial on each pedestal: a plinth, an urn's body, a neck and a point */
+    [-1,1].forEach(s=>{const x=s*xp,y=YT+0.05;
+      p.push({s:"box",x,y:y+0.04,z:zpf,w:0.2,h:0.08,d:0.2,c:CREAM,part:"finial",top:1},
+             {s:"cyl",x,y:y+0.11,z:zpf,rt:0.08,rb:0.05,h:0.065,c:CREAM,part:"finial"},
+             {s:"sph",x,y:y+0.22,z:zpf,r:0.11,sy:0.95,c:CREAM,cb:CREAM2,part:"finial",top:1},
+             {s:"cyl",x,y:y+0.34,z:zpf,rt:0.03,rb:0.055,h:0.05,c:CREAM,part:"finial",top:1},
+             {s:"sph",x,y:y+0.4,z:zpf,r:0.05,sy:1.1,c:CREAM,part:"finial",top:1},
+             {s:"cone",x,y:y+0.48,z:zpf,r:0.028,h:0.1,c:CREAM,part:"finial",top:1});});
+    /* a lantern on each front pier, and the urns at their feet; what of an urn the sky sees on top says so */
+    const URNTOP=["body","shoulder","neck","lip","handle","plant"],urnTop=q=>URNTOP.includes(q.part)||(q.part==="plinth"&&q.h<0.1);   /* its slab, not the block under it */
+    [-1,1].forEach(s=>{const x=s*xp,z=zf+0.05,y=0.98;
+      p.push({s:"box",x,y:y+0.13,z:z+0.01,w:0.03,h:0.03,d:0.12,c:IRON,part:"lantern"},
+             {s:"box",x,y,z:z+0.07,w:0.11,h:0.17,d:0.11,c:LAMP,a:0.55,part:"lantern"},
+             {s:"cone",x,y:y+0.12,z:z+0.07,r:0.09,h:0.07,c:IRON,part:"lantern",top:1},
+             {s:"cyl",x,y:y-0.1,z:z+0.07,r:0.06,h:0.03,c:IRON,part:"lantern"},
+             {s:"sph",x,y,z:z+0.07,r:0.035,c:"#FFF1C4",lit:1,part:"light"});
+      urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},urnTop(q)?{top:1}:{})));});
+    return p;};
+  porch.span=[2.9,2.3];porch.at="front";
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
-          lampPost,bowlPlanter,urn,bench,shortPost};
+          lampPost,bowlPlanter,urn,bench,shortPost,
+          porch};
   return SH;
 })();
 
