@@ -1146,10 +1146,77 @@ const SHAPES=(function(){
       urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},urnTop(q)?{top:1}:{})));});
     return p;};
   porch.span=[2.9,2.3];porch.at="front";porch.refused=o=>porchSet(o).R.slice();
+  /* THE ARCADE (2026-12-10): three round arches across a walkway, joining the blocks on either side, built as a mason builds
+     an arcade: a plinth course, the piers on it (a half pier against each block's wall and two free between), cream imposts,
+     the three arches turned from them, the wall laid over the arches, and a cream cap along the top, a cornice under its
+     coping. Warm orange stucco; four tiles across, a walkway's width, its ends on the blocks' walls (it stands `at`
+     "walkway"); the arches spring at about 3.2 m and their crowns stand about 4 m clear, the cap about 5.1 m up. */
+  const STUCCO="#DB7A41",STUCCO2="#B95F2E",RINGO="#E89159",SOCLE="#A9552B",CAPC="#F2E7CE",CAPC2="#DCCDAF";
+  const arcade=()=>{const p=[],W=4,DP=0.5,EP=0.3,IP=0.34,YS=1.76,YT=2.68,n=3,op=(W-2*EP-2*IP)/n;
+    const xs=[-W/2+EP/2,-W/2+EP+op+IP/2,W/2-EP-op-IP/2,W/2-EP/2],ws=[EP,IP,IP,EP];
+    /* the plinth course and the piers on it */
+    xs.forEach((x,i)=>p.push({s:"box",x:x+(i===0?0.01:i===3?-0.01:0),y:0.14,z:0,w:ws[i]+(i%3?0.06:0.04)-0.02,h:0.28,d:DP+0.06,c:SOCLE,cb:"#8E4522",part:"plinth"}));
+    xs.forEach((x,i)=>p.push({s:"box",x,y:(0.28+YT)/2,z:0,w:ws[i],h:YT-0.28,d:DP,c:STUCCO,cb:STUCCO2,part:"pier"}));
+    xs.forEach((x,i)=>p.push({s:"box",x:x+(i===0?0.02:i===3?-0.02:0),y:YS-0.04,z:0,w:ws[i]+(i%3?0.08:0.04),h:0.08,d:DP+0.08,c:CAPC,part:"impost"}));
+    /* the three arches, and the wall laid over each */
+    for(let k=0;k<n;k++){const cx=-W/2+EP+op/2+k*(op+IP);
+      archWall(op,YS,YT,DP,STUCCO,RINGO,"wall").forEach(q=>p.push(moved([q],cx,0)[0]));
+      p.push({s:"box",x:cx,y:YS+op/2+0.12,z:0,w:0.12,h:0.2,d:DP+0.04,c:CAPC,part:"keystone"});}
+    /* the cream cap: a cornice and its coping, open to the sky */
+    p.push({s:"box",x:0,y:YT+0.05,z:0,w:W,h:0.1,d:DP+0.12,c:CAPC,cb:CAPC2,part:"cap"},
+           {s:"box",x:0,y:YT+0.14,z:0,w:W,h:0.08,d:DP+0.2,c:CAPC,part:"cap",top:1});
+    return p;};
+  arcade.span=[4,0.7];arcade.at="walkway";
+  /* THE CANOPY (2026-12-10): a tall open timber canopy over a walkway's mouth, as a carpenter raises one. Footings set, four
+     tall posts stood on them at the corners only, braced to a ring of beams; four hip rafters from the corners to a king
+     post at the peak, jack rafters up each face to the hips, and open slats nailed across them, so the pyramid is a roof
+     you see the sky through. Under the peak a large iron hoop hangs on four rods with its lamps, and across the front a
+     dark sign board hangs from the beam, its face left for the name a world gives (`name`: carried on the board's face part,
+     `slot:"name"`, as `text`; the parts draw no letters, so whoever stands it writes the name there). Four tiles across,
+     a walkway's width, its peak at 5.4 (about 9.7 m), over a one-storey row of shops; nothing but the four posts comes
+     down below the sign, so the walkway under it stays open. */
+  const TIMBER="#7B5536",TIMBER2="#5A3B23",BEAM="#5C3D25",BEAM2="#4A311D",RAFTER="#6E4C2F",SLATW="#A47C52",SLATW2="#8A6542",
+        FOOTING="#C4B8A2",FOOTING2="#A3967F",BOARD="#2A2421",BOARD2="#1E1A18",BRASS="#B08A4A",HOOP="#2A2B2F",GLOW="#FFE6A3";
+  const canopy=(o)=>{const p=[],name=o&&typeof o.name==="string"?o.name:"";
+    const PC=1.72,YB=3.18,YP=3.42,YK=5.08,HP=1.86,EV=1.94,k=(YK-YP)/HP,roofY=t=>YK-k*t;   /* posts' centres, beam foot, plate, peak; the slope */
+    /* the footings, then the posts on them, one at each corner */
+    fourSides(()=>[{s:"box",x:PC,y:0.11,z:PC,w:0.38,h:0.22,d:0.38,c:FOOTING,cb:FOOTING2,part:"footing",top:1}]).forEach(q=>p.push(q));
+    fourSides(()=>[{s:"box",x:PC,y:(0.22+YB)/2,z:PC,w:0.2,h:YB-0.22,d:0.2,c:TIMBER,cb:TIMBER2,part:"post"}]).forEach(q=>p.push(q));
+    /* the ring of beams on the posts, each lapped past the corners, then the braces from post to beam */
+    fourSides(()=>[{s:"box",x:0,y:YB+0.12,z:PC,w:2*PC+0.42,h:0.24,d:0.17,c:BEAM,cb:BEAM2,part:"beam",top:1}]).forEach(q=>p.push(q));
+    fourSides(()=>[stick([PC-0.06,YB-0.62,PC],[PC-0.62,YB-0.02,PC],0.08,0.08,BEAM,"brace"),
+                   stick([PC,YB-0.62,PC-0.06],[PC,YB-0.02,PC-0.62],0.08,0.08,BEAM,"brace")]).forEach(q=>p.push(q));
+    /* the king post at the peak, then the hips from each corner up to it */
+    p.push({s:"box",x:0,y:YK-0.2,z:0,w:0.2,h:0.62,d:0.2,c:TIMBER,cb:TIMBER2,part:"king post"});
+    fourSides(()=>[stick([EV-0.06,roofY(EV-0.06)-0.09,EV-0.06],[0.1,roofY(0.1)-0.09,0.1],0.11,0.16,RAFTER,"hip",{top:1})]).forEach(q=>p.push(q));
+    /* the jack rafters up each face, from the eave to the hip (the middle one to the king post) */
+    fourSides(()=>[-1.2,-0.6,0,0.6,1.2].map(x=>{const t=Math.max(Math.abs(x),0.1);
+      return stick([x,roofY(EV)-0.08,EV],[x,roofY(t)-0.08,t],0.08,0.13,RAFTER,"rafter",{top:1});})).forEach(q=>p.push(q));
+    /* the slats across them, each as long as the face is wide where it lies, with the sky between */
+    const tilt=Math.atan(k);
+    fourSides(()=>{const L=[];for(let t=0.42;t<=EV+0.001;t+=0.2)
+      L.push({s:"box",x:0,y:roofY(t)+0.015,z:t,w:2*t-0.06,h:0.035,d:0.10,rx:tilt,c:SLATW,cb:SLATW2,part:"slat",top:1});return L;}).forEach(q=>p.push(q));
+    p.push({s:"cyl",x:0,y:YK+0.16,z:0,rt:0.05,rb:0.13,h:0.1,c:BEAM,part:"cap",top:1},{s:"cone",x:0,y:YK+0.29,z:0,r:0.06,h:0.18,c:HOOP,part:"cap",top:1});
+    /* the hoop, hung on four rods from the king post's foot, and its lamps */
+    const YR=2.98,RR=0.72;
+    fourSides(()=>[stick([0,YK-0.5,0.02],[RR*0.7071,YR+0.02,RR*0.7071],0.022,0.022,HOOP,"rod")]).forEach(q=>p.push(q));
+    p.push({s:"torus",x:0,y:YR,z:0,r:RR,t:0.04,rx:Math.PI/2,c:HOOP,part:"hoop",top:1},
+           {s:"torus",x:0,y:YR-0.09,z:0,r:RR*0.93,t:0.018,rx:Math.PI/2,c:HOOP,part:"hoop",top:1});
+    for(let i=0;i<6;i++){const a=(i+0.5)/6*Math.PI*2,lx=Math.cos(a)*RR,lz=Math.sin(a)*RR;
+      p.push({s:"cyl",x:lx,y:YR+0.05,z:lz,rt:0.045,rb:0.03,h:0.06,c:BRASS,part:"lamp"},{s:"sph",x:lx,y:YR+0.12,z:lz,r:0.05,sy:1.3,c:GLOW,lit:1,part:"light"});}
+    /* the sign board across the front, hung from the beam on two straps, its frame, and the face left for the name */
+    const SZ=PC+0.14,SY=YB-0.36,SW=3.0,SH=0.46;
+    [-1.05,1.05].forEach(x=>p.push({s:"box",x,y:YB-0.06,z:SZ,w:0.05,h:0.2,d:0.02,c:HOOP,part:"strap"}));
+    p.push({s:"box",x:0,y:SY,z:SZ,w:SW,h:SH,d:0.06,c:BOARD,cb:BOARD2,part:"sign",top:1},
+           {s:"box",x:0,y:SY+SH/2-0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign",top:1},
+           {s:"box",x:0,y:SY-SH/2+0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign"},
+           {s:"box",x:0,y:SY,z:SZ+0.034,w:SW-0.3,h:SH-0.12,d:0.01,c:BOARD,part:"sign",slot:"name",text:name});
+    return p;};
+  canopy.span=[4,4];canopy.at="walkway";
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
           lampPost,bowlPlanter,urn,bench,shortPost,
-          porch};
+          porch,arcade,canopy};
   return SH;
 })();
 
