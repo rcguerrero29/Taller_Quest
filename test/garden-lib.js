@@ -11,12 +11,17 @@
 
    THE GARDEN: every plant file of test/garden/, each with its tree and its season. A file named for the tree alone is the
    season its tree has no other file for (the oak's is its summer, the maple's and the aspen's their autumn, the cherry's and
-   the jacaranda's their spring). The plant check asks that this list and the folder hold the same files (test/plants.js, P). */
+   the jacaranda's their spring). A tree that has one look all year (an evergreen: the fan palm, 2026-12-10) is in place
+   "every" instead of a season, and its files stand across its row in the four places, each named for itself: the palm's are
+   three tall street palms, each its own tree (its height, lean, fronds and skirt dealt by its own seed), and a short one for a
+   planter. The plant check asks that this list and the folder hold the same files, and that an evergreen is in no season and
+   has at most four (test/plants.js, P). */
 (function (root) {
   'use strict';
   const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-  const TREES = ['oak', 'jacaranda', 'pine', 'willow', 'birch', 'maple', 'aspen', 'cherry'];
+  const TREES = ['palm', 'oak', 'jacaranda', 'pine', 'willow', 'birch', 'maple', 'aspen', 'cherry'];   /* the palm at the back, so its tall crowns hide no row */
   const GARDEN = Object.freeze([
+    ['palm', 'every', 'fan_palm_tall_1'], ['palm', 'every', 'fan_palm_tall_2'], ['palm', 'every', 'fan_palm_tall_3'], ['palm', 'every', 'fan_palm_short'],
     ['oak', 'spring', 'oak_spring'], ['oak', 'summer', 'oak_tree'], ['oak', 'autumn', 'oak_autumn'], ['oak', 'winter', 'oak_winter'],
     ['jacaranda', 'spring', 'jacaranda'], ['jacaranda', 'summer', 'jacaranda_summer'], ['jacaranda', 'autumn', 'jacaranda_autumn'], ['jacaranda', 'winter', 'jacaranda_winter'],
     ['pine', 'spring', 'pine_spring'], ['pine', 'autumn', 'pine_autumn'], ['pine', 'winter', 'pine_winter'],

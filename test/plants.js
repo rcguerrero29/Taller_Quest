@@ -42,7 +42,9 @@
         is near and none of the inner shell, and a layer with no height or another shape refused
      P  the test garden (test/garden/<kind>.json, the plant files the test page grows, renamed by scripts/plant-names.js):
         every file is named for its kind, passes every rule above and builds, near and far; and the test page's list of trees
-        in their seasons (GARDEN in test/garden-lib.js) names every file in the folder, once, and no file the folder lacks
+        in their seasons (GARDEN in test/garden-lib.js) names every file in the folder, once, and no file the folder lacks; each
+        of its places is a season or "every" (an evergreen, one look all year), and an evergreen tree is in no season of its
+        own and has at most four files, one to each of the four places in its row
      K  the dials: locked in a world that does not say exactly PLANTDIALS=true, where a dial asked for builds the file as it
         is, byte for byte, and says so; open, each dial changes what it says and nothing else (leaves times the dial, at least
         one; every cylinder and cone as thick times the dial; up to four extra branches, copies of a branch that marks its
@@ -558,10 +560,25 @@ function garden(dir, fresh, kinds) {
   return { red, n: files.length };
 }
 
+/* P, the page's list: each tree's places are seasons, or "every" for a tree that has one look all year (an evergreen, the
+   palm's from 2026-12-10), whose files stand across its row in the four places the seasons have, so it has at most four
+   and is in no season besides, or one of its files would be drawn over another */
+const PLACES = ['spring', 'summer', 'autumn', 'winter', 'every'];
+function places(list) {
+  const red = [], say = m => red.push('P  ' + m), byTree = {};
+  list.forEach(g => { if (!PLACES.includes(g.season)) say('the test page puts ' + g.kind + ' in ' + JSON.stringify(String(g.season).slice(0, 20)) + ', which is neither a season nor "every"');
+    (byTree[g.tree] = byTree[g.tree] || []).push(g); });
+  Object.keys(byTree).forEach(t => { const ev = byTree[t].filter(g => g.season === 'every');
+    if (!ev.length) return;
+    if (ev.length < byTree[t].length) say('the test page has the ' + t + ' both in every season and in a season of its own, so one of its files would be drawn over another');
+    if (ev.length > 4) say('the test page gives the evergreen ' + t + ' ' + ev.length + ' files, more than the four places in its row'); });
+  return red;
+}
+
 function main() {
-  const src = fs.readFileSync(path.join(ROOT, 'engine', 'engine3d.js'), 'utf8');
-  const red = check(src), G = red.length ? { red: [], n: 0 } : garden(path.join(ROOT, 'test', 'garden'), load(src), require('./garden-lib.js').GARDEN.map(g => g.kind));
-  red.push(...G.red);
+  const src = fs.readFileSync(path.join(ROOT, 'engine', 'engine3d.js'), 'utf8'), GL = require('./garden-lib.js').GARDEN;
+  const red = check(src), G = red.length ? { red: [], n: 0 } : garden(path.join(ROOT, 'test', 'garden'), load(src), GL.map(g => g.kind));
+  red.push(...G.red, ...places(GL));
   const bi = process.argv.indexOf('--base'), notes = [];
   if (bi > 0) {
     const ref = process.argv[bi + 1] || '';
@@ -683,6 +700,15 @@ function selftest() {
       if (!good || !r.some(x => want.test(x))) { console.log('FAIL the plant "' + name + '" is not red in its own sentence' + (r.length ? ' (it printed: ' + r[0].slice(0, 200) + ')' : ' (the check stayed green)')); bad++; }
       else console.log('red, as it should be: ' + name); });
     fs.rmSync(tmp, { recursive: true, force: true }); }
+  /* P, the page's list: a place that is no season, an evergreen also in a season, and an evergreen with five files */
+  { const e = (tree, season, kind) => ({ tree, season, kind }), ok = [e('oak', 'spring', 'a'), e('palm', 'every', 'b'), e('palm', 'every', 'c')];
+    [['a tree put in a place that is neither a season nor every', ok.concat([e('oak', 'monsoon', 'd')]), /puts d in "monsoon", which is neither a season nor "every"/],
+     ['an evergreen tree also put in a season of its own', ok.concat([e('palm', 'winter', 'd')]), /has the palm both in every season and in a season of its own/],
+     ['an evergreen tree with more files than its row has places', ok.concat(['d', 'f', 'g'].map(k => e('palm', 'every', k))), /gives the evergreen palm 5 files, more than the four places/]].forEach(([name, list, want]) => {
+      n++; const r = places(list);
+      if (!r.some(x => want.test(x))) { console.log('FAIL the plant "' + name + '" is not red in its own sentence' + (r.length ? ' (it printed: ' + r[0].slice(0, 200) + ')' : ' (the check stayed green)')); bad++; }
+      else console.log('red, as it should be: ' + name); });
+    if (places(ok).length) { console.log('FAIL a good list of places is red: ' + places(ok)[0]); bad++; } }
   /* N, against a base: the engine as it is stands for the base, and a change renames one of its shapes */
   { n++; const renamed = plant('\n  round_petal_1:{', '\n  round_petal_2:{'), r = namesAgainst(renamed, src);
     if (!r.red.some(x => /round_petal_1, which the base holds, is gone/.test(x))) { console.log('FAIL the plant "a leaf shape renamed between the base and the change" is not red in its own sentence'); bad++; }
