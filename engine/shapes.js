@@ -1027,6 +1027,69 @@ const SHAPES=(function(){
     return p;};
   const moved=(parts,dx,dz)=>parts.map(q=>({...q,x:q.x+dx,z:q.z+dz}));
 
+  /* THE PORCH (2026-12-10): an open corner porch in front of a shop's doors, built as a mason builds one. A tiled floor, raised
+     bases, square cream piers on them (two free at the front, two half piers against the shop front behind), imposts, then
+     the arches turned between them, a wide one across the front and a narrower one on the open side (`side`: 1 the east,
+     -1 the west; the other side is walled), the wall over each laid to the ledge; a flat roof, a heavy ledge round it, and
+     over the ledge a parapet whose top edge sweeps down in a curve from a pedestal at each front corner to the shop front
+     behind; an urn-shaped finial on each pedestal; a lantern on each front pier and, at their feet, the street's urns
+     (`urn`, above) with their agaves. Its back edge is the shop front (it stands `at` "front"); about 4.7 m across (5.2 m at its
+     ledge) and to the tops of its finials about 6.4 m, under a one-storey row of shops. */
+  const CREAM="#EFE5CE",CREAM2="#D9CBAE",SPAND="#E8DCC1",BASE="#CDBB98",BASE2="#B09C79",LEDGE="#F4ECD8",LEDGE2="#DCCFB4",
+        ROOFTOP="#B7AC97",FLOOR="#B66D4A",FLOOR2="#9E5A3B",RINGC="#F6EFDD";
+  const porch=(o)=>{const side=o&&o.side===-1?-1:1,p=[];
+    const W=2.6,D=1.7,DS=2.3,zb=-DS/2,zf=zb+D,PS=0.34,BS=0.44,BH=0.3,YS=1.3,YL=2.5,YLT=2.74,YT=2.98,Y0=2.75;
+    const xp=W/2-PS/2,zpf=zf-PS/2,zpb=zb+0.12;
+    /* the floor, the bases, the piers on them, the imposts */
+    p.push({s:"box",x:0,y:0.025,z:(zb+zf)/2,w:W-0.04,h:0.05,d:D,c:FLOOR,cb:FLOOR2,part:"floor",top:1});
+    [[-xp,zpf,BS,BS],[xp,zpf,BS,BS],[-xp,zb+0.16,BS,0.28],[xp,zb+0.16,BS,0.28]].forEach(([x,z,w,d])=>
+      p.push({s:"box",x,y:BH/2,z,w,h:BH,d,c:BASE,cb:BASE2,part:"base"},{s:"box",x,y:BH+0.02,z,w:w+0.04,h:0.04,d:d+0.04,c:BASE,part:"base"}));
+    [[-xp,zpf,PS],[xp,zpf,PS],[-xp,zpb,0.24],[xp,zpb,0.24]].forEach(([x,z,d])=>
+      p.push({s:"box",x,y:(BH+0.04+YL)/2,z,w:PS,h:YL-BH-0.04,d,c:CREAM,cb:CREAM2,part:"pier"}));
+    [[-xp,zpf,PS],[xp,zpf,PS],[-xp,zpb+0.03,0.24],[xp,zpb+0.03,0.24]].forEach(([x,z,d])=>
+      p.push({s:"box",x,y:YS-0.035,z,w:PS+0.06,h:0.07,d:d+0.06,c:LEDGE,part:"impost"}));
+    /* the arches: the wide one across the front, the narrow one on the open side, and the walled side */
+    archWall(W-2*PS,YS,YL,0.3,SPAND,RINGC,"spandrel").forEach(q=>p.push(moved([q],0,zpf)[0]));
+    const sd=(zf-PS)-(zb+0.24),sz=((zf-PS)+(zb+0.24))/2;
+    turned(archWall(sd,YS,YL,0.3,SPAND,RINGC,"spandrel"),Math.PI/2).forEach(q=>p.push(moved([q],side*xp,sz)[0]));
+    p.push({s:"box",x:0,y:YS+(W-2*PS)/2+0.2,z:zpf+0.01,w:0.15,h:0.22,d:0.34,c:LEDGE,part:"keystone"});
+    p.push({s:"box",x:-side*xp,y:(BH+YL)/2,z:sz,w:0.26,h:YL-BH,d:sd+0.01,c:SPAND,cb:CREAM2,part:"wall"});
+    /* the roof, the heavy ledge round its three open edges */
+    p.push({s:"box",x:0,y:(YL+YLT-0.06)/2,z:(zb+zf)/2,w:W-0.1,h:YLT-0.06-YL,d:D-0.02,c:ROOFTOP,part:"roof",top:1});
+    p.push({s:"box",x:0,y:YL+0.06,z:zf-0.15,w:W+0.08,h:0.12,d:0.38,c:LEDGE,cb:LEDGE2,part:"ledge"},
+           {s:"box",x:0,y:YL+0.18,z:zf-0.12,w:W+0.2,h:0.12,d:0.5,c:LEDGE,part:"ledge",top:1});
+    [-1,1].forEach(s=>p.push({s:"box",x:s*(W/2-0.15),y:YL+0.06,z:(zb+zf)/2,w:0.38,h:0.12,d:D,c:LEDGE,cb:LEDGE2,part:"ledge",top:1},
+                             {s:"box",x:s*(W/2-0.12),y:YL+0.18,z:(zb+zf-0.12)/2+0.06,w:0.5,h:0.12,d:D-0.06,c:LEDGE,part:"ledge",top:1}));
+    /* the parapet: a pedestal at each front corner, a low wall between them, and each side sweeping down to the shop front */
+    [-1,1].forEach(s=>p.push({s:"box",x:s*xp,y:(YLT+YT)/2,z:zpf,w:0.38,h:YT-YLT,d:0.38,c:CREAM,cb:CREAM2,part:"pedestal"},
+                             {s:"box",x:s*xp,y:YT+0.025,z:zpf,w:0.44,h:0.05,d:0.44,c:LEDGE,part:"pedestal",top:1}));
+    p.push({s:"box",x:0,y:YLT+0.08,z:zpf,w:W-0.76,h:0.16,d:0.22,c:CREAM,part:"parapet"},
+           {s:"box",x:0,y:YLT+0.18,z:zpf,w:W-0.76,h:0.04,d:0.28,c:LEDGE,part:"coping",top:1});
+    const zs=zf-0.36,yAt=u=>Y0+(YT-0.04-Y0)*(1-Math.sqrt(Math.max(0,1-u*u))),N=9,U=i=>Math.sin(i/N*Math.PI/2),zAt=u=>zb+0.015+u*(zs-zb-0.015);
+    [-1,1].forEach(s=>{const x=s*xp;
+      for(let i=0;i<N;i++){const ua=U(i),ub=U(i+1),ya=yAt(ua),yb=yAt(ub),top=(ya+yb)/2;
+        p.push({s:"box",x,y:(YLT+top)/2,z:(zAt(ua)+zAt(ub))/2,w:0.22,h:top-YLT,d:zAt(ub)-zAt(ua)+0.004,c:CREAM,cb:CREAM2,part:"parapet"});}
+      for(let i=0;i<N;i++){const ua=U(i),ub=U(i+1);
+        p.push(stick([x,yAt(ua)+0.01,zAt(ua)],[x,yAt(ub)+0.01,zAt(ub)],0.28,0.05,LEDGE,"coping",{top:1}));}});
+    /* a finial on each pedestal: a plinth, an urn's body, a neck and a point */
+    [-1,1].forEach(s=>{const x=s*xp,y=YT+0.05;
+      p.push({s:"box",x,y:y+0.04,z:zpf,w:0.2,h:0.08,d:0.2,c:CREAM,part:"finial",top:1},
+             {s:"cyl",x,y:y+0.11,z:zpf,rt:0.08,rb:0.05,h:0.065,c:CREAM,part:"finial"},
+             {s:"sph",x,y:y+0.22,z:zpf,r:0.11,sy:0.95,c:CREAM,cb:CREAM2,part:"finial",top:1},
+             {s:"cyl",x,y:y+0.34,z:zpf,rt:0.03,rb:0.055,h:0.05,c:CREAM,part:"finial",top:1},
+             {s:"sph",x,y:y+0.4,z:zpf,r:0.05,sy:1.1,c:CREAM,part:"finial",top:1},
+             {s:"cone",x,y:y+0.48,z:zpf,r:0.028,h:0.1,c:CREAM,part:"finial",top:1});});
+    /* a lantern on each front pier, and the urns at their feet; what of an urn the sky sees on top says so */
+    const URNTOP=["body","shoulder","neck","lip","handle","plant"],urnTop=q=>URNTOP.includes(q.part)||(q.part==="plinth"&&q.h<0.1);   /* its slab, not the block under it */
+    [-1,1].forEach(s=>{const x=s*xp,z=zf+0.05,y=0.98;
+      p.push({s:"box",x,y:y+0.13,z:z+0.01,w:0.03,h:0.03,d:0.12,c:IRON,part:"lantern"},
+             {s:"box",x,y,z:z+0.07,w:0.11,h:0.17,d:0.11,c:LAMP,a:0.55,part:"lantern"},
+             {s:"cone",x,y:y+0.12,z:z+0.07,r:0.09,h:0.07,c:IRON,part:"lantern",top:1},
+             {s:"cyl",x,y:y-0.1,z:z+0.07,r:0.06,h:0.03,c:IRON,part:"lantern"},
+             {s:"sph",x,y,z:z+0.07,r:0.035,c:"#FFF1C4",lit:1,part:"light"});
+      urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},urnTop(q)?{top:1}:{})));});
+    return p;};
+  porch.span=[2.9,2.3];porch.at="front";
   /* THE ARCADE (2026-12-10): three round arches across a walkway, joining the blocks on either side, built as a mason builds
      an arcade: a plinth course, the piers on it (a half pier against each block's wall and two free between), cream imposts,
      the three arches turned from them, the wall laid over the arches, and a cream cap along the top, a cornice under its
@@ -1058,10 +1121,56 @@ const SHAPES=(function(){
            {s:"box",x:0,y:YT+0.14,z:0,w:W,h:0.08,d:DP+0.2,c:CAPC,part:"cap",top:1});
     return p;};
   arcade.span=[4,0.7];arcade.at="walkway";arcade.spanOf=o=>[4,arcadeDepth(o)+0.2];
+  /* THE CANOPY (2026-12-10): a tall open timber canopy over a walkway's mouth, as a carpenter raises one. Footings set, four
+     tall posts stood on them at the corners only, braced to a ring of beams; four hip rafters from the corners to a king
+     post at the peak, jack rafters up each face to the hips, and open slats nailed across them, so the pyramid is a roof
+     you see the sky through. Under the peak a large iron hoop hangs on four rods with its lamps, and across the front a
+     dark sign board hangs from the beam, its face left for the name a world gives (`name`: carried on the board's face part,
+     `slot:"name"`, as `text`; the parts draw no letters, so whoever stands it writes the name there). Four tiles across,
+     a walkway's width, its peak at 5.4 (about 9.7 m), over a one-storey row of shops; nothing but the four posts comes
+     down below the sign, so the walkway under it stays open. */
+  const TIMBER="#7B5536",TIMBER2="#5A3B23",BEAM="#5C3D25",BEAM2="#4A311D",RAFTER="#6E4C2F",SLATW="#A47C52",SLATW2="#8A6542",
+        FOOTING="#C4B8A2",FOOTING2="#A3967F",BOARD="#2A2421",BOARD2="#1E1A18",BRASS="#B08A4A",HOOP="#2A2B2F",GLOW="#FFE6A3";
+  const canopy=(o)=>{const p=[],name=o&&typeof o.name==="string"?o.name:"";
+    const PC=1.72,YB=3.18,YP=3.42,YK=5.08,HP=1.86,EV=1.94,k=(YK-YP)/HP,roofY=t=>YK-k*t;   /* posts' centres, beam foot, plate, peak; the slope */
+    /* the footings, then the posts on them, one at each corner */
+    fourSides(()=>[{s:"box",x:PC,y:0.11,z:PC,w:0.38,h:0.22,d:0.38,c:FOOTING,cb:FOOTING2,part:"footing",top:1}]).forEach(q=>p.push(q));
+    fourSides(()=>[{s:"box",x:PC,y:(0.22+YB)/2,z:PC,w:0.2,h:YB-0.22,d:0.2,c:TIMBER,cb:TIMBER2,part:"post"}]).forEach(q=>p.push(q));
+    /* the ring of beams on the posts, each lapped past the corners, then the braces from post to beam */
+    fourSides(()=>[{s:"box",x:0,y:YB+0.12,z:PC,w:2*PC+0.42,h:0.24,d:0.17,c:BEAM,cb:BEAM2,part:"beam",top:1}]).forEach(q=>p.push(q));
+    fourSides(()=>[stick([PC-0.06,YB-0.62,PC],[PC-0.62,YB-0.02,PC],0.08,0.08,BEAM,"brace"),
+                   stick([PC,YB-0.62,PC-0.06],[PC,YB-0.02,PC-0.62],0.08,0.08,BEAM,"brace")]).forEach(q=>p.push(q));
+    /* the king post at the peak, then the hips from each corner up to it */
+    p.push({s:"box",x:0,y:YK-0.2,z:0,w:0.2,h:0.62,d:0.2,c:TIMBER,cb:TIMBER2,part:"king post"});
+    fourSides(()=>[stick([EV-0.06,roofY(EV-0.06)-0.09,EV-0.06],[0.1,roofY(0.1)-0.09,0.1],0.11,0.16,RAFTER,"hip",{top:1})]).forEach(q=>p.push(q));
+    /* the jack rafters up each face, from the eave to the hip (the middle one to the king post) */
+    fourSides(()=>[-1.2,-0.6,0,0.6,1.2].map(x=>{const t=Math.max(Math.abs(x),0.1);
+      return stick([x,roofY(EV)-0.08,EV],[x,roofY(t)-0.08,t],0.08,0.13,RAFTER,"rafter",{top:1});})).forEach(q=>p.push(q));
+    /* the slats across them, each as long as the face is wide where it lies, with the sky between */
+    const tilt=Math.atan(k);
+    fourSides(()=>{const L=[];for(let t=0.42;t<=EV+0.001;t+=0.2)
+      L.push({s:"box",x:0,y:roofY(t)+0.015,z:t,w:2*t-0.06,h:0.035,d:0.10,rx:tilt,c:SLATW,cb:SLATW2,part:"slat",top:1});return L;}).forEach(q=>p.push(q));
+    p.push({s:"cyl",x:0,y:YK+0.16,z:0,rt:0.05,rb:0.13,h:0.1,c:BEAM,part:"cap",top:1},{s:"cone",x:0,y:YK+0.29,z:0,r:0.06,h:0.18,c:HOOP,part:"cap",top:1});
+    /* the hoop, hung on four rods from the king post's foot, and its lamps */
+    const YR=2.98,RR=0.72;
+    fourSides(()=>[stick([0,YK-0.5,0.02],[RR*0.7071,YR+0.02,RR*0.7071],0.022,0.022,HOOP,"rod")]).forEach(q=>p.push(q));
+    p.push({s:"torus",x:0,y:YR,z:0,r:RR,t:0.04,rx:Math.PI/2,c:HOOP,part:"hoop",top:1},
+           {s:"torus",x:0,y:YR-0.09,z:0,r:RR*0.93,t:0.018,rx:Math.PI/2,c:HOOP,part:"hoop",top:1});
+    for(let i=0;i<6;i++){const a=(i+0.5)/6*Math.PI*2,lx=Math.cos(a)*RR,lz=Math.sin(a)*RR;
+      p.push({s:"cyl",x:lx,y:YR+0.05,z:lz,rt:0.045,rb:0.03,h:0.06,c:BRASS,part:"lamp"},{s:"sph",x:lx,y:YR+0.12,z:lz,r:0.05,sy:1.3,c:GLOW,lit:1,part:"light"});}
+    /* the sign board across the front, hung from the beam on two straps, its frame, and the face left for the name */
+    const SZ=PC+0.14,SY=YB-0.36,SW=3.0,SH=0.46;
+    [-1.05,1.05].forEach(x=>p.push({s:"box",x,y:YB-0.06,z:SZ,w:0.05,h:0.2,d:0.02,c:HOOP,part:"strap"}));
+    p.push({s:"box",x:0,y:SY,z:SZ,w:SW,h:SH,d:0.06,c:BOARD,cb:BOARD2,part:"sign",top:1},
+           {s:"box",x:0,y:SY+SH/2-0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign",top:1},
+           {s:"box",x:0,y:SY-SH/2+0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign"},
+           {s:"box",x:0,y:SY,z:SZ+0.034,w:SW-0.3,h:SH-0.12,d:0.01,c:BOARD,part:"sign",slot:"name",text:name});
+    return p;};
+  canopy.span=[4,4];canopy.at="walkway";
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
           lampPost,bowlPlanter,urn,bench,shortPost,
-          arcade};
+          porch,arcade,canopy};
   return SH;
 })();
 
