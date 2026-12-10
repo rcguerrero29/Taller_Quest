@@ -55,6 +55,8 @@ Open `index.html` in a browser; there is nothing to install to play. To run the 
 `playwright-core@1.63.0` and set `CHROMIUM_PATH` if Chromium is not in a standard place:
 
 ```
+node scripts/run-checks.js --base origin/main   # only the checks your change needs, in slices, with their times
+                                                # (runs sharing a machine: point CHECK_SLOTS_DIR at one folder)
 node test/smoke.js                              # Meridian's own content
 node test/engine.smoke.js --index index.html    # the engine, against the pack
 node test/horno.js && node test/gauge.js        # the second world, and a brand-new one
