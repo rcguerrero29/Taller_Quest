@@ -32,7 +32,9 @@
        slopes and the faces it turns to the light; a flat roof's low wall along every side of an L; and the height the
        cutaway and a tile ask of a roof, held to the roof the mesh draws; every front rule on its plant; and each kind of front
        piece built into its building's one mesh after the building as it is with none, on the floor, out from its own sides
-       and within their ends, the entrance block as tall as its lift. */
+       and within their ends, the entrance block as tall as its lift. And (mq-v334) a front that says neither an arch nor tiles
+       built as the engine it replaced builds it, part for part and byte for byte; every arch under its eave, on the floor and
+       within its width, with no band across it; the tiles one slope to each run of pieces between entrance blocks, none over one. */
 'use strict';
 const OK = { pts: [[1, 0], [4, 0], [4, 2], [1.5, 2]], wall: '#AA8866', cap: '#664433', h: 2 };
 const DEFS = { t: ['..........', '..........', '..........', '....E.....'] };
@@ -142,6 +144,17 @@ const REDS = [
     ['a window display on a fan', [{ edge: 0, pieces: [{ kind: 'fan', w: 1, display: 'clothes' }, { kind: 'wall', w: 2 }] }], 'says "display", which a fan does not have'],
     ['a bay on a building too low for two storeys', [{ edge: 0, pieces: [{ kind: 'bay', w: 3 }] }], 'needs 1.5 or more', 1.4],
     ['a fan on a building too low for two storeys', [{ edge: 0, pieces: [{ kind: 'fan', w: 1 }, { kind: 'wall', w: 2 }] }], 'needs 1.5 or more', 1],
+    /* the arched bay and the tiles (mq-v334) */
+    ['an arch too narrow', [{ edge: 0, pieces: [{ kind: 'arch', w: 0.5 }, { kind: 'wall', w: 2.5 }] }], 'front 0 piece 0 w is 0.5, and an arch is from 1 to 4 tiles wide'],
+    ['an arch too wide', [{ edge: 0, pieces: [{ kind: 'arch', w: 4.5 }] }], 'front 0 piece 0 w is 4.5'],
+    ['an arch that says a bay\'s lamp', [{ edge: 0, pieces: [{ kind: 'arch', w: 3, lamp: true }] }], 'front 0 piece 0 says "lamp", which an arch does not have'],
+    ['an arch that says a bay\'s canopy', [{ edge: 0, pieces: [{ kind: 'arch', w: 3, canopy: '#3A3A3A' }] }], 'front 0 piece 0 says "canopy", which an arch does not have'],
+    ['an arch\'s awning by name', [{ edge: 0, pieces: [{ kind: 'arch', w: 3, awn: 'blue' }] }], 'front 0 piece 0 awn is "blue", not #rrggbb'],
+    ['an arch\'s window display by a name it does not have', [{ edge: 0, pieces: [{ kind: 'arch', w: 3, display: 'toys' }] }], 'front 0 piece 0 display is "toys", and an arch\'s display is one of'],
+    ['an arch on a building too low for its one tall storey', [{ edge: 0, pieces: [{ kind: 'arch', w: 3 }] }], 'front 0 piece 0 is an arch, which is one tall storey, and the building is 1.4 tiles tall: it needs 1.5 or more', 1.4],
+    ['tiles by name', [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }], tiles: 'red' }], 'front 0 tiles is "red", not #rrggbb'],
+    ['tiles that are only true', [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }], tiles: true }], 'front 0 tiles is true'],
+    ['tiles on a building too low for a band at the eave', [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }], tiles: '#A5452B' }], 'front 0 says tiles, a band at the eave, and the building is 1 tiles tall: it needs 1.5 or more', 1],
     ['pieces short of their side', [{ edge: 0, pieces: [{ kind: 'bay', w: 2 }] }], 'front 0 pieces are 2 tiles wide in all, and side 0 is 3 long'],
     ['pieces past the end of their side', [{ edge: 1, pieces: [{ kind: 'bay', w: 1.5 }, { kind: 'wall', w: 1 }] }], 'front 0 pieces are 2.5 tiles wide in all, and side 1 is 2 long'],
   ].map(([why, fronts, words, h]) => ['front', why, { t: [Object.assign({}, OK, { pts: RECT, fronts }, h ? { h } : {})] }, null, words]),
@@ -168,6 +181,10 @@ const GOODS = [
   ['two storeys on a building just tall enough', { pts: RECT, h: 1.5, fronts: [{ edge: 0, pieces: [{ kind: 'bay', w: 3 }] }] }],
   ['every window display, one a bay', { pts: [[0, 0], [6, 0], [6, 1], [0, 1]], fronts: [{ edge: 0, pieces: ['clothes', 'shoes', 'sport', 'bags', 'jewellery', 'cafe'].map(d => ({ kind: 'bay', w: 1, display: d })) }] }],
   ['plain wall on a building too low for two storeys', { pts: RECT, h: 0.5, fronts: [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }] }] }],
+  ['an arch at its narrowest with an awning, and at its widest with a window display', { pts: [[0, 0], [5, 0], [5, 1], [0, 1]], fronts: [{ edge: 0, pieces: [{ kind: 'arch', w: 1, awn: '#2F4F8A' }, { kind: 'arch', w: 4, display: 'cafe' }] }] }],
+  ['tiles over arches either side of the entrance block', { pts: [[0, 0], [6, 0], [6, 1], [0, 1]], fronts: [{ edge: 0, tiles: '#A5452B', trim: '#F2EDE4', pieces: [{ kind: 'arch', w: 2 }, { kind: 'gate', w: 2, lift: 1 }, { kind: 'arch', w: 2 }] }] }],
+  ['tiles over two bays and a fan', { pts: RECT, fronts: [{ edge: 0, tiles: '#a5452b', pieces: [{ kind: 'bay', w: 1 }, { kind: 'fan', w: 1 }, { kind: 'bay', w: 1 }] }] }],
+  ['an arch under tiles on a building just tall enough', { pts: RECT, h: 1.5, fronts: [{ edge: 0, tiles: '#A5452B', pieces: [{ kind: 'arch', w: 3 }] }] }],
   ['no fronts at all, said as an empty list', { fronts: [] }],
   ['fronts said and left undefined', { fronts: undefined }],
 ].map(([why, more]) => [why, Object.assign({}, OK, more)]));
@@ -528,7 +545,7 @@ function nodeCheck(argv) {
     const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s, label + "'s engine.js")).join('\n');
     const ol = cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on', label + "'s engine.js");
     const t3 = cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(', label + "'s engine3d.js");
-    const names = ['outlineFaults', 't3Outlines', 'olRoofAt', 'olTopAt', 'olCap', 'olRise', 'olMid', 'outlineIn', 't3FrontParts', 'OLFRONT', 'FRONTDISPLAY', 'T3DISPLAY', 't3BakeParts'];
+    const names = ['outlineFaults', 't3Outlines', 'olRoofAt', 'olTopAt', 'olCap', 'olRise', 'olMid', 'outlineIn', 't3FrontParts', 'OLFRONT', 'FRONTDISPLAY', 'T3DISPLAY', 't3BakeParts', 'T3FRONT', 't3Eave', 't3BandY', 'shadeHex'];
     /* the shape builder too (its sentinels, parts.cutBuilder), for a front is baked by its bake; an engine whose outlines read
        nothing of it builds every building exactly as it would without it */
     const sb = parts.cutBuilder(e3, label + "'s engine3d.js").code;
@@ -685,6 +702,14 @@ function nodeCheck(argv) {
     ['four window displays, two with awnings and one with lanterns, on the south side', rect([1, 0, 7, 2]), 2.2, { kind: 'flat', wall: 0.2 },
       [{ edge: 2, pieces: [{ kind: 'bay', w: 1.5, display: 'clothes', awn: '#B5562F', lamp: true }, { kind: 'bay', w: 1.5, display: 'shoes' },
         { kind: 'bay', w: 1, display: 'jewellery', awn: '#3E6B4A' }, { kind: 'bay', w: 2, display: 'cafe' }] }]],
+    /* the arched bay and the tiles (mq-v334) */
+    ['four arches under tiles, two with awnings and one with a window display, either side of the entrance block, on the south side', rect([0, 0, 8, 2]), 2.4, { kind: 'flat', wall: 0.2 },
+      [{ edge: 2, tiles: '#A5452B', trim: '#F1E6D2', pieces: [{ kind: 'arch', w: 1.5, awn: '#2F4F8A' }, { kind: 'arch', w: 1.5, display: 'clothes' }, { kind: 'gate', w: 2, lift: 0.9 },
+        { kind: 'arch', w: 1.5 }, { kind: 'arch', w: 1.5, awn: '#B5562F' }] }]],
+    ['an arch at its widest under tiles, on a building just tall enough, its ring written the other way round', rect([0, 0, 4, 2]).reverse(), 1.5, undefined,
+      [{ edge: 0, tiles: '#8C3A22', pieces: [{ kind: 'arch', w: 4 }] }]],
+    ['arches without tiles beside a bay, under a hip roof', rect([0, 0, 5, 2]), 2, { kind: 'hip', rise: 1 },
+      [{ edge: 0, pieces: [{ kind: 'arch', w: 1 }, { kind: 'bay', w: 2 }, { kind: 'arch', w: 2, awn: '#3E6B4A' }] }]],
   ];
   if (typeof T.t3FrontParts !== 'function') F.push(T.label + ' has no t3FrontParts, so no front can be built');
   else FRONTS.forEach(([why, pts, h, roof, fronts]) => {
@@ -744,6 +769,49 @@ function nodeCheck(argv) {
   /* the displays a bay may say and the goods the 3D camera stands for them are one list */
   if (T.FRONTDISPLAY && T.T3DISPLAY && JSON.stringify(T.FRONTDISPLAY.slice().sort()) !== JSON.stringify(Object.keys(T.T3DISPLAY).sort()))
     F.push('the window displays a bay may say are ' + T.FRONTDISPLAY.join(', ') + ', and the 3D camera stands goods for ' + Object.keys(T.T3DISPLAY).join(', '));
+  /* ---- the arched bay and the tiles (mq-v334) ---- */
+  const NEW = fs => fs.some(f => f.tiles !== undefined || f.pieces.some(q => q.kind === 'arch'));
+  /* a front that says neither is built as today's engine builds it: the same parts, and the same bytes in its mesh */
+  if (B && typeof B.t3FrontParts === 'function' && typeof T.t3FrontParts === 'function') { let same = 0, asked = 0;
+    FRONTS.forEach(([why, pts, h, roof, fronts]) => { if (NEW(fronts)) return; asked++;
+      const mk = () => { const ol = { pts: pts.map(p => p.slice()), wall: '#D8B98A', cap: '#C9A877', h, tiles: [], fronts: JSON.parse(JSON.stringify(fronts)) }; if (roof) ol.roof = roof; return ol; };
+      const pa = JSON.stringify(B.t3FrontParts(mk())), pb = JSON.stringify(T.t3FrontParts(mk()));
+      if (pa !== pb) { F.push(why + ': with neither an arch nor tiles its fronts are not the parts ' + base + ' builds'); return; }
+      const a = build(B, mk()), b = build(T, mk()), diff = [];
+      ['position', 'normal', 'color'].forEach(k => { const u = a[0].geometry.attributes[k].array, v = b[0].geometry.attributes[k].array;
+        if (u.length !== v.length || u.some((x, i) => x !== v[i])) diff.push(k); });
+      if (diff.length) F.push(why + ': with neither an arch nor tiles its mesh is not ' + base + '\'s (its ' + diff.join(', ') + ' bytes)'); else same++; });
+    if (asked && same === asked) said.push(same + ' buildings whose fronts say neither an arch nor tiles are built as ' + base + ' builds them, part for part and byte for byte');
+  }
+  if (typeof T.T3FRONT === 'object' && T.T3FRONT && typeof T.T3FRONT.arch === 'function' && ['t3Eave', 't3BandY', 'shadeHex', 't3BakeParts', 't3FrontParts'].every(k => typeof T[k] === 'function')) { let arches = 0;
+    const bake = q => T.t3BakeParts([q], null, null).pos;
+    FRONTS.forEach(([why, pts, h, roof, fronts]) => { if (!NEW(fronts)) return;
+      fronts.forEach(f => { const trim = f.trim || T.shadeHex('#D8B98A', 0.15), eave = T.t3Eave(h, !!f.tiles), yb = T.t3BandY(h);
+        const c = { h, yb, trim, upper: f.upper || '#D8B98A', eave };
+        /* every arch: nothing of it above its eave (its keystone may touch the band under the tiles), below the floor or past its sides */
+        f.pieces.forEach((p, i) => { if (p.kind !== 'arch') return; arches++; let hi = -Infinity, lo = Infinity, wide = 0;
+          T.T3FRONT.arch(p, c).forEach(q => { const v = bake(q); for (let j = 0; j < v.length; j += 3) { hi = Math.max(hi, v[j + 1]); lo = Math.min(lo, v[j + 1]); wide = Math.max(wide, Math.abs(v[j])); } });
+          if (hi > eave + 0.03 + 1e-6) F.push(why + ': arch ' + i + ' reaches ' + hi + ', above its eave at ' + eave);
+          if (lo < -1e-6) F.push(why + ': arch ' + i + ' reaches ' + lo + ', below the floor');
+          if (wide > p.w / 2 + 1e-6) F.push(why + ': arch ' + i + ' is ' + 2 * wide + ' wide, wider than its ' + p.w); });
+        /* the trim: no band at mid-height across an arch; and the tiles in one slope a run, none over the entrance block */
+        const len = f.pieces.reduce((s, p) => s + p.w, 0), spans = []; let u = 0; f.pieces.forEach(p => { spans.push([u, u + p.w, p.kind]); u += p.w; });
+        const parts = T.t3FrontParts({ pts, wall: '#D8B98A', cap: '#C9A877', h, tiles: [], fronts: [f] }), a = pts[f.edge], b = pts[(f.edge + 1) % pts.length];
+        const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, along = (x, z) => (x - a[0]) * ux + (z - a[1]) * uz;
+        const tc = f.tiles ? [f.tiles, T.shadeHex(f.tiles, -0.22), T.shadeHex(f.tiles, 0.08)] : [];
+        let slopes = 0, over = 0, bands = 0;
+        parts.forEach(q => { const v = bake(Object.assign({}, q, { x: 0, z: 0 })); let y0 = Infinity, y1 = -Infinity;
+          for (let j = 1; j < v.length; j += 3) { y0 = Math.min(y0, v[j]); y1 = Math.max(y1, v[j]); }
+          const m = along(q.x, q.z), hw = (q.w || 0) / 2;
+          if (q.c === trim && q.s === 'box' && Math.abs(q.y - yb) < 1e-6 && y1 - y0 < 0.2 && spans.some(([s0, s1, k]) => k === 'arch' && m + hw > s0 + 0.15 && m - hw < s1 - 0.15)) bands++;
+          if (tc.indexOf(q.c) >= 0) { if (q.c === f.tiles && q.w > 0.1) slopes++;
+            if (spans.some(([s0, s1, k]) => k === 'gate' && m + hw > s0 + 1e-6 && m - hw < s1 - 1e-6)) over++; } });
+        if (f.tiles) { const runs = spans.reduce((r, [, , k], i) => r + (k !== 'gate' && (i === 0 || spans[i - 1][2] === 'gate') ? 1 : 0), 0);
+          if (slopes !== runs) F.push(why + ': its tiles stand in ' + slopes + ' slope(s), and the pieces between entrance blocks make ' + runs + ' run(s)');
+          if (over) F.push(why + ': ' + over + ' part(s) of its tiles stand over the entrance block'); }
+        if (bands) F.push(why + ': ' + bands + ' band(s) at mid-height cross an arch, which is one tall storey'); }); });
+    if (!F.some(f => FRONTS.some(k => NEW(k[4]) && f.startsWith(k[0])))) said.push(arches + ' arches each under its eave, on the floor and within its width, with no band across it; the tiles one slope to a run of pieces and none over an entrance block');
+  } else F.push(T.label + ' has no T3FRONT.arch, or no t3Eave, t3BandY, shadeHex, t3BakeParts and t3FrontParts to measure one by, so no arched bay can be built');
   if (!F.some(f => FRONTS.some(k => f.startsWith(k[0])))) said.push(FRONTS.length + ' buildings with fronts, every kind of piece, each its building as it is with none and its fronts after it in the same one mesh, on the floor, out from its own sides and within their ends, the entrance block as tall as its lift');
   F.forEach(f => console.log('FAIL: outlines: ' + f));
   if (!F.length) console.log('OK: outlines in plain node: ' + said.join('; '));
