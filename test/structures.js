@@ -11,14 +11,22 @@
    1 · EVERY STRUCTURE, the same questions. There is at least one (nothing to measure is a red, not a pass); none is bound to
        a letter; its span is two sizes and `at` one of the three places; it builds, and builds the same twice, and the same
        with a name or without one but for the name; every part is a primitive the builder knows, every number in it is a
-       number, and every part says what it is (`part`); the builder notes no fault; its lowest point is on the floor; and
+       number (every size, place, turn and scale a number and finite; text such as "0.5" is not one), and every part says what
+       it is (`part`); the builder notes no fault; its lowest point is on the floor; and
        nothing of it reaches out of its own span. And what is open to the sky on top is a part of its own that says so (`top`),
-       so a later layer laid on what is uppermost (snow) can find it: at least one, and nothing lies on it but what stands on
-       it (no part marked top is under another part's foot by more than a sliver of its own area). What the sky sees is
-       measured, not guessed: every part is baked alone, every triangle of it is laid on a grid of 0.02 (3.6 cm) over the span, and
-       each point of the grid keeps the part whose surface is uppermost there (`sky`). Any part uppermost over 0.005 or more
-       (a square of about 13 cm in the world, the size of a hand) is open to the sky and must say `top`; smaller than that,
-       a lamp's cap or a rivet, snow would not find it worth a layer. The per-structure checks are handed `sky` too.
+       so a later layer laid on what is uppermost (snow) can find it: at least one, and what says so is open to the sky (below:
+       until 2026-12-10 this was read from the parts' boxes, and a box over a part is not the part over it). What the sky sees is
+       measured, not guessed: every part is baked alone, every triangle of it is laid on a grid of 0.005 (0.9 cm) over the span,
+       sixteen points to every 0.02, so a thin strip or a ring is read at its own size and not at where the grid falls, and
+       each point keeps the part whose surface is uppermost there (`sky`). What is uppermost over 0.005 or more (a square of
+       about 13 cm in the world, the size of a hand) is open to the sky and must say `top`: summed over the parts of one name
+       that do not say it, and over all the parts that do not say it together, so four hundred tiles a hand's width apart are
+       read as the floor they make; smaller than that in all, a lamp's cap or a rivet, snow would not find it worth a layer.
+       And a part that says `top` is open to the sky: uppermost over a tenth of its own top or 0.005, whichever is less (a
+       part under another's foot shows none of itself; a tenth leaves room for the ring of a collar showing round what stands
+       on it), unless the structure names it as covered on purpose (`covered`, a list of part names, on its SHAPES function). The
+       per-structure checks are handed `sky`, and `geo` to measure a part as it is drawn: a stick's two ends, and how far
+       a point is from a box turned and scaled as the builder turns and scales it.
    2 · EACH STRUCTURE ITS OWN, in test/structures/<its name>.js: a function handed the built parts, what is measured of
        them, and the structure itself to build again with other words, which answers with what is wrong, each in a sentence. Its numbers are the person's and the world's (a person
        about 1.0 tall, a tile 1.0, 1.8 m in the world that will use them), never the structure's own. Every structure must
@@ -36,15 +44,18 @@ function loadShapes(src) {
 }
 const lum = h => { const n = parseInt(String(h || '#000000').slice(1, 7), 16); return 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255); };
 const f3 = v => (Math.round(v * 1000) / 1000).toFixed(3);
-const SKYCELL = 0.02, OPEN = 0.005;   /* the grid the sky is read on, and the least of a part's top a later layer looks for */
+const SKYCELL = 0.005, OPEN = 0.005, OWN = 0.1;    /* the grid the sky is read on; the least top a later layer looks for; the share of
+                                                      its own top a part marked top must be uppermost over */
+const NUM = ['x', 'y', 'z', 'w', 'h', 'd', 'r', 'rt', 'rb', 't', 'arc', 'rx', 'ry', 'rz', 'sx', 'sy', 'sz', 'a'];   /* the keys that are numbers */
 
 /* WHAT THE SKY SEES of a structure: over its span, on a grid of SKYCELL, the height of the uppermost surface at each point and
    whose part it is, each part baked alone through the engine's builder (`bake`), so a part turned or pitched is read as it is
    drawn. Upright faces are seen edge-on from above and lay nothing. `area[i]` is how much of the span part i is uppermost
-   over; `each(f)` calls f(x, z, y, i) at every point, i the part uppermost there (-1 where the sky sees the floor). */
+   over, `own[i]` how much it covers seen alone; `each(f)` calls f(x, z, y, i) at every point, i the part uppermost there
+   (-1 where the sky sees the floor). */
 function skyOf(ps, w, d, bake) {
   const x0 = -w / 2, z0 = -d / 2, nx = Math.ceil(w / SKYCELL), nz = Math.ceil(d / SKYCELL);
-  const Y = new Float64Array(nx * nz).fill(-Infinity), W = new Int32Array(nx * nz).fill(-1);
+  const Y = new Float64Array(nx * nz).fill(-Infinity), W = new Int32Array(nx * nz).fill(-1), seen = new Int32Array(nx * nz), own = new Float64Array(ps.length);
   ps.forEach((p, i) => { const a = bake([p]).pos;
     for (let t = 0; t < a.length; t += 9) {
       const ax = a[t], ay = a[t + 1], az = a[t + 2], bx = a[t + 3], by = a[t + 4], bz = a[t + 5], cx = a[t + 6], cy = a[t + 7], cz = a[t + 8];
@@ -55,11 +66,29 @@ function skyOf(ps, w, d, bake) {
         const px = x0 + (ii + 0.5) * SKYCELL, pz = z0 + (jj + 0.5) * SKYCELL;
         const u = ((px - ax) * (cz - az) - (cx - ax) * (pz - az)) / det, v = ((bx - ax) * (pz - az) - (px - ax) * (bz - az)) / det;
         if (u < -1e-9 || v < -1e-9 || u + v > 1 + 1e-9) continue;
-        const y = ay + u * (by - ay) + v * (cy - ay), c = ii * nz + jj; if (y > Y[c] + 1e-7) { Y[c] = y; W[c] = i; } } } });
+        const y = ay + u * (by - ay) + v * (cy - ay), c = ii * nz + jj; if (seen[c] !== i + 1) { seen[c] = i + 1; own[i] += SKYCELL * SKYCELL; }
+        if (y > Y[c] + 1e-7) { Y[c] = y; W[c] = i; } } } });
   const area = new Float64Array(ps.length); W.forEach(i => { if (i >= 0) area[i] += SKYCELL * SKYCELL; });
   const each = f => { for (let ii = 0; ii < nx; ii++) for (let jj = 0; jj < nz; jj++) { const c = ii * nz + jj; f(x0 + (ii + 0.5) * SKYCELL, z0 + (jj + 0.5) * SKYCELL, Y[c], W[c]); } };
-  return { cell: SKYCELL, area, each };
+  return { cell: SKYCELL, area, own, each };
 }
+
+/* A PART AS IT IS DRAWN: the builder turns a part by ry, then rx, then rz (each about the part's own middle) after scaling it
+   by sx, sy, sz. `ends(p)` is where a stick (a box drawn along its depth) ends; `boxDist(p, q)` how far the point q is from
+   the box p as drawn, 0 inside it. */
+const geo = (() => {
+  const rot = p => { const [a, b, c] = [p.rx || 0, p.ry || 0, p.rz || 0], ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+    const X = [[1, 0, 0], [0, ca, -sa], [0, sa, ca]], Yr = [[cb, 0, sb], [0, 1, 0], [-sb, 0, cb]], Z = [[cc, -sc, 0], [sc, cc, 0], [0, 0, 1]];
+    const mul = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+    return mul(mul(Yr, X), Z); };
+  const ends = p => { const R = rot(p), L = (p.d || 0) / 2 * (p.sz || 1), u = [R[0][2], R[1][2], R[2][2]];
+    return [-1, 1].map(s => [(p.x || 0) + s * L * u[0], (p.y || 0) + s * L * u[1], (p.z || 0) + s * L * u[2]]); };
+  const boxDist = (p, q) => { const R = rot(p), v = [q[0] - (p.x || 0), q[1] - (p.y || 0), q[2] - (p.z || 0)];
+    const half = [(p.w || 0) / 2 * (p.sx || 1), (p.h || 0) / 2 * (p.sy || 1), (p.d || 0) / 2 * (p.sz || 1)];
+    let s2 = 0; for (let j = 0; j < 3; j++) { const l = R[0][j] * v[0] + R[1][j] * v[1] + R[2][j] * v[2], o = Math.abs(l) - half[j]; if (o > 0) s2 += o * o; }
+    return Math.sqrt(s2); };
+  return { rot, ends, boxDist };
+})();
 
 function check() {
   const R = [], C = [];
@@ -92,7 +121,8 @@ function check() {
     if (bare(ps) !== bare(named)) say('given a name it builds something else, and a name changes nothing but the words on it');
     ps.forEach((p, i) => {
       if (!kinds.includes(p.s || 'box')) say('its part ' + i + ' is a "' + p.s + '", which the builder does not know');
-      Object.keys(p).forEach(key => { if (typeof p[key] === 'number' && !isFinite(p[key])) say('its part ' + i + ' (' + p.part + ') says ' + key + ' is ' + p[key]); });
+      Object.keys(p).forEach(key => { if ((typeof p[key] === 'number' || NUM.includes(key)) && !(typeof p[key] === 'number' && isFinite(p[key])))
+        say('its part ' + i + ' (' + p.part + ') says ' + key + ' is ' + JSON.stringify(p[key]) + (typeof p[key] === 'number' ? '' : ', ' + typeof p[key] + ' and not a number')); });
     });
     const nameless = ps.filter(p => typeof p.part !== 'string' || !p.part).length;
     if (nameless) say(nameless + ' of its parts do not say what they are (part)');
@@ -104,19 +134,21 @@ function check() {
       say('it reaches out of its own span (' + w + ' by ' + d + '): x ' + f3(e.x0) + ' to ' + f3(e.x1) + ', z ' + f3(e.z0) + ' to ' + f3(e.z1));
     const tops = ps.filter(p => p.top);
     if (!tops.length) say('none of its parts is marked as open to the sky on top (top), so nothing laid on it later could find its top surfaces');
-    tops.forEach(t => { const te = ext([t]);
-      const over = ps.filter(p => !p.top && p !== t && (() => { const q = ext([p]); const ox = Math.min(q.x1, te.x1) - Math.max(q.x0, te.x0), oz = Math.min(q.z1, te.z1) - Math.max(q.z0, te.z0);
-        return ox > 0 && oz > 0 && ox * oz > 0.5 * (te.x1 - te.x0) * (te.z1 - te.z0) && q.lo >= te.hi - 0.02 && q.lo < te.hi + 0.5 && (q.x1 - q.x0) * (q.z1 - q.z0) > 0.5 * (te.x1 - te.x0) * (te.z1 - te.z0); })());
-      if (over.length) say('its ' + t.part + ' is marked open to the sky on top, and its ' + over[0].part + ' covers it'); });
-    const sky = skyOf(ps, w, d, q => B.t3BakeParts(q, h => h)), bare_ = {};
-    ps.forEach((p, i) => { if (!p.top && sky.area[i] >= OPEN) (bare_[p.part] = bare_[p.part] || []).push(sky.area[i]); });
-    Object.entries(bare_).forEach(([n, a]) => say((a.length === 1 ? 'its ' + n + ' is' : a.length + ' of its ' + n + ' parts are') + ' uppermost, open to the sky, over ' +
-      a.map(f3).join(', ') + ' (' + f3(OPEN) + ' or more) and ' + (a.length === 1 ? 'does' : 'do') + ' not say so (top), so a later layer laid on what is uppermost would not find ' + (a.length === 1 ? 'it' : 'them')));
+    const sky = skyOf(ps, w, d, q => B.t3BakeParts(q, h => h)), bare_ = {}, covered = Array.isArray(fn.covered) ? fn.covered : [];
+    ps.forEach((p, i) => { if (!p.top && sky.area[i] > 0) { const b = bare_[p.part] = bare_[p.part] || { n: 0, a: 0 }; b.n++; b.a += sky.area[i]; } });
+    let bareAll = 0;
+    Object.entries(bare_).forEach(([n, b]) => { bareAll += b.a; if (b.a >= OPEN) say((b.n === 1 ? 'its ' + n + ' is' : b.n + ' of its ' + n + ' parts are') + ' uppermost, open to the sky, over ' +
+      f3(b.a) + (b.n === 1 ? '' : ' in all') + ' (' + f3(OPEN) + ' or more) and ' + (b.n === 1 ? 'does' : 'do') + ' not say so (top), so a later layer laid on what is uppermost would not find ' + (b.n === 1 ? 'it' : 'them')); });
+    if (bareAll >= OPEN && Object.values(bare_).every(b => b.a < OPEN)) say('the parts of it that do not say top (' + Object.keys(bare_).join(', ') + ') are uppermost, open to the sky, over ' + f3(bareAll) +
+      ' together (' + f3(OPEN) + ' or more), so a later layer laid on what is uppermost would not find them');
+    ps.forEach((p, i) => { if (p.top && !covered.includes(p.part) && sky.area[i] < Math.min(OPEN, OWN * sky.own[i]))
+      say('its ' + p.part + ' (part ' + i + ') says it is open to the sky on top, and it is uppermost over ' + f3(sky.area[i]) + ' of its own ' + f3(sky.own[i]) +
+        ' (' + OWN + ' of it, or ' + f3(OPEN) + ', at least): it is buried under what lies on it' + (covered.length ? '' : ', and the structure does not name it as covered on purpose (covered)')); });
     C.push(k + ' ' + e.tris);
     let own; try { own = require(path.join(DIR, k + '.js')); } catch (err) { if (files.includes(k)) say('test/structures/' + k + '.js does not load: ' + err.message); continue; }
     if (typeof own !== 'function') { say('test/structures/' + k + '.js is not a function of the parts'); continue; }
     const of = key => ps.filter(p => p.part === key);
-    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky });
+    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo });
     if (!Array.isArray(out)) say('test/structures/' + k + '.js answered ' + JSON.stringify(out) + ', not a list of what is wrong');
     else out.forEach(s => say(s));
   }

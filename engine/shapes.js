@@ -1056,7 +1056,7 @@ const SHAPES=(function(){
     p.push({s:"box",x:-side*xp,y:(BH+YL)/2,z:sz,w:0.26,h:YL-BH,d:sd+0.01,c:SPAND,cb:CREAM2,part:"wall"});
     /* the roof, the heavy ledge round its three open edges */
     p.push({s:"box",x:0,y:(YL+YLT-0.06)/2,z:(zb+zf)/2,w:W-0.1,h:YLT-0.06-YL,d:D-0.02,c:ROOFTOP,part:"roof",top:1});
-    p.push({s:"box",x:0,y:YL+0.06,z:zf-0.15,w:W+0.08,h:0.12,d:0.38,c:LEDGE,cb:LEDGE2,part:"ledge",top:1},
+    p.push({s:"box",x:0,y:YL+0.06,z:zf-0.15,w:W+0.08,h:0.12,d:0.38,c:LEDGE,cb:LEDGE2,part:"ledge"},
            {s:"box",x:0,y:YL+0.18,z:zf-0.12,w:W+0.2,h:0.12,d:0.5,c:LEDGE,part:"ledge",top:1});
     [-1,1].forEach(s=>p.push({s:"box",x:s*(W/2-0.15),y:YL+0.06,z:(zb+zf)/2,w:0.38,h:0.12,d:D,c:LEDGE,cb:LEDGE2,part:"ledge",top:1},
                              {s:"box",x:s*(W/2-0.12),y:YL+0.18,z:(zb+zf-0.12)/2+0.06,w:0.5,h:0.12,d:D-0.06,c:LEDGE,part:"ledge",top:1}));
@@ -1073,21 +1073,21 @@ const SHAPES=(function(){
         p.push(stick([x,yAt(ua)+0.01,zAt(ua)],[x,yAt(ub)+0.01,zAt(ub)],0.28,0.05,LEDGE,"coping",{top:1}));}});
     /* a finial on each pedestal: a plinth, an urn's body, a neck and a point */
     [-1,1].forEach(s=>{const x=s*xp,y=YT+0.05;
-      p.push({s:"box",x,y:y+0.04,z:zpf,w:0.2,h:0.08,d:0.2,c:CREAM,part:"finial"},
+      p.push({s:"box",x,y:y+0.04,z:zpf,w:0.2,h:0.08,d:0.2,c:CREAM,part:"finial",top:1},
              {s:"cyl",x,y:y+0.11,z:zpf,rt:0.08,rb:0.05,h:0.065,c:CREAM,part:"finial"},
              {s:"sph",x,y:y+0.22,z:zpf,r:0.11,sy:0.95,c:CREAM,cb:CREAM2,part:"finial",top:1},
-             {s:"cyl",x,y:y+0.34,z:zpf,rt:0.03,rb:0.055,h:0.05,c:CREAM,part:"finial"},
+             {s:"cyl",x,y:y+0.34,z:zpf,rt:0.03,rb:0.055,h:0.05,c:CREAM,part:"finial",top:1},
              {s:"sph",x,y:y+0.4,z:zpf,r:0.05,sy:1.1,c:CREAM,part:"finial",top:1},
-             {s:"cone",x,y:y+0.48,z:zpf,r:0.028,h:0.1,c:CREAM,part:"finial"});});
+             {s:"cone",x,y:y+0.48,z:zpf,r:0.028,h:0.1,c:CREAM,part:"finial",top:1});});
     /* a lantern on each front pier, and the urns at their feet; what of an urn the sky sees on top says so */
-    const URNTOP=["plinth","body","shoulder","neck","lip"];
+    const URNTOP=["body","shoulder","neck","lip","handle","plant"],urnTop=q=>URNTOP.includes(q.part)||(q.part==="plinth"&&q.h<0.1);   /* its slab, not the block under it */
     [-1,1].forEach(s=>{const x=s*xp,z=zf+0.05,y=0.98;
       p.push({s:"box",x,y:y+0.13,z:z+0.01,w:0.03,h:0.03,d:0.12,c:IRON,part:"lantern"},
              {s:"box",x,y,z:z+0.07,w:0.11,h:0.17,d:0.11,c:LAMP,a:0.55,part:"lantern"},
              {s:"cone",x,y:y+0.12,z:z+0.07,r:0.09,h:0.07,c:IRON,part:"lantern",top:1},
              {s:"cyl",x,y:y-0.1,z:z+0.07,r:0.06,h:0.03,c:IRON,part:"lantern"},
              {s:"sph",x,y,z:z+0.07,r:0.035,c:"#FFF1C4",lit:1,part:"light"});
-      urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},URNTOP.includes(q.part)?{top:1}:{})));});
+      urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},urnTop(q)?{top:1}:{})));});
     return p;};
   porch.span=[2.9,2.3];porch.at="front";
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
