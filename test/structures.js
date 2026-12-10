@@ -26,7 +26,8 @@
        part under another's foot shows none of itself; a tenth leaves room for the ring of a collar showing round what stands
        on it), unless the structure names it as covered on purpose (`covered`, a list of part names, on its SHAPES function). The
        per-structure checks are handed `sky`, and `geo` to measure a part as it is drawn: a stick's two ends, and how far
-       a point is from a box turned and scaled as the builder turns and scales it; and `skyFaults`, these same questions of
+       a point is from a box turned and scaled as the builder turns and scales it; `bake`, the engine's own builder, so a check
+       can read a part's every triangle as it is drawn (what is seen straight through a wall, say); and `skyFaults`, these same questions of
        what is open to the sky asked of any other build of the structure, so one that may be told other things (the porch's
        walled side, its finials) asks them of each thing it builds.
    2 · EACH STRUCTURE ITS OWN, in test/structures/<its name>.js: a function handed the built parts, what is measured of
@@ -162,7 +163,7 @@ function check() {
     let own; try { own = require(path.join(DIR, k + '.js')); } catch (err) { if (files.includes(k)) say('test/structures/' + k + '.js does not load: ' + err.message); continue; }
     if (typeof own !== 'function') { say('test/structures/' + k + '.js is not a function of the parts'); continue; }
     const of = key => ps.filter(p => p.part === key);
-    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo, skyFaults });
+    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo, skyFaults, bake: q => B.t3BakeParts(q, h => h) });
     if (!Array.isArray(out)) say('test/structures/' + k + '.js answered ' + JSON.stringify(out) + ', not a list of what is wrong');
     else out.forEach(s => say(s));
   }
