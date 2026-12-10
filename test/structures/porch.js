@@ -2,13 +2,167 @@
    and the street's: under a one-storey row of shops (6.75 m) to the tops of its finials; a person walks in through the front
    and through the open side without stooping (a clear 2.1 m, more under the arch); its back on the shop front behind it. */
 'use strict';
-module.exports = ({ ps, e, of, ext, f3, lum, M, span, build }) => {
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+/* THE PORCH AS IT WAS BUILT before it took a setting for its walled side or its finials (claude/piece-porch at 2d676db): the
+   fingerprint (sha256) of its parts written out (JSON) when it is asked for nothing new, on each side. A porch asked for
+   nothing new is that porch, byte for byte; a change to it is a new decision, and its fingerprint is written here again then. */
+const AS_BUILT = [[{}, '7b1ba9db4ec307b82ea6320ad43309a432f4122b12c2bcb1cfb031fcc4e63835'],
+                  [{ side: -1 }, 'e61ebf8f646d1a3ceaebe5657fe3cc5512680fe5b74251174d54404bf5188202']];
+/* the porch's four corners, by the compass (east is +x, the front +z) */
+const CORNERS = ['front-west', 'front-east', 'back-west', 'back-east'];
+/* settings the porch must refuse, each falling back to the porch as it is when asked for nothing new: a word it does not
+   know, a name its own table's prototype would answer, a thing that is not a word, a list that is not a list or is too long */
+const sparse = []; sparse[2] = 'front-east';
+const BAD = [{ wall: 'Door' }, { wall: 'doorway' }, { wall: '' }, { wall: ' door' }, { wall: '__proto__' }, { wall: 'constructor' }, { wall: 'toString' },
+  { wall: 1 }, { wall: null }, { wall: true }, { wall: ['door'] }, { wall: {} }, { wall: new String('door') },   // eslint-disable-line no-new-wrappers
+  { finials: 'front-east' }, { finials: null }, { finials: 4 }, { finials: { 0: 'back-east', length: 1 } }, { finials: ['middle'] }, { finials: ['front-east', 'middle'] },
+  { finials: ['__proto__'] }, { finials: ['constructor'] }, { finials: ['hasOwnProperty'] }, { finials: ['FRONT-EAST'] }, { finials: ['east'] },
+  { finials: [1] }, { finials: [null] }, { finials: [['back-east']] }, { finials: sparse },
+  { finials: ['front-east', 'front-east', 'front-west', 'front-west', 'back-east'] }];
+module.exports = (arg) => {
+  const { ext, f3, M, span, build, geo } = arg, R = [], [w, d] = span;
+  R.push(...measure(arg, { finials: true }));
+  /* the porch's settings, read off the engine's own library (its `refused`, which says in a sentence what it will not do) */
+  let lib = null;
+  try { lib = new Function(fs.readFileSync(path.join(__dirname, '..', '..', 'engine', 'shapes.js'), 'utf8') + '\n;return SHAPES;')(); } catch (err) { R.push('engine/shapes.js did not load: ' + err.message); }
+  const refused = lib && lib.porch && typeof lib.porch.refused === 'function' ? lib.porch.refused : null;
+  if (!refused) R.push('it says nothing of what it refuses (SHAPES.porch.refused, a sentence for each setting it will not take)');
+  const J = q => JSON.stringify(q), said = o => J(o, (k, v) => v === undefined ? 'undefined' : v) + (Array.isArray(o.finials) && o.finials.length !== Object.keys(o.finials).length ? ' (a list with a gap)' : '');
+  const sides = [1, -1], at = s => s === 1 ? {} : { side: -1 }, base = { 1: build({}), '-1': build({ side: -1 }) };
+  /* 1 · ASKED FOR NOTHING NEW, it is the porch it was */
+  AS_BUILT.forEach(([o, h]) => { const got = crypto.createHash('sha256').update(J(build(o))).digest('hex');
+    if (got !== h) R.push('told ' + J(o) + ' and nothing new, it is not the porch it was before it took a wall or finials setting (its parts\' fingerprint is ' + got.slice(0, 12) + '…, and was ' + h.slice(0, 12) + '…)'); });
+  sides.forEach(s => {
+    const as = Object.assign({ wall: 'plain', finials: ['front-west', 'front-east'] }, at(s));
+    if (J(build(as)) !== J(base[s])) R.push('told ' + J(as) + ', which is what it does when asked for nothing, it builds something else');
+    /* 2 · A SETTING IT DOES NOT KNOW falls back to the porch as it is, and is refused in a sentence */
+    BAD.forEach(b => { const o = Object.assign({}, b, at(s)); let got;
+      try { got = build(o); } catch (err) { R.push('told ' + said(o) + ', it throws (' + err.message + '), and a setting it does not know leaves it as it is'); return; }
+      if (J(got) !== J(base[s])) R.push('told ' + said(o) + ', it builds something other than the porch as it is, and a setting it does not know leaves it as it is');
+      if (refused && s === 1) { const r = refused(o); if (!Array.isArray(r) || !r.length || !r.every(t => typeof t === 'string' && t.length > 20)) R.push('told ' + said(o) + ', it says nothing of refusing it (refused gave ' + J(r) + ')'); } });
+    [Object.create({ wall: 'door' }), Object.create({ finials: ['back-east'] })].forEach(o => { if (s === -1) o.side = -1;
+      if (J(build(o)) !== J(base[s])) R.push('handed a setting it does not own (' + J(Object.getPrototypeOf(o)) + ', on the prototype of what it is handed), it took it, and it reads only what it is handed itself'); });
+  });
+  if (refused) {
+    const r = refused({ finials: ['front-east', 'middle'] });
+    if (!Array.isArray(r) || !r.some(t => /middle/.test(t) && CORNERS.every(c => t.includes(c)))) R.push('told finials ["front-east","middle"], its sentence does not name the corner it has not got (middle) and the four it has');
+    [{}, { side: -1 }, { wall: 'plain' }, { wall: 'door' }, { wall: 'window' }, { finials: [] }, { finials: CORNERS.slice() }, ...CORNERS.map(c => ({ finials: [c] })), null, undefined]
+      .forEach(o => { let r; try { r = refused(o); } catch (err) { r = err.message; } if (!Array.isArray(r) || r.length) R.push('told ' + J(o) + ', a setting it takes, it says it refuses it: ' + J(r)); });
+  }
+  /* what is measured of each part, once (its box as the builder draws it) */
+  const boxes = new Map(), box = p => { if (!boxes.has(p)) boxes.set(p, ext([p])); return boxes.get(p); };
+  const bmid = q => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 });
+  /* every porch it builds is sound as the structures check asks of the one it builds for nothing: named parts, numbers that are
+     numbers, on the floor and inside its span; and the rest of the porch's own measures hold */
+  const sound = (o, q) => { const k = 'told ' + J(o) + ', ';
+    if (!Array.isArray(q) || !q.length) { R.push(k + 'it builds no list of parts'); return false; }
+    q.forEach((p, i) => { if (typeof p.part !== 'string' || !p.part) R.push(k + 'its part ' + i + ' does not say what it is (part)');
+      ['x', 'y', 'z', 'w', 'h', 'd', 'r', 'rt', 'rb', 't', 'arc', 'rx', 'ry', 'rz', 'sx', 'sy', 'sz', 'a'].forEach(n => { if (n in p && !(typeof p[n] === 'number' && isFinite(p[n]))) R.push(k + 'its part ' + i + ' (' + p.part + ') says ' + n + ' is ' + J(p[n])); }); });
+    const x = ext(q);
+    if (Math.abs(x.lo) > 0.005) R.push(k + 'its lowest point is at ' + f3(x.lo) + ', and it stands on the floor (0)');
+    if (x.x0 < -w / 2 - 0.001 || x.x1 > w / 2 + 0.001 || x.z0 < -d / 2 - 0.001 || x.z1 > d / 2 + 0.001) R.push(k + 'it reaches out of its span (' + w + ' by ' + d + ')');
+    if (J(q) !== J(build(o))) R.push(k + 'built twice, it is not the same thing twice');
+    return true; };
+  const again = (o, opt) => { const q = build(o), of2 = n => q.filter(p => p.part === n);
+    measure(Object.assign({}, arg, { ps: q, e: ext(q), of: of2 }), Object.assign({ side: o.side }, opt)).forEach(t => R.push('told ' + J(o) + ', ' + t)); return q; };
+  /* 3 · THE WALLED SIDE: plain, a doorway or a window, always where the arch is not */
+  const WALLOWN = p => p.part === 'wall' || /^(door|window) /.test(p.part);
+  sides.forEach(s => {
+    /* the walled side's line: between its two piers, front and back, on the side away from the narrow arch (read off the piers,
+       not off the wall, so a wall that stops short is seen) */
+    const pw = base[s].filter(p => p.part === 'pier').map(p => ext([p])).filter(q => -s * (q.x0 + q.x1) / 2 > 0).sort((a, b) => a.z0 - b.z0);
+    if (pw.length !== 2) { R.push('its walled ' + (s === 1 ? 'west' : 'east') + ' side has ' + pw.length + ' piers, and it is walled between two, front and back'); return; }
+    const wl = { z0: pw[0].z1, z1: pw[1].z0 }, wx = (pw[0].x0 + pw[0].x1) / 2, wz = (wl.z0 + wl.z1) / 2, sideName = s === 1 ? 'west' : 'east';
+    const inLine = (p, half) => { const q = box(p); return q.x1 > wx - half && q.x0 < wx + half; };
+    /* where along the walled side a person walks through: no part but the floor between ankle height and 2.1 m */
+    const ways = q => { const stops = q.filter(p => p.part !== 'floor' && inLine(p, 0.1)).map(box).filter(b => b.hi > 0.06 && b.lo < M(2.1) - 0.002), runs = [];
+      let cur = null;
+      for (let z = wl.z0 + 0.0025; z < wl.z1; z += 0.005) { const open = !stops.some(b => b.z0 < z && b.z1 > z);
+        if (open) { if (!cur) runs.push(cur = { z0: z, z1: z }); else cur.z1 = z; } else cur = null; }
+      return runs.map(r => ({ z0: r.z0 - 0.0025, z1: r.z1 + 0.0025 })).filter(r => r.z1 - r.z0 > 0.1); };
+    const glassOf = q => q.filter(p => typeof p.a === 'number' && p.a < 1 && inLine(p, 0.15) && box(p).z1 > wl.z0 && box(p).z0 < wl.z1);
+    const plain = base[s];
+    if (ways(plain).length) R.push('with its ' + sideName + ' side plain, a person walks through the wall there');
+    if (glassOf(plain).length) R.push('with its ' + sideName + ' side plain, there is glass in the wall');
+    ['door', 'window'].forEach(kind => { const o = Object.assign({ wall: kind }, at(s)), k = 'told ' + J(o) + ', ', q = again(o, { finials: true });
+      if (!sound(o, q)) return;
+      const rest = x => J(x.filter(p => !WALLOWN(p)));
+      if (rest(q) !== rest(plain)) R.push(k + 'more of it changes than its walled side');
+      if (!q.some(p => WALLOWN(p) && inLine(p, 0.15))) R.push(k + 'its ' + sideName + ' side is no longer walled');
+      const runs = ways(q), glass = glassOf(q);
+      if (kind === 'door') {
+        if (runs.length !== 1) { R.push(k + 'a person walks through its ' + sideName + ' wall in ' + runs.length + ' places, and a doorway is one'); return; }
+        const r = runs[0], wide = r.z1 - r.z0, mz = (r.z0 + r.z1) / 2;
+        if (wide < M(0.8)) R.push(k + 'its doorway is ' + f3(wide) + ' wide (' + (wide * 1.8).toFixed(2) + ' m), and a person walks through a doorway 0.8 m wide or more');
+        if (Math.abs(mz - wz) > 0.02) R.push(k + 'its doorway is ' + f3(mz - wz) + ' off the middle of its wall, and it is centred');
+        const over = q.filter(p => p.part !== 'floor' && inLine(p, 0.1)).map(box).filter(b => b.z0 < mz && b.z1 > mz && b.lo >= M(2.1) - 0.002);
+        const head = over.length ? Math.min(...over.map(b => b.lo)) : null;
+        if (head === null) R.push(k + 'nothing is over its doorway: the wall over it is gone');
+        else if (head > M(2.1) + 0.01) R.push(k + 'its doorway is ' + (head * 1.8).toFixed(2) + ' m tall, and it is as tall as the clear way under the side arch, 2.1 m');
+      } else {
+        if (runs.length) R.push(k + 'a person walks through its ' + sideName + ' wall, and a window is not a doorway');
+        if (!glass.length) { R.push(k + 'there is no glass in its ' + sideName + ' wall (a part with a under 1)'); return; }
+        const g = ext(glass), gz = (g.z0 + g.z1) / 2;
+        if (Math.abs(g.lo - M(1.0)) > M(0.05)) R.push(k + 'its window\'s sill is ' + (g.lo * 1.8).toFixed(2) + ' m up, and it is about 1 m up (0.95 to 1.05 m)');
+        if (Math.abs(gz - wz) > 0.02) R.push(k + 'its window is ' + f3(gz - wz) + ' off the middle of its wall, and it is centred');
+        const roof = ext(q.filter(p => p.part === 'roof'));
+        if (g.hi > roof.lo - 0.1) R.push(k + 'its window reaches ' + f3(g.hi) + ', into the roof over it (' + f3(roof.lo) + ')');
+        if (!q.some(p => p.part === 'window frame')) R.push(k + 'its window has no frame (window frame)');
+        /* through the glass is light: across the wall's whole depth, nothing but the glass and its frame over its lower half */
+        const inside = (p, t) => (p.s || 'box') === 'box' ? geo.boxDist(p, t) === 0 : (b => b.x0 < t[0] && b.x1 > t[0] && b.lo < t[1] && b.hi > t[1] && b.z0 < t[2] && b.z1 > t[2])(box(p));
+        const solid = q.filter(p => !(typeof p.a === 'number' && p.a < 1) && p.part !== 'window frame' && inLine(p, 0.2));
+        let blocked = 0, n = 0;
+        for (let y = g.lo + 0.02; y < g.lo + (g.hi - g.lo) / 2; y += 0.02) for (let z = g.z0 + 0.03; z < g.z1 - 0.03; z += 0.02) for (const dx of [-0.1, 0, 0.1]) { n++;
+          if (solid.some(p => inside(p, [wx + dx, y, z]))) blocked++; }
+        if (!n) R.push(k + 'its window\'s glass is too small to look through');
+        else if (blocked) R.push(k + 'its window is walled up behind its glass: ' + blocked + ' of ' + n + ' points over its lower half are inside something solid');
+      } });
+  });
+  /* 4 · THE FINIALS: on the corners it is told, each on a pier, standing on what is under it, the same urn on every corner */
+  const piersOf = q => q.filter(p => p.part === 'pier').map(p => ({ p, b: box(p) }));
+  const cornersOf = q => { const pi = piersOf(q), zm = (Math.max(...pi.map(o => bmid(o.b).z)) + Math.min(...pi.map(o => bmid(o.b).z))) / 2, g = new Map();
+    q.filter(p => p.part === 'finial').forEach(p => { const m = bmid(box(p)); let best = null, bd = Infinity;
+      pi.forEach(o => { const c = bmid(o.b), dd = Math.hypot(c.x - m.x, c.z - m.z); if (dd < bd) { bd = dd; best = o; } });
+      const c = bmid(best.b), name = (c.z > zm ? 'front-' : 'back-') + (c.x > 0 ? 'east' : 'west');
+      if (!g.has(name)) g.set(name, { parts: [], far: 0 }); const G = g.get(name); G.parts.push(p); G.far = Math.max(G.far, bd); });
+    return g; };
+  const urnSize = (() => { const g = cornersOf(base[1]).get('front-east'); return g ? g.parts.length : 0; })();
+  const finialsOf = (o, want) => { const q = build(o), k = 'told ' + J(o) + ', ', g = cornersOf(q), got = CORNERS.filter(c => g.has(c));
+    if (J(got) !== J(want)) R.push(k + 'its finials stand on ' + (got.join(', ') || 'no corner') + ', and it was told ' + (want.join(', ') || 'none'));
+    g.forEach((G, c) => { const b = ext(G.parts), m = bmid(b);
+      if (G.far > 0.15) R.push(k + 'its finial on its ' + c + ' corner stands ' + f3(G.far) + ' off the pier under it, and a finial stands over a pier');
+      if (G.parts.length !== urnSize) R.push(k + 'its finial on its ' + c + ' corner is ' + G.parts.length + ' pieces, and it is the same urn on every corner (' + urnSize + ')');
+      const under = q.filter(p => p.part !== 'finial').map(box).filter(x => x.x0 < m.x && x.x1 > m.x && x.z0 < m.z && x.z1 > m.z), top = under.length ? Math.max(...under.map(x => x.hi)) : 0;
+      if (b.lo > top + 0.01) R.push(k + 'its finial on its ' + c + ' corner floats ' + f3(b.lo - top) + ' over what is under it');
+      if (b.lo < top - 0.01) R.push(k + 'its finial on its ' + c + ' corner is sunk ' + f3(top - b.lo) + ' into what is under it'); });
+    return q; };
+  sides.forEach(s => {
+    const S = at(s), curve = x => J(x.filter(p => p.part === 'parapet' || p.part === 'coping'));
+    finialsOf(S, ['front-west', 'front-east']);
+    const tries = [CORNERS.slice(), [], ...CORNERS.map(c => [c]), ['back-west', 'back-east'], ['front-east', 'back-west']];
+    tries.forEach(f => { const o = Object.assign({ finials: f }, S), q = finialsOf(o, CORNERS.filter(c => f.includes(c)));
+      if (!sound(o, q)) return;
+      const rest = x => J(x.filter(p => p.part !== 'finial'));
+      if (rest(q) !== rest(base[s])) R.push('told ' + J(o) + ', more of it changes than its finials');
+      if (curve(q) !== curve(base[s])) R.push('told ' + J(o) + ', the curve of its top edge changes, and it sweeps down as it did');
+      again(o, { finials: false }); });
+    const a = build(Object.assign({ finials: ['back-west', 'front-east', 'back-west'] }, S)), b = build(Object.assign({ finials: ['front-east', 'back-west'] }, S));
+    if (J(a) !== J(b)) R.push('told the same corners in another order or twice, it builds something else');
+  });
+  return [...new Set(R)];
+};
+
+/* the porch's own measures, of the parts handed (with `finials` false, what is asked of its finials when it stands as it
+   was built — two, one on each front corner, on the pedestals — is left to the measures of the corners above; `side` -1 when
+   it was told its narrow arch is on its west side) */
+function measure({ ps, e, of, ext, f3, lum, M, span, build }, opt) {
   const R = [], [w, d] = span, mid = q => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 });
+  const sg = opt.side === -1 ? -1 : 1, open = sg === 1 ? 'east' : 'west', shut = sg === 1 ? 'west' : 'east';   /* the side its narrow arch is on, and the walled one */
   if (e.hi > M(6.75)) R.push('it stands ' + f3(e.hi) + ' (' + (e.hi * 1.8).toFixed(1) + ' m) to its finials, over the one-storey shop (6.75 m) it stands in front of');
   if (e.hi < M(4.5)) R.push('it stands ' + f3(e.hi) + ' (' + (e.hi * 1.8).toFixed(1) + ' m), too low for a porch of arches a person walks under (4.5 m or more)');
   if (Math.abs(e.z0 + d / 2) > 0.01) R.push('its back is at ' + f3(e.z0) + ', not on the shop front behind it (' + f3(-d / 2) + ')');
   const first = k => ps.findIndex(p => p.part === k), ORDER = ['base', 'pier', 'arch', 'voussoir', 'ledge', 'finial'];
-  ORDER.forEach(k => { if (first(k) < 0) R.push('it has no ' + k); });
+  ORDER.forEach(k => { if (first(k) < 0 && (opt.finials || k !== 'finial')) R.push('it has no ' + k); });
   for (let i = 1; i < ORDER.length; i++) if (first(ORDER[i - 1]) >= 0 && first(ORDER[i]) >= 0 && first(ORDER[i]) < first(ORDER[i - 1]))
     R.push('its ' + ORDER[i] + 's are put up before its ' + ORDER[i - 1] + 's — it is built ' + ORDER.join(', then '));
   /* square cream piers on raised bases, two of them free at the front corners */
@@ -32,15 +186,15 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span, build }) => {
   const arches = of('arch').map(p => ext([p])), fa = arches.find(q => q.x1 - q.x0 > q.z1 - q.z0), sa = arches.find(q => q.z1 - q.z0 > q.x1 - q.x0);
   if (arches.length !== 2 || !fa || !sa) R.push('it turns ' + arches.length + ' arches, and a corner porch turns two: one across its front and one on its open side');
   else { if (fa.x1 - fa.x0 < 1.3 * (sa.z1 - sa.z0)) R.push('its front arch (' + f3(fa.x1 - fa.x0) + ') is not wide beside its side arch (' + f3(sa.z1 - sa.z0) + ')');
-    if (mid(fa).z < d / 2 - 0.9) R.push('its wide arch is not on its front'); if (mid(sa).x < w / 2 - 0.6) R.push('its narrow arch is not on its east side'); }
+    if (mid(fa).z < d / 2 - 0.9) R.push('its wide arch is not on its front'); if (sg * mid(sa).x < w / 2 - 0.6) R.push('its narrow arch is not on its ' + open + ' side'); }
   /* a person walks in through the front and through the open side; the other side is a wall */
   const through = (x0, x1, z0, z1, k) => ps.forEach(p => { if (p.part === 'floor') return; const q = ext([p]);
     if (q.x1 > x0 && q.x0 < x1 && q.z1 > z0 && q.z0 < z1 && q.lo < M(2.1) && q.hi > 0.06) R.push('its ' + p.part + ' stands in the way into it through its ' + k + ' (below ' + f3(M(2.1)) + ', 2.1 m)'); });
   if (fa) through(mid(fa).x - 0.3, mid(fa).x + 0.3, mid(fa).z - 0.3, mid(fa).z + 0.3, 'front arch');
   if (sa) through(mid(sa).x - 0.3, mid(sa).x + 0.3, mid(sa).z - 0.3, mid(sa).z + 0.3, 'side arch');
   if (fa && fa.lo < M(2.1)) R.push('its front arch springs at ' + f3(fa.lo) + ', under a person\'s reach (2.1 m)');
-  const wall = of('wall');
-  if (!wall.some(p => mid(ext([p])).x < -(w / 2 - 0.6))) R.push('its west side is not walled, and a corner porch is open on its front and one side');
+  const wall = ps.filter(p => p.part === 'wall' || /^(door|window) /.test(p.part));
+  if (!wall.some(p => sg * mid(ext([p])).x < -(w / 2 - 0.6))) R.push('its ' + shut + ' side is not walled, and a corner porch is open on its front and one side');
   const west = build({ side: -1 }), wa = west.filter(p => p.part === 'arch').map(p => ext([p])).find(q => q.z1 - q.z0 > q.x1 - q.x0);
   if (!wa || mid(wa).x > -(w / 2 - 0.6)) R.push('told side -1, its narrow arch is not on its west side');
   /* a heavy ledge, the parapet sweeping down to the shop, finials on top */
@@ -56,7 +210,7 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span, build }) => {
     const zf = mid(side[0]).z, zb = mid(side[side.length - 1]).z, k = Math.floor(side.length / 2), lin = hi[0] + (hi[hi.length - 1] - hi[0]) * (mid(side[k]).z - zf) / (zb - zf);
     if (Math.abs(hi[k] - lin) < 0.03) R.push('its parapet\'s top edge falls in a straight line, and it sweeps down in a curve'); }
   const fin = of('finial');
-  if (!fin.length) R.push('it has no finials');
+  if (!opt.finials) { /* measured corner by corner */ } else if (!fin.length) R.push('it has no finials');
   else { const corners = new Set(fin.map(p => Math.sign(p.x)));
     if (corners.size < 2) R.push('its finials stand on one corner only, and there is one on each top corner');
     if (ext(fin).lo < ext(of('pedestal').length ? of('pedestal') : led).hi - 0.01) R.push('its finials do not stand on top of it'); }
@@ -67,4 +221,4 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span, build }) => {
   ['roof', 'ledge', 'coping', 'pedestal'].forEach(k => { if (!of(k).some(p => p.top)) R.push('no part of its ' + k + ' is marked open to the sky on top (top), and a later layer of snow finds its top surfaces by that'); });
   if (of('coping').some(p => !p.top)) R.push(of('coping').filter(p => !p.top).length + ' pieces of its coping are not marked open to the sky on top (top)');
   return R;
-};
+}
