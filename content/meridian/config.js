@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v339";
+const GAMEV="mq-v342";
+/* mq-v342 (2026-12-10): an arcade of three round arches across a walkway (SHAPES.arcade), among the walkway's structures, pieces of the shape library bigger than a tile that no letter binds; only a test page stands them, so no world changed. mq-v340 and mq-v341 are other changes'. */
 /* mq-v339 (2026-12-10): the engine can draw a world's map in the look of a printed directory (PLANDIRECTORY, true or a list of places): a cream ground, buildings and walls raised a little, doors in gold, labels in small capitals with a halo, and zoom on; no world switches it on, so every map is as before, pixel for pixel. (mq-v335 is taken by another change under review.) */
 /* mq-v338 (2026-12-10): the plant builder holds one more leaf shape, a pleated fan (fan_leaf_1), for the fan palm of the test garden; mq-v335 and mq-v336 are the niche pieces and the map seam. No world says a plant, so no world changed. */
 /* mq-v336 (2026-12-10): a world may draw its own panel of the map (PLANDRAW, by world) and zoom in and out on the map (PLANZOOM), centred on where you are; a world that declares neither draws the map it always did, pixel for pixel, with no zoom buttons. */

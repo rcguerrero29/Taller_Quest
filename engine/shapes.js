@@ -991,9 +991,67 @@ const SHAPES=(function(){
     {s:"torus",x:0,y:0.37,z:0,r:0.068,t:0.012,rx:Math.PI/2,c:IRON2,part:"band"},
     {s:"sph",x:0,y:0.42,z:0,r:0.068,sy:0.7,c:"#34363A",part:"cap"},
     {s:"sph",x:0,y:0.475,z:0,r:0.018,c:IRON2,part:"cap"}];
+  /* ---------- THE WALKWAY'S STRUCTURES (2026-12-10) — pieces bigger than a tile, bound to no letter ----------
+     A canopy, a porch, an arcade, a pergola and a planter bed are built over and beside a walkway, and each covers more than
+     one tile, so none of them is a letter: SHAPEBIND names none of them, no world's SHAPETAKE can take one, and nothing in
+     any world reads them. Today only the test page (test/structures.html) stands them and only test/structures.js measures
+     them. Each is built in a frame of its own: the middle of its footprint at (0,0), x across, its front toward +z, y up from
+     the floor, in tiles (1.0 a tile and a person about 1.0 tall; 1.8 m where a world's tile is 1.8 m). Each says, on itself:
+       span   [w, d]   the footprint in tiles, which every part stays inside
+       at     where it stands: "walkway" (across or over one, between the blocks either side), "front" (against a building's
+              front, which is behind it, at -z) or "ground" (on open ground)
+     and each part says what it is (`part`), in the order a builder puts the thing up, so a check can name what is missing.
+     A surface open to the sky on top (a roof, a ledge, a slat, a cap, a bed's soil) is a part of its own and says `top:1`, so a
+     later layer laid on what is uppermost (snow) can find it without taking the thing apart. */
+  /* a straight member from point a to point b (each [x,y,z]), w wide and h deep across it: its length runs along its own z,
+     turned yaw-first (YXZ) so a rafter pitched up a slope keeps its top face on the slope */
+  const stick=(a,b,w,h,c,part,more)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz)||1e-6;
+    return Object.assign({s:"box",x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,z:(a[2]+b[2])/2,w,h,d:L,ry:Math.atan2(dx,dz),rx:-Math.asin(dy/L),c,part},more||{});};
+  /* what one side of a four-sided thing has, on all four: the parts built for the front (+z), turned a quarter at a time */
+  const fourSides=f=>[0,1,2,3].flatMap(k=>turned(f(k),k*Math.PI/2));
+
+  /* A ROUND ARCH IN A WALL, as a mason turns one: the ring of the arch first (one band round the opening, as deep as the wall,
+     springing from the imposts at `ys`), its voussoirs set on it, an odd number, each a little proud of the wall's face, then
+     the wall laid over them: in the haunches in narrow courses, each cut to sit behind the voussoirs, and over the crown in one
+     course up to `top`. The voussoirs hide where each narrow course is cut, and the one course over the crown leaves no seam
+     there. Built across x with its middle at x 0 and its depth through z, for an opening `wd` wide; `c` the wall, `cr` the
+     ring and its voussoirs. */
+  const archWall=(wd,ys,top,deep,c,cr,part)=>{const r=wd/2,t=0.07,p=[{s:"torus",x:0,y:ys,z:0,r:r+t,t,arc:Math.PI,sz:deep/2/t,c:cr,part:"arch"}];
+    const N=Math.max(7,2*Math.round(r/0.16)+1),a=Math.PI/N,ri=r+0.012,vw=2*(ri+2*t)*Math.sin(a/2)+0.004;
+    for(let k=0;k<N;k++){const f=(k+0.5)*a,m=ri+t;
+      p.push({s:"box",x:m*Math.cos(f),y:ys+m*Math.sin(f),z:0,w:vw,h:2*t,d:deep+0.03,rz:f-Math.PI/2,c:cr,part:"voussoir"});}
+    const Rb=r+0.11,yU=Math.min(top,ys+Rb),n=Math.max(6,Math.round(wd/0.08)),s=wd/n;
+    for(let i=0;i<n;i++){const xa=-r+i*s,xb=xa+s,xo=Math.max(Math.abs(xa),Math.abs(xb)),yb=ys+Math.sqrt(Math.max(0,Rb*Rb-xo*xo));
+      if(yU-yb>0.005)p.push({s:"box",x:(xa+xb)/2,y:(yb+yU)/2,z:0,w:s+0.002,h:yU-yb,d:deep,c,part});}
+    if(top-yU>0.005)p.push({s:"box",x:0,y:(yU+top)/2,z:0,w:wd,h:top-yU,d:deep,c,part});
+    return p;};
+  const moved=(parts,dx,dz)=>parts.map(q=>({...q,x:q.x+dx,z:q.z+dz}));
+
+  /* THE ARCADE (2026-12-10): three round arches across a walkway, joining the blocks on either side, built as a mason builds
+     an arcade: a plinth course, the piers on it (a half pier against each block's wall and two free between), cream imposts,
+     the three arches turned from them, the wall laid over the arches, and a cream cap along the top, a cornice under its
+     coping. Warm orange stucco; four tiles across, a walkway's width, its ends on the blocks' walls (it stands `at`
+     "walkway"); the arches spring at about 3.2 m and their crowns stand about 4 m clear, the cap about 5.1 m up. */
+  const STUCCO="#DB7A41",STUCCO2="#B95F2E",RINGO="#E89159",SOCLE="#A9552B",CAPC="#F2E7CE",CAPC2="#DCCDAF";
+  const arcade=()=>{const p=[],W=4,DP=0.5,EP=0.3,IP=0.34,YS=1.76,YT=2.68,n=3,op=(W-2*EP-2*IP)/n;
+    const xs=[-W/2+EP/2,-W/2+EP+op+IP/2,W/2-EP-op-IP/2,W/2-EP/2],ws=[EP,IP,IP,EP];
+    /* the plinth course and the piers on it */
+    xs.forEach((x,i)=>p.push({s:"box",x:x+(i===0?0.01:i===3?-0.01:0),y:0.14,z:0,w:ws[i]+(i%3?0.06:0.04)-0.02,h:0.28,d:DP+0.06,c:SOCLE,cb:"#8E4522",part:"plinth"}));
+    xs.forEach((x,i)=>p.push({s:"box",x,y:(0.28+YT)/2,z:0,w:ws[i],h:YT-0.28,d:DP,c:STUCCO,cb:STUCCO2,part:"pier"}));
+    xs.forEach((x,i)=>p.push({s:"box",x:x+(i===0?0.02:i===3?-0.02:0),y:YS-0.04,z:0,w:ws[i]+(i%3?0.08:0.04),h:0.08,d:DP+0.08,c:CAPC,part:"impost"}));
+    /* the three arches, and the wall laid over each */
+    for(let k=0;k<n;k++){const cx=-W/2+EP+op/2+k*(op+IP);
+      archWall(op,YS,YT,DP,STUCCO,RINGO,"wall").forEach(q=>p.push(moved([q],cx,0)[0]));
+      p.push({s:"box",x:cx,y:YS+op/2+0.12,z:0,w:0.12,h:0.2,d:DP+0.04,c:CAPC,part:"keystone"});}
+    /* the cream cap: a cornice and its coping, open to the sky */
+    p.push({s:"box",x:0,y:YT+0.05,z:0,w:W,h:0.1,d:DP+0.12,c:CAPC,cb:CAPC2,part:"cap"},
+           {s:"box",x:0,y:YT+0.14,z:0,w:W,h:0.08,d:DP+0.2,c:CAPC,part:"cap",top:1});
+    return p;};
+  arcade.span=[4,0.7];arcade.at="walkway";
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
-          lampPost,bowlPlanter,urn,bench,shortPost};
+          lampPost,bowlPlanter,urn,bench,shortPost,
+          arcade};
   return SH;
 })();
 
