@@ -1041,7 +1041,7 @@ const SHAPES=(function(){
     const W=2.6,D=1.7,DS=2.3,zb=-DS/2,zf=zb+D,PS=0.34,BS=0.44,BH=0.3,YS=1.3,YL=2.5,YLT=2.74,YT=2.98,Y0=2.75;
     const xp=W/2-PS/2,zpf=zf-PS/2,zpb=zb+0.12;
     /* the floor, the bases, the piers on them, the imposts */
-    p.push({s:"box",x:0,y:0.025,z:(zb+zf)/2,w:W-0.04,h:0.05,d:D,c:FLOOR,cb:FLOOR2,part:"floor"});
+    p.push({s:"box",x:0,y:0.025,z:(zb+zf)/2,w:W-0.04,h:0.05,d:D,c:FLOOR,cb:FLOOR2,part:"floor",top:1});
     [[-xp,zpf,BS,BS],[xp,zpf,BS,BS],[-xp,zb+0.16,BS,0.28],[xp,zb+0.16,BS,0.28]].forEach(([x,z,w,d])=>
       p.push({s:"box",x,y:BH/2,z,w,h:BH,d,c:BASE,cb:BASE2,part:"base"},{s:"box",x,y:BH+0.02,z,w:w+0.04,h:0.04,d:d+0.04,c:BASE,part:"base"}));
     [[-xp,zpf,PS],[xp,zpf,PS],[-xp,zpb,0.24],[xp,zpb,0.24]].forEach(([x,z,d])=>
@@ -1056,9 +1056,9 @@ const SHAPES=(function(){
     p.push({s:"box",x:-side*xp,y:(BH+YL)/2,z:sz,w:0.26,h:YL-BH,d:sd+0.01,c:SPAND,cb:CREAM2,part:"wall"});
     /* the roof, the heavy ledge round its three open edges */
     p.push({s:"box",x:0,y:(YL+YLT-0.06)/2,z:(zb+zf)/2,w:W-0.1,h:YLT-0.06-YL,d:D-0.02,c:ROOFTOP,part:"roof",top:1});
-    p.push({s:"box",x:0,y:YL+0.06,z:zf-0.15,w:W+0.08,h:0.12,d:0.38,c:LEDGE,cb:LEDGE2,part:"ledge"},
+    p.push({s:"box",x:0,y:YL+0.06,z:zf-0.15,w:W+0.08,h:0.12,d:0.38,c:LEDGE,cb:LEDGE2,part:"ledge",top:1},
            {s:"box",x:0,y:YL+0.18,z:zf-0.12,w:W+0.2,h:0.12,d:0.5,c:LEDGE,part:"ledge",top:1});
-    [-1,1].forEach(s=>p.push({s:"box",x:s*(W/2-0.15),y:YL+0.06,z:(zb+zf)/2,w:0.38,h:0.12,d:D,c:LEDGE,cb:LEDGE2,part:"ledge"},
+    [-1,1].forEach(s=>p.push({s:"box",x:s*(W/2-0.15),y:YL+0.06,z:(zb+zf)/2,w:0.38,h:0.12,d:D,c:LEDGE,cb:LEDGE2,part:"ledge",top:1},
                              {s:"box",x:s*(W/2-0.12),y:YL+0.18,z:(zb+zf-0.12)/2+0.06,w:0.5,h:0.12,d:D-0.06,c:LEDGE,part:"ledge",top:1}));
     /* the parapet: a pedestal at each front corner, a low wall between them, and each side sweeping down to the shop front */
     [-1,1].forEach(s=>p.push({s:"box",x:s*xp,y:(YLT+YT)/2,z:zpf,w:0.38,h:YT-YLT,d:0.38,c:CREAM,cb:CREAM2,part:"pedestal"},
@@ -1075,18 +1075,19 @@ const SHAPES=(function(){
     [-1,1].forEach(s=>{const x=s*xp,y=YT+0.05;
       p.push({s:"box",x,y:y+0.04,z:zpf,w:0.2,h:0.08,d:0.2,c:CREAM,part:"finial"},
              {s:"cyl",x,y:y+0.11,z:zpf,rt:0.08,rb:0.05,h:0.065,c:CREAM,part:"finial"},
-             {s:"sph",x,y:y+0.22,z:zpf,r:0.11,sy:0.95,c:CREAM,cb:CREAM2,part:"finial"},
+             {s:"sph",x,y:y+0.22,z:zpf,r:0.11,sy:0.95,c:CREAM,cb:CREAM2,part:"finial",top:1},
              {s:"cyl",x,y:y+0.34,z:zpf,rt:0.03,rb:0.055,h:0.05,c:CREAM,part:"finial"},
-             {s:"sph",x,y:y+0.4,z:zpf,r:0.05,sy:1.1,c:CREAM,part:"finial"},
+             {s:"sph",x,y:y+0.4,z:zpf,r:0.05,sy:1.1,c:CREAM,part:"finial",top:1},
              {s:"cone",x,y:y+0.48,z:zpf,r:0.028,h:0.1,c:CREAM,part:"finial"});});
-    /* a lantern on each front pier, and the urns at their feet */
+    /* a lantern on each front pier, and the urns at their feet; what of an urn the sky sees on top says so */
+    const URNTOP=["plinth","body","shoulder","neck","lip"];
     [-1,1].forEach(s=>{const x=s*xp,z=zf+0.05,y=0.98;
       p.push({s:"box",x,y:y+0.13,z:z+0.01,w:0.03,h:0.03,d:0.12,c:IRON,part:"lantern"},
              {s:"box",x,y,z:z+0.07,w:0.11,h:0.17,d:0.11,c:LAMP,a:0.55,part:"lantern"},
-             {s:"cone",x,y:y+0.12,z:z+0.07,r:0.09,h:0.07,c:IRON,part:"lantern"},
+             {s:"cone",x,y:y+0.12,z:z+0.07,r:0.09,h:0.07,c:IRON,part:"lantern",top:1},
              {s:"cyl",x,y:y-0.1,z:z+0.07,r:0.06,h:0.03,c:IRON,part:"lantern"},
              {s:"sph",x,y,z:z+0.07,r:0.035,c:"#FFF1C4",lit:1,part:"light"});
-      urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part})));});
+      urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},URNTOP.includes(q.part)?{top:1}:{})));});
     return p;};
   porch.span=[2.9,2.3];porch.at="front";
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
