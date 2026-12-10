@@ -6,11 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>The test garden</title>
 <!-- THE TEST GARDEN (the owner's confirmed goal of 2026-12-08, the plants' second step): the 30 trees of the second plant set,
-     each in its seasons, grown by the engine's own plant builder from test/garden/. A test page only: no world reads it, and the
-     site build does not publish it. Open it from the repository's root through any local server, for example
+     each in its seasons, and the fan palm (2026-12-10), which has one look all year: its three tall trees and its short one.
+     Each is grown by the engine's own plant builder from test/garden/. A test page only: no world reads it, and the site build
+     does not publish it. Open it from the repository's root through any local server, for example
      `python3 -m http.server 8000` and then http://localhost:8000/test/garden.html (a phone on the same network can open the
      laptop's address instead of localhost).
-       ?tree=oak     one tree's seasons side by side (oak, jacaranda, pine, willow, birch, maple, aspen, cherry); all, by default
+       ?tree=oak     one tree's seasons side by side (oak, jacaranda, pine, willow, birch, maple, aspen, palm, cherry); all, by default
        ?far=1        each plant as the engine draws it far away
        ?turn=0..3    the camera turned a quarter at a time round the trees
      The script needs 'unsafe-eval' because the engine's plant builder is cut out of engine/engine3d.js and run here, as the
