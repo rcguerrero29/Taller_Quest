@@ -1031,9 +1031,19 @@ const SHAPES=(function(){
      an arcade: a plinth course, the piers on it (a half pier against each block's wall and two free between), cream imposts,
      the three arches turned from them, the wall laid over the arches, and a cream cap along the top, a cornice under its
      coping. Warm orange stucco; four tiles across, a walkway's width, its ends on the blocks' walls (it stands `at`
-     "walkway"); the arches spring at about 3.2 m and their crowns stand about 4 m clear, the cap about 5.1 m up. */
+     "walkway"); the arches spring at about 3.2 m and their crowns stand about 4 m clear, the cap about 5.1 m up.
+     ITS DEPTH IS A SETTING (mq-v346): `depth`, in tiles front to back, half a tile (0.9 m) when nothing says otherwise, and then
+     the very parts it gave before. It takes a number from a quarter of a tile to a tile and a half (ARCADE_DEPTH; under a quarter
+     its piers are slabs thinner than half their width, over a tile and a half each arch is a passage more than half again as
+     long as it is wide), and anything else (text, not finite, out of that range, or a depth the settings only inherit) builds
+     it as by default. Everything that runs front to back follows it: the plinth, the piers, the soffit under each arch (its
+     ring, as deep as the wall), the voussoirs and imposts on both faces, the keystones, the wall over the arches and the cap;
+     the trim stands as far proud of each face at every depth. `spanOf(settings)` is its footprint at that depth. */
   const STUCCO="#DB7A41",STUCCO2="#B95F2E",RINGO="#E89159",SOCLE="#A9552B",CAPC="#F2E7CE",CAPC2="#DCCDAF";
-  const arcade=()=>{const p=[],W=4,DP=0.5,EP=0.3,IP=0.34,YS=1.76,YT=2.68,n=3,op=(W-2*EP-2*IP)/n;
+  const ARCADE_DEPTH=[0.25,1.5];
+  const arcadeDepth=o=>{const v=o!==null&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,"depth")?o.depth:undefined;
+    return typeof v==="number"&&isFinite(v)&&v>=ARCADE_DEPTH[0]&&v<=ARCADE_DEPTH[1]?v:0.5;};
+  const arcade=o=>{const p=[],W=4,DP=arcadeDepth(o),EP=0.3,IP=0.34,YS=1.76,YT=2.68,n=3,op=(W-2*EP-2*IP)/n;
     const xs=[-W/2+EP/2,-W/2+EP+op+IP/2,W/2-EP-op-IP/2,W/2-EP/2],ws=[EP,IP,IP,EP];
     /* the plinth course and the piers on it */
     xs.forEach((x,i)=>p.push({s:"box",x:x+(i===0?0.01:i===3?-0.01:0),y:0.14,z:0,w:ws[i]+(i%3?0.06:0.04)-0.02,h:0.28,d:DP+0.06,c:SOCLE,cb:"#8E4522",part:"plinth"}));
@@ -1047,7 +1057,7 @@ const SHAPES=(function(){
     p.push({s:"box",x:0,y:YT+0.05,z:0,w:W,h:0.1,d:DP+0.12,c:CAPC,cb:CAPC2,part:"cap"},
            {s:"box",x:0,y:YT+0.14,z:0,w:W,h:0.08,d:DP+0.2,c:CAPC,part:"cap",top:1});
     return p;};
-  arcade.span=[4,0.7];arcade.at="walkway";
+  arcade.span=[4,0.7];arcade.at="walkway";arcade.spanOf=o=>[4,arcadeDepth(o)+0.2];
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
           lampPost,bowlPlanter,urn,bench,shortPost,

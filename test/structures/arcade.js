@@ -3,8 +3,8 @@
    (3 m clear); under the one-storey row of shops it joins (6.75 m); warm orange stucco with a cream cap on top. */
 'use strict';
 const rgb = h => { const n = parseInt(String(h || '#000000').slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-module.exports = ({ ps, e, of, ext, f3, lum, M, span }) => {
-  const R = [], [w] = span, mid = q => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 });
+const rules = (ps, { ext, f3, lum, M, span }) => {
+  const R = [], [w] = span, mid = q => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 }), e = ext(ps), of = key => ps.filter(p => p.part === key);
   if (e.x1 - e.x0 < 3.8) R.push('it is ' + f3(e.x1 - e.x0) + ' across, and it crosses a walkway four tiles wide (3.8 or more)');
   if (e.hi > M(6.75)) R.push('it stands ' + f3(e.hi) + ' (' + (e.hi * 1.8).toFixed(1) + ' m), over the one-storey shops it joins (6.75 m)');
   const first = k => ps.findIndex(p => p.part === k), ORDER = ['pier', 'arch', 'voussoir', 'wall', 'cap'];
@@ -53,5 +53,80 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span }) => {
     if (ext(cap).hi < e.hi - 0.001) R.push('its cap is not on top of it');
     if (ext(cap).x1 - ext(cap).x0 < w - 0.01) R.push('its cap does not run the whole way across');
     if (!cap.some(p => p.top) || ext(cap.filter(p => p.top)).hi < e.hi - 0.001) R.push('the top of its cap is not marked open to the sky on top (top), and a later layer of snow finds it by that'); }
+  return R;
+};
+
+/* ITS DEPTH IS A SETTING (2026-12-10): `depth`, in tiles, front to back. Half a tile when nothing says otherwise, and then the
+   very parts it gave before it took a setting, byte for byte (DEFAULT_SHA below is what it gave on the day the setting came:
+   a change to the arcade as it stands by default is a change to this number, said in the commit). It takes a depth from a
+   quarter of a tile to a tile and a half (LEAST, MOST: ASSUMED, the range the owner has not settled; under a quarter its
+   piers are slabs thinner than half their width and the arches are holes in a screen, over a tile and a half each arch is a
+   passage more than half again as long as it is wide). Everything of it that runs front to back follows the depth: the
+   plinth, the piers, the soffit under each arch, the voussoirs and the imposts on both faces, the keystones, the wall over the
+   arches and the cap, so every part is as much deeper or shallower as the arcade is, and nothing across or up moves. Every
+   rule above holds at the least, at a tile and at the most as at the default. A depth it does not take (not a number, not
+   finite, outside the range, or not the setting's own: one the settings inherit, an object's prototype answering for it)
+   builds the arcade as it is by default, and so does a setting it does not know. `spanOf(settings)` is its footprint at that
+   depth. These numbers are the owner's (or ASSUMED for him), never read from the arcade. */
+const DEFAULT = 0.5, LEAST = 0.25, MOST = 1.5;
+const DEFAULT_SHA = '264c44fd189d27d516f8be55f2d17607353d46ce2fc2815f584025fb43f5cc08';
+const crypto = require('crypto'), fs = require('fs'), path = require('path');
+/* the footprint at a depth is said on the arcade itself (SHAPES.arcade.spanOf), which test/structures.js does not hand on: it is
+   read from the same file, loaded as test/structures.js loads it */
+const LIB = () => new Function(fs.readFileSync(path.join(__dirname, '..', '..', 'engine', 'shapes.js'), 'utf8') + '\n;return SHAPES;')();
+const sha = v => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
+module.exports = h => {
+  const { ps, ext, f3, build, span } = h, R = [], at = d => 'at a depth of ' + d + ' (' + (d * 1.8).toFixed(2) + ' m): ';
+  rules(ps, h).forEach(s => R.push(s));
+  /* by default, as it was */
+  if (sha(ps) !== DEFAULT_SHA) R.push('built with nothing said, it is not the arcade it was before its depth became a setting (its parts differ from the ones it gave, byte for byte)');
+  let half; try { half = build({ depth: DEFAULT }); } catch (err) { half = null; R.push('told a depth of ' + DEFAULT + ', it throws: ' + err.message); }
+  if (half && JSON.stringify(half) !== JSON.stringify(ps)) R.push('told a depth of ' + DEFAULT + ', the default, it builds something other than what it builds told nothing');
+  /* the footprint it says, for each depth */
+  const own = LIB().arcade, spanOf = own && typeof own.spanOf === 'function' ? own.spanOf : null;
+  if (!spanOf) R.push('it does not say its footprint at a depth (spanOf), so nothing can lay the walkway or the blocks either side of a deeper one');
+  else if (JSON.stringify(spanOf({})) !== JSON.stringify(span)) R.push('its footprint told nothing is ' + JSON.stringify(spanOf({})) + ', and its footprint is ' + JSON.stringify(span));
+  /* at each depth: the rules above, on the floor, inside its footprint, every number a number, and every part following */
+  /* a part's size front to back as it is drawn: a box's as built; a ring's (the arch, whose tube is drawn with six facets, so
+     as built it reaches only cos 30° of its depth) as its tube is drawn, twice its thickness as scaled front to back */
+  const sizes = q => { const r = ext([q]); return { a: r.x1 - r.x0, u: r.hi - r.lo, d: q.s === 'torus' ? 2 * (q.t || 0) * (q.sz === undefined ? 1 : q.sz) : r.z1 - r.z0,
+    x: (r.x0 + r.x1) / 2, y: (r.hi + r.lo) / 2, z: (r.z0 + r.z1) / 2 }; };
+  const s0 = ps.map(sizes);
+  [LEAST, 1, MOST].forEach(d => {
+    let q; try { q = build({ depth: d }); } catch (err) { R.push(at(d) + 'it throws: ' + err.message); return; }
+    if (!Array.isArray(q) || !q.length) { R.push(at(d) + 'it builds ' + JSON.stringify(q) + ', not a list of parts'); return; }
+    rules(q, h).forEach(s => R.push(at(d) + s));
+    if (q.length !== ps.length || q.some((p, i) => p.part !== ps[i].part)) { R.push(at(d) + 'it is built of other parts than at the default (' + q.length + ' parts, and ' + ps.length + ' at the default, in the same order)'); return; }
+    q.forEach((p, i) => Object.keys(p).forEach(k => { if (typeof p[k] === 'number' && !isFinite(p[k])) R.push(at(d) + 'its part ' + i + ' (' + p.part + ') says ' + k + ' is ' + p[k]); }));
+    const e = ext(q);
+    if (Math.abs(e.lo) > 0.005) R.push(at(d) + 'its lowest point is at ' + f3(e.lo) + ' — it stands on the floor (0)');
+    if (spanOf) { const [sw, sd] = spanOf({ depth: d });
+      if (Math.abs(sd - span[1] - (d - DEFAULT)) > 0.001) R.push(at(d) + 'it says its footprint is ' + f3(sd) + ' deep, and it is ' + f3(span[1] + d - DEFAULT) + ' deep there, as much deeper as the arcade is');
+      if (e.x0 < -sw / 2 - 0.001 || e.x1 > sw / 2 + 0.001 || e.z0 < -sd / 2 - 0.001 || e.z1 > sd / 2 + 0.001)
+        R.push(at(d) + 'it reaches out of the footprint it says (' + sw + ' by ' + f3(sd) + '): x ' + f3(e.x0) + ' to ' + f3(e.x1) + ', z ' + f3(e.z0) + ' to ' + f3(e.z1)); }
+    /* seen from above, every part is under its coping, so the coping is what a later layer finds on top (test/structures.js
+       reads what the sky sees at the default only) */
+    const cop = q.filter(p => p.part === 'cap' && p.top);
+    if (cop.length) { const c = ext(cop); q.forEach((p, i) => { const r = ext([p]);
+      if (r.x0 < c.x0 - 0.001 || r.x1 > c.x1 + 0.001 || r.z0 < c.z0 - 0.001 || r.z1 > c.z1 + 0.001) R.push(at(d) + 'its ' + p.part + ' (part ' + i + ') reaches out from under its coping (z ' + f3(r.z0) + ' to ' + f3(r.z1) + ', the coping ' + f3(c.z0) + ' to ' + f3(c.z1) + '), open to the sky and not marked so'); }); }
+    /* each part as much deeper as the arcade, the same across and up, standing where it stood: what runs front to back follows the
+       depth and the trim stands as far proud of each face as it did */
+    const kept = {}, moved = {};
+    q.forEach((p, i) => { const a = sizes(p), b = s0[i];
+      if (Math.abs(a.d - b.d - (d - DEFAULT)) > 0.002) (kept[p.part] = kept[p.part] || []).push(f3(a.d));
+      if (Math.abs(a.a - b.a) > 1e-6 || Math.abs(a.u - b.u) > 1e-6 || Math.abs(a.x - b.x) > 1e-6 || Math.abs(a.y - b.y) > 1e-6 || Math.abs(a.z - b.z) > 1e-6) moved[p.part] = (moved[p.part] || 0) + 1; });
+    Object.entries(kept).forEach(([n, v]) => R.push(at(d) + 'its ' + n + ' ' + (v.length > 1 ? '(' + v.length + ' parts) ' : '') + 'runs ' + [...new Set(v)].join(', ') +
+      ' front to back, and it does not follow the depth: each of its parts is ' + f3(d - DEFAULT) + ' deeper or shallower than at half a tile, as the arcade is'));
+    Object.entries(moved).forEach(([n, c]) => R.push(at(d) + (c > 1 ? c + ' of its ' + n + ' parts' : 'its ' + n) + ' changed across or up or moved, and the depth changes the arcade front to back only'));
+  });
+  /* what it does not take, it builds as by default */
+  const odd = Object.create({ depth: 1 });
+  const bad = [['the words "1"', { depth: '1' }], ['nothing (null)', { depth: null }], ['not a number', { depth: NaN }], ['no end', { depth: Infinity }],
+    ['less than nothing', { depth: -0.5 }], ['nothing at all', { depth: 0 }], ['just under the least', { depth: LEAST - 0.001 }], ['just over the most', { depth: MOST + 0.001 }],
+    ['a list', { depth: [1] }], ['yes', { depth: true }], ['a box', { depth: { valueOf: () => 1 } }], ['a depth its settings inherit', odd],
+    ['a depth hidden under __proto__', JSON.parse('{"__proto__":{"depth":1}}')], ['a setting it does not know', { width: 9 }], ['no settings at all', undefined], ['null settings', null], ['a number for settings', 7]];
+  bad.forEach(([say, o]) => { let q; try { q = build(o); } catch (err) { R.push('told ' + say + ' for its depth, it throws: ' + err.message); return; }
+    if (JSON.stringify(q) !== JSON.stringify(ps)) R.push('told ' + say + ' for its depth, it builds something other than the arcade as it is by default (it takes a number from ' + LEAST + ' to ' + MOST + ' and nothing else)');
+    if (spanOf && JSON.stringify(spanOf(o)) !== JSON.stringify(span)) R.push('told ' + say + ' for its depth, it says a footprint of ' + JSON.stringify(spanOf(o)) + ', not the one it has by default'); });
   return R;
 };
