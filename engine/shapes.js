@@ -1090,10 +1090,31 @@ const SHAPES=(function(){
       urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},urnTop(q)?{top:1}:{})));});
     return p;};
   porch.span=[2.9,2.3];porch.at="front";
+  /* THE ARCADE (2026-12-10): three round arches across a walkway, joining the blocks on either side, built as a mason builds
+     an arcade: a plinth course, the piers on it (a half pier against each block's wall and two free between), cream imposts,
+     the three arches turned from them, the wall laid over the arches, and a cream cap along the top, a cornice under its
+     coping. Warm orange stucco; four tiles across, a walkway's width, its ends on the blocks' walls (it stands `at`
+     "walkway"); the arches spring at about 3.2 m and their crowns stand about 4 m clear, the cap about 5.1 m up. */
+  const STUCCO="#DB7A41",STUCCO2="#B95F2E",RINGO="#E89159",SOCLE="#A9552B",CAPC="#F2E7CE",CAPC2="#DCCDAF";
+  const arcade=()=>{const p=[],W=4,DP=0.5,EP=0.3,IP=0.34,YS=1.76,YT=2.68,n=3,op=(W-2*EP-2*IP)/n;
+    const xs=[-W/2+EP/2,-W/2+EP+op+IP/2,W/2-EP-op-IP/2,W/2-EP/2],ws=[EP,IP,IP,EP];
+    /* the plinth course and the piers on it */
+    xs.forEach((x,i)=>p.push({s:"box",x:x+(i===0?0.01:i===3?-0.01:0),y:0.14,z:0,w:ws[i]+(i%3?0.06:0.04)-0.02,h:0.28,d:DP+0.06,c:SOCLE,cb:"#8E4522",part:"plinth"}));
+    xs.forEach((x,i)=>p.push({s:"box",x,y:(0.28+YT)/2,z:0,w:ws[i],h:YT-0.28,d:DP,c:STUCCO,cb:STUCCO2,part:"pier"}));
+    xs.forEach((x,i)=>p.push({s:"box",x:x+(i===0?0.02:i===3?-0.02:0),y:YS-0.04,z:0,w:ws[i]+(i%3?0.08:0.04),h:0.08,d:DP+0.08,c:CAPC,part:"impost"}));
+    /* the three arches, and the wall laid over each */
+    for(let k=0;k<n;k++){const cx=-W/2+EP+op/2+k*(op+IP);
+      archWall(op,YS,YT,DP,STUCCO,RINGO,"wall").forEach(q=>p.push(moved([q],cx,0)[0]));
+      p.push({s:"box",x:cx,y:YS+op/2+0.12,z:0,w:0.12,h:0.2,d:DP+0.04,c:CAPC,part:"keystone"});}
+    /* the cream cap: a cornice and its coping, open to the sky */
+    p.push({s:"box",x:0,y:YT+0.05,z:0,w:W,h:0.1,d:DP+0.12,c:CAPC,cb:CAPC2,part:"cap"},
+           {s:"box",x:0,y:YT+0.14,z:0,w:W,h:0.08,d:DP+0.2,c:CAPC,part:"cap",top:1});
+    return p;};
+  arcade.span=[4,0.7];arcade.at="walkway";
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
           lampPost,bowlPlanter,urn,bench,shortPost,
-          porch};
+          porch,arcade};
   return SH;
 })();
 
