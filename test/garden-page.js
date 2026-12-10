@@ -75,7 +75,7 @@
       shown.forEach(t => { const s = spot(t, 'spring'), ever = G.GARDEN.some(g => g.tree === t && g.season === 'every'); label(t + (ever ? ', all year' : ''), s.x - 2.6, 0.05, s.z - 0.9, 'row'); });
       G.SEASONS.forEach(season => { const s = spot(shown[shown.length - 1], season); label(season, s.x, 0.05, s.z + ROWGAP * 0.45); });
     }
-    const cell = (text, s, gap) => { if (!many) label(text, s.x, 0.05, s.z + 0.9); else if (gap) label(gap, s.x, 0.05, s.z, 'gap'); };
+    const cell = (text, s, gap, keep) => { if (!many || keep) label(text, s.x, 0.05, s.z + 0.9); else if (gap) label(gap, s.x, 0.05, s.z, 'gap'); };
     let tallest = 0;
     for (const t of shown) for (const [i, season] of G.SEASONS.entries()) {
       const ever = list.filter(x => x.tree === t && x.season === 'every');   /* an evergreen's files stand in its row in order */
@@ -84,9 +84,13 @@
       state.asked++;
       let a; try { a = await G.loadPlant('../', g.kind); } catch (e) { state.refused.push(g.kind + ': ' + e.message); continue; }
       const before = X.notes.length, m = X.t3PlantMesh(a, { plant: g.kind }, null, far ? X.PLANTVIEW.far : X.PLANTVIEW.near);
-      if (!m) { state.refused.push(g.kind + ': ' + (X.notes.slice(before).join('; ') || 'built nothing')); cell(season + ': refused', s, 'refused'); continue; }
+      const name = ever.length ? g.kind.replace(/_/g, ' ') : season;   /* an evergreen's place is named by its file, never a season */
+      if (!m) { state.refused.push(g.kind + ': ' + (X.notes.slice(before).join('; ') || 'built nothing')); cell(name + ': refused', s, ever.length ? name + ': refused' : 'refused'); continue; }
       m.position.set(s.x, 0, s.z); scene.add(m); state.built++; tallest = Math.max(tallest, m.t3Top || 0);
-      cell(ever.length ? g.kind.replace(/_/g, ' ') : season, s, null);
+      /* named in the all-trees view too, so a file is not read as the season it stands under; there, short: the part after the
+         row's shared start ("tall 1", "short"), since four full names do not fit four places on a phone */
+      const pre = ever.length ? ever.map(x => x.kind).reduce((p, k) => { while (!k.startsWith(p)) p = p.slice(0, -1); return p; }) : '';
+      cell(many && ever.length ? (g.kind.slice(pre.length).replace(/_/g, ' ') || name) : name, s, null, ever.length > 0);
     }
     span.h = Math.max(span.h, tallest);
     state.notes = X.notes.slice();
