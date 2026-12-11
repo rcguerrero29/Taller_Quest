@@ -18,7 +18,12 @@
   const view = ['game', 'eye'].includes(q.get('view')) ? q.get('view') : 'look';
   const shown = want ? [want] : view === 'look' ? all : all.slice(0, 1);
   const street = q.get('street') !== '0';
+  /* ?depth= a structure's depth, for one that takes it as a setting (the arcade): only a plain decimal is passed on, and the
+     structure itself refuses what it does not take and builds as by default */
+  const DEPTH = /^\d{1,2}(\.\d{1,4})?$/.test(q.get('depth') || '') ? Number(q.get('depth')) : undefined;
   const plant = q.get('plant');            /* a plant for a structure that takes one, by name; the structure itself checks the name */
+  const opts = Object.assign({ name: NAME }, DEPTH === undefined ? {} : { depth: DEPTH }, plant === null ? {} : { plant });
+  const spanOf = k => typeof lib[k].spanOf === 'function' ? lib[k].spanOf(opts) : lib[k].span;
   let turn = Math.max(0, Math.min(4, parseFloat(q.get('turn') || '0') || 0)) * Math.PI / 2;   /* in quarter turns: 0.5 is an eighth */
   const state = window.structState = { ready: false, built: [], names: all.slice(), view, notes: [] };
   const status = document.getElementById('status'), say = t => { status.textContent = t; };
@@ -33,22 +38,22 @@
     document.getElementById('labels').appendChild(el); labels.push({ el, at: new THREE.Vector3(x, y, z) }); };
 
   /* where each stands: side by side along x, its own span apart, the row centred */
-  const widths = shown.map(k => lib[k].span[0] + (street && lib[k].at === 'walkway' ? 2 * 1.4 : 0));
+  const widths = shown.map(k => spanOf(k)[0] + (street && lib[k].at === 'walkway' ? 2 * 1.4 : 0));
   const total = widths.reduce((a, b) => a + b, 0) + GAP * Math.max(0, shown.length - 1);
   const xs = []; { let u = -total / 2; widths.forEach(w => { xs.push(u + w / 2); u += w + GAP; }); }
-  const deep = Math.max(...shown.map(k => lib[k].span[1]), 1);
+  const deep = Math.max(...shown.map(k => spanOf(k)[1]), 1);
   let tallest = BLOCK.h;
 
   /* the game's camera, as engine/engine3d.js sets it: T3CAMD back and T3CAMH up from what you steer, looking at a point 0.4 up
      over it, its vertical angle widened below the game's own 10:8 to hold the same width (T3FOV, capped at 78) */
   const gameFov = asp => asp < 1.25 ? Math.min(78, 2 * Math.atan(Math.tan(G.LOOK.fov * Math.PI / 360) * 1.25 / asp) * 180 / Math.PI) : G.LOOK.fov;
-  const hero = () => { const k = shown[0], d = lib[k].span[1]; return { x: xs[0] + 0.7, z: d / 2 + 2.2 }; };
+  const hero = () => { const k = shown[0], d = spanOf(k)[1]; return { x: xs[0] + 0.7, z: d / 2 + 2.2 }; };
   function frame() {
     const W = canvas.clientWidth || innerWidth, H = canvas.clientHeight || innerHeight, asp = W / H;
     renderer.setSize(W, H, false); cam.aspect = asp;
     if (view === 'game') { const h = hero(); cam.fov = gameFov(asp);
       cam.position.set(h.x + Math.sin(turn) * 7.4, 6.2, h.z + Math.cos(turn) * 7.4); cam.lookAt(h.x, 0.4, h.z); }
-    else if (view === 'eye') { const k = shown[0], d = lib[k].span[1]; cam.fov = gameFov(asp);
+    else if (view === 'eye') { const k = shown[0], d = spanOf(k)[1]; cam.fov = gameFov(asp);
       const back = d / 2 + 6.5, at = new THREE.Vector3(xs[0], Math.min(tallest, 6) * 0.42, 0);
       cam.position.set(xs[0] + Math.sin(turn) * back + 0.9, 1.6 / 1.8, Math.cos(turn) * back); cam.lookAt(at); }
     else { cam.fov = G.LOOK.fov;
@@ -124,8 +129,8 @@
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
     const box = (w, h, d, x, y, z, c) => { const m = S.t3MeshOf([{ s: 'box', x, y, z, w, h, d, c }], {}, null); scene.add(m); return m; };
     shown.forEach((k, i) => {
-      const fn = lib[k], [w, d] = fn.span, x0 = xs[i], root = new THREE.Group(); root.position.x = x0; scene.add(root);
-      let ps; try { ps = fn(plant === null ? { name: NAME } : { name: NAME, plant }); } catch (e) { state.notes.push(k + ': ' + e.message); return; }
+      const fn = lib[k], [w, d] = spanOf(k), x0 = xs[i], root = new THREE.Group(); root.position.x = x0; scene.add(root);
+      let ps; try { ps = fn(opts); } catch (e) { state.notes.push(k + ': ' + e.message); return; }
       if (plant !== null && typeof fn.choose === 'function') { const c = fn.choose(plant); if (c && c.why) state.turnedDown = c.why; }
       const m = S.t3MeshOf(ps, { structure: k }, null); root.add(m); tallest = Math.max(tallest, m.t3Top || 0);
       ps.filter(p => p.slot === 'name' && p.text).forEach(p => nameOn(p, root));
@@ -144,7 +149,7 @@
       label(k, x0, 0.05, d / 2 + 1.5, 'row'); label('a person, 1.8 m', x0 + man.position.x, PERSON + 0.15, man.position.z);
       state.built.push({ name: k, parts: ps.length, top: m.t3Top, span: [w, d], at: fn.at });
     });
-    if (street && shown.some(k => lib[k].at === 'walkway')) label('shops, 6.75 m', xs[0] - lib[shown[0]].span[0] / 2 - 0.3, BLOCK.h + 0.3, 1.2);
+    if (street && shown.some(k => lib[k].at === 'walkway')) label('shops, 6.75 m', xs[0] - spanOf(shown[0])[0] / 2 - 0.3, BLOCK.h + 0.3, 1.2);
     state.notes.push(...S.notes);
     say(state.built.map(b => b.name + ' (' + b.parts + ' parts, ' + (b.top * 1.8).toFixed(1) + ' m tall)').join(' · ') + '. ' + (state.turnedDown ? state.turnedDown + ' ' : '') + 'Drag or ⟲ ⟳ to turn.');
     draw(); state.ready = true;

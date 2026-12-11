@@ -1172,10 +1172,42 @@ const SHAPES=(function(){
      over the ledge a parapet whose top edge sweeps down in a curve from a pedestal at each front corner to the shop front
      behind; an urn-shaped finial on each pedestal; a lantern on each front pier and, at their feet, the street's urns
      (`urn`, above) with their agaves. Its back edge is the shop front (it stands `at` "front"); about 4.7 m across (5.2 m at its
-     ledge) and to the tops of its finials about 6.4 m, under a one-storey row of shops. */
+     ledge) and to the tops of its finials about 6.4 m, under a one-storey row of shops.
+     WHAT IT MAY BE TOLD, so a later corner can ask without the porch being rebuilt (2026-12-10). `wall` and `finials` are each
+     read off what it is handed itself, never off a prototype; `side` is read as it was before they came, a prototype's too, so
+     a caller that hands one gets what it got. A word it does not know leaves the porch as it is, and `porch.refused(o)` says
+     in a sentence what it would not take. Told nothing new, it is the porch above, part for part.
+       side     1 the narrow arch on the east (+x), -1 on the west; the other side is walled
+       wall     what the walled side is: "plain" (a plain wall, as it was built), "door" (a doorway centred in it, 0.9 m wide and
+                as tall as the clear way under the side arch, 2.1 m, open, in a cream frame with a keystone) or "window" (a
+                window centred in it, its sill 1 m up, 0.8 m wide with a round head turned like the arches', its top at 2.1 m,
+                glazed, an iron frame in the glass)
+       finials  which corners carry an urn finial: a list of "front-west", "front-east", "back-west", "back-east" (each over a
+                pier; the back two stand on the low end of the parapet's sweep, which keeps its curve), in any order; by default
+                the two front corners, and an empty list none */
   const CREAM="#EFE5CE",CREAM2="#D9CBAE",SPAND="#E8DCC1",BASE="#CDBB98",BASE2="#B09C79",LEDGE="#F4ECD8",LEDGE2="#DCCFB4",
         ROOFTOP="#B7AC97",FLOOR="#B66D4A",FLOOR2="#9E5A3B",RINGC="#F6EFDD";
-  const porch=(o)=>{const side=o&&o.side===-1?-1:1,p=[];
+  const PORCHWALL=Object.freeze(["plain","door","window"]),PORCHCORNER=Object.freeze(["front-west","front-east","back-west","back-east"]);
+  const ownOf=(o,k)=>o!==null&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
+  const sayOf=v=>typeof v==="string"?JSON.stringify(v.slice(0,40)):Array.isArray(v)?"a list":v===null?"null":typeof v==="object"?"an object":typeof v;
+  /* the porch's settings, each checked where it comes in: what it takes, and a sentence for each thing it will not */
+  const porchSet=o=>{const R=[],wv=ownOf(o,"wall"),fv=ownOf(o,"finials");let wall="plain",fin=["front-west","front-east"];
+    if(wv!==undefined){if(typeof wv==="string"&&PORCHWALL.includes(wv))wall=wv;
+      else R.push("the porch's walled side is \"plain\", \"door\" or \"window\", and it was told "+sayOf(wv)+"; it stays a plain wall");}
+    if(fv!==undefined){const got=[];let why=null;
+      if(!Array.isArray(fv))why="its finials are a list of its corners (front-west, front-east, back-west and back-east), and it was told "+sayOf(fv);
+      else if(fv.length>PORCHCORNER.length)why="its finials are a list of at most its four corners (front-west, front-east, back-west and back-east), and it was told a list of "+fv.length;
+      else for(let i=0;i<fv.length&&!why;i++){const c=Object.prototype.hasOwnProperty.call(fv,i)?fv[i]:undefined;
+        if(typeof c==="string"&&PORCHCORNER.includes(c))got.push(c);
+        else why="the porch has no corner "+sayOf(c)+": its corners are front-west, front-east, back-west and back-east";}
+      if(why)R.push(why+"; its finials stay on its two front corners");else fin=PORCHCORNER.filter(c=>got.includes(c));}
+    return {wall,fin,R};};
+  /* the colour of the walled side's plaster at a height y, as the plain wall shades from its top to its foot, so a wall laid in
+     pieces round an opening shades as the one wall it is */
+  const mixHex=(a,b,t)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=k=>Math.round((A>>k&255)+((B>>k&255)-(A>>k&255))*t);
+    return "#"+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1).toUpperCase();};
+  const GLASS="#7C95A1";
+  const porch=(o)=>{const side=o&&o.side===-1?-1:1,set=porchSet(o),p=[];
     const W=2.6,D=1.7,DS=2.3,zb=-DS/2,zf=zb+D,PS=0.34,BS=0.44,BH=0.3,YS=1.3,YL=2.5,YLT=2.74,YT=2.98,Y0=2.75;
     const xp=W/2-PS/2,zpf=zf-PS/2,zpb=zb+0.12;
     /* the floor, the bases, the piers on them, the imposts */
@@ -1191,7 +1223,29 @@ const SHAPES=(function(){
     const sd=(zf-PS)-(zb+0.24),sz=((zf-PS)+(zb+0.24))/2;
     turned(archWall(sd,YS,YL,0.3,SPAND,RINGC,"spandrel"),Math.PI/2).forEach(q=>p.push(moved([q],side*xp,sz)[0]));
     p.push({s:"box",x:0,y:YS+(W-2*PS)/2+0.2,z:zpf+0.01,w:0.15,h:0.22,d:0.34,c:LEDGE,part:"keystone"});
-    p.push({s:"box",x:-side*xp,y:(BH+YL)/2,z:sz,w:0.26,h:YL-BH,d:sd+0.01,c:SPAND,cb:CREAM2,part:"wall"});
+    if(set.wall==="plain")p.push({s:"box",x:-side*xp,y:(BH+YL)/2,z:sz,w:0.26,h:YL-BH,d:sd+0.01,c:SPAND,cb:CREAM2,part:"wall"});
+    else {   /* the walled side with an opening: laid across x in its own frame (the opening's middle at 0, its depth through z),
+                then turned a quarter and set where the plain wall stands; the plaster shades by height as the one wall does */
+      const L=sd+0.01,T=0.26,at=y=>mixHex(CREAM2,SPAND,(y-BH)/(YL-BH)),HD=2.1/1.8,q=[];
+      const course=(xa,xb,ya,yb)=>({s:"box",x:(xa+xb)/2,y:(ya+yb)/2,z:0,w:xb-xa,h:yb-ya,d:T,c:at(yb),cb:at(ya),part:"wall"});
+      const OV=0.01;   /* a course over or under the opening reaches a little into the wall either side, so no join shows on its face */
+      if(set.wall==="door"){const DW=0.5;   /* 0.9 m: a doorway a person walks through, as tall as the side arch's clear way */
+        q.push(course(-L/2,-DW/2,BH,YL),course(DW/2,L/2,BH,YL),course(-DW/2-OV,DW/2+OV,HD,YL));
+        [-1,1].forEach(k=>q.push({s:"box",x:k*(DW/2+0.035),y:(0.05+HD+0.07)/2,z:0,w:0.07,h:HD+0.07-0.05,d:T+0.04,c:LEDGE,cb:LEDGE2,part:"door frame"}));
+        q.push({s:"box",x:0,y:HD+0.035,z:0,w:DW+0.14,h:0.07,d:T+0.04,c:LEDGE,part:"door frame"},
+               {s:"box",x:0,y:HD+0.08,z:0,w:0.1,h:0.13,d:T+0.06,c:LEDGE,part:"door frame"});}
+      else {const WW=0.44,SY=1.0/1.8,ys=HD-WW/2;   /* 0.8 m wide, its sill 1 m up, a round head to 2.1 m */
+        q.push(course(-L/2,-WW/2,BH,YL),course(WW/2,L/2,BH,YL),course(-WW/2-OV,WW/2+OV,BH,SY-0.05),
+               {s:"box",x:0,y:SY-0.025,z:0,w:WW+0.12,h:0.05,d:T+0.08,c:LEDGE,cb:LEDGE2,part:"window sill"});
+        archWall(WW,ys,YL,T,SPAND,RINGC,"wall").forEach(r=>q.push(r.part==="wall"?Object.assign(r,{c:at(r.y+r.h/2),cb:at(r.y-r.h/2)},
+            Math.abs(Math.abs(r.x)+r.w/2-WW/2)<0.01?{x:r.x+Math.sign(r.x)*OV/2,w:r.w+(r.x?OV:2*OV)}:{}):
+          Object.assign(r,{part:r.part==="arch"?"window ring":"window voussoir"})));
+        q.push({s:"box",x:0,y:(SY+ys)/2,z:0,w:WW,h:ys-SY,d:0.02,c:GLASS,a:0.5,part:"window glass"},
+               {s:"torus",x:0,y:ys,z:0,r:WW/4,t:WW/4,arc:Math.PI,sz:0.01/(WW/4),c:GLASS,a:0.5,part:"window glass"},
+               {s:"box",x:0,y:(SY+HD)/2,z:0,w:0.025,h:HD-SY,d:0.04,c:IRON,part:"window frame"},
+               {s:"box",x:0,y:ys,z:0,w:WW,h:0.025,d:0.04,c:IRON,part:"window frame"});
+        [-1,1].forEach(k=>q.push({s:"box",x:k*(WW/2-0.0125),y:(SY+ys)/2,z:0,w:0.025,h:ys-SY,d:0.04,c:IRON,part:"window frame"}));}
+      turned(q,Math.PI/2).forEach(r=>p.push(moved([r],-side*xp,sz)[0]));}
     /* the roof, the heavy ledge round its three open edges */
     p.push({s:"box",x:0,y:(YL+YLT-0.06)/2,z:(zb+zf)/2,w:W-0.1,h:YLT-0.06-YL,d:D-0.02,c:ROOFTOP,part:"roof",top:1});
     p.push({s:"box",x:0,y:YL+0.06,z:zf-0.15,w:W+0.08,h:0.12,d:0.38,c:LEDGE,cb:LEDGE2,part:"ledge"},
@@ -1209,14 +1263,16 @@ const SHAPES=(function(){
         p.push({s:"box",x,y:(YLT+top)/2,z:(zAt(ua)+zAt(ub))/2,w:0.22,h:top-YLT,d:zAt(ub)-zAt(ua)+0.004,c:CREAM,cb:CREAM2,part:"parapet"});}
       for(let i=0;i<N;i++){const ua=U(i),ub=U(i+1);
         p.push(stick([x,yAt(ua)+0.01,zAt(ua)],[x,yAt(ub)+0.01,zAt(ub)],0.28,0.05,LEDGE,"coping",{top:1}));}});
-    /* a finial on each pedestal: a plinth, an urn's body, a neck and a point */
-    [-1,1].forEach(s=>{const x=s*xp,y=YT+0.05;
-      p.push({s:"box",x,y:y+0.04,z:zpf,w:0.2,h:0.08,d:0.2,c:CREAM,part:"finial",top:1},
-             {s:"cyl",x,y:y+0.11,z:zpf,rt:0.08,rb:0.05,h:0.065,c:CREAM,part:"finial"},
-             {s:"sph",x,y:y+0.22,z:zpf,r:0.11,sy:0.95,c:CREAM,cb:CREAM2,part:"finial",top:1},
-             {s:"cyl",x,y:y+0.34,z:zpf,rt:0.03,rb:0.055,h:0.05,c:CREAM,part:"finial",top:1},
-             {s:"sph",x,y:y+0.4,z:zpf,r:0.05,sy:1.1,c:CREAM,part:"finial",top:1},
-             {s:"cone",x,y:y+0.48,z:zpf,r:0.028,h:0.1,c:CREAM,part:"finial",top:1});});
+    /* a finial on each corner it is told (the two front ones by default, on their pedestals): a plinth, an urn's body, a neck
+       and a point; on a back corner, over the half pier, on the low end of the parapet's sweep where its coping is */
+    PORCHCORNER.forEach((c,i)=>{if(!set.fin.includes(c))return;
+      const s=i%2?1:-1,x=s*xp,z=i<2?zpf:zpb,y=i<2?YT+0.05:yAt((zpb-zb-0.015)/(zs-zb-0.015))+0.035;
+      p.push({s:"box",x,y:y+0.04,z,w:0.2,h:0.08,d:0.2,c:CREAM,part:"finial",top:1},
+             {s:"cyl",x,y:y+0.11,z,rt:0.08,rb:0.05,h:0.065,c:CREAM,part:"finial"},
+             {s:"sph",x,y:y+0.22,z,r:0.11,sy:0.95,c:CREAM,cb:CREAM2,part:"finial",top:1},
+             {s:"cyl",x,y:y+0.34,z,rt:0.03,rb:0.055,h:0.05,c:CREAM,part:"finial",top:1},
+             {s:"sph",x,y:y+0.4,z,r:0.05,sy:1.1,c:CREAM,part:"finial",top:1},
+             {s:"cone",x,y:y+0.48,z,r:0.028,h:0.1,c:CREAM,part:"finial",top:1});});
     /* a lantern on each front pier, and the urns at their feet; what of an urn the sky sees on top says so */
     const URNTOP=["body","shoulder","neck","lip","handle","plant"],urnTop=q=>URNTOP.includes(q.part)||(q.part==="plinth"&&q.h<0.1);   /* its slab, not the block under it */
     [-1,1].forEach(s=>{const x=s*xp,z=zf+0.05,y=0.98;
@@ -1227,14 +1283,26 @@ const SHAPES=(function(){
              {s:"sph",x,y,z:z+0.07,r:0.035,c:"#FFF1C4",lit:1,part:"light"});
       urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},urnTop(q)?{top:1}:{})));});
     return p;};
-  porch.span=[2.9,2.3];porch.at="front";
+  porch.span=[2.9,2.3];porch.at="front";porch.refused=o=>porchSet(o).R.slice();
   /* THE ARCADE (2026-12-10): three round arches across a walkway, joining the blocks on either side, built as a mason builds
      an arcade: a plinth course, the piers on it (a half pier against each block's wall and two free between), cream imposts,
      the three arches turned from them, the wall laid over the arches, and a cream cap along the top, a cornice under its
      coping. Warm orange stucco; four tiles across, a walkway's width, its ends on the blocks' walls (it stands `at`
-     "walkway"); the arches spring at about 3.2 m and their crowns stand about 4 m clear, the cap about 5.1 m up. */
+     "walkway"); the arches spring at about 3.2 m and their crowns stand about 4 m clear, the cap about 5.1 m up.
+     ITS DEPTH IS A SETTING (mq-v352): `depth`, in tiles front to back, half a tile (0.9 m) when nothing says otherwise, and then
+     the very parts it gave before. It takes a number from a quarter of a tile to a tile and a half (ARCADE_DEPTH). The half-tile
+     default, with the arches, the trim and the top following the depth, is the owner's, and so is the deepest, a tile and a
+     half (2.7 m), a covered passage or a short hall (each arch then 1.65 times as long as it is wide). The shallowest, a
+     quarter of a tile (0.45 m), is the builder's choice: half the default, where each free pier is still 0.25 deep against
+     0.34 wide (0.74 of its width), so it reads as a pier and not a slab. Anything else (text, not finite, out of that range, a
+     Number or String wrapped as an object, or a depth the settings only inherit) builds it as by default. Everything that runs front to back follows it: the plinth, the piers, the soffit under each arch (its
+     ring, as deep as the wall), the voussoirs and imposts on both faces, the keystones, the wall over the arches and the cap;
+     the trim stands as far proud of each face at every depth. `spanOf(settings)` is its footprint at that depth. */
   const STUCCO="#DB7A41",STUCCO2="#B95F2E",RINGO="#E89159",SOCLE="#A9552B",CAPC="#F2E7CE",CAPC2="#DCCDAF";
-  const arcade=()=>{const p=[],W=4,DP=0.5,EP=0.3,IP=0.34,YS=1.76,YT=2.68,n=3,op=(W-2*EP-2*IP)/n;
+  const ARCADE_DEPTH=[0.25,1.5];
+  const arcadeDepth=o=>{const v=o!==null&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,"depth")?o.depth:undefined;
+    return typeof v==="number"&&isFinite(v)&&v>=ARCADE_DEPTH[0]&&v<=ARCADE_DEPTH[1]?v:0.5;};
+  const arcade=o=>{const p=[],W=4,DP=arcadeDepth(o),EP=0.3,IP=0.34,YS=1.76,YT=2.68,n=3,op=(W-2*EP-2*IP)/n;
     const xs=[-W/2+EP/2,-W/2+EP+op+IP/2,W/2-EP-op-IP/2,W/2-EP/2],ws=[EP,IP,IP,EP];
     /* the plinth course and the piers on it */
     xs.forEach((x,i)=>p.push({s:"box",x:x+(i===0?0.01:i===3?-0.01:0),y:0.14,z:0,w:ws[i]+(i%3?0.06:0.04)-0.02,h:0.28,d:DP+0.06,c:SOCLE,cb:"#8E4522",part:"plinth"}));
@@ -1248,7 +1316,7 @@ const SHAPES=(function(){
     p.push({s:"box",x:0,y:YT+0.05,z:0,w:W,h:0.1,d:DP+0.12,c:CAPC,cb:CAPC2,part:"cap"},
            {s:"box",x:0,y:YT+0.14,z:0,w:W,h:0.08,d:DP+0.2,c:CAPC,part:"cap",top:1});
     return p;};
-  arcade.span=[4,0.7];arcade.at="walkway";
+  arcade.span=[4,0.7];arcade.at="walkway";arcade.spanOf=o=>[4,arcadeDepth(o)+0.2];
   /* THE CANOPY (2026-12-10): a tall open timber canopy over a walkway's mouth, as a carpenter raises one. Footings set, four
      tall posts stood on them at the corners only, braced to a ring of beams; four hip rafters from the corners to a king
      post at the peak, jack rafters up each face to the hips, and open slats nailed across them, so the pyramid is a roof

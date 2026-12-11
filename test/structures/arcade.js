@@ -3,8 +3,8 @@
    (3 m clear); under the one-storey row of shops it joins (6.75 m); warm orange stucco with a cream cap on top. */
 'use strict';
 const rgb = h => { const n = parseInt(String(h || '#000000').slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-module.exports = ({ ps, e, of, ext, f3, lum, M, span }) => {
-  const R = [], [w] = span, mid = q => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 });
+const rules = (ps, { ext, f3, lum, M, span }) => {
+  const R = [], [w] = span, mid = q => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 }), e = ext(ps), of = key => ps.filter(p => p.part === key);
   if (e.x1 - e.x0 < 3.8) R.push('it is ' + f3(e.x1 - e.x0) + ' across, and it crosses a walkway four tiles wide (3.8 or more)');
   if (e.hi > M(6.75)) R.push('it stands ' + f3(e.hi) + ' (' + (e.hi * 1.8).toFixed(1) + ' m), over the one-storey shops it joins (6.75 m)');
   const first = k => ps.findIndex(p => p.part === k), ORDER = ['pier', 'arch', 'voussoir', 'wall', 'cap'];
@@ -53,5 +53,249 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span }) => {
     if (ext(cap).hi < e.hi - 0.001) R.push('its cap is not on top of it');
     if (ext(cap).x1 - ext(cap).x0 < w - 0.01) R.push('its cap does not run the whole way across');
     if (!cap.some(p => p.top) || ext(cap.filter(p => p.top)).hi < e.hi - 0.001) R.push('the top of its cap is not marked open to the sky on top (top), and a later layer of snow finds it by that'); }
+  return R;
+};
+
+/* ITS DEPTH IS A SETTING (2026-12-10): `depth`, in tiles, front to back. Half a tile when nothing says otherwise, and then the
+   very parts it gave before it took a setting, byte for byte (DEFAULT_SHA below is what it gave on the day the setting came:
+   a change to the arcade as it stands by default is a change to this number, said in the commit). It takes a depth from a
+   quarter of a tile to a tile and a half (LEAST, MOST), those two included and nothing past them, not by a hair: the engine
+   allows no tolerance at either end. WHOSE NUMBERS THESE ARE: the default, half a tile, with the arches, the
+   trim and the top following the depth, is the owner's, and so is the deepest, a tile and a half (MOST, 2.7 m), deep enough
+   to read as a covered passage or a short hall (each arch then a passage 1.65 times as long as it is wide). The shallowest, a
+   quarter of a tile (LEAST, 0.45 m), is the BUILDER'S CHOICE, not the owner's: it is half the default, and there each free
+   pier is still 0.25 deep against 0.34 wide (0.74 of its width, the end piers 0.83 of theirs), so it reads as a pier and not
+   as a slab with holes in it. Everything of it that runs front to back follows the depth: the plinth, the piers, the soffit
+   under each arch, the voussoirs and the imposts on both faces, the keystones, the wall over the arches and the cap, so every
+   part is as much deeper or shallower as the arcade is, and nothing across or up moves. Every rule above holds, every part is
+   its default part but for how deep it is, and the footprint it says holds it and is as wide as the default's, at every depth
+   swept below (SWEEP). THE SWEEP IS A SAMPLE, not every depth there is: every step of 0.05 from the least to the most, the
+   default, named depths between the steps, and a dense sample drawn at random but from a fixed seed, so every run measures
+   the same depths and no two consecutive depths are more than GAP apart. A fault that shows over a stretch of depths wider
+   than GAP is certainly found; one narrower than that may fall between two measured depths. A depth it does not take (not a
+   number, not finite, outside the range by any amount, not a plain number but a Number or a String wrapped as an object, or
+   not the setting's own: one the settings inherit, an object's prototype answering for it) builds the arcade as it is by
+   default, and so does a setting it does not know. `spanOf(settings)` is its footprint at that depth. Nothing carries over
+   from one build to the next: told nothing straight after its deepest or its shallowest, it is the arcade by default again,
+   its footprint told nothing is the default's after every build and footprint of the sweep, and its own span (what a world
+   lays it by) is never written into. Which depths the sweep built is taken down as each build is told, and read against the
+   list. Every comparison is to within what the engine's own rounding leaves (SIZE, PLACE, FOOT, EDGE, measured below).
+   None of these numbers is read from the arcade. */
+const DEFAULT = 0.5, LEAST = 0.25, MOST = 1.5;
+/* every depth it is built at and measured: the steps of 0.05 from the least to the most (counted in hundredths, so 0.05 added
+   twenty-five times does not drift past the most), the default, and depths between the steps, near each end and in the middle */
+const STEP = 0.05, BETWEEN = [0.2501, 0.31, 0.4999, 0.5001, 0.618, 0.777, 0.93, 1.0499, 1.234, 1.4999];
+/* and the dense sample: the range cut into STRATA slices of equal width (0.005 of a tile each, 0.9 cm), one depth drawn at
+   random inside each, from a fixed SEED (mulberry32), so no two neighbours are more than two slices apart and every run draws
+   the same 250 */
+const SEED = 20261210, STRATA = 250;
+const rand = (s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(SEED);
+const SAMPLE = [...Array(STRATA).keys()].map(k => LEAST + (k + rand()) * (MOST - LEAST) / STRATA);
+const SWEEP = [...new Set([...Array(Math.round((MOST - LEAST) / STEP) + 1).keys()].map(k => Math.round((LEAST + k * STEP) * 100) / 100)
+  .concat(DEFAULT, BETWEEN, SAMPLE))].sort((a, b) => a - b);
+/* THE SWEEP IS PINNED BY NUMBERS WRITTEN HERE, not by the constants it is made from (a guard that checks a list against the
+   recipe that made it passes whatever the recipe says). SWEPT is how many depths it measures: 26 steps, the 10 between and
+   the 250 drawn (the default is a step); a list cut short, a step made coarse, the between emptied or the sample thinned all
+   change it, and a change to the sweep is a change to this number, said in the commit. GAP is the widest two neighbouring
+   depths may be apart, 0.01 of a tile (1.8 cm): two slices of the sample, and under a fifth of a step, so a fault that shows
+   only over a few hundredths of a tile (a keystone wrong only from 0.26 to 0.29, which no step reaches) is still hit. And the
+   sweep runs from the least to the most exactly, both ends measured. */
+const SWEPT = 286, GAP = 0.01;
+/* HOW CLOSE IS CLOSE ENOUGH, each a little above what the engine's own arithmetic leaves, measured over the whole sweep on
+   2026-12-10 and written here, so a fault of a millimetre is red and only the computer's rounding passes. The builder hands
+   back each part's corners as single-precision numbers (about seven digits), so a size or a place read off them is off by up
+   to about 1e-7 of a tile; the footprint is worked out in full-precision numbers (about sixteen digits).
+   SIZE: how much deeper each part is than at the default, against how much deeper the arcade is: the most it was off is
+     8.8e-8 of a tile, so 1e-6 (about 0.002 mm in the world); it was 0.002, and a part off by 0.0015 of a tile (2.7 mm) passed.
+   PLACE: how far a part moved across, up or along, or changed across or up: the most it was off is 0, so 1e-6, as it was.
+   FOOT: how much deeper the footprint is than at the default, against how much deeper the arcade is: the most it was off is
+     1.1e-16, so 1e-12; it was 0.001, and a footprint 0.0009 of a tile (1.6 mm) too deep passed.
+   EDGE: how far a part reaches past the footprint's edge or out from under the coping: the most was 3.0e-8 past the
+     footprint and 0 past the coping, so 1e-6; it was 0.001. */
+const SIZE = 1e-6, PLACE = 1e-6, FOOT = 1e-12, EDGE = 1e-6;
+const f6 = v => typeof v === 'number' ? (Math.round(v * 1e6) / 1e6).toFixed(6) : String(v);
+const DEEP = ['d', 'sz'];   /* what of a part the depth may change: how deep it is, and a ring's scale front to back */
+const DEFAULT_SHA = '264c44fd189d27d516f8be55f2d17607353d46ce2fc2815f584025fb43f5cc08';
+const crypto = require('crypto');
+const sha = v => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
+/* the nearest number a computer can hold above or below another (one step of its last binary digit), for a hair past an end */
+const nudge = (v, s) => { const f = new Float64Array([v]), b = new BigInt64Array(f.buffer); b[0] += BigInt(s); return f[0]; };
+/* what settings say, their own keys and values, to see whether building with them changed them */
+const look = o => o !== null && typeof o === 'object' ? JSON.stringify(Object.getOwnPropertyNames(o).map(k => [k, typeof o[k], String(o[k])])) : typeof o + ' ' + String(o);
+module.exports = h0 => {
+  /* the bake of a part (test/structures.js's ext) is the same for the same part, and the sweep asks it of the same part about
+     five times at each depth (under each arch, its size, under the coping), so each is baked once and handed out as a copy. The
+     key is every key and value the parts say, each value with its kind (plain JSON would write not a number, no end and null
+     all as null, and leave out a key that says nothing, so two different parts could share a bake). This takes the whole
+     structures check from about 3.6 s to about 1.7 s */
+  const tag = (k, v) => typeof v === 'number' ? 'n:' + (Object.is(v, -0) ? '-0' : String(v)) : typeof v === 'string' ? 's:' + v
+    : v === undefined ? 'u:' : typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint' ? typeof v + ':' + String(v) : v;
+  const baked = new Map(), h = Object.assign({}, h0, { ext: q => { const k = JSON.stringify(q, tag);
+    if (!baked.has(k)) baked.set(k, h0.ext(q)); return Object.assign({}, baked.get(k)); } });
+  const { ps, ext, f3, span, shape } = h, R = [], at = d => 'at a depth of ' + d + ' (' + (d * 1.8).toFixed(2) + ' m): ';
+  /* every build and every footprint asked goes through these two, which say so if the settings it was told came back changed:
+     settings a caller hands on to the next build would carry what one build wrote into them */
+  /* ITS SPAN, AS IT WAS BEFORE ANYTHING WAS BUILT: `span` is a frozen copy test/structures.js took before the first build, and
+     every comparison here is with it. `held(when)` reads every structure's own properties again (SHAPES.arcade.span, what a
+     world lays it by, its `at`, and every other, and the other structures' too) and says, once for each, what is not as it
+     was before anything was built: test/structures.js calls it after every build, and here it is called after every
+     footprint asked too. Without it, a build or a footprint that wrote into the shape's span, or into another structure,
+     would pass */
+  if (typeof h.held !== 'function' || !Object.isFrozen(span)) R.push('test/structures.js did not hand its check a frozen copy of its span and a way to read the span again (held), so a build that writes into its span could pass');
+  const held = typeof h.held === 'function' ? h.held : () => {};
+  let buildTape = null;   /* while it is a list, the depth every build was told, in order, as it was handed to the build */
+  const build = (o, say) => { if (buildTape) buildTape.push(o !== null && typeof o === 'object' ? o.depth : o); const was = look(o), q = h.build(o); if (look(o) !== was) R.push('told ' + say + ', it changes the settings it was told (' + was + ', and after ' + look(o) + '), and a caller that hands them on carries that into the next build'); return q; };
+  rules(ps, h).forEach(s => R.push(s));
+  /* by default, as it was */
+  if (sha(ps) !== DEFAULT_SHA) R.push('built with nothing said, it is not the arcade it was before its depth became a setting (its parts differ from the ones it gave, byte for byte)');
+  let half; try { half = build({ depth: DEFAULT }, 'a depth of ' + DEFAULT); } catch (err) { half = null; R.push('told a depth of ' + DEFAULT + ', it throws: ' + err.message); }
+  if (half && JSON.stringify(half) !== JSON.stringify(ps)) R.push('told a depth of ' + DEFAULT + ', the default, it builds something other than what it builds told nothing');
+  /* the footprint it says, for each depth, asked of the very arcade test/structures.js builds (so what one build leaves
+     behind for the footprint is seen), and checked to be two sizes in tiles */
+  let footTape = null;   /* while it is a list, the depth every footprint asked was told, in order */
+  const spanOf = shape && typeof shape.spanOf === 'function' ? (o, say) => { if (footTape) footTape.push(o !== null && typeof o === 'object' ? o.depth : o);
+    const was = look(o), v = shape.spanOf(o);
+    if (look(o) !== was) R.push('asked its footprint ' + say + ', it changes the settings it was told (' + was + ', and after ' + look(o) + ')');
+    held('asked its footprint ' + say); return v; } : null;
+  const two = v => Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && isFinite(n) && n > 0);
+  if (!spanOf) R.push('it does not say its footprint at a depth (spanOf), so nothing can lay the walkway or the blocks either side of a deeper one');
+  else if (JSON.stringify(spanOf({}, 'told nothing')) !== JSON.stringify(span)) R.push('its footprint told nothing is ' + JSON.stringify(spanOf({}, 'told nothing')) + ', and its footprint is ' + JSON.stringify(span));
+  /* at each depth: the rules above, every part its default part but for how deep it is (so of a kind the builder knows, every number
+     a number, and the same marked open to the sky), on the floor, inside its footprint, under its coping, and every part following */
+  /* a part's size front to back as it is drawn: a box's as built; a ring's (the arch, whose tube is drawn with six facets, so
+     as built it reaches only cos 30° of its depth) as its tube is drawn, twice its thickness as scaled front to back */
+  const sizes = q => { const r = ext([q]); return { a: r.x1 - r.x0, u: r.hi - r.lo, d: q.s === 'torus' ? 2 * (q.t || 0) * (q.sz === undefined ? 1 : q.sz) : r.z1 - r.z0,
+    x: (r.x0 + r.x1) / 2, y: (r.hi + r.lo) / 2, z: (r.z0 + r.z1) / 2 }; };
+  const s0 = ps.map(sizes);
+  /* nothing to sweep is not a pass, and a sweep cut short is not one either: read against SWEPT and GAP, written above as numbers */
+  const gaps = SWEEP.slice(1).map((d, i) => d - SWEEP[i]), widest = gaps.length ? Math.max(...gaps) : Infinity;
+  if (!Array.isArray(SWEEP) || SWEEP.length !== SWEPT || SWEEP[0] !== LEAST || SWEEP[SWEEP.length - 1] !== MOST || !SWEEP.includes(DEFAULT) ||
+      SWEEP.some(d => !(typeof d === 'number' && d >= LEAST && d <= MOST)) || gaps.some(g => !(g > 0)) || !(widest <= GAP))
+    R.push('its depths are measured at ' + SWEEP.length + ' depths from ' + SWEEP[0] + ' to ' + SWEEP[SWEEP.length - 1] + ', at most ' + f3(widest) + ' apart, and they are ' + SWEPT +
+      ' depths from ' + LEAST + ' to ' + MOST + ', both ends, the default among them, rising, and no two neighbours more than ' + GAP + ' apart');
+  const firsts = new Map();   /* what each depth built first, to build it again later and compare */
+  /* WHICH DEPTHS IT BUILT, not how many times the loop ran: every depth a build was told and every depth a footprint was
+     asked at, taken down as each was handed over, and every depth measured to the end, each list read against SWEEP in order.
+     A loop that builds another depth in place of one in the list (1 where the list says 1.2) runs as many times and is red.
+     And after every build and every footprint at a depth, the footprint told nothing is the default's: `unsaid` asks it
+     straight (not through the taped footprint above), with nothing and with {} */
+  const doneAt = [], unsaid = when => { if (!spanOf || unsaid.said) return;
+    [[undefined, 'nothing said'], [{}, 'empty settings ({})']].forEach(([o, say]) => { const v = shape.spanOf(o); held('asked its footprint with ' + say + ' ' + when);
+      if (!unsaid.said && JSON.stringify(v) !== JSON.stringify(span)) { unsaid.said = true; R.push('asked its footprint with ' + say + ' ' + when + ', it says ' + JSON.stringify(v) + ', and with nothing said it is ' + JSON.stringify(span) + ': something of that depth stayed behind'); } }); };
+  buildTape = []; footTape = [];
+  SWEEP.forEach(d => {
+    let q; try { q = build({ depth: d }, 'a depth of ' + d); } catch (err) { R.push(at(d) + 'it throws: ' + err.message); return; }
+    unsaid('straight after a build at a depth of ' + d);
+    if (!Array.isArray(q) || !q.length) { R.push(at(d) + 'it builds ' + JSON.stringify(q) + ', not a list of parts'); return; }
+    firsts.set(d, JSON.stringify(q));
+    rules(q, h).forEach(s => R.push(at(d) + s));
+    if (q.length !== ps.length || q.some((p, i) => p.part !== ps[i].part)) { R.push(at(d) + 'it is built of other parts than at the default (' + q.length + ' parts, and ' + ps.length + ' at the default, in the same order)'); return; }
+    /* every part the default's in all but how deep it is. test/structures.js asks its questions of the arcade as built by
+       default only: that every part is a kind the builder knows, that every number is a number (text such as "0.5" is not one),
+       and that what says it is open to the sky on top (top) is uppermost and what is uppermost says so. A part that is its
+       default part but for its depth keeps all three: the same kind, the same marks, the same colours and the same numbers,
+       and only how deep it is (d, and for the ring its scale front to back, sz) a number of its own, finite and more than
+       nothing. So at each depth every key of every part is either one of those two, a number, or what it is at the default */
+    const odd = {};
+    q.forEach((p, i) => { const b = ps[i];
+      [...new Set(Object.keys(b).concat(Object.keys(p)))].forEach(k => { const v = p[k], u = b[k], key = p.part + '\u0000' + k;
+        const fault = DEEP.includes(k) ? !(typeof v === 'number' && isFinite(v) && v > 0)
+          : typeof v !== typeof u || (typeof v === 'number' ? !Object.is(v, u) : JSON.stringify(v) !== JSON.stringify(u));
+        if (fault) (odd[key] = odd[key] || { n: p.part, k, deep: DEEP.includes(k), i: [], v: [], u: [] }).i.push(i), odd[key].v.push(v), odd[key].u.push(u); }); });
+    const said = v => v === undefined ? 'nothing' : typeof v === 'number' ? String(v) : JSON.stringify(v) + (typeof v === 'string' ? ' (text)' : '');
+    const uniq = a => [...new Set(a.map(said))].join(', ');
+    const kinds = a => [...new Set(a.map(v => JSON.stringify(v === undefined ? 'box' : v)))].join(', ');
+    Object.values(odd).forEach(o => { const who = 'its ' + o.n + ' (part' + (o.i.length > 1 ? 's ' : ' ') + o.i.join(', ') + ')';
+      if (o.deep) R.push(at(d) + who + ' says ' + o.k + ' is ' + uniq(o.v) + ', and how deep a part is, is a number, finite and more than nothing');
+      else if (o.k === 's') R.push(at(d) + who + ' is a ' + kinds(o.v) + ', and at the default a ' + kinds(o.u) + ': the depth changes how deep a part is, not what kind of part it is, and only the default\'s kinds are asked whether the builder knows them');
+      else if (o.k === 'top') R.push(at(d) + who + ' says top is ' + uniq(o.v) + ', and at the default ' + uniq(o.u) + ': what is open to the sky on top is the same at every depth (the coping), and only the default is asked what the sky sees');
+      else R.push(at(d) + who + ' says ' + o.k + ' is ' + uniq(o.v) + ', and at the default ' + uniq(o.u) + ': the depth changes how deep a part is (d, and a ring\'s sz) and nothing else of it'); });
+    const e = ext(q);
+    if (Math.abs(e.lo) > 0.005) R.push(at(d) + 'its lowest point is at ' + f3(e.lo) + ' — it stands on the floor (0)');
+    /* the footprint at this depth: two sizes; as wide as the default's, exactly, for the walkway between the blocks is as wide
+       at every depth (the footprint lays the walkway and the blocks either side of it); as much deeper as the arcade is; and
+       holding it */
+    if (spanOf) { const sp = spanOf({ depth: d }, 'at a depth of ' + d); unsaid('straight after its footprint asked at a depth of ' + d);
+      if (!two(sp)) R.push(at(d) + 'it says its footprint is ' + JSON.stringify(sp) + ', and a footprint is [w, d], two sizes in tiles');
+      else { const [sw, sd] = sp;
+        if (sw !== span[0]) R.push(at(d) + 'it says its footprint is ' + sw + ' wide, and it is ' + span[0] + ' wide at every depth, as at the default: the depth changes it front to back only, and the footprint lays the walkway and the blocks either side');
+        if (Math.abs(sd - span[1] - (d - DEFAULT)) > FOOT) R.push(at(d) + 'it says its footprint is ' + sd + ' deep, and it is ' + (span[1] + d - DEFAULT) + ' deep there (within ' + FOOT + '), as much deeper as the arcade is');
+        if (e.x0 < -sw / 2 - EDGE || e.x1 > sw / 2 + EDGE || e.z0 < -sd / 2 - EDGE || e.z1 > sd / 2 + EDGE)
+          R.push(at(d) + 'it reaches out of the footprint it says (' + sw + ' by ' + f6(sd) + ', within ' + EDGE + '): x ' + f6(e.x0) + ' to ' + f6(e.x1) + ', z ' + f6(e.z0) + ' to ' + f6(e.z1)); } }
+    /* seen from above, every part is under its coping, so the coping is what a later layer finds on top (test/structures.js
+       reads what the sky sees at the default only) */
+    const cop = q.filter(p => p.part === 'cap' && p.top);
+    if (cop.length) { const c = ext(cop); q.forEach((p, i) => { const r = ext([p]);
+      if (r.x0 < c.x0 - EDGE || r.x1 > c.x1 + EDGE || r.z0 < c.z0 - EDGE || r.z1 > c.z1 + EDGE) R.push(at(d) + 'its ' + p.part + ' (part ' + i + ') reaches out from under its coping (x ' + f6(r.x0) + ' to ' + f6(r.x1) + ', z ' + f6(r.z0) + ' to ' + f6(r.z1) + ', the coping x ' + f6(c.x0) + ' to ' + f6(c.x1) + ', z ' + f6(c.z0) + ' to ' + f6(c.z1) + ', within ' + EDGE + '), open to the sky and not marked so'); }); }
+    /* each part as much deeper as the arcade, the same across and up, standing where it stood: what runs front to back follows the
+       depth and the trim stands as far proud of each face as it did */
+    const kept = {}, moved = {};
+    q.forEach((p, i) => { const a = sizes(p), b = s0[i];
+      if (Math.abs(a.d - b.d - (d - DEFAULT)) > SIZE) (kept[p.part] = kept[p.part] || []).push(f6(a.d) + ' (' + f6(a.d - b.d - (d - DEFAULT)) + ' off)');
+      if (Math.abs(a.a - b.a) > PLACE || Math.abs(a.u - b.u) > PLACE || Math.abs(a.x - b.x) > PLACE || Math.abs(a.y - b.y) > PLACE || Math.abs(a.z - b.z) > PLACE) moved[p.part] = (moved[p.part] || 0) + 1; });
+    Object.entries(kept).forEach(([n, v]) => R.push(at(d) + 'its ' + n + ' ' + (v.length > 1 ? '(' + v.length + ' parts) ' : '') + 'runs ' + [...new Set(v)].join(', ') +
+      ' front to back, and it does not follow the depth: each of its parts is ' + f6(d - DEFAULT) + ' deeper or shallower than at half a tile, as the arcade is (within ' + SIZE + ')'));
+    Object.entries(moved).forEach(([n, c]) => R.push(at(d) + (c > 1 ? c + ' of its ' + n + ' parts' : 'its ' + n) + ' changed across or up or moved, and the depth changes the arcade front to back only'));
+    doneAt.push(d);
+  });
+  const tapes = [['the depths it was built at', buildTape], ['the depths its footprint was asked at', footTape], ['the depths measured to the end', doneAt]];
+  buildTape = null; footTape = null;
+  /* every depth in the list built, its footprint asked and measured to the end, in its order, and no other depth: not
+     skipped, not left early without a fault said, and not swapped for another */
+  tapes.forEach(([what, got]) => { if ((!spanOf && got === tapes[1][1]) || got.length === SWEEP.length && got.every((v, i) => Object.is(v, SWEEP[i]))) return;
+    const i = got.findIndex((v, j) => !Object.is(v, SWEEP[j])), at_ = i < 0 ? Math.min(got.length, SWEEP.length) : i;
+    R.push(what + ' are not the ' + SWEEP.length + ' depths of its sweep: ' + got.length + ' of them, and ' + (at_ < SWEEP.length ? 'depth number ' + (at_ + 1) + ' is ' + (at_ < got.length ? String(got[at_]) : 'missing') + ' where the sweep says ' + SWEEP[at_] : 'more than the sweep has') +
+      ' (' + (n => n === 1 ? 'one of them differs' : n + ' of them differ')(got.filter((v, j) => !Object.is(v, SWEEP[j])).length) + ')'); });
+  /* NOTHING CARRIES OVER FROM ONE BUILD TO THE NEXT. Straight after its deepest, its shallowest and a depth in the middle, told
+     nothing and told {} it says the default's footprint and builds the arcade by default, byte for byte. Both ways round, so
+     neither a build nor a footprint asked can leave something behind for the next: built at that depth, then the footprint
+     told nothing, then a build told nothing; and the footprint asked at that depth, then a build told nothing, then the
+     footprint told nothing. Each starts fresh at that depth, so nothing asked in between can put it right. Built at that depth
+     again, it is what it was the first time. (What one build hands back is its own: that is asked last, below, as it changes
+     what it is handed.) */
+  const plain = [['nothing said', () => undefined], ['empty settings ({})', () => ({})]];
+  const asDefault = (o, say, d) => { const tail = ' straight after ' + say + ' at a depth of ' + d;
+    return { foot: () => { if (!spanOf) return; const sp = spanOf(o(), 'told ' + o.say + tail);
+        if (JSON.stringify(sp) !== JSON.stringify(span)) R.push('asked its footprint with ' + o.say + tail + ', it says ' + JSON.stringify(sp) + ', and with nothing said it is ' + JSON.stringify(span) + ': something of the deeper or shallower one stayed behind'); },
+      made: () => { let z; try { z = build(o(), o.say + tail); } catch (err) { R.push('told ' + o.say + tail + ', it throws: ' + err.message); return; }
+        if (sha(z) !== DEFAULT_SHA) R.push('built with ' + o.say + tail + ', it is not the arcade by default (its parts differ from the ones it gave, byte for byte): something of the deeper or shallower one stayed behind'); } }; };
+  [MOST, LEAST, 0.777].forEach(d => {
+    plain.forEach(([say, mk]) => { const o = Object.assign(mk, { say });
+      let q; try { q = build({ depth: d }, 'a depth of ' + d); } catch (err) { R.push(at(d) + 'it throws: ' + err.message); return; }
+      if (firsts.has(d) && JSON.stringify(q) !== firsts.get(d)) R.push('built at a depth of ' + d + ' again, after the other depths, it is not what it was the first time');
+      const b = asDefault(o, 'a build', d); b.foot(); b.made();
+      if (spanOf) spanOf({ depth: d }, 'at a depth of ' + d);
+      const f = asDefault(o, 'its footprint asked', d); f.made(); f.foot(); }); });
+  /* what it does not take, it builds as by default */
+  const odd = Object.create({ depth: 1 });
+  const bad = [['the words "1"', { depth: '1' }], ['nothing (null)', { depth: null }], ['not a number', { depth: NaN }], ['no end', { depth: Infinity }],
+    ['less than nothing', { depth: -0.5 }], ['nothing at all', { depth: 0 }], ['just under the least', { depth: LEAST - 0.001 }], ['just over the most', { depth: MOST + 0.001 }],
+    ['a millionth under the least', { depth: LEAST - 1e-6 }], ['a millionth over the most', { depth: MOST + 1e-6 }],
+    ['a hair under the least (' + nudge(LEAST, -1) + ', the nearest number below it)', { depth: nudge(LEAST, -1) }], ['a hair over the most (' + nudge(MOST, 1) + ', the nearest number above it)', { depth: nudge(MOST, 1) }],
+    ['a list', { depth: [1] }], ['yes', { depth: true }], ['a box', { depth: { valueOf: () => 1 } }],
+    ['a number wrapped as an object (new Number(1))', { depth: new Number(1) }], ['text wrapped as an object (new String("1"))', { depth: new String('1') }], ['a depth its settings inherit', odd],
+    ['a depth hidden under __proto__', JSON.parse('{"__proto__":{"depth":1}}')], ['a setting it does not know', { width: 9 }], ['no settings at all', undefined], ['null settings', null], ['a number for settings', 7]];
+  bad.forEach(([say, o]) => { let q; try { q = build(o, say + ' for its depth'); } catch (err) { R.push('told ' + say + ' for its depth, it throws: ' + err.message); return; }
+    if (JSON.stringify(q) !== JSON.stringify(ps)) R.push('told ' + say + ' for its depth, it builds something other than the arcade as it is by default (it takes a number from ' + LEAST + ' to ' + MOST + ' and nothing else)');
+    if (spanOf && JSON.stringify(spanOf(o, say + ' for its depth')) !== JSON.stringify(span)) R.push('told ' + say + ' for its depth, it says a footprint of ' + JSON.stringify(spanOf(o, say + ' for its depth')) + ', not the one it has by default'); });
+  /* ITS DEPTH BESIDE THE OTHER SETTING test/structures.js builds every structure with, its name (`name`, handed over): told a
+     depth and a name together, at its shallowest, deepest and a depth between, it builds what it builds told the depth alone
+     but for the words on it (text), and says the same footprint. A depth that is read only when nothing else is said would
+     pass every question above, each of which says the depth alone */
+  const bareOf = q => JSON.stringify(q.map(p => { const c = Object.assign({}, p); delete c.text; return c; }));
+  if (typeof h.name !== 'string' || !h.name) R.push('test/structures.js did not hand its check the name it builds every structure with (name), so a depth told beside a name is not tried');
+  else [LEAST, 0.777, MOST].forEach(d => { const both = { depth: d, name: h.name }, say = 'a depth of ' + d + ' and a name';
+    let a, b; try { a = build({ depth: d }, 'a depth of ' + d); b = build(both, say); } catch (err) { R.push('told ' + say + ', it throws: ' + err.message); return; }
+    if (!Array.isArray(b) || bareOf(a) !== bareOf(b)) R.push(at(d) + 'told a name beside it, it builds something other than it builds told the depth alone (but for the words on it), and a name changes nothing but the words');
+    if (spanOf && JSON.stringify(spanOf(both, 'at ' + say)) !== JSON.stringify(spanOf({ depth: d }, 'at a depth of ' + d)))
+      R.push(at(d) + 'told a name beside it, it says a footprint of ' + JSON.stringify(spanOf(both, 'at ' + say)) + ', and told the depth alone ' + JSON.stringify(spanOf({ depth: d }, 'at a depth of ' + d)) + ': a name does not change where it stands'); });
+  /* WHAT ONE BUILD HANDS BACK IS ITS OWN, asked last because it changes what it is handed: told nothing, and told its deepest,
+     a caller changes every part it was handed and adds one; built the same way again, it is what it was (by its fingerprint,
+     and the deepest as it was first built), not the changed parts. A build that hands out one list to every caller shares
+     whatever any of them does to it */
+  [[undefined, 'nothing said'], [MOST, 'a depth of ' + MOST]].forEach(([d, say]) => { const o = () => d === undefined ? undefined : { depth: d };
+    let a, b; try { a = build(o(), say); a.forEach(p => { p.d = 9; p.c = '#abcdef'; }); a.push({ s: 'box', part: 'planted' }); b = build(o(), say); }
+    catch (err) { R.push('told ' + say + ' twice, the parts of the first changed in between, it throws: ' + err.message); return; }
+    if (d === undefined ? sha(b) !== DEFAULT_SHA : JSON.stringify(b) !== firsts.get(d)) R.push('told ' + say + ', after a caller changed the parts an earlier build like it handed back, it builds those changed parts: what one build hands back is shared with the next'); });
   return R;
 };
