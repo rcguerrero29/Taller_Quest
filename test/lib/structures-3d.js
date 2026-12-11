@@ -44,10 +44,16 @@
      tallest top would hide him and none of its parts does (worked out here, by this file's own clip of each part's baked
      outline against the strip, from the engine's own numbers T3WAY, T3CAMD and t3Hides) must leave it out of the list; how
      many such were asked is said, and none at all is a red, since the clause was then not asked.
-   · 5. A fresh page of the pack as it ships. If it declares STRUCTURES, not asked (said). Otherwise, in every world: the group
-     built, then built again with t3Structures and t3StructHiders standing in for nothing (the base engine has neither, and
-     those two calls are all this slice adds to t3Build and t3Near), one for one by kind, tag and triangles, and t3Near at
-     every tile a person may stand on, at the four stops, the same pieces at the same heights.
+   · 5. Fresh pages of the pack as it ships. If it declares STRUCTURES, not asked (said). Otherwise two pages, the same dice on
+     each: one on this engine, one with its engine/engine3d.js the base's (`git show <base>:engine/engine3d.js`, the base
+     origin/main or --base <ref>, as test/lib/structures-seam.js takes it; engine.js differs from it in comments only), so
+     whatever the slice adds, in its two functions or anywhere else, is on one side only. In every world, the group one for
+     one by kind, tag and triangles; how many distinct materials it is drawn in, and how many the time of day washes (rule 4,
+     no material); and t3Near at every tile a person may stand on, at the four stops, the same pieces at the same heights. The
+     door glows' opacity is not asked: it breathes with Date.now (t3Glow) and differs between two runs of the base itself.
+     Where the base cannot be read, or draws structures already (once this slice is on it, a page of it would differ from any
+     later branch that builds a world differently, for reasons not the structures'), the second page is this engine with
+     t3Structures and t3StructHiders stood in for nothing, and that the base was NOT asked is said, COUNT-ONLY.
    · 7. A page 390 wide at a device scale of 2. The player in the middle of the patch, the game's own camera (draw3d, which
      places it) at each of the four stops: each structure, hidden for one render, must change pixels of at least one of the
      four frames (rendered to a target and read back, not screenshotted). With STRUCT3D_SHOTS=<folder>, the four frames, a
@@ -56,7 +62,7 @@
    Plants: test/lib/structures-3d.js has none of its own in the repository; each was planted in a copy of the engine outside
    it and run against this file (the builder's report quotes what each printed). */
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 
 /* the patch and what stands on it, relative to its top left (a, b): [what, declaration] */
 const PATCH = { w: 12, h: 7 };
@@ -219,6 +225,42 @@ function inPage([id, L]) {
   } finally { Date = D0; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; dir = keep.dir; held = keep.held; moving = keep.moving; T3.yaw = keep.yaw; camSet(keep.cam); }
 }
 
+
+/* ── 5's two pages ── */
+/* the same dice on both pages (the first number the strong source gives, as test/engine.smoke.js hands its own), so nothing
+   drawn from them can differ between the two */
+const DICE = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;crypto.getRandomValues=a=>{if(first&&a instanceof Uint32Array&&a.length===1){first=false;a[0]=12345;return a;}return g(a);};})();';
+/* the base's engine/engine3d.js, as test/lib/structures-seam.js reads its base: origin/main, or --base <ref> */
+function baseEngine3d() {
+  const ROOT = path.resolve(__dirname, '..', '..'), i = process.argv.indexOf('--base'), ref = i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'origin/main';
+  const git = a => execFileSync('git', ['-C', ROOT].concat(a), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
+  try { return { ref, src: git(['show', ref + ':engine/engine3d.js']), sha: git(['rev-parse', '--short', ref + '^{commit}']).trim() }; }
+  catch (e) { return { ref, why: 'the base engine (' + ref + ') could not be read: ' + String(e.stderr || e.message).split('\n')[0] }; }
+}
+/* in a page: every world of the pack built in 3D, what it holds and what t3Near answers; with `stub`, the two calls the slice
+   joins to t3Build and t3Near stood in for nothing first */
+function offWorlds(stub) {
+  const W = {}, ids = Object.keys(WORLDS);
+  enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
+  const keep = { world, px, py, fx, fy, cam: camMode, dir, held, moving, yaw: T3.yaw }, f0 = window.t3Structures, h0 = window.t3StructHiders;
+  const drawsStructures = typeof f0 === 'function';
+  const tris = o => { const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return 0; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const sig = o => { const u = o.userData || {}; return o.type + ' ' + JSON.stringify(Object.keys(u).filter(k => !/^(solid3|glass3|stub3)$/.test(k)).sort().map(k => [k, typeof u[k] === 'object' ? 'obj' : u[k]])) + ' ' + tris(o); };
+  try {
+    if (stub) { window.t3Structures = () => {}; window.t3StructHiders = () => []; }
+    camSet('3d');
+    for (const id of ids) { const w = WORLDS[id], at = [];
+      for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) if (!SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N') at.push([x, y]);
+      if (!at.length) continue;
+      world = id; px = fx = at[0][0]; py = fy = at[0][1]; moving = false; held = null; T3.yaw = 0; T3.turn = null;
+      T3.dirty++; if (!draw3d()) { W[id] = { err: true }; continue; }
+      const G = [], M = new Set(); T3.group.traverse(o => { if (o === T3.group) return; G.push(sig(o)); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => M.add(x)); });
+      const N = at.map(([x, y]) => [0, 1, 2, 3].map(k => t3Near(x, y, k * Math.PI / 2).map(p => T3.group.children.indexOf(p.o) + '@' + p.h).join(' ')).join(' | '));
+      W[id] = { G, N, at, tiles: at.length, mats: M.size, tint: T3.tintables.length }; }
+  } finally { window.t3Structures = f0; window.t3StructHiders = h0; T3.dirty++; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; dir = keep.dir; held = keep.held; moving = keep.moving; T3.yaw = keep.yaw; camSet(keep.cam); }
+  return { W, drawsStructures };
+}
+
 module.exports = async function structures3d({ browser, file, page, boot }) {
   const F = [], said = [];
   /* ── the plan, on the pack as it ships ── */
@@ -261,41 +303,43 @@ module.exports = async function structures3d({ browser, file, page, boot }) {
   if (!plan.has3d) { console.log('  COUNT-ONLY: structures in 3D: this shell has no 3D camera, so NOTHING about structures in 3D was asked'); return F; }
   if (!plan.shapes) { F.push('this shell has a 3D camera and the shape library has not all five structures (porch, arcade, canopy, pergola, planterBed)'); return F; }
 
-  /* ── 5 · OFF BY DEFAULT, on a fresh page of the pack as it ships ── */
+  /* ── 5 · OFF BY DEFAULT, on fresh pages of the pack as it ships, one on this engine and one on the base's ── */
   if (plan.declared) said.push('this pack declares STRUCTURES of its own, so whether a world with none builds as the base engine did was NOT asked here');
   else {
-    const pp = await browser.newPage({ viewport: { width: 480, height: 900 } }), err = []; pp.on('pageerror', e => err.push(e.message));
-    await pp.route('**', r => r.request().url().startsWith('file://') ? r.continue() : r.abort());
-    await pp.goto('file://' + file); await boot(pp);
-    const r = await pp.evaluate(() => {
-      const R = [], ids = Object.keys(WORLDS); let tiles = 0, objs = 0;
-      enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
-      const keep = { world, px, py, fx, fy, cam: camMode, dir, held, moving, yaw: T3.yaw }, f0 = window.t3Structures, h0 = window.t3StructHiders;
-      const tris = o => { const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return 0; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
-      const sig = o => { const u = o.userData || {}; return o.type + ' ' + JSON.stringify(Object.keys(u).filter(k => !/^(solid3|glass3|stub3)$/.test(k)).sort().map(k => [k, typeof u[k] === 'object' ? 'obj' : u[k]])) + ' ' + tris(o); };
-      const group = () => { const L = []; T3.group.traverse(o => { if (o !== T3.group) L.push(sig(o)); }); return L; };
-      try {
-        camSet('3d');
-        for (const id of ids) { const w = WORLDS[id], free = [];
-          for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) if (!SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N') free.push([x, y]);
-          if (!free.length) continue;
-          world = id; px = fx = free[0][0]; py = fy = free[0][1]; moving = false; held = null; T3.yaw = 0; T3.turn = null;
-          window.t3Structures = f0; window.t3StructHiders = h0; T3.dirty++; if (!draw3d()) { R.push(id + ' did not render in 3D'); continue; }
-          const A = group(), nA = free.map(([x, y]) => [0, 1, 2, 3].map(k => t3Near(x, y, k * Math.PI / 2).map(p => T3.group.children.indexOf(p.o) + '@' + p.h).join(' ')).join(' | '));
-          window.t3Structures = () => {}; window.t3StructHiders = () => [];
-          T3.dirty++; draw3d();
-          const B = group(), nB = free.map(([x, y]) => [0, 1, 2, 3].map(k => t3Near(x, y, k * Math.PI / 2).map(p => T3.group.children.indexOf(p.o) + '@' + p.h).join(' ')).join(' | '));
-          window.t3Structures = f0; window.t3StructHiders = h0;
-          tiles += free.length; objs += A.length;
-          if (A.length !== B.length) R.push(id + '\'s 3D group holds ' + A.length + ' objects, and ' + B.length + ' with nothing of the structures in it');
-          else { const j = A.findIndex((v, i) => v !== B[i]); if (j >= 0) R.push(id + '\'s 3D group differs at its object ' + j + ': ' + A[j].slice(0, 120) + ', and with nothing of the structures in it ' + B[j].slice(0, 120)); }
-          const d = nA.findIndex((v, i) => v !== nB[i]); if (d >= 0) R.push(id + ': t3Near at (' + free[d] + ') answers ' + nA[d].slice(0, 120) + ', and with nothing of the structures in it ' + nB[d].slice(0, 120)); }
-      } finally { window.t3Structures = f0; window.t3StructHiders = h0; T3.dirty++; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; dir = keep.dir; held = keep.held; moving = keep.moving; T3.yaw = keep.yaw; camSet(keep.cam); }
-      return { R, n: ids.length, tiles, objs }; });
-    r.R.forEach(m => F.push(m));
-    if (err.length) F.push('the pack\'s own page threw: ' + err[0].split('\n')[0]);
-    await pp.close();
-    if (!r.R.length && !err.length) said.push('in all ' + r.n + ' worlds of this pack, which stands none, the 3D group (' + r.objs + ' objects, draw calls and triangles counted one by one) and t3Near at ' + r.tiles + ' tiles at four stops are the same as with nothing of the structures in the engine');
+    const B0 = baseEngine3d();
+    /* the base engine itself, every line of its engine3d.js, while it draws no structures (the slice's arrival: whatever the
+       slice adds anywhere, at a call site or beside one, is on one side only). Once the base draws structures too, a page of
+       it would differ from any later branch that changes what engine3d.js builds for a world, for reasons that are not the
+       structures', so the two calls the slice joins to t3Build and t3Near are stood in for on a second page of this engine
+       instead, and that is said */
+    const onBase = !!B0.src && !/function\s+t3Structures\s*\(/.test(B0.src);
+    const tag = onBase ? 'on ' + B0.ref + '\'s engine' : 'with nothing of the structures in it';
+    const open = async (src) => { const pp = await browser.newPage({ viewport: { width: 480, height: 900 } }), err = [], hit = [];
+      pp.on('pageerror', e => err.push(e.message));
+      await pp.addInitScript({ content: DICE });
+      await pp.route('**', r => { const u = r.request().url(); if (!u.startsWith('file://')) return r.abort();
+        if (src && u.split('?')[0].endsWith('/engine/engine3d.js')) { hit.push(u); return r.fulfill({ status: 200, contentType: 'text/javascript', body: src }); }
+        return r.continue(); });
+      await pp.goto('file://' + file); await boot(pp); return { pp, err, hit }; };
+    const pa = await open(null), pb = await open(onBase ? B0.src : null);
+    const A = await pa.pp.evaluate(offWorlds, false), B = await pb.pp.evaluate(offWorlds, !onBase);
+    const before = F.length;
+    if (onBase && (!pb.hit.length || B.drawsStructures)) F.push('the second page was to run ' + B0.ref + '\'s engine/engine3d.js and ' + (pb.hit.length ? 'it has t3Structures' : 'never asked for it') + ', so this engine was not held to the base');
+    const ka = Object.keys(A.W).join(','), kb = Object.keys(B.W).join(',');
+    if (ka !== kb) F.push('this engine builds the worlds ' + ka + ', and ' + kb + ' ' + tag);
+    let tiles = 0, objs = 0, mats = 0;
+    Object.keys(A.W).filter(id => B.W[id]).forEach(id => { const a = A.W[id], b = B.W[id];
+      if (a.err || b.err) { F.push(id + ' did not render in 3D' + (a.err ? '' : ' ' + tag)); return; }
+      tiles += a.tiles; objs += a.G.length; mats += a.mats;
+      if (a.G.length !== b.G.length) F.push(id + '\'s 3D group holds ' + a.G.length + ' objects, and ' + b.G.length + ' ' + tag);
+      else { const j = a.G.findIndex((v, i) => v !== b.G[i]); if (j >= 0) F.push(id + '\'s 3D group differs at its object ' + j + ': ' + a.G[j].slice(0, 120) + ', and ' + tag + ' ' + b.G[j].slice(0, 120)); }
+      const d = a.N.findIndex((v, i) => v !== b.N[i]); if (d >= 0) F.push(id + ': t3Near at (' + a.at[d] + ') answers ' + a.N[d].slice(0, 120) + ', and ' + tag + ' ' + b.N[d].slice(0, 120));
+      /* 4 · no material: every distinct material the group is drawn in, and the time of day's list, counted */
+      if (a.mats !== b.mats) F.push(id + ' makes ' + a.mats + ' materials in 3D, and ' + b.mats + ' ' + tag);
+      if (a.tint !== b.tint) F.push(id + '\'s time of day washes ' + a.tint + ' materials in 3D, and ' + b.tint + ' ' + tag); });
+    [['this engine\'s', pa], [onBase ? B0.ref + '\'s engine\'s' : 'the second', pb]].forEach(([w, p]) => { if (p.err.length) F.push('the pack\'s own page (' + w + ') threw: ' + p.err[0].split('\n')[0]); });
+    await pa.pp.close(); await pb.pp.close();
+    if (F.length === before) said.push('in all ' + Object.keys(A.W).length + ' worlds of this pack, which stands none, the 3D group (' + objs + ' objects, draw calls and triangles counted one by one, in ' + mats + ' materials) and t3Near at ' + tiles + ' tiles at four stops are the same ' + (onBase ? 'as on ' + B0.ref + '\'s engine (' + B0.sha + '), which draws no structures' : 'as with nothing of the structures in the engine (t3Structures and t3StructHiders stood in for), and held to the base engine NOT asked: ' + (B0.src ? B0.ref + '\'s engine draws structures already, so a page of it would differ from this one wherever a later change builds a world differently' : B0.why)));
   }
   if (plan.declared || plan.outlined) { said.push('this pack declares ' + (plan.declared ? 'STRUCTURES' : 'OUTLINES') + ' of its own, so the five were NOT planted on a page of their own here');
     if (!F.length) console.log('  COUNT-ONLY: structures in 3D: ' + said.join('; ')); return F; }
