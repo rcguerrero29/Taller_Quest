@@ -468,13 +468,13 @@ const BODYR=0.2,KNEE=0.35;   /* a person's half width, and the height under whic
           a half tile, where a building's wall stands: "right behind" has to mean "within a quarter tile behind". */
 const STEPH=0.06,STRUCTREACH=0.25;
 /* the letter a flat camera and the map draw for a tile: a tile a structure shuts is drawn as the plain floor it was ("." ),
-   since only the 3D camera will stand the structure (slice 1b), and the map and the flat views do not show it, for now */
+   since only the 3D camera stands the structure (engine3d.js, grep "STRUCTURES IN 3D"), and the map and the flat views do not show it, for now */
 const flatG=g=>g===STRUCTG?".":g;
 /* the footprint of an entry, turned, as [x0,y0,x1,y1] in world tiles: span [w,d] across and deep; an odd turn swaps them */
 function structFoot(e,span){const odd=e.turn===1||e.turn===3,w=odd?span[1]:span[0],d=odd?span[0]:span[1];
   return [e.x-w/2,e.y-d/2,e.x+w/2,e.y+d/2];}
 /* the parts of a structure placed in the world: each part of SHAPES[e.shape](e.set) moved to (e.x,e.y) and turned by e.turn,
-   its x and z becoming the world's x and y, its y still up. Pure; the 3D camera (slice 1b) builds from the same list.
+   its x and z becoming the world's x and y, its y still up. Pure; the 3D camera builds from the same list (engine3d.js, grep "STRUCTURES IN 3D").
    (`lib`, the shape library, is SHAPES when left out, so a check can hand it another.) A quarter turn clockwise seen from
    above takes the shape's front, +z, to -x: (x,z) to (-z,x), which is a yaw of minus a quarter turn, so each part's own ry
    turns by the same amount and a part already turned keeps its turn relative to the rest. */
