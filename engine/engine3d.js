@@ -1316,6 +1316,41 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
     if(glassP.length){const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false});T3.tintables.push(gm);
       kid(glassP,gm,{glass:true,a:T3DSP.ga});}
     if(litP.length)kid(litP,new THREE.MeshBasicMaterial({vertexColors:true}),{lit:true});});}   /* not a tintable: the night does not dim it */
+/* ═══════════ STRUCTURES IN 3D (mq-v356; slice 1b of the shaping step, confirmed on 2026-12-11) ═══════════
+   engine.js (grep "STRUCTURES STOOD IN A WORLD") stands each structure of STRUCT[world] on the walk: its parts already placed
+   in the world (structParts: each part's x and z are the world's x and y, y is up, a tile (x,y) spans x..x+1 and y..y+1, the
+   same frame t3Outlines builds in), the tiles its posts and piers shut, and its tops. This slice draws them, and nothing else
+   changes: what you see is exactly what the walking rule read, part for part.
+   SKELETON (the session's, 2026-12-11; a line the code shows to be wrong is challenged with a file and a line, not built round):
+   1. ONE MESH A STRUCTURE. t3Structures(grp) builds each structure of STRUCT[world] through the shape builder, t3MeshOf(parts,
+      tag, at), exactly as a tile's parts are built: its solid parts one mesh in one tintable material, its glass (a part that
+      says `a` under 1) a transparent child, as t3MeshBuild already does. `tag` is {structure:i, shape:s.shape}; `at` is
+      {world, x, y} of the tile under the structure's middle (Math.floor of s.x and s.y), the one place a corner's two colours
+      are mixed. Nothing is added per tile: a tile a structure shuts still stands nothing of its own (t3Build, grep STRUCTG).
+   2. LIGHTS. A part that says `lit:1` (the canopy's lamps) is drawn as t3Outlines draws a display's light: a child mesh in a
+      MeshBasicMaterial, not a tintable, so the night does not dim it. FILL: t3MeshBuild draws `lit` as plain Lambert today;
+      either lift the lit parts out here, as t3Outlines does, or teach t3MeshBuild once for both (say which, and why).
+   3. HIDING YOU. A structure is one object over many tiles, so, like a building from an outline, it is asked by its SHAPE
+      (t3StructHiders, below, joined to t3Near's list in the one place the buildings join it): walking from you toward the
+      camera and a little to either side, does the line pass over a part of it that stands tall enough to hide you there? Then
+      the whole structure goes to glass, as one, and comes back when it no longer hides you. Standing under a canopy, a porch's
+      roof or a pergola's beams, the roof over you is between you and the camera, so it goes to glass. A part is asked by its
+      own footprint and top (structPartFoot gives the footprint; the bake gives the top), not by the structure's whole box:
+      a low planter bed beside a tall canopy hides nobody because the canopy is tall.
+   4. OFF BY DEFAULT. A world with no STRUCT entry builds exactly what it built: no mesh, no draw call, no material, and
+      t3Near's list unchanged.
+   5. THE GROUND. The ground under a structure is painted as the plain floor it was (the seam's rule, held by its check). No
+      shadow is cast under a roof, for now, as today: a later slice, if the pictures ask for it.
+   6. COST. Each structure's triangles and draw calls are what its parts bake to, counted by the check and printed. */
+function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L||!L.length)return;
+  /* FILL (1, 2): one mesh a structure, its glass and its lights as children; userData {structure:i, shape}; grp.add */
+}
+/* the structures that hide you from the camera at (hx,hz) looking along (ux,uz) (t3Near's frame), each as t3Near lists a
+   building: {x:hx, z:hz, h:<its top>, o:<its mesh>}; [] when the world stands none */
+function t3StructHiders(hx,hz,ux,uz){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L||!L.length)return [];
+  /* FILL (3): by each part's footprint and top, along the line from you toward the camera and a little to either side */
+  return [];
+}
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
@@ -1733,6 +1768,7 @@ function t3Build(key){
     }
   }
   t3Outlines(grp);   /* the buildings from outlines, one mesh each */
+  t3Structures(grp); /* the structures stood in this world, one mesh each (grep "STRUCTURES IN 3D") */
   /* Decor: the pack's landmarks. A flat thing declared on a SOLID tile is paint — it goes on
      that box's open face as a plane, so a mural stays on its wall from every camera stop.
      A decor on open ground is an object, so it gets a billboard. (Pili's rule: flat on walls,
@@ -5797,7 +5833,8 @@ function t3Near(x,y,yaw,fake){ /* the pieces nearest (x,y) that hide you at this
   const dmin=hits.length?Math.min(...hits.map(e=>e.d)):0; /* the nearest thing; its neighbours one tile either side, in the same row */
   const near=hits.length?pieces.filter(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
     return Math.abs(d-dmin)<0.55&&side<1.6&&t3Hides(p.h,Math.max(d,0.4));}):[];
-  return near.concat(blds);}
+  const sts=fake?[]:t3StructHiders(hx,hz,ux,uz);   /* the structures join it here too (grep "STRUCTURES IN 3D", rule 3) */
+  return near.concat(blds,sts);}
 /* #140: TWO ways out of the way, because a wall and a tree are not the same thing.
    A wall is a plane you are meant to see over: dropping it to a knee-high stub in its own top colour
    reads as a cutaway, which is what every third-person camera does, and it is what the owner already

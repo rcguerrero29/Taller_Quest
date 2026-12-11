@@ -4562,6 +4562,15 @@ function findChromium() {
     fails.push(...ST.map(m => 'structures: ' + m));
   }
 
+  /* ---- STRUCTURES IN 3D (mq-v356, engine/engine3d.js grep "STRUCTURES IN 3D") ----
+     The structures a page of its own stands (never any pack's content) drawn in the 3D camera, each one mesh, held to the parts
+     the walking rule read; hiding the player as one; off where none is declared. The check is test/lib/structures-3d.js. */
+  {
+    const structures3d = require('./lib/structures-3d.js');
+    const S3 = await structures3d({ browser, file, page, boot });
+    fails.push(...S3.map(m => 'structures in 3D: ' + m));
+  }
+
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.

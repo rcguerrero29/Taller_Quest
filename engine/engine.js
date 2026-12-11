@@ -435,7 +435,7 @@ function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
    solid letter STRUCTG, in the rows, the rows a world is rebuilt from and the grid, so walking, bumping, the paths and the reach
    audits ask SOLID as they always have and change nowhere. Every other tile under a structure stays plain floor and is walked
    as on the paving. A tile carrying STRUCTG is drawn exactly as plain floor (".") in every camera: the structure itself is
-   stood only by the 3D camera (slice 1b; until then nothing of it is drawn), and the map and the flat cameras do not show it,
+   stood only by the 3D camera (engine3d.js, grep "STRUCTURES IN 3D"), and the map and the flat cameras do not show it,
    for now, as today (the owner's rule 5 of 2026-12-11).
    SNOW (the owner's rule 3 of 2026-12-11): every part that says `top:1` is kept, after the structure is placed, in its STRUCT
    entry's `tops`, in world tile units, so a later snow layer can find it.
