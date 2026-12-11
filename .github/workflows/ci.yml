@@ -109,7 +109,9 @@ jobs:
         run: node test/structures.js
       # Those structures stood in a world (test/lib/structures-seam.js, grep `function nodeCheck`): every rule on its plant, only
       # a post or pier shuts a tile, the tops kept, turned the right way, and a pack with none built and booted byte for byte as
-      # the base. The base is chosen as the outlines' step above chooses it.
+      # the base. The base is chosen as the outlines' step above chooses it, except a push with no earlier commit to hold it
+      # to: then origin/main (the checkout above fetches every branch), and when that is this very commit, as it is on a push
+      # to main, the step says in its log that the comparison with an earlier engine was skipped, and runs everything else.
       - name: Structures stood in a world follow their rules, only a post or pier stops a walker, and a pack with none is built as before
         env:
           EVENT: ${{ github.event_name }}
@@ -120,7 +122,11 @@ jobs:
             node test/lib/structures-seam.js --base "origin/$BASE_REF"
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             node test/lib/structures-seam.js --base "$BEFORE"
+          elif git rev-parse -q --verify "origin/main^{commit}" >/dev/null && [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]; then
+            echo "This push names no earlier commit, so the engine is compared with origin/main."
+            node test/lib/structures-seam.js --base origin/main
           else
+            echo "SKIPPED: this push names no earlier commit and origin/main is this commit, so a pack with no structures was compared with this engine itself, not with an earlier one."
             node test/lib/structures-seam.js --base HEAD
           fi
       - name: Each world's record of where each leaf shape is used agrees with its plant files, and renaming a plant file's leaves changes nothing else (each check's own red cases first)
