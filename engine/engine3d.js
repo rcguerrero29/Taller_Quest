@@ -1336,7 +1336,8 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
    3. HIDING YOU. A structure is one object over many tiles, so, like a building from an outline, it is asked by its SHAPE
       (t3StructHiders, below, joined to t3Near's list in the one place the buildings join it): walking from you toward the
       camera and a little to either side, does the line pass over a part of it that stands tall enough to hide you there? Then
-      the whole structure goes to glass, as one, and comes back when it no longer hides you. Standing under a canopy, a porch's
+      the whole structure goes to glass, as one, and comes back when it no longer hides you; its lamps stay lit and solid, as a
+      building's lights do (t3Reveal swaps the body's material only). Standing under a canopy, a porch's
       roof or a pergola's beams, the roof over you is between you and the camera, so it goes to glass. A part is asked by its
       own footprint and top, not by the structure's whole box: a low planter bed beside a tall canopy hides nobody because
       the canopy is tall. BOTH ARE THE BAKE'S (the builder's, 2026-12-11, against the skeleton's "structPartFoot gives the

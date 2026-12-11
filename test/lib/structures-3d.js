@@ -36,7 +36,9 @@
      lamps' colour stays white, its material outside T3.tintables. The lamps exist where the parts say `lit` (porch, canopy)
      and nowhere else.
    · 4. Under: a tile whose middle is inside the footprint, not shut, nearest the middle. At each of the four stops: in
-     t3Near's list (the mesh itself, one entry), drawn see-through after draw3d (its material the glass t3Reveal made). Out:
+     t3Near's list (the mesh itself, one entry), drawn see-through after draw3d (its material the glass t3Reveal made), and its
+     lamps still the very material they were built in, opaque, in the ordinary drawing order (rule 3: they stay lit and solid,
+     as a building's lights do). Out:
      from the tile under, a tile at a time toward the camera until the tile's middle is outside the footprint; where that tile
      is no tile a person may stand on (the building behind a porch, when the camera is behind the building), the nearest such
      tile out to either side instead, said COUNT-ONLY; there it is not in the list and is drawn solid again. The bed: the
@@ -165,6 +167,7 @@ function inPage([id, L]) {
     const free = (x, y) => x >= 0 && y >= 0 && x < w.W && y < w.H && !SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N';
     const nearOf = (x, y, k) => t3Near(x, y, k * Math.PI / 2);
     const glassy = o => !!(o.userData.glass3 && o.material === o.userData.glass3);
+    const lamps0 = new Map(); mine().forEach(o => o.children.forEach(c => { if (c.userData && c.userData.lit) lamps0.set(c, c.material); }));
     let sides = 0, asked4 = 0;
     ['canopy', 'porch', 'pergola'].forEach(name => { const i = S.findIndex(s => s.shape === name), s = S[i], o = mine().find(q => q.userData.structure === i);
       if (!s || !o) { R.push('no ' + name + ' stands, so standing under one was not asked'); return; }
@@ -178,6 +181,10 @@ function inPage([id, L]) {
         if (n.length !== 1) R.push('under the ' + name + ' at (' + ux0 + ',' + uy0 + '), camera stop ' + k + ', it is ' + n.length + ' time(s) in t3Near\'s list, and it is once, the roof being between him and the camera');
         stand(ux0, uy0); stop(k); draw3d();
         if (!glassy(o)) R.push('under the ' + name + ' at (' + ux0 + ',' + uy0 + '), camera stop ' + k + ', it is not drawn see-through');
+        /* its lamps stay lit and solid while the body is glass, as a building's lights do (rule 3: t3Reveal swaps the body's
+           material only): the very material it was built with, opaque, drawn in the ordinary order */
+        else o.children.forEach(c => { if (!(c.userData && c.userData.lit)) return;
+          if (c.material !== lamps0.get(c) || c.material.transparent || c.material.opacity !== 1 || c.renderOrder !== 0) R.push('under the ' + name + ' at (' + ux0 + ',' + uy0 + '), camera stop ' + k + ', its body gone to glass, its lamps are ' + (c.material !== lamps0.get(c) ? 'drawn in another material' : 'see-through (opacity ' + c.material.opacity + ', order ' + c.renderOrder + ')') + ', and they stay lit and solid'); });
         /* out: toward the camera, a tile at a time, until the tile's middle is outside its footprint */
         const dx = Math.round(Math.sin(k * Math.PI / 2)), dy = Math.round(Math.cos(k * Math.PI / 2));
         let x = ux0, y = uy0; while (inFoot(s, x, y)) { x += dx; y += dy; }
