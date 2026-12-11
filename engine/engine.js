@@ -414,6 +414,231 @@ const olAt=(id,x,y)=>{const A=OUTLAT[id];if(!A)return null;const i=A[x+","+y];re
 function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
   arrivals().forEach(a=>{if(olAt(a.world,a.x,a.y))out.push(a.why+" stands the player inside a building at "+a.world+" ("+a.x+","+a.y+")");});
   return out;}
+/* ═══════════ STRUCTURES STOOD IN A WORLD (mq-v354; the owner's confirmed goal of 2026-12-11) ═══════════
+   SKELETON — written by the session that holds the plan (AGENTS.md §5¼); a builder fills in the bodies marked FILL, and
+   changes no name, no table, no rule and no contract here without saying why with a file and a line.
+   The shape library's walkway structures (engine/shapes.js, grep "THE WALKWAY'S STRUCTURES": a porch, an arcade, a canopy, a
+   pergola, a planter bed, each bigger than a tile and bound to no letter) can be stood in a world by name. A pack says, in its
+   maps.js:
+     const STRUCTURES={<world id>:[{shape:"<name>",x:<tiles>,y:<tiles>,turn:<0..3>,set?:{…}}]};
+   `shape` a structure of the library (one that says `span` and `at`); `x`,`y` the middle of its footprint, on a whole or a half
+   tile; `turn` quarter turns, clockwise seen from above, of its front: 0 faces +y (down the rows), 1 faces -x, 2 faces -y, 3
+   faces +x; `set` the settings handed to the shape, only those the shape itself lists (its `settings`, a list of names; a shape
+   that lists none takes none).
+   WALKING (the owner's rule 2 of 2026-12-11): only a post or pier itself stops a person. A person standing on a tile is a disc
+   of radius BODYR round the tile's centre, and a person stepping moves straight from one tile's centre to a neighbour's. A
+   part of the structure that stands on the floor (its lowest point under KNEE) shuts a tile when its footprint, seen from
+   above, overlaps that disc, or when it comes within BODYR of the straight step from that tile's centre to a neighbour's
+   centre; then the end of that step whose middle is nearer the part is shut (both ends only when the part is as near to
+   each, as a pier on the line between two tiles is), so nobody walks through it and no tile farther from it than the other
+   is shut on its account. Those tiles alone are stamped with the engine's reserved
+   solid letter STRUCTG, in the rows, the rows a world is rebuilt from and the grid, so walking, bumping, the paths and the reach
+   audits ask SOLID as they always have and change nowhere. Every other tile under a structure stays plain floor and is walked
+   as on the paving. A tile carrying STRUCTG is drawn exactly as plain floor (".") in every camera: the structure itself is
+   stood only by the 3D camera (slice 1b; until then nothing of it is drawn), and the map and the flat cameras do not show it,
+   for now, as today (the owner's rule 5 of 2026-12-11).
+   SNOW (the owner's rule 3 of 2026-12-11): every part that says `top:1` is kept, after the structure is placed, in its STRUCT
+   entry's `tops`, in world tile units, so a later snow layer can find it.
+   CLOSED BY DEFAULT: a declaration with any fault stamps NOTHING, and each fault is told at boot, `CRIT structure: …`.
+   OFF BY DEFAULT: with no STRUCTURES the letter joins no set, no row carries it, and every world is built exactly as before.
+   The shape library loads whenever a pack declares STRUCTURES (engine/boot.js), so the walking is the same in every camera.
+   The rules (structFaults, below), each held to a red on its own plant by test/lib/structures-seam.js:
+     shape   STRUCTURES is not an object of lists, or an entry is not an object     key     an entry says a key it does not have
+     world   a world id the pack does not lay                                       name    `shape` names no structure of the library
+     grid    x or y is not a number on a whole or a half tile                       turn    turn is not 0, 1, 2 or 3
+     set     set is not an object, or says a setting its shape does not list, or the shape refuses it (throws, or says so
+             through its own `refused`, or its `choose` says why not: a porch's wall it does not know, a plant too tall for a bed)
+     bounds  the footprint, turned, reaches outside the world (a shape whose footprint follows its settings says `spanOf`)
+     floor   a tile whose centre is inside the footprint is not plain floor ("."), is a building from an outline, or is a tile a
+             person is stood on (the spawn, a door's landing, a stop)
+     front   a structure that stands at "front" has no building from an outline right behind the middle of its back edge
+     overlap two structures' footprints overlap
+     letter  a world already lays the reserved letter itself
+     shut    a tile the structure would shut is a tile a person is stood on, or the structure shuts every way through it that
+             its footprint had (a structure that blocks the walk it was built across); a structure at "ground" is exempt */
+const STRUCTG="▒",STRUCTKEYS=Object.freeze(["shape","x","y","turn","set"]);
+const BODYR=0.2,KNEE=0.35;   /* a person's half width, and the height under which a part stands on the floor, in tiles */
+/* TWO NUMBERS THE SKELETON DID NOT HAVE, each for a reason the shapes themselves give (the builder's, 2026-12-11):
+   STEPH  a part whose top is no higher than this is a surface walked ON, as paving is, and shuts nothing: the porch's tiled
+          floor stands on the floor (its lowest point is 0) and covers the whole porch, so without this the porch shut every
+          tile under it and nobody could walk in under its arches (the owner's rule 2: the ground under is walked as paving).
+          The lowest thing that must still stop a person is the pergola's column base, 0.08 tall: 0.06 sits under it.
+   STRUCTREACH  how far behind the middle of its back edge a structure at "front" looks for its building. The porch is 2.3
+          deep and the pergola 1.5, so with its middle on a whole or a half tile neither back edge can ever fall on a whole or
+          a half tile, where a building's wall stands: "right behind" has to mean "within a quarter tile behind". */
+const STEPH=0.06,STRUCTREACH=0.25;
+/* the letter a flat camera and the map draw for a tile: a tile a structure shuts is drawn as the plain floor it was ("." ),
+   since only the 3D camera will stand the structure (slice 1b), and the map and the flat views do not show it, for now */
+const flatG=g=>g===STRUCTG?".":g;
+/* the footprint of an entry, turned, as [x0,y0,x1,y1] in world tiles: span [w,d] across and deep; an odd turn swaps them */
+function structFoot(e,span){const odd=e.turn===1||e.turn===3,w=odd?span[1]:span[0],d=odd?span[0]:span[1];
+  return [e.x-w/2,e.y-d/2,e.x+w/2,e.y+d/2];}
+/* the parts of a structure placed in the world: each part of SHAPES[e.shape](e.set) moved to (e.x,e.y) and turned by e.turn,
+   its x and z becoming the world's x and y, its y still up. Pure; the 3D camera (slice 1b) builds from the same list.
+   (`lib`, the shape library, is SHAPES when left out, so a check can hand it another.) A quarter turn clockwise seen from
+   above takes the shape's front, +z, to -x: (x,z) to (-z,x), which is a yaw of minus a quarter turn, so each part's own ry
+   turns by the same amount and a part already turned keeps its turn relative to the rest. */
+function structParts(e,lib){const L=lib||SHAPES,k=e.turn|0,c=[1,0,-1,0][k],s=[0,1,0,-1][k];
+  return L[e.shape](e.set).map(p=>{const x=p.x||0,z=p.z||0;
+    return Object.assign({},p,{x:e.x+x*c-z*s,z:e.y+x*s+z*c,ry:(p.ry||0)-k*Math.PI/2});});}
+/* a part's footprint seen from above, in world tiles, as a list of [x,y] corners (a box's four, turned with it; a round part's
+   square round its circle); null for a part that does not stand on the floor (lowest point at or over KNEE) */
+/* The part's own box is turned as the 3D builder turns it (scaled, then yaw first, YXZ: Ry·Rx·Rz) and its eight corners are
+   seen from above; their outline is the footprint (for a box turned only about the upright, its own four corners; for a
+   round part, the square round its circle, its ring or its ball). A part whose top is at or under STEPH is walked on: null. */
+function structPartFoot(p){const s=p.s||"box";let x0,x1,y0,y1,z0,z1;
+  if(s==="sph"){const r=p.r||0.1;x0=y0=z0=-r;x1=y1=z1=r;}
+  else if(s==="cyl"||s==="cone"){const r=s==="cone"?(p.r||0.1):Math.max(p.rt!==undefined?p.rt:(p.r||0.1),p.rb!==undefined?p.rb:(p.r||0.1)),h=p.h||(s==="cone"?0.2:0.1);
+    x0=z0=-r;x1=z1=r;y0=-h/2;y1=h/2;}
+  else if(s==="torus"){const R=p.r||0.2,t=p.t||0.03,arc=p.arc||Math.PI*2,A=[0,arc];   /* a ring in its own x-y, from angle 0 to arc */
+    for(let q=Math.PI/2;q<arc;q+=Math.PI/2)A.push(q);
+    x0=Math.min(...A.map(a=>R*Math.cos(a)))-t;x1=Math.max(...A.map(a=>R*Math.cos(a)))+t;
+    y0=Math.min(...A.map(a=>R*Math.sin(a)))-t;y1=Math.max(...A.map(a=>R*Math.sin(a)))+t;z0=-t;z1=t;}
+  else{const w=(p.w||0.1)/2,h=(p.h||0.1)/2,d=(p.d||0.1)/2;x0=-w;x1=w;y0=-h;y1=h;z0=-d;z1=d;}
+  const sx=p.sx||1,sy=p.sy||1,sz=p.sz||1,ax=p.rx||0,ay=p.ry||0,az=p.rz||0;
+  const cx=Math.cos(ax),sxn=Math.sin(ax),cy=Math.cos(ay),syn=Math.sin(ay),cz=Math.cos(az),szn=Math.sin(az);
+  const P=[];let lo=Infinity,hi=-Infinity;
+  [x0,x1].forEach(a=>[y0,y1].forEach(b=>[z0,z1].forEach(c=>{let x=a*sx,y=b*sy,z=c*sz;
+    let t=x*cz-y*szn;y=x*szn+y*cz;x=t;            /* Rz */
+    t=y*cx-z*sxn;z=y*sxn+z*cx;y=t;                /* Rx */
+    t=x*cy+z*syn;z=-x*syn+z*cy;x=t;               /* Ry */
+    y+=p.y||0;lo=Math.min(lo,y);hi=Math.max(hi,y);P.push([x+(p.x||0),z+(p.z||0)]);})));
+  if(!(lo<KNEE)||hi<=STEPH)return null;
+  P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);           /* the outline round the eight, seen from above (a monotone chain) */
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lw=[],up=[];
+  P.forEach(q=>{while(lw.length>1&&cr(lw[lw.length-2],lw[lw.length-1],q)<=1e-12)lw.pop();lw.push(q);});
+  P.slice().reverse().forEach(q=>{while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=1e-12)up.pop();up.push(q);});
+  const H=lw.slice(0,-1).concat(up.slice(0,-1));
+  return H.length?H:[P[0]];}
+/* does a disc of radius r round (cx,cy) overlap an outline (its corners in order, or one or two points)? Touching is not */
+function structDisc(F,cx,cy,r){const n=F.length;
+  if(n>2){let inside=true;for(let i=0;i<n;i++){const a=F[i],b=F[(i+1)%n];if((b[0]-a[0])*(cy-a[1])-(b[1]-a[1])*(cx-a[0])<0){inside=false;break;}}
+    if(inside)return true;}
+  for(let i=0;i<n;i++){const a=F[i],b=F[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,
+      t=L?Math.max(0,Math.min(1,((cx-a[0])*dx+(cy-a[1])*dy)/L)):0,ex=a[0]+t*dx-cx,ey=a[1]+t*dy-cy;
+    if(ex*ex+ey*ey<r*r-1e-12)return true;}
+  return false;}
+/* does a person of radius r, stepping straight from (ax,ay) to (bx,by), touch an outline anywhere on the way? Either end's
+   disc, a corner within r of the step, or an edge the step crosses; touching at exactly r is not */
+function structSweep(F,ax,ay,bx,by,r){if(structDisc(F,ax,ay,r)||structDisc(F,bx,by,r))return true;const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,n=F.length,A=[ax,ay],B=[bx,by],cr=(o,p,q)=>(p[0]-o[0])*(q[1]-o[1])-(p[1]-o[1])*(q[0]-o[0]);for(let i=0;i<n;i++){const p=F[i],t=L?Math.max(0,Math.min(1,((p[0]-ax)*dx+(p[1]-ay)*dy)/L)):0,ex=ax+t*dx-p[0],ey=ay+t*dy-p[1];if(ex*ex+ey*ey<r*r-1e-12)return true;if(n>1){const q=F[(i+1)%n];if(cr(A,B,p)*cr(A,B,q)<0&&cr(p,q,A)*cr(p,q,B)<0)return true;}}return false;}
+/* how far (cx,cy) is from an outline (its corners in order, or one or two points): nought inside it */
+function structDist(F,cx,cy){const n=F.length;
+  if(n>2){let inside=true;for(let i=0;i<n;i++){const a=F[i],b=F[(i+1)%n];if((b[0]-a[0])*(cy-a[1])-(b[1]-a[1])*(cx-a[0])<0){inside=false;break;}}
+    if(inside)return 0;}
+  let d=Infinity;
+  for(let i=0;i<n;i++){const a=F[i],b=F[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((cx-a[0])*dx+(cy-a[1])*dy)/L)):0;
+    d=Math.min(d,Math.hypot(a[0]+t*dx-cx,a[1]+t*dy-cy));}
+  return d;}
+/* how much nearer one end of a step must be than the other to be the only one shut: under it the two are as near (a part
+   stood on the line between them), and both are shut */
+const STRUCTEQ=1e-6;
+/* the tiles of a world a placed structure shuts, each [x,y]: a tile whose disc of BODYR overlaps a floor part's footprint,
+   and, for every step between neighbours (a tile's centre to the next one's, across or down) that passes within BODYR of
+   one, where neither end was shut already, the end whose middle is nearer that part (both, when they are as near, within
+   STRUCTEQ). `stand(x,y)`, when handed, says whether a person may stand on a tile before the structure is stood: a step with
+   an end nobody may stand on (a wall, a building) is blocked already, and shuts nothing more */
+function structShut(parts,W,H,stand){const seen=new Set(),out=[];
+  parts.forEach(p=>{const F=structPartFoot(p);if(!F)return;
+    const xs=F.map(q=>q[0]),ys=F.map(q=>q[1]);
+    for(let y=Math.max(0,Math.floor(Math.min(...ys)-BODYR-0.5));y<=Math.min(H-1,Math.ceil(Math.max(...ys)+BODYR-0.5));y++)
+      for(let x=Math.max(0,Math.floor(Math.min(...xs)-BODYR-0.5));x<=Math.min(W-1,Math.ceil(Math.max(...xs)+BODYR-0.5));x++){const k=x+","+y;
+        if(!seen.has(k)&&structDisc(F,x+0.5,y+0.5,BODYR)){seen.add(k);out.push([x,y]);}}});
+  const S0=new Set(seen),Fs=parts.map(structPartFoot).filter(Boolean),add=(x,y)=>{const k=x+","+y;if(!seen.has(k)){seen.add(k);out.push([x,y]);}};
+  Fs.forEach(F=>{const xs=F.map(q=>q[0]),ys=F.map(q=>q[1]);
+    for(let y=Math.max(0,Math.floor(Math.min(...ys)-BODYR-0.5)-1);y<=Math.min(H-1,Math.ceil(Math.max(...ys)+BODYR-0.5)+1);y++)
+      for(let x=Math.max(0,Math.floor(Math.min(...xs)-BODYR-0.5)-1);x<=Math.min(W-1,Math.ceil(Math.max(...xs)+BODYR-0.5)+1);x++)
+        [[1,0],[0,1]].forEach(([dx,dy])=>{const u=x+dx,v=y+dy;
+          if(u>=W||v>=H||S0.has(x+","+y)||S0.has(u+","+v)||(stand&&!(stand(x,y)&&stand(u,v))))return;
+          if(!structSweep(F,x+0.5,y+0.5,u+0.5,v+0.5,BODYR))return;
+          const da=structDist(F,x+0.5,y+0.5),db=structDist(F,u+0.5,v+0.5);
+          if(da<=db+STRUCTEQ)add(x,y);if(db<=da+STRUCTEQ)add(u,v);});});
+  return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);}
+/* the tiles whose centre is inside a footprint or on its edge, each [x,y] */
+const structUnder=(f,W,H)=>{const o=[];for(let y=Math.max(0,Math.ceil(f[1]-0.5));y<=Math.min(H-1,Math.floor(f[3]-0.5));y++)
+  for(let x=Math.max(0,Math.ceil(f[0]-0.5));x<=Math.min(W-1,Math.floor(f[2]-0.5));x++)o.push([x,y]);return o;};
+/* THE WAYS THROUGH A STRUCTURE, from its front to its back: each line of tiles across its depth whose middle is inside its
+   width, the tiles of the line those its depth covers any of. `had` the lines whose every tile was plain floor before it
+   stood, `open` those of them it shuts no tile of. For an even turn the lines are columns, for an odd one rows. */
+function structWays(e,foot,rows,shut){const odd=e.turn===1||e.turn===3,[x0,y0,x1,y1]=foot,S=new Set(shut.map(t=>t[0]+","+t[1]));
+  const a0=odd?y0:x0,a1=odd?y1:x1,d0=odd?x0:y0,d1=odd?x1:y1,out={had:0,open:0};
+  for(let c=Math.ceil(a0-0.5+1e-9);c+0.5<a1-1e-9;c++){const T=[];
+    for(let r=Math.floor(d0);r<Math.ceil(d1);r++)if(Math.min(r+1,d1)-Math.max(r,d0)>1e-9)T.push(odd?[r,c]:[c,r]);
+    if(!T.length||!T.every(([x,y])=>rows[y]&&rows[y][x]==="."))continue;
+    out.had++;if(!T.some(([x,y])=>S.has(x+","+y)))out.open++;}
+  return out;}
+/* whether a person may stand on a tile of a world's rows, as the outlines stamped them: not a building, nothing solid */
+const structStand=rows=>(x,y)=>{const g=rows[y][x];return g!==OUTLINEG&&g!=="N"&&!SOLID.has(g);};
+/* EVERY FAULT IN A DECLARATION, as {rule, msg}, by the rules above: `decl` the STRUCTURES a pack wrote, `defs` the worlds'
+   rows as stamped by the outlines, `places` as outlinePlaces gives them, `outl` the outlines that stand (OUTL), `lib` the shape
+   library (SHAPES). Pure: it reads nothing else, so a check can hand it any declaration. */
+function structFaults(decl,defs,places,outl,lib){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
+  const own=(o,k)=>!!o&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k);
+  if(decl===undefined)return F;
+  if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","STRUCTURES","is "+olSay(decl)+", and it is an object of worlds, each a list of structures");return F;}
+  Object.keys(defs||{}).forEach(id=>{if((defs[id]||[]).some(r=>String(r).indexOf(STRUCTG)>=0))say("letter",id,"already lays "+STRUCTG+", the letter a structure shuts a tile with");});
+  Object.keys(decl).forEach(id=>{const rows=own(defs,id)?defs[id]:null,L=decl[id];
+    if(!Array.isArray(rows)||!rows.length){say("world",JSON.stringify(id),"is no world this pack lays");return;}
+    if(!Array.isArray(L)){say("shape",id,"is "+olSay(L)+", and it is a list of structures");return;}
+    const W=rows[0].length,H=rows.length,good=[];
+    L.forEach((e,i)=>{const at=id+"["+i+"]";
+      if(!e||typeof e!=="object"||Array.isArray(e)){say("shape",at,"is "+olSay(e)+", and a structure is an object");return;}
+      let ok=true;
+      Object.keys(e).forEach(k=>{if(STRUCTKEYS.indexOf(k)<0){say("key",at,"says "+JSON.stringify(k)+", which a structure does not have");ok=false;}});
+      const fn=typeof e.shape==="string"&&own(lib,e.shape)&&typeof lib[e.shape]==="function"&&Array.isArray(lib[e.shape].span)&&typeof lib[e.shape].at==="string"?lib[e.shape]:null;
+      if(!fn){say("name",at,"shape is "+olSay(e.shape)+", and no structure of the shape library (one that says its span and where it stands) has that name");ok=false;}
+      ["x","y"].forEach(k=>{const v=e[k];if(typeof v!=="number"||!isFinite(v)||v*2!==Math.round(v*2)){say("grid",at,k+" is "+olSay(v)+", and the middle of a structure stands on a whole or a half tile");ok=false;}});
+      if([0,1,2,3].indexOf(e.turn)<0){say("turn",at,"turn is "+olSay(e.turn)+", and a structure is turned 0, 1, 2 or 3 quarter turns");ok=false;}
+      if(e.set!==undefined&&fn){const may=Array.isArray(fn.settings)?fn.settings:[];
+        if(!e.set||typeof e.set!=="object"||Array.isArray(e.set)){say("set",at,"set is "+olSay(e.set)+", and the settings are an object");ok=false;}
+        else{Object.keys(e.set).forEach(k=>{if(may.indexOf(k)<0){say("set",at,"set says "+JSON.stringify(k)+", which the "+e.shape+" does not list among its settings ("+(may.length?may.map(v=>JSON.stringify(v)).join(", "):"it lists none")+")");ok=false;}});
+          /* and what the shape itself says it will not take: a shape that would quietly build something else in its place is refused */
+          if(ok){let why;try{why=(typeof fn.refused==="function"?fn.refused(e.set):[]).concat(typeof fn.choose==="function"&&e.set.plant!==undefined&&fn.choose(e.set.plant).why?[fn.choose(e.set.plant).why]:[]);}
+            catch(err){why=[String(err&&err.message||err)];}
+            why.forEach(m=>say("set",at,"the "+e.shape+" refuses its settings: "+String(m).slice(0,120)));if(why.length)ok=false;}}}
+      if(!ok)return;
+      let parts;try{parts=structParts(e,lib);if(!Array.isArray(parts))throw new Error("it built no list of parts");}
+      catch(err){say("set",at,"the "+e.shape+" refuses to be built"+(e.set!==undefined?" with set "+JSON.stringify(e.set):"")+": "+String(err&&err.message||err).slice(0,80));return;}
+      const foot=structFoot(e,typeof fn.spanOf==="function"?fn.spanOf(e.set):fn.span);   /* a shape whose footprint follows its settings says so (the arcade's depth) */
+      if(foot[0]<0||foot[1]<0||foot[2]>W||foot[3]>H){say("bounds",at,"reaches outside the world: its footprint, turned, runs "+foot[0]+".."+foot[2]+" by "+foot[1]+".."+foot[3]+", and the world is 0.."+W+" by 0.."+H);return;}
+      const isPlace=(x,y)=>(places||[]).find(pl=>pl&&pl.world===id&&pl.x===x&&pl.y===y);
+      let floorOk=true;
+      structUnder(foot,W,H).forEach(([x,y])=>{const ch=rows[y][x],pl=isPlace(x,y);
+        if(ch===OUTLINEG){say("floor",at,"would stand inside a building from an outline at ("+x+","+y+")");floorOk=false;}
+        else if(ch!=="."){say("floor",at,"would stand on "+JSON.stringify(ch)+" at ("+x+","+y+"), and a structure stands on plain floor only");floorOk=false;}
+        if(pl){say("floor",at,"would stand on "+pl.why+" at ("+x+","+y+")");floorOk=false;}});
+      if(fn.at==="front"){const k=e.turn,bx=[e.x,foot[2]+STRUCTREACH,e.x,foot[0]-STRUCTREACH][k],by=[foot[1]-STRUCTREACH,e.y,foot[3]+STRUCTREACH,e.y][k];
+        if(!((outl&&outl[id])||[]).some(o=>o&&Array.isArray(o.pts)&&outlineIn(o.pts,bx,by)))
+          say("front",at,"stands at a building's front, and no building from an outline is right behind the middle of its back edge, at ("+bx+","+by+")");}
+      const shut=structShut(parts,W,H,structStand(rows));
+      shut.forEach(([x,y])=>{const pl=isPlace(x,y),ch=rows[y][x];
+        if(pl)say("shut",at,"would shut "+pl.why+" at ("+x+","+y+")");
+        if(floorOk&&ch!==".")say("floor",at,"would shut ("+x+","+y+"), which is "+JSON.stringify(ch)+", not plain floor");});
+      if(fn.at!=="ground"){const wy=structWays(e,foot,rows,shut);
+        if(wy.had&&!wy.open)say("shut",at,"shuts every way through it: "+wy.had+" line(s) of tiles crossed it from its front to its back, and it leaves none of them open");}
+      good.push({i,foot});});
+    for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a].foot,B=good[b].foot;
+      if(Math.min(A[2],B[2])-Math.max(A[0],B[0])>1e-9&&Math.min(A[3],B[3])-Math.max(A[1],B[1])>1e-9)
+        say("overlap",id+"["+good[a].i+"] and "+id+"["+good[b].i+"]","overlap: two structures' footprints cover the same ground");}});
+  return F;}
+/* the structures that stand, by world: {shape,x,y,turn,set,foot,parts,shut,tops}; which stamped each shut tile, by world and
+   "x,y"; and the faults that kept a declaration from standing at all */
+const STRUCT={},STRUCTAT={},STRUCTBAD=[];
+if(typeof STRUCTURES!=="undefined"){const lib=typeof SHAPES==="object"&&SHAPES?SHAPES:{},bad=structFaults(STRUCTURES,WORLD_DEFS,outlinePlaces(),OUTL,lib);
+  STRUCTBAD.push(...bad);
+  if(bad.length)bad.slice(0,12).forEach(f=>mqwarn("structure",f.rule+": "+f.msg,true));
+  else Object.keys(STRUCTURES).forEach(id=>{const rows=WORLD_DEFS[id],W=rows[0].length,H=rows.length,at=STRUCTAT[id]={},stand=structStand(rows.slice());
+    STRUCT[id]=STRUCTURES[id].map((e,i)=>{const parts=structParts(e,lib);return {e,i,parts,shut:structShut(parts,W,H,stand)};}).map(({e,i,parts,shut})=>{   /* every structure's tiles are found on the rows as they were, then stamped */
+      shut.forEach(([x,y])=>{at[x+","+y]=i;rows[y]=rows[y].slice(0,x)+STRUCTG+rows[y].slice(x+1);SOLID.add(STRUCTG);});
+      const s={shape:e.shape,x:e.x,y:e.y,turn:e.turn,foot:structFoot(e,typeof lib[e.shape].spanOf==="function"?lib[e.shape].spanOf(e.set):lib[e.shape].span),parts,shut,tops:parts.filter(p=>p.top)};
+      if(e.set!==undefined)s.set=Object.assign({},e.set);
+      return s;});});}
+/* the structure that shuts a tile of a world, or null */
+const stAt=(id,x,y)=>{const A=STRUCTAT[id];if(!A)return null;const i=A[x+","+y];return i===undefined?null:STRUCT[id][i];};
+/* every arrival (a spawn, a door's landing, a stop: arrivals(), which finds more of them than the places the rules are handed)
+   that stands the player on a tile a structure shuts; told at boot, as the outlines' own audit is */
+function structureAudit(){const out=[];if(!Object.keys(STRUCT).length)return out;
+  arrivals().forEach(a=>{if(stAt(a.world,a.x,a.y))out.push(a.why+" stands the player on a tile a structure shuts at "+a.world+" ("+a.x+","+a.y+")");});
+  return out;}
 Object.keys(WORLD_DEFS).forEach(id=>{
   const rows=WORLD_DEFS[id].slice(),grid=[],wnpcs=[],defs=WNPC[id]||{};
   rows.forEach((row,y)=>{grid.push(row.split(""));row.split("").forEach((ch,x)=>{
@@ -1594,13 +1819,13 @@ function drawIso(){
   for(let y=0;y<w.H;y++)for(let x=0;x<w.W;x++){
     const[cx,cy]=P(x,y);
     if(cx<-ISW||cx>VW+ISW||cy<-ISH-24||cy>VH+ISH+24)continue;
-    const ch=w.rows[y][x];
+    const ch=flatG(w.rows[y][x]);
     const fp=FLOORC[world];let fc=fp?((x+y)%2?fp[0]:fp[1]):((x+y)%2?C.floor:C.floorAlt);
     const hsh=(x*374761393+y*668265263)>>>0;
     if((hsh&7)<2)fc=shadeHex(fc,-0.045);
     isoDiamond(cx,cy,tc(fc));
     if(ch==="≈"){isoDiamond(cx,cy,tc("#54555B"));}
-    if(petalsOn()&&(!SOLID.has(w.grid[y][x])||(TILES[w.grid[y][x]]||{}).kind==="water")&&bridgeDist(w,x,y)<=3){ctx.save();ctx.translate(cx-ISW/4,cy-ISH/4);ctx.scale(0.5,0.5);petalSpill(w,x,y,0,0,1);ctx.restore();}
+    if(petalsOn()&&(!SOLID.has(flatG(w.grid[y][x]))||(TILES[w.grid[y][x]]||{}).kind==="water")&&bridgeDist(w,x,y)<=3){ctx.save();ctx.translate(cx-ISW/4,cy-ISH/4);ctx.scale(0.5,0.5);petalSpill(w,x,y,0,0,1);ctx.restore();}
     else if(ch==="-"){isoDiamond(cx,cy,tc("#8F9096"));}
     else if(ch==="R"){ctx.save();ctx.translate(cx,cy);ctx.scale(0.75,0.75);ctx.translate(-cx,-cy);isoDiamond(cx,cy,tc(C.rug));ctx.restore();}
     /* the isometric camera had its OWN hardcoded flower bed — three pink dots, three literal
@@ -1637,7 +1862,7 @@ function drawIso(){
   /* depth pass: blocks + actors, painter's order */
   const R=[];
   for(let y=0;y<w.H;y++)for(let x=0;x<w.W;x++){
-    const gch=w.grid[y][x],wg=winAt(w,x,y);
+    const gch=flatG(w.grid[y][x]),wg=winAt(w,x,y);
     if(!SOLID.has(gch)&&!wg)continue;
     const[cx,cy]=P(x,y);
     if(cx<-ISW||cx>VW+ISW||cy<-ISH-40||cy>VH+ISH+40)continue;
@@ -2163,7 +2388,7 @@ function swagReach(sw){const r=sw&&sw.reach;return typeof r==="number"&&isFinite
    is a wall; failing both, the walls north of it. With none of those there is no ceiling to say how high, and it is not
    hung. */
 function fiestaTaped(wid){const w=WORLDS[wid];if(!w)return [];
-  const at=(x,y)=>y>=0&&y<w.H&&x>=0&&x<w.W?w.grid[y][x]:undefined;
+  const at=(x,y)=>y>=0&&y<w.H&&x>=0&&x<w.W?flatG(w.grid[y][x]):undefined;   /* a tile a structure shuts is the floor it was (grep "STRUCTURES STOOD IN A WORLD") */
   const upright=(x,y)=>{const g=at(x,y),m=g!==undefined&&TILES[g];return !!m&&SOLID.has(g)&&(m.kind==="wall"||m.kind==="facade");};
   const wallAt=(x,y)=>upright(x,y)&&!winAt(w,x,y);
   const spans=[],out=[];
@@ -2507,7 +2732,7 @@ function petalSpill(w,x,y,sx,sy,scale){
   /* A DRIFT BANKS AGAINST WHAT STANDS BESIDE IT (crew iteration 11, la calle from Pili): by distance alone the
      spill was a circular stain round the deck. Twice the count where a SOLID neighbour stops the petals —
      a fence, a curb, a wall — and four tenths of it in the open, where all four neighbours could be walked. */
-  const gr=w.grid||w.rows,nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>{const r=gr[y+dy];return r?r[x+dx]:undefined;}).filter(g=>g!==undefined);
+  const gr=w.grid||w.rows,nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>{const r=gr[y+dy];return r?flatG(r[x+dx]):undefined;}).filter(g=>g!==undefined);   /* a pier not stood yet stops no petal */
   const solidN=nb.filter(g=>SOLID.has(g)).length,openN=nb.filter(g=>!SOLID.has(g)&&(TILES[g]||{}).kind!=="water"&&(TILES[g]||{}).kind!=="bridge").length;
   const n=Math.max(1,Math.round(n0*(solidN?2:openN===4?0.4:1)));
   const c=petalBake("spill|"+x+"|"+y+"|"+sc+"|"+n,Math.ceil(TS*sc),Math.ceil(TS*sc),(g,rnd)=>{const P=petalPal();
@@ -3671,13 +3896,13 @@ function drawFront(){
   const yEnd=Math.min(w.H-1,y0+9),xEnd=Math.min(w.W-1,x0+11);
   /* ground pass: floors, walkable art, and the shadow every facade casts */
   for(let y=y0;y<=yEnd;y++)for(let x=x0;x<=xEnd;x++){
-    const ch=w.rows[y][x],sx=x*TS-camX,sy=y*TS-camY;
+    const ch=flatG(w.rows[y][x]),sx=x*TS-camX,sy=y*TS-camY;
     {const fp=FLOORC[world];ctx.fillStyle=tc(fp?((x+y)%2?fp[0]:fp[1]):((x+y)%2?C.floor:C.floorAlt));}
     ctx.fillRect(sx,sy,TS,TS);
     const hsh=(x*374761393+y*668265263+world.charCodeAt(0)*69069)>>>0;
     if((hsh&7)<2){ctx.globalAlpha=0.05;ctx.fillStyle="#000";ctx.fillRect(sx,sy,TS,TS);ctx.globalAlpha=1;}
     if(hsh%11===3){ctx.globalAlpha=0.08;ctx.fillStyle="#FFF";ctx.fillRect(sx+(hsh>>3)%26+2,sy+(hsh>>5)%26+2,2,2);ctx.globalAlpha=1;}
-    if(!SOLID.has(w.grid[y][x])&&!standsUp(ch)){const tf=TILEDRAW[ch],dp=liftPx(w,x,y);
+    if(!SOLID.has(flatG(w.grid[y][x]))&&!standsUp(ch)){const tf=TILEDRAW[ch],dp=liftPx(w,x,y);
       /* A WELL IN PROFILE. This camera looks along the row, and Nolasco's flight runs ACROSS one —
          so every tread is at the same screen row and differs only in height, which is exactly a
          staircase seen from the side. Sink each tread by its own drop and paint the shaft above it
@@ -3693,8 +3918,8 @@ function drawFront(){
         ctx.fillStyle="rgba(255,255,255,.16)";ctx.fillRect(sx,sy+TS-h,TS,1);
         ctx.fillStyle="rgba(15,12,20,.30)";ctx.fillRect(sx,sy+TS-1,TS,1);}
       else if(tf)tf({sx,sy,x,y,canopy:queueCanopy});}
-    if(!SOLID.has(w.grid[y][x])||(TILES[w.grid[y][x]]||{}).kind==="water")petalSpill(w,x,y,sx,sy);
-    if(y>0&&SOLID.has(w.grid[y-1][x])&&!SOLID.has(w.grid[y][x])){
+    if(!SOLID.has(flatG(w.grid[y][x]))||(TILES[w.grid[y][x]]||{}).kind==="water")petalSpill(w,x,y,sx,sy);
+    if(y>0&&SOLID.has(flatG(w.grid[y-1][x]))&&!SOLID.has(flatG(w.grid[y][x]))){
       ctx.fillStyle="rgba(15,12,20,.16)";ctx.fillRect(sx,sy,TS,8);}
   }
   /* depth pass: facades, decor and actors interleaved by row, back to front. Declared before the
@@ -3717,7 +3942,7 @@ function drawFront(){
     if(sx<-TS||sy<-TS||sx>VW||sy>VH)return;
     R.push({d:d.y+0.05,f:()=>f(sx,sy,d)});}); /* after its row's facade, before actors */
   for(let y=Math.max(0,y0-1);y<=yEnd;y++)for(let x=x0;x<=xEnd;x++){
-    const gch0=w.grid[y][x],wg=winAt(w,x,y);if(!SOLID.has(gch0)&&!standsUp(gch0)&&!wg)continue;
+    const gch0=flatG(w.grid[y][x]),wg=winAt(w,x,y);if(!SOLID.has(gch0)&&!standsUp(gch0)&&!wg)continue;
     const gch=wg||gch0,ch=wg||w.rows[y][x],sx=x*TS-camX,sy=y*TS-camY;
     if(gch0===OUTLINEG){const o=olAt(world,x,y);if(o){R.push({d:y,f:()=>olFront(w,o,x,y,sx,sy)});continue;}}   /* a building from an outline (grep "BUILDINGS FROM OUTLINES") */
     if(wg)R.push({d:y+0.7,f:()=>{ /* the counter: after the person at y+0.55, so her legs are behind it */
@@ -3729,7 +3954,7 @@ function drawFront(){
       if(kd==="wall"||kd==="facade"||kd==="fence"){
         /* structure: a roof strip only where the run starts, so interior rows of a
            building connect cleanly instead of banding (a playtester found the walls heavy) */
-        if(L>0&&(y===0||!SOLID.has(w.grid[y-1][x]))){
+        if(L>0&&(y===0||!SOLID.has(flatG(w.grid[y-1][x])))){
           ctx.fillStyle=tc(roofCol(gch));ctx.fillRect(sx,sy-L,TS,L);
           ctx.fillStyle="rgba(255,255,255,.14)";ctx.fillRect(sx,sy-L,TS,1.5);
           ctx.fillStyle="rgba(15,12,20,.22)";ctx.fillRect(sx,sy-1.2,TS,1.2);}
@@ -3820,7 +4045,7 @@ function draw(){
   const x0=Math.floor(camX/TS),y0=Math.floor(camY/TS),trees=[];
   const queueCanopy=(cx2,cy2)=>trees.push([cx2,cy2]);
   for(let y=y0;y<=Math.min(w.H-1,y0+9);y++)for(let x=x0;x<=Math.min(w.W-1,x0+11);x++){
-    const ch=w.rows[y][x],sx=x*TS-camX,sy=y*TS-camY;
+    const ch=flatG(w.rows[y][x]),sx=x*TS-camX,sy=y*TS-camY;
     {const fp=FLOORC[world];ctx.fillStyle=tc(fp?((x+y)%2?fp[0]:fp[1]):((x+y)%2?C.floor:C.floorAlt));}
     ctx.fillRect(sx,sy,TS,TS);
     /* wave-1 ground detail: per-tile hash variation (stable speckle) */
@@ -3828,9 +4053,9 @@ function draw(){
     if((hsh&7)<2){ctx.globalAlpha=0.05;ctx.fillStyle="#000";ctx.fillRect(sx,sy,TS,TS);ctx.globalAlpha=1;}
     if(hsh%11===3){ctx.globalAlpha=0.08;ctx.fillStyle="#FFF";ctx.fillRect(sx+(hsh>>3)%26+2,sy+(hsh>>5)%26+2,2,2);ctx.globalAlpha=1;}
     const tf=TILEDRAW[ch];if(tf)tf({sx,sy,x,y,canopy:queueCanopy});
-    if(!SOLID.has(w.grid[y][x])||(TILES[w.grid[y][x]]||{}).kind==="water")petalSpill(w,x,y,sx,sy);
+    if(!SOLID.has(flatG(w.grid[y][x]))||(TILES[w.grid[y][x]]||{}).kind==="water")petalSpill(w,x,y,sx,sy);
     /* walls cast down: a soft shadow on the walkable tile below any solid one */
-    if(y>0&&SOLID.has(w.grid[y-1][x])&&!SOLID.has(w.grid[y][x])){
+    if(y>0&&SOLID.has(flatG(w.grid[y-1][x]))&&!SOLID.has(flatG(w.grid[y][x]))){
       ctx.fillStyle="rgba(15,12,20,.13)";ctx.fillRect(sx,sy,TS,6);}
   }
   olTop(camX,camY);   /* the roofs of the buildings from outlines, each its own shape, over the floor they stand on */
@@ -9992,9 +10217,9 @@ function destCheck(){ /* you arrived: the destination is spent, and nothing reme
        and it gets the unknown-object mark rather than being painted as floor. */
 const PLANINK="#3A2F17";
 function planTile(g2,ww,x,y,sx,sy,s,col){
-  const g=ww.rows[y][x], t=TILES[g]||{}, kind=t.kind||null;
+  const g=flatG(ww.rows[y][x]), t=TILES[g]||{}, kind=t.kind||null;   /* a tile a structure shuts is the floor it was (grep "STRUCTURES STOOD IN A WORLD") */
   const named=g===OUTLINEG?(olPlan(ww,x,y)||col[g]):col[g], ground=col["."]||"#D5D2C6";   /* a building from an outline is its roof colour */
-  const at=(ax,ay)=>((ww.rows[ay]||"")[ax])||"";
+  const at=(ax,ay)=>flatG(((ww.rows[ay]||"")[ax])||"");
   const sameKind=(ax,ay)=>{const k=(TILES[at(ax,ay)]||{}).kind;return !!k&&k===kind;};
   const ink=(a)=>{g2.fillStyle="rgba(58,47,23,"+a+")";};
   /* WHICH TILES GET A SYMBOL, and it is not "all of them" — the first draft drew an object on every
@@ -10229,7 +10454,7 @@ const pdMix=(a,b,t)=>{const A=pdRGB(a),B=pdRGB(b);return pdHex(A.map((v,i)=>v+(B
 const pdShade=(a,f)=>pdHex(pdRGB(a).map(v=>v*f));
 const pdLuma=h=>{const [r,g,b]=pdRGB(h);return 0.299*r+0.587*g+0.114*b;};
 /* what a tile is, to this look: read off its kind (TILES), the engine's road and crossing letters, and whether it is solid */
-function pdKind(g){
+function pdKind(g){g=flatG(g);   /* a tile a structure shuts is the floor it was (grep "STRUCTURES STOOD IN A WORLD") */
   if(g===OUTLINEG)return "outline";
   const k=(TILES[g]||{}).kind;
   if(k==="wall"||k==="facade")return "wall";
@@ -11783,6 +12008,7 @@ troAudit().forEach(function(m){mqwarn("trolley",m,true);});
 buildAudit().forEach(function(m){mqwarn("builder",m,true);});
 outfitAudit().forEach(function(m){mqwarn("outfit",m,true);});
 outlineAudit().forEach(function(m){mqwarn("outline",m,true);});   /* a building no door may land in (grep "BUILDINGS FROM OUTLINES") */
+structureAudit().forEach(function(m){mqwarn("structure",m,true);});   /* a pier no door may land on (grep "STRUCTURES STOOD IN A WORLD") */
 panelAudit().forEach(function(m){mqwarn("panel",m,true);});panelInit();   /* the customizing panel a world takes (grep "THE CUSTOMIZING PANEL A WORLD TAKES") */
 if(buildOK())droneRow();
 const SV=loadSave();

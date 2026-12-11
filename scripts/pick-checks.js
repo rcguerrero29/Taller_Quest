@@ -76,6 +76,9 @@ const CHECKS = [
   /* buildings from outlines in plain node: it cuts the outline code out of the engine's two drawing files and runs it on the
      vendored 3D library, against the same code at {base} (test/engine.smoke.js also calls it in the browser) */
   { self: 'test/lib/outlines.js', run: 'node test/lib/outlines.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/'] },
+  /* structures stood in a world, in plain node: it cuts the structures' code out of the engine and stands the shape
+     library's pieces in test worlds, then holds every pack's worlds and the boot loader to the same code at {base} */
+  { self: 'test/lib/structures-seam.js', run: 'node test/lib/structures-seam.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'engine/shapes.js', 'engine/boot.js', 'content/', 'test/lib/parts.js', 'vendor/'] },
   /* the walkway's structures in plain node: the shape library's pieces bigger than a tile, each through the engine's builder,
      each measured by its own file in test/structures/ */
   { self: 'test/structures.js', run: 'node test/structures.js', quick: true, reads: ['engine/shapes.js', 'engine/engine3d.js', 'test/structures/', 'vendor/'] },
