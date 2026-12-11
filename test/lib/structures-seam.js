@@ -59,7 +59,7 @@ const ROOT = parts.ROOT;
 
 /* ---- the seam, cut out of an engine ---- */
 const SEAM_FROM = 'const OUTLINEG=', SEAM_TO = 'Object.keys(WORLD_DEFS).forEach(id=>{';
-const NAMES = ['structFaults', 'structParts', 'structShut', 'structFoot', 'structPartFoot', 'flatG', 'STRUCT', 'STRUCTAT', 'STRUCTBAD',
+const NAMES = ['structFaults', 'structParts', 'structShut', 'structStand', 'structFoot', 'structPartFoot', 'flatG', 'STRUCT', 'STRUCTAT', 'STRUCTBAD',
   'STRUCTG', 'STRUCTKEYS', 'BODYR', 'KNEE', 'STEPH', 'stAt', 'OUTL', 'OUTLINEG', 'outlineFaults', 'outlinePlaces'];
 function cutSeam(src, label) {
   const a = src.indexOf(SEAM_FROM), b = a < 0 ? -1 : src.indexOf(SEAM_TO, a);
@@ -198,7 +198,7 @@ function nodeCheck(argv) {
     B = parts.loadBuilder(treeRead('engine/engine3d.js'), label + '\'s engine/engine3d.js').fresh();
   } catch (e) { console.log('FAIL: ' + e.message); return 1; }
   const E = E0.E, lib = E0.lib;
-  const need = ['structFaults', 'structParts', 'structShut', 'structFoot', 'structPartFoot'].filter(n => typeof E[n] !== 'function');
+  const need = ['structFaults', 'structParts', 'structShut', 'structStand', 'structFoot', 'structPartFoot'].filter(n => typeof E[n] !== 'function');
   if (need.length) { console.log('FAIL: ' + label + ' has no ' + need.join(', ') + ', so no structure can be stood or checked'); return 1; }
   ['BODYR', 'KNEE', 'STEPH'].forEach(n => { if (typeof E[n] !== 'number' || !isFinite(E[n]) || E[n] < 0) F.push(label + '\'s ' + n + ' is ' + E[n] + ', and the rule needs it as a number'); });
   if (typeof E.STRUCTG !== 'string' || E.STRUCTG.length !== 1) F.push(label + '\'s STRUCTG is ' + JSON.stringify(E.STRUCTG) + ', and a tile is one letter');
@@ -360,9 +360,13 @@ function nodeCheck(argv) {
       { shape: 'pergola', x: 29.5, y: 15, turn: 1 }, { shape: 'arcade', x: 10.5, y: 9.5, turn: 0 }, { shape: 'arcade', x: 20.5, y: 9.5, turn: 3 },
       { shape: 'canopy', x: 16, y: 16, turn: 2 }, { shape: 'canopy', x: 9.5, y: 19.5, turn: 1, set: { name: 'Sombra' } },
       { shape: 'planterBed', x: 22, y: 18.5, turn: 2 }, { shape: 'planterBed', x: 4.5, y: 14, turn: 3 },
-      { shape: 'arcade', x: 16.5, y: 12.5, turn: 0, set: { depth: 1.5 } }, { shape: 'planterBed', x: 26, y: 13.5, turn: 1, set: { plant: 'marigold' } }] };
+      { shape: 'arcade', x: 16.5, y: 12.5, turn: 0, set: { depth: 1.5 } }, { shape: 'planterBed', x: 26, y: 13.5, turn: 1, set: { plant: 'marigold' } },
+      /* a pergola whose every shut tile is shut by the step rule and none by a person stood beside a column, so a boot that
+         stamped only the tiles a person stood on overlaps would stamp nothing of it. Across a half tile, as the one at (12,4.5)
+         is not: on a whole tile across its columns' steps shut both ways through it and it is refused with "shut" */
+      { shape: 'pergola', x: 24.5, y: 4.5, turn: 0 }] };
     const R = runSeam(E0.code, label, { WORLD_DEFS: defs, SOLID: S, SHAPES: lib, mqwarn: (k, m, c) => warn.push([k, m, c]), PL: {}, OUTLINES: { t: [BLD, BE] }, STRUCTURES: decl });
-    if (R.STRUCTBAD && R.STRUCTBAD.length) F.push('the declaration of ten structures at every turn was refused, so no top could be asked: ' + R.STRUCTBAD.slice(0, 3).map(f => f.rule + ': ' + f.msg).join(' | '));
+    if (R.STRUCTBAD && R.STRUCTBAD.length) F.push('the declaration of ' + decl.t.length + ' structures at every turn was refused, so no top could be asked: ' + R.STRUCTBAD.slice(0, 3).map(f => f.rule + ': ' + f.msg).join(' | '));
     else {
       const L = (R.STRUCT && R.STRUCT.t) || [];
       if (L.length !== decl.t.length) F.push(L.length + ' of the ' + decl.t.length + ' declared structures stand');
@@ -380,6 +384,18 @@ function nodeCheck(argv) {
           if (!(worst < 1e-6)) F.push(where + ': its top ' + j + ' (the ' + p.part + ') is kept away from where it stands, out by ' + (isFinite(worst) ? worst.toFixed(4) : 'its whole shape') + ' tiles');
           else n++; }); });
       if (n) said.push(n + ' tops of ' + L.length + ' structures, every turn, kept where they stand, in world tiles');
+      /* what boot shut is what the rule says: each structure's tiles as structShut finds them, from this check's own run of the
+         seam, on the rows as they were before any structure was stamped (the letter put back to plain floor, which is all a
+         structure stands on), with whether a person may stand on each tile asked of those rows. So a boot that hands the rule
+         something else (no rows, a rule of its own, the rows after the others were stamped) is red here, not only a boot whose
+         rows disagree with its own list */
+      const before = rows.map(r => r.split(R.STRUCTG).join('.'));
+      let agree = 0;
+      L.forEach((s, i) => { const e = decl.t[i], want = E.structShut(s.parts || [], before[0].length, before.length, E.structStand(before)), got = s.shut || [];
+        if (JSON.stringify(got) !== JSON.stringify(want)) F.push('the ' + e.shape + ' at (' + e.x + ',' + e.y + ') turned ' + e.turn + ' stood with ' + got.length + ' tile(s) shut (' + got.map(t => '(' + t + ')').join(' ') +
+          '), and the rule shuts ' + want.length + ' (' + want.map(t => '(' + t + ')').join(' ') + ') on the rows it was stood on');
+        else agree++; });
+      if (agree === L.length) said.push('boot shut, for each of ' + agree + ' structures, exactly the tiles the rule shuts on the rows as they were (' + L.reduce((k, s) => k + (s.shut || []).length, 0) + ' tiles)');
       /* and what was stamped is exactly what was shut, in the rows; the letter is solid; stAt names the structure */
       L.forEach((s, i) => { const sh = s.shut || []; sh.forEach(([x, y]) => { if (rows[y][x] !== R.STRUCTG) F.push('(' + x + ',' + y + ') is shut by the ' + s.shape + ' and its row does not carry the letter');
         if (typeof R.stAt === 'function' && R.stAt('t', x, y) !== s) F.push('stAt does not name the ' + s.shape + ' at (' + x + ',' + y + ')'); }); });
