@@ -74,7 +74,7 @@ go and play.
 
 ## How you play
 
-Boot the real game in Chromium: `NODE_PATH=/opt/node-tools/node_modules`, then
+Boot the real game in Chromium: set `NODE_PATH` to the folder that holds Playwright on your machine, then
 `const {chromium}=require('playwright'); const b=await chromium.launch();` (no options were needed on 2026-11-17 and 2026-11-25),
 and open the checkout your brief names as `file://<checkout>/index.html`. A world that must be served over http
 says how in its own test's header; open it there if the brief asks for it. Say which you played.

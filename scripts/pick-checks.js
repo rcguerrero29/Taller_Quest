@@ -20,6 +20,19 @@
    know: then EVERY check runs, and the file is named, so the gap costs time and never a missed check. The same when the
    workflow that lists the checks changes. A change to this table runs its own red cases (its row below), which prove
    how it picks; the files the same change touches pick the rest as any change's do.
+   VERSION NUMBERS ALONE. A file whose change against the comparison point is only version-number lines does not count
+   as touching the checks that read it, except the checks that read the version numbers themselves. Version-number
+   lines are exactly: `const GAMEV="<name>-v<number>";` in a file named config.js, `const CACHE = "<name>-v<number>";` in
+   a file named sw.js (that literal and at most a trailing comment, nothing else on the line), and the changelog
+   comments in the unbroken run of them straight after GAMEV (each opens its line with the version it records,
+   `/* mq-v339 (2026-12-11): ...`, and closes at the end of a line with nothing after it, on its first line or a later
+   one). The texts decide, not the diff's hunks: with the version line marked in place and the changelog comments taken
+   out of each side, the rest must be the same, line for line, so a version line added, dropped or moved still counts.
+   A file added, deleted, renamed, binary or with its mode changed, or with any other line changed, counts as usual.
+   A check still runs when its own file or a module it requires reads a version number from the text (`GAMEV =` or
+   `CACHE =` in what it matches: today the version check, the lockstep in test/smoke.js and test/public.js, and the
+   update in test/offline.js), when its own file is such a file, requires it or plants into it; the quick checks run
+   on every change anyway; and a file no row reads is still every check, as before.
    THE GUARD. Every check the workflow names (.github/workflows/ci.yml) must be a row here, and every row's file must
    exist; otherwise nothing is picked and it exits 2, so a new check cannot be skipped without anyone noticing. It reads
    a check in a sub-folder too (test/lib/outlines.js): reading only one folder deep, it missed that one until 2026-12-09.
@@ -41,6 +54,7 @@ const NOTES = ['docs/', '.claude/', '.github/', 'AGENTS.md', 'CLAUDE.md', 'READM
    GitHub run hands it, so by hand it is listed, not run, with that reason. */
 const CHECKS = [
   { self: SELF, selftest: 'node scripts/pick-checks.js --selftest', quick: true, reads: [] },
+  { self: 'scripts/run-checks.js', selftest: 'node scripts/run-checks.js --selftest', quick: true, reads: [] },
   { self: 'test/keys.js', run: 'node test/keys.js', selftest: 'node test/keys.js --selftest', quick: true, reads: ['*'] },
   { self: 'test/authors.js', run: 'node test/authors.js {base} HEAD', selftest: 'node test/authors.js --selftest', quick: true, reads: ['*'] },
   { self: 'test/vendored.js', run: 'node test/vendored.js', quick: true, reads: ['vendor/', 'qr.js', 'test/vendor.sha256'] },
@@ -73,8 +87,68 @@ const CHECKS = [
   { self: 'test/gauge.js', run: 'node test/gauge.js --world plain && node test/gauge.js --world 3d && node test/gauge.js --world lib', reads: ['content/gauge/', 'content/meridian/'].concat(GAME) },
   { self: 'test/horno.js', run: 'node test/horno.js', reads: ['content/horno/', 'content/meridian/'].concat(GAME) },
   { self: 'test/offline.js', run: 'node test/offline.js', reads: ['content/horno/', 'content/meridian/'].concat(GAME) },
-  { self: 'test/public.js', run: 'bash scripts/build-site.sh /tmp/_site && node test/public.js /tmp/_site', reads: SITE },
+  /* `lock`: the one fixed folder it builds into, which every run on the machine shares; the check runner holds
+     `<that folder>.lock` while it runs (scripts/run-checks.js) */
+  { self: 'test/public.js', run: 'bash scripts/build-site.sh /tmp/_site && node test/public.js /tmp/_site', lock: '/tmp/_site', reads: SITE },
 ];
+
+/* ---------- version numbers alone ---------- */
+const VERSION_LITERAL = String.raw`("[a-z]+-v\d+"|'[a-z]+-v\d+')`, TRAIL = String.raw`\s*;?\s*(\/\*(?:(?!\*\/).)*\*\/\s*)?$`;
+const VERSION_LINE = { 'config.js': new RegExp(String.raw`^\s*const\s+GAMEV\s*=\s*` + VERSION_LITERAL + TRAIL),
+  'sw.js': new RegExp(String.raw`^\s*const\s+CACHE\s*=\s*` + VERSION_LITERAL + TRAIL) };
+const CHANGELOG = /^\s*\/\*\s*[a-z]+-v\d+\b/;
+/* a check reads a version number from the text when it matches the assignment itself: GAMEV or CACHE, then = */
+const READS_VERSION = /\b(?:GAMEV|CACHE)(?:\s|\\s[*+?]?)*=(?!=)/;
+/* a line some check could read as code by its text alone, comment or not (a check may find `const NAME=` line by line,
+   or scan every file for a font set to a small size): a line that starts with a declaration word, a declaration anywhere on it, or
+   anything shaped like an assignment anywhere on it (a name, a member or an index, then =, +=, **=, ||=, ??= and the
+   like; not ==, => or <=), or a line that starts with = (an assignment split over two lines). When in doubt it counts
+   as code, and the change counts */
+const DECLARED = /^\s*(?:const|let|var|function|class|export|import)\b|^\s*=(?![=>])|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)|[\w$\]]\s*(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*\/%&|^])?=(?![=>])/;
+/* where a changelog comment that opens on line j ends: the line it closes on, with nothing after the close; -1 when it is
+   not one (it does not open with a version, it never closes, something follows its close, or a line of it looks like a
+   declaration) */
+function changelogEnd(lines, j) {
+  if (j >= lines.length || !CHANGELOG.test(lines[j])) return -1;
+  for (let k = j; k < lines.length; k++) {
+    const l = k === j ? lines[k].replace(/^\s*\/\*\s*[a-z]+-v\d+/, '') : lines[k], at = l.indexOf('*/');
+    if (DECLARED.test(l)) return -1;
+    if (at >= 0) return /^\*\/\s*$/.test(l.slice(at)) ? k : -1;
+  }
+  return -1;
+}
+/* a text with its version literal masked in place and its changelog comments (in a config.js, the run straight after GAMEV)
+   taken out; null when the file's name is not one that holds a version */
+function withoutVersions(file, text) {
+  const re = VERSION_LINE[path.posix.basename(file)];
+  if (!re) return null;
+  const lines = String(text).split('\n'), out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!re.test(lines[i])) { out.push(lines[i]); continue; }
+    /* only the version literal is set aside: anything else on the line (a comment after it included) must be unchanged */
+    out.push(lines[i].replace(new RegExp(VERSION_LITERAL), '"\u0000 the version"'));
+    if (path.posix.basename(file) !== 'config.js') continue;
+    for (let end; (end = changelogEnd(lines, i + 1)) >= 0;) i = end;
+  }
+  return out.join('\n');
+}
+/* is this file's change only version-number lines? diff: `git diff -U0 base -- file` (read for what it says about the file
+   itself: added, deleted, renamed, binary, its mode); before/after: the whole text */
+function versionOnlyDiff(file, diff, before, after) {
+  if (!VERSION_LINE[path.posix.basename(file)] || typeof before !== 'string' || typeof after !== 'string' || before === after) return false;
+  if (/^(new|deleted) file mode|^old mode|^rename |^similarity |^Binary files|^GIT binary patch/m.test(String(diff))) return false;
+  return withoutVersions(file, before) === withoutVersions(file, after);
+}
+function versionOnlyFiles(base, changed) {
+  return changed.filter(f => {
+    if (!VERSION_LINE[path.posix.basename(f)]) return false;
+    try {
+      const diff = cp.execFileSync('git', ['diff', '-U0', '--end-of-options', base, '--', f], { cwd: ROOT, encoding: 'utf8' });
+      const before = cp.execFileSync('git', ['show', base + ':' + f], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      return versionOnlyDiff(f, diff, before, fs.readFileSync(path.join(ROOT, f), 'utf8'));
+    } catch (e) { return false; }
+  });
+}
 
 /* ---------- reading the table ---------- */
 const covers = (pat, f) => pat === '*' || (pat.endsWith('/') ? f.startsWith(pat) : f === pat);
@@ -112,35 +186,51 @@ function guard(table, workflowText) {
   return bad;
 }
 /* the pick: for each check, whether it runs and its self-test runs, and why; and the files nothing knows */
-function pick(table, changed) {
+function readsVersions(own) { return [...own].some(f => { try { return READS_VERSION.test(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch (e) { return false; } }); }
+function pick(table, changed, versionOnly) {
+  const vo = Array.isArray(versionOnly) ? versionOnly.filter(f => changed.includes(f)) : [];
   const always = changed.filter(f => f === WORKFLOW);
-  const info = table.map(c => ({ c, own: deps(c.self), names: named(c.self) }));
+  const info = table.map(c => { const own = deps(c.self); return { c, own, names: named(c.self), versions: vo.length > 0 && readsVersions(own) }; });
   const planted = (c, names, f) => c.plants ? c.plants.some(p => covers(p, f)) : names.has(f);
   const known = f => info.some(({ c, own, names }) => c.reads.some(p => p !== '*' && covers(p, f)) || own.has(f) || planted(c, names, f));
   const unknown = changed.filter(f => !known(f) && !always.includes(f));
   const all = unknown.length > 0 || always.length > 0;
-  const rows = info.map(({ c, own, names }) => {
-    const hitRead = changed.find(f => c.reads.some(p => covers(p, f))), hitOwn = changed.find(f => own.has(f)), hitName = changed.find(f => planted(c, names, f));
+  const rows = info.map(({ c, own, names, versions }) => {
+    const read = versions ? changed : changed.filter(f => !vo.includes(f));
+    const hitRead = read.find(f => c.reads.some(p => covers(p, f))), hitOwn = changed.find(f => own.has(f)), hitName = changed.find(f => planted(c, names, f));
     let main = null, self = null;
-    if (c.run) main = all ? 'every check runs' : c.quick ? 'quick: it runs on every change' : hitOwn ? `its own file changed (${hitOwn})` : hitRead ? `it reads ${hitRead}` : null;
+    const why = f => vo.includes(f) ? `it reads the version numbers in ${f}` : `it reads ${f}`;
+    if (c.run) main = all ? 'every check runs' : c.quick ? 'quick: it runs on every change' : hitOwn ? `its own file changed (${hitOwn})` : hitRead ? why(hitRead) : null;
     if (c.selftest) self = all ? 'every check runs' : c.quick ? 'quick: it runs on every change' : hitOwn ? `its own file changed (${hitOwn})` : hitName ? `its planted faults are written into ${hitName}` : null;
-    return { c, main, self };
+    const vonly = !main && !!c.run && !versions && changed.some(f => vo.includes(f) && c.reads.some(p => covers(p, f)));
+    return { c, main, self, vonly };
   });
-  return { rows, unknown, always, all };
+  return { rows, unknown, always, all, versionOnly: vo };
 }
+/* the comparison point, read strictly: a name git knows as a commit, turned into its sha. A name that starts with '-'
+   would reach git as an option, and a branch name may hold shell characters, so only the sha is ever passed on */
+function resolvePoint(name, root) {
+  if (typeof name !== 'string' || !name || name.startsWith('-')) return { error: '--base needs the point to compare with after it (--base origin/main)' };
+  const r = cp.spawnSync('git', ['rev-parse', '--verify', '--quiet', '--end-of-options', name + '^{commit}'], { cwd: root || ROOT, encoding: 'utf8' });
+  const sha = String(r.stdout || '').trim();
+  return r.status === 0 && /^[0-9a-f]{40}$/.test(sha) ? { sha } : { error: 'git knows no commit called ' + name + ', so there is nothing to compare with' };
+}
+const isSha = s => /^[0-9a-f]{40}$/.test(String(s));
 function changedFiles(base) {
+  if (!isSha(base)) throw new Error('the comparison point must be a resolved commit');
   const sh = a => cp.execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-  const set = new Set(sh(['diff', '--name-only', base]).concat(sh(['ls-files', '--others', '--exclude-standard'])));
+  const set = new Set(sh(['diff', '--name-only', '--end-of-options', base, '--']).concat(sh(['ls-files', '--others', '--exclude-standard'])));
   return [...set].sort();
 }
 function report(p, changed) {
   const out = [`${changed.length} file(s) changed.`];
   if (p.always.length) out.push(`EVERY CHECK RUNS: the workflow that lists the checks changed (${p.always.join(', ')}).`);
+  if (p.versionOnly && p.versionOnly.length) out.push(`VERSION NUMBERS ALONE in ${p.versionOnly.join(', ')}: they pick only the checks that read the version numbers.`);
   if (p.unknown.length) out.push(`EVERY CHECK RUNS: no row of the table reads ${p.unknown.join(', ')} — add what reads it, so the next change is picked.`);
   const run = [], skip = [];
-  p.rows.forEach(({ c, main, self }) => {
+  p.rows.forEach(({ c, main, self, vonly }) => {
     if (c.gh) { skip.push(`${c.self}: its run is not done by hand — ${c.gh}`); if (!c.selftest) return; }
-    if (c.run) (main ? run : skip).push(main ? `${c.run}  — ${main}` : `${c.run}  — skipped: it reads none of the changed files`);
+    if (c.run) (main ? run : skip).push(main ? `${c.run}  — ${main}` : `${c.run}  — skipped: ${vonly ? 'what it reads changed only in its version numbers' : 'it reads none of the changed files'}`);
     if (c.selftest) (self ? run : skip).push(self ? `${c.selftest}  — ${self}` : `${c.selftest}  — skipped: neither it nor what it plants into changed`);
   });
   return { out, run, skip };
@@ -158,9 +248,16 @@ function redLines(text) {
   const dice = lines.filter(l => /^\s*THE DICE: the dice started from/.test(l)).slice(-1);
   return reds.concat(dice.filter(d => !reds.includes(d))).map(l => l.trim()).join(' / ');
 }
-function runAll(cmds, base) {
+/* the folder a row's own lock guards, for a command as the table writes it ({base} still in it), or null */
+const lockOf = cmd => { const row = CHECKS.find(c => c.lock && (c.run === cmd || c.selftest === cmd)); return row ? row.lock : null; };
+/* runs each command, and once more alone when red. A row that names a folder it builds into (`lock`) runs inside
+   `flock <that folder>.lock`, the same lock the check runner takes, so the two never build there at once */
+function runAll(cmds, base, lockFor) {
+  if (!isSha(base)) throw new Error('the comparison point must be a resolved commit');
+  const lockOfCmd = lockFor || lockOf;
   const res = [], dir = path.join(os.tmpdir(), 'pick-checks-' + process.pid); let n = 0;
-  const once = cmd => { const r = cp.spawnSync('bash', ['-c', cmd.replace(/\{base\}/g, base)], { cwd: ROOT, encoding: 'utf8', timeout: 25 * 60 * 1000, maxBuffer: 1 << 28 });
+  const once = cmd => { const lk = lockOfCmd(cmd), argv = (lk ? ['flock', path.resolve(lk) + '.lock'] : []).concat(['bash', '-c', cmd.replace(/\{base\}/g, base)]);
+    const r = cp.spawnSync(argv[0], argv.slice(1), { cwd: ROOT, encoding: 'utf8', timeout: 25 * 60 * 1000, maxBuffer: 1 << 28 });
     const all = (r.stdout || '') + (r.stderr || ''); let log = null;
     try { fs.mkdirSync(dir, { recursive: true }); log = path.join(dir, (++n) + '.log'); fs.writeFileSync(log, '$ ' + cmd + '\n' + all); } catch (e) { log = null; }
     return { code: r.status === null ? 'timed out' : r.status, tail: redLines(all), log }; };
@@ -171,7 +268,8 @@ function runAll(cmds, base) {
 
 /* ---------- its own red cases ---------- */
 function selftest() {
-  const fails = [], ok = (cond, what) => { if (!cond) fails.push(what); };
+  const fails = [], ok = (cond, what) => { cases++; if (!cond) fails.push(what); };
+  let cases = 0;
   const has = (p, file, which) => p.rows.some(r => r.c.self === file && r[which]);
   let p = pick(CHECKS, ['engine/engine.js']);
   ok(has(p, 'test/smoke.js', 'main') && has(p, 'test/engine.smoke.js', 'main') && has(p, 'test/gauge.js', 'main'), 'a change to the engine runs the game\'s suites');
@@ -199,29 +297,117 @@ function selftest() {
   p = pick(CHECKS, ['engine/engine3d.js']);
   ok(has(p, 'test/lib/outlines.js', 'main'), 'a change to the engine\'s 3D file runs the outline check');
   ok(guard(CHECKS.concat([{ self: 'test/no-such-check.js', reads: [] }]), wf).some(s => /no-such-check/.test(s)), 'a row for a file that does not exist is caught');
+  /* the comparison point: only a resolved sha goes on, to git or into a command */
+  const head = cp.execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(), scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pick-checks-selftest-'));
+  ok(resolvePoint('HEAD').sha === head && /needs the point/.test(resolvePoint('--output=' + path.join(scratch, 'x')).error || '') && /no commit called/.test(resolvePoint('x;touch${IFS}pwned;#').error || ''), 'a comparison point is turned into its sha; one that starts with - or that git does not know is refused');
+  let threw = 0; try { changedFiles('HEAD'); } catch (e) { threw++; } try { runAll(['echo {base}'], 'x;echo pwned'); } catch (e) { threw++; }
+  ok(threw === 2, 'git and the commands are given only a resolved sha, never a name');
+  const cliOut = path.join(scratch, 'written-by-git');
+  const cli = cp.spawnSync(process.execPath, [__filename, '--base', '--output=' + cliOut], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+  const cli2 = cp.spawnSync(process.execPath, [__filename, '--base', 'x;touch${IFS}' + path.join(scratch, 'pwned') + ';#', '--run'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+  ok(cli.status === 2 && !fs.existsSync(cliOut) && cli2.status === 2 && !fs.existsSync(path.join(scratch, 'pwned')) && /ASKED WRONGLY/.test(cli.stdout + cli2.stdout), 'the command line refuses --base --output=<file> and a name git does not know, and nothing is written or run: ' + cli.status + ' ' + cli2.status);
+  fs.rmSync(scratch, { recursive: true, force: true });
+  /* --run holds a row's own lock too: a command that tries the same lock without waiting finds it held */
+  const lockScratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pick-checks-lock-')), lockDir = path.join(lockScratch, 'site');
+  const held = runAll(['flock -n -E 7 ' + JSON.stringify(lockDir + '.lock') + ' true'], head, () => lockDir), free = runAll(['true'], head, () => null);
+  fs.rmSync(lockScratch, { recursive: true, force: true }); fs.rmSync(path.join(os.tmpdir(), 'pick-checks-' + process.pid), { recursive: true, force: true });
+  ok(held[0].first.code === 7 && free[0].first.code === 0 && lockOf('bash scripts/build-site.sh /tmp/_site && node test/public.js /tmp/_site') === '/tmp/_site', '--run builds the published site inside the lock beside its folder, as the check runner does');
+  const locked = CHECKS.filter(c => c.lock);
+  ok(locked.length > 0 && locked.every(c => path.isAbsolute(c.lock) && String(c.run).includes(c.lock)), 'a row\'s own lock names, in full, the folder its command builds into');
   const red = redLines('  THE DICE: the dice started from 7 on every page\nCOUNT-ONLY: one\nFAIL (index.html)\n- the tram drives through the cat\nError: the page closed\n    at one (x.js:1)\n    at two (x.js:2)\n    at three (x.js:3)\n[pid=12][err] dbus noise');
   ok(/the tram drives through the cat/.test(red), 'a red\'s own line is kept, not only its last lines: ' + red);
   ok(/started from 7/.test(red), 'the dice\'s starting number is kept with a red: ' + red);
   ok(/the third/.test(redLines('one\ntwo\nthe third')) && !/FAIL/.test(redLines('one\ntwo\nthe third')), 'a check with no FAIL line keeps its last lines');
+  /* VERSION NUMBERS ALONE: a pack's config and the worker before and after, as git gives them */
+  const CFG = ['const GAMENAME="T";', 'const GAMEV="mq-v5";', '/* mq-v5 (2026-12-01): five */', '/* mq-v4 (2026-11-30): four,', '   on two lines */',
+    'const LEVELS=[0,45];', '/* mq-v3 (2026-11-01): a comment further down, not beside GAMEV */', ''];
+  const SW = ['/* the worker */', 'const CACHE = "mq-v5";   /* moved with GAMEV */', 'const PFX = "mq-";', ''];
+  const ed = (lines, i, l) => lines.map((x, j) => j === i ? l : x);
+  const ins = (lines, i, l) => lines.slice(0, i).concat([].concat(l), lines.slice(i));
+  const vo = (file, d, a0, a1) => versionOnlyDiff(file, d, a0.join('\n'), a1.join('\n'));
+  const BUMP = ins(ed(CFG, 1, 'const GAMEV="mq-v6";'), 2, '/* mq-v6 (2026-12-09): six */');
+  const dBump = '@@ -2 +2 @@\n-' + CFG[1] + '\n+' + BUMP[1] + '\n@@ -2,0 +3 @@\n+' + BUMP[2] + '\n';
+  const SW2 = ed(SW, 1, 'const CACHE = "mq-v6";   /* moved with GAMEV */'), dSw = '@@ -2 +2 @@\n-' + SW[1] + '\n+' + SW2[1] + '\n';
+  const MCFG = 'content/meridian/config.js';
+  ok(vo(MCFG, dBump, CFG, BUMP) && vo('sw.js', dSw, SW, SW2), 'a change to version numbers alone (GAMEV, its changelog line, CACHE beside an unchanged comment) is read as such');
+  ok(!vo('sw.js', '', SW, ed(SW, 1, 'const CACHE = "mq-v6";   /* moved with GAMEV, six */')) && !vo('sw.js', '', SW, ed(SW, 1, 'const CACHE = "mq-v6";   /* const PFX = "x"; */'))
+    && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6"; /* sign labels: ctx.font=' + '"bold 5px sans-serif" */')) && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6"; /* const LEVELS=[0,99]; */')),
+    'a version line whose comment changed, or gained one, counts as a change: only the version itself is set aside');
+  ok(!vo(MCFG, '', CFG, ins(BUMP, 3, ['/* mq-v6 (2026-12-11): sign labels: label.font', '   ="5px sans" */'])) && vo(MCFG, '', CFG, ins(BUMP, 3, ['/* mq-v6 (2026-12-11): six, a => b', '   == c, nothing else */'])),
+    'an assignment split over two changelog lines (a line that starts with =) counts as a change; == and => at a line\'s start do not');
+  const LONG = ins(ed(CFG, 1, 'const GAMEV="mq-v6";'), 2, ['/* mq-v6 (2026-12-09): six, said', '   over three lines, with a /* inside', '   (engine/engine.js, grep "SIX") */']);
+  ok(vo(MCFG, '', CFG, LONG), 'a changelog comment over several lines, beside GAMEV, is version numbers alone');
+  const ALL = [MCFG, 'sw.js'];
+  p = pick(CHECKS, ALL, ALL);
+  ok(!p.all && ['test/engine.smoke.js', 'test/gauge.js', 'test/horno.js', 'test/kitchen-seams.js', 'test/prims.js'].every(f => !has(p, f, 'main')), 'version numbers alone pick no check that only reads the files they are in');
+  ok(['test/bump.js', 'test/smoke.js', 'test/public.js', 'test/offline.js'].every(f => has(p, f, 'main')), 'version numbers alone still pick the checks that read the version numbers: the version check, the lockstep and the update');
+  ok(/reads the version numbers|quick/.test(p.rows.find(r => r.c.self === 'test/smoke.js').main) && /VERSION NUMBERS ALONE/.test(report(p, ALL).out.join('\n'))
+    && report(p, ALL).skip.some(l => /^node test\/engine\.smoke\.js .*changed only in its version numbers/.test(l)), 'the pick says why: version numbers alone, and the checks that read them');
+  p = pick(CHECKS, ALL, ['sw.js']);
+  ok(has(p, 'test/engine.smoke.js', 'main') && has(p, 'test/horno.js', 'main'), 'a file beside them that is not version numbers alone still picks its checks');
+  p = pick(CHECKS, ALL.concat(['engine/engine.js']), ALL);
+  ok(['test/engine.smoke.js', 'test/gauge.js', 'test/horno.js', 'test/kitchen-seams.js', 'test/smoke.js', 'test/offline.js'].every(f => has(p, f, 'main')), 'version numbers with an engine file still pick every check that reads the engine');
+  p = pick(CHECKS, ALL, null);
+  ok(has(p, 'test/engine.smoke.js', 'main'), 'with nothing read as version numbers alone, the config picks as before');
+  const NEXT = ed(ed(CFG, 1, BUMP[1]), 5, 'const LEVELS=[0,50];');
+  ok(!vo(MCFG, '@@ -2 +2 @@\n-' + CFG[1] + '\n+' + NEXT[1] + '\n@@ -6 +6 @@\n-' + CFG[5] + '\n+' + NEXT[5] + '\n', CFG, NEXT), 'a version line next to a real change counts as a change');
+  const DCFG = ed(ed(CFG, 3, '/* mq-v4 (2026-11-30): four, with a line of code in it'), 4, 'const CATPOSETAKE=["greet","back"]; */');
+  ok(!vo(MCFG, '', DCFG, ed(DCFG, 4, 'const CATPOSETAKE=["greet","purr"]; */')) && !vo(MCFG, '', CFG, ins(BUMP, 3, 'const CATPOSETAKE=["curl"]; */').map((x, i) => i === 2 ? '/* mq-v6 (2026-12-09): six,' : x)),
+    'a changelog line that starts like a declaration (const NAME=, which a check may read by its text) counts as a change');
+  ok(['let A = 1;', '  var B=2', 'function f() {', 'class K {', 'LEVELS = [0]', 'X += 1', ' then const Y = 2'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-09): six,', l, '   done */'])))
+    && !vo(MCFG, '', CFG, ins(CFG, 2, '/* mq-v6 const Z=1 */')), 'a changelog comment with any line that looks like a declaration or an assignment counts as a change');
+  ok(['/* mq-v6 (2026-12-11): sign labels drawn with ctx.font=' + '"bold 5px sans-serif" */', '/* mq-v6 (2026-12-11): label.font = ' + '"6px x" */'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, l)))
+    && ['a[b] = 1', 'window.X=1', 'Q ||= 1', 'x **= 2', 'y >>= 1', 'z ??= 3', 'o?.k = 1', 'a.b += 2', 'm["k"]=0'].every(l => !vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-11): six,', '   ' + l + ' */']))),
+    'a changelog comment with a member or index assignment, or any assignment operator, anywhere on a line counts as a change');
+  ok(vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-11): a => b, x == y, 3 <= 4, 5 >= 2,', '   a !== b, and nothing else changed */'])), 'a changelog comment with only comparisons and arrows in its words is still version numbers alone');
+  const LOG = ins(CFG, 2, '/* mq-v5 (2026-12-02): a note added to the changelog */');
+  ok(vo(MCFG, '@@ -2,0 +3 @@\n+' + LOG[2] + '\n', CFG, LOG), 'a changelog line alone, beside GAMEV, is version numbers alone');
+  ok(!vo(MCFG, '', CFG, ed(CFG, 5, 'const LEVELS=[0,99];')), 'any other edit to the same file counts as a change');
+  ok(!vo(MCFG, '', CFG, ed(CFG, 6, '/* mq-v3 (2026-11-01): reworded, further down */')), 'a changelog-looking comment not beside GAMEV counts as a change');
+  ok(!vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6"; fetch("x");')), 'a version line with anything else on it counts as a change');
+  ok(!vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="";')) && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV="mq-v6" + X;')) && !vo(MCFG, '', CFG, ed(CFG, 1, 'const GAMEV=`mq-v6`;')), 'a version that is not a plain name-v-number literal counts as a change');
+  const OPEN = '/* mq-v6 (2026-12-09): a comment left open';
+  ok(!vo(MCFG, '', CFG, ins(CFG, 5, OPEN)) && !vo(MCFG, '', CFG.slice(0, 6), ins(CFG.slice(0, 6), 5, OPEN)), 'a changelog comment left open, which swallows the code after it or never closes, counts as a change');
+  ok(vo(MCFG, '', CFG, ins(CFG, 2, OPEN)), 'a changelog comment left open that closes with the next changelog comment holds only comments, and is version numbers alone');
+  ok(!vo(MCFG, '', CFG, ins(CFG, 2, ['/* mq-v6 (2026-12-09): closed,', '   then code */ const X = 1;'])) && !vo(MCFG, '', CFG, ins(CFG, 2, '/* mq-v6 */ LEVELS.push(9);')), 'a changelog comment with anything after its close counts as a change');
+  const SHORT = ['const GAMENAME="T";', 'const GAMEV="mq-v5";', 'const LEVELS=[0,45];', ''];
+  ok(!vo(MCFG, '', SHORT, ins(SHORT, 3, 'const GAMEV="mq-v6";')) && !vo(MCFG, '', SHORT, [SHORT[1], SHORT[0]].concat(SHORT.slice(2))) && !vo(MCFG, '', SHORT, SHORT.filter((x, i) => i !== 1)),
+    'a version line added a second time, moved, or taken away counts as a change');
+  ok(!vo('content/meridian/other.js', dBump, CFG, BUMP) && !vo('sw.js', dBump, CFG, BUMP) && !vo(MCFG, dSw, SW, SW2), 'GAMEV counts as a version line only in a config.js, CACHE only in sw.js');
+  ok(!vo('sw.js', 'new file mode 100644\n' + dSw, SW, SW2) && !vo('sw.js', 'old mode 100644\nnew mode 100755\n' + dSw, SW, SW2) && !vo('sw.js', '', SW, SW), 'a new file, a mode change, or no change at all is not version numbers alone');
+  ok(!vo('sw.js', dSw, SW, ed(SW2, 2, 'const PFX = "xx-";')), 'a diff that does not say every change is not trusted: the file\'s other line changed counts');
+  ok(READS_VERSION.test('const CACHE = (sw.match(/const CACHE = "([^"]+)"/) || [])[1];') && READS_VERSION.test(String.raw`/GAMEV\s*=\s*"([^"]+)"/`) && !READS_VERSION.test('if (typeof GAMEV !== "string" || T3CACHE = 1 || GAMEV === x)'), 'a check that matches a version assignment reads the version numbers; one that only uses the value does not');
+  /* the command line picks with the version-only files too: a merge that keeps an older call would drop the rule quietly */
+  const calls = fs.readFileSync(__filename, 'utf8').match(/\bpick\(CHECKS, changed\b[^)]*\)?[^;\n]*/g) || [];
+  ok(calls.length > 0 && calls.every(c => /^pick\(CHECKS, changed, versionOnlyFiles\(base, changed\)\)/.test(c)), 'every pick the command line makes is given the version-only files: ' + calls.join(' | '));
   if (fails.length) { console.log('RED — the check picker:\n- ' + fails.join('\n- ')); process.exit(1); }
-  console.log('OK — the check picker: 19 cases, each as it should be.');
+  console.log(`OK — the check picker: ${cases} cases, each as it should be.`);
 }
 
 /* ---------- the command line ---------- */
+/* the change's list against a comparison point: what this file's command line prints, and what the check runner
+   (scripts/run-checks.js) runs, from this one function, so the two never pick differently */
+function planFor(base) {
+  const bad = guard(CHECKS, fs.readFileSync(path.join(ROOT, WORKFLOW), 'utf8'));
+  if (bad.length) return { bad };
+  const changed = changedFiles(base), p = pick(CHECKS, changed, versionOnlyFiles(base, changed));
+  return { bad, changed, p, r: report(p, changed) };
+}
 if (require.main === module) {
   const a = process.argv.slice(2);
   if (a.includes('--selftest')) { selftest(); process.exit(0); }
-  const bi = a.indexOf('--base'), base = bi >= 0 ? a[bi + 1] : 'origin/main';
-  const bad = guard(CHECKS, fs.readFileSync(path.join(ROOT, WORKFLOW), 'utf8'));
+  const bi = a.indexOf('--base'), name = bi >= 0 ? a[bi + 1] : 'origin/main', point = resolvePoint(name);
+  if (point.error) { console.log('THE CHECK PICKER WAS ASKED WRONGLY — nothing picked: ' + point.error); process.exit(2); }
+  const base = point.sha;
+  const { bad, r } = planFor(base);
   if (bad.length) { console.log('THE TABLE IS OUT OF DATE — nothing picked:\n- ' + bad.join('\n- ')); process.exit(2); }
-  const changed = changedFiles(base), p = pick(CHECKS, changed), r = report(p, changed);
   console.log(r.out.join('\n'));
   if (!a.includes('--run')) { console.log(`\nTO RUN (${r.run.length}):\n- ` + r.run.join('\n- ') + `\n\nSKIPPED (${r.skip.length}):\n- ` + r.skip.join('\n- ')); process.exit(0); }
   const res = runAll(r.run.map(l => l.split('  — ')[0]), base);
   const failed = res.filter(x => x.first.code !== 0 && (!x.again || x.again.code !== 0));
-  console.log(`\n### Checks run by hand (picked by scripts/pick-checks.js against ${base}; every check also runs on GitHub)\n`);
+  console.log(`\n### Checks run by hand (picked by scripts/pick-checks.js against ${name} (${base.slice(0, 12)}); every check also runs on GitHub)\n`);
   res.forEach(x => console.log(`- \`${x.cmd.replace(/\{base\}/g, base)}\`: ${x.first.code === 0 ? 'passed' : x.again && x.again.code === 0 ? `failed (${x.first.code}), then passed run alone` : `FAILED (${x.first.code}${x.again ? `, and again alone: ${x.again.code}` : ''}) — ${(x.again || x.first).tail}${(x.again || x.first).log ? ` (the whole output: ${(x.again || x.first).log})` : ''}`}`));
   console.log(`\nSkipped (${r.skip.length}):\n- ` + r.skip.join('\n- '));
   process.exit(failed.length ? 1 : 0);
 }
-module.exports = { CHECKS, pick, guard, deps, named, redLines };
+module.exports = { CHECKS, pick, guard, deps, named, redLines, planFor, resolvePoint };
