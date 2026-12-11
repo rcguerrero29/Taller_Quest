@@ -62,7 +62,7 @@
      four frames (rendered to a target and read back, not screenshotted), and so must its own body hidden alone (its
      material; its lamps and glass left drawn), or a structure drawn as floating lamps would pass on its lamps. With
      STRUCT3D_SHOTS=<folder>, the four frames, a close view of each structure (the same scene, the camera moved in on its
-     front) and the player under the canopy with it
+     front, the player stood on the nearest tile out of its frame) and the player under the canopy with it
      gone to glass are saved there as PNG files.
    Plants: test/lib/structures-3d.js has none of its own in the repository; each was planted in a copy of the engine outside
    it and run against this file (the builder's report quotes what each printed). */
@@ -409,12 +409,22 @@ module.exports = async function structures3d({ browser, file, page, boot }) {
       if (shots) {
         for (let i = 0; i < setup.n; i++) {
           /* the game's own loop draws its camera again every frame: held still (draw3d stood in for) while the close view is taken */
-          await pp.evaluate(([i]) => { const s = STRUCT[world][i], o = T3.group.children.find(q => q.userData && q.userData.structure === i); T3.yaw = 0; T3.turn = null; draw3d();
-            if (!window.__draw3d) { window.__draw3d = draw3d; window.draw3d = () => true; }
+          const off = await pp.evaluate(([i]) => { const s = STRUCT[world][i], o = T3.group.children.find(q => q.userData && q.userData.structure === i);
             const f = s.foot, mx = (f[0] + f[2]) / 2, mz = (f[1] + f[3]) / 2, span = Math.max(f[2] - f[0], f[3] - f[1], 1), top = o.t3Top || 1;
             const fx2 = [0, -1, 0, 1][s.turn], fz2 = [1, 0, -1, 0][s.turn], dist = span * 1.15 + top * 0.7;   /* in on its front, a little to one side */
-            T3.cam.position.set(mx + fx2 * dist + fz2 * dist * 0.35, top * 0.75 + span * 0.35, mz + fz2 * dist - fx2 * dist * 0.35); T3.cam.lookAt(mx, top * 0.42, mz);
-            T3.renderer.render(T3.scene, T3.cam); }, [i]);
+            const place = () => { T3.cam.position.set(mx + fx2 * dist + fz2 * dist * 0.35, top * 0.75 + span * 0.35, mz + fz2 * dist - fx2 * dist * 0.35); T3.cam.lookAt(mx, top * 0.42, mz); T3.cam.updateMatrixWorld(); };
+            /* the player stood off the patch, on the nearest tile a person may stand on that no part of him (a tile round it, to
+               his head's height) shows in this close view, so the picture is of the structure; where none is, he stays */
+            place(); const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(T3.cam.projectionMatrix, T3.cam.matrixWorldInverse));
+            const w = WORLDS[world], v = new THREE.Vector3(); let best = null, bd = Infinity;
+            for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) { if (SOLID.has(w.grid[y][x]) || w.grid[y][x] !== '.') continue;
+              let seen = false; for (const dx of [-0.5, 0.5, 1.5]) for (const dz of [-0.5, 0.5, 1.5]) for (const h of [0, 0.7, 1.4]) if (!seen && fr.containsPoint(v.set(x + dx, h, y + dz))) seen = true;
+              const d = Math.hypot(x + 0.5 - mx, y + 0.5 - mz); if (!seen && d < bd) { bd = d; best = [x, y]; } }
+            if (best) { px = fx = best[0]; py = fy = best[1]; moving = false; }
+            T3.yaw = 0; T3.turn = null; draw3d();
+            if (!window.__draw3d) { window.__draw3d = draw3d; window.draw3d = () => true; }
+            place(); T3.renderer.render(T3.scene, T3.cam); return best; }, [i]);
+          if (!off) said.push('no tile a person may stand on is out of the close view of the ' + L.structures[i].shape + ', so the player is in its picture');
           await pp.screenshot({ path: path.join(shots, 'close-' + i + '-' + L.structures[i].shape + '.png') });
           await pp.evaluate(() => { if (window.__draw3d) { window.draw3d = window.__draw3d; delete window.__draw3d; } });
         }
