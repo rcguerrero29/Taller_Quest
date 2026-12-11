@@ -1146,7 +1146,7 @@ const SHAPES=(function(){
        a dark grey at its foot with the engine's second colour (`cb`), as polished metal shows the sky above it and the ground
        below it. It is paint on the part, not a change to the engine's light; the body and everything else keep their flat
        colours, and a bike with no metal handed to it (the first three colourways) has none */
-    if(METAL)p.forEach((q,i)=>{if(q.c===METAL)p[i]={...q,c:"#F4F6F8",cb:"#4A4E55"};});
+    if(METAL)p.forEach((q,i)=>{if(q.c===METAL&&!["fairing","fairing_top","spine","tail","mudguard_front","belly","stripe"].includes(q.part))p[i]={...q,c:"#F4F6F8",cb:"#4A4E55"};});
     return p.map(B.grow);};
   motorbike.points=BIKE.points;
   motorbike.front=Object.freeze([0,0,1]);
