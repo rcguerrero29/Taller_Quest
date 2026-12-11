@@ -1649,6 +1649,7 @@ function t3Build(key){
     }
     if(!SOLID.has(gch))continue;
     if(gch===OUTLINEG)continue;   /* a building from an outline stands once, as its shape (t3Outlines, after this loop) */
+    if(gch===STRUCTG)continue;    /* a tile a structure shuts stands nothing of its own: it is the floor it was (engine.js, grep "STRUCTURES STOOD IN A WORLD"; the structure is stood in slice 1b) */
     const m=TILES[gch]||{lift:7,kind:"prop"},kd=m.kind;
     if(kd==="water")continue; /* painted into the ground */
     if(t3MeshTile(gch,x,y,cx,cz))continue; /* the `mesh` view beats box, billboard and even wall: the pack said what shape it is */
@@ -5846,7 +5847,7 @@ function t3Reveal(){
    SCENE, not the group, because the group is thrown away and rebuilt with every world. */
 function t3TileTop(x,y){ /* how high the top of a tile is: its floor or tread, or the roof of whatever is built on it */
   const w=CW();if(y<0||y>=w.H||x<0||x>=w.W)return 0;
-  if(!SOLID.has(w.grid[y][x]))return stairLift(w,x,y);
+  if(!SOLID.has(flatG(w.grid[y][x])))return stairLift(w,x,y);   /* a tile a structure shuts is its floor (grep "STRUCTURES STOOD IN A WORLD") */
   if(w.grid[y][x]===OUTLINEG){const o=olAt(world,x,y);if(o)return olRoofAt(o,x+0.5,y+0.5);}   /* a building from an outline: its roof, over the tile's middle (h, with no roof or a flat one) */
   if(T3.topMemoKey!==T3.builtKey){T3.topMemo={};T3.topMemoKey=T3.builtKey;}
   const k=x+","+y;if(k in T3.topMemo)return T3.topMemo[k];
