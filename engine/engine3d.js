@@ -848,12 +848,12 @@ function t3PlantCopies(a,spots,tag,at,d){
    walkable art, water, the darkening beside a solid and the pad under a shape. The single picture and every
    block of THE GROUND IN BLOCKS are both painted by this, so the two cannot drift apart. */
 function t3GroundTile(w,x,y){
-  const ch=w.rows[y][x],sx=x*32,sy=y*32;
+  const ch=flatG(w.rows[y][x]),sx=x*32,sy=y*32;   /* a tile a structure shuts is the floor it was (engine.js, grep "STRUCTURES STOOD IN A WORLD") */
   {const fp=FLOORC[world];ctx.fillStyle=tc(fp?((x+y)%2?fp[0]:fp[1]):((x+y)%2?C.floor:C.floorAlt));}
   ctx.fillRect(sx,sy,32,32);
   const hsh=(x*374761393+y*668265263+world.charCodeAt(0)*69069)>>>0;
   if((hsh&7)<2){ctx.globalAlpha=0.05;ctx.fillStyle="#000";ctx.fillRect(sx,sy,32,32);ctx.globalAlpha=1;}
-  const gch=w.grid[y][x],m=TILES[gch];
+  const gch=flatG(w.grid[y][x]),m=TILES[gch];
   const water=m&&m.kind==="water";
   if(!SOLID.has(gch)||water){
     if(!DOORSET.has(ch)&&!stands(ch)){const tf=TILEDRAW[ch]||(water?TILEDRAW[gch]:null);
@@ -866,7 +866,7 @@ function t3GroundTile(w,x,y){
        standing here". Baked into a texture already being built, so it costs no draw call. */
     const dark=(dx,dy)=>{
       const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w.W||ny>=w.H)return;
-      if(!SOLID.has(w.grid[ny][nx]))return;
+      if(!SOLID.has(flatG(w.grid[ny][nx])))return;   /* no shadow from a pier not stood yet */
       const D=9;                                   /* how far the darkness reaches from the wall */
       /* run the gradient FROM the shared edge outward, so it is darkest in the corner */
       const ex=dx>0?sx+32:sx, ey=dy>0?sy+32:sy;
