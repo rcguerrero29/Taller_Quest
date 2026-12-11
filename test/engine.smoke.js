@@ -1371,13 +1371,26 @@ function findChromium() {
                  drawn in, as they were, and a fourth, black, beside them. Built in each, every part of its body (fairing, its
                  top, the spine's cover, the tail, the front mudguard and the belly) wears that colourway's body colour and its
                  stripes its trim, so no colourway wears another's. The black one: a near-black body (its value under 0.3 of
-                 white) that still reads under the game's light (over 0.15 of white, and lighter than its seat); silver-grey
-                 metal (no more colour than 0.08 between its channels, its value from 0.5 to 0.92) in the fork's legs, both wheels
-                 but their tyres, the handlebar, the mirrors and their stalks and the headlight's ring; no stripes; and nothing
-                 else on it: its parts are the first colourway's, part for part and place for place, without the two stripes. */
+                 white) that still reads under the game's light (over 0.15 of white, and lighter than its seat); bright grey
+                 metal in the fork's legs, both wheels but their tyres, the handlebar, the mirrors and their stalks and the
+                 headlight's ring; no stripes; and nothing else on it: its parts are the first colourway's, part for part and
+                 place for place, without the two stripes.
+                 THE SHINE (the owner's confirmed answer of 2026-12-11, kept after he saw the pictures): on the black colourway
+                 every part its metal reaches (each part whose colour changes when its metal is taken away) is painted from
+                 near-white at its top to a dark grey at its foot: it has a second colour (cb), both colours grey (no more colour
+                 than 0.08 between their channels), its top near-white (over 0.85 of white), its foot a dark grey (under 0.45),
+                 and its top lighter than its foot by at least 0.4 of white (it is drawn 0.96 over 0.30, 0.66 apart). No part of
+                 its body carries it. The other three colourways carry no second colour on their metal, as before. A plain part
+                 of bright metal is silver-grey (no more colour than 0.08, its value from 0.5 to 0.92); a part with the shine
+                 counts as bright metal too, and the headlight's ring is bright metal on every colourway. */
               const rgb = h => { const n = parseInt(String(h).slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
               const val = h => lum(h) / 255, chroma = h => { const c = rgb(h); return Math.max(...c) - Math.min(...c); };
               const silver = h => /^#[0-9a-fA-F]{6}$/.test(h || '') && chroma(h) <= 0.08 && val(h) >= 0.5 && val(h) <= 0.92;
+              const grey = h => /^#[0-9a-fA-F]{6}$/.test(h || '') && chroma(h) <= 0.08, SHINE = 0.4;
+              const shine = p => p.cb !== undefined && grey(p.c) && grey(p.cb) && val(p.c) > 0.85 && val(p.cb) < 0.45 && val(p.c) - val(p.cb) >= SHINE;
+              const bright = p => (p.cb === undefined ? silver(p.c) : shine(p));
+              const metalOf = b => { const legs = of(b, 'fork').filter(p => p.s === 'cyl'), rims = ['wheel_front', 'wheel_rear'].flatMap(k => { const q = of(b, k), tr = q.filter(p => p.s === 'torus'), tyre = tr.length ? tr.reduce((a, c) => (c.r > a.r ? c : a)) : null; return q.filter(p => p !== tyre); });
+                return { legs, rims, all: [...legs, ...rims, ...['handlebar', 'mirror_l', 'mirror_r', 'mirror_stalk_l', 'mirror_stalk_r', 'headlight_ring'].flatMap(k => of(b, k))] }; };
               const lamp = of(ps, 'headlight');
               if (lamp.length) { const L = ext(lamp), ac = L.x1 - L.x0, up = L.hi - L.lo;
                 if (!(up > 0) || ac / up > 1.15 || ac / up < 1 / 1.15) mbs('its headlight\'s face is ' + f3(ac) + ' across and ' + f3(up) + ' tall — a round lamp is as wide as it is tall (within 0.15 either way), not stretched into a point');
@@ -1402,15 +1415,22 @@ function findChromium() {
                   const off = b.filter(p => BODYP.includes(p.part) && p.c !== w.body).concat(b.filter(p => p.part === 'stripe' && p.c !== w.trim));
                   if (off.length) mbs('built in ' + w.name + ', its ' + [...new Set(off.map(p => p.part))].join(', ') + ' wear' + (off.length > 1 ? '' : 's') + ' ' + [...new Set(off.map(p => p.c))].join(', ') + ' — each colourway\'s body is its own body colour (' + w.body + ') and its stripes its own trim (' + w.trim + ')');
                   const ring = b.filter(p => p.part === 'headlight_ring');
-                  if (ring.length && !ring.every(p => silver(p.c))) mbs('built in ' + w.name + ', its headlight\'s ring is ' + ring.map(p => p.c).join(', ') + ' — a thin silver ring, on every colourway'); });
+                  if (ring.length && !ring.every(bright)) mbs('built in ' + w.name + ', its headlight\'s ring is ' + ring.map(p => p.c + (p.cb !== undefined ? ' over ' + p.cb : '')).join(', ') + ' — a thin silver ring, on every colourway');
+                  if (val(w.body) >= 0.3) { const lit = metalOf(b).all.filter(p => p.cb !== undefined);
+                    if (lit.length) mbs('built in ' + w.name + ', its ' + [...new Set(lit.map(p => p.part))].join(', ') + ' carr' + (lit.length > 1 ? 'y' : 'ies') + ' a second colour (' + [...new Set(lit.map(p => p.c + ' over ' + p.cb))].join(', ') + ') — the shine is the black colourway\'s alone; the other three keep their metal one flat colour'); } });
                 const dark = WAYS.filter(w => val(w.body) < 0.3);
                 if (dark.length !== 1) mbs('it names ' + dark.length + ' colourways with a near-black body (under 0.3 of white) — one, the black one');
                 else { const w = dark[0], b = MB(w), sc = of(b, 'seat');
                   if (val(w.body) < 0.15 || (sc.length && !(val(w.body) > val(sc[0].c)))) mbs('its black colourway\'s body (' + w.body + ', ' + f3(val(w.body)) + ' of white) is too dark to read under the game\'s light — over 0.15 of white and lighter than its seat (' + (sc.length ? sc[0].c : 'none') + ')');
-                  const legs = of(b, 'fork').filter(p => p.s === 'cyl'), rims = ['wheel_front', 'wheel_rear'].flatMap(k => { const q = of(b, k), tr = q.filter(p => p.s === 'torus'), tyre = tr.length ? tr.reduce((a, c) => (c.r > a.r ? c : a)) : null; return q.filter(p => p !== tyre); });
-                  const metal = [...legs, ...rims, ...['handlebar', 'mirror_l', 'mirror_r', 'mirror_stalk_l', 'mirror_stalk_r', 'headlight_ring'].flatMap(k => of(b, k))];
-                  const notS = metal.filter(p => !silver(p.c));
-                  if (!legs.length || !rims.length || notS.length) mbs('its black colourway\'s metal is not silver-grey: ' + (notS.length ? [...new Set(notS.map(p => p.part + ' ' + p.c))].join(', ') : 'it has no fork legs or rims to look at') + ' — the fork, the wheels but their tyres, the handlebar, the mirrors and the headlight\'s ring are plain silver-grey');
+                  const { legs, rims, all: metal } = metalOf(b);
+                  const notS = metal.filter(p => !bright(p));
+                  if (!legs.length || !rims.length || notS.length) mbs('its black colourway\'s metal is not bright grey metal: ' + (notS.length ? [...new Set(notS.map(p => p.part + ' ' + p.c + (p.cb !== undefined ? ' over ' + p.cb : '')))].join(', ') : 'it has no fork legs or rims to look at') + ' — the fork, the wheels but their tyres, the handlebar, the mirrors and the headlight\'s ring are silver-grey, or carry the shine');
+                  const plain = MB({ body: w.body, trim: w.trim, stripes: false }), reach = b.filter((p, i) => plain[i] && p.c !== plain[i].c);
+                  if (!reach.length || plain.length !== b.length) mbs('its black colourway\'s metal reaches no part of it (no part changes colour when its metal is taken away) — the fork, the ring, the handlebar and the mirrors wear its metal');
+                  const dull = reach.filter(p => !shine(p));
+                  if (dull.length) mbs('its black colourway\'s ' + [...new Set(dull.map(p => p.part))].join(', ') + ' (' + [...new Set(dull.map(p => p.c + (p.cb !== undefined ? ' over ' + p.cb : ', no second colour')))].join('; ') + ') do' + (dull.length > 1 ? '' : 'es') + ' not carry the shine — every part its metal reaches is painted near-white at its top (over 0.85 of white) to a dark grey at its foot (under 0.45), both grey, its top lighter than its foot by at least ' + SHINE + ' of white');
+                  const bodyLit = b.filter(p => BODYP.includes(p.part) && p.cb !== undefined);
+                  if (bodyLit.length) mbs('its black colourway\'s ' + [...new Set(bodyLit.map(p => p.part))].join(', ') + ' carr' + (bodyLit.length > 1 ? 'y' : 'ies') + ' a second colour (' + [...new Set(bodyLit.map(p => p.c + ' over ' + p.cb))].join(', ') + ') — the shine is on its metal only; its body is one flat near-black');
                   if (of(b, 'stripe').length) mbs('its black colourway has ' + of(b, 'stripe').length + ' stripes — it is plain, no stripes or trim');
                   const shape = q => JSON.stringify(q.filter(p => p.part !== 'stripe').map(p => { const o = { ...p }; delete o.c; delete o.cb; return o; }));
                   if (shape(b) !== shape(ps)) mbs('its black colourway is not the same bike as the first, part for part, without its stripes — nothing is added to it or moved'); }

@@ -1022,13 +1022,13 @@ const SHAPES=(function(){
      ITS COLOURS ARE THE WORLD'S: `body` (the fairing, the spine's cover, the tail and the front mudguard) and `trim` (the
      rims, a stripe down the fairing and the tail), each #rrggbb; anything else, or nothing, is its own red and cream. Two
      more a world may say: `metal` (#rrggbb), the bright metal a rider sees, the fork's legs, the headlight's ring, the
-     handlebar and the mirrors' shells and stalks; and `stripes:false`, which leaves the two stripes off. With no `metal` the
-     fork and the ring are its own silver and the bar and the mirrors the frame's dark grey with a pale glass face, as on the
-     first three colourways. `.colourways` (frozen) names the four it is shown in, each a set a world can hand it as it is:
-     the three it was first drawn in, and from the owner's choice of 2026-12-11 a plain black one with silver-grey metal and
-     no stripes. Its black is a flat near-black a step lighter than the seat and the battery under it, so its shape still
-     reads under the game's light (the tyres, the seat and the battery are the darkest things on it, then the body and the
-     frame, then the metal). */
+     handlebar and the mirrors' shells and stalks, each painted with a shine (THE SHINE ON BRIGHT METAL, below); and
+     `stripes:false`, which leaves the two stripes off. With no `metal` the fork and the ring are its own silver and the bar
+     and the mirrors the frame's dark grey with a pale glass face, as on the first three colourways. `.colourways` (frozen)
+     names the four it is shown in, each a set a world can hand it as it is: the three it was first drawn in, and from the
+     owner's choice of 2026-12-11 a plain black one with silver-grey metal and no stripes. Its black is a flat near-black a
+     step lighter than the seat and the battery under it, so its shape still reads under the game's light (the tyres, the
+     seat and the battery are the darkest things on it, then the body and the frame, then the metal). */
   const BIKE=(function(){
     const WR=0.098,TR=0.076,TT=0.022,AY=WR,ZF=0.1925,ZR=-0.1925,RAKE=0.42;   /* the wheel: its tyre's ring and tube; the axles; the fork's lean */
     const up=L=>[0,AY+L*Math.cos(RAKE),ZF-L*Math.sin(RAKE)];                 /* a point up the fork's line from the front axle */
@@ -1099,8 +1099,9 @@ const SHAPES=(function(){
        round lens, domed a little, set in the fairing's nose and facing where the nose faces (forward, tipped down as the
        nose is, LAMPTIP), and a thin ring of bright metal round its rim that clamps it there (the owner's choice of
        2026-12-11: round, not pointed, on every colourway, about the size it was: the pointed one was about 0.073 across and
-       0.037 tall once sized up, and the round face is about 0.046 across, about 0.054 with its ring) */
-    const LAMPTIP=0.32,LR=0.019,LAMP=[0,0.262,0.226],LN=[0,-Math.sin(LAMPTIP),Math.cos(LAMPTIP)],fwd=k=>[LAMP[0]+LN[0]*k,LAMP[1]+LN[1]*k,LAMP[2]+LN[2]*k],RING=fwd(0.001);
+       0.037 tall once sized up, and the round face is about 0.046 across, about 0.054 with its ring). The lamp sits a hair
+       proud of the fairing's skin (at z 0.229; at 0.226 a speck of the fairing showed through at the bottom of its ring) */
+    const LAMPTIP=0.32,LR=0.019,LAMP=[0,0.262,0.229],LN=[0,-Math.sin(LAMPTIP),Math.cos(LAMPTIP)],fwd=k=>[LAMP[0]+LN[0]*k,LAMP[1]+LN[1]*k,LAMP[2]+LN[2]*k],RING=fwd(0.001);
     p.push({s:"sph",x:0,y:0.272,z:0.152,r:1,sx:0.05,sy:0.052,sz:0.08,rx:0.32,c:BODY,part:"fairing"},
       {s:"sph",x:0,y:0.226,z:0.118,r:1,sx:0.042,sy:0.03,sz:0.06,rx:0.5,c:BODY,part:"fairing"},
       {s:"sph",x:0,y:0.309,z:0.13,r:1,sx:0.044,sy:0.016,sz:0.062,rx:0.3,c:BODY,part:"fairing_top"});
@@ -1139,6 +1140,13 @@ const SHAPES=(function(){
         {s:"cyl",x:M[0],y:M[1],z:M[2],r:MR,h:0.007,rx:TIP+Math.PI/2,ry,c:BARC,part:"mirror_"+side},
         {s:"sph",x:F[0],y:F[1],z:F[2],r:MR,sz:0.45,rx:TIP,ry,c:BARC,part:"mirror_"+side},
         {s:"cyl",x:G[0],y:G[1],z:G[2],r:MR-0.0025,h:0.0016,rx:TIP+Math.PI/2,ry,c:MIRRORC,part:"mirror_"+side});});
+    /* THE SHINE ON BRIGHT METAL (the owner's choice of 2026-12-11, kept after he saw it): where a world hands a metal, every
+       part drawn in that colour (the fork's legs, the headlight's ring, the handlebar, the mirrors' shells and stalks, and on
+       the black colourway the rims, spokes and discs too, which wear the same silver) is painted from near-white at its top to
+       a dark grey at its foot with the engine's second colour (`cb`), as polished metal shows the sky above it and the ground
+       below it. It is paint on the part, not a change to the engine's light; the body and everything else keep their flat
+       colours, and a bike with no metal handed to it (the first three colourways) has none */
+    if(METAL)p.forEach((q,i)=>{if(q.c===METAL)p[i]={...q,c:"#F4F6F8",cb:"#4A4E55"};});
     return p.map(B.grow);};
   motorbike.points=BIKE.points;
   motorbike.front=Object.freeze([0,0,1]);
