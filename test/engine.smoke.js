@@ -1259,12 +1259,20 @@ function findChromium() {
            world. Built here as a later step will take it, by name, and measured through the engine's own bake against the
            person the engine builds (bodySkeleton, at the build a new character starts with), never against the shape's own
            numbers: it stands on its two wheels and its stand, on the floor, inside its own square; its seat is where a
-           rider sits, between his knee and his hips, its grips over the seat and under his shoulders, its pegs under his
-           knee; its wheels and its length are a motorbike's to its seat (a real one's wheels are about 0.6 m and its length
-           about 1.8 m to a seat at about 0.8 m). What a later step reads is asked for by name and held to the parts it
+           rider sits, at his hips (from 2026-12-11, below), its grips over the seat and under his shoulders, its pegs under
+           his knee; its wheels and its length are a motorbike's to its seat (a real one's wheels are about 0.6 m and its
+           length about 1.8 m to a seat at about 0.8 m). What a later step reads is asked for by name and held to the parts it
            names: the wheels as parts of their own, each centred on its axle; the seat, grip and peg points on the seat,
            the grips and the pegs; the way it points; and the parts whose tops face the sky. The world's two colours reach
-           it, a colour that is not one is refused, and two builds are the same bike. */
+           it, a colour that is not one is refused, and two builds are the same bike.
+           THE SIZE MOVED ON PURPOSE (the owner's confirmed answer of 2026-12-11): the bike is about 1.2 times the size the
+           person's legs ask, so it reads as a motorbike beside the people's heads. Only one bound moved for it, the seat's:
+           it was "between his knee and his hips", and the seat's top is now about 0.30, level with his hips (0.30), so the
+           bound is read off the new size, from 0.95 to 1.1 of his hips' height. Its lower end is raised as well as its
+           upper, so a bike shrunk back to the old size (its seat's top at about 0.26) is caught, and so is one grown to 1.4. Every ratio (the wheels and the length
+           to the seat) and every other bound is as tight as it was. And from the same answer its two mirrors: one each
+           side, each on its own stalk, over its own grip, higher than the grips and lower than his head, small, inside its
+           square, and not among its tops (they face the rider, not the sky). */
         {
           const mbs = s => R.push('the library\'s motorbike (SHAPES.motorbike): ' + s);
           const of = (ps, k) => ps.filter(p => p.part === k);
@@ -1274,13 +1282,16 @@ function findChromium() {
           else {
             const jy = n => { let y = 0, j = SKP.joints[n]; while (j) { y += j[2]; j = j[0] ? SKP.joints[j[0]] : null; } return y; };
             const HIP = jy('hips'), KNEE = jy('knee_l'), SHOULDER = jy('shoulder_l');
+            /* under the top of his head for certain: his head sits on its joint and is at least one radius tall over it */
+            const HEADTOP = jy('head') + (SKP.head > 0 ? SKP.head : 0);
             let ps = null; try { ps = MB(); } catch (e) { mbs('it throws when it is built with nothing handed to it: ' + e.message); }
             if (!Array.isArray(ps) || !ps.length) mbs('it builds no parts');
             else {
               const e = ext(ps); tri.motorbike = e.tris;
               if (ps.some(p => !p.part)) mbs(ps.filter(p => !p.part).length + ' of its parts do not say what they are');
               const NEED = ['frame', 'wheel_front', 'wheel_rear', 'fork', 'swingarm', 'battery', 'motor', 'fairing', 'fairing_top', 'headlight',
-                'seat', 'tail', 'tail_light', 'mudguard_front', 'mudguard_rear', 'handlebar', 'grip', 'peg', 'stand'];
+                'seat', 'tail', 'tail_light', 'mudguard_front', 'mudguard_rear', 'handlebar', 'grip', 'peg', 'stand',
+                'mirror_l', 'mirror_r', 'mirror_stalk_l', 'mirror_stalk_r'];
               const gone = NEED.filter(k => !of(ps, k).length);
               if (gone.length) mbs('it has no ' + gone.join(', '));
               /* it stands */
@@ -1296,7 +1307,8 @@ function findChromium() {
               if (noPt.length) mbs('it names no point for ' + noPt.join(', ') + ' (SHAPES.motorbike.points): a later step has nowhere to seat a rider, hold on or turn a wheel');
               if (P && !(Object.isFrozen(P) && NAMED.every(k => !pt(k) || Object.isFrozen(P[k])))) mbs('its points can be changed by whoever reads them — they are frozen, as the bike is the same bike for everyone');
               const seat = of(ps, 'seat').length ? ext(of(ps, 'seat')) : null;
-              if (seat && (seat.hi <= KNEE || seat.hi > HIP)) mbs('its seat\'s top is at ' + f3(seat.hi) + ' — a rider sits on it at his crotch, between the person\'s knee (' + f3(KNEE) + ') and his hips (' + f3(HIP) + ')');
+              /* the bound read off the new size, by the owner's choice of 2026-12-11 (above): it was over his knee and under his hips */
+              if (seat && (seat.hi < 0.95 * HIP || seat.hi > 1.1 * HIP)) mbs('its seat\'s top is at ' + f3(seat.hi) + ' — sized up by the owner\'s choice of 2026-12-11, a rider sits on it at his hips, from 0.95 to 1.1 of the person\'s hips\' height (' + f3(0.95 * HIP) + ' to ' + f3(1.1 * HIP) + ')');
               const grips = of(ps, 'grip').length ? ext(of(ps, 'grip')) : null;
               if (grips && seat && !(grips.lo > seat.hi && grips.hi < SHOULDER)) mbs('its grips are at ' + f3(grips.lo) + ' to ' + f3(grips.hi) + ' — over its seat (' + f3(seat.hi) + ') and under the person\'s shoulders (' + f3(SHOULDER) + ')');
               const pegs = of(ps, 'peg').length ? ext(of(ps, 'peg')) : null;
@@ -1304,6 +1316,17 @@ function findChromium() {
               if (seat) { const wf = of(ps, 'wheel_front').length ? ext(of(ps, 'wheel_front')) : null, L = e.z1 - e.z0;
                 if (wf && (wf.hi - wf.lo < 0.6 * seat.hi || wf.hi - wf.lo > 0.95 * seat.hi)) mbs('its front wheel is ' + f3(wf.hi - wf.lo) + ' across, ' + f3((wf.hi - wf.lo) / seat.hi) + ' of its seat\'s height — a motorbike\'s is 0.60 to 0.95 of it');
                 if (L < 1.9 * seat.hi || L > 2.6 * seat.hi) mbs('it is ' + f3(L) + ' long, ' + f3(L / seat.hi) + ' times its seat\'s height — a motorbike is 1.9 to 2.6 times as long, front to back along z'); }
+              /* its two mirrors (the owner's confirmed answer of 2026-12-11), each over its own grip */
+              const bar = of(ps, 'handlebar').length ? ext(of(ps, 'handlebar')) : null;
+              [['l', 1, 'left'], ['r', -1, 'right']].forEach(([sd, sg, nm]) => { const m = of(ps, 'mirror_' + sd), st = of(ps, 'mirror_stalk_' + sd), g = of(ps, 'grip').filter(p => Math.sign(p.x) === sg);
+                if (!m.length || !g.length) return; const mx = ext(m), gx = ext(g), cx = (mx.x0 + mx.x1) / 2, cz = (mx.z0 + mx.z1) / 2, across = Math.max(mx.x1 - mx.x0, mx.hi - mx.lo);
+                if (Math.sign(cx) !== sg) mbs('its ' + nm + ' mirror (mirror_' + sd + ') is on its ' + (sg > 0 ? 'right' : 'left') + ' side, at x ' + f3(cx) + ' — each mirror is on its own side, its left at +x');
+                else if (cx < gx.x0 || cx > gx.x1 || cz < gx.z0 - 0.02 || cz > gx.z1 + 0.02) mbs('its ' + nm + ' mirror (at x ' + f3(cx) + ', z ' + f3(cz) + ') does not stand over its ' + nm + ' grip (x ' + f3(gx.x0) + ' to ' + f3(gx.x1) + ', z ' + f3(gx.z0) + ' to ' + f3(gx.z1) + ')');
+                if (!(mx.lo > gx.hi)) mbs('its ' + nm + ' mirror comes down to ' + f3(mx.lo) + ' — it stands higher than its grip (' + f3(gx.hi) + ')');
+                if (!(mx.hi < HEADTOP)) mbs('its ' + nm + ' mirror reaches ' + f3(mx.hi) + ' — it stands lower than the person\'s head (' + f3(HEADTOP) + ')');
+                if (across < 0.025 || across > 0.06) mbs('its ' + nm + ' mirror is ' + f3(across) + ' across — a small round mirror, about 0.04 (0.025 to 0.06)');
+                if (mx.x0 < -0.5 || mx.x1 > 0.5 || mx.z0 < -0.5 || mx.z1 > 0.5) mbs('its ' + nm + ' mirror reaches out of its own square');
+                if (st.length && bar) { const sx = ext(st); if (!(sx.lo <= bar.hi + 0.005 && sx.hi >= mx.lo)) mbs('its ' + nm + ' mirror\'s stalk (' + f3(sx.lo) + ' to ' + f3(sx.hi) + ') does not rise from the handlebar (' + f3(bar.hi) + ') to its mirror (' + f3(mx.lo) + ')'); } });
               /* the points are on the parts they name */
               const on = (k, part, side) => { const v = pt(k), b = of(ps, part).filter(p => side === undefined || Math.sign(p.x) === side); if (!v || !b.length) return;
                 const x = ext(b), m = 0.006;
@@ -1324,7 +1347,8 @@ function findChromium() {
               /* what a later layer of snow finds */
               const T = MB.tops;
               if (!(Array.isArray(T) && Object.isFrozen(T) && ['seat', 'fairing_top', 'mudguard_front', 'mudguard_rear'].every(k => T.includes(k)))) mbs('it does not name, frozen, the parts whose tops face the sky, among them its seat, its fairing\'s top and both mudguards (SHAPES.motorbike.tops)');
-              else { const none = T.filter(k => !of(ps, k).length); if (none.length) mbs('it names ' + none.join(', ') + ' among its tops and has no such part'); }
+              else { const none = T.filter(k => !of(ps, k).length); if (none.length) mbs('it names ' + none.join(', ') + ' among its tops and has no such part');
+                if (T.some(k => /^mirror/.test(k))) mbs('it names a mirror among the parts whose tops face the sky — its mirrors face the rider'); }
               /* the world's colours, and nothing that is not one */
               /* not colours: words, a url, and ones that start with # but are not #rrggbb, so a rule loosened to /^#/ or left unanchored is caught */
               const NOTC = ['red', 'url(x)', '#zzz', '#fff', '#abcdef;x', '#12345', '#1234567'];

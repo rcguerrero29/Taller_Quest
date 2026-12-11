@@ -995,20 +995,22 @@ const SHAPES=(function(){
   /* ---------- THE MOTORBIKE (2026-12-10) — a small electric sporty motorbike for one rider: its SHAPE only ----------
      A plain shape that no world lays and no letter is bound to: no world sees it until one asks for it by name. Riding it,
      getting on and off, and calling it are later steps; this one is how it is built, so those steps find what they need.
-     ITS SIZE, read off the person: the jointed body (engine/engine3d.js, grep "THE JOINTED BODY") stands about 0.93 of a
-     tile under his hair, his hips at 0.30 and his knees at 0.16. A real rider's seat is at his crotch (about 0.8 m) and his
-     handlebars at his waist (about 1.0 m), so the bike is sized to his legs: about 0.31 of a tile to a metre, the scale this
-     engine's other vehicles already keep (a long sedan's wheels are 0.2 across). So: about 0.58 long (1.8 m), wheels about
-     0.196 across (0.6 m), the seat's top at 0.25 (0.8 m) and the grips at 0.31 (1.0 m). Beside his big head it reads small,
-     as every vehicle here does.
+     ITS SIZE, read off the person and then sized up: the jointed body (engine/engine3d.js, grep "THE JOINTED BODY") stands
+     about 0.93 of a tile under his hair, his hips at 0.30 and his knees at 0.16. A real rider's seat is at his crotch (about
+     0.8 m) and his handlebars at his waist (about 1.0 m), so the bike is first drawn to his legs, about 0.31 of a tile to a
+     metre: 0.58 long, wheels 0.196 across, the seat at 0.25 and the grips at 0.31. Beside his big head that read small, and
+     by the owner's choice of 2026-12-11 the whole of it is then made SIZE (1.2) times bigger, every part and every named
+     point together, so it is the same bike, bigger, and reads as a motorbike beside the people's heads at phone size. So:
+     about 0.70 long, wheels about 0.235 across, the seat's top at about 0.30 (level with his hips) and the grips at about
+     0.37, with two mirrors on stalks over the grips at about 0.45.
      ITS AXES: it points +z, the way a person stands facing, his left at +x, so a rider later sits on it as he stands. The
      wheels touch the floor at y 0, the whole of it inside its own square (a parked bike can be a tile one day).
      BUILT AS A MOTORBIKE IS ASSEMBLED: the frame first (the steering head, two spars down to the swingarm's pivot, the
      subframe back under the seat), then the wheels (the fork with the front wheel in it, the swingarm with the rear), then
      the drive (the battery box low between the wheels, the motor at the pivot, a belt back to the rear wheel), then the
      bodywork (the fairing with its headlight and screen, the cover along the spine where a tank would be, the seat, the
-     tail with its light, the mudguards), and last the handlebars, the foot pegs and the stand it rests on. Being electric
-     it has no fuel tank and no exhaust. It is pressed and moulded, so every bike is the same bike: nothing here varies
+     tail with its light, the mudguards), and last the handlebars with their two mirrors, the foot pegs and the stand it
+     rests on. Being electric it has no fuel tank and no exhaust. It is pressed and moulded, so every bike is the same bike: nothing here varies
      with where it stands, and only the world's colours change it.
      WHAT A LATER STEP READS, kept on the function as the street's pieces keep `.walk` (all frozen):
        · every part says what it is (`part`); the two wheels are their own parts, "wheel_front" and "wheel_rear", each to
@@ -1016,25 +1018,32 @@ const SHAPES=(function(){
        · `.points`: where a rider sits (seat), holds on (grip_l, grip_r) and puts his feet (peg_l, peg_r), and the axles;
        · `.front`: the way it points, [0,0,1];
        · `.tops`: the parts whose tops face the sky (the seat, the fairing's top, the spine's cover, the tail, the two
-         mudguards), so a later layer of snow or rain can find them.
+         mudguards), so a later layer of snow or rain can find them. The mirrors are not among them: they face the rider.
      ITS COLOURS ARE THE WORLD'S: `body` (the fairing, the spine's cover, the tail and the front mudguard) and `trim` (the
-     rims, a stripe down the fairing and the tail), each #rrggbb; anything else, or nothing, is its own red and cream. */
+     rims, a stripe down the fairing and the tail), each #rrggbb; anything else, or nothing, is its own red and cream. The
+     mirrors are the frame's dark grey with a pale glass face, the same on every colourway. */
   const BIKE=(function(){
     const WR=0.098,TR=0.076,TT=0.022,AY=WR,ZF=0.1925,ZR=-0.1925,RAKE=0.42;   /* the wheel: its tyre's ring and tube; the axles; the fork's lean */
     const up=L=>[0,AY+L*Math.cos(RAKE),ZF-L*Math.sin(RAKE)];                 /* a point up the fork's line from the front axle */
     const HEAD=up(0.185),CLAMP=up(0.205),PIVOT=[0,0.118,-0.048];
     const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.31,0.092],PEG=[0.074,0.1,-0.088];
-    const points=Object.freeze({seat:Object.freeze(SEAT.slice()),
-      grip_l:Object.freeze(GRIP.slice()),grip_r:Object.freeze([-GRIP[0],GRIP[1],GRIP[2]]),
-      peg_l:Object.freeze(PEG.slice()),peg_r:Object.freeze([-PEG[0],PEG[1],PEG[2]]),
-      axle_front:Object.freeze([0,AY,ZF]),axle_rear:Object.freeze([0,AY,ZR])});
-    return {WR,TR,TT,AY,ZF,ZR,RAKE,up,HEAD,CLAMP,PIVOT,SEAT,GRIP,PEG,points};})();
+    /* the owner's choice of 2026-12-11: every number in this bike is drawn at the size his legs ask, and the built bike and its
+       points are SIZE times that, together, so nothing in it moves against anything else */
+    const SIZE=1.2,at=v=>Object.freeze(v.map(n=>Math.round(n*SIZE*1e4)/1e4));
+    const points=Object.freeze({seat:at(SEAT),
+      grip_l:at(GRIP),grip_r:at([-GRIP[0],GRIP[1],GRIP[2]]),
+      peg_l:at(PEG),peg_r:at([-PEG[0],PEG[1],PEG[2]]),
+      axle_front:at([0,AY,ZF]),axle_rear:at([0,AY,ZR])});
+    /* a part made SIZE times bigger about the bike's own middle on the floor: where it stands and every size it has; its turn
+       and its stretch are kept, so its shape is kept */
+    const grow=p=>{const q={...p};["x","y","z","w","h","d","r","rt","rb","t"].forEach(k=>{if(typeof q[k]==="number")q[k]*=SIZE;});return q;};
+    return {WR,TR,TT,AY,ZF,ZR,RAKE,up,HEAD,CLAMP,PIVOT,SEAT,GRIP,PEG,SIZE,grow,points};})();
   const motorbike=(o)=>{const B=BIKE,p=[];
     const hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v)?v:null;
     const BODY=hex(o&&o.body)||"#C63A2C",TRIM=hex(o&&o.trim)||"#EDE6D6";
     const TYRE="#1F1F23",RIMHUB="#8E9299",FRAME="#3A3D43",FRAME2="#2C2F34",FORK="#C9CDD3",FORKLOW="#2E3136",
           CELL="#2B2E33",CELL2="#4A4F57",MOTOR="#6B7079",MOTOR2="#3E4249",SEATC="#2A2A2E",SEATC2="#1C1C20",
-          LAMPC="#FFF4D6",TAILC="#D2283A",GLASS="#A9C2D2",DISC="#B8BCC2",BELT="#26272B",RUBBER="#1A1A1D";
+          LAMPC="#FFF4D6",TAILC="#D2283A",GLASS="#A9C2D2",DISC="#B8BCC2",BELT="#26272B",RUBBER="#1A1A1D",MIRRORC="#D3DEE5";
     /* a round bar from a to b, and a flat one; each turned from upright by the bake's own order, yaw first (YXZ) */
     const turn=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz);
       return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,z:(a[2]+b[2])/2,h:L,rx:Math.atan2(dz,dy),rz:Math.asin(Math.max(-1,Math.min(1,-dx/L)))};};
@@ -1103,7 +1112,19 @@ const SHAPES=(function(){
       rod(X([0.054,B.PEG[1],B.PEG[2]],s),X([0.094,B.PEG[1],B.PEG[2]],s),0.0075,RUBBER,"peg"));});
     p.push(rod([0.044,0.078,-0.02],[0.096,0.006,-0.052],0.0055,FRAME2,"stand"),
       {s:"box",x:0.097,y:0.003,z:-0.053,w:0.018,h:0.006,d:0.012,c:FRAME2,part:"stand"});
-    return p;};
+    /* the two mirrors, bolted on last with the handlebar as a motorbike's are: from each side of the bar, just inside its grip,
+       a thin stalk rises and leans out, and on its top sits a small round mirror (about 0.04 across once the bike is sized
+       up): a shallow cup in the frame's grey, domed at the front, with a pale glass face on its back, turned back toward the
+       rider, tipped up toward his eyes (TIP) and toed in toward him (TOE) */
+    const TIP=0.3,TOE=0.15,MR=0.0175;
+    [-1,1].forEach(s=>{const side=s>0?"l":"r",M=X([0.09,0.372,0.087],s),ry=s*TOE;
+      const n=[Math.cos(TIP)*Math.sin(ry),-Math.sin(TIP),Math.cos(TIP)*Math.cos(ry)],along=k=>[M[0]+n[0]*k,M[1]+n[1]*k,M[2]+n[2]*k];
+      const F=along(0.0035),G=along(-0.0042);
+      p.push(rod(X([0.063,B.GRIP[1]+0.004,B.GRIP[2]+0.004],s),[M[0]-s*0.003,M[1]-MR+0.003,M[2]+0.002],0.0036,FRAME2,"mirror_stalk_"+side),
+        {s:"cyl",x:M[0],y:M[1],z:M[2],r:MR,h:0.007,rx:TIP+Math.PI/2,ry,c:FRAME2,part:"mirror_"+side},
+        {s:"sph",x:F[0],y:F[1],z:F[2],r:MR,sz:0.45,rx:TIP,ry,c:FRAME2,part:"mirror_"+side},
+        {s:"cyl",x:G[0],y:G[1],z:G[2],r:MR-0.0025,h:0.0016,rx:TIP+Math.PI/2,ry,c:MIRRORC,part:"mirror_"+side});});
+    return p.map(B.grow);};
   motorbike.points=BIKE.points;
   motorbike.front=Object.freeze([0,0,1]);
   motorbike.tops=Object.freeze(["seat","fairing_top","spine","tail","mudguard_front","mudguard_rear"]);
