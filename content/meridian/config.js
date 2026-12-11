@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v354";
+const GAMEV="mq-v356";
+/* mq-v356 (2026-12-11): a structure stood in a world (STRUCTURES) is drawn in the 3D camera, one mesh each built from the very parts the walking rule read, its lamps lit at night, and it goes to glass as one when it stands between you and the camera (engine/engine3d.js grep "STRUCTURES IN 3D"); the map and the flat cameras still show none; no world declares any, so no world changed. mq-v355 is another change's. */
 /* mq-v354 (2026-12-11): a pack may stand the shape library's walkway structures in a world (STRUCTURES, engine/engine.js grep "STRUCTURES STOOD IN A WORLD"): only a post or pier shuts the tile under it, every other tile under one is walked as floor, the flat cameras and the map draw a shut tile as floor, and nothing of a structure is drawn yet; no world declares any, so no world changed. mq-v351 to mq-v353 are other changes'. */
 /* mq-v352 (2026-12-10): the arcade's depth is a setting (SHAPES.arcade, `depth` from a quarter of a tile to a tile and a half), half a tile and the very same parts when nothing says it; no world stands the arcade, so no world changed. It was mq-v346 when it was built; mq-v350 and mq-v351 are other changes'. */
 /* mq-v351 (2026-12-10): the corner porch (SHAPES.porch) may be told what its walled side is (a plain wall, a doorway or a window) and which corners carry finials; told nothing new it is the porch it was, part for part, and no world lays one. It was mq-v345 when it was built; mq-v350, between main's mq-v349 and this one, is another change's. */
