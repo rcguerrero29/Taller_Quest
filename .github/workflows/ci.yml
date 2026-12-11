@@ -123,7 +123,7 @@ jobs:
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             node test/lib/structures-seam.js --base "$BEFORE"
           elif git rev-parse -q --verify "origin/main^{commit}" >/dev/null && [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]; then
-            echo "This push names no earlier commit, so the engine is compared with origin/main."
+            echo "This push names no earlier commit this checkout holds, so the engine is compared with origin/main."
             node test/lib/structures-seam.js --base origin/main
           else
             echo "SKIPPED: this push names no earlier commit and origin/main is this commit, so a pack with no structures was compared with this engine itself, not with an earlier one."
