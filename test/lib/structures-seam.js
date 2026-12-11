@@ -524,6 +524,8 @@ function nodeCheck(argv) {
         Object.keys(o.W).forEach(k => (o.W[k] || []).forEach(r => [...String(r)].forEach(c => L.add(c))));
         [...String(o.X)].forEach(c => L.add(c)); Object.keys(o.T).forEach(c => L.add(c)); n++; });
       if (n) from.push(p); });
+    /* and the two letters the engine itself writes: the outlines' into the rows, a person's into the grid */
+    L.add(E.OUTLINEG); L.add('N'); from.push('the outlines\' and a person\'s letters');
     const fg = E.flatG;
     if (typeof fg !== 'function') F.push(label + ' has no flatG, so no camera can draw a shut tile as floor');
     else {
