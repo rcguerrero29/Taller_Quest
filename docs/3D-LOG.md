@@ -1621,32 +1621,66 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Then, a natural pace** (the owner's decision: proportions kept, feet may glide): steps a second follow his speed, held between `BODYSTEPS` (2 and 5), from the distance and time handed to `t3Body`, never the clock inside the pose; standing, he rests as before.
 - **Measured, red first** on the first mq-v260: at the game's speed about 23 steps a second where 5 is the most; slowly, under 2; a foot always down and none in the ground. A copy with the limits removed is red in the upper sentence.
 
-### 2026-12-11 · the motorbike, about 1.2 times bigger, with two small round mirrors — built, not yet kept
+### 2026-12-11 · the motorbike, about 1.2 times bigger, with two small round mirrors, a round headlight and a black colourway — built, not yet kept
 - **The ask** (the owner's confirmed answers of 2026-12-11, on `SHAPES.motorbike`, bound to no letter and laid by no world):
   make it about 1.2 times bigger so it reads as a motorbike at phone size beside the people's heads; keep all three
   colourways; give it two small round mirrors on stalks, shown to him in pictures before they are kept; and give it no map
-  letter.
+  letter. Then, having seen the first pictures: keep the size and the mirrors; make the headlight round and less pointed,
+  a round lamp about the size it was in a thin silver ring, on every colourway; and add a fourth colourway beside the three,
+  which stay as they are: a flat near-black body that still reads under the game's light, plain silver-grey metal, no
+  stripes or trim and nothing over the top, with a plain name like the others'.
 - **Built** (`engine/shapes.js`, grep `const BIKE=`). Every number in the bike is still drawn at the size the person's legs
   ask, and the built bike and its named points are `SIZE` (1.2) times that together, about the bike's middle on the floor
   (`grow`: every place and size key, the turns and stretches kept, so the shape is the same shape). Its seat's top is now
   level with his hips (0.30), its grips at about 0.37, its length about 0.71 and its wheels about 0.235 across. Two mirrors
   about 0.04 across stand on thin stalks from the handlebar just inside each grip, angled back toward the rider, their tops
-  at about 0.468, 0.083 over the grips; they are not among the parts whose tops face the sky. The colourways are untouched and
-  the mirrors are the same grey and glass in all three. `GAMEV` and `CACHE` mq-v355. No world takes it, so no world changed.
-- **Cost.** 2740 → 3152 triangles (`test/engine.smoke.js`'s count); draw calls unchanged, one solid mesh and one glass.
+  at about 0.468, 0.083 over the grips; they are not among the parts whose tops face the sky. The first three colourways are
+  untouched and their mirrors are the same grey and glass in all three. `GAMEV` and `CACHE` mq-v355. No world takes it, so
+  no world changed.
+- **The round headlight** (grep `LAMPTIP`), made as a lamp is: a round lens, domed a little, set in the fairing's nose and
+  facing where the nose faces, and a thin ring of bright metal round its rim (`headlight_ring`, a torus, its own part). The
+  pointed one was a stretched ball about 0.073 across and 0.037 tall; the round face is about 0.046 across, 0.054 with its
+  ring, the same silver as the fork on the first three colourways and the black one's metal on the fourth.
+- **The fourth colourway, black and silver** (`SHAPES.motorbike.colourways`, the bike's own frozen list of the four, which the
+  test garage reads). Two more things a world may hand the bike: `metal`, the bright metal a rider sees (the fork's legs,
+  the headlight's ring, the handlebar, the mirrors' shells and stalks), and `stripes:false`, which leaves the two stripes
+  off. The black one is body `#3A3B40`, trim and metal `#B8BCC2`, no stripes; every other part is the first colourway's,
+  part for part. The value is planned into the parts, as the light gives only top 1.00 to the far side 0.66: the tyres, the
+  seat (`#2A2A2E` to `#1C1C20`) and the battery are the darkest things on it, then the body (about 0.23 of white) and the
+  frame, then the metal (about 0.73), so the body stays a step lighter than the seat it meets. It has no exhaust to make
+  silver: it is electric and never had one.
+- **Cost.** 2752 → 3320 triangles (`test/engine.smoke.js`'s count; the mirrors 400 of it, the headlight's ring 168), 3296 in
+  black (no stripes); draw calls unchanged, one solid mesh and one glass.
 - **Measured, red first** (`test/engine.smoke.js`, grep `THE MOTORBIKE`). One bound moved on purpose, said in the check's
   own comment: the seat's top, once between his knee and his hips, is read from 0.95 to 1.1 of his hips' height, so the old size
   and a bike grown to 1.4 are both red. Every ratio (wheels and length to the seat) and every other bound is as tight as it
   was. New: both mirrors and stalks exist, each on its own side, over its own grip, higher than its grip and at most 0.12
   over it (a short stalk), under his head, small, inside its square, stalks rising from the handlebar, no mirror among the
-  tops; and a colour in the bike's own drawing that is not `#rrggbb` is named with its part. `test/prims.js` fails when
+  tops; and a colour in the bike's own drawing that is not `#rrggbb` is named with its part, alone (the sentence about colours
+  handed to it is not said beside it, so a bad colour of its own points at its own cause). Then: its headlight's face is
+  as wide as it is tall within 0.15 either way, and 0.035 to 0.065 across, with a ring of its own centred round it, round
+  too, and silver-grey on every colourway; it names four colourways, frozen, the first three exactly as they were; built
+  in each, its body is that colourway's body colour and its stripes its trim; exactly one is near-black, and that one's body
+  is over 0.15 of white and lighter than its seat, its fork's legs, its wheels but their tyres, its handlebar, its mirrors
+  and its ring are silver-grey (no more than 0.08 between channels, 0.5 to 0.92 of white), it has no stripes, and it is
+  the first colourway's bike part for part without them; and a `metal` that is not a colour, or `stripes` that is not
+  `false`, leaves it the same bike. `test/prims.js` fails when
   `grow`'s list of keys and the place and size keys of the one list of what a part may say differ. Each fault planted in a
   copy outside the repository; the first round found a mirror raised near the rider's chin passed and a bad glass colour was
-  reported as a filter fault, and both were closed and planted again red.
+  reported as a filter fault, and both were closed and planted again red. The second round planted 23 faults in a copy
+  outside the repository, among them the old pointed lamp, a ring left off, too small, stretched or red, a lamp shrunk to
+  0.028, the black body pure black, mid grey or darker than its seat, gold or dark metal, a bar, mirrors or fork sliders
+  that ignore the metal, stripes kept, a part added to the black one only, a body part in the trim, a first colourway
+  changed by one step, a list of three or not frozen, a bad metal or `stripes:0` taken; every one was red in its own
+  sentence, and the nothing-planted run was green.
 - **The pictures** (`docs/mocks/2026-12-11-motorbike-size-mirrors/`, the test garage, `test/garage.html`, at phone width):
-  side, front, back, the three colourways and the game's camera, before and after, each beside a stand-in person. The garage's
+  side, front, back, the colourways and the game's camera, before and after, each beside a stand-in person; the after
+  frames show the round headlight and all four colourways, and two more show the black one from the front and in the
+  game's camera (`after-front-black.png`, `after-game-black.png`). A colourway is chosen on the page with `?way=0` to `3`. The garage's
   camera is fitted to all eight corners of each box (it was fitted to two, and cut the tail off in front view) and each
   colourway's name floats over its own bike.
 - **Not done.** The owner has not yet seen the pictures; the mirrors are kept only once he has, and the pull request waits
   for that. No world lays the bike, so it has not been seen in a street; no rider sits on it (a later step), the mirrors
-  reflect nothing, and at the game's camera they read as two dark dots. No phone measured.
+  reflect nothing, and at the game's camera they read as two dark dots (silver ones on the black bike). The metal is one
+  flat colour: a chrome look, shaded light to dark, was only tried in a picture outside the repository and is not in the
+  engine. No phone measured.

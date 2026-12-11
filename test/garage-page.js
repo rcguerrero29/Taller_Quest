@@ -1,6 +1,6 @@
 /* THE TEST GARAGE, its page (test/garage.html; what it is and how to open it is said there). The engine's motorbike stands on
    its stand on a floor marked in tiles, beside a person for scale, lit as the game lights a world, and seen from one of five
-   views; its colourways stand side by side in the last. window.garageState says when the page is ready and what it built
+   views, in the colourway ?way= names (0 to 3, the first when it names none); its four colourways stand side by side in the last. window.garageState says when the page is ready and what it built
    and measured, for a script that takes its pictures. Nothing here is a game's: no world, save or setting is read or touched.
 
    THE BIKE is SHAPES.motorbike (engine/shapes.js, loaded as the game loads it) built by the engine's own shape builder,
@@ -16,11 +16,11 @@
   const G = window.GardenLib, THREE = window.THREE;
   const q = new URLSearchParams(location.search);
   const VIEWS = { side: 'side on, from its left', front: 'three-quarter, from in front', back: 'three-quarter, from behind',
-    game: 'from the game\'s own camera', colours: 'three colourways' };
+    game: 'from the game\'s own camera', colours: 'its colourways side by side' };
   const view = Object.prototype.hasOwnProperty.call(VIEWS, q.get('view')) ? q.get('view') : 'side';
-  /* the colourways: a body colour and a trim colour each, as a world would hand them over */
-  const WAYS = [{ name: 'red and cream', body: '#C63A2C', trim: '#EDE6D6' }, { name: 'teal and graphite', body: '#2E8C87', trim: '#2A2D33' },
-    { name: 'white and blue', body: '#E6E4DE', trim: '#2F5FA8' }];
+  /* the colourways are the engine's own list (SHAPES.motorbike.colourways), each a set of colours handed over as a world
+     would hand it; read when the page is ready, so a missing list is said, not guessed */
+  let WAYS = [], wayAt = 0;
   const state = window.garageState = { ready: false, view, error: null, notes: [] };
   const status = document.getElementById('status'), say = t => { status.textContent = t; };
 
@@ -134,6 +134,9 @@
     let src, B;
     try {
       if (typeof SHAPES !== 'object' || !SHAPES || typeof SHAPES.motorbike !== 'function') throw new Error('engine/shapes.js has no motorbike');
+      WAYS = SHAPES.motorbike.colourways;
+      if (!Array.isArray(WAYS) || !WAYS.length) throw new Error('engine/shapes.js names no colourways for the motorbike (SHAPES.motorbike.colourways)');
+      const wq = q.get('way'); wayAt = /^[0-9]$/.test(wq || '') && +wq < WAYS.length ? +wq : 0;
       const r = await fetch('../engine/engine3d.js', { cache: 'no-store' });
       if (!r.ok) throw new Error('engine/engine3d.js could not be read (' + r.status + ')');
       src = await r.text();
@@ -147,7 +150,7 @@
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ color: G.LOOK.ground }));
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
     const grid = new THREE.GridHelper(12, 12, 0x6f6650, 0x6f6650); grid.position.set(0.5, 0.001, 0.5); scene.add(grid);
-    const bike = way => { const parts = SHAPES.motorbike({ body: way.body, trim: way.trim }), m = B.t3MeshOf(parts, { bike: way.name }, null); scene.add(m); return { m, parts }; };
+    const bike = way => { const parts = SHAPES.motorbike(way), m = B.t3MeshOf(parts, { bike: way.name }, null); scene.add(m); return { m, parts }; };
     const box = o => new THREE.Box3().setFromObject(o), corners = b => [b.min.x, b.max.x].flatMap(x => [b.min.y, b.max.y].flatMap(y => [b.min.z, b.max.z].map(z => new THREE.Vector3(x, y, z))));   /* all eight, so the camera is fitted to the whole box and no end of the bike is cut off */
     let first;
     if (view === 'colours') {   /* one behind another, each turned to show its left, far enough apart that none overlaps the next, each named over its own bike */
@@ -156,7 +159,7 @@
       if (man) { man.position.set(1.3, 0, 0.64); man.rotation.y = Math.PI / 2; }
       az = Math.PI / 2; tilt = 0.5; fovV = 22;
     } else {
-      first = bike(WAYS[0]); pts.push(...corners(box(first.m)));
+      first = bike(WAYS[wayAt]); pts.push(...corners(box(first.m)));
       if (view === 'game') { first.m.rotation.y = Math.PI / 2; gameCam = true; if (man) man.position.set(0.62, 0, -0.05); }   /* parked across the street, its side to the camera */
       az = view === 'side' ? Math.PI / 2 : view === 'front' ? Math.PI * 0.27 : view === 'back' ? Math.PI * 0.8 : 0;
       tilt = view === 'side' ? 0.08 : 0.3; fovV = 22;
@@ -169,7 +172,8 @@
     const P = SHAPES.motorbike.points;
     state.bike = { tris: g0.attributes.position.count / 3, glass: first.m.children.length, long: +(bb.max.z - bb.min.z).toFixed(3), wide: +(bb.max.x - bb.min.x).toFixed(3), high: +bb.max.y.toFixed(3),
       seat: P.seat[1], grips: P.grip_l[1], pegs: P.peg_l[1], wheel: +(2 * (P.axle_front[1])).toFixed(3) };
-    say('The engine\'s motorbike, ' + VIEWS[view] + (man ? ', beside a person (a stand-in, ' + state.person.tall + ' of a tile tall)' : ', with no person: ' + state.notes.join('; ')) +
+    state.way = view === 'colours' ? WAYS.map(w => w.name) : WAYS[wayAt].name;
+    say('The engine\'s motorbike, ' + (view === 'colours' ? 'its ' + WAYS.length + ' colourways side by side' : VIEWS[view] + ', ' + WAYS[wayAt].name) + (man ? ', beside a person (a stand-in, ' + state.person.tall + ' of a tile tall)' : ', with no person: ' + state.notes.join('; ')) +
       '. The squares are tiles. Drag or ⟲ ⟳ to turn.');
     draw(); state.ready = true;
   })();

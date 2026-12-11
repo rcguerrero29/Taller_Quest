@@ -1353,12 +1353,65 @@ function findChromium() {
               /* the world's colours, and nothing that is not one */
               /* not colours: words, a url, and ones that start with # but are not #rrggbb, so a rule loosened to /^#/ or left unanchored is caught */
               const NOTC = ['red', 'url(x)', '#zzz', '#fff', '#abcdef;x', '#12345', '#1234567'];
-              let cps = null, bad = null; try { cps = MB({ body: '#123456', trim: '#ABCDEF' }); bad = NOTC.map(v => [v, MB({ body: v, trim: v })]); } catch (er) { mbs('it throws when it is handed colours: ' + er.message); }
+              let cps = null, bad = null; try { cps = MB({ body: '#123456', trim: '#ABCDEF' }); bad = NOTC.map(v => [v, MB({ body: v, trim: v, metal: v })]).concat([0, 'false', null, 'no'].map(v => [v, MB({ stripes: v })])); } catch (er) { mbs('it throws when it is handed colours: ' + er.message); }
               if (cps && !(cps.some(p => p.c === '#123456') && cps.some(p => p.c === '#ABCDEF'))) mbs('handed a body colour and a trim colour, it does not wear them both');
               const notOwn = ps.filter(p => !/^#[0-9a-fA-F]{6}$/.test(p.c) || (p.cb !== undefined && !/^#[0-9a-fA-F]{6}$/.test(p.cb))); if (notOwn.length) mbs('its own ' + [...new Set(notOwn.map(p => p.part))].join(', ') + ' is drawn in a colour that is not one (#rrggbb): ' + JSON.stringify(notOwn[0].c) + (notOwn[0].cb !== undefined ? ' / ' + JSON.stringify(notOwn[0].cb) : ''));
-              if (bad) { const kept = bad.filter(([, b]) => b.some(p => !/^#[0-9a-fA-F]{6}$/.test(p.c)) || JSON.stringify(b) !== JSON.stringify(ps)).map(([v]) => JSON.stringify(v));
-                if (kept.length) mbs('handed ' + kept.join(', ') + ' — not a colour (#rrggbb) — it does not keep its own colours, the same bike as built with none'); }
+              /* when the bike's own drawing has a colour that is not one, every build carries it, handed colours or not: that is
+                 said once, above, by its part, and the sentence about handed colours is not said too, so it points at the cause */
+              if (bad && !notOwn.length) { const kept = bad.filter(([, b]) => b.some(p => !/^#[0-9a-fA-F]{6}$/.test(p.c)) || JSON.stringify(b) !== JSON.stringify(ps)).map(([v]) => JSON.stringify(v));
+                if (kept.length) mbs('handed ' + kept.join(', ') + ' — not a colour (#rrggbb) as its body, trim or metal, or not false as its stripes — it does not keep its own colours and its stripes, the same bike as built with none'); }
               if (JSON.stringify(MB()) !== JSON.stringify(ps) || JSON.stringify(MB({ x: 3, y: 5 })) !== JSON.stringify(ps)) mbs('two builds, or two places, give two different bikes — it is pressed and moulded, the same bike every time');
+              /* THE ROUND HEADLIGHT AND THE FOURTH COLOURWAY (the owner's confirmed answer of 2026-12-11). The headlight is round,
+                 not pointed: its face (the part "headlight") is as wide across as it is tall, within 0.15 either way (the pointed
+                 one was twice as wide as tall), and about the size it was (0.035 to 0.065 across; the pointed one was 0.073 across and
+                 0.037 tall, about 0.052 for a round face of the same area); a ring of its
+                 own ("headlight_ring") stands round it, centred on it, at least as wide, round too, and silver-grey on every
+                 colourway. The colourways are the bike's own frozen list (SHAPES.motorbike.colourways): the three it was first
+                 drawn in, as they were, and a fourth, black, beside them. Built in each, every part of its body (fairing, its
+                 top, the spine's cover, the tail, the front mudguard and the belly) wears that colourway's body colour and its
+                 stripes its trim, so no colourway wears another's. The black one: a near-black body (its value under 0.3 of
+                 white) that still reads under the game's light (over 0.15 of white, and lighter than its seat); silver-grey
+                 metal (no more colour than 0.08 between its channels, its value from 0.5 to 0.92) in the fork's legs, both wheels
+                 but their tyres, the handlebar, the mirrors and their stalks and the headlight's ring; no stripes; and nothing
+                 else on it: its parts are the first colourway's, part for part and place for place, without the two stripes. */
+              const rgb = h => { const n = parseInt(String(h).slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+              const val = h => lum(h) / 255, chroma = h => { const c = rgb(h); return Math.max(...c) - Math.min(...c); };
+              const silver = h => /^#[0-9a-fA-F]{6}$/.test(h || '') && chroma(h) <= 0.08 && val(h) >= 0.5 && val(h) <= 0.92;
+              const lamp = of(ps, 'headlight');
+              if (lamp.length) { const L = ext(lamp), ac = L.x1 - L.x0, up = L.hi - L.lo;
+                if (!(up > 0) || ac / up > 1.15 || ac / up < 1 / 1.15) mbs('its headlight\'s face is ' + f3(ac) + ' across and ' + f3(up) + ' tall — a round lamp is as wide as it is tall (within 0.15 either way), not stretched into a point');
+                if (ac < 0.035 || ac > 0.065) mbs('its headlight\'s face is ' + f3(ac) + ' across — about the size it was (0.035 to 0.065)');
+                const rg = of(ps, 'headlight_ring');
+                if (!rg.length) mbs('its headlight has no ring round it (headlight_ring)');
+                else { const G = ext(rg), gac = G.x1 - G.x0, gup = G.hi - G.lo, d = Math.hypot((G.x0 + G.x1 - L.x0 - L.x1) / 2, (G.lo + G.hi - L.lo - L.hi) / 2);
+                  if (d > 0.005 || gac < ac || gup < 0.9 * up) mbs('its headlight\'s ring (' + f3(gac) + ' across, ' + f3(gup) + ' tall, ' + f3(d) + ' off its middle) does not stand round its face (' + f3(ac) + ' across, ' + f3(up) + ' tall)');
+                  if (!(gup > 0) || gac / gup > 1.15 || gac / gup < 1 / 1.15) mbs('its headlight\'s ring is ' + f3(gac) + ' across and ' + f3(gup) + ' tall — round, as its lamp is'); } }
+              const WAYS = MB.colourways, BODYP = ['fairing', 'fairing_top', 'spine', 'tail', 'mudguard_front', 'belly'];
+              const FIRST3 = [['red and cream', '#C63A2C', '#EDE6D6'], ['teal and graphite', '#2E8C87', '#2A2D33'], ['white and blue', '#E6E4DE', '#2F5FA8']];
+              if (!(Array.isArray(WAYS) && Object.isFrozen(WAYS) && WAYS.every(w => w && Object.isFrozen(w) && typeof w.name === 'string' && /^#[0-9a-fA-F]{6}$/.test(w.body) && /^#[0-9a-fA-F]{6}$/.test(w.trim))))
+                mbs('it does not name, frozen, the colourways it is shown in, each with a name, a body colour and a trim colour (SHAPES.motorbike.colourways)');
+              else {
+                if (WAYS.length !== 4) mbs('it names ' + WAYS.length + ' colourways — the three it was first drawn in and a black one, four');
+                FIRST3.forEach(([n, b, t], i) => { const w = WAYS[i]; if (!w || w.name !== n || w.body.toUpperCase() !== b || w.trim.toUpperCase() !== t || w.metal !== undefined || w.stripes !== undefined)
+                  mbs('its colourway ' + (i + 1) + ' is ' + JSON.stringify(w) + ' — the first three stay as they were: ' + n + ' (' + b + ', ' + t + ')'); });
+                if (WAYS[0] && JSON.stringify(MB(WAYS[0])) !== JSON.stringify(ps)) mbs('built in its first colourway (' + WAYS[0].name + ') it is not the bike built with nothing handed to it');
+                WAYS.forEach(w => { let b = null; try { b = MB(w); } catch (er) { mbs('it throws when it is built in its colourway ' + w.name + ': ' + er.message); return; }
+                  const off = b.filter(p => BODYP.includes(p.part) && p.c !== w.body).concat(b.filter(p => p.part === 'stripe' && p.c !== w.trim));
+                  if (off.length) mbs('built in ' + w.name + ', its ' + [...new Set(off.map(p => p.part))].join(', ') + ' wear' + (off.length > 1 ? '' : 's') + ' ' + [...new Set(off.map(p => p.c))].join(', ') + ' — each colourway\'s body is its own body colour (' + w.body + ') and its stripes its own trim (' + w.trim + ')');
+                  const ring = b.filter(p => p.part === 'headlight_ring');
+                  if (ring.length && !ring.every(p => silver(p.c))) mbs('built in ' + w.name + ', its headlight\'s ring is ' + ring.map(p => p.c).join(', ') + ' — a thin silver ring, on every colourway'); });
+                const dark = WAYS.filter(w => val(w.body) < 0.3);
+                if (dark.length !== 1) mbs('it names ' + dark.length + ' colourways with a near-black body (under 0.3 of white) — one, the black one');
+                else { const w = dark[0], b = MB(w), sc = of(b, 'seat');
+                  if (val(w.body) < 0.15 || (sc.length && !(val(w.body) > val(sc[0].c)))) mbs('its black colourway\'s body (' + w.body + ', ' + f3(val(w.body)) + ' of white) is too dark to read under the game\'s light — over 0.15 of white and lighter than its seat (' + (sc.length ? sc[0].c : 'none') + ')');
+                  const legs = of(b, 'fork').filter(p => p.s === 'cyl'), rims = ['wheel_front', 'wheel_rear'].flatMap(k => { const q = of(b, k), tr = q.filter(p => p.s === 'torus'), tyre = tr.length ? tr.reduce((a, c) => (c.r > a.r ? c : a)) : null; return q.filter(p => p !== tyre); });
+                  const metal = [...legs, ...rims, ...['handlebar', 'mirror_l', 'mirror_r', 'mirror_stalk_l', 'mirror_stalk_r', 'headlight_ring'].flatMap(k => of(b, k))];
+                  const notS = metal.filter(p => !silver(p.c));
+                  if (!legs.length || !rims.length || notS.length) mbs('its black colourway\'s metal is not silver-grey: ' + (notS.length ? [...new Set(notS.map(p => p.part + ' ' + p.c))].join(', ') : 'it has no fork legs or rims to look at') + ' — the fork, the wheels but their tyres, the handlebar, the mirrors and the headlight\'s ring are plain silver-grey');
+                  if (of(b, 'stripe').length) mbs('its black colourway has ' + of(b, 'stripe').length + ' stripes — it is plain, no stripes or trim');
+                  const shape = q => JSON.stringify(q.filter(p => p.part !== 'stripe').map(p => { const o = { ...p }; delete o.c; delete o.cb; return o; }));
+                  if (shape(b) !== shape(ps)) mbs('its black colourway is not the same bike as the first, part for part, without its stripes — nothing is added to it or moved'); }
+              }
             }
           }
         }
