@@ -1587,11 +1587,11 @@ const CANDIDATES = [
         const back = offs.filter(c => c.world === world).map(c => { const b = [c, c.x, c.y, c.fx, c.fy];
           const h = c.den && c.den[0] === world ? [c.den[1], c.den[2]] : c.home; c.x = c.fx = h[0]; c.y = c.fy = h[1]; return b; });
         const askedAt = offs.map(sq), tooNear = back.some(([c]) => Math.abs(c.x - px) + Math.abs(c.y - py) < 2);
-        const found = nearestDog(); CRIT.splice(CRIT.indexOf(decoy), 1);
+        const found = nearestDog(), foundAt = found && sq(found); CRIT.splice(CRIT.indexOf(decoy), 1);
         back.forEach(([c, x, y, x2, y2]) => { c.x = x; c.y = y; c.fx = x2; c.fy = y2; });
         const offSay = 'you at ' + world + ' ' + px + ',' + py + '; ' + (offs.length ? offs.map((c, i) => 'office dog at ' + wasAt[i] + ', asked with him at ' + askedAt[i]).join('; ') : 'no office dog');
         if (tooNear) P.push('the office dog\'s own square is beside the spot the paw menu is asked from (' + offSay + '), so this check cannot ask past him');
-        if (found !== s) P.push('from a room with no dog in it the paw menu reached ' + (found ? '"' + (found.name || found.role || found.kind) + '" at ' + sq(found) : 'nobody') + ', not the star dog — it finds him by his role, whatever he is called and wherever he stands in the list (' + offSay + ')');
+        if (found !== s) P.push('from a room with no dog in it the paw menu reached ' + (found ? '"' + (found.name || found.role || found.kind) + '" at ' + foundAt : 'nobody') + ', not the star dog — it finds him by his role, whatever he is called and wherever he stands in the list (' + offSay + ')');
         return P;
         } finally { window.toast = toast0; }
       });
@@ -5797,12 +5797,12 @@ const CANDIDATES = [
       const back = offs.filter(c => c.world === world).map(c => { const b = [c, c.x, c.y, c.fx, c.fy];
         const h = c.den && c.den[0] === world ? [c.den[1], c.den[2]] : c.home; c.x = c.fx = h[0]; c.y = c.fy = h[1]; return b; });
       const askedAt = offs.map(sq), tooNear = back.some(([c]) => Math.abs(c.x - px) + Math.abs(c.y - py) < 2);
-      const found = nearestDog();
+      const found = nearestDog(), foundAt = found && sq(found);
       back.forEach(([c, x, y, x2, y2]) => { c.x = x; c.y = y; c.fx = x2; c.fy = y2; });
       const offSay = offs.length ? offs.map((c, i) => 'office dog at ' + wasAt[i] + ', asked with him at ' + askedAt[i]).join('; ') : 'no office dog';
       if (tooNear) problems.push('the office dog\'s own square is beside the spot the whistle is asked from (you at hq 10,11; ' + offSay + '), so this check cannot ask past him');
       if (found !== star) problems.push('the paw menu can no longer reach the dog in another world (it reached ' +
-        (found ? (found.role || found.name || found.kind) + ' at ' + sq(found) : 'nobody') + '; you at hq 10,11; ' + offSay + ')');
+        (found ? (found.role || found.name || found.kind) + ' at ' + foundAt : 'nobody') + '; you at hq 10,11; ' + offSay + ')');
 
       star.world = keep.w; star.x = star.fx = keep.x; star.y = star.fy = keep.y;
       star.follow = keep.f; star.holdT = keep.h; star.stayT = keep.s;
