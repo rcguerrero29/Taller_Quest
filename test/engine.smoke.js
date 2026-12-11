@@ -1364,9 +1364,10 @@ function findChromium() {
               /* THE ROUND HEADLIGHT AND THE FOURTH COLOURWAY (the owner's confirmed answer of 2026-12-11). The headlight is round,
                  not pointed: its face (the part "headlight") is as wide across as it is tall, within 0.15 either way (the pointed
                  one was twice as wide as tall), and about the size it was (0.035 to 0.065 across; the pointed one was 0.073 across and
-                 0.037 tall, about 0.052 for a round face of the same area); a ring of its
-                 own ("headlight_ring") stands round it, centred on it, at least as wide, round too, and silver-grey on every
-                 colourway. The colourways are the bike's own frozen list (SHAPES.motorbike.colourways): the three it was first
+                 0.037 tall, about 0.052 for a round face of the same area); a lens domed a little, at most 0.6 of its width
+                 deep, not stretched forward into a point; a ring of its own ("headlight_ring") stands round it, centred on it
+                 in all three directions (so neither sunk in the fairing nor floating ahead), at least as wide and thin (at most
+                 0.008 each side of its face), round too, and silver-grey on every colourway. The colourways are the bike's own frozen list (SHAPES.motorbike.colourways): the three it was first
                  drawn in, as they were, and a fourth, black, beside them. Built in each, every part of its body (fairing, its
                  top, the spine's cover, the tail, the front mudguard and the belly) wears that colourway's body colour and its
                  stripes its trim, so no colourway wears another's. The black one: a near-black body (its value under 0.3 of
@@ -1381,15 +1382,17 @@ function findChromium() {
               if (lamp.length) { const L = ext(lamp), ac = L.x1 - L.x0, up = L.hi - L.lo;
                 if (!(up > 0) || ac / up > 1.15 || ac / up < 1 / 1.15) mbs('its headlight\'s face is ' + f3(ac) + ' across and ' + f3(up) + ' tall — a round lamp is as wide as it is tall (within 0.15 either way), not stretched into a point');
                 if (ac < 0.035 || ac > 0.065) mbs('its headlight\'s face is ' + f3(ac) + ' across — about the size it was (0.035 to 0.065)');
+                if (L.z1 - L.z0 > 0.6 * ac) mbs('its headlight is ' + f3(L.z1 - L.z0) + ' deep for a face ' + f3(ac) + ' across — a round lens domed a little (at most 0.6 of its width deep), not stretched forward into a point');
                 const rg = of(ps, 'headlight_ring');
                 if (!rg.length) mbs('its headlight has no ring round it (headlight_ring)');
-                else { const G = ext(rg), gac = G.x1 - G.x0, gup = G.hi - G.lo, d = Math.hypot((G.x0 + G.x1 - L.x0 - L.x1) / 2, (G.lo + G.hi - L.lo - L.hi) / 2);
+                else { const G = ext(rg), gac = G.x1 - G.x0, gup = G.hi - G.lo, d = Math.hypot((G.x0 + G.x1 - L.x0 - L.x1) / 2, (G.lo + G.hi - L.lo - L.hi) / 2, (G.z0 + G.z1 - L.z0 - L.z1) / 2);
+                  if (gac - ac > 0.016) mbs('its headlight\'s ring is ' + f3(gac) + ' across round a face ' + f3(ac) + ' across — a thin ring, at most 0.008 each side of its face');
                   if (d > 0.005 || gac < ac || gup < 0.9 * up) mbs('its headlight\'s ring (' + f3(gac) + ' across, ' + f3(gup) + ' tall, ' + f3(d) + ' off its middle) does not stand round its face (' + f3(ac) + ' across, ' + f3(up) + ' tall)');
                   if (!(gup > 0) || gac / gup > 1.15 || gac / gup < 1 / 1.15) mbs('its headlight\'s ring is ' + f3(gac) + ' across and ' + f3(gup) + ' tall — round, as its lamp is'); } }
               const WAYS = MB.colourways, BODYP = ['fairing', 'fairing_top', 'spine', 'tail', 'mudguard_front', 'belly'];
               const FIRST3 = [['red and cream', '#C63A2C', '#EDE6D6'], ['teal and graphite', '#2E8C87', '#2A2D33'], ['white and blue', '#E6E4DE', '#2F5FA8']];
-              if (!(Array.isArray(WAYS) && Object.isFrozen(WAYS) && WAYS.every(w => w && Object.isFrozen(w) && typeof w.name === 'string' && /^#[0-9a-fA-F]{6}$/.test(w.body) && /^#[0-9a-fA-F]{6}$/.test(w.trim))))
-                mbs('it does not name, frozen, the colourways it is shown in, each with a name, a body colour and a trim colour (SHAPES.motorbike.colourways)');
+              if (!(Array.isArray(WAYS) && Object.isFrozen(WAYS) && WAYS.every(w => w && Object.isFrozen(w) && typeof w.name === 'string' && /^#[0-9a-fA-F]{6}$/.test(w.body) && /^#[0-9a-fA-F]{6}$/.test(w.trim) && (w.metal === undefined || /^#[0-9a-fA-F]{6}$/.test(w.metal)) && (w.stripes === undefined || w.stripes === false))))
+                mbs('it does not name, frozen, the colourways it is shown in, each with a name, a body colour and a trim colour, any metal a colour (#rrggbb) and any stripes false (SHAPES.motorbike.colourways)');
               else {
                 if (WAYS.length !== 4) mbs('it names ' + WAYS.length + ' colourways — the three it was first drawn in and a black one, four');
                 FIRST3.forEach(([n, b, t], i) => { const w = WAYS[i]; if (!w || w.name !== n || w.body.toUpperCase() !== b || w.trim.toUpperCase() !== t || w.metal !== undefined || w.stripes !== undefined)
