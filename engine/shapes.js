@@ -991,6 +991,123 @@ const SHAPES=(function(){
     {s:"torus",x:0,y:0.37,z:0,r:0.068,t:0.012,rx:Math.PI/2,c:IRON2,part:"band"},
     {s:"sph",x:0,y:0.42,z:0,r:0.068,sy:0.7,c:"#34363A",part:"cap"},
     {s:"sph",x:0,y:0.475,z:0,r:0.018,c:IRON2,part:"cap"}];
+
+  /* ---------- THE MOTORBIKE (2026-12-10) — a small electric sporty motorbike for one rider: its SHAPE only ----------
+     A plain shape that no world lays and no letter is bound to: no world sees it until one asks for it by name. Riding it,
+     getting on and off, and calling it are later steps; this one is how it is built, so those steps find what they need.
+     ITS SIZE, read off the person: the jointed body (engine/engine3d.js, grep "THE JOINTED BODY") stands about 0.93 of a
+     tile under his hair, his hips at 0.30 and his knees at 0.16. A real rider's seat is at his crotch (about 0.8 m) and his
+     handlebars at his waist (about 1.0 m), so the bike is sized to his legs: about 0.31 of a tile to a metre, the scale this
+     engine's other vehicles already keep (a long sedan's wheels are 0.2 across). So: about 0.58 long (1.8 m), wheels about
+     0.196 across (0.6 m), the seat's top at 0.25 (0.8 m) and the grips at 0.31 (1.0 m). Beside his big head it reads small,
+     as every vehicle here does.
+     ITS AXES: it points +z, the way a person stands facing, his left at +x, so a rider later sits on it as he stands. The
+     wheels touch the floor at y 0, the whole of it inside its own square (a parked bike can be a tile one day).
+     BUILT AS A MOTORBIKE IS ASSEMBLED: the frame first (the steering head, two spars down to the swingarm's pivot, the
+     subframe back under the seat), then the wheels (the fork with the front wheel in it, the swingarm with the rear), then
+     the drive (the battery box low between the wheels, the motor at the pivot, a belt back to the rear wheel), then the
+     bodywork (the fairing with its headlight and screen, the cover along the spine where a tank would be, the seat, the
+     tail with its light, the mudguards), and last the handlebars, the foot pegs and the stand it rests on. Being electric
+     it has no fuel tank and no exhaust. It is pressed and moulded, so every bike is the same bike: nothing here varies
+     with where it stands, and only the world's colours change it.
+     WHAT A LATER STEP READS, kept on the function as the street's pieces keep `.walk` (all frozen):
+       · every part says what it is (`part`); the two wheels are their own parts, "wheel_front" and "wheel_rear", each to
+         be turned about its own axle (points.axle_front, points.axle_rear, an axle along x);
+       · `.points`: where a rider sits (seat), holds on (grip_l, grip_r) and puts his feet (peg_l, peg_r), and the axles;
+       · `.front`: the way it points, [0,0,1];
+       · `.tops`: the parts whose tops face the sky (the seat, the fairing's top, the spine's cover, the tail, the two
+         mudguards), so a later layer of snow or rain can find them.
+     ITS COLOURS ARE THE WORLD'S: `body` (the fairing, the spine's cover, the tail and the front mudguard) and `trim` (the
+     rims, a stripe down the fairing and the tail), each #rrggbb; anything else, or nothing, is its own red and cream. */
+  const BIKE=(function(){
+    const WR=0.098,TR=0.076,TT=0.022,AY=WR,ZF=0.1925,ZR=-0.1925,RAKE=0.42;   /* the wheel: its tyre's ring and tube; the axles; the fork's lean */
+    const up=L=>[0,AY+L*Math.cos(RAKE),ZF-L*Math.sin(RAKE)];                 /* a point up the fork's line from the front axle */
+    const HEAD=up(0.185),CLAMP=up(0.205),PIVOT=[0,0.118,-0.048];
+    const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.31,0.092],PEG=[0.074,0.1,-0.088];
+    const points=Object.freeze({seat:Object.freeze(SEAT.slice()),
+      grip_l:Object.freeze(GRIP.slice()),grip_r:Object.freeze([-GRIP[0],GRIP[1],GRIP[2]]),
+      peg_l:Object.freeze(PEG.slice()),peg_r:Object.freeze([-PEG[0],PEG[1],PEG[2]]),
+      axle_front:Object.freeze([0,AY,ZF]),axle_rear:Object.freeze([0,AY,ZR])});
+    return {WR,TR,TT,AY,ZF,ZR,RAKE,up,HEAD,CLAMP,PIVOT,SEAT,GRIP,PEG,points};})();
+  const motorbike=(o)=>{const B=BIKE,p=[];
+    const hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v)?v:null;
+    const BODY=hex(o&&o.body)||"#C63A2C",TRIM=hex(o&&o.trim)||"#EDE6D6";
+    const TYRE="#1F1F23",RIMHUB="#8E9299",FRAME="#3A3D43",FRAME2="#2C2F34",FORK="#C9CDD3",FORKLOW="#2E3136",
+          CELL="#2B2E33",CELL2="#4A4F57",MOTOR="#6B7079",MOTOR2="#3E4249",SEATC="#2A2A2E",SEATC2="#1C1C20",
+          LAMPC="#FFF4D6",TAILC="#D2283A",GLASS="#A9C2D2",DISC="#B8BCC2",BELT="#26272B",RUBBER="#1A1A1D";
+    /* a round bar from a to b, and a flat one; each turned from upright by the bake's own order, yaw first (YXZ) */
+    const turn=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz);
+      return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,z:(a[2]+b[2])/2,h:L,rx:Math.atan2(dz,dy),rz:Math.asin(Math.max(-1,Math.min(1,-dx/L)))};};
+    const rod=(a,b,r,c,part)=>({s:"cyl",...turn(a,b),r,c,part});
+    const bar=(a,b,w,d,c,part)=>({s:"box",...turn(a,b),w,d,c,part});
+    const X=(v,sx)=>[sx*v[0],v[1],v[2]];
+    /* 1 · THE FRAME: the steering head on the fork's line, two spars down and back to the swingarm's pivot, and the
+       subframe that carries the seat and the tail */
+    p.push(rod(B.up(0.16),B.up(0.215),0.017,FRAME,"frame"));
+    [-1,1].forEach(s=>{p.push(bar([s*0.044,B.HEAD[1]-0.004,B.HEAD[2]-0.012],[s*0.044,B.PIVOT[1]+0.012,B.PIVOT[2]+0.006],0.008,0.018,FRAME,"frame"),
+      bar([s*0.03,0.205,-0.02],[s*0.026,0.232,-0.2],0.01,0.012,FRAME2,"frame"),
+      bar([s*0.04,B.PIVOT[1],B.PIVOT[2]],[s*0.03,0.205,-0.03],0.01,0.012,FRAME2,"frame"));});
+    /* 2 · THE WHEELS, each its own part to turn about its axle: a chunky tyre, the rim in the trim's colour, five cast spokes,
+       the hub, and a brake disc on its left. The tyre's ring is turned half a step so a corner of it stands on the floor */
+    [["wheel_front",B.ZF],["wheel_rear",B.ZR]].forEach(([name,z])=>{const A=[0,B.AY,z];
+      p.push({s:"torus",x:0,y:B.AY,z,r:B.TR,t:B.TT,ry:Math.PI/2,rz:Math.PI/14,sz:1.3,c:TYRE,part:name},
+        {s:"torus",x:0,y:B.AY,z,r:0.052,t:0.007,ry:Math.PI/2,sz:2.6,c:TRIM,part:name},
+        {s:"cyl",x:0,y:B.AY,z,r:0.017,h:0.058,rz:Math.PI/2,c:RIMHUB,part:name},
+        {s:"cyl",x:0.024,y:B.AY,z,r:0.036,h:0.004,rz:Math.PI/2,c:DISC,part:name});
+      for(let i=0;i<5;i++){const a=i/5*6.2832+0.3;p.push(bar([0,A[1]+Math.sin(a)*0.014,z+Math.cos(a)*0.014],[0,A[1]+Math.sin(a)*0.046,z+Math.cos(a)*0.046],0.008,0.006,TRIM,name));}});
+    /* the fork, holding the front wheel: two legs either side of the tyre, dark sliders at the bottom, bright tubes above,
+       and the clamp across their tops */
+    [-1,1].forEach(s=>{const lo=B.up(0),mid=B.up(0.085),hi=B.up(0.205);
+      p.push(rod(X([0.044,lo[1],lo[2]],s),X([0.044,mid[1],mid[2]],s),0.012,FORKLOW,"fork"),
+        rod(X([0.044,mid[1],mid[2]],s),X([0.044,hi[1],hi[2]],s),0.0085,FORK,"fork"));});
+    p.push({s:"box",x:0,y:B.CLAMP[1],z:B.CLAMP[2],w:0.106,h:0.012,d:0.03,rx:-B.RAKE,c:FRAME2,part:"fork"},
+      {s:"cyl",x:0,y:B.AY,z:B.ZF,r:0.006,h:0.1,rz:Math.PI/2,c:RIMHUB,part:"fork"});
+    /* the swingarm, holding the rear wheel: two arms from the pivot back to the axle */
+    [-1,1].forEach(s=>p.push(bar([s*0.037,B.PIVOT[1],B.PIVOT[2]],[s*0.037,B.AY+0.004,B.ZR],0.01,0.022,FRAME2,"swingarm")));
+    p.push({s:"cyl",x:0,y:B.AY,z:B.ZR,r:0.006,h:0.086,rz:Math.PI/2,c:RIMHUB,part:"swingarm"});
+    /* 3 · THE DRIVE: the battery, a slim box low between the wheels with a band round its top; the motor at the pivot; a
+       belt on the left from the motor's pulley back to the rear wheel's */
+    p.push({s:"box",x:0,y:0.142,z:0.024,w:0.074,h:0.15,d:0.112,rx:-0.12,c:CELL,cb:"#202226",part:"battery"},
+      {s:"box",x:0,y:0.128,z:0.024,w:0.078,h:0.006,d:0.114,rx:-0.12,c:CELL2,part:"battery"},
+      {s:"box",x:0,y:0.064,z:0.03,w:0.068,h:0.014,d:0.1,rx:-0.12,c:BODY,part:"belly"},
+      {s:"cyl",x:0,y:B.PIVOT[1]-0.012,z:B.PIVOT[2]-0.006,r:0.036,h:0.07,rz:Math.PI/2,c:MOTOR,part:"motor"},
+      {s:"cyl",x:0,y:B.PIVOT[1]-0.012,z:B.PIVOT[2]-0.006,r:0.022,h:0.076,rz:Math.PI/2,c:MOTOR2,part:"motor"},
+      {s:"cyl",x:0.047,y:B.PIVOT[1]-0.012,z:B.PIVOT[2]-0.006,r:0.016,h:0.008,rz:Math.PI/2,c:MOTOR2,part:"belt"},
+      {s:"cyl",x:0.047,y:B.AY,z:B.ZR,r:0.03,h:0.006,rz:Math.PI/2,c:MOTOR2,part:"belt"},
+      bar([0.047,B.PIVOT[1]+0.004,B.PIVOT[2]-0.006],[0.047,B.AY+0.03,B.ZR],0.004,0.005,BELT,"belt"),
+      bar([0.047,B.PIVOT[1]-0.028,B.PIVOT[2]-0.006],[0.047,B.AY-0.03,B.ZR],0.004,0.005,BELT,"belt"));
+    /* 4 · THE BODYWORK. The fairing round the steering head, nose down, its top a part of its own, a stripe of the trim
+       along each side, the headlight in its nose and the screen over it */
+    p.push({s:"sph",x:0,y:0.272,z:0.152,r:1,sx:0.05,sy:0.052,sz:0.08,rx:0.32,c:BODY,part:"fairing"},
+      {s:"sph",x:0,y:0.226,z:0.118,r:1,sx:0.042,sy:0.03,sz:0.06,rx:0.5,c:BODY,part:"fairing"},
+      {s:"sph",x:0,y:0.309,z:0.13,r:1,sx:0.044,sy:0.016,sz:0.062,rx:0.3,c:BODY,part:"fairing_top"},
+      {s:"box",x:0,y:0.262,z:0.14,w:0.103,h:0.011,d:0.085,rx:0.32,c:TRIM,part:"stripe"},
+      {s:"sph",x:0,y:0.262,z:0.226,r:0.018,sx:1.7,sy:0.85,sz:0.6,rx:0.32,c:LAMPC,part:"headlight"},
+      {s:"box",x:0,y:0.335,z:0.118,w:0.074,h:0.058,d:0.005,rx:-0.62,c:GLASS,a:0.6,part:"screen"});
+    /* the cover along the spine where a tank would be, the single seat on the subframe (its back a little higher), and
+       the tail behind it with its light; a stripe of the trim along the tail */
+    p.push({s:"box",x:0,y:0.244,z:0.034,w:0.07,h:0.056,d:0.136,rx:-0.22,c:BODY,part:"spine"},
+      {s:"box",x:0,y:0.237,z:-0.09,w:0.07,h:0.026,d:0.135,rx:0.1,c:SEATC,cb:SEATC2,part:"seat"},
+      {s:"sph",x:0,y:0.232,z:-0.205,r:1,sx:0.036,sy:0.03,sz:0.075,rx:0.24,c:BODY,part:"tail"},
+      {s:"box",x:0,y:0.236,z:-0.2,w:0.074,h:0.008,d:0.07,rx:0.24,c:TRIM,part:"stripe"},
+      {s:"sph",x:0,y:0.252,z:-0.276,r:0.013,sx:1.6,sy:0.8,sz:0.6,rx:0.24,c:TAILC,part:"tail_light"});
+    /* the mudguards, short: one on the fork over the front wheel's top, one under the tail over the rear's */
+    p.push({s:"torus",x:0,y:B.AY,z:B.ZF,r:0.109,t:0.01,arc:1.45,ry:Math.PI/2,rz:1.15,sz:3.2,c:BODY,part:"mudguard_front"},
+      {s:"torus",x:0,y:B.AY,z:B.ZR,r:0.109,t:0.01,arc:1.25,ry:Math.PI/2,rz:0.55,sz:3.2,c:FRAME2,part:"mudguard_rear"});
+    /* 5 · WHAT A RIDER TOUCHES, and what it rests on: the handlebar across the clamp with its grips, the foot pegs on their
+       hangers, and the side stand on its left, down to the floor */
+    p.push(rod([0,B.CLAMP[1],B.CLAMP[2]],[0,B.GRIP[1],B.GRIP[2]+0.004],0.007,FRAME2,"handlebar"),
+      rod([-0.074,B.GRIP[1],B.GRIP[2]+0.004],[0.074,B.GRIP[1],B.GRIP[2]+0.004],0.006,FRAME2,"handlebar"));
+    [-1,1].forEach(s=>{p.push(rod(X([0.072,B.GRIP[1],B.GRIP[2]+0.003],s),X([0.112,B.GRIP[1],B.GRIP[2]-0.002],s),0.0105,RUBBER,"grip"),
+      bar(X([0.05,0.118,-0.07],s),X([0.06,B.PEG[1],B.PEG[2]],s),0.006,0.012,FRAME2,"peg"),
+      rod(X([0.054,B.PEG[1],B.PEG[2]],s),X([0.094,B.PEG[1],B.PEG[2]],s),0.0075,RUBBER,"peg"));});
+    p.push(rod([0.044,0.078,-0.02],[0.096,0.006,-0.052],0.0055,FRAME2,"stand"),
+      {s:"box",x:0.097,y:0.003,z:-0.053,w:0.018,h:0.006,d:0.012,c:FRAME2,part:"stand"});
+    return p;};
+  motorbike.points=BIKE.points;
+  motorbike.front=Object.freeze([0,0,1]);
+  motorbike.tops=Object.freeze(["seat","fairing_top","spine","tail","mudguard_front","mudguard_rear"]);
+  motorbike.wheels=Object.freeze({wheel_front:"axle_front",wheel_rear:"axle_rear"});
   /* ---------- THE WALKWAY'S STRUCTURES (2026-12-10) — pieces bigger than a tile, bound to no letter ----------
      A canopy, a porch, an arcade, a pergola and a planter bed are built over and beside a walkway, and each covers more than
      one tile, so none of them is a letter: SHAPEBIND names none of them, no world's SHAPETAKE can take one, and nothing in
@@ -1219,7 +1336,8 @@ const SHAPES=(function(){
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
           lampPost,bowlPlanter,urn,bench,shortPost,
-          porch,arcade,canopy,pergola,planterBed};
+          porch,arcade,canopy,pergola,planterBed,
+          motorbike};
   return SH;
 })();
 
