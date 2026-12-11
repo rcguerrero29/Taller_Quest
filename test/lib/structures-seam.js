@@ -309,6 +309,9 @@ function nodeCheck(argv) {
                  whose middle is nearer the part (the step rule shuts that end only, and both only when they are as near) */
               else if (ds < BODYR - FL && Ki.has(k) !== Ki.has(u + ',' + v)) { const [sx, sy, ox, oy] = Ki.has(k) ? [tx, ty, u, v] : [u, v, tx, ty];
                 const dS = distTo(b.H, sx + 0.5, sy + 0.5), dO = distTo(b.H, ox + 0.5, oy + 0.5);
+                /* both ends, when as near: measured on the outline the engine reasons about, since "as near" is said of that one */
+                const Fe = E.structPartFoot(p);
+                if (Fe && Math.abs(distTo(Fe, sx + 0.5, sy + 0.5) - distTo(Fe, ox + 0.5, oy + 0.5)) <= 1e-7) F.push(where + ': its ' + p.part + ' lies across the step from (' + tx + ',' + ty + ') to (' + u + ',' + v + '), as near to both ends, and it shuts only (' + sx + ',' + sy + ')');
                 if (!(dS < BODYR + b.slack) && !(dS <= dO + NEAR(b))) F.push(where + ': its ' + p.part + ' lies across the step from (' + tx + ',' + ty + ') to (' + u + ',' + v + '), and it shuts only (' + sx + ',' + sy + '), the end ' + dS.toFixed(3) + ' from it, and not (' + ox + ',' + oy + '), ' + dO.toFixed(3) + ' from it'); } });
             /* a tile it shuts: a person stood on it would overlap it, or it is the nearer end (or as near) of a step out of it that
                passes within a person's half width of it; never the far end of a step whose other end is nearer */
