@@ -1151,10 +1151,42 @@ const SHAPES=(function(){
      over the ledge a parapet whose top edge sweeps down in a curve from a pedestal at each front corner to the shop front
      behind; an urn-shaped finial on each pedestal; a lantern on each front pier and, at their feet, the street's urns
      (`urn`, above) with their agaves. Its back edge is the shop front (it stands `at` "front"); about 4.7 m across (5.2 m at its
-     ledge) and to the tops of its finials about 6.4 m, under a one-storey row of shops. */
+     ledge) and to the tops of its finials about 6.4 m, under a one-storey row of shops.
+     WHAT IT MAY BE TOLD, so a later corner can ask without the porch being rebuilt (2026-12-10). `wall` and `finials` are each
+     read off what it is handed itself, never off a prototype; `side` is read as it was before they came, a prototype's too, so
+     a caller that hands one gets what it got. A word it does not know leaves the porch as it is, and `porch.refused(o)` says
+     in a sentence what it would not take. Told nothing new, it is the porch above, part for part.
+       side     1 the narrow arch on the east (+x), -1 on the west; the other side is walled
+       wall     what the walled side is: "plain" (a plain wall, as it was built), "door" (a doorway centred in it, 0.9 m wide and
+                as tall as the clear way under the side arch, 2.1 m, open, in a cream frame with a keystone) or "window" (a
+                window centred in it, its sill 1 m up, 0.8 m wide with a round head turned like the arches', its top at 2.1 m,
+                glazed, an iron frame in the glass)
+       finials  which corners carry an urn finial: a list of "front-west", "front-east", "back-west", "back-east" (each over a
+                pier; the back two stand on the low end of the parapet's sweep, which keeps its curve), in any order; by default
+                the two front corners, and an empty list none */
   const CREAM="#EFE5CE",CREAM2="#D9CBAE",SPAND="#E8DCC1",BASE="#CDBB98",BASE2="#B09C79",LEDGE="#F4ECD8",LEDGE2="#DCCFB4",
         ROOFTOP="#B7AC97",FLOOR="#B66D4A",FLOOR2="#9E5A3B",RINGC="#F6EFDD";
-  const porch=(o)=>{const side=o&&o.side===-1?-1:1,p=[];
+  const PORCHWALL=Object.freeze(["plain","door","window"]),PORCHCORNER=Object.freeze(["front-west","front-east","back-west","back-east"]);
+  const ownOf=(o,k)=>o!==null&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
+  const sayOf=v=>typeof v==="string"?JSON.stringify(v.slice(0,40)):Array.isArray(v)?"a list":v===null?"null":typeof v==="object"?"an object":typeof v;
+  /* the porch's settings, each checked where it comes in: what it takes, and a sentence for each thing it will not */
+  const porchSet=o=>{const R=[],wv=ownOf(o,"wall"),fv=ownOf(o,"finials");let wall="plain",fin=["front-west","front-east"];
+    if(wv!==undefined){if(typeof wv==="string"&&PORCHWALL.includes(wv))wall=wv;
+      else R.push("the porch's walled side is \"plain\", \"door\" or \"window\", and it was told "+sayOf(wv)+"; it stays a plain wall");}
+    if(fv!==undefined){const got=[];let why=null;
+      if(!Array.isArray(fv))why="its finials are a list of its corners (front-west, front-east, back-west and back-east), and it was told "+sayOf(fv);
+      else if(fv.length>PORCHCORNER.length)why="its finials are a list of at most its four corners (front-west, front-east, back-west and back-east), and it was told a list of "+fv.length;
+      else for(let i=0;i<fv.length&&!why;i++){const c=Object.prototype.hasOwnProperty.call(fv,i)?fv[i]:undefined;
+        if(typeof c==="string"&&PORCHCORNER.includes(c))got.push(c);
+        else why="the porch has no corner "+sayOf(c)+": its corners are front-west, front-east, back-west and back-east";}
+      if(why)R.push(why+"; its finials stay on its two front corners");else fin=PORCHCORNER.filter(c=>got.includes(c));}
+    return {wall,fin,R};};
+  /* the colour of the walled side's plaster at a height y, as the plain wall shades from its top to its foot, so a wall laid in
+     pieces round an opening shades as the one wall it is */
+  const mixHex=(a,b,t)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=k=>Math.round((A>>k&255)+((B>>k&255)-(A>>k&255))*t);
+    return "#"+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1).toUpperCase();};
+  const GLASS="#7C95A1";
+  const porch=(o)=>{const side=o&&o.side===-1?-1:1,set=porchSet(o),p=[];
     const W=2.6,D=1.7,DS=2.3,zb=-DS/2,zf=zb+D,PS=0.34,BS=0.44,BH=0.3,YS=1.3,YL=2.5,YLT=2.74,YT=2.98,Y0=2.75;
     const xp=W/2-PS/2,zpf=zf-PS/2,zpb=zb+0.12;
     /* the floor, the bases, the piers on them, the imposts */
@@ -1170,7 +1202,29 @@ const SHAPES=(function(){
     const sd=(zf-PS)-(zb+0.24),sz=((zf-PS)+(zb+0.24))/2;
     turned(archWall(sd,YS,YL,0.3,SPAND,RINGC,"spandrel"),Math.PI/2).forEach(q=>p.push(moved([q],side*xp,sz)[0]));
     p.push({s:"box",x:0,y:YS+(W-2*PS)/2+0.2,z:zpf+0.01,w:0.15,h:0.22,d:0.34,c:LEDGE,part:"keystone"});
-    p.push({s:"box",x:-side*xp,y:(BH+YL)/2,z:sz,w:0.26,h:YL-BH,d:sd+0.01,c:SPAND,cb:CREAM2,part:"wall"});
+    if(set.wall==="plain")p.push({s:"box",x:-side*xp,y:(BH+YL)/2,z:sz,w:0.26,h:YL-BH,d:sd+0.01,c:SPAND,cb:CREAM2,part:"wall"});
+    else {   /* the walled side with an opening: laid across x in its own frame (the opening's middle at 0, its depth through z),
+                then turned a quarter and set where the plain wall stands; the plaster shades by height as the one wall does */
+      const L=sd+0.01,T=0.26,at=y=>mixHex(CREAM2,SPAND,(y-BH)/(YL-BH)),HD=2.1/1.8,q=[];
+      const course=(xa,xb,ya,yb)=>({s:"box",x:(xa+xb)/2,y:(ya+yb)/2,z:0,w:xb-xa,h:yb-ya,d:T,c:at(yb),cb:at(ya),part:"wall"});
+      const OV=0.01;   /* a course over or under the opening reaches a little into the wall either side, so no join shows on its face */
+      if(set.wall==="door"){const DW=0.5;   /* 0.9 m: a doorway a person walks through, as tall as the side arch's clear way */
+        q.push(course(-L/2,-DW/2,BH,YL),course(DW/2,L/2,BH,YL),course(-DW/2-OV,DW/2+OV,HD,YL));
+        [-1,1].forEach(k=>q.push({s:"box",x:k*(DW/2+0.035),y:(0.05+HD+0.07)/2,z:0,w:0.07,h:HD+0.07-0.05,d:T+0.04,c:LEDGE,cb:LEDGE2,part:"door frame"}));
+        q.push({s:"box",x:0,y:HD+0.035,z:0,w:DW+0.14,h:0.07,d:T+0.04,c:LEDGE,part:"door frame"},
+               {s:"box",x:0,y:HD+0.08,z:0,w:0.1,h:0.13,d:T+0.06,c:LEDGE,part:"door frame"});}
+      else {const WW=0.44,SY=1.0/1.8,ys=HD-WW/2;   /* 0.8 m wide, its sill 1 m up, a round head to 2.1 m */
+        q.push(course(-L/2,-WW/2,BH,YL),course(WW/2,L/2,BH,YL),course(-WW/2-OV,WW/2+OV,BH,SY-0.05),
+               {s:"box",x:0,y:SY-0.025,z:0,w:WW+0.12,h:0.05,d:T+0.08,c:LEDGE,cb:LEDGE2,part:"window sill"});
+        archWall(WW,ys,YL,T,SPAND,RINGC,"wall").forEach(r=>q.push(r.part==="wall"?Object.assign(r,{c:at(r.y+r.h/2),cb:at(r.y-r.h/2)},
+            Math.abs(Math.abs(r.x)+r.w/2-WW/2)<0.01?{x:r.x+Math.sign(r.x)*OV/2,w:r.w+(r.x?OV:2*OV)}:{}):
+          Object.assign(r,{part:r.part==="arch"?"window ring":"window voussoir"})));
+        q.push({s:"box",x:0,y:(SY+ys)/2,z:0,w:WW,h:ys-SY,d:0.02,c:GLASS,a:0.5,part:"window glass"},
+               {s:"torus",x:0,y:ys,z:0,r:WW/4,t:WW/4,arc:Math.PI,sz:0.01/(WW/4),c:GLASS,a:0.5,part:"window glass"},
+               {s:"box",x:0,y:(SY+HD)/2,z:0,w:0.025,h:HD-SY,d:0.04,c:IRON,part:"window frame"},
+               {s:"box",x:0,y:ys,z:0,w:WW,h:0.025,d:0.04,c:IRON,part:"window frame"});
+        [-1,1].forEach(k=>q.push({s:"box",x:k*(WW/2-0.0125),y:(SY+ys)/2,z:0,w:0.025,h:ys-SY,d:0.04,c:IRON,part:"window frame"}));}
+      turned(q,Math.PI/2).forEach(r=>p.push(moved([r],-side*xp,sz)[0]));}
     /* the roof, the heavy ledge round its three open edges */
     p.push({s:"box",x:0,y:(YL+YLT-0.06)/2,z:(zb+zf)/2,w:W-0.1,h:YLT-0.06-YL,d:D-0.02,c:ROOFTOP,part:"roof",top:1});
     p.push({s:"box",x:0,y:YL+0.06,z:zf-0.15,w:W+0.08,h:0.12,d:0.38,c:LEDGE,cb:LEDGE2,part:"ledge"},
@@ -1188,14 +1242,16 @@ const SHAPES=(function(){
         p.push({s:"box",x,y:(YLT+top)/2,z:(zAt(ua)+zAt(ub))/2,w:0.22,h:top-YLT,d:zAt(ub)-zAt(ua)+0.004,c:CREAM,cb:CREAM2,part:"parapet"});}
       for(let i=0;i<N;i++){const ua=U(i),ub=U(i+1);
         p.push(stick([x,yAt(ua)+0.01,zAt(ua)],[x,yAt(ub)+0.01,zAt(ub)],0.28,0.05,LEDGE,"coping",{top:1}));}});
-    /* a finial on each pedestal: a plinth, an urn's body, a neck and a point */
-    [-1,1].forEach(s=>{const x=s*xp,y=YT+0.05;
-      p.push({s:"box",x,y:y+0.04,z:zpf,w:0.2,h:0.08,d:0.2,c:CREAM,part:"finial",top:1},
-             {s:"cyl",x,y:y+0.11,z:zpf,rt:0.08,rb:0.05,h:0.065,c:CREAM,part:"finial"},
-             {s:"sph",x,y:y+0.22,z:zpf,r:0.11,sy:0.95,c:CREAM,cb:CREAM2,part:"finial",top:1},
-             {s:"cyl",x,y:y+0.34,z:zpf,rt:0.03,rb:0.055,h:0.05,c:CREAM,part:"finial",top:1},
-             {s:"sph",x,y:y+0.4,z:zpf,r:0.05,sy:1.1,c:CREAM,part:"finial",top:1},
-             {s:"cone",x,y:y+0.48,z:zpf,r:0.028,h:0.1,c:CREAM,part:"finial",top:1});});
+    /* a finial on each corner it is told (the two front ones by default, on their pedestals): a plinth, an urn's body, a neck
+       and a point; on a back corner, over the half pier, on the low end of the parapet's sweep where its coping is */
+    PORCHCORNER.forEach((c,i)=>{if(!set.fin.includes(c))return;
+      const s=i%2?1:-1,x=s*xp,z=i<2?zpf:zpb,y=i<2?YT+0.05:yAt((zpb-zb-0.015)/(zs-zb-0.015))+0.035;
+      p.push({s:"box",x,y:y+0.04,z,w:0.2,h:0.08,d:0.2,c:CREAM,part:"finial",top:1},
+             {s:"cyl",x,y:y+0.11,z,rt:0.08,rb:0.05,h:0.065,c:CREAM,part:"finial"},
+             {s:"sph",x,y:y+0.22,z,r:0.11,sy:0.95,c:CREAM,cb:CREAM2,part:"finial",top:1},
+             {s:"cyl",x,y:y+0.34,z,rt:0.03,rb:0.055,h:0.05,c:CREAM,part:"finial",top:1},
+             {s:"sph",x,y:y+0.4,z,r:0.05,sy:1.1,c:CREAM,part:"finial",top:1},
+             {s:"cone",x,y:y+0.48,z,r:0.028,h:0.1,c:CREAM,part:"finial",top:1});});
     /* a lantern on each front pier, and the urns at their feet; what of an urn the sky sees on top says so */
     const URNTOP=["body","shoulder","neck","lip","handle","plant"],urnTop=q=>URNTOP.includes(q.part)||(q.part==="plinth"&&q.h<0.1);   /* its slab, not the block under it */
     [-1,1].forEach(s=>{const x=s*xp,z=zf+0.05,y=0.98;
@@ -1206,7 +1262,7 @@ const SHAPES=(function(){
              {s:"sph",x,y,z:z+0.07,r:0.035,c:"#FFF1C4",lit:1,part:"light"});
       urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},urnTop(q)?{top:1}:{})));});
     return p;};
-  porch.span=[2.9,2.3];porch.at="front";
+  porch.span=[2.9,2.3];porch.at="front";porch.refused=o=>porchSet(o).R.slice();
   /* THE ARCADE (2026-12-10): three round arches across a walkway, joining the blocks on either side, built as a mason builds
      an arcade: a plinth course, the piers on it (a half pier against each block's wall and two free between), cream imposts,
      the three arches turned from them, the wall laid over the arches, and a cream cap along the top, a cornice under its
@@ -1320,7 +1376,72 @@ const SHAPES=(function(){
      set along the coping; then filled with soil and planted, two spiky rosettes and a round shrub, each grown its own way.
      On open ground (it stands `at` "ground"); about 3.6 m by 1.6 m and knee to thigh high, its plants to about the waist. */
   const CLAY="#B9643F",CLAY2="#9B4F30",CLAYC="#C9744C",SOIL="#3A2818",SPIKE="#5E8A45",SPIKE2="#3F6630",SHRUB="#3F7A42",SHRUB2="#2B5A31";
-  const planterBed=()=>{const p=[],W=2.0,D=0.9,BL=0.3,BH=0.12,J=0.012,TH=0.1,YC=3*BH;
+  /* PLANTED WITH A PLANT ALREADY BUILT (the owner's confirmed goal of 2026-12-10): when it is placed, a bed may be planted with a
+     plant the game has already grown, chosen by name (`plant`), instead of its own. The names are a fixed list, each the plant as
+     one of the library's shapes grows it (`from`), lifted out of its pot, bowl, urn or bed at the soil it grew in (`foot`) and
+     set into this bed's soil, its pot left behind. A plant is planted as it was made: each grown from a seed of its own (`seed`,
+     the first, then one along for each next plant, so a row is siblings and not one plant stamped), as many as fit the bed's
+     length at its own spread (`spacing`: the room it takes, measured, so neighbours' leaves meet and do not pass through each other),
+     in one row down the middle; or, a small plant, in TWO STAGGERED ROWS (below), so the bed reads full. Only a plant that fits a
+     bed is taken: one no taller over its soil than BEDLINE, so that planted here (its soil 0.35 up) none stands taller than a
+     person (1.0); a tree is turned down with a sentence saying why. A name that
+     is not in the list, or is not a word, leaves the bed exactly as drawn, with its own planting, and nothing is thrown.
+     `height` is how tall each stands over its soil as grown here, measured by test/structures/planterBed.js. */
+  const BEDLINE=0.65;
+  /* TWO STAGGERED ROWS (the owner's confirmed choice of 2026-12-10), planted as a gardener plants a bed: a first row along the
+     bed's length at the front, as many as fit at the plant's spread, as one row is planted; then a second row behind it, each
+     plant set half a spacing along so it sits in the gap between two of the first row's (one fewer than the first), and each
+     grown from a seed of its own after the first row's. Which plants: a plant whose spread front to back (`depth`, the deepest
+     any one of it the bed plants reaches, measured by test/structures/planterBed.js) is no more than BEDROWS, half the soil's
+     depth front to back (0.7), so two of it fit across the soil; a deeper one (the leafy plant, 0.53, and the grass tuft, 0.43,
+     whose blades lean) stays in its one row down the middle. Where the rows go front to back (`rows`, the first row and the
+     second, from the bed's middle): as close as their leaves allow, so the two rows' leaves meet and do not pass through each
+     other; no leaf passing into the walls, the coping included, which overhangs the soil's edge by 0.04 (a leaf may rest on it,
+     as the leaves of two plants may touch, by 0.001 and no more); and the planting in the middle of the soil, the bare soil left
+     at the front and at the back the same within 0.005. Both are the builder's choices, measured: BEDROWS 0.35, and the rows 0.32
+     apart for the marigold (0.157 to the front, 0.163 to the back: of the six settings to a millimetre that keep all three, the
+     one whose leaves rest least on the coping, 0.0006; a bed of it is planted as tight as it gets), 0.315 for the bedding flowers and 0.235 for the agave (near a gardener's triangle,
+     the spacing times 0.87, and never closer than the leaves allow). */
+  const BEDROWS=0.35;
+  const BEDPLANTS=Object.freeze({
+    leafyPlant:Object.freeze({from:"plant",say:"leafy plant",height:0.51,spacing:0.55,depth:0.53,seed:Object.freeze([1,0])}),
+    marigold:Object.freeze({from:"planter",say:"marigold",height:0.30,spacing:0.35,depth:0.34,rows:Object.freeze([0.157,-0.163]),seed:Object.freeze([1,0])}),
+    beddingFlowers:Object.freeze({from:"bowlPlanter",say:"bedding flower",height:0.18,spacing:0.35,depth:0.32,rows:Object.freeze([0.154,-0.161]),seed:Object.freeze([1,0])}),
+    agave:Object.freeze({from:"urn",say:"agave",height:0.23,spacing:0.25,depth:0.23,rows:Object.freeze([0.115,-0.12]),seed:Object.freeze([1,0])}),
+    grassTuft:Object.freeze({from:"grass",say:"grass tuft",height:0.29,spacing:0.4,depth:0.43,seed:Object.freeze([1,0])}),
+    tree:Object.freeze({from:"tree",say:"tree",height:1.67,spacing:1.15,seed:Object.freeze([1,0])})});
+  /* each plant as its shape grows it: where it meets its soil there (`foot`), where its root is (`at`, x and z), and its parts */
+  const named=(q,part,top)=>q.map(p=>top?{...p,part,top:1}:{...p,part});
+  const BEDGROW={
+    leafyPlant:(x,y)=>{const q=plant({x,y});                                     /* the pot, its rim and its soil, then the stem and the leaves */
+      return {foot:q[2].y+q[2].h/2,at:[0,0],parts:named(q.slice(3,4),"stem").concat(named(q.slice(4),"leaves",1))};},
+    marigold:(x,y)=>{const q=planter({x,y}),n=q.length,sl=q[n-38];               /* from the end: the soil, nine mounds, eight heads of three, two buds */
+      const head=q.slice(n-28,n-25),mounds=q.slice(n-37,n-28),hx=head[1].x,hz=head[1].z;
+      const m=mounds.reduce((b,o)=>Math.hypot(o.x-hx,o.z-hz)<Math.hypot(b.x-hx,b.z-hz)?o:b);   /* the leaves it grew out of */
+      return {foot:sl.y+sl.h/2,at:[hx,hz],parts:named([m],"foliage",1).concat(named([head[0]],"collar",1),named([head[1]],"flower head",1),named([head[2]],"flower crown",1))};},
+    beddingFlowers:(x,y)=>{const q=bowlPlanter({x,y}),sl=q.find(p=>p.part==="soil"),L=q.filter(p=>p.part==="leaves"),m=L[1];   /* one plant of the ring */
+      const near=f=>L.reduce((b,o)=>Math.hypot(o.x-f.x,o.z-f.z)<Math.hypot(b.x-f.x,b.z-f.z)?o:b)===m;               /* and the flowers it bore */
+      const shows=f=>{const d2=(f.x-m.x)**2+(f.z-m.z)**2;return f.y+f.r*f.sy>m.y+m.sy*Math.sqrt(Math.max(0,m.r*m.r-d2));};   /* over its leaves, or under them */
+      return {foot:sl.y+sl.h/2,at:[m.x,m.z],parts:named([m],"foliage",1).concat(q.filter(p=>p.part==="flower"&&near(p)).map(f=>shows(f)?{...f,part:"flower",top:1}:{...f,part:"flower"}))};},
+    agave:(x,y)=>{const q=urn({x,y}),lip=q.find(p=>p.part==="lip");               /* planted in the urn's mouth, at its lip */
+      return {foot:lip.y+lip.t,at:[0,0],parts:named(q.filter(p=>p.part==="plant"),"agave leaf",1)};},
+    grassTuft:(x,y)=>{const q=grass({x,y});                                       /* the fist of soil it holds stays behind */
+      return {foot:q[0].y+q[0].h/2,at:[0,0],parts:named(q.slice(1),"blade",1)};}};
+  const own=(t,k)=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(t,k);
+  const bedPlant=name=>{
+    if(name===undefined||name===null)return {plant:null,why:null};                  /* none chosen: its own planting, nothing to say */
+    if(!own(BEDPLANTS,name))                                                         /* not a word, or not one of the list's own names */
+      return {plant:null,why:"No plant of that name is built for the game (a bed takes "+Object.keys(BEDGROW).join(", ")+"), so the bed keeps its own planting."};
+    const k=BEDPLANTS[name];
+    if(k.height>BEDLINE)                                                             /* built, and too tall for a bed: a tree */
+      return {plant:null,why:"A "+k.say+" is too tall for a planter bed: it stands "+k.height+" tiles ("+(k.height*1.8).toFixed(1)+" m) over its soil, and a bed takes plants up to "+
+        BEDLINE+" ("+(BEDLINE*1.8).toFixed(2)+" m), so that none stands higher than a person once it is planted; the bed keeps its own planting."};
+    if(!own(BEDGROW,name))                                                           /* low enough, and nothing yet lifts it out: not called too tall */
+      return {plant:null,why:"A "+k.say+" is low enough for a planter bed, but the bed has no way yet to lift it out of what it grew in, so the bed keeps its own planting."};
+    return {plant:name,why:null};};
+  const planterBed=o=>{const p=[],W=2.0,D=0.9,BL=0.3,BH=0.12,J=0.012,TH=0.1,YC=3*BH;
+    let want;try{want=o!==null&&typeof o==="object"?o.plant:undefined;}catch(e){want=undefined;}   /* a setting that cannot be read is no setting */
+    const chosen=bedPlant(want).plant;
     /* a side's whole blocks along `len`, the joints `off` along: the pieces [a, b] it is laid in */
     const runs=(len,off)=>{const r=[];for(let u=-len/2-off;u<len/2-1e-6;u+=BL){const a=Math.max(-len/2,u),b=Math.min(len/2,u+BL);if(b-a>0.04)r.push([a,b]);}return r;};
     /* the courses: the long sides the bed's whole length, the ends between them, every other course a half block along */
@@ -1337,6 +1458,12 @@ const SHAPES=(function(){
       along(D-0.28,u=>p.push({s:"cyl",x:s*(W/2-0.07),y:YC+0.04,z:u,r:SR,h:0.06,rz:Math.PI/2,c:CLAYC,cb:CLAY,part:"scallop",top:1}));});
     /* the soil, then the planting: two spiky rosettes, each grown its own way, and a round shrub */
     p.push({s:"box",x:0,y:YC-0.03,z:0,w:W-2*TH,h:0.04,d:D-2*TH,c:SOIL,part:"soil",top:1});
+    if(chosen){const k=BEDPLANTS[chosen],sl=p[p.length-1],ground=sl.y+sl.h/2,n=Math.floor((W-2*TH)/k.spacing+1e-9);   /* or the plant chosen, in a row */
+      const two=k.depth<=BEDROWS&&Array.isArray(k.rows)&&n>1,set=(j,u,z)=>{const g=BEDGROW[chosen](k.seed[0],k.seed[1]+j),dx=u-g.at[0],dy=ground-g.foot,dz=z-g.at[1];
+        g.parts.forEach(q=>p.push({...q,x:q.x+dx,y:q.y+dy,z:q.z+dz,plant:j}));};
+      for(let j=0;j<n;j++)set(j,(j-(n-1)/2)*k.spacing,two?k.rows[0]:0);                   /* the first row (the only one, for a deeper plant) */
+      if(two)for(let j=0;j<n-1;j++)set(n+j,(j-(n-2)/2)*k.spacing,k.rows[1]);            /* the second, behind it, half a spacing along: in the gaps */
+      return p;}
     [[-0.58,0.02,1],[0.6,-0.04,2]].forEach(([px,pz,k])=>{const n=9+k;
       for(let i=0;i<n;i++){const a=i/n*6.283+rnd(k,3,i,1)*0.5,lean=0.3+rnd(k,3,i,2)*0.35,h=0.36+rnd(k,3,i,3)*0.14,sl=Math.sin(lean)*h/2;
         p.push({s:"cone",x:px+Math.cos(a)*(0.04+sl),y:YC-0.01+Math.cos(lean)*h/2,z:pz+Math.sin(a)*(0.04+sl),r:0.035,h,rx:Math.sin(a)*lean,rz:-Math.cos(a)*lean,c:i%2?SPIKE:SPIKE2,part:"spiky plant",top:1});}});
@@ -1344,7 +1471,7 @@ const SHAPES=(function(){
     [[0.16,0.24,0.08],[-0.15,0.22,-0.06],[0.03,0.3,-0.12],[0,0.17,0.15]].forEach(([dx,dy,dz])=>
       p.push({s:"sph",x:0.02+dx,y:YC+dy,z:dz,r:0.13,c:SHRUB,cb:SHRUB2,part:"shrub",top:1}));
     return p;};
-  planterBed.span=[2.0,0.9];planterBed.at="ground";
+  planterBed.span=[2.0,0.9];planterBed.at="ground";planterBed.plants=BEDPLANTS;planterBed.line=BEDLINE;planterBed.rowLine=BEDROWS;planterBed.choose=bedPlant;
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
           lampPost,bowlPlanter,urn,bench,shortPost,

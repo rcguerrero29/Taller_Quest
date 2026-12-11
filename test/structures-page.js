@@ -21,7 +21,8 @@
   /* ?depth= a structure's depth, for one that takes it as a setting (the arcade): only a plain decimal is passed on, and the
      structure itself refuses what it does not take and builds as by default */
   const DEPTH = /^\d{1,2}(\.\d{1,4})?$/.test(q.get('depth') || '') ? Number(q.get('depth')) : undefined;
-  const opts = DEPTH === undefined ? { name: NAME } : { name: NAME, depth: DEPTH };
+  const plant = q.get('plant');            /* a plant for a structure that takes one, by name; the structure itself checks the name */
+  const opts = Object.assign({ name: NAME }, DEPTH === undefined ? {} : { depth: DEPTH }, plant === null ? {} : { plant });
   const spanOf = k => typeof lib[k].spanOf === 'function' ? lib[k].spanOf(opts) : lib[k].span;
   let turn = Math.max(0, Math.min(4, parseFloat(q.get('turn') || '0') || 0)) * Math.PI / 2;   /* in quarter turns: 0.5 is an eighth */
   const state = window.structState = { ready: false, built: [], names: all.slice(), view, notes: [] };
@@ -118,6 +119,11 @@
   (async () => {
     let S;
     try { S = await loadBuilder(); } catch (e) { say('The engine\'s shape builder did not load: ' + e.message); state.error = e.message; state.ready = true; return; }
+    /* the engine's theme palette (engine/engine.js `const C`), which a plant the library grows in a pot is painted from in the game;
+       this page loads no engine.js, so it is read from the engine's text, as the builder is */
+    if (plant !== null && typeof window.C === 'undefined') try {
+      const m = (await (await fetch('../engine/engine.js', { cache: 'no-store' })).text()).match(/\nconst C=(\{[\s\S]*?\});/);
+      if (m) window.C = new Function('return (' + m[1] + ');')(); } catch (e) { state.notes.push('the engine\'s palette: ' + e.message); }
     if (!all.length) { say('The shape library has no structure (no SHAPES function says its span).'); state.ready = true; return; }
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(total + 60, deep + 60), new THREE.MeshLambertMaterial({ color: G.LOOK.ground }));
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
@@ -125,6 +131,7 @@
     shown.forEach((k, i) => {
       const fn = lib[k], [w, d] = spanOf(k), x0 = xs[i], root = new THREE.Group(); root.position.x = x0; scene.add(root);
       let ps; try { ps = fn(opts); } catch (e) { state.notes.push(k + ': ' + e.message); return; }
+      if (plant !== null && typeof fn.choose === 'function') { const c = fn.choose(plant); if (c && c.why) state.turnedDown = c.why; }
       const m = S.t3MeshOf(ps, { structure: k }, null); root.add(m); tallest = Math.max(tallest, m.t3Top || 0);
       ps.filter(p => p.slot === 'name' && p.text).forEach(p => nameOn(p, root));
       if (street && fn.at === 'walkway') {   /* the paving of the walkway, and a block of shops on each side of it */
@@ -144,7 +151,7 @@
     });
     if (street && shown.some(k => lib[k].at === 'walkway')) label('shops, 6.75 m', xs[0] - spanOf(shown[0])[0] / 2 - 0.3, BLOCK.h + 0.3, 1.2);
     state.notes.push(...S.notes);
-    say(state.built.map(b => b.name + ' (' + b.parts + ' parts, ' + (b.top * 1.8).toFixed(1) + ' m tall)').join(' · ') + '. Drag or ⟲ ⟳ to turn.');
+    say(state.built.map(b => b.name + ' (' + b.parts + ' parts, ' + (b.top * 1.8).toFixed(1) + ' m tall)').join(' · ') + '. ' + (state.turnedDown ? state.turnedDown + ' ' : '') + 'Drag or ⟲ ⟳ to turn.');
     draw(); state.ready = true;
   })();
 })();
