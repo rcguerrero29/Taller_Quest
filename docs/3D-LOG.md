@@ -1620,3 +1620,33 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   calm walk at that speed needs the person to move slower up close, or longer legs than a card's; neither was asked here.
 - **Then, a natural pace** (the owner's decision: proportions kept, feet may glide): steps a second follow his speed, held between `BODYSTEPS` (2 and 5), from the distance and time handed to `t3Body`, never the clock inside the pose; standing, he rests as before.
 - **Measured, red first** on the first mq-v260: at the game's speed about 23 steps a second where 5 is the most; slowly, under 2; a foot always down and none in the ground. A copy with the limits removed is red in the upper sentence.
+
+### 2026-12-11 · the motorbike, about 1.2 times bigger, with two small round mirrors — built, not yet kept
+- **The ask** (the owner's confirmed answers of 2026-12-11, on `SHAPES.motorbike`, bound to no letter and laid by no world):
+  make it about 1.2 times bigger so it reads as a motorbike at phone size beside the people's heads; keep all three
+  colourways; give it two small round mirrors on stalks, shown to him in pictures before they are kept; and give it no map
+  letter.
+- **Built** (`engine/shapes.js`, grep `const BIKE=`). Every number in the bike is still drawn at the size the person's legs
+  ask, and the built bike and its named points are `SIZE` (1.2) times that together, about the bike's middle on the floor
+  (`grow`: every place and size key, the turns and stretches kept, so the shape is the same shape). Its seat's top is now
+  level with his hips (0.30), its grips at about 0.37, its length about 0.71 and its wheels about 0.235 across. Two mirrors
+  about 0.04 across stand on thin stalks from the handlebar just inside each grip, angled back toward the rider, their tops
+  at about 0.468, 0.083 over the grips; they are not among the parts whose tops face the sky. The colourways are untouched and
+  the mirrors are the same grey and glass in all three. `GAMEV` and `CACHE` mq-v355. No world takes it, so no world changed.
+- **Cost.** 2740 → 3152 triangles (`test/engine.smoke.js`'s count); draw calls unchanged, one solid mesh and one glass.
+- **Measured, red first** (`test/engine.smoke.js`, grep `THE MOTORBIKE`). One bound moved on purpose, said in the check's
+  own comment: the seat's top, once between his knee and his hips, is read from 0.95 to 1.1 of his hips' height, so the old size
+  and a bike grown to 1.4 are both red. Every ratio (wheels and length to the seat) and every other bound is as tight as it
+  was. New: both mirrors and stalks exist, each on its own side, over its own grip, higher than its grip and at most 0.12
+  over it (a short stalk), under his head, small, inside its square, stalks rising from the handlebar, no mirror among the
+  tops; and a colour in the bike's own drawing that is not `#rrggbb` is named with its part. `test/prims.js` fails when
+  `grow`'s list of keys and the place and size keys of the one list of what a part may say differ. Each fault planted in a
+  copy outside the repository; the first round found a mirror raised near the rider's chin passed and a bad glass colour was
+  reported as a filter fault, and both were closed and planted again red.
+- **The pictures** (`docs/mocks/2026-12-11-motorbike-size-mirrors/`, the test garage, `test/garage.html`, at phone width):
+  side, front, back, the three colourways and the game's camera, before and after, each beside a stand-in person. The garage's
+  camera is fitted to all eight corners of each box (it was fitted to two, and cut the tail off in front view) and each
+  colourway's name floats over its own bike.
+- **Not done.** The owner has not yet seen the pictures; the mirrors are kept only once he has, and the pull request waits
+  for that. No world lays the bike, so it has not been seen in a street; no rider sits on it (a later step), the mirrors
+  reflect nothing, and at the game's camera they read as two dark dots. No phone measured.
