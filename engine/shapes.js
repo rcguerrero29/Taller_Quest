@@ -1035,7 +1035,9 @@ const SHAPES=(function(){
       peg_l:at(PEG),peg_r:at([-PEG[0],PEG[1],PEG[2]]),
       axle_front:at([0,AY,ZF]),axle_rear:at([0,AY,ZR])});
     /* a part made SIZE times bigger about the bike's own middle on the floor: where it stands and every size it has; its turn
-       and its stretch are kept, so its shape is kept */
+       and its stretch are kept, so its shape is kept. The keys it scales are PARTKEYS' place and size keys (engine/engine3d.js,
+       grep "THE ONE LIST OF WHAT A PART MAY SAY"), copied here because this file can load without the builder; a place or size
+       key added there is added here too, and test/prims.js fails when the two lists differ */
     const grow=p=>{const q={...p};["x","y","z","w","h","d","r","rt","rb","t"].forEach(k=>{if(typeof q[k]==="number")q[k]*=SIZE;});return q;};
     return {WR,TR,TT,AY,ZF,ZR,RAKE,up,HEAD,CLAMP,PIVOT,SEAT,GRIP,PEG,SIZE,grow,points};})();
   const motorbike=(o)=>{const B=BIKE,p=[];

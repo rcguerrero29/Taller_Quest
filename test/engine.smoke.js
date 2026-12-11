@@ -1271,7 +1271,7 @@ function findChromium() {
            bound is read off the new size, from 0.95 to 1.1 of his hips' height. Its lower end is raised as well as its
            upper, so a bike shrunk back to the old size (its seat's top at about 0.26) is caught, and so is one grown to 1.4. Every ratio (the wheels and the length
            to the seat) and every other bound is as tight as it was. And from the same answer its two mirrors: one each
-           side, each on its own stalk, over its own grip, higher than the grips and lower than his head, small, inside its
+           side, each on its own stalk, over its own grip, higher than its grip and at most 0.12 over it, on a short stalk, and lower than his head, small, inside its
            square, and not among its tops (they face the rider, not the sky). */
         {
           const mbs = s => R.push('the library\'s motorbike (SHAPES.motorbike): ' + s);
@@ -1324,6 +1324,7 @@ function findChromium() {
                 else if (cx < gx.x0 || cx > gx.x1 || cz < gx.z0 - 0.02 || cz > gx.z1 + 0.02) mbs('its ' + nm + ' mirror (at x ' + f3(cx) + ', z ' + f3(cz) + ') does not stand over its ' + nm + ' grip (x ' + f3(gx.x0) + ' to ' + f3(gx.x1) + ', z ' + f3(gx.z0) + ' to ' + f3(gx.z1) + ')');
                 if (!(mx.lo > gx.hi)) mbs('its ' + nm + ' mirror comes down to ' + f3(mx.lo) + ' — it stands higher than its grip (' + f3(gx.hi) + ')');
                 if (!(mx.hi < HEADTOP)) mbs('its ' + nm + ' mirror reaches ' + f3(mx.hi) + ' — it stands lower than the person\'s head (' + f3(HEADTOP) + ')');
+                if (mx.hi - gx.hi > 0.12) mbs('its ' + nm + ' mirror reaches ' + f3(mx.hi) + ', ' + f3(mx.hi - gx.hi) + ' over its grip (' + f3(gx.hi) + ') — a small mirror stands on a short stalk, at most 0.12 over its grip');
                 if (across < 0.025 || across > 0.06) mbs('its ' + nm + ' mirror is ' + f3(across) + ' across — a small round mirror, about 0.04 (0.025 to 0.06)');
                 if (mx.x0 < -0.5 || mx.x1 > 0.5 || mx.z0 < -0.5 || mx.z1 > 0.5) mbs('its ' + nm + ' mirror reaches out of its own square');
                 if (st.length && bar) { const sx = ext(st); if (!(sx.lo <= bar.hi + 0.005 && sx.hi >= mx.lo)) mbs('its ' + nm + ' mirror\'s stalk (' + f3(sx.lo) + ' to ' + f3(sx.hi) + ') does not rise from the handlebar (' + f3(bar.hi) + ') to its mirror (' + f3(mx.lo) + ')'); } });
@@ -1354,6 +1355,7 @@ function findChromium() {
               const NOTC = ['red', 'url(x)', '#zzz', '#fff', '#abcdef;x', '#12345', '#1234567'];
               let cps = null, bad = null; try { cps = MB({ body: '#123456', trim: '#ABCDEF' }); bad = NOTC.map(v => [v, MB({ body: v, trim: v })]); } catch (er) { mbs('it throws when it is handed colours: ' + er.message); }
               if (cps && !(cps.some(p => p.c === '#123456') && cps.some(p => p.c === '#ABCDEF'))) mbs('handed a body colour and a trim colour, it does not wear them both');
+              const notOwn = ps.filter(p => !/^#[0-9a-fA-F]{6}$/.test(p.c) || (p.cb !== undefined && !/^#[0-9a-fA-F]{6}$/.test(p.cb))); if (notOwn.length) mbs('its own ' + [...new Set(notOwn.map(p => p.part))].join(', ') + ' is drawn in a colour that is not one (#rrggbb): ' + JSON.stringify(notOwn[0].c) + (notOwn[0].cb !== undefined ? ' / ' + JSON.stringify(notOwn[0].cb) : ''));
               if (bad) { const kept = bad.filter(([, b]) => b.some(p => !/^#[0-9a-fA-F]{6}$/.test(p.c)) || JSON.stringify(b) !== JSON.stringify(ps)).map(([v]) => JSON.stringify(v));
                 if (kept.length) mbs('handed ' + kept.join(', ') + ' — not a colour (#rrggbb) — it does not keep its own colours, the same bike as built with none'); }
               if (JSON.stringify(MB()) !== JSON.stringify(ps) || JSON.stringify(MB({ x: 3, y: 5 })) !== JSON.stringify(ps)) mbs('two builds, or two places, give two different bikes — it is pressed and moulded, the same bike every time');

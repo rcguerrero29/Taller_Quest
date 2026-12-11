@@ -148,12 +148,12 @@
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
     const grid = new THREE.GridHelper(12, 12, 0x6f6650, 0x6f6650); grid.position.set(0.5, 0.001, 0.5); scene.add(grid);
     const bike = way => { const parts = SHAPES.motorbike({ body: way.body, trim: way.trim }), m = B.t3MeshOf(parts, { bike: way.name }, null); scene.add(m); return { m, parts }; };
-    const box = o => new THREE.Box3().setFromObject(o), corners = b => [b.min, b.max].flatMap(p => [p.clone(), new THREE.Vector3(p.x, b.min.y, p.z), new THREE.Vector3(p.x, b.max.y, p.z)]);
+    const box = o => new THREE.Box3().setFromObject(o), corners = b => [b.min.x, b.max.x].flatMap(x => [b.min.y, b.max.y].flatMap(y => [b.min.z, b.max.z].map(z => new THREE.Vector3(x, y, z))));   /* all eight, so the camera is fitted to the whole box and no end of the bike is cut off */
     let first;
-    if (view === 'colours') {   /* one behind another, each turned to show its left, each named beside it */
-      WAYS.forEach((w, i) => { const k = bike(w), x = (1 - i) * 0.9; k.m.position.set(x, 0, 0); k.m.updateMatrixWorld(); if (!i) first = k;
-        pts.push(...corners(box(k.m))); label(w.name, x + 0.3, 0, 0); });
-      if (man) { man.position.set(0.9, 0, 0.64); man.rotation.y = Math.PI / 2; }
+    if (view === 'colours') {   /* one behind another, each turned to show its left, far enough apart that none overlaps the next, each named over its own bike */
+      WAYS.forEach((w, i) => { const k = bike(w), x = (1 - i) * 1.3; k.m.position.set(x, 0, 0); k.m.updateMatrixWorld(); if (!i) first = k;
+        pts.push(...corners(box(k.m))); label(w.name, x, 0.62, 0); });
+      if (man) { man.position.set(1.3, 0, 0.64); man.rotation.y = Math.PI / 2; }
       az = Math.PI / 2; tilt = 0.5; fovV = 22;
     } else {
       first = bike(WAYS[0]); pts.push(...corners(box(first.m)));
