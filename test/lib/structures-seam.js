@@ -474,6 +474,39 @@ function nodeCheck(argv) {
     }
   }
 
+  /* ---- 7, the node half · only the letter is drawn as floor ----
+     flatG is what every flat camera and the map draw a tile with (engine/engine.js, grep `const flatG`). It must hand back
+     every letter a world may lay as it is, and turn only STRUCTG into plain floor: a letter it turned too would be drawn as
+     floor wherever it stands, its wall or its counter gone from the picture and still there to walk into. Asked of every
+     letter in every pack's rows (each maps file), every letter a pack makes solid (SOLIDX) or says the meaning of
+     (TILEMETA), and every key of the engine's own TILES table (cut from this engine with the SOLID set it is built from). */
+  {
+    const eng = treeRead('engine/engine.js'), L = new Set(), from = [];
+    try {
+      const a = eng.indexOf('const SOLID=new Set('), a1 = eng.indexOf(']);', a), t = eng.indexOf('const TILES={};'), t1 = eng.indexOf('\n', eng.indexOf('if(typeof TILEMETA!=="undefined")Object.entries(TILEMETA)', t));
+      if (a < 0 || a1 < 0 || t < 0 || t1 < 0) throw new Error('its SOLID set or its TILES table could not be found');
+      const T = new Function('TILEMETA', eng.slice(a, a1 + 3) + '\n' + eng.slice(t, t1) + '\n;return TILES;')(undefined);
+      Object.keys(T).forEach(c => L.add(c)); from.push(Object.keys(T).length + ' TILES keys');
+    } catch (e) { F.push(label + '\'s TILES table could not be read on its own, so its letters were not asked of flatG: ' + e.message); }
+    fs.readdirSync(path.join(ROOT, 'content')).forEach(p => { let n = 0;
+      fs.readdirSync(path.join(ROOT, 'content', p)).filter(f => /\.js$/.test(f)).forEach(f => { const src = fs.readFileSync(path.join(ROOT, 'content', p, f), 'utf8');
+        const has = k => new RegExp('^const ' + k + '\\s*=', 'm').test(src);
+        if (!has('WORLD_DEFS') && !has('SOLIDX') && !has('TILEMETA')) return;
+        let o; try { o = new Function(src + ';return {W:typeof WORLD_DEFS!=="undefined"?WORLD_DEFS:{},X:typeof SOLIDX!=="undefined"?SOLIDX:"",T:typeof TILEMETA!=="undefined"?TILEMETA:{}};')(); }
+        catch (e) { F.push('content/' + p + '/' + f + ' did not load on its own (' + e.message + '), so its letters were not asked of flatG'); return; }
+        Object.keys(o.W).forEach(k => (o.W[k] || []).forEach(r => [...String(r)].forEach(c => L.add(c))));
+        [...String(o.X)].forEach(c => L.add(c)); Object.keys(o.T).forEach(c => L.add(c)); n++; });
+      if (n) from.push(p); });
+    const fg = E.flatG;
+    if (typeof fg !== 'function') F.push(label + ' has no flatG, so no camera can draw a shut tile as floor');
+    else {
+      if (fg(E.STRUCTG) !== '.') F.push('flatG draws the letter a structure shuts a tile with as ' + JSON.stringify(fg(E.STRUCTG)) + ', and it is drawn as plain floor');
+      const bad = [...L].filter(c => c !== E.STRUCTG && fg(c) !== c);
+      if (bad.length) F.push('flatG changes ' + bad.length + ' letter(s) a world lays: ' + bad.slice(0, 8).map(c => JSON.stringify(c) + ' to ' + JSON.stringify(fg(c))).join(', ') + ', and it turns only ' + JSON.stringify(E.STRUCTG) + ' into plain floor');
+      else said.push('flatG hands back each of ' + L.size + ' letters (' + from.join(', ') + ') as it is, and turns only the structures\' letter into plain floor');
+    }
+  }
+
   /* ---- 8 · the library loads ---- */
   {
     let Bboot = null;
