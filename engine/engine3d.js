@@ -848,12 +848,12 @@ function t3PlantCopies(a,spots,tag,at,d){
    walkable art, water, the darkening beside a solid and the pad under a shape. The single picture and every
    block of THE GROUND IN BLOCKS are both painted by this, so the two cannot drift apart. */
 function t3GroundTile(w,x,y){
-  const ch=w.rows[y][x],sx=x*32,sy=y*32;
+  const ch=flatG(w.rows[y][x]),sx=x*32,sy=y*32;   /* a tile a structure shuts is the floor it was (engine.js, grep "STRUCTURES STOOD IN A WORLD") */
   {const fp=FLOORC[world];ctx.fillStyle=tc(fp?((x+y)%2?fp[0]:fp[1]):((x+y)%2?C.floor:C.floorAlt));}
   ctx.fillRect(sx,sy,32,32);
   const hsh=(x*374761393+y*668265263+world.charCodeAt(0)*69069)>>>0;
   if((hsh&7)<2){ctx.globalAlpha=0.05;ctx.fillStyle="#000";ctx.fillRect(sx,sy,32,32);ctx.globalAlpha=1;}
-  const gch=w.grid[y][x],m=TILES[gch];
+  const gch=flatG(w.grid[y][x]),m=TILES[gch];
   const water=m&&m.kind==="water";
   if(!SOLID.has(gch)||water){
     if(!DOORSET.has(ch)&&!stands(ch)){const tf=TILEDRAW[ch]||(water?TILEDRAW[gch]:null);
@@ -866,7 +866,7 @@ function t3GroundTile(w,x,y){
        standing here". Baked into a texture already being built, so it costs no draw call. */
     const dark=(dx,dy)=>{
       const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w.W||ny>=w.H)return;
-      if(!SOLID.has(w.grid[ny][nx]))return;
+      if(!SOLID.has(flatG(w.grid[ny][nx])))return;   /* no shadow from a pier not stood yet */
       const D=9;                                   /* how far the darkness reaches from the wall */
       /* run the gradient FROM the shared edge outward, so it is darkest in the corner */
       const ex=dx>0?sx+32:sx, ey=dy>0?sy+32:sy;
@@ -1649,6 +1649,7 @@ function t3Build(key){
     }
     if(!SOLID.has(gch))continue;
     if(gch===OUTLINEG)continue;   /* a building from an outline stands once, as its shape (t3Outlines, after this loop) */
+    if(gch===STRUCTG)continue;    /* a tile a structure shuts stands nothing of its own: it is the floor it was (engine.js, grep "STRUCTURES STOOD IN A WORLD"; the structure is stood in slice 1b) */
     const m=TILES[gch]||{lift:7,kind:"prop"},kd=m.kind;
     if(kd==="water")continue; /* painted into the ground */
     if(t3MeshTile(gch,x,y,cx,cz))continue; /* the `mesh` view beats box, billboard and even wall: the pack said what shape it is */
@@ -5846,7 +5847,7 @@ function t3Reveal(){
    SCENE, not the group, because the group is thrown away and rebuilt with every world. */
 function t3TileTop(x,y){ /* how high the top of a tile is: its floor or tread, or the roof of whatever is built on it */
   const w=CW();if(y<0||y>=w.H||x<0||x>=w.W)return 0;
-  if(!SOLID.has(w.grid[y][x]))return stairLift(w,x,y);
+  if(!SOLID.has(flatG(w.grid[y][x])))return stairLift(w,x,y);   /* a tile a structure shuts is its floor (grep "STRUCTURES STOOD IN A WORLD") */
   if(w.grid[y][x]===OUTLINEG){const o=olAt(world,x,y);if(o)return olRoofAt(o,x+0.5,y+0.5);}   /* a building from an outline: its roof, over the tile's middle (h, with no roof or a flat one) */
   if(T3.topMemoKey!==T3.builtKey){T3.topMemo={};T3.topMemoKey=T3.builtKey;}
   const k=x+","+y;if(k in T3.topMemo)return T3.topMemo[k];

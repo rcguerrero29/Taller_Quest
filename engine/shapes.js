@@ -1164,6 +1164,8 @@ const SHAPES=(function(){
        span   [w, d]   the footprint in tiles, which every part stays inside
        at     where it stands: "walkway" (across or over one, between the blocks either side), "front" (against a building's
               front, which is behind it, at -z) or "ground" (on open ground)
+     and, where it takes any, the settings a world may hand it when it stands one (`settings`, a list of their names; one that
+     lists none takes none: engine/engine.js, grep "STRUCTURES STOOD IN A WORLD", refuses a setting a structure does not list)
      and each part says what it is (`part`), in the order a builder puts the thing up, so a check can name what is missing.
      A surface open to the sky on top (a roof, a ledge, a slat, a cap, a bed's soil) is a part of its own and says `top:1`, so a
      later layer laid on what is uppermost (snow) can find it without taking the thing apart. */
@@ -1309,7 +1311,7 @@ const SHAPES=(function(){
              {s:"sph",x,y,z:z+0.07,r:0.035,c:"#FFF1C4",lit:1,part:"light"});
       urn({x:s>0?7:2,y:5}).forEach(q=>p.push(Object.assign(moved([q],s*1.06,zf+0.31)[0],{part:"urn "+q.part},urnTop(q)?{top:1}:{})));});
     return p;};
-  porch.span=[2.9,2.3];porch.at="front";porch.refused=o=>porchSet(o).R.slice();
+  porch.span=[2.9,2.3];porch.at="front";porch.refused=o=>porchSet(o).R.slice();porch.settings=Object.freeze(["side","wall","finials"]);
   /* THE ARCADE (2026-12-10): three round arches across a walkway, joining the blocks on either side, built as a mason builds
      an arcade: a plinth course, the piers on it (a half pier against each block's wall and two free between), cream imposts,
      the three arches turned from them, the wall laid over the arches, and a cream cap along the top, a cornice under its
@@ -1323,7 +1325,9 @@ const SHAPES=(function(){
      0.34 wide (0.74 of its width), so it reads as a pier and not a slab. Anything else (text, not finite, out of that range, a
      Number or String wrapped as an object, or a depth the settings only inherit) builds it as by default. Everything that runs front to back follows it: the plinth, the piers, the soffit under each arch (its
      ring, as deep as the wall), the voussoirs and imposts on both faces, the keystones, the wall over the arches and the cap;
-     the trim stands as far proud of each face at every depth. `spanOf(settings)` is its footprint at that depth. */
+     the trim stands as far proud of each face at every depth. `spanOf(settings)` is its footprint at that depth.
+     The walking rule reads where each pier stands, so an arcade reshaped with its arches each one tile wide, stood with its
+     piers where the lines between tiles cross, would open every arch with no change to the rule. */
   const STUCCO="#DB7A41",STUCCO2="#B95F2E",RINGO="#E89159",SOCLE="#A9552B",CAPC="#F2E7CE",CAPC2="#DCCDAF";
   const ARCADE_DEPTH=[0.25,1.5];
   const arcadeDepth=o=>{const v=o!==null&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,"depth")?o.depth:undefined;
@@ -1342,7 +1346,7 @@ const SHAPES=(function(){
     p.push({s:"box",x:0,y:YT+0.05,z:0,w:W,h:0.1,d:DP+0.12,c:CAPC,cb:CAPC2,part:"cap"},
            {s:"box",x:0,y:YT+0.14,z:0,w:W,h:0.08,d:DP+0.2,c:CAPC,part:"cap",top:1});
     return p;};
-  arcade.span=[4,0.7];arcade.at="walkway";arcade.spanOf=o=>[4,arcadeDepth(o)+0.2];
+  arcade.span=[4,0.7];arcade.at="walkway";arcade.spanOf=o=>[4,arcadeDepth(o)+0.2];arcade.settings=Object.freeze(["depth"]);
   /* THE CANOPY (2026-12-10): a tall open timber canopy over a walkway's mouth, as a carpenter raises one. Footings set, four
      tall posts stood on them at the corners only, braced to a ring of beams; four hip rafters from the corners to a king
      post at the peak, jack rafters up each face to the hips, and open slats nailed across them, so the pyramid is a roof
@@ -1388,7 +1392,7 @@ const SHAPES=(function(){
            {s:"box",x:0,y:SY-SH/2+0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign"},
            {s:"box",x:0,y:SY,z:SZ+0.034,w:SW-0.3,h:SH-0.12,d:0.01,c:BOARD,part:"sign",slot:"name",text:name});
     return p;};
-  canopy.span=[4,4];canopy.at="walkway";
+  canopy.span=[4,4];canopy.at="walkway";canopy.settings=Object.freeze(["name"]);
   /* THE PERGOLA (2026-12-10): a timber pergola over a shop's door, as a carpenter puts one up against a front. Two round
      cream columns stood at its front corners (a base, a shaft, a capital), a ledger fixed to the shop's wall behind on two
      brackets, a dark beam laid across the columns' heads, rafters laid from the ledger over the beam with their tails left
@@ -1518,7 +1522,7 @@ const SHAPES=(function(){
     [[0.16,0.24,0.08],[-0.15,0.22,-0.06],[0.03,0.3,-0.12],[0,0.17,0.15]].forEach(([dx,dy,dz])=>
       p.push({s:"sph",x:0.02+dx,y:YC+dy,z:dz,r:0.13,c:SHRUB,cb:SHRUB2,part:"shrub",top:1}));
     return p;};
-  planterBed.span=[2.0,0.9];planterBed.at="ground";planterBed.plants=BEDPLANTS;planterBed.line=BEDLINE;planterBed.rowLine=BEDROWS;planterBed.choose=bedPlant;
+  planterBed.span=[2.0,0.9];planterBed.at="ground";planterBed.plants=BEDPLANTS;planterBed.line=BEDLINE;planterBed.rowLine=BEDROWS;planterBed.choose=bedPlant;planterBed.settings=Object.freeze(["plant"]);
   const SH={plant,tree,desk,table,crate,shelving,fridge,stove,counter,draftingTable,picketFence,wellRail,doghouse,hurdle,tunnel,weavePoles,planter,grass,siteSign,dogMess,
           freezer,upperCupboard,lowerCupboard,drawers,wallShelf,worktop,wardrobe,kitchenColumn,
           lampPost,bowlPlanter,urn,bench,shortPost,

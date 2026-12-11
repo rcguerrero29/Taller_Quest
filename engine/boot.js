@@ -38,6 +38,11 @@
        to its own letters as it builds TILES, and `document.write` from a parser-inserted script
        keeps that order exactly. */
     w("engine/shapes.js");}
+  /* AND WITHOUT A 3D CAMERA, the shape library still loads for a pack that stands STRUCTURES in a world (engine.js, grep
+     "STRUCTURES STOOD IN A WORLD"): which tiles a porch's piers shut is read from the porch's own parts, so a world walks the
+     same with or without 3D. In the same place, before engine.js; three.js still stays away. A pack that declares none loads
+     exactly what it loaded before. */
+  else if(typeof STRUCTURES!=="undefined")w("engine/shapes.js");
   /* the game's own dice: every line of rolls from one starting number (grep "THE GAME'S OWN DICE" in engine/dice.js).
      Before engine.js, so every system finds its line already there; it always loads, a world with no animals rolls too. */
   w("engine/dice.js");
