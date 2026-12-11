@@ -2,8 +2,17 @@
    and the shop's: a person walks under its beam into the door (2.5 m clear); under the one-storey shop it stands against
    (6.75 m); its back on the shop's wall; dark timber on round cream columns. */
 'use strict';
-module.exports = ({ ps, e, of, ext, f3, lum, M, span, geo }) => {
+const crypto = require('crypto');
+/* THE PERGOLA AS DRAWN (the owner's confirmed rule of 2026-12-10, the first of the planter bed's three): every part it gives, in
+   order, exactly as it was drawn when he looked at it (mq-v343, the branch the pergola was drawn on), fingerprinted. A change to
+   the pergola is a new drawing he has not seen: it is made on purpose, shown to him, and this fingerprint moved with his yes. */
+const AS_DRAWN = 'f268c241fe52c84b4c01952d845fbc1e94b36b183e68dd5c80aebc20298737c1';
+const print = q => crypto.createHash('sha256').update(JSON.stringify(q)).digest('hex');
+module.exports = ({ ps, e, of, ext, f3, lum, M, span, geo, build }) => {
   const R = [], [w, d] = span, mid = q => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 });
+  let bare; try { bare = build(); } catch (err) { bare = err; }
+  if (print(ps) !== AS_DRAWN || bare instanceof Error || print(bare) !== AS_DRAWN)
+    R.push('it is not the pergola as drawn: its parts are not, one for one, the 33 it was drawn with (its fingerprint moved), and the pergola stays as drawn');
   if (e.hi > M(6.75)) R.push('it stands ' + f3(e.hi) + ' (' + (e.hi * 1.8).toFixed(1) + ' m), over the one-storey shop it stands against (6.75 m)');
   if (Math.abs(e.z0 + d / 2) > 0.01) R.push('its back is at ' + f3(e.z0) + ', not on the shop\'s wall behind it (' + f3(-d / 2) + ')');
   const first = k => ps.findIndex(p => p.part === k), ORDER = ['column', 'beam', 'rafter', 'batten'];
