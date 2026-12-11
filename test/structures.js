@@ -27,9 +27,12 @@
        on it), unless the structure names it as covered on purpose (`covered`, a list of part names, on its SHAPES function). The
        per-structure checks are handed `sky`, and `geo` to measure a part as it is drawn: a stick's two ends, and how far
        a point is from a box turned and scaled as the builder turns and scales it; `bake`, the engine's own builder, so a check
-       can read a part's every triangle as it is drawn (what is seen straight through a wall, say); and `skyFaults`, these same questions of
-       what is open to the sky asked of any other build of the structure, so one that may be told other things (the porch's
+       can read a part's every triangle as it is drawn (what is seen straight through a wall, say); and `skyFaults`, the questions
+       of what is open to the sky asked of any other build of the structure, so one that may be told other things (the porch's
        walled side, its finials) asks them of each thing it builds.
+       A structure that takes a setting builds other things with other words; `judge` puts every question above, the sky's
+       among them, to any such build (each answer a sentence, none when all is well), and `shapes` is the library itself, so a
+       check can build what a structure takes a part from and compare.
    2 · EACH STRUCTURE ITS OWN, in test/structures/<its name>.js: a function handed the built parts, what is measured of
        them, and the structure itself to build again with other words, which answers with what is wrong, each in a sentence. Its numbers are the person's and the world's (a person
        about 1.0 tall, a tile 1.0, 1.8 m in the world that will use them), never the structure's own. Every structure must
@@ -143,6 +146,10 @@ function check() {
     if (JSON.stringify(ps) !== JSON.stringify(again)) say('built twice, it is not the same thing twice');
     const bare = q => JSON.stringify(q.map(p => { const c = Object.assign({}, p); delete c.text; return c; }));
     if (bare(ps) !== bare(named)) say('given a name it builds something else, and a name changes nothing but the words on it');
+    /* what is open to the sky, asked of any build of it (skyCheck, above): by the questions below and by its own check (`skyFaults`) */
+    const covered = Array.isArray(fn.covered) ? fn.covered : [], skyFaults = q => skyCheck(q, sp[0], sp[1], covered, q2 => B.t3BakeParts(q2, h => h));
+    /* the questions every build of it answers: the bare one here, and each build its own check makes with other words (`judge`) */
+    const judge = (ps, say) => {
     ps.forEach((p, i) => {
       if (!kinds.includes(p.s || 'box')) say('its part ' + i + ' is a "' + p.s + '", which the builder does not know');
       Object.keys(p).forEach(key => { if ((typeof p[key] === 'number' || NUM.includes(key)) && !(typeof p[key] === 'number' && isFinite(p[key])))
@@ -156,14 +163,16 @@ function check() {
     const [w, d] = sp;
     if (e.x0 < -w / 2 - 0.001 || e.x1 > w / 2 + 0.001 || e.z0 < -d / 2 - 0.001 || e.z1 > d / 2 + 0.001)
       say('it reaches out of its own span (' + w + ' by ' + d + '): x ' + f3(e.x0) + ' to ' + f3(e.x1) + ', z ' + f3(e.z0) + ' to ' + f3(e.z1));
-    const covered = Array.isArray(fn.covered) ? fn.covered : [], skyFaults = q => skyCheck(q, w, d, covered, q2 => B.t3BakeParts(q2, h => h));
     const sky = skyOf(ps, w, d, q => B.t3BakeParts(q, h => h));
     skyFaults(ps).forEach(say);
+    return { e, sky }; };
+    const { e, sky } = judge(ps, say);
     C.push(k + ' ' + e.tris);
     let own; try { own = require(path.join(DIR, k + '.js')); } catch (err) { if (files.includes(k)) say('test/structures/' + k + '.js does not load: ' + err.message); continue; }
     if (typeof own !== 'function') { say('test/structures/' + k + '.js is not a function of the parts'); continue; }
     const of = key => ps.filter(p => p.part === key);
-    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo, skyFaults, bake: q => B.t3BakeParts(q, h => h) });
+    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo, skyFaults, shapes: SHAPES, bake: q => B.t3BakeParts(q, h => h),
+      judge: q => { const r = []; judge(q, t => r.push(t)); return r; } });
     if (!Array.isArray(out)) say('test/structures/' + k + '.js answered ' + JSON.stringify(out) + ', not a list of what is wrong');
     else out.forEach(s => say(s));
   }
