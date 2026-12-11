@@ -345,7 +345,7 @@ function nodeCheck(argv) {
      shut, and the engine refuses it with "shut". So: on a half tile it leaves at least one way open and stands; anywhere, it is
      refused with "shut" exactly when it leaves no way open; and the counts are printed. */
   {
-    const ways = (e, shut) => { const fn = lib[e.shape], f = E.structFoot(e, typeof fn.spanOf === 'function' ? fn.spanOf(e.set) : fn.span), odd = e.turn % 2 === 1, S = new Set(shut.map(key));
+    const ways = (e, shut, L) => { const fn = (L || lib)[e.shape], f = E.structFoot(e, typeof fn.spanOf === 'function' ? fn.spanOf(e.set) : fn.span), odd = e.turn % 2 === 1, S = new Set(shut.map(key));
       const a0 = odd ? f[1] : f[0], a1 = odd ? f[3] : f[2], d0 = odd ? f[0] : f[1], d1 = odd ? f[2] : f[3]; let had = 0, open = 0;
       for (let c = Math.floor(a0); c < Math.ceil(a1); c++) { if (!(c + 0.5 > a0 + 1e-9 && c + 0.5 < a1 - 1e-9)) continue;
         const T = []; for (let r = Math.floor(d0); r < Math.ceil(d1); r++) if (Math.min(r + 1, d1) - Math.max(r, d0) > 1e-9) T.push(odd ? [r, c] : [c, r]);
@@ -360,6 +360,23 @@ function nodeCheck(argv) {
         if (refused && wy.open) F.push('the arcade on ' + how + (turn ? ' turned a quarter' : '') + ' is refused with rule "shut", and it leaves ' + wy.open + ' way(s) through');
         if (!refused && wy.had && !wy.open) F.push('the arcade on ' + how + (turn ? ' turned a quarter' : '') + ' leaves no way through it, and stands: the rule "shut" let it'); }));
     said.push('the arcade at "walkway", ways through it left open: ' + C.join('; '));
+    /* and room to reshape it: an arcade-like shape planted HERE, never in the library, four arches each one tile wide, its
+       piers (a half pier at each end) stood where the lines between tiles cross, its middle on a whole tile across and deep.
+       The walking rule reads where each pier stands, so every arch is open, with no change to the rule; it stands, and is
+       not refused with "shut" */
+    const wide = libWith(lib, 'oneTileArches', () => { const p = [];
+      [[-1.925, 0.15], [-1, 0.3], [0, 0.3], [1, 0.3], [1.925, 0.15]].forEach(([x, w]) => p.push(
+        { s: 'box', x, y: 0.14, z: 0, w: w + 0.04, h: 0.28, d: 0.56, c: '#A9552B', part: 'plinth' },
+        { s: 'box', x, y: 1.48, z: 0, w, h: 2.4, d: 0.5, c: '#DB7A41', part: 'pier' }));
+      p.push({ s: 'box', x: 0, y: 2.4, z: 0, w: 4, h: 0.6, d: 0.5, c: '#DB7A41', part: 'wall' }, { s: 'box', x: 0, y: 2.76, z: 0, w: 4, h: 0.12, d: 0.6, c: '#F2E7CE', part: 'cap', top: 1 });
+      return p; }, [4, 0.7], 'walkway');
+    const D = [];
+    [0, 1].forEach(turn => { const e = { shape: 'oneTileArches', x: 13, y: 10, turn }, sh = E.structShut(E.structParts(e, wide), W2, H2, E.structStand(rows2)), wy = ways(e, sh, wide);
+      const refused = E.structFaults({ t: [e] }, { t: rows2 }, [], {}, wide).filter(f => f.rule === 'shut' || f.rule === 'floor');
+      D.push((turn ? 'turned: ' : '') + wy.open + ' of ' + wy.had + ' open, ' + sh.length + ' tile(s) shut' + (refused.length ? ', refused' : ''));
+      if (wy.had !== 4 || wy.open !== wy.had) F.push('an arcade of four arches each one tile wide, its piers where the lines between tiles cross' + (turn ? ', turned a quarter' : '') + ', leaves ' + wy.open + ' of ' + wy.had + ' arches open (' + sh.map(t => '(' + t + ')').join(' ') + ' shut), and the rule opens every one');
+      refused.forEach(f => F.push('an arcade of four arches each one tile wide, its piers where the lines between tiles cross' + (turn ? ', turned a quarter' : '') + ', is refused: ' + f.rule + ': ' + f.msg)); });
+    said.push('an arcade-like shape planted here, four arches each one tile wide with its piers where the lines between tiles cross: ' + D.join('; '));
   }
 
   /* ---- 4 · the tops are kept, and 5 · turned the right way ---- */

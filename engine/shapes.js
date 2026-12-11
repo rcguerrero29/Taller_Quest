@@ -1278,7 +1278,9 @@ const SHAPES=(function(){
      0.34 wide (0.74 of its width), so it reads as a pier and not a slab. Anything else (text, not finite, out of that range, a
      Number or String wrapped as an object, or a depth the settings only inherit) builds it as by default. Everything that runs front to back follows it: the plinth, the piers, the soffit under each arch (its
      ring, as deep as the wall), the voussoirs and imposts on both faces, the keystones, the wall over the arches and the cap;
-     the trim stands as far proud of each face at every depth. `spanOf(settings)` is its footprint at that depth. */
+     the trim stands as far proud of each face at every depth. `spanOf(settings)` is its footprint at that depth.
+     The walking rule reads where each pier stands, so an arcade reshaped with its arches each one tile wide, stood with its
+     piers where the lines between tiles cross, would open every arch with no change to the rule. */
   const STUCCO="#DB7A41",STUCCO2="#B95F2E",RINGO="#E89159",SOCLE="#A9552B",CAPC="#F2E7CE",CAPC2="#DCCDAF";
   const ARCADE_DEPTH=[0.25,1.5];
   const arcadeDepth=o=>{const v=o!==null&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,"depth")?o.depth:undefined;
