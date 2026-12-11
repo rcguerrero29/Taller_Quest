@@ -1,7 +1,8 @@
 /* THE TEST GARDEN'S PAGES, THEIR SHARED HALF — the second step of the plant work (the owner's confirmed goal of 2026-12-08):
    the trees of the second plant set grow on a test page in their seasons, and a street of each is timed on his laptop and
-   phone, before any of them enters a world. No world reads this file: it is loaded only by test/garden.html and
-   test/garden-timing.html, which the site build does not publish (scripts/build-site.sh copies the game, not test/).
+   phone, before any of them enters a world. No world reads this file: it is loaded only by test/garden.html,
+   test/garden-timing.html and the test garage (test/garage.html, for its `cut`, its light and its camera's numbers), which the
+   site build does not publish (scripts/build-site.sh copies the game, not test/).
 
    HOW THE ENGINE IS LOADED. As the plant check loads it (test/plants.js, test/lib/parts.js): the shape builder and the plant
    builder are cut out of engine/engine3d.js between their sentinel comments (grep `shape-builder:begin`, `plant-builder:begin`)
