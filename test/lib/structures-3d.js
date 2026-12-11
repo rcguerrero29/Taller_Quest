@@ -26,7 +26,8 @@
      page is opened (outlineFaults, structFaults) and to cutting nobody off (every tile reached before is reached after).
    · 1. The structures' meshes are the group's children tagged `structure`; their tags are exactly {structure, shape}; the
      group's other children are the same, one for one (kind, tag, triangles), as the same world built with its STRUCT list
-     emptied; each structure mesh's children are glass or lights only; each stands where its parts say (no move, turn or scale
+     emptied (which leaves the letter on the shut tiles, so nothing standing on a tile a structure shuts is asked of those
+     tiles themselves: no child of the group tagged with one of them); each structure mesh's children are glass or lights only; each stands where its parts say (no move, turn or scale
      of its own: the parts are already in the world).
    · 2. The solid bytes are compared, float for float, with t3BakeParts (the engine's own bake, the very function the mesh is
      built with) of the structure's STRUCT parts that are neither glass nor lit; each pane of glass with its parts of that
@@ -56,8 +57,10 @@
      t3Structures and t3StructHiders stood in for nothing, and that the base was NOT asked is said, COUNT-ONLY.
    · 7. A page 390 wide at a device scale of 2. The player in the middle of the patch, the game's own camera (draw3d, which
      places it) at each of the four stops: each structure, hidden for one render, must change pixels of at least one of the
-     four frames (rendered to a target and read back, not screenshotted). With STRUCT3D_SHOTS=<folder>, the four frames, a
-     close view of each structure (the same scene, the camera moved in on its front) and the player under the canopy with it
+     four frames (rendered to a target and read back, not screenshotted), and so must its own body hidden alone (its
+     material; its lamps and glass left drawn), or a structure drawn as floating lamps would pass on its lamps. With
+     STRUCT3D_SHOTS=<folder>, the four frames, a close view of each structure (the same scene, the camera moved in on its
+     front) and the player under the canopy with it
      gone to glass are saved there as PNG files.
    Plants: test/lib/structures-3d.js has none of its own in the repository; each was planted in a copy of the engine outside
    it and run against this file (the builder's report quotes what each printed). */
@@ -111,6 +114,12 @@ function inPage([id, L]) {
       o.children.forEach(k => { const ku = k.userData || {};
         if (!(ku.glass || ku.lit)) R.push('the ' + s.shape + '\'s mesh has a child that is neither glass nor a light: ' + JSON.stringify(ku));
         if (k.position.lengthSq() || k.rotation.x || k.rotation.y || k.rotation.z || k.scale.x !== 1) R.push('a child of the ' + s.shape + '\'s mesh is moved, turned or scaled'); }); });
+    /* nothing per tile: the 'none stood' build below empties STRUCT but leaves the letter on the shut tiles, so a piece stood on
+       a shut tile would be on both sides of it; asked here, by the tiles the structures shut */
+    const shutK = new Set([].concat(...S.map(s => s.shut.map(t => t.join(',')))));
+    const on = T3.group.children.filter(o => o.userData && o.userData.x !== undefined && shutK.has(o.userData.x + ',' + o.userData.y));
+    if (!shutK.size) R.push('no planted structure shuts a tile, so whether anything stands on a shut tile was not asked');
+    if (on.length) R.push(on.length + ' thing(s) stand in 3D on a tile a structure shuts, the first tagged ' + JSON.stringify(on[0].userData) + ': nothing is added per tile');
     const others = () => T3.group.children.filter(o => !(o.userData && o.userData.structure !== undefined)).map(sig);
     const withS = others(), S0 = STRUCT[id].slice();
     STRUCT[id].length = 0; T3.dirty++; draw3d(); const without = others(); S0.forEach(s => STRUCT[id].push(s)); T3.dirty++; draw3d();
@@ -136,7 +145,7 @@ function inPage([id, L]) {
         const e = same(k.geometry, t3BakeParts(byA[a], tc, at), 'the ' + s.shape + '\'s glass of alpha ' + a); if (e) R.push(e);
         if (!(k.material.transparent && Math.abs(k.material.opacity - (+a)) < 1e-9)) R.push('the ' + s.shape + '\'s glass of alpha ' + a + ' is drawn at opacity ' + k.material.opacity); });
       /* ── 3 · LIGHTS STAY LIT (where the parts say lit, and nowhere else) ── */
-      if ((lit.length ? 1 : 0) !== li.length) R.push('the ' + s.shape + ' has ' + li.length + ' light child(ren), and its parts say ' + lit.length + ' lit part(s)');
+      if ((lit.length ? 1 : 0) !== li.length) R.push('the ' + s.shape + ' has ' + li.length + ' light child(ren), and its ' + lit.length + ' lit part(s) are ' + (lit.length ? 'one' : 'none'));
       if (li.length === 1 && lit.length) { const e = same(li[0].geometry, t3BakeParts(lit, tc, at), 'the ' + s.shape + '\'s lamps'); if (e) R.push(e);
         if (!li[0].material.isMeshBasicMaterial) R.push('the ' + s.shape + '\'s lamps are drawn in a ' + li[0].material.type + ', which the night dims');
         if (T3.tintables.indexOf(li[0].material) >= 0) R.push('the ' + s.shape + '\'s lamps are in the time of day\'s wash'); }
@@ -372,19 +381,24 @@ module.exports = async function structures3d({ browser, file, page, boot }) {
       return { ok: !!draw3d() && !T3.fail, n: (STRUCT[id] || []).length }; }, [id, L]);
     if (!setup.ok) F.push('the phone-width page with the five planted did not render in 3D');
     else {
-      const seen = new Array(setup.n).fill(0);
+      const seen = new Array(setup.n).fill(0), body = new Array(setup.n).fill(0);
       for (let k = 0; k < 4; k++) {
         const d = await pp.evaluate(([k]) => { T3.yaw = k * Math.PI / 2; T3.turn = null; draw3d();
           const c = T3.renderer.domElement, W = c.width, H = c.height, rt = new THREE.WebGLRenderTarget(W, H), grab = () => { const b = new Uint8Array(W * H * 4);
             T3.renderer.setRenderTarget(rt); T3.renderer.render(T3.scene, T3.cam); T3.renderer.readRenderTargetPixels(rt, 0, 0, W, H, b); T3.renderer.setRenderTarget(null); return b; };
           const base = grab(), M = T3.group.children.filter(o => o.userData && o.userData.structure !== undefined), out = [];
           /* put back what was there, not true: a structure the engine never drew must not be drawn by the check itself */
-          M.forEach(o => { const was = o.visible; o.visible = false; const b = grab(); o.visible = was; let n = 0; for (let j = 0; j < b.length; j += 4) if (b[j] !== base[j] || b[j + 1] !== base[j + 1] || b[j + 2] !== base[j + 2]) n++; out[o.userData.structure] = n; });
+          const differ = b => { let n = 0; for (let j = 0; j < b.length; j += 4) if (b[j] !== base[j] || b[j + 1] !== base[j + 1] || b[j + 2] !== base[j + 2]) n++; return n; };
+          /* the whole of it, and its own body alone (its lamps and glass, children with materials of their own, left drawn) */
+          M.forEach(o => { const was = o.visible; o.visible = false; const n = differ(grab()); o.visible = was;
+            const mv = o.material.visible; o.material.visible = false; const ns = differ(grab()); o.material.visible = mv;
+            out[o.userData.structure] = { n, ns }; });
           rt.dispose(); T3.renderer.render(T3.scene, T3.cam); return { out, W, H }; }, [k]);
-        d.out.forEach((n, i) => { seen[i] += n; });
+        d.out.forEach((c, i) => { seen[i] += c.n; body[i] += c.ns; });
         if (shots) await pp.screenshot({ path: path.join(shots, 'game-camera-stop-' + k + '.png') });
       }
       seen.forEach((n, i) => { if (!n) F.push('the ' + L.structures[i].shape + ' changes no pixel of the game\'s own camera at any of the four stops, from the middle of the patch'); });
+      body.forEach((n, i) => { if (!n) F.push('the ' + L.structures[i].shape + '\'s own body (not its lamps or glass) changes no pixel of the game\'s own camera at any of the four stops'); });
       if (shots) {
         for (let i = 0; i < setup.n; i++) {
           /* the game's own loop draws its camera again every frame: held still (draw3d stood in for) while the close view is taken */
