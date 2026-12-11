@@ -334,7 +334,8 @@ module.exports = async function structures3d({ browser, file, page, boot }) {
           const c = T3.renderer.domElement, W = c.width, H = c.height, rt = new THREE.WebGLRenderTarget(W, H), grab = () => { const b = new Uint8Array(W * H * 4);
             T3.renderer.setRenderTarget(rt); T3.renderer.render(T3.scene, T3.cam); T3.renderer.readRenderTargetPixels(rt, 0, 0, W, H, b); T3.renderer.setRenderTarget(null); return b; };
           const base = grab(), M = T3.group.children.filter(o => o.userData && o.userData.structure !== undefined), out = [];
-          M.forEach(o => { o.visible = false; const b = grab(); o.visible = true; let n = 0; for (let j = 0; j < b.length; j += 4) if (b[j] !== base[j] || b[j + 1] !== base[j + 1] || b[j + 2] !== base[j + 2]) n++; out[o.userData.structure] = n; });
+          /* put back what was there, not true: a structure the engine never drew must not be drawn by the check itself */
+          M.forEach(o => { const was = o.visible; o.visible = false; const b = grab(); o.visible = was; let n = 0; for (let j = 0; j < b.length; j += 4) if (b[j] !== base[j] || b[j + 1] !== base[j + 1] || b[j + 2] !== base[j + 2]) n++; out[o.userData.structure] = n; });
           rt.dispose(); T3.renderer.render(T3.scene, T3.cam); return { out, W, H }; }, [k]);
         d.out.forEach((n, i) => { seen[i] += n; });
         if (shots) await pp.screenshot({ path: path.join(shots, 'game-camera-stop-' + k + '.png') });
