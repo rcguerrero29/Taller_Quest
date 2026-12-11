@@ -8,11 +8,14 @@
        turn, set, bounds, floor — each of its three ways —, front, overlap, letter, shut) and must name that rule and no other;
        a good declaration of the porch, the arcade and the canopy on one plain floor must name nothing.
    2 · ONLY THE POST OR PIER SHUTS. On a plain floor, each of the five structures at each of the four turns: every tile it shuts
-       is a tile a floor part's footprint overlaps within BODYR of its centre, and no other tile is shut; a part at or over KNEE
+       is a tile a floor part's footprint overlaps within BODYR of its centre, or an end of a step between neighbours' centres
+       that passes within BODYR of it (the builder's, after a review found a pier on the line between two tiles walked through:
+       movement is centre to centre, engine/engine.js grep `function tryStep`), and no other tile is shut; a part at or over KNEE
        (a roof, a ledge, a beam, a lantern) shuts nothing. The canopy shuts exactly the tiles its four posts stand near.
-   3 · A WALKWAY STAYS A WALKWAY. The arcade at "walkway", placed on a whole tile and on a half tile, leaves at least one line of
-       tiles open from its front to its back; the check prints how many, COUNT-ONLY. A planted arcade whose piers shut every line
-       is red with rule "shut".
+   3 · A WALKWAY STAYS A WALKWAY. The arcade at "walkway", placed on a half tile, leaves at least one line of tiles open from its
+       front to its back; on a whole tile it leaves none and is refused with "shut" (the sentence asked a whole tile too: see the
+       check itself, grep `The skeleton's sentence 3`); the check prints how many, COUNT-ONLY. A planted arcade whose piers shut
+       every line is red with rule "shut".
    4 · THE TOPS ARE KEPT. Every part of every structure that says `top:1` is in its STRUCT entry's `tops` after placing, in
        world tiles, at the place and turn it was stood with; a planted copy that drops one is red.
    5 · TURNED THE RIGHT WAY. At turn 0 the porch's front faces +y; at 1, -x; at 2, -y; at 3, +x (read from its parts: the open
@@ -142,21 +145,27 @@ function reds(lib) {
     ['turn', 'a turn backwards', { t: [g1(Cn, 'turn', -1)] }],
     ['set', 'settings that are a word', { t: [g1(P, 'set', 'east')] }],
     ['set', 'settings that are a list', { t: [g1(P, 'set', [-1])] }],
+    ['set', 'settings that are a number', { t: [g1(P, 'set', 5)] }],
+    ['set', 'settings that are true', { t: [g1(P, 'set', true)] }],
+    ['set', 'a porch whose walled side is a word it does not know (it would quietly build a plain wall)', { t: [g1(P, 'set', { wall: 'tower' })] }],
+    ['set', 'a planter bed planted with a tree, too tall for a bed (it would quietly keep its own planting)', { t: [{ shape: 'planterBed', x: 15, y: 12, turn: 0, set: { plant: 'tree' } }] }],
     ['set', 'a setting the porch does not list', { t: [g1(P, 'set', { colour: '#FFFFFF' })] }],
     ['set', 'a setting on the arcade, which lists none', { t: [g1(A, 'set', { name: 'Arcos' })] }],
     ['set', 'a setting the shape refuses (it throws)', { t: [g1(P, 'set', { side: 2 })] }, { lib: fussy }],
     ['bounds', 'a canopy over the west edge', { t: [g1(Cn, 'x', 1)] }],
     ['bounds', 'a canopy over the south edge', { t: [g1(Cn, 'y', 18.5)] }],
     ['bounds', 'an arcade turned across the east edge', { t: [{ shape: 'arcade', x: 29.5, y: 10, turn: 2 }] }],
+    ['bounds', 'an arcade a tile and a half deep over the south edge, which only its depth takes over', { t: [{ shape: 'arcade', x: 10.5, y: 19.5, turn: 0, set: { depth: 1.5 } }] }],
     ['floor', 'a canopy on a "#"', { t: [{ shape: 'canopy', x: 20, y: 15, turn: 0 }] }],
     ['floor', 'a canopy over a building from an outline', { t: [{ shape: 'canopy', x: 22, y: 5, turn: 0 }] }],
     ['floor', 'a canopy over the place a person is stood', { t: [{ shape: 'canopy', x: 15, y: 10, turn: 0 }] }, { places: [PLACE(14, 9, 'a planted door\'s landing')] }],
     ['front', 'a porch a step out from the building', { t: [g1(P, 'y', 6)] }],
     ['front', 'a porch turned with its back to the street', { t: [g1(P, 'turn', 2)] }],
     ['front', 'a porch on open ground with no building anywhere', { t: [{ shape: 'porch', x: 6, y: 12, turn: 0 }] }],
-    ['front', 'a pergola a tile out from the building', { t: [{ shape: 'pergola', x: 12, y: 6, turn: 0 }] }],
+    ['front', 'a pergola a tile out from the building', { t: [{ shape: 'pergola', x: 12.5, y: 6, turn: 0 }] }],
     ['overlap', 'two canopies over one patch', { t: [Cn, g1(Cn, 'x', 17)] }],
     ['overlap', 'an arcade under a canopy', { t: [Cn, { shape: 'arcade', x: 15.5, y: 10.5, turn: 0 }] }],
+    ['overlap', 'two arcades a tile and a half deep, a tile apart, which only their depth makes meet', { t: [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { depth: 1.5 } }, { shape: 'arcade', x: 10.5, y: 13.5, turn: 0, set: { depth: 1.5 } }] }],
     ['letter', 'a world that lays the letter itself', { t: [Cn] }, { defs: 'letter' }],
     ['shut', 'a post at the edge shuts the place a person is stood, which is not under it', { t: [{ shape: 'edgePost', x: 5.5, y: 10, turn: 0 }] }, { lib: edgePost, places: [PLACE(5, 10)] }],
     ['shut', 'the arcade on a whole tile across and a half tile deep: its four piers shut all four ways through', { t: [{ shape: 'arcade', x: 10, y: 7.5, turn: 0 }] }],
@@ -235,22 +244,45 @@ function nodeCheck(argv) {
   /* ---- 2 · only the post or pier shuts ----
      Part by part, so a part whose footprint is wrong is seen even where another part shuts the same tile: each part that
      stands on the floor (its baked corners: lowest under KNEE, top over STEPH) must shut every tile a person stood on would
-     overlap it, and no tile farther than a person's half width from it (and, round, the square round its circle); each part
-     that does not shuts nothing. Two shapes planted HERE, never in the library, stand with the five, so a turn about the
-     upright and a round footprint are asked whatever the five happen to have on the floor: a low wall set askew, and round
-     posts, a ball and a cone in a row. */
+     overlap it, and one end of every step between neighbours (centre to centre, across or down) that a person would brush it
+     on; and no tile farther than a person's half width from it, or from a step it lies across (and, round, the square round
+     its circle); each part that does not shuts nothing. The whole structure is held to the same on every step: no step it
+     leaves open passes through any of its parts on the floor. Three shapes planted HERE, never in the library, stand with the
+     five, so a turn about the upright, a round footprint, a ring, a stretched ball and the height a part must stand under
+     are asked whatever the five happen to have on the floor: a low wall set askew; round posts, a ball, a cone, an upright
+     half ring and a stretched stone (its middle on a tile's corner, so only its stretched ends reach a step) in a row; and a low rail with a lantern hung beside it. The rail and the lantern carry
+     the meaning, not the number: a rail at shin height trips anybody, so it shuts; a lantern at head height stops nobody, so
+     it shuts nothing; neither is asked through KNEE. */
   {
-    let asked = 0, tiles = 0, parts2 = 0;
+    let asked = 0, tiles = 0, parts2 = 0, steps = 0;
     const tell = {};
+    /* how far a person stepping straight from (ax,ay) to (bx,by) comes to an outline seen from above: nought across it */
+    const segTo = (H, ax, ay, bx, by) => {
+      const side = (o, p, q) => Math.sign((p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])), A = [ax, ay], B = [bx, by], n = H.length;
+      let d = Math.min(distTo(H, ax, ay), distTo(H, bx, by));
+      for (let i = 0; i < n; i++) { const p = H[i], q = H[(i + 1) % n], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy,
+        t = L ? Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / L)) : 0;
+        d = Math.min(d, Math.hypot(ax + t * dx - p[0], ay + t * dy - p[1]));
+        if (n > 1 && side(A, B, p) * side(A, B, q) < 0 && side(p, q, A) * side(p, q, B) < 0) d = 0; }
+      return d; };
+    const NB = (tx, ty) => [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]].filter(([u, v]) => u >= 0 && v >= 0 && u < W2 && v < H2);
     const LIB2 = Object.assign({}, lib, {
       askew: Object.assign(() => [{ s: 'box', x: 0, y: 0.4, z: 0, w: 2.6, h: 0.8, d: 0.12, ry: 0.5, c: '#888888', part: 'wall' },
         { s: 'box', x: 0.2, y: 2, z: 0.3, w: 2.6, h: 0.2, d: 0.6, ry: 0.5, c: '#888888', part: 'beam' }], { span: [3, 2], at: 'ground' }),
       rounds: Object.assign(() => [{ s: 'cyl', x: -1.2, y: 0.5, z: 0.1, r: 0.15, h: 1, c: '#888888', part: 'post' },
         { s: 'sph', x: 0, y: 0.25, z: -0.2, r: 0.22, c: '#888888', part: 'ball' }, { s: 'cone', x: 1.1, y: 0.3, z: 0.25, r: 0.25, h: 0.6, c: '#888888', part: 'cone' },
-        { s: 'cyl', x: 0.6, y: 0.4, z: 0, r: 0.08, h: 0.8, rz: 0.4, c: '#888888', part: 'leaning post' }], { span: [3, 1], at: 'ground' }) });
-    NAMES5.concat(['askew', 'rounds']).forEach(nm => [0, 1, 2, 3].forEach(turn => at2.forEach(([x, y]) => {
+        { s: 'cyl', x: 0.6, y: 0.4, z: 0, r: 0.08, h: 0.8, rz: 0.4, c: '#888888', part: 'leaning post' },
+        { s: 'torus', x: -0.6, y: 0, z: -0.25, r: 0.3, t: 0.05, arc: Math.PI, ry: 0.4, c: '#888888', part: 'hoop' },
+        { s: 'sph', x: 0, y: 0.15, z: 0, r: 0.15, sx: 2.2, sz: 0.6, ry: 0.3, c: '#888888', part: 'stretched stone' }], { span: [3, 1], at: 'ground' }),
+      hung: Object.assign(() => [{ s: 'box', x: -0.8, y: 0.25, z: 0, w: 0.8, h: 0.1, d: 0.08, c: '#888888', part: 'low rail' },
+        { s: 'sph', x: 0.8, y: 0.7, z: 0, r: 0.12, c: '#888888', part: 'lantern' }], { span: [3, 1], at: 'ground' }) });
+    const OWN = ['askew', 'rounds', 'hung'];
+    NAMES5.concat(OWN).forEach(nm => [0, 1, 2, 3].forEach(turn => at2.forEach(([x, y]) => {
       const e = { shape: nm, x, y, turn }, ps = E.structParts(e, LIB2), shut = E.structShut(ps, W2, H2), S = new Set(shut.map(key));
       const where = 'the ' + nm + ' at (' + x + ',' + y + ') turned ' + turn;
+      if (nm === 'hung') ps.forEach(p => { const n = E.structShut([p], W2, H2).length;
+        if (p.part === 'low rail' && !n) F.push(where + ': its low rail, a bar at shin height that anybody trips over, shuts no tile');
+        if (p.part === 'lantern' && n) F.push(where + ': its lantern, hung at head height where it stops nobody, shuts ' + n + ' tile(s)'); });
       const baked = ps.map(bakeOf), floor = baked.map(b => !!b && b.lo < KNEE && b.hi > STEPH);
       if (!floor.some(Boolean)) { F.push(where + ' has no part standing on the floor, so nothing about what it shuts could be asked'); return; }
       asked++; tiles += shut.length;
@@ -260,15 +292,28 @@ function nodeCheck(argv) {
         if (!floor[i]) { if (Si.length) F.push(where + ': its ' + p.part + ', which does not stand on the floor (lowest ' + b.lo.toFixed(3) + ', top ' + b.hi.toFixed(3) + '), shuts ' + Si.map(t => '(' + t + ')').join(' ')); return; }
         parts2++;
         const Ki = new Set(Si.map(key)), xs = b.H.map(q => q[0]), ys = b.H.map(q => q[1]);
-        for (let ty = Math.max(0, Math.floor(Math.min(...ys) - 1)); ty <= Math.min(H2 - 1, Math.ceil(Math.max(...ys) + 1)); ty++)
-          for (let tx = Math.max(0, Math.floor(Math.min(...xs) - 1)); tx <= Math.min(W2 - 1, Math.ceil(Math.max(...xs) + 1)); tx++) {
-            const d = distTo(b.H, tx + 0.5, ty + 0.5);
-            if (d < BODYR - FL && !Ki.has(tx + ',' + ty)) F.push(where + ': a person may stand on (' + tx + ',' + ty + ') with its ' + p.part + ' inside them, ' + d.toFixed(3) + ' from the tile\'s middle (it does not shut the tile)');
-            if (Ki.has(tx + ',' + ty) && !(d < BODYR + b.slack)) F.push(where + ': its ' + p.part + ' shuts (' + tx + ',' + ty + '), and stands ' + d.toFixed(3) + ' from that tile\'s middle, farther than a person\'s half width (' + BODYR + ')'); }
+        for (let ty = Math.max(0, Math.floor(Math.min(...ys) - 2)); ty <= Math.min(H2 - 1, Math.ceil(Math.max(...ys) + 2)); ty++)
+          for (let tx = Math.max(0, Math.floor(Math.min(...xs) - 2)); tx <= Math.min(W2 - 1, Math.ceil(Math.max(...xs) + 2)); tx++) {
+            const d = distTo(b.H, tx + 0.5, ty + 0.5), k = tx + ',' + ty;
+            if (d < BODYR - FL && !Ki.has(k)) F.push(where + ': a person may stand on (' + tx + ',' + ty + ') with its ' + p.part + ' inside them, ' + d.toFixed(3) + ' from the tile\'s middle (it does not shut the tile)');
+            NB(tx, ty).forEach(([u, v]) => { if (u < tx || v < ty) return; steps++;
+              const ds = segTo(b.H, tx + 0.5, ty + 0.5, u + 0.5, v + 0.5);
+              if (ds < BODYR - FL && !Ki.has(k) && !Ki.has(u + ',' + v)) F.push(where + ': a person may step from (' + tx + ',' + ty + ') to (' + u + ',' + v + ') through its ' + p.part + ', ' + ds.toFixed(3) + ' from the step (it shuts neither end)');
+              /* one end shut and the other open is right only where the shut end is shut for a person stood on it */
+              else if (ds < BODYR - FL && Ki.has(k) !== Ki.has(u + ',' + v)) { const [sx, sy] = Ki.has(k) ? [tx, ty] : [u, v];
+                if (!(distTo(b.H, sx + 0.5, sy + 0.5) < BODYR + b.slack)) F.push(where + ': its ' + p.part + ' lies across the step from (' + tx + ',' + ty + ') to (' + u + ',' + v + '), and it shuts only (' + sx + ',' + sy + ') of its two ends'); } });
+            if (Ki.has(k) && !(d < BODYR + b.slack) && !NB(tx, ty).some(([u, v]) => segTo(b.H, tx + 0.5, ty + 0.5, u + 0.5, v + 0.5) < BODYR + b.slack))
+              F.push(where + ': its ' + p.part + ' shuts (' + tx + ',' + ty + '), and stands ' + d.toFixed(3) + ' from that tile\'s middle and farther than a person\'s half width (' + BODYR + ') from every step out of it'); }
       });
-      if (union.size !== S.size || shut.some(t => !union.has(key(t)))) F.push(where + ' shuts ' + S.size + ' tiles in all, and its parts one by one shut ' + union.size);
+      const extra = shut.filter(t => !union.has(key(t)));
+      if (extra.length) F.push(where + ' shuts ' + extra.map(t => '(' + t + ')').join(' ') + ', which none of its parts shuts alone');
+      /* and the whole: no step it leaves open, from a tile it leaves open, passes through a part of it on the floor */
+      for (let ty = 0; ty < H2; ty++) for (let tx = 0; tx < W2; tx++) NB(tx, ty).forEach(([u, v]) => { if (u < tx || v < ty || S.has(tx + ',' + ty) || S.has(u + ',' + v)) return;
+        const hit = ps.findIndex((p, i) => floor[i] && segTo(baked[i].H, tx + 0.5, ty + 0.5, u + 0.5, v + 0.5) < BODYR - FL);
+        if (hit >= 0) F.push(where + ': a person may step from (' + tx + ',' + ty + ') to (' + u + ',' + v + ') through its ' + ps[hit].part + ', and it shuts neither end'); });
       if (nm === 'canopy') { const posts = ps.map((p, i) => i).filter(i => /^(post|footing)$/.test(ps[i].part));
-        const near = new Set(); for (let ty = 0; ty < H2; ty++) for (let tx = 0; tx < W2; tx++) if (posts.some(i => distTo(baked[i].H, tx + 0.5, ty + 0.5) < BODYR + baked[i].slack)) near.add(tx + ',' + ty);
+        const near = new Set(); for (let ty = 0; ty < H2; ty++) for (let tx = 0; tx < W2; tx++) if (posts.some(i => distTo(baked[i].H, tx + 0.5, ty + 0.5) < BODYR + baked[i].slack ||
+          NB(tx, ty).some(([u, v]) => segTo(baked[i].H, tx + 0.5, ty + 0.5, u + 0.5, v + 0.5) < BODYR + baked[i].slack))) near.add(tx + ',' + ty);
         const extra = shut.filter(t => !near.has(key(t))), lost = [...near].filter(k => !S.has(k) && posts.some(i => distTo(baked[i].H, +k.split(',')[0] + 0.5, +k.split(',')[1] + 0.5) < BODYR - FL));
         const postsShut = ps.filter(p => p.part === 'post').filter(p => E.structShut([p].concat(ps.filter(q => q.part === 'footing' && Math.abs(q.x - p.x) < 1e-9 && Math.abs(q.z - p.z) < 1e-9)), W2, H2).length).length;   /* a post and the footing it stands on */
         if (extra.length) F.push(where + ' shuts ' + extra.map(t => '(' + t + ')').join(' ') + ', where none of its four posts stands');
@@ -276,13 +321,19 @@ function nodeCheck(argv) {
         if (postsShut !== 4) F.push(where + ': ' + postsShut + ' of its posts, each with its footing, shut a tile, and all four stand on the floor');
       }
       tell[nm] = tell[nm] || {}; tell[nm][x === Math.floor(x) ? 'whole' : 'half'] = (tell[nm][x === Math.floor(x) ? 'whole' : 'half'] || []).concat(shut.length); })));
-    if (asked) said.push('only the post or pier shuts: ' + asked + ' placements asked part by part (' + parts2 + ' parts on the floor), ' + tiles + ' tiles shut in all (by turn 0..3, on a whole tile / a half: ' +
-      NAMES5.concat(['askew', 'rounds']).map(n => n + ' ' + ((tell[n] || {}).whole || []).join(',') + ' / ' + ((tell[n] || {}).half || []).join(',')).join('; ') + '; the last two planted here)');
+    if (asked) said.push('only the post or pier shuts: ' + asked + ' placements asked part by part (' + parts2 + ' parts on the floor, ' + steps + ' steps beside them), ' + tiles + ' tiles shut in all (by turn 0..3, on a whole tile / a half: ' +
+      NAMES5.concat(OWN).map(n => n + ' ' + ((tell[n] || {}).whole || []).join(',') + ' / ' + ((tell[n] || {}).half || []).join(',')).join('; ') + '; the last three planted here)');
   }
 
-  /* ---- 3 · a walkway stays a walkway (COUNT-ONLY, how many ways stay open) ---- */
+  /* ---- 3 · a walkway stays a walkway (COUNT-ONLY, how many ways stay open) ----
+     The skeleton's sentence 3 asked a way open on a whole tile as well; the code says otherwise, and the arcade's shape is not
+     this slice's to change. On a whole tile its free piers stand on the line between two rows, so a person stepping down either
+     middle column walks into one, and each end pier's plinth (engine/shapes.js, grep `part:"plinth"` in the arcade: 0.32 wide,
+     0.02 wider than the end pier) comes 0.18 from the line down each end column, inside a person's half width: every way is
+     shut, and the engine refuses it with "shut". So: on a half tile it leaves at least one way open and stands; anywhere, it is
+     refused with "shut" exactly when it leaves no way open; and the counts are printed. */
   {
-    const ways = (e, shut) => { const f = E.structFoot(e, lib[e.shape].span), odd = e.turn % 2 === 1, S = new Set(shut.map(key));
+    const ways = (e, shut) => { const fn = lib[e.shape], f = E.structFoot(e, typeof fn.spanOf === 'function' ? fn.spanOf(e.set) : fn.span), odd = e.turn % 2 === 1, S = new Set(shut.map(key));
       const a0 = odd ? f[1] : f[0], a1 = odd ? f[3] : f[2], d0 = odd ? f[0] : f[1], d1 = odd ? f[2] : f[3]; let had = 0, open = 0;
       for (let c = Math.floor(a0); c < Math.ceil(a1); c++) { if (!(c + 0.5 > a0 + 1e-9 && c + 0.5 < a1 - 1e-9)) continue;
         const T = []; for (let r = Math.floor(d0); r < Math.ceil(d1); r++) if (Math.min(r + 1, d1) - Math.max(r, d0) > 1e-9) T.push(odd ? [r, c] : [c, r]);
@@ -291,9 +342,11 @@ function nodeCheck(argv) {
     const C = [];
     [[13, 10, 'a whole tile'], [13.5, 10.5, 'a half tile'], [13, 10.5, 'a whole tile across and a half deep'], [13.5, 10, 'a half tile across and a whole deep']].forEach(([x, y, how], i) =>
       [0, 1].forEach(turn => { const e = { shape: 'arcade', x, y, turn }, sh = E.structShut(E.structParts(e, lib), W2, H2), wy = ways(e, sh);
-        C.push(how + (turn ? ', turned' : '') + ': ' + wy.open + ' of ' + wy.had + ' open, ' + sh.length + ' tile(s) shut');
-        if (i < 2 && !wy.open) F.push('the arcade on ' + how + (turn ? ' turned a quarter' : '') + ' shuts every way through it (' + wy.had + ' lines of tiles cross it, ' + sh.length + ' tiles shut): a walkway it was built across is closed');
-        if (i < 2 && !E.structFaults({ t: [e] }, { t: rows2 }, [], {}, lib).every(f => f.rule !== 'shut')) F.push('the arcade on ' + how + ' is refused with rule "shut", and it leaves a way through'); }));
+        const refused = E.structFaults({ t: [e] }, { t: rows2 }, [], {}, lib).some(f => f.rule === 'shut');
+        C.push(how + (turn ? ', turned' : '') + ': ' + wy.open + ' of ' + wy.had + ' open, ' + sh.length + ' tile(s) shut' + (refused ? ', refused' : ''));
+        if (i === 1 && !wy.open) F.push('the arcade on ' + how + (turn ? ' turned a quarter' : '') + ' shuts every way through it (' + wy.had + ' lines of tiles cross it, ' + sh.length + ' tiles shut): a walkway it was built across is closed');
+        if (refused && wy.open) F.push('the arcade on ' + how + (turn ? ' turned a quarter' : '') + ' is refused with rule "shut", and it leaves ' + wy.open + ' way(s) through');
+        if (!refused && wy.had && !wy.open) F.push('the arcade on ' + how + (turn ? ' turned a quarter' : '') + ' leaves no way through it, and stands: the rule "shut" let it'); }));
     said.push('the arcade at "walkway", ways through it left open: ' + C.join('; '));
   }
 
@@ -306,7 +359,8 @@ function nodeCheck(argv) {
       { shape: 'porch', x: 6, y: 5, turn: 0 }, { shape: 'pergola', x: 12, y: 4.5, turn: 0, }, { shape: 'porch', x: 29, y: 9, turn: 1, set: { side: -1 } },
       { shape: 'pergola', x: 29.5, y: 15, turn: 1 }, { shape: 'arcade', x: 10.5, y: 9.5, turn: 0 }, { shape: 'arcade', x: 20.5, y: 9.5, turn: 3 },
       { shape: 'canopy', x: 16, y: 16, turn: 2 }, { shape: 'canopy', x: 9.5, y: 19.5, turn: 1, set: { name: 'Sombra' } },
-      { shape: 'planterBed', x: 22, y: 18.5, turn: 2 }, { shape: 'planterBed', x: 4.5, y: 14, turn: 3 }] };
+      { shape: 'planterBed', x: 22, y: 18.5, turn: 2 }, { shape: 'planterBed', x: 4.5, y: 14, turn: 3 },
+      { shape: 'arcade', x: 16.5, y: 12.5, turn: 0, set: { depth: 1.5 } }, { shape: 'planterBed', x: 26, y: 13.5, turn: 1, set: { plant: 'marigold' } }] };
     const R = runSeam(E0.code, label, { WORLD_DEFS: defs, SOLID: S, SHAPES: lib, mqwarn: (k, m, c) => warn.push([k, m, c]), PL: {}, OUTLINES: { t: [BLD, BE] }, STRUCTURES: decl });
     if (R.STRUCTBAD && R.STRUCTBAD.length) F.push('the declaration of ten structures at every turn was refused, so no top could be asked: ' + R.STRUCTBAD.slice(0, 3).map(f => f.rule + ': ' + f.msg).join(' | '));
     else {
@@ -333,6 +387,15 @@ function nodeCheck(argv) {
       if (stamped !== shutAll) F.push(stamped + ' tiles carry the letter, and ' + shutAll + ' are shut');
       if (shutAll && !S.has(R.STRUCTG)) F.push('the letter a structure shuts a tile with is not solid, so a person walks through the piers');
       if (warn.length) F.push('the good declaration was told at boot: ' + warn[0][1]);
+      /* the footprint each stands with is the one its settings give it: every corner of every part, as drawn, inside it */
+      let inside = 0;
+      L.forEach((s, i) => { const e = decl.t[i], f = s.foot || [], where = 'the ' + e.shape + ' at (' + e.x + ',' + e.y + ') turned ' + e.turn + (e.set ? ' with ' + JSON.stringify(e.set) : '');
+        let lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+        (s.parts || []).forEach(p => { const b = bakeOf(p); if (b) for (let k = 0; k < b.pos.length; k += 3) { lo = [Math.min(lo[0], b.pos[k]), Math.min(lo[1], b.pos[k + 2])]; hi = [Math.max(hi[0], b.pos[k]), Math.max(hi[1], b.pos[k + 2])]; } });
+        if (!(lo[0] >= f[0] - 1e-6 && lo[1] >= f[1] - 1e-6 && hi[0] <= f[2] + 1e-6 && hi[1] <= f[3] + 1e-6))
+          F.push(where + ' stands with the footprint x ' + f[0] + '..' + f[2] + ', y ' + f[1] + '..' + f[3] + ', and its parts reach x ' + lo[0].toFixed(3) + '..' + hi[0].toFixed(3) + ', y ' + lo[1].toFixed(3) + '..' + hi[1].toFixed(3));
+        else inside++; });
+      if (inside) said.push(inside + ' structures standing, settings and all, each inside the footprint it stands with');
     }
     /* 5 · the porch's front, read from its parts: the keystone is on the front arch only */
     const dirs = [[0, 1], [-1, 0], [0, -1], [1, 0]], DN = ['+y', '-x', '-y', '+x'];
@@ -341,12 +404,14 @@ function nodeCheck(argv) {
       const dx = ks[0].x - e.x, dy = ks[0].z - e.y, [wx, wy] = dirs[turn];
       if (!(dx * wx + dy * wy > 0.2 && Math.abs(dx * wy - dy * wx) < 1e-6)) F.push('the porch turned ' + turn + ' has its front arch toward (' + dx.toFixed(2) + ',' + dy.toFixed(2) + ') from its middle, and turned ' + turn + ' it faces ' + DN[turn]); });
     let fit = 0;
-    NAMES5.forEach(nm => [0, 1, 2, 3].forEach(turn => { const e = { shape: nm, x: 13, y: 10, turn }, [w, d] = lib[nm].span, f = E.structFoot(e, lib[nm].span);
+    const SETS = { arcade: [undefined, { depth: 1.5 }, { depth: 0.25 }] };
+    NAMES5.forEach(nm => (SETS[nm] || [undefined]).forEach(set => [0, 1, 2, 3].forEach(turn => { const e = Object.assign({ shape: nm, x: 13, y: 10, turn }, set ? { set } : {}),
+      span = typeof lib[nm].spanOf === 'function' ? lib[nm].spanOf(set) : lib[nm].span, [w, d] = span, f = E.structFoot(e, span);
       const want = turn % 2 ? [d, w] : [w, d];
       if (Math.abs(f[2] - f[0] - want[0]) > 1e-9 || Math.abs(f[3] - f[1] - want[1]) > 1e-9 || Math.abs((f[0] + f[2]) / 2 - e.x) > 1e-9 || Math.abs((f[1] + f[3]) / 2 - e.y) > 1e-9)
         F.push('the ' + nm + ' turned ' + turn + ' has the footprint ' + JSON.stringify(f) + ', and it is ' + want[0] + ' across and ' + want[1] + ' deep round (13,10)');
       let out = 0; E.structParts(e, lib).forEach(p => { const b = bakeOf(p); if (b) for (let k = 0; k < b.pos.length; k += 3) if (b.pos[k] < f[0] - 1e-6 || b.pos[k] > f[2] + 1e-6 || b.pos[k + 2] < f[1] - 1e-6 || b.pos[k + 2] > f[3] + 1e-6) out++; });
-      if (out) F.push('the ' + nm + ' turned ' + turn + ' reaches out of its footprint at ' + out + ' corner(s) of its parts: the footprint is not turned with it'); else fit++; }));
+      if (out) F.push('the ' + nm + (set ? ' with ' + JSON.stringify(set) : '') + ' turned ' + turn + ' reaches out of its footprint at ' + out + ' corner(s) of its parts: the footprint is not turned with it'); else fit++; })));
     said.push('the porch faces +y, -x, -y and +x at turns 0 to 3, and ' + fit + ' placed structures stay inside their turned footprints');
   }
 
@@ -427,14 +492,20 @@ module.exports = async function structuresCheck({ browser, file, page, boot }) {
       while (q.length) { const [cx, cy] = q.shift(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const x = cx + dx, y = cy + dy, k = x + ',' + y;
         if (!seen.has(k) && pass(w, x, y, cut)) { seen.add(k); q.push([x, y]); } }); }
       return seen; };
-    for (const id of Object.keys(WORLDS)) { const w = WORLDS[id]; let tries = 0;
+    find: for (const id of Object.keys(WORLDS)) { const w = WORLDS[id]; let tries = 0;
       for (let b = 1; b < w.H - 1; b++) for (let a = 0; a + 4 < w.W; a++) {
         let ok = true; for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = 0; dx <= 4 && ok; dx++) ok = open(w, id, a + dx, b + dy);
         if (!ok) continue; if (tries++ > 80) break;
         const cut = new Set([[a, b], [a + 1, b], [a + 3, b], [a + 4, b]].map(t => t.join(','))), hero = [a + 2, b - 1];
         const before = flood(w, hero, new Set()), after = flood(w, hero, cut);
         if ([...before].some(k => !after.has(k) && !cut.has(k))) continue;
-        out.at = { id, a, b }; return out; } }
+        out.at = { id, a, b }; break find; } }
+    /* a place a person arrives that the rules are not handed (arrivals() finds more than outlinePlaces()), on plain floor,
+       and an arcade on a half tile, every rule held, with a pier on it: only the structures' own audit at boot can see it */
+    const handed = new Set(outlinePlaces().map(p => p.world + ':' + p.x + ',' + p.y));
+    if (typeof SHAPES === 'object' && SHAPES) for (const ar of (typeof arrivals === 'function' ? arrivals() : [])) { if (out.land || handed.has(ar.world + ':' + ar.x + ',' + ar.y)) continue;
+      for (const off of [0, 1, 3, 4]) { const d = { [ar.world]: [{ shape: 'arcade', x: ar.x - off + 2.5, y: ar.y + 0.5, turn: 0 }] };
+        if (!structFaults(d, WORLD_DEFS, outlinePlaces(), OUTL, SHAPES).length) { out.land = { why: ar.why, world: ar.world, x: ar.x, y: ar.y, decl: d }; break; } } }
     return out; });
   if (!plan.engine) { P.push('the engine has no structFaults, so no structure can be stood or checked'); return P; }
   if (plan.declared) {
@@ -494,6 +565,11 @@ module.exports = async function structuresCheck({ browser, file, page, boot }) {
           return o; };
         const flat = ['top', 'front', 'iso'];
         world = id; px = fx = a + 2; py = fy = b; moving = false;
+        /* plain floor is drawn with a mark of its own while the cameras are asked, so a camera that hands its tile painter the
+           letter in place of "." is seen even where no pack draws "." (the same page, put back after) */
+        const td = Object.prototype.hasOwnProperty.call(TILEDRAW, '.'), td0 = TILEDRAW['.'];
+        TILEDRAW['.'] = rc => { ctx.fillStyle = '#123456'; ctx.fillRect(rc.sx + 4, rc.sy + 4, 8, 8); };
+        try {
         flat.forEach(cam => { camSet(cam);
           try { const withG = grab(cam); shut.forEach(t => set(t, '.')); const withDot = grab(cam); shut.forEach(t => set(t, STRUCTG));
             const seen = withG.filter(v => v !== null).length;
@@ -501,14 +577,39 @@ module.exports = async function structuresCheck({ browser, file, page, boot }) {
             const diff = withG.map((v, i) => v !== withDot[i] ? i : -1).filter(i => i >= 0);
             if (diff.length) R.push('the ' + cam + ' camera draws ' + diff.length + ' of the shut tiles (or the tile under one) unlike the same tile of plain floor'); }
           catch (e) { R.push(id + ' in ' + cam + ' throws: ' + e.message); shut.forEach(t => set(t, STRUCTG)); } });
+        } finally { if (td) TILEDRAW['.'] = td0; else delete TILEDRAW['.']; }
         { const col = { ...BASECOL, ...(typeof MAPCOL !== 'undefined' ? MAPCOL : {}) }, cv = document.createElement('canvas'); cv.width = cv.height = 30; const g2 = cv.getContext('2d');
           const tile = () => shut.concat([[a + 2, b]]).map(([x, y]) => { g2.clearRect(0, 0, 30, 30); planTile(g2, w, x, y, 10, 10, 10, col); return Array.from(g2.getImageData(0, 0, 30, 30).data).join(','); });
           try { const withG = tile(); shut.forEach(t => set(t, '.')); const withDot = tile(); shut.forEach(t => set(t, STRUCTG));
             const diff = withG.filter((v, i) => v !== withDot[i]).length; if (diff) R.push('the map draws ' + diff + ' of the shut tiles (or the open arch beside them) unlike plain floor'); }
           catch (e) { R.push('the map throws on a shut tile: ' + e.message); shut.forEach(t => set(t, STRUCTG)); } }
+        /* the map's directory look (PLANDIRECTORY): what kind each shut tile is to it, and its picture of the world, pixel for pixel */
+        if (typeof pdKind === 'function') shut.forEach(t => { if (pdKind(w.rows[t[1]][t[0]]) !== pdKind('.')) R.push('the directory look draws (' + t + ') as ' + pdKind(w.rows[t[1]][t[0]]) + ', not as plain floor'); });
+        if (typeof planDirectory === 'function') { const S = 8, cv = document.createElement('canvas'); cv.width = w.W * S; cv.height = w.H * S; const g2 = cv.getContext('2d');
+          const pic = () => { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, cv.width, cv.height);
+            planDirectory(g2, { world: id, rows: Object.freeze(w.rows.slice()), W: w.W, H: w.H, outlines: JSON.parse(JSON.stringify(OUTL[id] || [])), s: S, zoom: 1, you: null, lang: typeof lang !== 'undefined' ? lang : 'en' });
+            return shut.map(([x, y]) => Array.from(g2.getImageData(Math.max(0, (x - 1) * S), Math.max(0, (y - 1) * S), 3 * S, 3 * S).data).join(',')); };
+          try { const withG = pic(); shut.forEach(t => set(t, '.')); const withDot = pic(); shut.forEach(t => set(t, STRUCTG));
+            const diff = withG.filter((v, i) => v !== withDot[i]).length; if (diff) R.push('the directory look draws ' + diff + ' of the shut tiles (or the tiles round one) unlike plain floor'); }
+          catch (e) { R.push('the directory look throws on a shut tile: ' + e.message); shut.forEach(t => set(t, STRUCTG)); } }
+        else R.push('the engine has no directory look (planDirectory), so whether it draws a shut tile as floor was not asked');
         Date.now = now0;
         /* 3D: nothing stands on a shut tile, and it is as high as the floor */
         const has3d = typeof T3 !== 'undefined' && typeof draw3d === 'function' && !!window.THREE && (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0);
+        /* the 3D ground under it: every shut tile and the eight round it baked as they are baked with "." in its place, pixel for
+           pixel (its floor art, its petals, and no shadow from a pier that is not stood yet); plain floor marked, as above */
+        if (has3d && typeof t3GroundBake === 'function') { const td = Object.prototype.hasOwnProperty.call(TILEDRAW, '.'), td0 = TILEDRAW['.'];
+          TILEDRAW['.'] = rc => { ctx.fillStyle = '#123456'; ctx.fillRect(rc.sx + 4, rc.sy + 4, 8, 8); };
+          Date.now = () => t0;
+          const bake = () => { const gc = t3GroundBake(w, 0, 0, w.W, w.H, 1, 0), g = gc.getContext('2d');
+            return shut.map(([x, y]) => { const out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy;
+              out.push(u >= 0 && v >= 0 && u < w.W && v < w.H ? Array.from(g.getImageData(u * 32, v * 32, 32, 32).data).join(',') : ''); } return out; }); };
+          try { const withG = bake(); shut.forEach(t => set(t, '.')); const withDot = bake(); shut.forEach(t => set(t, STRUCTG));
+            let n = 0; withG.forEach((L, i) => L.forEach((v, j) => { if (v !== withDot[i][j]) n++; }));
+            if (n) R.push('the 3D ground paints ' + n + ' of the shut tiles and the tiles round them unlike the same ground with plain floor in their place'); }
+          catch (e) { R.push('the 3D ground throws on a shut tile: ' + e.message); shut.forEach(t => set(t, STRUCTG)); }
+          finally { Date.now = now0; if (td) TILEDRAW['.'] = td0; else delete TILEDRAW['.']; } }
+        else if (has3d) R.push('this shell has a 3D camera and no t3GroundBake, so whether its ground draws a shut tile as floor was not asked');
         if (has3d) { camSet('3d'); let ok = false; try { ok = draw3d(); } catch (e) { R.push(id + ' in 3d throws: ' + e.message); }
           if (!ok || T3.fail) R.push(id + ' with an arcade planted did not render in 3D');
           else { const on = T3.group.children.filter(q => { const u = q.userData || {}; return u.x !== undefined && shut.some(([x, y]) => u.x === x && u.y === y); });
@@ -520,7 +621,7 @@ module.exports = async function structuresCheck({ browser, file, page, boot }) {
     r.R.forEach(m => P.push(m));
     if (err.length) P.push('the page with an arcade planted threw: ' + err[0].split('\n')[0]);
     await pp.close();
-    if (!r.R.length && !err.length) said.push('an arcade planted on a half tile at ' + id + ' (' + (a + 2.5) + ',' + (b + 0.5) + ') shuts its four piers\' tiles, lets him through its open arch front to back and not onto a pier, and draws as plain floor in the top, front and iso cameras and the map' + (r.has3d ? ', with nothing of it in 3D yet' : ' (this shell has no 3D)'));
+    if (!r.R.length && !err.length) said.push('an arcade planted on a half tile at ' + id + ' (' + (a + 2.5) + ',' + (b + 0.5) + ') shuts its four piers\' tiles, lets him through its open arch front to back and not onto a pier, and draws as plain floor in the top, front and iso cameras, the map and its directory look' + (r.has3d ? ', and the 3D ground, with nothing of it in 3D yet' : ' (this shell has no 3D)'));
   }
   /* closed by default: a fault stands nothing and says so */
   {
@@ -532,6 +633,19 @@ module.exports = async function structuresCheck({ browser, file, page, boot }) {
     if (err.length) P.push('the page with two arcades on one patch threw: ' + err[0].split('\n')[0]);
     await pp.close();
     if (!P.length) said.push('two arcades on one patch stood nothing and said so at boot');
+  }
+  /* the structures' own audit at boot: an arcade, every rule held, whose pier stands on a door's landing the rules are not handed */
+  if (!plan.land) said.push('no arrival of this pack outside the places the rules are handed has an arcade that holds every rule over it, so the structures\' audit at boot was NOT asked here');
+  else {
+    const L = plan.land, { pp, err } = await newPage(L.decl);
+    const c = await pp.evaluate(() => ({ bad: STRUCTBAD.length, stood: Object.keys(STRUCT).length,
+      said: mqLog.filter(e => e.kind === 'structure' && e.crit).map(e => e.msg) }));
+    const re = /stands the player on a tile a structure shuts/;
+    if (c.bad || !c.stood) P.push('an arcade over ' + L.why + ' at ' + L.world + ' (' + L.x + ',' + L.y + ') did not stand, so the audit was not asked');
+    else if (!c.said.some(m => re.test(m) && m.indexOf('(' + L.x + ',' + L.y + ')') >= 0)) P.push('an arcade whose pier shuts ' + L.why + ' at ' + L.world + ' (' + L.x + ',' + L.y + ') stood and nothing was said at boot: the log says ' + JSON.stringify(c.said));
+    else said.push('an arcade whose pier shuts ' + L.why + ' at ' + L.world + ' (' + L.x + ',' + L.y + '), which the rules are not handed, was told at boot');
+    if (err.length) P.push('the page with an arcade over a landing threw: ' + err[0].split('\n')[0]);
+    await pp.close();
   }
   if (!P.length) console.log('  COUNT-ONLY: structures: ' + said.join('; '));
   return P;
