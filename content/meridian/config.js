@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v349";
+const GAMEV="mq-v350";
+/* mq-v350 (2026-12-10): the shape of a small electric motorbike for one rider (SHAPES.motorbike), a plain shape bound to no letter, with its wheels as parts of their own and named places for a rider's seat, grips and feet; no world takes it, so no world changed. It was mq-v344 when its pull request opened; mq-v344 to mq-v347 are other changes'. */
 /* mq-v349 (2026-12-10): a pergola on round columns (SHAPES.pergola) and a raised planter bed with a scalloped edge (SHAPES.planterBed), among the walkway's structures, pieces of the shape library bigger than a tile that no letter binds; only a test page stands them, so no world changed. It was mq-v343 when its pull request opened, and moved above the canopy's mq-v348 on main; mq-v343 to mq-v347 are other changes'. */
 /* mq-v348 (2026-12-10): a tall open timber canopy (SHAPES.canopy), among the walkway's structures, pieces of the shape library bigger than a tile that no letter binds; only a test page stands it, so no world changed. mq-v340, the number it first had, is not used; mq-v343 to mq-v347 are other changes'. */
 /* mq-v342 (2026-12-10): an arcade of three round arches across a walkway (SHAPES.arcade), among the walkway's structures, pieces of the shape library bigger than a tile that no letter binds; only a test page stands them, so no world changed. mq-v340 is another change's. */

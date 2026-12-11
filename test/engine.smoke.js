@@ -1255,6 +1255,87 @@ function findChromium() {
                   if (!((b2.z0 + b2.z1) / 2 > (s2.z0 + s2.z1) / 2 + 0.05)) sst('⨅', 'walled in on three sides, open only to the north, it does not turn to face the open side'); } } }
           } finally { world = keepS; delete WORLDS[SID]; }
         }
+        /* THE MOTORBIKE (2026-12-10): a small electric sporty motorbike, its shape only, bound to no letter and laid by no
+           world. Built here as a later step will take it, by name, and measured through the engine's own bake against the
+           person the engine builds (bodySkeleton, at the build a new character starts with), never against the shape's own
+           numbers: it stands on its two wheels and its stand, on the floor, inside its own square; its seat is where a
+           rider sits, between his knee and his hips, its grips over the seat and under his shoulders, its pegs under his
+           knee; its wheels and its length are a motorbike's to its seat (a real one's wheels are about 0.6 m and its length
+           about 1.8 m to a seat at about 0.8 m). What a later step reads is asked for by name and held to the parts it
+           names: the wheels as parts of their own, each centred on its axle; the seat, grip and peg points on the seat,
+           the grips and the pegs; the way it points; and the parts whose tops face the sky. The world's two colours reach
+           it, a colour that is not one is refused, and two builds are the same bike. */
+        {
+          const mbs = s => R.push('the library\'s motorbike (SHAPES.motorbike): ' + s);
+          const of = (ps, k) => ps.filter(p => p.part === k);
+          const MB = SHAPES.motorbike, SKP = typeof bodySkeleton === 'function' ? bodySkeleton('person') : null;
+          if (typeof MB !== 'function') mbs('there is no shape for it at all');
+          else if (!SKP || !SKP.joints || !SKP.joints.hips) mbs('the engine has no person to measure it against (bodySkeleton("person") gives no joints), so its size could not be asked');
+          else {
+            const jy = n => { let y = 0, j = SKP.joints[n]; while (j) { y += j[2]; j = j[0] ? SKP.joints[j[0]] : null; } return y; };
+            const HIP = jy('hips'), KNEE = jy('knee_l'), SHOULDER = jy('shoulder_l');
+            let ps = null; try { ps = MB(); } catch (e) { mbs('it throws when it is built with nothing handed to it: ' + e.message); }
+            if (!Array.isArray(ps) || !ps.length) mbs('it builds no parts');
+            else {
+              const e = ext(ps); tri.motorbike = e.tris;
+              if (ps.some(p => !p.part)) mbs(ps.filter(p => !p.part).length + ' of its parts do not say what they are');
+              const NEED = ['frame', 'wheel_front', 'wheel_rear', 'fork', 'swingarm', 'battery', 'motor', 'fairing', 'fairing_top', 'headlight',
+                'seat', 'tail', 'tail_light', 'mudguard_front', 'mudguard_rear', 'handlebar', 'grip', 'peg', 'stand'];
+              const gone = NEED.filter(k => !of(ps, k).length);
+              if (gone.length) mbs('it has no ' + gone.join(', '));
+              /* it stands */
+              if (Math.abs(e.lo) > 0.005) mbs('its lowest point is at ' + f3(e.lo) + ' — a parked motorbike stands on the floor (0)');
+              ['wheel_front', 'wheel_rear', 'stand'].forEach(k => { if (!of(ps, k).length) return; const w = ext(of(ps, k));
+                if (Math.abs(w.lo) > 0.006) mbs('its ' + k.replace('_', ' ') + ' is ' + f3(w.lo) + ' off the floor — it stands on both wheels and its stand'); });
+              const low = ps.filter(p => !/^(wheel_|stand$)/.test(p.part || '')).map(p => ({ k: p.part, lo: ext([p]).lo })).filter(o => o.lo < 0.02);
+              if (low.length) mbs('its ' + [...new Set(low.map(o => o.k))].join(', ') + ' come' + (low.length > 1 ? '' : 's') + ' down to ' + f3(Math.min(...low.map(o => o.lo))) + ' — only its tyres and its stand touch the floor (the rest at 0.02 or more)');
+              if (e.x0 < -0.5 || e.x1 > 0.5 || e.z0 < -0.5 || e.z1 > 0.5) mbs('it reaches out of its own square (' + [e.x0, e.x1, e.z0, e.z1].map(f3).join(', ') + ')');
+              /* its size, against the person */
+              const P = MB.points, pt = k => P && Array.isArray(P[k]) && P[k].length === 3 && P[k].every(v => typeof v === 'number' && isFinite(v)) ? P[k] : null;
+              const NAMED = ['seat', 'grip_l', 'grip_r', 'peg_l', 'peg_r', 'axle_front', 'axle_rear'], noPt = NAMED.filter(k => !pt(k));
+              if (noPt.length) mbs('it names no point for ' + noPt.join(', ') + ' (SHAPES.motorbike.points): a later step has nowhere to seat a rider, hold on or turn a wheel');
+              if (P && !(Object.isFrozen(P) && NAMED.every(k => !pt(k) || Object.isFrozen(P[k])))) mbs('its points can be changed by whoever reads them — they are frozen, as the bike is the same bike for everyone');
+              const seat = of(ps, 'seat').length ? ext(of(ps, 'seat')) : null;
+              if (seat && (seat.hi <= KNEE || seat.hi > HIP)) mbs('its seat\'s top is at ' + f3(seat.hi) + ' — a rider sits on it at his crotch, between the person\'s knee (' + f3(KNEE) + ') and his hips (' + f3(HIP) + ')');
+              const grips = of(ps, 'grip').length ? ext(of(ps, 'grip')) : null;
+              if (grips && seat && !(grips.lo > seat.hi && grips.hi < SHOULDER)) mbs('its grips are at ' + f3(grips.lo) + ' to ' + f3(grips.hi) + ' — over its seat (' + f3(seat.hi) + ') and under the person\'s shoulders (' + f3(SHOULDER) + ')');
+              const pegs = of(ps, 'peg').length ? ext(of(ps, 'peg')) : null;
+              if (pegs && !(pegs.lo > 0.03 && pegs.hi < KNEE)) mbs('its foot pegs are at ' + f3(pegs.lo) + ' to ' + f3(pegs.hi) + ' — over the floor (0.03) and under the person\'s knee (' + f3(KNEE) + ')');
+              if (seat) { const wf = of(ps, 'wheel_front').length ? ext(of(ps, 'wheel_front')) : null, L = e.z1 - e.z0;
+                if (wf && (wf.hi - wf.lo < 0.6 * seat.hi || wf.hi - wf.lo > 0.95 * seat.hi)) mbs('its front wheel is ' + f3(wf.hi - wf.lo) + ' across, ' + f3((wf.hi - wf.lo) / seat.hi) + ' of its seat\'s height — a motorbike\'s is 0.60 to 0.95 of it');
+                if (L < 1.9 * seat.hi || L > 2.6 * seat.hi) mbs('it is ' + f3(L) + ' long, ' + f3(L / seat.hi) + ' times its seat\'s height — a motorbike is 1.9 to 2.6 times as long, front to back along z'); }
+              /* the points are on the parts they name */
+              const on = (k, part, side) => { const v = pt(k), b = of(ps, part).filter(p => side === undefined || Math.sign(p.x) === side); if (!v || !b.length) return;
+                const x = ext(b), m = 0.006;
+                if (v[0] < x.x0 - m || v[0] > x.x1 + m || v[1] < x.lo - m || v[1] > x.hi + m || v[2] < x.z0 - m || v[2] > x.z1 + m) mbs('its ' + k + ' point (' + v.map(f3).join(', ') + ') is not on its ' + part + ' (' + [x.x0, x.x1, x.lo, x.hi, x.z0, x.z1].map(f3).join(', ') + ')'); };
+              on('grip_l', 'grip', 1); on('grip_r', 'grip', -1); on('peg_l', 'peg', 1); on('peg_r', 'peg', -1);
+              if (pt('seat') && seat) { const v = pt('seat'); if (v[0] < seat.x0 || v[0] > seat.x1 || v[2] < seat.z0 || v[2] > seat.z1 || v[1] < seat.hi - 0.015 || v[1] > seat.hi + 0.005)
+                mbs('its seat point (' + v.map(f3).join(', ') + ') is not on the top of its seat (' + [seat.x0, seat.x1, seat.hi, seat.z0, seat.z1].map(f3).join(', ') + ')'); }
+              if (pt('grip_l') && pt('grip_r') && !(pt('grip_l')[0] > 0 && pt('grip_r')[0] < 0)) mbs('its left grip is not on its left (+x, a rider\'s left as the person stands facing +z)');
+              [['axle_front', 'wheel_front'], ['axle_rear', 'wheel_rear']].forEach(([k, w]) => { const v = pt(k); if (!v || !of(ps, w).length) return; const x = ext(of(ps, w));
+                const c = [(x.x0 + x.x1) / 2, (x.lo + x.hi) / 2, (x.z0 + x.z1) / 2];
+                if (Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2]) > 0.01) mbs('its ' + k.replace('_', ' ') + ' (' + v.map(f3).join(', ') + ') is not at the middle of its ' + w.replace('_', ' ') + ' (' + c.map(f3).join(', ') + ') — the wheel turns about it'); });
+              /* its front */
+              const F = MB.front;
+              if (!(Array.isArray(F) && Object.isFrozen(F) && F[0] === 0 && F[1] === 0 && F[2] === 1)) mbs('it does not say, frozen, that it points +z (SHAPES.motorbike.front), the way the person stands facing');
+              const zc = k => { const b = of(ps, k); if (!b.length) return null; const x = ext(b); return (x.z0 + x.z1) / 2; };
+              const order = ['headlight', 'wheel_front', 'seat', 'wheel_rear', 'tail_light'].map(k => [k, zc(k)]).filter(a => a[1] !== null);
+              for (let i = 1; i < order.length; i++) if (!(order[i][1] < order[i - 1][1])) { mbs('front to back it is not headlight, front wheel, seat, rear wheel, tail light along z: its ' + order[i - 1][0].replace('_', ' ') + ' is at ' + f3(order[i - 1][1]) + ' and its ' + order[i][0].replace('_', ' ') + ' at ' + f3(order[i][1])); break; }
+              /* what a later layer of snow finds */
+              const T = MB.tops;
+              if (!(Array.isArray(T) && Object.isFrozen(T) && ['seat', 'fairing_top', 'mudguard_front', 'mudguard_rear'].every(k => T.includes(k)))) mbs('it does not name, frozen, the parts whose tops face the sky, among them its seat, its fairing\'s top and both mudguards (SHAPES.motorbike.tops)');
+              else { const none = T.filter(k => !of(ps, k).length); if (none.length) mbs('it names ' + none.join(', ') + ' among its tops and has no such part'); }
+              /* the world's colours, and nothing that is not one */
+              /* not colours: words, a url, and ones that start with # but are not #rrggbb, so a rule loosened to /^#/ or left unanchored is caught */
+              const NOTC = ['red', 'url(x)', '#zzz', '#fff', '#abcdef;x', '#12345', '#1234567'];
+              let cps = null, bad = null; try { cps = MB({ body: '#123456', trim: '#ABCDEF' }); bad = NOTC.map(v => [v, MB({ body: v, trim: v })]); } catch (er) { mbs('it throws when it is handed colours: ' + er.message); }
+              if (cps && !(cps.some(p => p.c === '#123456') && cps.some(p => p.c === '#ABCDEF'))) mbs('handed a body colour and a trim colour, it does not wear them both');
+              if (bad) { const kept = bad.filter(([, b]) => b.some(p => !/^#[0-9a-fA-F]{6}$/.test(p.c)) || JSON.stringify(b) !== JSON.stringify(ps)).map(([v]) => JSON.stringify(v));
+                if (kept.length) mbs('handed ' + kept.join(', ') + ' — not a colour (#rrggbb) — it does not keep its own colours, the same bike as built with none'); }
+              if (JSON.stringify(MB()) !== JSON.stringify(ps) || JSON.stringify(MB({ x: 3, y: 5 })) !== JSON.stringify(ps)) mbs('two builds, or two places, give two different bikes — it is pressed and moulded, the same bike every time');
+            }
+          }
+        }
       } finally { world = keepW; delete WORLDS[PID]; if (addS) SOLID.delete('S'); }
       Object.keys(SHAPES).forEach(k => { const fn = SHAPES[k]; if (typeof fn === 'function' && fn.drawing && !CHECKED[fn.drawing])
         R.push('SHAPES.' + k + ' tells the gate it was built from the engine\'s own drawing of "' + fn.drawing + '", and nothing here measures that claim — the gate lets a world take it on the strength of a sentence (add its check above)'); });
