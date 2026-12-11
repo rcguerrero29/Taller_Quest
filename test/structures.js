@@ -9,7 +9,12 @@
    by test/lib/parts.js) on vendor/three.min.js, so what is measured is what a camera would be handed.
 
    1 · EVERY STRUCTURE, the same questions. There is at least one (nothing to measure is a red, not a pass); none is bound to
-       a letter; its span is two sizes and `at` one of the three places; it builds, and builds the same twice, and the same
+       a letter; its span is two sizes and `at` one of the three places (both as written down before anything was built, and
+       every question asked of that copy); nothing any build or footprint does stays behind: every structure's own properties
+       (its span, where it stands and every other, deep-copied) and what each builds with nothing said (its fingerprint) are
+       written down before the first build, every structure's properties read again after every build and footprint asked,
+       and all of it read and built again after every structure was checked, so a leak into a structure checked earlier is
+       red too; a footprint a caller was handed and changed leaves its span and its footprint as they were; it builds, and builds the same twice, and the same
        with a name or without one but for the name; every part is a primitive the builder knows, every number in it is a
        number (every size, place, turn and scale a number and finite; text such as "0.5" is not one), and every part says what
        it is (`part`); the builder notes no fault; its lowest point is on the floor; and
@@ -133,15 +138,55 @@ function check() {
   const files = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)) : [];
   files.filter(f => !names.includes(f)).forEach(f => R.push('test/structures/' + f + '.js measures a structure the shape library does not have (SHAPES.' + f + ' with a span)'));
   const bound = Object.values(SHAPEBIND);
+  /* EVERY STRUCTURE AS IT WAS BEFORE ANYTHING WAS BUILT, and the same after everything. A world reads a structure's own
+     properties to lay it (its span, where it stands, its footprint at a setting, what it covers on purpose) and builds it
+     after whatever it built before, so nothing one build does may stay behind: not in its own properties, not in another
+     structure's, and not in the shape library, where it would change what a later build makes. So before the first build,
+     every structure's own properties are written down (`first`: every own enumerable property of the shape function, each
+     deep-copied as written text with every value's kind, a function by which function it is) and then each is built with
+     nothing said (`print`, its fingerprint). After every build and every footprint asked, by any structure's check, every
+     structure's own properties are read again (`held`), so what changes is said at the first moment it is seen, with what
+     was being done then, once for each structure and property. And after ALL of them have been checked, every structure's
+     own properties are read again and each is built again with nothing said, and both are compared with what was written
+     down first: a structure checked before the one that leaks into it would otherwise never be asked again. Measured
+     against the shape's properties themselves, a leak would move both sides of every comparison together and pass */
+  const told = o => { try { const j = JSON.stringify(o); return j === undefined ? String(o) : j; } catch (err) { return String(o); } };
+  const fns = new Map(), fnId = v => { if (!fns.has(v)) fns.set(v, fns.size + 1); return fns.get(v); };
+  const kind = (key, v) => typeof v === 'number' ? 'n:' + (Object.is(v, -0) ? '-0' : String(v)) : typeof v === 'string' ? 's:' + v : v === undefined ? 'u:'
+    : typeof v === 'function' ? 'f:' + fnId(v) : typeof v === 'symbol' || typeof v === 'bigint' ? typeof v + ':' + String(v) : v;
+  const writ = v => { try { return JSON.stringify(v, kind); } catch (err) { return 'unreadable (' + err.message + ')'; } };
+  const shown = v => typeof v === 'function' ? 'a function' : told(v);
+  const ownOf = fn => { const o = {}; Object.keys(fn).forEach(p => { let v; try { v = fn[p]; o[p] = { w: writ(v), s: shown(v) }; } catch (err) { o[p] = { w: 'unreadable', s: 'unreadable (' + err.message + ')' }; } }); return o; };
+  const NAME = 'Los Jacarandas';   /* the name every structure is built with, and handed to its own check to try beside its other settings */
+  const first = {}, print = {}, gone = new Set();
+  names.forEach(k => { const fn = SHAPES[k]; first[k] = { fn, own: ownOf(fn), span: Array.isArray(fn.span) ? fn.span.slice() : fn.span, at: fn.at }; });
+  const held = (when, by) => names.forEach(m => { const was = first[m], fn = SHAPES[m], whose = 'the structure SHAPES.' + m + ': ' + (by === undefined || by === m ? when : 'while SHAPES.' + by + ' was checked (' + when + ')');
+    if (fn !== was.fn) { if (!gone.has(m)) { gone.add(m); R.push(whose + ', the shape library holds another thing under its name (SHAPES.' + m + ' is ' + (typeof fn) + ', not the shape it held before anything was built)'); } return; }
+    const now = ownOf(fn);
+    [...new Set(Object.keys(was.own).concat(Object.keys(now)))].forEach(p => { const a = was.own[p], b = now[p];
+      if (a && b && a.w === b.w || gone.has(m + '.' + p)) return; gone.add(m + '.' + p);
+      R.push(whose + ', ' + (!b ? 'its own ' + p + ' (SHAPES.' + m + '.' + p + ') is gone, and before anything was built it was ' + a.s
+        : !a ? 'it has an own ' + p + ' (SHAPES.' + m + '.' + p + ') of ' + b.s + ' it did not have before anything was built'
+        : b.s === a.s ? 'its own ' + p + ' (SHAPES.' + m + '.' + p + ') is another ' + (b.s === 'a function' ? 'function' : b.s) + ' than the one it held before anything was built'
+        : 'its own ' + p + ' (SHAPES.' + m + '.' + p + ') reads ' + b.s + ', and before anything was built it was ' + a.s) +
+        ': what a build or a footprint asked leaves in the shape itself' + (p === 'span' ? ', and a world lays it by that span' : p === 'at' ? ', and a world stands it by that' : '')); }); });
+  const fresh = k => { let q; try { q = SHAPES[k]({}); } catch (err) { return { w: 'throws: ' + err.message, n: 0, parts: [], each: [] }; }
+    return { w: writ(q), n: Array.isArray(q) ? q.length : 0, parts: Array.isArray(q) ? q.map(p => p && p.part) : [], each: Array.isArray(q) ? q.map(writ) : [] }; };
+  names.forEach(k => { print[k] = fresh(k); held('built with nothing said, before any structure was checked', k); });
   for (const k of names) {
     const fn = SHAPES[k], say = s => R.push('the structure SHAPES.' + k + ': ' + s);
     if (!files.includes(k)) say('nothing measures it — it has no test/structures/' + k + '.js');
     if (bound.includes(k)) say('a letter binds it (SHAPEBIND), so a world could lay it on one tile, and it covers several');
-    const sp = fn.span;
-    if (!Array.isArray(sp) || sp.length !== 2 || !sp.every(v => typeof v === 'number' && isFinite(v) && v > 0)) { say('its span is ' + JSON.stringify(sp) + ', and a span is [w, d], two sizes in tiles'); continue; }
-    if (!AT.includes(fn.at)) say('it says it stands at ' + JSON.stringify(fn.at) + ', and a structure stands at one of ' + AT.join(', '));
+    const sp0 = first[k].span;
+    if (!Array.isArray(sp0) || sp0.length !== 2 || !sp0.every(v => typeof v === 'number' && isFinite(v) && v > 0)) { say('its span is ' + JSON.stringify(sp0) + ', and a span is [w, d], two sizes in tiles'); continue; }
+    if (!AT.includes(first[k].at)) say('it says it stands at ' + JSON.stringify(first[k].at) + ', and a structure stands at one of ' + AT.join(', '));
+    /* every question below is asked of its span and where it stands as they were before anything was built (`first`, the span
+       copied and frozen), and its own check is handed `held` to read every structure again after what else it asks, such as
+       a footprint at a setting */
+    const sp = Object.freeze(sp0.slice());
+    const build = o => { const q = fn(o); held('built with ' + told(o), k); return q; };
     let ps, again, named;
-    try { ps = fn({}); again = fn({}); named = fn({ name: 'Los Jacarandas' }); } catch (e) { say('it throws when it is built: ' + e.message); continue; }
+    try { ps = build({}); again = build({}); named = build({ name: NAME }); } catch (e) { say('it throws when it is built: ' + e.message); continue; }
     if (!Array.isArray(ps) || !ps.length) { say('it builds ' + JSON.stringify(ps) + ', not a list of parts'); continue; }
     if (JSON.stringify(ps) !== JSON.stringify(again)) say('built twice, it is not the same thing twice');
     const bare = q => JSON.stringify(q.map(p => { const c = Object.assign({}, p); delete c.text; return c; }));
@@ -171,11 +216,31 @@ function check() {
     let own; try { own = require(path.join(DIR, k + '.js')); } catch (err) { if (files.includes(k)) say('test/structures/' + k + '.js does not load: ' + err.message); continue; }
     if (typeof own !== 'function') { say('test/structures/' + k + '.js is not a function of the parts'); continue; }
     const of = key => ps.filter(p => p.part === key);
-    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: fn.at, named, build: o => fn(o), sky, geo, skyFaults, shapes: SHAPES, bake: q => B.t3BakeParts(q, h => h),
-      judge: q => { const r = []; judge(q, t => r.push(t)); return r; } });
+    const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: first[k].at, named, name: NAME, build, held: when => held(when, k), shape: fn, sky, geo,
+      skyFaults, shapes: SHAPES, bake: q => B.t3BakeParts(q, h => h), judge: q => { const r = []; judge(q, t => r.push(t)); return r; } });
     if (!Array.isArray(out)) say('test/structures/' + k + '.js answered ' + JSON.stringify(out) + ', not a list of what is wrong');
     else out.forEach(s => say(s));
+    held('after its own check (test/structures/' + k + '.js) built it and asked what it asks', k);
+    /* THE FOOTPRINT IT HANDS OUT IS THE CALLER'S. Told nothing and told {}, a caller changes the footprint it was handed and
+       adds to it: the shape's own span (read by `held`) and the footprint asked again are what they were. A footprint that
+       hands out the span itself, or one list to every caller, would let any caller rewrite where a world lays it */
+    if (typeof fn.spanOf === 'function') [[undefined, 'nothing said'], [{}, 'empty settings ({})']].forEach(([o, s]) => {
+      let v, again_; try { v = fn.spanOf(o); } catch (err) { say('asked its footprint with ' + s + ', it throws: ' + err.message); return; }
+      if (v !== null && typeof v === 'object') try { v[0] = 9; v[1] = 9; if (Array.isArray(v)) v.push(9); } catch (err) { /* a footprint handed out frozen cannot be changed, and that is fine */ }
+      held('a caller changed the footprint it was handed with ' + s + ' (spanOf)', k);
+      try { again_ = fn.spanOf(o); } catch (err) { say('asked its footprint with ' + s + ' again, it throws: ' + err.message); return; }
+      if (JSON.stringify(again_) !== JSON.stringify(sp)) say('asked its footprint with ' + s + ' again, after a caller changed the one it was handed, it says ' + told(again_) +
+        ', and with nothing said it is ' + JSON.stringify(sp) + ': the footprint it hands out is shared with whoever asked before'); });
   }
+  /* AFTER EVERY STRUCTURE WAS CHECKED: every structure's own properties read again, and each built again with nothing said,
+     both against what was written down before anything was built */
+  held('after every structure was checked');
+  names.forEach(k => { if (gone.has(k)) return; const was = print[k], now = fresh(k); held('built with nothing said after every structure was checked', k);
+    if (now.w === was.w) return;
+    const i = now.each.findIndex((p, j) => p !== was.each[j]);
+    R.push('the structure SHAPES.' + k + ': built with nothing said after every structure was checked, it is not what it built with nothing said before anything was built (' +
+      (now.n !== was.n ? was.n + ' parts then, ' + now.n + ' now' : 'the same ' + now.n + ' parts') + (i >= 0 ? ', the first that differs part ' + i + ' (' + (i < now.n ? now.parts[i] : 'gone') + ')' : '') +
+      '): something a build left behind, in the shape library or in a structure\'s own properties, changes what it builds from then on, and a world builds it after others'); });
   return { R: [...new Set(R)], C, names };   /* a fault true of several like parts is said once */
 }
 
