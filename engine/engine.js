@@ -414,6 +414,67 @@ const olAt=(id,x,y)=>{const A=OUTLAT[id];if(!A)return null;const i=A[x+","+y];re
 function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
   arrivals().forEach(a=>{if(olAt(a.world,a.x,a.y))out.push(a.why+" stands the player inside a building at "+a.world+" ("+a.x+","+a.y+")");});
   return out;}
+/* ═══════════ STRUCTURES STOOD IN A WORLD (mq-v354; the owner's confirmed goal of 2026-12-11) ═══════════
+   SKELETON — written by the session that holds the plan (AGENTS.md §5¼); a builder fills in the bodies marked FILL, and
+   changes no name, no table, no rule and no contract here without saying why with a file and a line.
+   The shape library's walkway structures (engine/shapes.js, grep "THE WALKWAY'S STRUCTURES": a porch, an arcade, a canopy, a
+   pergola, a planter bed, each bigger than a tile and bound to no letter) can be stood in a world by name. A pack says, in its
+   maps.js:
+     const STRUCTURES={<world id>:[{shape:"<name>",x:<tiles>,y:<tiles>,turn:<0..3>,set?:{…}}]};
+   `shape` a structure of the library (one that says `span` and `at`); `x`,`y` the middle of its footprint, on a whole or a half
+   tile; `turn` quarter turns, clockwise seen from above, of its front: 0 faces +y (down the rows), 1 faces -x, 2 faces -y, 3
+   faces +x; `set` the settings handed to the shape, only those the shape itself lists (its `settings`, a list of names; a shape
+   that lists none takes none).
+   WALKING (the owner's rule 2 of 2026-12-11): only a post or pier itself stops a person. A person standing on a tile is a disc
+   of radius BODYR round the tile's centre; a part of the structure that stands on the floor (its lowest point under KNEE) and
+   whose footprint, seen from above, overlaps that disc shuts the tile. Those tiles alone are stamped with the engine's reserved
+   solid letter STRUCTG, in the rows, the rows a world is rebuilt from and the grid, so walking, bumping, the paths and the reach
+   audits ask SOLID as they always have and change nowhere. Every other tile under a structure stays plain floor and is walked
+   as on the paving. A tile carrying STRUCTG is drawn exactly as plain floor (".") in every camera: the structure itself is
+   stood only by the 3D camera (slice 1b; until then nothing of it is drawn), and the map and the flat cameras do not show it,
+   for now, as today (the owner's rule 5 of 2026-12-11).
+   SNOW (the owner's rule 3 of 2026-12-11): every part that says `top:1` is kept, after the structure is placed, in its STRUCT
+   entry's `tops`, in world tile units, so a later snow layer can find it.
+   CLOSED BY DEFAULT: a declaration with any fault stamps NOTHING, and each fault is told at boot, `CRIT structure: …`.
+   OFF BY DEFAULT: with no STRUCTURES the letter joins no set, no row carries it, and every world is built exactly as before.
+   The shape library loads whenever a pack declares STRUCTURES (engine/boot.js), so the walking is the same in every camera.
+   The rules (structFaults, below), each held to a red on its own plant by test/lib/structures-seam.js:
+     shape   STRUCTURES is not an object of lists, or an entry is not an object     key     an entry says a key it does not have
+     world   a world id the pack does not lay                                       name    `shape` names no structure of the library
+     grid    x or y is not a number on a whole or a half tile                       turn    turn is not 0, 1, 2 or 3
+     set     set is not an object, or says a setting its shape does not list, or the shape refuses it (throws)
+     bounds  the footprint, turned, reaches outside the world
+     floor   a tile whose centre is inside the footprint is not plain floor ("."), is a building from an outline, or is a tile a
+             person is stood on (the spawn, a door's landing, a stop)
+     front   a structure that stands at "front" has no building from an outline right behind the middle of its back edge
+     overlap two structures' footprints overlap
+     letter  a world already lays the reserved letter itself
+     shut    a tile the structure would shut is a tile a person is stood on, or the structure shuts every way through it that
+             its footprint had (a structure that blocks the walk it was built across); a structure at "ground" is exempt */
+const STRUCTG="▒",STRUCTKEYS=Object.freeze(["shape","x","y","turn","set"]);
+const BODYR=0.2,KNEE=0.35;   /* a person's half width, and the height under which a part stands on the floor, in tiles */
+/* the footprint of an entry, turned, as [x0,y0,x1,y1] in world tiles: span [w,d] across and deep; an odd turn swaps them */
+function structFoot(e,span){/* FILL */}
+/* the parts of a structure placed in the world: each part of SHAPES[e.shape](e.set) moved to (e.x,e.y) and turned by e.turn,
+   its x and z becoming the world's x and y, its y still up. Pure; the 3D camera (slice 1b) builds from the same list. */
+function structParts(e){/* FILL */}
+/* a part's footprint seen from above, in world tiles, as a list of [x,y] corners (a box's four, turned with it; a round part's
+   square round its circle); null for a part that does not stand on the floor (lowest point at or over KNEE) */
+function structPartFoot(p){/* FILL */}
+/* the tiles of a world a placed structure shuts, each [x,y]: a tile whose disc of BODYR overlaps a floor part's footprint */
+function structShut(parts,W,H){/* FILL */}
+/* EVERY FAULT IN A DECLARATION, as {rule, msg}, by the rules above: `decl` the STRUCTURES a pack wrote, `defs` the worlds'
+   rows as stamped by the outlines, `places` as outlinePlaces gives them, `outl` the outlines that stand (OUTL), `lib` the shape
+   library (SHAPES). Pure: it reads nothing else, so a check can hand it any declaration. */
+function structFaults(decl,defs,places,outl,lib){const F=[];/* FILL */return F;}
+/* the structures that stand, by world: {shape,x,y,turn,set,foot,parts,shut,tops}; which stamped each shut tile, by world and
+   "x,y"; and the faults that kept a declaration from standing at all */
+const STRUCT={},STRUCTAT={},STRUCTBAD=[];
+if(typeof STRUCTURES!=="undefined"){/* FILL: structFaults; on any fault mqwarn("structure",…,true) each (as the outlines do,
+   at most twelve) and stamp nothing; else stamp each shut tile with STRUCTG into WORLD_DEFS, add STRUCTG to SOLID, and fill
+   STRUCT and STRUCTAT */}
+/* the structure that shuts a tile of a world, or null */
+const stAt=(id,x,y)=>{const A=STRUCTAT[id];if(!A)return null;const i=A[x+","+y];return i===undefined?null:STRUCT[id][i];};
 Object.keys(WORLD_DEFS).forEach(id=>{
   const rows=WORLD_DEFS[id].slice(),grid=[],wnpcs=[],defs=WNPC[id]||{};
   rows.forEach((row,y)=>{grid.push(row.split(""));row.split("").forEach((ch,x)=>{
