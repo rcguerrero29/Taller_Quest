@@ -393,7 +393,10 @@ function nodeCheck(argv) {
       /* a pergola whose every shut tile is shut by the step rule and none by a person stood beside a column, so a boot that
          stamped only the tiles a person stood on overlaps would stamp nothing of it. Across a half tile, as the one at (12,4.5)
          is not: on a whole tile across its columns' steps shut both ways through it and it is refused with "shut" */
-      { shape: 'pergola', x: 24.5, y: 4.5, turn: 0 }] };
+      { shape: 'pergola', x: 24.5, y: 4.5, turn: 0 },
+      /* a planter bed and an arcade near enough that the planter shuts tiles the arcade's piers would shut too: so a boot that
+         found the arcade's tiles on the rows after the planter's were stamped would stand it with fewer, and is red below */
+      { shape: 'planterBed', x: 27, y: 22, turn: 0 }, { shape: 'arcade', x: 24.5, y: 21, turn: 0 }] };
     const R = runSeam(E0.code, label, { WORLD_DEFS: defs, SOLID: S, SHAPES: lib, mqwarn: (k, m, c) => warn.push([k, m, c]), PL: {}, OUTLINES: { t: [BLD, BE] }, STRUCTURES: decl });
     if (R.STRUCTBAD && R.STRUCTBAD.length) F.push('the declaration of ' + decl.t.length + ' structures at every turn was refused, so no top could be asked: ' + R.STRUCTBAD.slice(0, 3).map(f => f.rule + ': ' + f.msg).join(' | '));
     else {
@@ -427,8 +430,12 @@ function nodeCheck(argv) {
       if (agree === L.length) said.push('boot shut, for each of ' + agree + ' structures, exactly the tiles the rule shuts on the rows as they were (' + L.reduce((k, s) => k + (s.shut || []).length, 0) + ' tiles)');
       /* and what was stamped is exactly what was shut, in the rows; the letter is solid; stAt names the structure */
       L.forEach((s, i) => { const sh = s.shut || []; sh.forEach(([x, y]) => { if (rows[y][x] !== R.STRUCTG) F.push('(' + x + ',' + y + ') is shut by the ' + s.shape + ' and its row does not carry the letter');
-        if (typeof R.stAt === 'function' && R.stAt('t', x, y) !== s) F.push('stAt does not name the ' + s.shape + ' at (' + x + ',' + y + ')'); }); });
-      const stamped = rows.reduce((k, r) => k + [...r].filter(ch => ch === R.STRUCTG).length, 0), shutAll = L.reduce((k, s) => k + (s.shut || []).length, 0);
+        /* two structures may shut one tile (the planter bed and the arcade above do); stAt names one of them, and the only one
+           when only one shuts it */
+        const by = L.filter(q => (q.shut || []).some(t => t[0] === x && t[1] === y));
+        if (typeof R.stAt === 'function' && (by.length === 1 ? R.stAt('t', x, y) !== s : by.indexOf(R.stAt('t', x, y)) < 0)) F.push('stAt does not name the ' + s.shape + ' at (' + x + ',' + y + ')'); }); });
+      /* every tile shut by any structure, each counted once however many shut it */
+      const stamped = rows.reduce((k, r) => k + [...r].filter(ch => ch === R.STRUCTG).length, 0), shutAll = new Set(L.reduce((k, s) => k.concat((s.shut || []).map(key)), [])).size;
       if (stamped !== shutAll) F.push(stamped + ' tiles carry the letter, and ' + shutAll + ' are shut');
       if (shutAll && !S.has(R.STRUCTG)) F.push('the letter a structure shuts a tile with is not solid, so a person walks through the piers');
       if (warn.length) F.push('the good declaration was told at boot: ' + warn[0][1]);
