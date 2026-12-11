@@ -8,9 +8,11 @@
        turn, set, bounds, floor — each of its three ways —, front, overlap, letter, shut) and must name that rule and no other;
        a good declaration of the porch, the arcade and the canopy on one plain floor must name nothing.
    2 · ONLY THE POST OR PIER SHUTS. On a plain floor, each of the five structures at each of the four turns: every tile it shuts
-       is a tile a floor part's footprint overlaps within BODYR of its centre, or an end of a step between neighbours' centres
-       that passes within BODYR of it (the builder's, after a review found a pier on the line between two tiles walked through:
-       movement is centre to centre, engine/engine.js grep `function tryStep`), and no other tile is shut; a part at or over KNEE
+       is a tile a floor part's footprint overlaps within BODYR of its centre, or the end nearer it (both, when as near) of a step
+       between neighbours' centres that passes within BODYR of it (the builder's, after a review found a pier on the line between
+       two tiles walked through: movement is centre to centre, engine/engine.js grep `function tryStep`; nearer only, after a
+       second review found a thin post moved off a tile's middle shutting the tile beyond it too), and no other tile is shut;
+       a part at or over KNEE
        (a roof, a ledge, a beam, a lantern) shuts nothing. The canopy shuts exactly the tiles its four posts stand near.
    3 · A WALKWAY STAYS A WALKWAY. The arcade at "walkway", placed on a half tile, leaves at least one line of tiles open from its
        front to its back; on a whole tile it leaves none and is refused with "shut" (the sentence asked a whole tile too: see the
@@ -245,8 +247,9 @@ function nodeCheck(argv) {
      Part by part, so a part whose footprint is wrong is seen even where another part shuts the same tile: each part that
      stands on the floor (its baked corners: lowest under KNEE, top over STEPH) must shut every tile a person stood on would
      overlap it, and one end of every step between neighbours (centre to centre, across or down) that a person would brush it
-     on; and no tile farther than a person's half width from it, or from a step it lies across (and, round, the square round
-     its circle); each part that does not shuts nothing. The whole structure is held to the same on every step: no step it
+     on, the end nearer it (or either, as near); and no tile farther than a person's half width from it, nor one that is the
+     far end of every step past it it lies across (and, round, the square round its circle); each part that does not shuts
+     nothing. The whole structure is held to the same on every step: no step it
      leaves open passes through any of its parts on the floor. Three shapes planted HERE, never in the library, stand with the
      five, so a turn about the upright, a round footprint, a ring, a stretched ball and the height a part must stand under
      are asked whatever the five happen to have on the floor: a low wall set askew; round posts, a ball, a cone, an upright
@@ -265,6 +268,9 @@ function nodeCheck(argv) {
         d = Math.min(d, Math.hypot(ax + t * dx - p[0], ay + t * dy - p[1]));
         if (n > 1 && side(A, B, p) * side(A, B, q) < 0 && side(p, q, A) * side(p, q, B) < 0) d = 0; }
       return d; };
+    /* how much farther than the other end the end it shuts may be measured here: the engine measures the outline it reasons
+       about (a round part's square), this check the baked one, each end off by up to the part's slack */
+    const NEAR = b => 2 * b.slack + FL;
     const NB = (tx, ty) => [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]].filter(([u, v]) => u >= 0 && v >= 0 && u < W2 && v < H2);
     const LIB2 = Object.assign({}, lib, {
       askew: Object.assign(() => [{ s: 'box', x: 0, y: 0.4, z: 0, w: 2.6, h: 0.8, d: 0.12, ry: 0.5, c: '#888888', part: 'wall' },
@@ -299,11 +305,17 @@ function nodeCheck(argv) {
             NB(tx, ty).forEach(([u, v]) => { if (u < tx || v < ty) return; steps++;
               const ds = segTo(b.H, tx + 0.5, ty + 0.5, u + 0.5, v + 0.5);
               if (ds < BODYR - FL && !Ki.has(k) && !Ki.has(u + ',' + v)) F.push(where + ': a person may step from (' + tx + ',' + ty + ') to (' + u + ',' + v + ') through its ' + p.part + ', ' + ds.toFixed(3) + ' from the step (it shuts neither end)');
-              /* one end shut and the other open is right only where the shut end is shut for a person stood on it */
-              else if (ds < BODYR - FL && Ki.has(k) !== Ki.has(u + ',' + v)) { const [sx, sy] = Ki.has(k) ? [tx, ty] : [u, v];
-                if (!(distTo(b.H, sx + 0.5, sy + 0.5) < BODYR + b.slack)) F.push(where + ': its ' + p.part + ' lies across the step from (' + tx + ',' + ty + ') to (' + u + ',' + v + '), and it shuts only (' + sx + ',' + sy + ') of its two ends'); } });
-            if (Ki.has(k) && !(d < BODYR + b.slack) && !NB(tx, ty).some(([u, v]) => segTo(b.H, tx + 0.5, ty + 0.5, u + 0.5, v + 0.5) < BODYR + b.slack))
-              F.push(where + ': its ' + p.part + ' shuts (' + tx + ',' + ty + '), and stands ' + d.toFixed(3) + ' from that tile\'s middle and farther than a person\'s half width (' + BODYR + ') from every step out of it'); }
+              /* one end shut and the other open is right where the shut end is shut for a person stood on it, or is the end
+                 whose middle is nearer the part (the step rule shuts that end only, and both only when they are as near) */
+              else if (ds < BODYR - FL && Ki.has(k) !== Ki.has(u + ',' + v)) { const [sx, sy, ox, oy] = Ki.has(k) ? [tx, ty, u, v] : [u, v, tx, ty];
+                const dS = distTo(b.H, sx + 0.5, sy + 0.5), dO = distTo(b.H, ox + 0.5, oy + 0.5);
+                if (!(dS < BODYR + b.slack) && !(dS <= dO + NEAR(b))) F.push(where + ': its ' + p.part + ' lies across the step from (' + tx + ',' + ty + ') to (' + u + ',' + v + '), and it shuts only (' + sx + ',' + sy + '), the end ' + dS.toFixed(3) + ' from it, and not (' + ox + ',' + oy + '), ' + dO.toFixed(3) + ' from it'); } });
+            /* a tile it shuts: a person stood on it would overlap it, or it is the nearer end (or as near) of a step out of it that
+               passes within a person's half width of it; never the far end of a step whose other end is nearer */
+            if (Ki.has(k) && !(d < BODYR + b.slack)) { const past = NB(tx, ty).filter(([u, v]) => segTo(b.H, tx + 0.5, ty + 0.5, u + 0.5, v + 0.5) < BODYR + b.slack);
+              if (!past.length) F.push(where + ': its ' + p.part + ' shuts (' + tx + ',' + ty + '), and stands ' + d.toFixed(3) + ' from that tile\'s middle and farther than a person\'s half width (' + BODYR + ') from every step out of it');
+              else if (!past.some(([u, v]) => d <= distTo(b.H, u + 0.5, v + 0.5) + NEAR(b))) F.push(where + ': its ' + p.part + ' shuts (' + tx + ',' + ty + '), ' + d.toFixed(3) + ' from it, the far end of every step past it: ' +
+                past.map(([u, v]) => '(' + u + ',' + v + ') is ' + distTo(b.H, u + 0.5, v + 0.5).toFixed(3)).join(', ')); } }
       });
       const extra = shut.filter(t => !union.has(key(t)));
       if (extra.length) F.push(where + ' shuts ' + extra.map(t => '(' + t + ')').join(' ') + ', which none of its parts shuts alone');

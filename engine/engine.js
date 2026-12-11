@@ -429,8 +429,9 @@ function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
    of radius BODYR round the tile's centre, and a person stepping moves straight from one tile's centre to a neighbour's. A
    part of the structure that stands on the floor (its lowest point under KNEE) shuts a tile when its footprint, seen from
    above, overlaps that disc, or when it comes within BODYR of the straight step from that tile's centre to a neighbour's
-   centre; both ends of such a step are shut, so nobody walks through a pier that stands on the line between two tiles. Those
-   tiles alone are stamped with the engine's reserved
+   centre; then the end of that step whose middle is nearer the part is shut (both ends only when the part is as near to
+   each, as a pier on the line between two tiles is), so nobody walks through it and no tile farther from it than the other
+   is shut on its account. Those tiles alone are stamped with the engine's reserved
    solid letter STRUCTG, in the rows, the rows a world is rebuilt from and the grid, so walking, bumping, the paths and the reach
    audits ask SOLID as they always have and change nowhere. Every other tile under a structure stays plain floor and is walked
    as on the paving. A tile carrying STRUCTG is drawn exactly as plain floor (".") in every camera: the structure itself is
@@ -520,10 +521,22 @@ function structDisc(F,cx,cy,r){const n=F.length;
 /* does a person of radius r, stepping straight from (ax,ay) to (bx,by), touch an outline anywhere on the way? Either end's
    disc, a corner within r of the step, or an edge the step crosses; touching at exactly r is not */
 function structSweep(F,ax,ay,bx,by,r){if(structDisc(F,ax,ay,r)||structDisc(F,bx,by,r))return true;const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,n=F.length,A=[ax,ay],B=[bx,by],cr=(o,p,q)=>(p[0]-o[0])*(q[1]-o[1])-(p[1]-o[1])*(q[0]-o[0]);for(let i=0;i<n;i++){const p=F[i],t=L?Math.max(0,Math.min(1,((p[0]-ax)*dx+(p[1]-ay)*dy)/L)):0,ex=ax+t*dx-p[0],ey=ay+t*dy-p[1];if(ex*ex+ey*ey<r*r-1e-12)return true;if(n>1){const q=F[(i+1)%n];if(cr(A,B,p)*cr(A,B,q)<0&&cr(p,q,A)*cr(p,q,B)<0)return true;}}return false;}
+/* how far (cx,cy) is from an outline (its corners in order, or one or two points): nought inside it */
+function structDist(F,cx,cy){const n=F.length;
+  if(n>2){let inside=true;for(let i=0;i<n;i++){const a=F[i],b=F[(i+1)%n];if((b[0]-a[0])*(cy-a[1])-(b[1]-a[1])*(cx-a[0])<0){inside=false;break;}}
+    if(inside)return 0;}
+  let d=Infinity;
+  for(let i=0;i<n;i++){const a=F[i],b=F[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((cx-a[0])*dx+(cy-a[1])*dy)/L)):0;
+    d=Math.min(d,Math.hypot(a[0]+t*dx-cx,a[1]+t*dy-cy));}
+  return d;}
+/* how much nearer one end of a step must be than the other to be the only one shut: under it the two are as near (a part
+   stood on the line between them), and both are shut */
+const STRUCTEQ=1e-6;
 /* the tiles of a world a placed structure shuts, each [x,y]: a tile whose disc of BODYR overlaps a floor part's footprint,
-   and both ends of every step between neighbours (a tile's centre to the next one's, across or down) that passes within
-   BODYR of one, where neither end was shut already. `stand(x,y)`, when handed, says whether a person may stand on a tile
-   before the structure is stood: a step with an end nobody may stand on (a wall, a building) is no step, and shuts nothing */
+   and, for every step between neighbours (a tile's centre to the next one's, across or down) that passes within BODYR of
+   one, where neither end was shut already, the end whose middle is nearer that part (both, when they are as near, within
+   STRUCTEQ). `stand(x,y)`, when handed, says whether a person may stand on a tile before the structure is stood: a step with
+   an end nobody may stand on (a wall, a building) is blocked already, and shuts nothing more */
 function structShut(parts,W,H,stand){const seen=new Set(),out=[];
   parts.forEach(p=>{const F=structPartFoot(p);if(!F)return;
     const xs=F.map(q=>q[0]),ys=F.map(q=>q[1]);
@@ -536,7 +549,9 @@ function structShut(parts,W,H,stand){const seen=new Set(),out=[];
       for(let x=Math.max(0,Math.floor(Math.min(...xs)-BODYR-0.5)-1);x<=Math.min(W-1,Math.ceil(Math.max(...xs)+BODYR-0.5)+1);x++)
         [[1,0],[0,1]].forEach(([dx,dy])=>{const u=x+dx,v=y+dy;
           if(u>=W||v>=H||S0.has(x+","+y)||S0.has(u+","+v)||(stand&&!(stand(x,y)&&stand(u,v))))return;
-          if(Fs.some(G=>structSweep(G,x+0.5,y+0.5,u+0.5,v+0.5,BODYR))){add(x,y);add(u,v);}});});
+          if(!structSweep(F,x+0.5,y+0.5,u+0.5,v+0.5,BODYR))return;
+          const da=structDist(F,x+0.5,y+0.5),db=structDist(F,u+0.5,v+0.5);
+          if(da<=db+STRUCTEQ)add(x,y);if(db<=da+STRUCTEQ)add(u,v);});});
   return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);}
 /* the tiles whose centre is inside a footprint or on its edge, each [x,y] */
 const structUnder=(f,W,H)=>{const o=[];for(let y=Math.max(0,Math.ceil(f[1]-0.5));y<=Math.min(H-1,Math.floor(f[3]-0.5));y++)
