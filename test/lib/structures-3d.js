@@ -262,6 +262,14 @@ function offWorlds(stub) {
   const drawsStructures = typeof f0 === 'function';
   const tris = o => { const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return 0; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
   const sig = o => { const u = o.userData || {}; return o.type + ' ' + JSON.stringify(Object.keys(u).filter(k => !/^(solid3|glass3|stub3)$/.test(k)).sort().map(k => [k, typeof u[k] === 'object' ? 'obj' : u[k]])) + ' ' + tris(o); };
+  /* the two pages are two clocks: a person who wanders (wanderUpdate, engine/engine.js) may have stepped on one page and not
+     the other, moving the letter on the grid, the tiles a person may stand on and what t3Near answers. So each person is
+     stood back where the pack stood them (wanderInit's hx, hy) before anything is built; nothing runs the game's loop
+     while this evaluate does, so nobody steps again until it is over */
+  Object.values(WORLDS).forEach(w => (w.npcs || []).forEach(n => { [[n.x, n.y], n.mv].forEach(p => {
+    if (p && w.grid[p[1]] && w.grid[p[1]][p[0]] === 'N') w.grid[p[1]][p[0]] = w.rows[p[1]][p[0]]; }); }));
+  Object.values(WORLDS).forEach(w => (w.npcs || []).forEach(n => { if (n.hx === undefined) return;
+    n.x = n.fx = n.hx; n.y = n.fy = n.hy; n.mv = null; n.mt = 0; if (w.grid[n.y]) w.grid[n.y][n.x] = 'N'; }));
   try {
     if (stub) { window.t3Structures = () => {}; window.t3StructHiders = () => []; }
     camSet('3d');
@@ -349,6 +357,7 @@ module.exports = async function structures3d({ browser, file, page, boot }) {
       tiles += a.tiles; objs += a.G.length; mats += a.mats;
       if (a.G.length !== b.G.length) F.push(id + '\'s 3D group holds ' + a.G.length + ' objects, and ' + b.G.length + ' ' + tag);
       else { const j = a.G.findIndex((v, i) => v !== b.G[i]); if (j >= 0) F.push(id + '\'s 3D group differs at its object ' + j + ': ' + a.G[j].slice(0, 120) + ', and ' + tag + ' ' + b.G[j].slice(0, 120)); }
+      if (a.at.join(' ') !== b.at.join(' ')) { F.push(id + ' has ' + a.tiles + ' tiles a person may stand on, and ' + b.tiles + ' ' + tag + ', the first that differs ' + JSON.stringify([a.at.find((t, i) => String(t) !== String(b.at[i])), b.at.find((t, i) => String(t) !== String(a.at[i]))])); return; }
       const d = a.N.findIndex((v, i) => v !== b.N[i]); if (d >= 0) F.push(id + ': t3Near at (' + a.at[d] + ') answers ' + a.N[d].slice(0, 120) + ', and ' + tag + ' ' + b.N[d].slice(0, 120));
       /* 4 · no material: every distinct material the group is drawn in, and the time of day's list, counted */
       if (a.mats !== b.mats) F.push(id + ' makes ' + a.mats + ' materials in 3D, and ' + b.mats + ' ' + tag);
