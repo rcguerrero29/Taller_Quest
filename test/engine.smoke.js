@@ -4548,6 +4548,20 @@ function findChromium() {
     fails.push(...OL.map(m => 'outlines: ' + m));
   }
 
+  /* ---- STRUCTURES STOOD IN A WORLD (mq-v354, engine/engine.js grep "STRUCTURES STOOD IN A WORLD") ----
+     The pack's own STRUCTURES held to every rule (COUNT-ONLY when it declares none, and then no world lays the letter and it is
+     not solid); an arcade planted on a page of its own, never in any pack's content, on plain floor where it cuts nobody off:
+     its piers' tiles shut and stamped, the person through its open arch front to back and onto no pier, every shut tile drawn
+     as plain floor in the top, front and iso cameras and the map, nothing of it in 3D yet; and a declaration with a fault that
+     stands nothing and says so. The check is test/lib/structures-seam.js, a file of its own so a fault can be planted against
+     it alone; its plain-node half (no browser) holds every rule to a plant, what a structure shuts to its parts as they are
+     drawn, its tops, its turns, a pack with none to the base engine, and which scripts a shell loads. */
+  {
+    const structuresCheck = require('./lib/structures-seam.js');
+    const ST = await structuresCheck({ browser, file, page, boot });
+    fails.push(...ST.map(m => 'structures: ' + m));
+  }
+
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.
