@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>The test garage</title>
+<!-- THE TEST GARAGE (2026-12-10): the engine's motorbike (SHAPES.motorbike, engine/shapes.js, grep "THE MOTORBIKE"), its shape
+     only, standing on its stand beside a person for scale, before any world takes it. No world reads this page, and the site
+     build does not publish it. Open it from the repository's root through any local server, for example
+     `python3 -m http.server 8000` and then http://localhost:8000/test/garage.html (a phone on the same network can open the
+     laptop's address instead of localhost).
+       ?view=side      side on, from its left (the default)
+       ?view=front     three-quarter, from in front
+       ?view=back      three-quarter, from behind
+       ?view=game      from the game's own camera, as far back and as high as a world's
+       ?view=colours   three colourways side by side, each named
+     Drag, or ⟲ ⟳, to turn round it. The bike is built by the engine's own shape library and shape builder (the builder cut
+     out of engine/engine3d.js as the test garden cuts it), lit as the game lights a world. The person beside it is a stand-in
+     made on this page to the jointed body's own measures, read from the engine (its skeleton, its head), not the body itself:
+     the body needs the whole game to be built. The script needs 'unsafe-eval' for that cut, as the garden's does; nothing is
+     loaded from anywhere but this repository. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #1d2228; color: #f3efe6; font: 14px/1.35 system-ui, sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+         padding: max(8px, env(safe-area-inset-top)) 10px 8px; background: rgba(20, 24, 30, .78); }
+  #bar select, #bar button { font: inherit; color: #f3efe6; background: #343b45; border: 1px solid #56606d; border-radius: 6px;
+         padding: 6px 10px; min-height: 36px; }
+  #status { flex: 1 1 100%; font-size: 12px; color: #d9d2c3; }
+  .lab { position: fixed; transform: translate(-50%, 0); pointer-events: none; font-size: 12px; white-space: nowrap;
+         background: rgba(20, 24, 30, .72); padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="The motorbike in 3D"></canvas>
+<div id="bar">
+  <label>View <select id="pick" aria-label="Which view"></select></label>
+  <button id="turnL" aria-label="Turn left">⟲</button>
+  <button id="turnR" aria-label="Turn right">⟳</button>
+  <div id="status" role="status">Loading the engine's shape builder…</div>
+</div>
+<div id="labels"></div>
+<script src="../vendor/three.min.js"></script>
+<script src="../engine/shapes.js"></script>
+<script src="garden-lib.js"></script>
+<script src="garage-page.js"></script>
+</body>
+</html>
