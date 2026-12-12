@@ -182,10 +182,18 @@ const IDLEN=40;
                                                   it as its two end walls, each peaked at its middle, the ridge running from the
                                                   one peak to the other; a gable says `along` or `ends`, not both
      {kind:"tower", rise:<0.2..6>,   c?}          a spire from the whole edge to one point over the ring's centre of area
+     {kind:"sections", sections:[…], c?}         (mq-v359) a roof built in sections, as a real roof is over a building of many
+                                                  corners: each section {pts, kind, rise, c?, along | ends} is a gable or a hip
+                                                  of its own on four corners of its own (`pts`, each on a whole or a half tile),
+                                                  its eaves at h on the building's top, which stays flat wherever no section
+                                                  covers it; 1 to OLSECTMAX sections, each lying within the ring (its sides may
+                                                  run along the ring's, never out past them), and sections may cross one
+                                                  another, as the two halves of a cross gable do
    in tiles; a hip and a gable that says `along` take only a rectangle with its sides along x and y (four corners), a gable that
-   says `ends` only four corners that turn the same way at every one (none on a straight run), a tower only a convex ring. `c` is
-   the roof's colour (#rrggbb): a sloped roof's slopes (left out, the cap), a flat roof's low wall or ledge (left out, the wall); a flat
-   roof's top is still the cap. Any fault in a roof is a fault of its outline, rule "roof", and stands nothing, like every other.
+   says `ends` only four corners that turn the same way at every one (none on a straight run), a tower only a convex ring, and a
+   section the same on its own four corners. `c` is the roof's colour (#rrggbb): a sloped roof's slopes (left out, the cap), a
+   flat roof's low wall or ledge (left out, the wall), a roof in sections the slopes of every section that says no `c` of its own
+   (left out, the cap); a flat roof's top is still the cap, and so is the flat top a roof in sections stands on. Any fault in a roof is a fault of its outline, rule "roof", and stands nothing, like every other.
    An outline that says no roof is built exactly as before, in every camera. The flat cameras and the map draw a roofed building
    as before, its top in its roof colour where a sloped roof gives one (olCap); only the 3D camera stands the roof itself.
    FRONTS (mq-v330; the kit of front pieces, the owner's confirmed goal of 2026-12-07): an outline may say `fronts`, a list of
@@ -226,15 +234,19 @@ const IDLEN=40;
    mesh (engine3d.js, grep "THE FRONTS"). */
 const OUTLINEG="▓",OUTLKEYS=["pts","wall","cap","h","roof","fronts"];
 /* what each kind of roof says beyond its kind and its colour, and from what to what each number may run, in tiles */
-const OLROOF=Object.freeze({flat:Object.freeze({wall:[0.05,0.6]}),hip:Object.freeze({rise:[0.1,3]}),gable:Object.freeze({rise:[0.1,3]}),tower:Object.freeze({rise:[0.2,6]})});
+const OLROOF=Object.freeze({flat:Object.freeze({wall:[0.05,0.6]}),hip:Object.freeze({rise:[0.1,3]}),gable:Object.freeze({rise:[0.1,3]}),tower:Object.freeze({rise:[0.2,6]}),sections:Object.freeze({})});
+/* a roof in sections (mq-v359): how many sections it may have, and the kinds a section may be. Twelve is the session's number,
+   not a measured one: a building of sixteen corners is roofed in about seven four-cornered pieces, and every section costs its
+   own triangles; it is raised with a reason, as any number here is */
+const OLSECTMAX=12,OLSECTKINDS=Object.freeze(["gable","hip"]);
 /* a flat roof's ledge (mq-v357): how far it sticks out beyond every side, and how deep it is, in tiles (a tile 1.8 metres) */
 const OLLEDGE=Object.freeze({out:[0.05,0.6],thick:[0.1,0.6]});
 const olSay=v=>typeof v==="string"?JSON.stringify(v):String(v);
 /* every fault of a roof on its own (`r`, the outline's roof), said as the outline's: its kind when it names one, else null */
 function olRoofFaults(r,say,at){
   if(!r||typeof r!=="object"||Array.isArray(r)){say("roof",at,"roof is "+olSay(r)+", and a roof is an object that names its kind");return null;}
-  if(!Object.prototype.hasOwnProperty.call(OLROOF,r.kind)){say("roof",at,"roof kind is "+olSay(r.kind)+", and a roof is \"flat\", \"hip\", \"gable\" or \"tower\"");return null;}
-  const K=OLROOF[r.kind],may=["kind","c"].concat(Object.keys(K),r.kind==="gable"?["along","ends"]:[],r.kind==="flat"?["ledge"]:[]);
+  if(!Object.prototype.hasOwnProperty.call(OLROOF,r.kind)){say("roof",at,"roof kind is "+olSay(r.kind)+", and a roof is \"flat\", \"hip\", \"gable\", \"tower\" or \"sections\"");return null;}
+  const K=OLROOF[r.kind],may=["kind","c"].concat(Object.keys(K),r.kind==="gable"?["along","ends"]:[],r.kind==="flat"?["ledge"]:[],r.kind==="sections"?["sections"]:[]);
   Object.keys(r).forEach(k=>{if(may.indexOf(k)<0)say("roof",at,"roof says "+JSON.stringify(k)+", which a "+r.kind+" roof does not have");});
   /* a flat roof's ledge (mq-v357) stands in place of its low wall: said with one, it is a fault; said alone, the low wall is not asked */
   const ledged=r.kind==="flat"&&r.ledge!==undefined;
@@ -253,9 +265,38 @@ function olRoofFaults(r,say,at){
     if(al&&en)say("roof",at,"roof says along and ends, and a gable says one or the other: along on a rectangle, ends on any four corners");
     else if(en){if(!Number.isInteger(r.ends)||r.ends<0||r.ends>3)say("roof",at,"roof ends is "+olSay(r.ends)+", and a gable's ends are a side, a whole number from 0 to 3");}
     else if(r.along!=="x"&&r.along!=="y")say("roof",at,"roof along is "+olSay(r.along)+", and a gable's ridge runs along \"x\" or \"y\", or it says its ends");}
+  if(r.kind==="sections")olSectionsFaults(r.sections,say,at);
   return r.kind;}
+/* A ROOF IN SECTIONS (mq-v359): every fault of its list and of each section on its own, said as the outline's. A section is a
+   roof of its own (olRoofFaults asks it, its words said as "roof section k …") that may be only a gable or a hip, and says its
+   own four corners, `pts`, each [x,y] on a whole or a half tile, no two the same. Whether each section's corners can carry its
+   kind, and whether it lies within the ring, is asked once the ring is known good (olRoofShape). */
+function olSectionsFaults(S,say,at){
+  if(!Array.isArray(S)){say("roof",at,"roof sections is "+olSay(S)+", and a roof in sections lists them: 1 to "+OLSECTMAX+" sections");return;}
+  if(S.length<1||S.length>OLSECTMAX){say("roof",at,"roof sections has "+S.length+", and a roof in sections has 1 to "+OLSECTMAX);return;}
+  S.forEach((s,k)=>{const sub=(rule,a,msg)=>say(rule,a,msg.replace(/^roof /,"roof section "+k+" "));
+    if(!s||typeof s!=="object"||Array.isArray(s)){say("roof",at,"roof section "+k+" is "+olSay(s)+", and a section is an object that names its kind");return;}
+    if(OLSECTKINDS.indexOf(s.kind)<0){say("roof",at,"roof section "+k+" kind is "+olSay(s.kind)+", and a section is a \"gable\" or a \"hip\"");return;}
+    const own=Object.assign({},s);delete own.pts;olRoofFaults(own,sub,at);
+    const P=s.pts;
+    if(!Array.isArray(P)||P.length!==4||!P.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>typeof v==="number"&&isFinite(v)))){
+      say("roof",at,"roof section "+k+" has "+(Array.isArray(P)?P.length+" corner(s)":"no corners")+(Array.isArray(P)&&P.length===4?" not all [x,y] in numbers":"")+", and a section has four, each [x,y] in numbers");return;}
+    P.forEach((p,j)=>{if(p[0]*2!==Math.round(p[0]*2)||p[1]*2!==Math.round(p[1]*2))say("roof",at,"roof section "+k+" corner "+j+" ("+p+") is not on a whole or a half tile");
+      for(let i=0;i<j;i++)if(P[i][0]===p[0]&&P[i][1]===p[1])say("roof",at,"roof section "+k+" corner "+j+" repeats corner "+i);});});}
+/* a section's four corners, known good: four [x,y] in numbers, each on a whole or a half tile, no two the same */
+const olSectPtsOk=s=>!!s&&typeof s==="object"&&Array.isArray(s.pts)&&s.pts.length===4&&s.pts.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>typeof v==="number"&&isFinite(v)&&v*2===Math.round(v*2)))&&
+  s.pts.every((p,j)=>s.pts.every((q,i)=>i>=j||q[0]!==p[0]||q[1]!==p[1]));
 /* and whether the ring can carry that kind of roof (`r`, the roof itself), once its corners are known good */
 function olRoofShape(kind,P,say,at,r){const n=P.length,ends=kind==="gable"&&!!r&&r.ends!==undefined;
+  /* a roof in sections (mq-v359): each section whose corners are known good, on its own four corners as a roof of its kind on a
+     ring of its own (its words said as "section k …"), and lying within the ring: every one of its sides within it, its edge
+     included (olSegIn). A section with a fault of its own was told by olSectionsFaults and is not asked again here. */
+  if(kind==="sections"){if(!r||!Array.isArray(r.sections))return;
+    r.sections.forEach((s,k)=>{if(!olSectPtsOk(s)||OLSECTKINDS.indexOf(s.kind)<0)return;
+      olRoofShape(s.kind,s.pts,(rule,a,msg)=>say(rule,a,"section "+k+" "+msg),at,s);
+      for(let j=0;j<4;j++){const a=s.pts[j],b=s.pts[(j+1)%4];
+        if(!olSegIn(P,a,b)){say("roof",at,"has a roof whose section "+k+" runs outside the building: its side from corner "+j+" ("+a+") to corner "+((j+1)%4)+" ("+b+") leaves the ring");break;}}});
+    return;}
   /* a gable that says its ends (mq-v358): four corners, every one turning the same way, so each slope is a four-cornered piece
      from an eave to the ridge and each end a whole side; a corner on a straight run would leave a slope with no width there */
   if(ends){if(n!==4){say("roof",at,"has a gable roof that says its ends, and it takes only a ring of four corners: this one has "+n);return;}
@@ -319,15 +360,21 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
 /* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
    olCap     the colour the flat cameras and the map show its top in: a sloped roof's own colour where it gives one, else the cap
    olRise    how far the roof stands above the walls at its tallest (a flat roof's low wall, a sloped roof's rise; none, nought;
-             a flat roof with a ledge, nought too, since its ledge's top is the roof's own, mq-v357)
+             a flat roof with a ledge, nought too, since its ledge's top is the roof's own, mq-v357; a roof in sections, its
+             tallest section's rise, mq-v359)
    olRoofAt  the height of the roof's surface over the point (x,y): h with no roof or a flat one (its top), and on a slope h and
              what the slope has climbed by there: the four slopes of a hip rise alike from their sides, a gable's two from its
              long sides, a tower's from every side to its point; a gable that says its ends (mq-v358), its own triangles'
-             (olGableTris), the very ones the 3D camera stands
+             (olGableTris), the very ones the 3D camera stands; a roof in sections (mq-v359), the highest section over the
+             point, each asked as a roof of its own (olSect), and h where no section is over it
    olTopAt   the top of the building over (x,y), as the cutaway asks it: olRoofAt, but a flat roof's low wall counts wherever,
              since every line across the building crosses it */
 const olCap=o=>(o.roof&&o.roof.kind!=="flat"&&o.roof.c)||o.cap;
-const olRise=o=>!o.roof?0:o.roof.kind==="flat"?(o.roof.ledge?0:o.roof.wall):o.roof.rise;
+const olRise=o=>!o.roof?0:o.roof.kind==="flat"?(o.roof.ledge?0:o.roof.wall):o.roof.kind==="sections"?Math.max(...o.roof.sections.map(s=>s.rise)):o.roof.rise;
+/* A ROOF IN SECTIONS (mq-v359): section s of the outline o, as an outline of its own that every roof reader already knows how to
+   ask and to build: its own four corners, the building's h, wall and cap, and its own roof, its colour its own `c`, else the
+   roof's `c` (both left out, the cap, as any sloped roof's). Nothing else is copied. */
+function olSect(o,s){ /* FILL */ }
 const olBox=P=>[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))];
 function olMid(P){let A=0,x=0,y=0;const n=P.length;   /* the ring's centre of area, where a tower's point stands */
   for(let j=0;j<n;j++){const p=P[j],q=P[(j+1)%n],c=p[0]*q[1]-q[0]*p[1];A+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;}
@@ -353,6 +400,9 @@ function olGableTris(o){const P=o.pts,j=o.roof.ends,h=o.h,top=h+o.roof.rise,c=k=
     return z!==null&&(h+top)/2>z+1e-9?[[lo(a),lo(b),hi(A)],[lo(b),hi(B),hi(A)]]:one;};
   return {slopes:slope(c(1),c(2),M2,M1).concat(slope(c(3),c(0),M1,M2)),ends:[[lo(c(0)),lo(c(1)),hi(M1)],[lo(c(2)),lo(c(3)),hi(M2)]]};}
 function olRoofAt(o,x,y){const r=o.roof,h=o.h;if(!r||r.kind==="flat")return h;
+  /* a roof in sections (mq-v359): the highest of the sections over the point, each asked as a roof of its own on its own four
+     corners where the point is within them, its edge included; where none is over it, the flat top's h */
+  if(r.kind==="sections"){ /* FILL */ }
   if(r.kind==="gable"&&r.ends!==undefined){const z=olTrisAt(olGableTris(o).slopes,x,y);return z===null?h:z;}   /* off the ring, the eave's height, as a hip's and a tower's */
   const P=o.pts;let f;
   if(r.kind==="tower"){const c=olMid(P),n=P.length;let s=0;   /* how far out from the point toward the edge, 0 under it, 1 on the edge */
@@ -374,6 +424,12 @@ function outlineIn(pts,x,y,strict){const n=pts.length;
 const olCross=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));   /* a-b and c-d cross each other */
   return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
 const olTouch=(a,b,c,d)=>olCross(a,b,c,d)||olOn(a,b,c)||olOn(a,b,d)||olOn(c,d,a)||olOn(c,d,b);
+/* does the segment a-b lie within the ring P, its edge counted as within (mq-v359, a roof's section)? Its two ends within is not
+   enough on a ring that turns inward: a side can leave through a notch and come back. So the segment is cut at every point where
+   it meets one of the ring's sides (crossing it, touching it at a corner, or running along it), and the middle of every piece
+   between two such points must be within the ring, its edge included (outlineIn). On a ring without a hole, every side of a
+   four-cornered section within it puts the whole section within it. */
+function olSegIn(P,a,b){ /* FILL */ }
 /* the tiles a ring stamps: every tile in the world whose centre is inside it or on its edge, as [x,y] */
 function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
   pts.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
@@ -394,7 +450,9 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
      roof    the roof is not an object, names no kind there is, says a key its kind does not have, a number out of its range or
              not finite, a colour not #rrggbb, a gable with no axis, or with an axis and its ends both, or ends that are no side;
              or a hip or a gable along an axis on anything but a rectangle along x and y, a gable that says its ends on anything
-             but four corners that each turn the same way, a tower on a ring that is not convex
+             but four corners that each turn the same way, a tower on a ring that is not convex; a roof in sections that lists
+             none or more than OLSECTMAX, or a section that is not an object, is not a gable or a hip, says what its kind does
+             not, has not four corners in numbers on whole or half tiles, cannot carry its kind on them, or runs outside the ring
      front   fronts is not a list; a front is not an object, says a key a front does not have, a colour not #rrggbb (its
              tiles too), urns not true or false, tiles on a building under FRONTMINH, a side the ring has not or one another
              front stands on, no pieces; a piece is not an object,
@@ -462,6 +520,8 @@ if(typeof OUTLINES!=="undefined"){const bad=outlineFaults(OUTLINES,WORLD_DEFS,ou
     OUTL[id]=OUTLINES[id].map((o,i)=>{const T=outlineTiles(o.pts,W,H);
       T.forEach(([x,y])=>{at[x+","+y]=i;rows[y]=rows[y].slice(0,x)+OUTLINEG+rows[y].slice(x+1);SOLID.add(OUTLINEG);});
       const s={pts:o.pts.map(p=>p.slice()),wall:o.wall,cap:o.cap,h:o.h,tiles:T};if(o.roof!==undefined)s.roof=Object.assign({},o.roof);
+      /* a roof in sections (mq-v359) keeps a copy of each section and its corners, as the fronts keep theirs */
+      if(o.roof&&o.roof.kind==="sections")s.roof.sections=o.roof.sections.map(q=>Object.assign({},q,{pts:q.pts.map(p=>p.slice())}));
       if(o.fronts!==undefined)s.fronts=o.fronts.map(f=>Object.assign({},f,{pieces:f.pieces.map(p=>Object.assign({},p))}));
       return s;});});}
 /* the outline standing on a tile of a world, or null */

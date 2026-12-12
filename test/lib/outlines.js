@@ -30,7 +30,9 @@
        engine's two files and run on vendor/three.min.js: every rule on its plant as in 2; a building with no roof built here
        and on the engine it replaced (origin/main, or --base <ref>), byte for byte; each kind of roof's triangles, top, colours,
        slopes and the faces it turns to the light; a flat roof's low wall along every side of an L; and the height the
-       cutaway and a tile ask of a roof, held to the roof the mesh draws; every front rule on its plant; and each kind of front
+       cutaway and a tile ask of a roof, held to the roof the mesh draws; and (mq-v359) a roof in sections, its triangles, its
+       top, its flat top kept, each slope in its section's colour and its height the highest section over each point, and one
+       section on a ring held, triangle for triangle, to the roof that ring carries plainly; every front rule on its plant; and each kind of front
        piece built into its building's one mesh after the building as it is with none, on the floor, out from its own sides
        and within their ends, the entrance block as tall as its lift. And (mq-v334) a front that says neither an arch nor tiles
        built as the engine it replaced builds it, part for part and byte for byte; every arch under its eave, on the floor and
@@ -46,6 +48,12 @@ const DEFS = { t: ['..........', '..........', '..........', '....E.....'] };
 const PLACES = [{ world: 't', x: 7, y: 1, why: 'a planted spawn' }];
 const o = (k, v) => Object.assign({}, OK, { [k]: v });
 const RECT = [[1, 0], [4, 0], [4, 2], [1, 2]], RECT_BACK = RECT.slice().reverse(), ELL = [[1, 0], [4, 0], [4, 1], [2, 1], [2, 2], [1, 2]];
+/* A ROOF IN SECTIONS (mq-v359): an L six across and four deep, its notch at the bottom right (clear of the door at (4,3) and the
+   planted spawn), and its two good sections: a gable along x over its top arm, and a gable that says its ends over its left arm,
+   crossing the first over the corner they share, as the two halves of a cross gable do */
+const SECT_L = [[0, 0], [6, 0], [6, 2], [2, 2], [2, 4], [0, 4]];
+const SA = { pts: [[0, 0], [6, 0], [6, 2], [0, 2]], kind: 'gable', rise: 1, along: 'x' }, SB = { pts: [[0, 1], [2, 1], [2, 4], [0, 4]], kind: 'gable', rise: 1, ends: 0 };
+const sect = (k, v) => Object.assign({}, SA, { [k]: v });
 /* numbers JSON cannot carry, for the trip into the page and back */
 const enc = v => JSON.parse(JSON.stringify(v, (k, x) => x === Infinity ? '__inf__' : typeof x === 'number' && x !== x ? '__nan__' : x === undefined ? '__undef__' : x));
 /* [the rule that must be named, what is wrong, the declaration, defs (DEFS when left out), words its message must carry (any, when left out)] */
@@ -135,6 +143,40 @@ const REDS = [
     ['a gable that says its ends on four corners, one turned inward', { kind: 'gable', rise: 1, ends: 0 }, 'turns inward at corner 2', [[1, 0], [4, 0], [2, 1], [1, 3]]],
     ['a gable that says its ends on four corners, one on a straight run', { kind: 'gable', rise: 1, ends: 0 }, 'runs straight on at corner 1', [[1, 0], [2.5, 0], [4, 0], [2.5, 2]]],
     ['a gable that says its ends on three corners', { kind: 'gable', rise: 1, ends: 0 }, 'this one has 3', [[1, 0], [4, 0], [4, 2]]],
+    /* A ROOF IN SECTIONS (mq-v359): its list, each section on its own as a roof of its kind, its corners, its shape, and lying
+       within the ring; on the L, each with its good sections but the one thing wrong */
+    ['a roof in sections that lists them not', { kind: 'sections', sections: 'two' }, 'roof sections is "two"', SECT_L],
+    ['a roof in sections that says no sections', { kind: 'sections' }, 'roof sections is undefined', SECT_L],
+    ['a roof in sections with none', { kind: 'sections', sections: [] }, 'roof sections has 0', SECT_L],
+    ['a roof in thirteen sections', { kind: 'sections', sections: Array(13).fill(SA) }, 'roof sections has 13', SECT_L],
+    ['a roof in sections that says a rise of its own', { kind: 'sections', rise: 1, sections: [SA] }, 'roof says "rise", which a sections roof does not have', SECT_L],
+    ['a roof in sections in a colour by name', { kind: 'sections', c: 'red', sections: [SA] }, 'roof c is "red"', SECT_L],
+    ['a section that is a word', { kind: 'sections', sections: [SA, 'the left arm'] }, 'roof section 1 is "the left arm"', SECT_L],
+    ['a section that is a list', { kind: 'sections', sections: [[SA]] }, 'roof section 0 is', SECT_L],
+    ['a flat section', { kind: 'sections', sections: [sect('kind', 'flat')] }, 'roof section 0 kind is "flat"', SECT_L],
+    ['a tower section', { kind: 'sections', sections: [sect('kind', 'tower')] }, 'roof section 0 kind is "tower"', SECT_L],
+    ['a section in sections', { kind: 'sections', sections: [SB, sect('kind', 'sections')] }, 'roof section 1 kind is "sections"', SECT_L],
+    ['a section that names no kind', { kind: 'sections', sections: [sect('kind', undefined)] }, 'roof section 0 kind is undefined', SECT_L],
+    ['a section too tall', { kind: 'sections', sections: [sect('rise', 3.5)] }, 'roof section 0 rise is 3.5', SECT_L],
+    ['a section with no rise', { kind: 'sections', sections: [SB, Object.assign({}, SA, { rise: undefined })] }, 'roof section 1 rise is undefined', SECT_L],
+    ['a gable section with no axis and no ends', { kind: 'sections', sections: [sect('along', undefined)] }, 'roof section 0 along is undefined', SECT_L],
+    ['a gable section with an axis and its ends', { kind: 'sections', sections: [sect('ends', 1)] }, 'roof section 0 says along and ends', SECT_L],
+    ['a hip section that says its ends', { kind: 'sections', sections: [{ pts: SA.pts, kind: 'hip', rise: 1, ends: 0 }] }, 'roof section 0 says "ends", which a hip roof does not have', SECT_L],
+    ['a section that says a key no section has', { kind: 'sections', sections: [sect('door', 1)] }, 'roof section 0 says "door"', SECT_L],
+    ['a section in a colour by name', { kind: 'sections', sections: [SB, sect('c', 'red')] }, 'roof section 1 c is "red"', SECT_L],
+    ['a section with no corners', { kind: 'sections', sections: [sect('pts', undefined)] }, 'roof section 0 has no corners', SECT_L],
+    ['a section on three corners', { kind: 'sections', sections: [sect('pts', [[0, 0], [6, 0], [6, 2]])] }, 'roof section 0 has 3 corner(s)', SECT_L],
+    ['a section on five corners', { kind: 'sections', sections: [sect('pts', [[0, 0], [3, 0], [6, 0], [6, 2], [0, 2]])] }, 'roof section 0 has 5 corner(s)', SECT_L],
+    ['a section with a corner in words', { kind: 'sections', sections: [sect('pts', [[0, 0], [6, 0], ['6', 2], [0, 2]])] }, 'roof section 0 has 4 corner(s) not all [x,y] in numbers', SECT_L],
+    ['a section with a corner off the half tiles', { kind: 'sections', sections: [sect('pts', [[0, 0], [6, 0], [6, 1.75], [0, 1.75]])] }, 'roof section 0 corner 2 (6,1.75) is not on a whole or a half tile', SECT_L],
+    ['a section with a corner said twice', { kind: 'sections', sections: [sect('pts', [[0, 0], [6, 0], [6, 2], [6, 0]])] }, 'roof section 0 corner 3 repeats corner 1', SECT_L],
+    ['a hip section on four corners that are no rectangle', { kind: 'sections', sections: [{ pts: [[0, 0], [6, 0], [6, 2], [0.5, 2]], kind: 'hip', rise: 1 }] }, 'section 0 has a hip roof, and a hip roof takes only a four-cornered rectangle', SECT_L],
+    ['a gable section along an axis on four corners that are no rectangle', { kind: 'sections', sections: [SB, sect('pts', [[0, 0], [6, 0], [6, 2], [0.5, 2]])] }, 'section 1 has a gable roof, and a gable roof takes only a four-cornered rectangle', SECT_L],
+    ['a gable section that says its ends on four corners, one turned inward', { kind: 'sections', sections: [{ pts: [[0, 0], [6, 0], [1, 1], [0, 2]], kind: 'gable', rise: 1, ends: 0 }] }, 'section 0 has a gable roof that says its ends, and it takes only four corners that turn the same way: this one turns inward at corner 2', SECT_L],
+    ['a gable section that says its ends on four corners in a straight run', { kind: 'sections', sections: [{ pts: [[0, 0], [3, 0], [6, 0], [3, 2]], kind: 'gable', rise: 1, ends: 0 }] }, 'section 0 has a gable roof that says its ends, and it takes only four corners that each turn: this one runs straight on at corner 1', SECT_L],
+    ['a section with a corner outside the building', { kind: 'sections', sections: [sect('pts', [[0, 0], [6, 0], [6, 3], [0, 3]])] }, 'section 0 runs outside the building: its side from corner 1 (6,0) to corner 2 (6,3) leaves the ring', SECT_L],
+    ['a section whose corners are all within the L and whose side runs across its notch', { kind: 'sections', sections: [{ pts: [[1, 1], [6, 1], [6, 2], [1, 4]], kind: 'gable', rise: 1, ends: 0 }] }, 'section 0 runs outside the building: its side from corner 2 (6,2) to corner 3 (1,4) leaves the ring', SECT_L],
+    ['a section wholly outside the building', { kind: 'sections', sections: [SA, { pts: [[3, 2.5], [5, 2.5], [5, 3.5], [3, 3.5]], kind: 'hip', rise: 1 }] }, 'section 1 runs outside the building', SECT_L],
   ].map(([why, roof, words, pts]) => ['roof', why, { t: [Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})] }, null, words]),
   /* FRONTS (mq-v330): every way a front can be wrong, each by its rule and the words that say which; on the rectangle, whose
      side 0 is three tiles long and side 1 two, at h 2 unless the plant says another height */
@@ -227,6 +269,13 @@ const GOODS = [
   ['a roof that is said and left undefined', undefined],
   ['a flat roof with a ledge, at the ends of its ranges', { kind: 'flat', ledge: { out: 0.05, thick: 0.6 } }],
   ['a flat roof with a ledge on an L, its own colour, at the other ends', { kind: 'flat', ledge: { out: 0.6, thick: 0.1 }, c: '#D9C7A0' }, 'L'],
+  /* a roof in sections (mq-v359) */
+  ['a roof in two sections crossing on an L: a gable along x, and a gable that says its ends', { kind: 'sections', sections: [SA, SB] }, SECT_L],
+  ['a roof in one section, the rest of the L its flat top, in the roof\'s own colour', { kind: 'sections', sections: [SB], c: '#7a3b2a' }, SECT_L],
+  ['a hip section and a gable section along y, each its own colour, at the ends of their rises', { kind: 'sections', sections: [{ pts: SA.pts, kind: 'hip', rise: 3, c: '#8C2F1C' }, { pts: [[0, 2], [2, 2], [2, 4], [0, 4]], kind: 'gable', rise: 0.1, along: 'y', c: '#4A5A7A' }] }, SECT_L],
+  ['twelve sections, the most a roof in sections has', { kind: 'sections', sections: Array.from({ length: 12 }, (_, k) => ({ pts: [[k / 2, 0], [k / 2 + 0.5, 0], [k / 2 + 0.5, 2], [k / 2, 2]], kind: 'gable', rise: 0.2, along: 'y' })) }, SECT_L],
+  ['one section on the slanted ring\'s own four corners', { kind: 'sections', sections: [{ pts: OK.pts, kind: 'gable', rise: 1, ends: 3 }] }],
+  ['a section that touches the L\'s inside corner with a corner of its own', { kind: 'sections', sections: [{ pts: [[0, 0], [2, 0], [2, 2], [0, 2]], kind: 'hip', rise: 1 }] }, SECT_L],
 ].map(([why, roof, pts]) => [why, Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})]).concat([
   /* and every front that is right names nothing: each kind at both ends of its width, with every thing it may say and without */
   ['a front of plain wall on the slanted ring\'s first side', { fronts: [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }] }] }],
@@ -864,6 +913,97 @@ function nodeCheck(argv) {
       if (off) F.push('a gable on a rectangle with its ends on side ' + ends + ' is asked ' + off[2] + ' over (' + off[0] + ',' + off[1] + '), and the gable along ' + along + ' ' + off[3] + ': they are one roof'); });
     if (!asked) F.push('a gable that says its ends was never held to the gable along an axis');
   }
+  /* ---- A ROOF IN SECTIONS (mq-v359): each section the roof of its kind on its own four corners, crossing where they cross, on
+     the building's flat top at h, kept wherever no section covers it. The height asked of it is the highest section over the
+     point, worked out here from each section asked as a roof of its own, and h where none is over it; the mesh draws that
+     height; it costs its walls, its top and each section's own triangles; every slope is in its own section's colour (its own
+     c, else the roof's, else the cap); and one section on a ring is, triangle for triangle, the roof that ring carries plainly,
+     with the flat top at h added under it ---- */
+  /* [what, corners, h, roof, the triangles its sections cost (gable 6, hip 6, or 4 on a square)] */
+  const SECTS = [
+    ['a roof in two sections crossing on an L', SECT_L, 2, { kind: 'sections', sections: [SA, SB] }, 6 + 6],
+    ['a hip section and a gable section along y on an L, each its own colour', SECT_L, 1.5, { kind: 'sections', c: '#7A3B2A', sections: [{ pts: SA.pts, kind: 'hip', rise: 1.2, c: '#8C2F1C' }, { pts: [[0, 2], [2, 2], [2, 4], [0, 4]], kind: 'gable', rise: 0.5, along: 'y', c: '#4A5A7A' }] }, 6 + 6],
+    ['one section on an L, the rest its flat top, the section in the roof\'s colour', SECT_L, 2, { kind: 'sections', c: '#7A3B2A', sections: [SB] }, 6],
+    ['a hip section on a square in the corner of an L, to a point', SECT_L, 2, { kind: 'sections', sections: [{ pts: [[0, 0], [2, 0], [2, 2], [0, 2]], kind: 'hip', rise: 1 }] }, 4],
+  ];
+  const own = (sc, h) => { const r = Object.assign({}, sc); delete r.pts; return { pts: sc.pts, wall: '#B5653A', cap: '#6B3A26', h, roof: r, tiles: [] }; };
+  SECTS.forEach(([why, pts, h, roof, sTris]) => {
+    const ol = { pts, wall: '#B5653A', cap: '#6B3A26', h, roof, tiles: [] }, n0 = pts.length, S = roof.sections;
+    const bad = typeof T.outlineFaults === 'function' ? T.outlineFaults({ t: [{ pts, wall: ol.wall, cap: ol.cap, h, roof }] }, { t: Array(4).fill('.'.repeat(8)) }, []) : [];
+    if (bad.length) { F.push(why + ' is refused: ' + bad[0].rule + ': ' + bad[0].msg); return; }
+    let ms; try { ms = build(T, ol); } catch (e) { F.push(why + ' throws as it is built: ' + e.message); return; }
+    if (ms.length !== 1) { F.push(why + ' stands ' + ms.length + ' meshes, and it is one, roof and all'); return; }
+    const m = ms[0], g = m.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, n = P.length / 9;
+    const tris = 2 * n0 + (n0 - 2) + sTris, rise = Math.max(...S.map(sc => sc.rise)), top = h + rise;
+    if (n !== tris) F.push(why + ' costs ' + n + ' triangles, and it is ' + tris + ' (its walls, its flat top, and its sections\' own)');
+    let ymax = -Infinity; for (let i = 1; i < P.length; i += 3) ymax = Math.max(ymax, P[i]);
+    if (!near(ymax, top)) F.push(why + ': its top is at ' + ymax + ', and its tallest section puts it at ' + top);
+    if (!near(m.t3Top, top)) F.push(why + ' says it is ' + m.t3Top + ' tall, and its top is at ' + top);
+    if (T.olRise(ol) !== rise) F.push(why + ': olRise says ' + T.olRise(ol) + ', and its tallest section rises ' + rise);
+    const capShown = roof.c || '#6B3A26';
+    if (T.olCap(ol) !== capShown) F.push(why + ': the flat cameras show its top in ' + T.olCap(ol) + ', and it is ' + capShown);
+    const wall = tc3('#B5653A'), cap = tc3('#6B3A26'), colOf = sc => sc.c || roof.c || '#6B3A26';
+    let deck = 0, wrongCol = 0, down = 0, wound = 0, above = 0;
+    for (let t = 0; t < n; t++) { const i = t * 9, v = k => [P[i + 3 * k], P[i + 3 * k + 1], P[i + 3 * k + 2]];
+      const [a, b, c] = [v(0), v(1), v(2)], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const cr = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      if (cr[0] * N[i] + cr[1] * N[i + 1] + cr[2] * N[i + 2] <= 0) wound++;
+      if ([a, b, c].every(p => near(p[1], h)) && N[i + 1] > 0.99 && isCol(C, i, cap)) { deck++; continue; }
+      if (!([a, b, c].every(p => p[1] > h - 1e-6) && [a, b, c].some(p => p[1] > h + 1e-6))) continue;
+      above++;
+      if (Math.abs(N[i + 1]) < 1e-6 && [0, 1, 2].every(k => isCol(C, i + 3 * k, wall))) continue;   /* a gable section's end wall */
+      if (N[i + 1] < -1e-6) down++;
+      /* the sections this triangle lies within, by its three corners: its colour is one of theirs */
+      const mine = S.filter(sc => [a, b, c].every(p => T.outlineIn(sc.pts, p[0], p[2])));
+      if (!mine.length || !mine.some(sc => [0, 1, 2].every(k => isCol(C, i + 3 * k, tc3(colOf(sc)))))) wrongCol++; }
+    if (wound) F.push(why + ': ' + wound + ' triangle(s) are wound away from the way they face, so the camera sees through them');
+    if (deck !== n0 - 2) F.push(why + ' keeps ' + deck + ' triangle(s) of its flat top at h in the cap colour, and it is ' + (n0 - 2));
+    if (!above) F.push(why + ' has nothing above its walls');
+    if (wrongCol) F.push(why + ': ' + wrongCol + ' slope triangle(s) are not in the colour of a section they lie within');
+    if (down) F.push(why + ': ' + down + ' face(s) above its walls look down');
+    /* the height: over every point of a quarter-tile grid inside the ring, what is asked and what is drawn, against the highest
+       section over it asked as a roof of its own */
+    const [x0, y0, x1, y1] = [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
+    let asked = 0, overSect = 0, offAsk = null, offDraw = null;
+    for (let x = x0 + 0.125; x < x1; x += 0.25) for (let z = y0 + 0.125; z < y1; z += 0.25) { if (!T.outlineIn(pts, x, z, true)) continue;
+      let want = h; S.forEach(sc => { if (T.outlineIn(sc.pts, x, z)) { overSect++; want = Math.max(want, T.olRoofAt(own(sc, h), x, z)); } });
+      const got = T.olRoofAt(ol, x, z); asked++;
+      if (!(Math.abs(got - want) < 1e-9)) offAsk = offAsk || [x, z, got, want];
+      let hy = -Infinity;
+      for (let t = 0; t < n; t++) { const i = t * 9; if (Math.abs(N[i + 1]) < 1e-6) continue;
+        const ax = P[i], az = P[i + 2], bx = P[i + 3], bz = P[i + 5], cx = P[i + 6], cz = P[i + 8], d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+        if (Math.abs(d) < 1e-12) continue;
+        const l0 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, l1 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, l2 = 1 - l0 - l1;
+        if (l0 < -1e-9 || l1 < -1e-9 || l2 < -1e-9) continue;
+        hy = Math.max(hy, l0 * P[i + 1] + l1 * P[i + 4] + l2 * P[i + 7]); }
+      if (!(Math.abs(hy - want) < 1e-4)) offDraw = offDraw || [x, z, hy, want];
+      const tp = T.olTopAt(ol, x, z); if (!(Math.abs(tp - want) < 1e-9)) offAsk = offAsk || [x, z, tp, want]; }
+    if (!asked || !overSect) F.push(why + ': no point of the grid lay inside it' + (asked ? ' under a section' : '') + ', so its height was never asked');
+    if (offAsk) F.push(why + ': over (' + offAsk[0] + ',' + offAsk[1] + ') its roof is asked ' + offAsk[2] + ', and the highest section over it is ' + offAsk[3]);
+    if (offDraw) F.push(why + ': over (' + offDraw[0] + ',' + offDraw[1] + ') the mesh is ' + offDraw[2] + ' high, and the highest section over it is ' + offDraw[3]);
+  });
+  /* one section on a ring's own corners is that ring's roof said plainly: triangle for triangle, in position, light and colour,
+     once the flat top at h (its own triangles, said nowhere in the plain roof) is taken out; its colour from the section, or from
+     the roof when the section says none */
+  [
+    ['a gable along x', rect(R3), 2, { kind: 'gable', rise: 1, along: 'x', c: '#7A3B2A' }, null],
+    ['a hip on a rectangle', rect(R3), 2, { kind: 'hip', rise: 1.2 }, null],
+    ['a gable that says its ends on the slanted ring, its colour the roof\'s', [[3, 1], [5, 1], [5, 3], [3.5, 3]], 1, { kind: 'gable', rise: 1.2, ends: 1, c: '#7A3B2A' }, '#7A3B2A'],
+  ].forEach(([why, pts, h, plain, rc]) => {
+    const sc = Object.assign({ pts }, plain); if (rc) delete sc.c;
+    const a = { pts, wall: '#B5653A', cap: '#6B3A26', h, roof: plain, tiles: [] }, b = { pts, wall: '#B5653A', cap: '#6B3A26', h, roof: Object.assign({ kind: 'sections', sections: [sc] }, rc ? { c: rc } : {}), tiles: [] };
+    let ma, mb; try { ma = build(T, a); mb = build(T, b); } catch (e) { F.push(why + ' in one section throws as it is built: ' + e.message); return; }
+    if (ma.length !== 1 || mb.length !== 1) { F.push(why + ' in one section stands ' + mb.length + ' mesh(es), and plainly ' + ma.length); return; }
+    const cap = tc3('#6B3A26'), keep = (m, out) => { const g = m.geometry, A = ['position', 'normal', 'color'].map(k => g.attributes[k].array), R = [[], [], []];
+      for (let t = 0; t < A[0].length / 9; t++) { const i = t * 9, P = A[0], N = A[1];
+        if (out && [0, 1, 2].every(k => near(P[i + 3 * k + 1], h)) && N[i + 1] > 0.99 && isCol(A[2], i, cap)) continue;
+        for (let k = 0; k < 3; k++) R[k].push(...Array.from(A[k].slice(i, i + 9))); }
+      return R; };
+    const pa = keep(ma[0], false), pb = keep(mb[0], true), what = ['position', 'light', 'colour'];
+    const diff = [0, 1, 2].filter(k => pa[k].length !== pb[k].length || pa[k].some((v, j) => !(Math.abs(v - pb[k][j]) < 1e-9))).map(k => what[k]);
+    if (diff.length) F.push(why + ' in one section is not the plain roof, its flat top taken out: its ' + diff.join(' and ') + ' differ (' + pa[0].length / 9 + ' triangles plainly, ' + pb[0].length / 9 + ' in one section)');
+  });
+  if (!F.some(f => SECTS.some(k => f.startsWith(k[0])) || / in one section /.test(f))) said.push(SECTS.length + ' roofs in sections, each its walls, its flat top and its sections\' own triangles, its top where its tallest section puts it, every slope in its own section\'s colour, and the height asked of it and drawn the highest section over each point; and three roofs, each in one section on its own ring, triangle for triangle the plain roof with the flat top added under it');
   if (!F.some(f => KINDS.some(k => f.startsWith(k[0])))) said.push(KINDS.length + ' roofs, every kind, each the triangles its kind costs (flat 6 a side, hip 6 or 4 on a square, gable 6, tower 1 a side), its top where its rise puts it, its slopes facing the sky in its colour, and the height asked of it the height it draws; a gable that says its ends with an end wall on each of its two sides, a peak over each one\'s middle and each slope creased upward, and on a rectangle the gable along the axis between them');
   /* ---- each kind of front (mq-v330): baked into the building's one mesh, every triangle its parts cost and nothing more; out
      from its own side and no other, along it and not past its ends; on the floor and no lower; the entrance block as tall as

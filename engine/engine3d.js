@@ -947,6 +947,10 @@ function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o
     if(nx*((a[0]+b[0]+c[0])/3-inn[0])+ny*((a[1]+b[1]+c[1])/3-inn[1])+nz*((a[2]+b[2]+c[2])/3-inn[2])<0){nx=-nx;ny=-ny;nz=-nz;}
     tri(a,b,c,[nx,ny,nz],col,col,col);};
   if(r.kind==="flat"&&r.ledge)return t3Ledge(o,tri,cr);
+  /* a roof in sections (mq-v359; engine.js, grep "A ROOF IN SECTIONS"): each section built as the roof of its kind on its own four
+     corners (olSect), its end walls in the building's wall colour; where sections cross, their slopes pass through each other
+     as a cross gable's do, and the flat top under them is the building's top at h, kept below */
+  if(r.kind==="sections"){ /* FILL */ return;}
   if(r.kind==="flat"){const N=[],I=[];   /* each side's outward normal, and each corner moved in by the wall's thickness */
     for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);let nx=dz/len,nz=-dx/len;
       if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}N.push([nx,nz]);}
@@ -1312,7 +1316,7 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
       if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}   /* out, whichever way the ring was written */
       const a0=[a[0],0,a[1]],b0=[b[0],0,b[1]],b1=[b[0],h,b[1]],a1=[a[0],h,a[1]],nv=[nx,0,nz];
       tri(a0,b0,b1,nv,cf,cf,cw);tri(a0,b1,a1,nv,cf,cw,cw);}
-    if(!o.roof||o.roof.kind==="flat"){   /* the top at h: a building's roof, or the floor a flat roof's low wall stands round */
+    if(!o.roof||o.roof.kind==="flat"||o.roof.kind==="sections"){   /* the top at h: a building's roof, the floor a flat roof's low wall stands round, or the flat top a roof in sections stands on (mq-v359) */
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1]))),sg=new THREE.ShapeGeometry(sh);
     const sp=sg.attributes.position.array,ix=sg.index?sg.index.array:null,cnt=ix?ix.length:sp.length/3;
     for(let t=0;t<cnt;t+=3){const v=q=>{const k=(ix?ix[t+q]:t+q)*3;return [sp[k],h,-sp[k+1]];};tri(v(0),v(1),v(2),[0,1,0],cc,cc,cc);}
