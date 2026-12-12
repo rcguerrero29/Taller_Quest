@@ -981,10 +981,8 @@ function t3Ledge(o,tri,cr){const P=o.pts,n=P.length,h=o.h,out=o.roof.ledge.out,l
     if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}N.push([nx,nz]);}
   for(let j=0;j<n;j++){const u=N[(j+n-1)%n],v=N[j],k=Math.min(4,1/(1+u[0]*v[0]+u[1]*v[1]));   /* the mitre, as the low wall's */
     O.push([P[j][0]+out*k*(u[0]+v[0]),P[j][1]+out*k*(u[1]+v[1])]);}
-  /* one triangle, wound so it faces the way its normal says */
-  const one=(A,B,C,nm)=>{const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];
-    const d=(uy*vz-uz*vy)*nm[0]+(uz*vx-ux*vz)*nm[1]+(ux*vy-uy*vx)*nm[2];if(d<0)tri(A,C,B,nm,cr,cr,cr);else tri(A,B,C,nm,cr,cr,cr);};
-  const quad=(A,B,C,D,nm)=>{one(A,B,C,nm);one(A,C,D,nm);};
+  /* two triangles; tri winds each to face the way its normal points */
+  const quad=(A,B,C,D,nm)=>{tri(A,B,C,nm,cr,cr,cr);tri(A,C,D,nm,cr,cr,cr);};
   for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],oa=O[j],ob=O[(j+1)%n],o3=[N[j][0],0,N[j][1]];
     quad([a[0],h,a[1]],[b[0],h,b[1]],[ob[0],h,ob[1]],[oa[0],h,oa[1]],[0,1,0]);          /* its top */
     quad([a[0],lo,a[1]],[b[0],lo,b[1]],[ob[0],lo,ob[1]],[oa[0],lo,oa[1]],[0,-1,0]);     /* its underside */
