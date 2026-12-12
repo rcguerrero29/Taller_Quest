@@ -292,7 +292,11 @@ function olRoofShape(kind,P,say,at,r){const n=P.length,ends=kind==="gable"&&!!r&
      ring of its own (its words said as "section k …"), and lying within the ring: every one of its sides within it, its edge
      included (olSegIn). A section with a fault of its own was told by olSectionsFaults and is not asked again here. */
   if(kind==="sections"){if(!r||!Array.isArray(r.sections))return;
-    r.sections.forEach((s,k)=>{if(!olSectPtsOk(s)||OLSECTKINDS.indexOf(s.kind)<0)return;
+    r.sections.forEach((s,k)=>{if(!olSectPtsOk(s)||OLSECTKINDS.indexOf(s.kind)<0)return;const Q=s.pts;
+      /* its four corners as a ring of their own, as the building's ring is held before its roof is asked: no two of its sides
+         that share no corner may meet. A bow tie (its corners written out of their order round it) has no area and passes every
+         turn test; four corners on one line always have two such sides running over each other, so they are told here too */
+      if(olTouch(Q[0],Q[1],Q[2],Q[3])||olTouch(Q[1],Q[2],Q[3],Q[0])){say("roof",at,"has a roof whose section "+k+" crosses itself: its corners are not in their order round it");return;}
       olRoofShape(s.kind,s.pts,(rule,a,msg)=>say(rule,a,"section "+k+" "+msg),at,s);
       for(let j=0;j<4;j++){const a=s.pts[j],b=s.pts[(j+1)%4];
         if(!olSegIn(P,a,b)){say("roof",at,"has a roof whose section "+k+" runs outside the building: its side from corner "+j+" ("+a+") to corner "+((j+1)%4)+" ("+b+") leaves the ring");break;}}});
@@ -463,7 +467,8 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
              or a hip or a gable along an axis on anything but a rectangle along x and y, a gable that says its ends on anything
              but four corners that each turn the same way, a tower on a ring that is not convex; a roof in sections that lists
              none or more than OLSECTMAX, or a section that is not an object, is not a gable or a hip, says what its kind does
-             not, has not four corners in numbers on whole or half tiles, cannot carry its kind on them, or runs outside the ring
+             not, has not four corners in numbers on whole or half tiles, crosses itself, cannot carry its kind on them, or runs
+             outside the ring
      front   fronts is not a list; a front is not an object, says a key a front does not have, a colour not #rrggbb (its
              tiles too), urns not true or false, tiles on a building under FRONTMINH, a side the ring has not or one another
              front stands on, no pieces; a piece is not an object,

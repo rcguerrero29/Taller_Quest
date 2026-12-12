@@ -89,7 +89,7 @@ const REDS = [
     ['a roof that is a number', 1, 'roof is 1'],
     ['a roof that is nothing', null, 'roof is null'],
     ['a roof that is a list', [], 'a roof is an object'],
-    ['a roof of a kind there is not', { kind: 'dome', rise: 1 }, 'roof kind is "dome"'],
+    ['a roof of a kind there is not', { kind: 'dome', rise: 1 }, 'roof kind is "dome", and a roof is "flat", "hip", "gable", "tower" or "sections"'],
     ['a roof that names no kind', { rise: 1 }, 'roof kind is undefined'],
     ['a roof whose kind is a word every object answers to', { kind: 'constructor' }, 'roof kind is "constructor"'],
     ['a hip that says a flat roof\'s low wall', { kind: 'hip', rise: 1, wall: 0.2 }, 'roof says "wall"', 'R'],
@@ -177,7 +177,15 @@ const REDS = [
     ['a section with a corner outside the building', { kind: 'sections', sections: [sect('pts', [[0, 0], [6, 0], [6, 3], [0, 3]])] }, 'section 0 runs outside the building: its side from corner 1 (6,0) to corner 2 (6,3) leaves the ring', SECT_L],
     ['a section whose corners are all within the L and whose side runs across its notch', { kind: 'sections', sections: [{ pts: [[1, 1], [6, 1], [6, 2], [1, 4]], kind: 'gable', rise: 1, ends: 0 }] }, 'section 0 runs outside the building: its side from corner 2 (6,2) to corner 3 (1,4) leaves the ring', SECT_L],
     ['a section wholly outside the building', { kind: 'sections', sections: [SA, { pts: [[3, 2.5], [5, 2.5], [5, 3.5], [3, 3.5]], kind: 'hip', rise: 1 }] }, 'section 1 runs outside the building', SECT_L],
+    ['a gable section on a bow tie, its corners written in reading order', { kind: 'sections', sections: [SA, { pts: [[0, 1], [2, 1], [0, 4], [2, 4]], kind: 'gable', rise: 1, ends: 0 }] }, 'section 1 crosses itself', SECT_L],
+    ['a hip section that doubles back on itself', { kind: 'sections', sections: [{ pts: [[0, 0], [4, 0], [2, 0], [2, 2]], kind: 'hip', rise: 1 }] }, 'section 0 crosses itself', SECT_L],
+    ['a gable section whose corners all lie on one line', { kind: 'sections', sections: [{ pts: [[0, 0], [2, 0], [4, 0], [6, 0]], kind: 'gable', rise: 1, ends: 0 }] }, 'section 0 crosses itself', SECT_L],
   ].map(([why, roof, words, pts]) => ['roof', why, { t: [Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})] }, null, words]),
+  /* a section's side that leaves the ring only away from its middle (mq-v359), on rings of their own in a wider world: across a
+     narrow gap in a U, and along the ring's edge over a notch, so that the side is cut where it crosses the ring and where it
+     meets a corner of it, and not only asked at its ends and its middle */
+  ['roof', 'a section whose side crosses the gap of a U away from its middle', { t: [Object.assign({}, OK, { pts: [[0, 0], [10, 0], [10, 8], [3, 8], [3, 4], [2, 4], [2, 8], [0, 8]], roof: { kind: 'sections', sections: [{ pts: [[1, 5], [9, 5], [9, 7], [1, 7]], kind: 'hip', rise: 1 }] } })] }, { t: Array(9).fill('.'.repeat(12)) }, 'section 0 runs outside the building: its side from corner 0 (1,5) to corner 1 (9,5) leaves the ring'],
+  ['roof', 'a section whose side runs along the ring over a notch away from its middle', { t: [Object.assign({}, OK, { pts: [[0, 0], [10, 0], [10, 4], [3, 4], [3, 2], [2, 2], [2, 4], [0, 4]], roof: { kind: 'sections', sections: [{ pts: [[1, 1], [9, 1], [9, 4], [1, 4]], kind: 'hip', rise: 1 }] } })] }, { t: Array(9).fill('.'.repeat(12)) }, 'section 0 runs outside the building: its side from corner 2 (9,4) to corner 3 (1,4) leaves the ring'],
   /* FRONTS (mq-v330): every way a front can be wrong, each by its rule and the words that say which; on the rectangle, whose
      side 0 is three tiles long and side 1 two, at h 2 unless the plant says another height */
   ...[
@@ -276,6 +284,7 @@ const GOODS = [
   ['twelve sections, the most a roof in sections has', { kind: 'sections', sections: Array.from({ length: 12 }, (_, k) => ({ pts: [[k / 2, 0], [k / 2 + 0.5, 0], [k / 2 + 0.5, 2], [k / 2, 2]], kind: 'gable', rise: 0.2, along: 'y' })) }, SECT_L],
   ['one section on the slanted ring\'s own four corners', { kind: 'sections', sections: [{ pts: OK.pts, kind: 'gable', rise: 1, ends: 3 }] }],
   ['a section that touches the L\'s inside corner with a corner of its own', { kind: 'sections', sections: [{ pts: [[0, 0], [2, 0], [2, 2], [0, 2]], kind: 'hip', rise: 1 }] }, SECT_L],
+  ['a section whose side runs through the L\'s inside corner and stays within it', { kind: 'sections', sections: [{ pts: [[0, 0], [4, 0], [1, 3], [0, 3]], kind: 'gable', rise: 1, ends: 0 }] }, SECT_L],
 ].map(([why, roof, pts]) => [why, Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})]).concat([
   /* and every front that is right names nothing: each kind at both ends of its width, with every thing it may say and without */
   ['a front of plain wall on the slanted ring\'s first side', { fronts: [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }] }] }],
@@ -463,6 +472,13 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
       /* the tower stands on walls too low to hide anybody at any distance: only its slope can hide the player */
       [{ o: { pts: slant, wall: '#B5653A', cap: '#6B3A26', h: 0.5, roof: { kind: 'tower', rise: 2.4, c: '#4A5A7A' } }, tris: 8 + 4, top: 2.9, tile: 'between' },
        { o: { pts: square, wall: '#5E7FA3', cap: '#2E4560', h: 1.6, roof: { kind: 'gable', rise: 1, along: 'x', c: '#7A3B2A' } }, tris: 8 + 6, top: 2.6, tile: 2.1 }],
+      /* roofs in sections (mq-v359): one section that says its ends on the slanted ring, and on the square two that cross, a
+         gable along x over its top half and a gable along y over its left half, its bottom right tile left to the flat top: the
+         four tiles' heights in the order tilesOf gives them, a ridge over each of the first three and h over the last */
+      [{ o: { pts: slant, wall: '#B5653A', cap: '#6B3A26', h: 2.4, roof: { kind: 'sections', c: '#7A3B2A', sections: [{ pts: slant, kind: 'gable', rise: 1, ends: 1 }] } }, tris: 8 + 2 + 6, top: 3.4, tile: 'between' },
+       { o: { pts: square, wall: '#5E7FA3', cap: '#2E4560', h: 1.6, roof: { kind: 'sections', c: '#8C2F1C', sections: square ? [
+         { pts: [[B[0], B[1]], [B[0] + 2, B[1]], [B[0] + 2, B[1] + 1], [B[0], B[1] + 1]], kind: 'gable', rise: 0.6, along: 'x' },
+         { pts: [[B[0], B[1]], [B[0] + 1, B[1]], [B[0] + 1, B[1] + 2], [B[0], B[1] + 2]], kind: 'gable', rise: 0.6, along: 'y' }] : [] } }, tris: 8 + 2 + 6 + 6, top: 2.2, tile: [2.2, 2.2, 2.2, 1.6] }],
     ].map(r => B ? r : r.slice(0, 1));
     const seen = [];
     for (const round of ROUNDS) {
@@ -524,8 +540,8 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
             const rc = new THREE.Color(tc(wt.o.roof.c)); let inC = 0; for (let j = 0; j < C.length; j += 3) if (Math.abs(C[j] - rc.r) < 1e-3 && Math.abs(C[j + 1] - rc.g) < 1e-3 && Math.abs(C[j + 2] - rc.b) < 1e-3) inC++;
             if (!inC) R.push('nothing of the ' + k + ' roof is in its colour ' + wt.o.roof.c);
             if (T3.tintables.indexOf(q.userData.solid3 || q.material) < 0) R.push('the ' + k + ' roof\'s building is not tinted by the time of day');
-            tilesOf(i ? B : A).forEach(([x, y]) => { const t = t3TileTop(x, y);
-              if (wt.tile === 'between' ? !(t > h + 1e-6 && t <= wt.top + 1e-9) : Math.abs(t - wt.tile) > 1e-9) R.push('t3TileTop at (' + x + ',' + y + ') under the ' + k + ' roof says ' + t + ', and it is ' + (wt.tile === 'between' ? 'above ' + h + ' and at most ' + wt.top : wt.tile)); }); });
+            tilesOf(i ? B : A).forEach(([x, y], ti) => { const t = t3TileTop(x, y), wtt = Array.isArray(wt.tile) ? wt.tile[ti] : wt.tile;
+              if (wtt === 'between' ? !(t > h + 1e-6 && t <= wt.top + 1e-9) : Math.abs(t - wtt) > 1e-9) R.push('t3TileTop at (' + x + ',' + y + ') under the ' + k + ' roof says ' + t + ', and it is ' + (wtt === 'between' ? 'above ' + h + ' and at most ' + wt.top : wtt)); }); });
           /* the cutaway asks the roof where the line crosses it */
           const near = t3Near(hero[0], hero[1], 0).map(p => p.o), bA = bl.find(q => q.userData.outline === 0), bB = bl.find(q => q.userData.outline === 1);
           if (want[0].o.roof.kind === 'tower') { let walls = false; for (let t = 0.5; t < T3CAMD; t += 0.25) if (t3Hides(want[0].o.h, t)) walls = true;
@@ -922,7 +938,10 @@ function nodeCheck(argv) {
   /* [what, corners, h, roof, the triangles its sections cost (gable 6, hip 6, or 4 on a square)] */
   const SECTS = [
     ['a roof in two sections crossing on an L', SECT_L, 2, { kind: 'sections', sections: [SA, SB] }, 6 + 6],
-    ['a hip section and a gable section along y on an L, each its own colour', SECT_L, 1.5, { kind: 'sections', c: '#7A3B2A', sections: [{ pts: SA.pts, kind: 'hip', rise: 1.2, c: '#8C2F1C' }, { pts: [[0, 2], [2, 2], [2, 4], [0, 4]], kind: 'gable', rise: 0.5, along: 'y', c: '#4A5A7A' }] }, 6 + 6],
+    /* its taller section listed last, so the roof's rise is the tallest section's and not the first's */
+    ['a gable section along y and a hip section on an L, each its own colour', SECT_L, 1.5, { kind: 'sections', c: '#7A3B2A', sections: [{ pts: [[0, 2], [2, 2], [2, 4], [0, 4]], kind: 'gable', rise: 0.5, along: 'y', c: '#4A5A7A' }, { pts: SA.pts, kind: 'hip', rise: 1.2, c: '#8C2F1C' }] }, 6 + 6],
+    /* its end walls on tile middles, where the height a tile asks (over its middle) falls on the section's edge */
+    ['a gable section whose end walls stand on the middles of tiles', SECT_L, 2, { kind: 'sections', sections: [{ pts: [[0.5, 0], [5.5, 0], [5.5, 2], [0.5, 2]], kind: 'gable', rise: 1, along: 'x' }] }, 6],
     ['one section on an L, the rest its flat top, the section in the roof\'s colour', SECT_L, 2, { kind: 'sections', c: '#7A3B2A', sections: [SB] }, 6],
     ['a hip section on a square in the corner of an L, to a point', SECT_L, 2, { kind: 'sections', sections: [{ pts: [[0, 0], [2, 0], [2, 2], [0, 2]], kind: 'hip', rise: 1 }] }, 4],
   ];
@@ -964,8 +983,13 @@ function nodeCheck(argv) {
     /* the height: over every point of a quarter-tile grid inside the ring, what is asked and what is drawn, against the highest
        section over it asked as a roof of its own */
     const [x0, y0, x1, y1] = [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
-    let asked = 0, overSect = 0, offAsk = null, offDraw = null;
-    for (let x = x0 + 0.125; x < x1; x += 0.25) for (let z = y0 + 0.125; z < y1; z += 0.25) { if (!T.outlineIn(pts, x, z, true)) continue;
+    let asked = 0, overSect = 0, onEdge = 0, offAsk = null, offDraw = null;
+    /* a quarter-tile grid between the lines, and the whole and half lines themselves, where a tile's middle and a section's
+       sides lie */
+    const grid = []; for (let x = x0 + 0.125; x < x1; x += 0.25) for (let z = y0 + 0.125; z < y1; z += 0.25) grid.push([x, z]);
+    for (let x = x0 + 0.5; x < x1; x += 0.5) for (let z = y0 + 0.5; z < y1; z += 0.5) grid.push([x, z]);
+    for (const [x, z] of grid) { if (!T.outlineIn(pts, x, z, true)) continue;
+      if (S.some(sc => T.outlineIn(sc.pts, x, z) && !T.outlineIn(sc.pts, x, z, true))) onEdge++;
       let want = h; S.forEach(sc => { if (T.outlineIn(sc.pts, x, z)) { overSect++; want = Math.max(want, T.olRoofAt(own(sc, h), x, z)); } });
       const got = T.olRoofAt(ol, x, z); asked++;
       if (!(Math.abs(got - want) < 1e-9)) offAsk = offAsk || [x, z, got, want];
@@ -979,6 +1003,7 @@ function nodeCheck(argv) {
       if (!(Math.abs(hy - want) < 1e-4)) offDraw = offDraw || [x, z, hy, want];
       const tp = T.olTopAt(ol, x, z); if (!(Math.abs(tp - want) < 1e-9)) offAsk = offAsk || [x, z, tp, want]; }
     if (!asked || !overSect) F.push(why + ': no point of the grid lay inside it' + (asked ? ' under a section' : '') + ', so its height was never asked');
+    if (!onEdge) F.push(why + ': no point of the grid lay on a section\'s side, so the height a section answers on its own edge was never asked');
     if (offAsk) F.push(why + ': over (' + offAsk[0] + ',' + offAsk[1] + ') its roof is asked ' + offAsk[2] + ', and the highest section over it is ' + offAsk[3]);
     if (offDraw) F.push(why + ': over (' + offDraw[0] + ',' + offDraw[1] + ') the mesh is ' + offDraw[2] + ' high, and the highest section over it is ' + offDraw[3]);
   });

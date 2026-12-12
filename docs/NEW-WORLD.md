@@ -408,7 +408,13 @@ above the roof (a flat roof says its low wall or its ledge, never both);
 side j running from corner j to the next) and that side and the one across from it are its end walls, each peaked at its
 middle, the ridge running from peak to peak; where an eave does not run alongside the ridge its slope is creased upward
 (a gable says `along` or `ends`, never both);
-`{kind:"tower",rise:2.4}` a spire from the whole edge to one point over the outline's centre (rise 0.2 to 6). Any kind may add
+`{kind:"tower",rise:2.4}` a spire from the whole edge to one point over the outline's centre (rise 0.2 to 6);
+`{kind:"sections",sections:[…]}` (mq-v359) a roof built in sections, as a real roof is over a building of many corners: each
+section is `{pts:[[x,y],…four],kind:"gable"|"hip",rise,…}`, a gable (with `along` or `ends`) or a hip of its own on four corners
+of its own, each on a whole or a half tile; its eaves stand at `h` on the building's flat top, which stays wherever no section
+covers it (so a corner the sections leave shows as flat roof, not as a hole); 1 to 12 sections, each lying within the outline
+(its sides may run along the outline's, never out past them), and sections may cross, as the two halves of a cross gable do.
+A section's `c` is its own colour; left out, the roof's `c`; both left out, the `cap`. Any kind may add
 `c:"#rrggbb"`: a sloped roof's colour (left out, the `cap`), or a flat roof's low wall (left out, the `wall`; its top stays the
 `cap`). A hip and a gable that says `along` take only a rectangle with its sides along x and y (four corners); a gable that
 says `ends`, four corners that each turn the same way (no corner on a straight run); a tower only a convex outline. In 3D the
@@ -418,7 +424,8 @@ colour. A fault in a roof (an unknown kind or key, a number out of its range or 
 wall and a ledge both, a ledge that is not an object of its two numbers, a gable
 with no axis or with an axis and its ends both, ends that are no side, a hip or a gable along an axis on anything but such a
 rectangle, a gable that says its ends on anything but four corners that each turn the same way, a tower on an outline that
-turns inward) is a fault of its
+turns inward; a roof in sections that lists none or more than 12, or a section that is not a gable or a hip, says what its kind
+does not, has not four corners on whole or half tiles, cannot carry its kind on them, or runs outside the outline) is a fault of its
 outline, `CRIT outline: roof: …` with a sentence saying which, and stands nothing, like every other. An outline that says no
 roof is built exactly as before. `node test/lib/outlines.js` (no browser) measures every kind and holds a building with no roof
 byte for byte to the engine before it; `test/engine.smoke.js` plants one of each kind on pages of their own.
