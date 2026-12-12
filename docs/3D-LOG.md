@@ -1659,12 +1659,14 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Window displays** (mq-v331, 2026-12-08; `engine/engine3d.js`, grep `THE WINDOW DISPLAYS`). A bay may say one of six
   kinds (clothes, shoes, sport, bags, jewellery, cafe): a shallow glass case standing out from the wall, with a lit back
   panel, a stage, a light bar, clear glass, and its goods on shelves and stands. The panel and the bar keep their light at
-  night. The goods are the one place the engine draws balls and cylinders finer than the rest of the world, since they are
-  seen up close behind glass.
+  night. Among the parts the shape builder bakes, the goods alone are drawn finer (a ball 20 round instead of 8, a cylinder 24
+  instead of 10), since they are seen up close behind glass; the only other finer ball is a plant ball whose file asks for
+  one (mq-v332).
 - **The ledge** (mq-v357, 2026-12-12; grep `OLLEDGE`). A flat roof may carry a heavy ledge in place of its low wall,
   sticking out 0.05 to 0.6 tiles beyond every side and 0.1 to 0.6 thick, its top at the roof's own, so nothing stands above it.
 - **Cost.** Triangles were not counted for this log when these were built. The roof, the fronts and the ledge are part of
-  the building's one mesh, so they add no draw.
+  the building's one mesh, so they add no draw, except that a window display adds two meshes of its own, its glass and
+  its light (the light is not dimmed by the night).
 - **Measured, red first.** `node test/lib/outlines.js` (no browser) plants every rule of the shape, the roofs and the fronts,
   measures every kind, and holds a building with no roof and no fronts byte for byte to the engine before each step.
   `test/engine.smoke.js` (grep `outlines:`) stands buildings on pages of their own in every camera. No world here declares an
@@ -1682,9 +1684,9 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   many copies of one plant are drawn in three draws (mq-v326, grep `PLANTVIEW`); a cloud can follow a branch's own path,
   2 to 32 points with a droop, so each branch carries its own leaves (mq-v327); and the dials, leaves, trunk and branches,
   locked unless a world says exactly `const PLANTDIALS=true;` (mq-v328, grep `THE PLANT DIALS`). Then, 2026-12-08: how round
-  a ball is drawn, holes in a cloud, a leaf keeping its own shading, leaves in a cone's layers for the conifers, and fourteen
-  more leaf shapes (mq-v332). Then, 2026-12-10: a pleated fan leaf for the test garden's fan palm (mq-v338).
-- **The street's five** (mq-v333, 2026-12-09). A lamp post, a bowl planter, an urn, a bench and a short post, plain shapes
+  a ball is drawn, holes in a cloud, a leaf keeping its own shading, leaves in a cone's layers for the conifers, and twelve
+  more leaf shapes (mq-v332; its version note says fourteen, and the engine holds twelve dated that day). Then, 2026-12-10: a pleated fan leaf for the test garden's fan palm (mq-v338).
+- **The street's five** (mq-v333, merged 2026-12-08; its version note says 2026-12-09). A lamp post, a bowl planter, an urn, a bench and a short post, plain shapes
   in the library, bound to the letters `⫯ ◡ ⚱ ⨅ ⊺`, which no world laid before, and taken only by a world that names them in
   `SHAPETAKE`.
 - **The motorbike's first shape** (mq-v350, 2026-12-10; it was mq-v344 when its pull request opened). A small electric
