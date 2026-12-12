@@ -26,12 +26,15 @@
        told at boot in red and draw nothing; and PLANZOOM {max: 99} is held to 6.
    4 · THE DIRECTORY LOOK (mq-v336, engine/engine.js grep "THE DIRECTORY LOOK OF THE MAP"), ON PAGES OF ITS OWN (never in any
        pack's content): PLANDIRECTORY true, with two buildings from outlines of different heights and colours planted on plain
-       floor of the first panel (where it has room), and a tall one by the north edge of the second. Nothing is told at boot;
+       floor of the first panel (where it has room), and a tall one by the north edge of the second, BESIDE any the world
+       declares itself (added to its OUTLINES as the engine reads them, so a world that declares its own with `const` takes
+       them too; every one of its own still stands, and the planted ones as well). Nothing is told at boot;
        every place is taken, and zoom is on to 3 with no PLANZOOM. Every panel of the plan, and a room the plan does not draw made a panel for the asking, is drawn by the look,
        and the map shows it (at least half the panel's pixels unlike the engine's own tiles). Drawn alone, finer, by the
        engine's own function: each building stands up (its roof colour above its footprint and over it, its wall colour below
        the roof); the room is a floor plan (a wall over floor is, up the screen from its foot, floor, the wall's face, the
-       wall's top, the top the lighter; a quarter of it at least in the floor's cream; a thing with floor round it a small flat
+       wall's top, the top the lighter; a quarter of it at least in the floor's cream, or, in a room less than half floor
+       (a narrow passage, mostly wall), at least half as much of it as its floor tiles are of it; a thing with floor round it a small flat
        shape with floor at its corner; its door gold). On the map as the player sees it (the live canvas, through the engine's
        own seam, a place with water made a panel for the asking): each planted building shows its roof colour and its wall
        colour, a road is road grey with its dashed middle where it is two tiles or more across, water is water blue and grass is
@@ -157,9 +160,11 @@ function dirSpots() {
   const id = planPanels()[0].world, other = Object.keys(WORLDS).find(k => k !== id) || null, w = WORLDS[id];
   const places = outlinePlaces().concat(arrivals()), isPlace = (x, y) => places.some(p => p.world === id && p.x === x && p.y === y);
   const free = (x, y) => x >= 0 && y >= 0 && x < w.W && y < w.H && w.rows0[y][x] === '.' && w.grid[y][x] === '.' && !isPlace(x, y);
+  /* each block is three by two, and the row in front of it (south, nearer the eye) is plain floor too: anything raised there
+     is drawn over the block's low south wall, as it should be, and the wall could not be asked about */
   const blocks = [];
   for (let y = 1; y + 2 <= w.H - 1 && blocks.length < 2; y++) for (let x = 0; x + 3 <= w.W && blocks.length < 2; x++) {
-    let ok = true; for (let dy = 0; dy < 2 && ok; dy++) for (let dx = 0; dx < 3 && ok; dx++) ok = free(x + dx, y + dy);
+    let ok = true; for (let dy = 0; dy < 3 && ok; dy++) for (let dx = 0; dx < 3 && ok; dx++) ok = free(x + dx, y + dy);
     if (ok && blocks.every(b => x + 3 < b[0] || x > b[0] + 3 || y + 2 < b[1] || y > b[1] + 2)) blocks.push([x, y]); }
   /* and, in the second panel, a block on plain floor as near its north edge as there is (rows 0 to 2), for a tall building
      whose label would rise out of the panel into the one above it */
@@ -178,7 +183,7 @@ function dirSpots() {
   let wet = null, wetN = 0;
   Object.keys(WORLDS).filter(k => !drawn.has(k)).forEach(k => { const n = WORLDS[k].rows.reduce((a, row) => a + [...row].filter(g => (TILES[g] || {}).kind === 'water').length, 0);
     if (n > wetN) { wetN = n; wet = k; } });
-  return [id, other, { blocks, room, second: id2, north, wet }];
+  return [id, other, { blocks, room, second: id2, north, wet, own: (OUTL[id] || []).length }];
 }
 
 /* IN THE PAGE: the directory look of world `id` alone, on a canvas of its own `k` times finer, by the engine's own drawing, and a
@@ -523,9 +528,18 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
     /* and a tall one by the north edge of the second panel, for a label that would rise out of it */
     const north = decl && spots.second && spots.north ? (([x, y]) => ({ pts: [[x, y], [x + 3, y], [x + 3, y + 2], [x, y + 2]], wall: '#7A6A8C', cap: '#D8CDE6', h: 8 }))(spots.north) : null;
     if (north) decl[spots.second] = [north];
-    await ctx.addInitScript(d => { window.PLANDIRECTORY = true; if (d) window.OUTLINES = d; }, decl);
+    await ctx.addInitScript(() => { window.PLANDIRECTORY = true; });
+    /* the planted buildings go in BESIDE the world's own: an init script cannot reach a world's `const OUTLINES` (the page's
+       own declaration shadows anything set on window before it), so they are added to it at the head of the engine, which
+       reads OUTLINES as it loads; a world that declares none gets them as its OUTLINES, as before */
+    const beside = decl ? '(function(d){if(typeof OUTLINES==="undefined"){window.OUTLINES=d;return;}' +
+      'Object.keys(d).forEach(function(k){OUTLINES[k]=(OUTLINES[k]||[]).concat(d[k]);});})(' + JSON.stringify(decl) + ');\n' : '';
+    const withBeside = r => { const u = r.request().url();
+      if (!u.startsWith('file://')) return r.abort();
+      if (!beside || !/\/engine\/engine\.js$/.test(u.split(/[?#]/)[0])) return r.continue();
+      return r.fulfill({ contentType: 'text/javascript', body: beside + fs.readFileSync(require('url').fileURLToPath(u.split(/[?#]/)[0]), 'utf8') }); };
     try {
-      const p = await open(ctx, errs);
+      const p = await open(ctx, errs, withBeside);
       if (!await begin(p)) F.push('the game did not start with the directory look planted, so it was not asked about');
       else {
         await p.evaluate('window.__dirSolo = ' + dirSolo.toString());
@@ -534,7 +548,8 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
         if (b.told.length) F.push('the directory look, planted with ' + (decl ? decl[first].length : 0) + ' building(s), was told at boot: ' + b.told[0]);
         if (b.missed) F.push('PLANDIRECTORY true leaves out ' + b.missed + ', and it is every place');
         if (!b.on || JSON.stringify(b.levels) !== JSON.stringify([1, 1.5, 2.25, 3])) F.push('with the directory look and no PLANZOOM the map ' + (b.on ? 'zooms through ' + JSON.stringify(b.levels) : 'does not zoom') + ', and it zooms through [1, 1.5, 2.25, 3]');
-        if (decl && b.stood !== decl[first].length) F.push(b.stood + ' of the ' + decl[first].length + ' buildings planted for the directory look stand');
+        if (decl && b.stood !== spots.own + decl[first].length) F.push((b.stood - spots.own) + ' of the ' + decl[first].length + ' buildings planted for the directory look stand' +
+          (spots.own ? ', beside the ' + spots.own + ' of the world\'s own' : ''));
         await p.click('#mapbtn', { timeout: 15000 });
         await p.waitForFunction(() => !document.getElementById('mapov').hidden, null, { timeout: 3000 }).catch(() => {});
         /* every panel the plan draws is drawn by the look, and is what the map shows; and a room, made a panel here, is too */
@@ -578,6 +593,8 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
           const d = S.g.getImageData(0, 0, S.c.width, S.c.height).data, F0 = S.rgb(P.floor); let fl = 0, all = 0;
           for (let i = 0; i < d.length; i += 16) { all++; if (Math.hypot(d[i] - F0[0], d[i + 1] - F0[1], d[i + 2] - F0[2]) < 14) fl++; }
           o.floorShare = fl / all;
+          /* how much of the room is floor by its letters: a room mostly wall (a passage) has less cream to show than a quarter */
+          o.floorTiles = r.reduce((a, row) => a + [...row].filter(g => g === '.').length, 0) / (w.W * w.H);
           const free = (x, y) => !!r[y] && r[y][x] === '.';
           for (let y = 1; y < w.H - 1 && !o.thing; y++) for (let x = 1; x < w.W - 1 && !o.thing; x++) { const g = r[y][x];
             if (pdKind(g) === 'thing' && free(x - 1, y) && free(x + 1, y) && free(x, y - 1) && free(x, y + 1)) {
@@ -592,7 +609,9 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
           else { const W2 = room.wall;
             if (!W2.light) F.push('in ' + room.id + ' the wall\'s top is no lighter than its face');
             if (W2.top !== 'the wall\'s top' || W2.face !== 'the wall\'s face' || W2.floor !== 'the floor') F.push('in ' + room.id + ' the wall at ' + W2.x + ',' + W2.y + ' is not a raised strip on a floor: up the screen from its foot the look draws ' + W2.floor + ', ' + W2.face + ', ' + W2.top + ', and it is the floor, the wall\'s face, the wall\'s top'); }
-          if (room.floorShare < 0.25) F.push('in ' + room.id + ' only ' + Math.round(room.floorShare * 100) + '% of the room is drawn in the floor\'s cream');
+          const floorWant = Math.min(0.25, room.floorTiles / 2);
+          if (room.floorShare < floorWant) F.push('in ' + room.id + ' only ' + Math.round(room.floorShare * 100) + '% of the room is drawn in the floor\'s cream, and ' +
+            Math.round(room.floorTiles * 100) + '% of its tiles are floor, so at least ' + Math.round(floorWant * 100) + '% is');
           if (room.thing && (room.thing.middle !== 'a flat shape' || room.thing.corner !== 'the floor')) F.push('in ' + room.id + ' the thing "' + room.thing.g + '" at ' + room.thing.x + ',' + room.thing.y + ' is not a small flat shape on the floor: its middle is ' + room.thing.middle + ' and its corner ' + room.thing.corner);
           if (room.door && room.door.is !== 'gold') F.push('in ' + room.id + ' the door at ' + room.door.x + ',' + room.door.y + ' is drawn as ' + room.door.is + ', and a door is marked in gold'); }
         /* the map as the player sees it, not a drawing made for the asking: the planted buildings stand in their colours, a road
