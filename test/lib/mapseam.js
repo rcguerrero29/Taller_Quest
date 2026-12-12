@@ -26,7 +26,9 @@
        told at boot in red and draw nothing; and PLANZOOM {max: 99} is held to 6.
    4 · THE DIRECTORY LOOK (mq-v336, engine/engine.js grep "THE DIRECTORY LOOK OF THE MAP"), ON PAGES OF ITS OWN (never in any
        pack's content): PLANDIRECTORY true, with two buildings from outlines of different heights and colours planted on plain
-       floor of the first panel (where it has room), and a tall one by the north edge of the second. Nothing is told at boot;
+       floor of the first panel (where it has room), and a tall one by the north edge of the second, BESIDE any the world
+       declares itself (added to its OUTLINES as the engine reads them, so a world that declares its own with `const` takes
+       them too; every one of its own still stands, and the planted ones as well). Nothing is told at boot;
        every place is taken, and zoom is on to 3 with no PLANZOOM. Every panel of the plan, and a room the plan does not draw made a panel for the asking, is drawn by the look,
        and the map shows it (at least half the panel's pixels unlike the engine's own tiles). Drawn alone, finer, by the
        engine's own function: each building stands up (its roof colour above its footprint and over it, its wall colour below
@@ -158,9 +160,11 @@ function dirSpots() {
   const id = planPanels()[0].world, other = Object.keys(WORLDS).find(k => k !== id) || null, w = WORLDS[id];
   const places = outlinePlaces().concat(arrivals()), isPlace = (x, y) => places.some(p => p.world === id && p.x === x && p.y === y);
   const free = (x, y) => x >= 0 && y >= 0 && x < w.W && y < w.H && w.rows0[y][x] === '.' && w.grid[y][x] === '.' && !isPlace(x, y);
+  /* each block is three by two, and the row in front of it (south, nearer the eye) is plain floor too: anything raised there
+     is drawn over the block's low south wall, as it should be, and the wall could not be asked about */
   const blocks = [];
   for (let y = 1; y + 2 <= w.H - 1 && blocks.length < 2; y++) for (let x = 0; x + 3 <= w.W && blocks.length < 2; x++) {
-    let ok = true; for (let dy = 0; dy < 2 && ok; dy++) for (let dx = 0; dx < 3 && ok; dx++) ok = free(x + dx, y + dy);
+    let ok = true; for (let dy = 0; dy < 3 && ok; dy++) for (let dx = 0; dx < 3 && ok; dx++) ok = free(x + dx, y + dy);
     if (ok && blocks.every(b => x + 3 < b[0] || x > b[0] + 3 || y + 2 < b[1] || y > b[1] + 2)) blocks.push([x, y]); }
   /* and, in the second panel, a block on plain floor as near its north edge as there is (rows 0 to 2), for a tall building
      whose label would rise out of the panel into the one above it */
@@ -179,7 +183,7 @@ function dirSpots() {
   let wet = null, wetN = 0;
   Object.keys(WORLDS).filter(k => !drawn.has(k)).forEach(k => { const n = WORLDS[k].rows.reduce((a, row) => a + [...row].filter(g => (TILES[g] || {}).kind === 'water').length, 0);
     if (n > wetN) { wetN = n; wet = k; } });
-  return [id, other, { blocks, room, second: id2, north, wet }];
+  return [id, other, { blocks, room, second: id2, north, wet, own: (OUTL[id] || []).length }];
 }
 
 /* IN THE PAGE: the directory look of world `id` alone, on a canvas of its own `k` times finer, by the engine's own drawing, and a
@@ -524,9 +528,18 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
     /* and a tall one by the north edge of the second panel, for a label that would rise out of it */
     const north = decl && spots.second && spots.north ? (([x, y]) => ({ pts: [[x, y], [x + 3, y], [x + 3, y + 2], [x, y + 2]], wall: '#7A6A8C', cap: '#D8CDE6', h: 8 }))(spots.north) : null;
     if (north) decl[spots.second] = [north];
-    await ctx.addInitScript(d => { window.PLANDIRECTORY = true; if (d) window.OUTLINES = d; }, decl);
+    await ctx.addInitScript(() => { window.PLANDIRECTORY = true; });
+    /* the planted buildings go in BESIDE the world's own: an init script cannot reach a world's `const OUTLINES` (the page's
+       own declaration shadows anything set on window before it), so they are added to it at the head of the engine, which
+       reads OUTLINES as it loads; a world that declares none gets them as its OUTLINES, as before */
+    const beside = decl ? '(function(d){if(typeof OUTLINES==="undefined"){window.OUTLINES=d;return;}' +
+      'Object.keys(d).forEach(function(k){OUTLINES[k]=(OUTLINES[k]||[]).concat(d[k]);});})(' + JSON.stringify(decl) + ');\n' : '';
+    const withBeside = r => { const u = r.request().url();
+      if (!u.startsWith('file://')) return r.abort();
+      if (!beside || !/\/engine\/engine\.js$/.test(u.split(/[?#]/)[0])) return r.continue();
+      return r.fulfill({ contentType: 'text/javascript', body: beside + fs.readFileSync(require('url').fileURLToPath(u.split(/[?#]/)[0]), 'utf8') }); };
     try {
-      const p = await open(ctx, errs);
+      const p = await open(ctx, errs, withBeside);
       if (!await begin(p)) F.push('the game did not start with the directory look planted, so it was not asked about');
       else {
         await p.evaluate('window.__dirSolo = ' + dirSolo.toString());
@@ -535,7 +548,8 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
         if (b.told.length) F.push('the directory look, planted with ' + (decl ? decl[first].length : 0) + ' building(s), was told at boot: ' + b.told[0]);
         if (b.missed) F.push('PLANDIRECTORY true leaves out ' + b.missed + ', and it is every place');
         if (!b.on || JSON.stringify(b.levels) !== JSON.stringify([1, 1.5, 2.25, 3])) F.push('with the directory look and no PLANZOOM the map ' + (b.on ? 'zooms through ' + JSON.stringify(b.levels) : 'does not zoom') + ', and it zooms through [1, 1.5, 2.25, 3]');
-        if (decl && b.stood !== decl[first].length) F.push(b.stood + ' of the ' + decl[first].length + ' buildings planted for the directory look stand');
+        if (decl && b.stood !== spots.own + decl[first].length) F.push((b.stood - spots.own) + ' of the ' + decl[first].length + ' buildings planted for the directory look stand' +
+          (spots.own ? ', beside the ' + spots.own + ' of the world\'s own' : ''));
         await p.click('#mapbtn', { timeout: 15000 });
         await p.waitForFunction(() => !document.getElementById('mapov').hidden, null, { timeout: 3000 }).catch(() => {});
         /* every panel the plan draws is drawn by the look, and is what the map shows; and a room, made a panel here, is too */
