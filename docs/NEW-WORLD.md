@@ -401,13 +401,20 @@ stands nothing and says why at boot (`CRIT outline: …`). Say nothing and nothi
 `{kind:"flat",wall:0.3}` a flat top at `h` with a low wall round its whole edge (0.05 to 0.6 tall), on any outline;
 `{kind:"hip",rise:1.2}` sloped on all four sides to a ridge, or to a point on a square (rise 0.1 to 3);
 `{kind:"gable",rise:1,along:"x"}` a ridge along `"x"` or `"y"`, its two end walls filled in the wall colour (rise 0.1 to 3);
+`{kind:"gable",rise:1,ends:1}` (mq-v358) the same on any four corners that turn the same way: `ends` names a side (0 to 3,
+side j running from corner j to the next) and that side and the one across from it are its end walls, each peaked at its
+middle, the ridge running from peak to peak; where an eave does not run alongside the ridge its slope is creased upward
+(a gable says `along` or `ends`, never both);
 `{kind:"tower",rise:2.4}` a spire from the whole edge to one point over the outline's centre (rise 0.2 to 6). Any kind may add
 `c:"#rrggbb"`: a sloped roof's colour (left out, the `cap`), or a flat roof's low wall (left out, the `wall`; its top stays the
-`cap`). Hip and gable take only a rectangle with its sides along x and y (four corners); a tower only a convex outline. In 3D the
+`cap`). A hip and a gable that says `along` take only a rectangle with its sides along x and y (four corners); a gable that
+says `ends`, four corners that each turn the same way (no corner on a straight run); a tower only a convex outline. In 3D the
 roof is part of the building's one mesh (no extra draw), its slopes lit by their own tilt, and the cutaway and a tile's height
 ask the roof where they cross it. The flat cameras and the map draw the building as before, its top in a sloped roof's own
 colour. A fault in a roof (an unknown kind or key, a number out of its range or not a number, a colour not `#rrggbb`, a gable
-with no axis, a hip or gable on anything but such a rectangle, a tower on an outline that turns inward) is a fault of its
+with no axis or with an axis and its ends both, ends that are no side, a hip or a gable along an axis on anything but such a
+rectangle, a gable that says its ends on anything but four corners that each turn the same way, a tower on an outline that
+turns inward) is a fault of its
 outline, `CRIT outline: roof: …` with a sentence saying which, and stands nothing, like every other. An outline that says no
 roof is built exactly as before. `node test/lib/outlines.js` (no browser) measures every kind and holds a building with no roof
 byte for byte to the engine before it; `test/engine.smoke.js` plants one of each kind on pages of their own.

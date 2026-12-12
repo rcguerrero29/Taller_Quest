@@ -322,7 +322,8 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
              a flat roof with a ledge, nought too, since its ledge's top is the roof's own, mq-v357)
    olRoofAt  the height of the roof's surface over the point (x,y): h with no roof or a flat one (its top), and on a slope h and
              what the slope has climbed by there: the four slopes of a hip rise alike from their sides, a gable's two from its
-             long sides, a tower's from every side to its point
+             long sides, a tower's from every side to its point; a gable that says its ends (mq-v358), its own triangles'
+             (olGableTris), the very ones the 3D camera stands
    olTopAt   the top of the building over (x,y), as the cutaway asks it: olRoofAt, but a flat roof's low wall counts wherever,
              since every line across the building crosses it */
 const olCap=o=>(o.roof&&o.roof.kind!=="flat"&&o.roof.c)||o.cap;
@@ -331,7 +332,28 @@ const olBox=P=>[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max
 function olMid(P){let A=0,x=0,y=0;const n=P.length;   /* the ring's centre of area, where a tower's point stands */
   for(let j=0;j<n;j++){const p=P[j],q=P[(j+1)%n],c=p[0]*q[1]-q[0]*p[1];A+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;}
   return [x/(3*A),y/(3*A)];}
+/* the height of the highest of the triangles T over the point (x,y), in plan, or null where none is over it; each corner of a
+   triangle is [x, height, y], in tiles */
+function olTrisAt(T,x,y){let z=null;
+  T.forEach(([a,b,c])=>{const d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(d)<1e-12)return;
+    const l0=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(y-c[2]))/d,l1=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(y-c[2]))/d,l2=1-l0-l1;
+    if(l0<-1e-9||l1<-1e-9||l2<-1e-9)return;const v=l0*a[1]+l1*b[1]+l2*c[1];if(z===null||v>z)z=v;});
+  return z;}
+/* A GABLE THAT SAYS ITS ENDS (mq-v358): its triangles, from here and nowhere else, so what the 3D camera stands (t3Roof) and the
+   height every camera asks (olRoofAt) are one. `ends` j: the side from corner j to j+1, and the side across from it, are its two
+   end walls, each from the eave h up to a peak over its middle at h+rise, and the ridge runs from the one peak to the other. Each
+   slope runs from an eave (one of the other two sides) up to the ridge: four corners, two triangles. Where its eave does not run
+   alongside the ridge its four corners are not flat, and it is folded on the diagonal that creases it upward, never into a
+   hollow (that diagonal's middle stands above the other way of folding it). On a rectangle nothing folds, and it is the gable
+   along the axis between its ends. Returns {slopes, ends}: four triangles and two, each corner [x, height, y], in tiles. */
+function olGableTris(o){const P=o.pts,j=o.roof.ends,h=o.h,top=h+o.roof.rise,c=k=>P[(j+k)%4];
+  const md=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],M1=md(c(0),c(1)),M2=md(c(2),c(3)),lo=p=>[p[0],h,p[1]],hi=p=>[p[0],top,p[1]];
+  /* the slope from the eave a-b to the ridge, A its end on a's side and B on b's: folded on a-B, unless b-A creases it upward */
+  const slope=(a,b,B,A)=>{const one=[[lo(a),lo(b),hi(B)],[lo(a),hi(B),hi(A)]],m=md(b,A),z=olTrisAt(one,m[0],m[1]);
+    return z!==null&&(h+top)/2>z+1e-9?[[lo(a),lo(b),hi(A)],[lo(b),hi(B),hi(A)]]:one;};
+  return {slopes:slope(c(1),c(2),M2,M1).concat(slope(c(3),c(0),M1,M2)),ends:[[lo(c(0)),lo(c(1)),hi(M1)],[lo(c(2)),lo(c(3)),hi(M2)]]};}
 function olRoofAt(o,x,y){const r=o.roof,h=o.h;if(!r||r.kind==="flat")return h;
+  if(r.kind==="gable"&&r.ends!==undefined){const z=olTrisAt(olGableTris(o).slopes,x,y);return z===null?h:z;}   /* off the ring, the eave's height, as a hip's and a tower's */
   const P=o.pts;let f;
   if(r.kind==="tower"){const c=olMid(P),n=P.length;let s=0;   /* how far out from the point toward the edge, 0 under it, 1 on the edge */
     for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],nx=b[1]-a[1],ny=a[0]-b[0],den=(a[0]-c[0])*nx+(a[1]-c[1])*ny;

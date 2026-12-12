@@ -730,6 +730,23 @@ function nodeCheck(argv) {
       [e, (e + 2) % 4].forEach(s => { const a = pts[s], b = pts[(s + 1) % 4], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; let hit = false;
         for (let j = 0; j < P.length; j += 3) if (near(P[j], mx) && near(P[j + 1], top) && near(P[j + 2], mz)) { hit = true; break; }
         if (!hit) F.push(why + ': nothing of it stands at its top over the middle of side ' + s + ', its end, where its peak is'); });
+      /* and each slope, from its eave to the ridge, folded so it creases upward and never into a hollow: over every point of a
+         quarter-tile grid, the height asked is the higher of the slope's two ways of folding, worked out here from its corners */
+      const at3 = (T3, x, z) => { let best = null; T3.forEach(([a, b, c]) => { const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-12) return;
+        const l0 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, l1 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d, l2 = 1 - l0 - l1;
+        if (l0 < -1e-9 || l1 < -1e-9 || l2 < -1e-9) return; const v = l0 * a[1] + l1 * b[1] + l2 * c[1]; if (best === null || v > best) best = v; }); return best; };
+      const mid = s => [(pts[s % 4][0] + pts[(s + 1) % 4][0]) / 2, (pts[s % 4][1] + pts[(s + 1) % 4][1]) / 2], M1 = mid(e), M2 = mid(e + 2);
+      const lo = p => [p[0], h, p[1]], hi = p => [p[0], top, p[1]];
+      let hollow = null, held = 0;
+      [[pts[(e + 1) % 4], pts[(e + 2) % 4], M2, M1], [pts[(e + 3) % 4], pts[e], M1, M2]].forEach(([a, b, B, A]) => {
+        const one = [[lo(a), lo(b), hi(B)], [lo(a), hi(B), hi(A)]], two = [[lo(a), lo(b), hi(A)], [lo(b), hi(B), hi(A)]];
+        const xs = [a[0], b[0], A[0], B[0]], zs = [a[1], b[1], A[1], B[1]];
+        for (let x = Math.min(...xs) + 0.125; x < Math.max(...xs); x += 0.25) for (let z = Math.min(...zs) + 0.125; z < Math.max(...zs); z += 0.25) {
+          const u = at3(one, x, z), v = at3(two, x, z); if (u === null && v === null) continue;
+          const want = Math.max(u === null ? -Infinity : u, v === null ? -Infinity : v), got = T.olRoofAt(ol, x, z); held++;
+          if (!(Math.abs(got - want) < 1e-6)) hollow = hollow || [x, z, got, want]; } });
+      if (!held) F.push(why + ': no point of a grid lay over either slope, so how each folds was never asked');
+      if (hollow) F.push(why + ': over (' + hollow[0] + ',' + hollow[1] + ') its slope is asked ' + hollow[2] + ', and folded to crease upward it is ' + hollow[3]);
     }
     /* the top at h: a flat roof keeps it in the cap colour; a sloped roof has none */
     let deck = 0; for (let t = 0; t < n; t++) { const i = t * 9; if ([0, 1, 2].every(k => near(P[i + 3 * k + 1], h)) && N[i + 1] > 0.99 && isCol(C, i, cap)) deck++; }
@@ -764,6 +781,13 @@ function nodeCheck(argv) {
       if (typeof T.olTopAt === 'function') { const c = roof.kind === 'gable' && roof.ends !== undefined ? [pts.reduce((s, p) => s + p[0], 0) / 4, pts.reduce((s, p) => s + p[1], 0) / 4] : T.olMid(pts), tp = T.olTopAt(ol, c[0], c[1]);
         if (!near(tp, top)) F.push(why + ': the cutaway asks ' + tp + ' of its middle, and its top there is ' + top); }
       if (!near(T.olRoofAt(ol, pts[0][0], pts[0][1]), h)) F.push(why + ': at its corner its roof is ' + T.olRoofAt(ol, pts[0][0], pts[0][1]) + ' high, and it is ' + h);
+      /* and just off the ring, a tenth of a tile out from the middle of each side, a roof answers the eave's height, h: every
+         side of a hip, a tower and a gable that says its ends (mq-v358), and the two long sides of a gable along an axis, whose
+         ridge runs on past its end walls in what it is asked (as it has since mq-v329; nothing asks a roof off its own ring) */
+      pts.forEach((p, q) => { if (roof.kind === 'gable' && roof.ends === undefined && (roof.along === 'x' ? p[1] === pts[(q + 1) % pts.length][1] : p[0] === pts[(q + 1) % pts.length][0]) === false) return;
+        const r = pts[(q + 1) % pts.length], L = Math.hypot(r[0] - p[0], r[1] - p[1]); let nx = (r[1] - p[1]) / L, nz = -(r[0] - p[0]) / L;
+        const mx = (p[0] + r[0]) / 2, mz = (p[1] + r[1]) / 2; if (T.outlineIn(pts, mx + nx * 0.1, mz + nz * 0.1)) { nx = -nx; nz = -nz; }
+        const off = T.olRoofAt(ol, mx + nx * 0.1, mz + nz * 0.1); if (!near(off, h)) F.push(why + ': a tenth of a tile off its side ' + q + ' its roof is asked ' + off + ', and off the ring it is the eave\'s height, ' + h); });
       const capShown = roof.kind !== 'flat' && roof.c ? roof.c : '#6B3A26';
       if (T.olCap(ol) !== capShown) F.push(why + ': the flat cameras show its top in ' + T.olCap(ol) + ', and it is ' + capShown);
     }
@@ -840,7 +864,7 @@ function nodeCheck(argv) {
       if (off) F.push('a gable on a rectangle with its ends on side ' + ends + ' is asked ' + off[2] + ' over (' + off[0] + ',' + off[1] + '), and the gable along ' + along + ' ' + off[3] + ': they are one roof'); });
     if (!asked) F.push('a gable that says its ends was never held to the gable along an axis');
   }
-  if (!F.some(f => KINDS.some(k => f.startsWith(k[0])))) said.push(KINDS.length + ' roofs, every kind, each the triangles its kind costs (flat 6 a side, hip 6 or 4 on a square, gable 6, tower 1 a side), its top where its rise puts it, its slopes facing the sky in its colour, and the height asked of it the height it draws; a gable that says its ends with an end wall on each of its two sides and a peak over each one\'s middle, and on a rectangle the gable along the axis between them');
+  if (!F.some(f => KINDS.some(k => f.startsWith(k[0])))) said.push(KINDS.length + ' roofs, every kind, each the triangles its kind costs (flat 6 a side, hip 6 or 4 on a square, gable 6, tower 1 a side), its top where its rise puts it, its slopes facing the sky in its colour, and the height asked of it the height it draws; a gable that says its ends with an end wall on each of its two sides, a peak over each one\'s middle and each slope creased upward, and on a rectangle the gable along the axis between them');
   /* ---- each kind of front (mq-v330): baked into the building's one mesh, every triangle its parts cost and nothing more; out
      from its own side and no other, along it and not past its ends; on the floor and no lower; the entrance block as tall as
      its lift; nothing of it in a building that says no fronts ---- */

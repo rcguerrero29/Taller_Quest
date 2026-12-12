@@ -1,6 +1,10 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v357";
+const GAMEV="mq-v358";
+/* mq-v358 (2026-12-12): a gable may stand on any four corners that turn the same way, not only on a rectangle: it says which
+   two sides are its ends (`ends`, engine/engine.js grep "A GABLE THAT SAYS ITS ENDS"), each peaked at its middle, and the ridge
+   runs from peak to peak, each slope creased upward where its eave does not run alongside the ridge. A gable that says `along`
+   is built exactly as before. */
 /* mq-v357 (2026-12-12): a flat roof may carry a heavy ledge in place of its low wall (OLLEDGE, engine/engine.js grep "OLLEDGE"): it sticks out beyond every side, its top at the roof's own, nothing standing above it; no world lays a roof with one, so no world changed. */
 /* mq-v356 (2026-12-11): a structure stood in a world (STRUCTURES) is drawn in the 3D camera, one mesh each built from the very parts the walking rule read, its lamps lit at night, and it goes to glass as one when it stands between you and the camera (engine/engine3d.js grep "STRUCTURES IN 3D"); the map and the flat cameras still show none; no world declares any, so no world changed. mq-v355 before it is the motorbike, merged first. */
 /* mq-v355 (2026-12-11): the motorbike (SHAPES.motorbike) is about 1.2 times bigger, every part and every named point together, by the owner's choice, so it reads as a motorbike beside the people's heads, and has two small round mirrors on stalks over its grips, a round headlight in a thin silver ring on every colourway and a fourth colourway, black and silver; it is still bound to no letter and no world takes it, so no world changed. mq-v354 is the structures seam, merged first; mq-v356 is the 3D structures, merged after it; mq-v352 and mq-v351 are older changes merged after mq-v353, which moved main down from mq-v353 to mq-v352. */
