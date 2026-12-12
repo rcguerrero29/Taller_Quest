@@ -4,7 +4,7 @@
    PLANTED (2026-12-12, each alone in a copy outside the repository, run there as `node test/structures.js`, each red): the
    marigolds' second row 0.04 closer ("grow into each other"); the tree's refusal with its height rounded ("without saying
    how tall it is (1.67)"); the leafy plant listed 0.6 tall ("planted it measures 0.505"); the bed's blocks 0.2 high ("its
-   wall stands 0.640 (1.15 m)"); the agave planted a leaf short ("1 of its own part(s) left out"). */
+   wall stands 0.640 (1.15 m)", after the bed's own fingerprint line); the agave planted a leaf short ("1 of its own part(s) left out"). */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const rgb = h => { const n = parseInt(String(h || '#000000').slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };

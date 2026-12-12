@@ -23493,7 +23493,13 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
            block, and 3 in 100 more (a crack, a step or a light that changes there is half of them, measured), and in the
            whole frame no more than 1 in 100 (the two planes' nearest texel is picked a hair differently where a tile's colour
            changes; measured 2026-12-05 that is 0.2% of the frame);
-       5 · THE 3D DRAWS: draw3d answers true, nothing fell, and the frame sent draw calls. */
+       5 · THE 3D DRAWS: draw3d answers true, nothing fell, and the frame sent draw calls.
+     PLANTED (on the last commit of pull request 160, which merged 2026-12-06; each in a copy of the engine outside the
+     repository, all 7 red in this check's own lines; written here on 2026-12-12 from that pull request): the long world
+     counted in every other world's sharpness; a long world baked as one picture; blocks far away never freed; a freed
+     block's picture never thrown away; no border of the neighbours round a block; a block laid half a tile east; every
+     block built, near or not. The copy with nothing planted was green on the ground line; its one red was the line that
+     sets the engine's words beside main's, which needs git history the copy did not have. */
   {
     const gp = await browser.newPage({ viewport: { width: 480, height: 900 } });
     const gpErr = [];

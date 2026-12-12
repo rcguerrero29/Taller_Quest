@@ -2,8 +2,8 @@
    and the street's: under a one-storey row of shops (6.75 m) to the tops of its finials; a person walks in through the front
    and through the open side without stooping (a clear 2.1 m, more under the arch); its back on the shop front behind it.
    PLANTED (2026-12-12, each alone in a copy outside the repository, run there as `node test/structures.js`, each red): the
-   piers in the base's colour ("its piers are cream"); the window glass at 0.9 ("its glass is as clear as it was built or
-   clearer"); the doorway 0.72 m wide ("its doorway is 0.400 wide"); the back finials raised 0.1 ("floats 0.098 over what is
+   piers in the base's colour ("its pier 0 is #CDBB98, and its piers are cream"); the window's flat pane at an `a` of 0.9
+   ("has a 0.9, and its glass is as clear as it was built or clearer"); the doorway 0.72 m wide ("its doorway is 0.400 wide"); the back finials raised 0.1 ("floats 0.098 over what is
    under it"); the porch refusing in no sentence ("it says nothing of refusing it"); the wall under the window raised over
    the glass ("its window is walled up behind its glass"). */
 'use strict';

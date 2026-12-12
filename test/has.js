@@ -10,7 +10,8 @@
    PLANTED (2026-11-28, when the list was made, each alone in a copy outside the repository, each red; written here on
    2026-12-12 from the commit that made it, where they were recorded): Meridian with no trolley line while the list says it
    has one; the list saying Meridian has no trolley while it has one; the map with no markers; the tram's end windows taken
-   out. */
+   out (commit eef9276). No plant was recorded for the other rows: animals-by-the-trolley, map-spots and interview-room, nor
+   for the rows added later that day (ab8ca18: animals, kitchen-cat, eatery-worker, ground-skirt, sill-skulls). */
 'use strict';
 const HAS = Object.freeze({
   'Meridian Quest': Object.freeze({

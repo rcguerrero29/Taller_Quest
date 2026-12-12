@@ -38,10 +38,11 @@
         columns, two rows, null and nothing); a stand-in for a room's light given only here shades the solid and the glass
         differently at x 2 and at x 5; and a sentinel body reaches every corner in all six, so nothing else works out a mix.
         And every call of t3MeshOf in engine/engine3d.js says where the thing it builds stands (a place, or null).
-     5⅞. THE MOTORBIKE'S GROW (2026-12-11, mq-v355): the motorbike in engine/shapes.js makes every part bigger through its own
+     5⅞. THE MOTORBIKE'S GROW (written 2026-12-11, merged the same day with mq-v355): the motorbike in engine/shapes.js makes every part bigger through its own
         `grow`, which keeps its own copy of the keys it grows, since the shape library can load without the builder. That copy
         must be exactly the one list's place and size keys, so a size key the list learns tomorrow is grown with the rest of the
-        bike and the bike keeps its shape (grep `the motorbike's \`grow\``). Its two planted faults are in the self-test: a
+        bike and the bike keeps its shape (the gate: grep "the motorbike's" in this file; the copy: grep "const grow=p=>" in
+        engine/shapes.js). Its two planted faults are in the self-test: a
         `grow` that leaves out the size key `t` (red: "… it leaves t at its old size"), and a `grow` written another way the gate
         cannot read (red: "the gate cannot find the motorbike's `grow` …").
      6. It reads .github/workflows/ci.yml and fails when CI no longer runs this file's self-test and then
