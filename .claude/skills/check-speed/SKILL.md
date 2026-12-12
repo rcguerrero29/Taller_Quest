@@ -53,6 +53,24 @@ red, whatever the clock says.
 - **Running checks a change cannot touch.** The check picker chooses the checks a change can affect. Make sure it knows
   every new check and what each reads, so it neither runs too much nor misses one.
 
+## Long runs: keep every check, lower the risk
+
+*Added 2026-12-12, after a full local run took most of an hour, one self-test ran past its own limit, and a run stopped by
+its limit kept a red's starting number but not its message. The owner's word that day: keep the tests, and lower the risk
+of long runs.*
+
+1. **Commit first.** A run names one commit; a run over uncommitted work proves nothing anyone can find again.
+2. **Give the run room.** Set its limit well above the time kept for those checks, and run it in the background, so a
+   person is not waiting on it and the session's own limit does not cut it.
+3. **A stopped run is not a result.** Neither green nor red: say it was stopped and which checks had ended, carry on from
+   there, and do not start over or call it passed.
+4. **Never fit a check to a limit.** Nothing is skipped, loosened, shortened or given a smaller limit to save time. A check
+   too long for its limit is split into parts that run side by side, and every one of its planted faults still goes red.
+5. **A red on a busy machine is run again alone, from its own starting number,** and its message and number are written
+   down. It is never retried until green, and nothing goes to the owner on a red that was not run green alone or explained.
+6. **Read every red's own message before the next step.** A tool that saves a red's message only when the whole run ends
+   loses it when the run is stopped; save each red as that check ends.
+
 ## Reporting it to a person
 
 The owner reads the result, not the code. Every report says, in plain words and in this order:
