@@ -1,6 +1,7 @@
 /* STRUCTURES STOOD IN A WORLD — the check (engine/engine.js, grep "STRUCTURES STOOD IN A WORLD").
-   SKELETON (AGENTS.md §5¼): the session wrote the sentences below; a builder fills in the check, plants each fault in a copy
-   outside the repository, and quotes what it printed. Every sentence must be seen RED on its plant before it is trusted.
+   SKELETON: the sentences below were written first, by the session that held the plan; a builder filled in the check, planted
+   each fault in a copy outside the repository, and quoted what it printed. Every sentence must be seen RED on its plant
+   before it is trusted.
    Runs in plain node, no browser: `node test/lib/structures-seam.js` (the seam's code is cut out of engine/engine.js and the
    shape library out of engine/shapes.js, as test/lib/outlines.js cuts the outlines' code).
 
@@ -49,6 +50,48 @@
      person may not step onto a shut tile and walks through its open arch from its front to its back; the 3D camera stands
      nothing on a shut tile (the structure itself is one mesh of its own, held by test/lib/structures-3d.js). And a declaration with a fault, on a page of its own, stands
      nothing and says so at boot.
+   PLANTED (2026-12-12, 53 faults, each alone in a copy outside the repository and run there as
+   `node test/lib/structures-seam.js --base HEAD`; 50 red, 3 green, each green written down as what it is):
+   · 1, red, each making a rule miss its own plant (naming nothing, or another rule) or the good declaration name one:
+     the grid taking whole tiles only (the good declaration refused: "grid: t[1] x is 10.5"); STRUCTURES allowed to be a
+     list (shape); the list of keys letting "side" and "h" through (key); a world the pack does not lay skipped without a
+     word (world); an unknown shape reported under "shape" (name); the span and `at` tests both dropped (name); the
+     half-tile test dropped (grid); the turn tested as a range, so 0.5 passes (turn); the shape's own refusals never asked
+     (set); the south edge not tested (bounds); the footprint read from the span, not from spanOf (bounds); a "#" and a
+     place a person is stood each let under a footprint, and a building refused without saying it is one (floor); the
+     building looked for behind turn 0 whatever the turn (front); overlap measured on the span, not spanOf (overlap); a row
+     asked whether it is the letter, not whether it holds it (letter); a shut tile where a person is stood let through, and
+     only a structure at "front" asked for a way through (shut; sentence 3's own line red too: "the arcade on a whole tile
+     leaves no way through it, and stands").
+   · 1, GREEN: the name rule's span test dropped alone. No shape of the library says where it stands without saying its span
+     too, so the `at` test still refuses it, and no plant asks either half alone. Harmless today; a hole the day a shape says
+     one and not the other.
+   · 1, GREEN: a shape that lists no settings taking any setting it is handed. The plant "a setting on the arcade, which lists
+     none" is out of date (the arcade lists its depth since 2026-12-11), and no plant hands a setting to the pergola, the one
+     structure that lists none. A hole: that plant wants the pergola.
+   · 2, red: the knee-height test dropped (a lantern shuts its tile); the walked-on test dropped (a floor shuts four); a step
+     that brushes a part shutting both its ends; a part as near to both ends shutting only the first; the step rule never
+     shutting anything; a ball's footprint at half its radius; the wrong sign on a part's turn about the upright; a part's
+     stretch ignored; a half ring's footprint taken from its two ends only; the canopy's hoop hung down to the floor (it shuts
+     tiles where none of its four posts stands).
+   · 3, red: the plinths under the arcade's free piers widened, 0.6 added to their width where 0.06 was (every way through it
+     shut); no way ever counted open.
+   · 4, red: every top but the first kept ("snow would miss 1"); the tops kept where the library builds them, not where the
+     structure stands ("out by 6.0000 tiles").
+   · 5, red: the quarter turn running the other way; turn 3 not swapping width and depth; each part's own turn reversed (red
+     on sentence 4's lines only: a box turned half round has the same footprint, so sentence 5's own lines stay quiet).
+   · 6, red: the structures standing despite a fault; a fault refused without a word; the letter solid with nothing declared;
+     boot logging a line with nothing declared; the letter laid in each world's first row with nothing declared.
+   · The check's own additions, in its block for 4 and 5, red: boot finding the tiles without the rows; stamping never making
+     the letter solid; stAt naming the world's first structure for every tile.
+   · 7, red: flatG drawing the letter as "#"; flatG turning the outlines' letter into floor as well. GREEN here: the top camera
+     handed the raw letter, which only the browser half sees; that half was not run in this round, so whether it catches
+     this plant is untested.
+   · 8, red: the library not loading with flat cameras; three.js loading too; every flat shell loading the library; the
+     library loading after engine.js.
+   · For whoever plants next: a plant that writes the seam's end marker (the text that starts building the worlds) inside the
+     seam cuts the seam short, and goes red for that ("0 of the 15 declared structures stand"), not for its own fault.
+
    Run:  node test/lib/structures-seam.js                 this tree, held to origin/main for 6 and 8
          node test/lib/structures-seam.js --base <ref>    … to another commit
          node test/lib/structures-seam.js --engine <dir>  the engine in <dir> (its engine/engine.js, engine/shapes.js and

@@ -1,6 +1,10 @@
 /* THE ARCADE's own measures (engine/shapes.js, grep "THE ARCADE"; asked by test/structures.js). The numbers are the walkway's
    and the person's: four tiles across, its ends on the blocks' walls either side; a person walks under each arch with room
-   (3 m clear); under the one-storey row of shops it joins (6.75 m); warm orange stucco with a cream cap on top. */
+   (3 m clear); under the one-storey row of shops it joins (6.75 m); warm orange stucco with a cream cap on top.
+   PLANTED (2026-12-12, each alone in a copy outside the repository, run there as `node test/structures.js`, each red): the
+   arches springing at 1.6 ("under 3 m"); the keystones one depth at every depth ("does not follow the depth", after its
+   footprint line "it reaches out of the footprint it says"); the arcade taking its deepest depth, 1.5, as out of range and
+   building the default ("at a depth of 1.5 … it says its footprint is 0.7 deep"). */
 'use strict';
 const rgb = h => { const n = parseInt(String(h || '#000000').slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const rules = (ps, { ext, f3, lum, M, span }) => {

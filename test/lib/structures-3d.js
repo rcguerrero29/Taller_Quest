@@ -64,8 +64,41 @@
      STRUCT3D_SHOTS=<folder>, the four frames, a close view of each structure (the same scene, the camera moved in on its
      front, the player stood on the nearest tile out of its frame) and the player under the canopy with it
      gone to glass are saved there as PNG files.
-   Plants: test/lib/structures-3d.js has none of its own in the repository; each was planted in a copy of the engine outside
-   it and run against this file (the builder's report quotes what each printed). */
+   PLANTED (2026-12-11, each alone in a copy of the repository outside it, run against this file; written here on 2026-12-12
+   from the builder's, the reviewer's and the fixer's reports, which are not in this repository; pull request 195 sums them
+   up).
+   · First round, 16, all red, each in its own sentence. 1: a box stood on every shut tile; the mesh tagged with its tile; the
+     mesh lifted by 0.01. 2: the first part left out (13476 corners for 13512); built from the parts turned a quarter. 3: the
+     lamps left in the solid mesh; the lamps put in the time of day's tint; the solid taken out of the tint. 4: it hides
+     nobody; asked by its whole box; asked by the tallest structure in the world; the line started behind the player; each
+     structure listed twice. 5: an empty group stood in every world; a world with none still handing t3Near something.
+     7: the structures stood but never drawn — MISSED at first (the check hid each structure, then switched it on, drawing
+     one the engine never drew); fixed so the check puts back what it found, and then red ("the porch changes no pixel of
+     the game's own camera at any of the four stops").
+   · An independent review planted 14 more and found five holes. Four were plants that came back green in this check (the
+     fourth red only through test/lib/structures-seam.js); the fifth was seen in a picture, the lamps staying solid under
+     glass. Each was fixed and then planted again, red: a 0.02 box added to every world with no structures, and the same box
+     for an empty entry ("hq's 3D group holds 172 objects, and 171 on origin/main's engine": sentence 5 had held the branch
+     to itself, and now opens a second page on the base's engine); a material added where none is stood ("hq's time of day
+     washes 8 materials in 3D, and 7 on origin/main's engine"); a body never drawn but its lamps drawn ("the porch's own body
+     (not its lamps or glass) changes no pixel"); a thing stood on a shut tile ("17 thing(s) stand in 3D on a tile a
+     structure shuts"); the lamps faded with the body under glass ("its lamps are see-through (opacity 0.3, order 0), and
+     they stay lit and solid").
+   · The review's other plants, red the first time: one mesh per tile ("42 structure meshes stand in 3D for the 5
+     structures, and it is one each"); the last part left out ("13440 corners, and the bake of its parts is 13512"); a lamp
+     in a tintable ("the porch's lamps are drawn in a MeshLambertMaterial, which the night dims"); hiding asked by the whole
+     box, and the shared line widened from 0.45 to 0.7 ("one tile out from under the porch, at (2,7), camera stop 1, it is
+     still in t3Near's list"; no other check notices that widening, a follow-up); a roof over the player not going to glass
+     ("under the canopy at (9,4), camera stop 0, it is not drawn see-through").
+   · Planted after the fixes, also red: a lamp in a child of its own each, red the first time too, with only its words mended
+     ("the porch has 2 light child(ren), and its 2 lit part(s) are one"); the check's base route broken ("the second page was
+     to run origin/main's engine/engine3d.js and never asked for it").
+   · Green, as written down then: --base HEAD and a --base that is no commit each say the base was NOT asked, in a count
+     line; and the 0.02 box for a world with no structures (above), run with --base HEAD, is green. That is the limit since
+     this check reached main: the base already draws structures, so sentence 5 falls back to switching the new code off in
+     place, and says so. A shadow painted on the ground under a structure is green here too; it goes red only through
+     test/lib/structures-seam.js ("the 3D ground paints 27 of the shut tiles and the tiles round them unlike the same ground
+     with plain floor in their place"). */
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 
