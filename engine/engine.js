@@ -547,7 +547,8 @@ function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
   arrivals().forEach(a=>{if(olAt(a.world,a.x,a.y))out.push(a.why+" stands the player inside a building at "+a.world+" ("+a.x+","+a.y+")");});
   return out;}
 /* ═══════════ STRUCTURES STOOD IN A WORLD (mq-v354; the owner's confirmed goal of 2026-12-11) ═══════════
-   (Written first as a skeleton by the session that held the plan, AGENTS.md §5¼, and filled in mq-v354; drawn in 3D from
+   (Written first as a skeleton by the session that held the plan, its tables, contracts and test sentences before any code,
+   and filled in mq-v354; drawn in 3D from
    mq-v356.) A change to a name, a table, a rule or a contract here says why with a file and a line.
    The shape library's walkway structures (engine/shapes.js, grep "THE WALKWAY'S STRUCTURES": a porch, an arcade, a canopy, a
    pergola, a planter bed, each bigger than a tile and bound to no letter) can be stood in a world by name. A pack says, in its
