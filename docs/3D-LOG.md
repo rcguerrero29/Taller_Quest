@@ -1621,7 +1621,113 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Then, a natural pace** (the owner's decision: proportions kept, feet may glide): steps a second follow his speed, held between `BODYSTEPS` (2 and 5), from the distance and time handed to `t3Body`, never the clock inside the pose; standing, he rests as before.
 - **Measured, red first** on the first mq-v260: at the game's speed about 23 steps a second where 5 is the most; slowly, under 2; a foot always down and none in the ground. A copy with the limits removed is red in the upper sentence.
 
-### 2026-12-11 · the motorbike, about 1.2 times bigger, with two small round mirrors, a round headlight and a black colourway — built, not yet kept
+### 2026-12-05 · the ground baked in blocks for a long world — written down afterwards (2026-12-12)
+- **Why this entry is late.** Built, checked and merged with its note in the version list (mq-v324), never entered here;
+  put together on 2026-12-12 from that note and the engine's own comment (`engine/engine3d.js`, grep `THE GROUND IN BLOCKS`).
+- **The problem.** Every world's floor was one baked picture, and the sharpness every world is baked at is lowered until the
+  largest floor fits. A world some hundreds of tiles long cannot fit at all, and on the way down it would have taken the
+  sharpness of every other world with it.
+- **Built.** A world with a side longer than 64 tiles (`GROUNDBIG`) bakes its floor in square blocks of 64 tiles. The blocks
+  within 32 tiles of what the camera looks at are built, all of them when the world is built and then at most one a frame,
+  nearest first; a block farther than 48 tiles is freed. The gap between the two keeps a player walking along a block's edge
+  from building and freeing the same block frame after frame. Each block is painted by the same tile pass as the single
+  picture, with one tile of its neighbours painted round it, so two blocks meet pixel for pixel; without that border a line
+  along every block's edge read differently from the floor beside it (measured then: 7.9% of the pixels along the edge, 1.3%
+  along a tile's edge inside a block). Such a world is left out of the measure that sets every other world's sharpness.
+- **Who it changes.** Every world no side of which is longer than 64 tiles takes the single picture exactly as before. The
+  largest world in each pack, measured 2026-12-05: 30 by 16 tiles in Meridian, 9 by 7 in the oven world, 9 by 6 in the gauge.
+- **Measured.** `test/engine.smoke.js`, grep `THE GROUND IN BLOCKS`. The cost of a long world's blocks was not entered here.
+
+### 2026-12-05 to 2026-12-12 · buildings from outlines: the shape, its roof, its fronts, its window displays and the ledge — written down afterwards (2026-12-12)
+- **Why this entry is late.** Each step was built, checked and merged with its note in the game's version list
+  (`content/meridian/config.js`) and its paragraph in `docs/NEW-WORLD.md`, but none was entered here. This entry is put
+  together on 2026-12-12 from those notes and from the code as it stands; nothing was measured again for it, and what was not
+  recorded at the time is said so.
+- **The shape** (mq-v323, 2026-12-05, the owner's confirmed goal of that day; `engine/engine.js`, grep
+  `BUILDINGS FROM OUTLINES`). A building laid as a ring of corners over the tiles, on whole or half tiles, rather than as
+  tiles. Every tile whose centre is inside is stamped with the reserved solid letter `▓`, so walking, bumping and the reach
+  audits need nothing new. The 3D camera stands one mesh per building from the shape, and the cutaway ghosts the one
+  building that hides the player. The flat cameras and the map paint the footprint in its own colours.
+- **Roofs** (mq-v329, 2026-12-07; grep `ROOFS (mq-v329`). Flat with a low wall round its edge, hip, gable along x or y, or a
+  tower's spire, each part of the building's one mesh, its slopes lit by their own tilt. The cutaway and a tile's height ask
+  the roof where they cross it.
+- **Fronts** (mq-v330, 2026-12-08; grep `FRONTS (mq-v330`). A kit of pieces along a side, under one cornice, band and
+  pillars: a bay with its arched window and shuttered upper window, a tall entrance block with its round arch, a fan window on
+  slim columns, and plain stucco. Then mq-v334 (2026-12-09): a one-storey arched shop bay (`arch`) and a sloped clay-tile band
+  at the eave (`tiles`), which stops at an entrance block. Then mq-v335 (2026-12-09): a shallow blind arch (`niche`), a tall
+  arched way into a covered walkway (`portal`, the look only), and an arched parapet on an entrance block (`crest`).
+- **Window displays** (mq-v331, 2026-12-08; `engine/engine3d.js`, grep `THE WINDOW DISPLAYS`). A bay may say one of six
+  kinds (clothes, shoes, sport, bags, jewellery, cafe): a shallow glass case standing out from the wall, with a lit back
+  panel, a stage, a light bar, clear glass, and its goods on shelves and stands. The panel and the bar keep their light at
+  night. Among the parts the shape builder bakes, the goods alone are drawn finer (a ball 20 round instead of 8, a cylinder 24
+  instead of 10), since they are seen up close behind glass; the only other finer ball is a plant ball whose file asks for
+  one (mq-v332).
+- **The ledge** (mq-v357, 2026-12-12; grep `OLLEDGE`). A flat roof may carry a heavy ledge in place of its low wall,
+  sticking out 0.05 to 0.6 tiles beyond every side and 0.1 to 0.6 thick, its top at the roof's own, so nothing stands above it.
+- **Cost.** Triangles were not counted for this log when these were built. The roof, the fronts and the ledge are part of
+  the building's one mesh, so they add no draw, except that a window display adds two meshes of its own, its glass and
+  its light (the light is not dimmed by the night).
+- **Measured, red first.** `node test/lib/outlines.js` (no browser) plants every rule of the shape, the roofs and the fronts,
+  measures every kind, and holds a building with no roof and no fronts byte for byte to the engine before each step.
+  `test/engine.smoke.js` (grep `outlines:`) stands buildings on pages of their own in every camera. No world here declares an
+  outline, so after every step every world drew exactly as before.
+- **Not done.** The map and the flat cameras show a building's footprint, not its roof or its front, for now, as today.
+  The shop's inside behind a display is not built.
+
+### 2026-12-06 to 2026-12-10 · plants grown from files, the street's five pieces, and the motorbike's first shape — written down afterwards (2026-12-12)
+- **Why this entry is late.** As the buildings-from-outlines entry above: built, checked and merged with their notes in the version list, never
+  entered here. Put together on 2026-12-12 from those notes and the code; nothing measured again.
+- **Plants made of leaves** (mq-v325, 2026-12-06; `engine/engine3d.js`, grep `PLANTS MADE OF LEAVES`). The engine builds a
+  plant from a plant file read as data (`content/<world>/plants/<kind>.json`, never run): the five primitives, one leaf of a
+  named shape (`leaf`), and a cloud of them (`leaf_fill`). A file with any fault is refused whole. Then, 2026-12-07: a plant
+  far away is drawn lighter, each leaf a card of four triangles, its inner leaves left out and the rest a little bigger, and
+  many copies of one plant are drawn in three draws (mq-v326, grep `PLANTVIEW`); a cloud can follow a branch's own path,
+  2 to 32 points with a droop, so each branch carries its own leaves (mq-v327); and the dials, leaves, trunk and branches,
+  locked unless a world says exactly `const PLANTDIALS=true;` (mq-v328, grep `THE PLANT DIALS`). Then, 2026-12-08: how round
+  a ball is drawn, holes in a cloud, a leaf keeping its own shading, leaves in a cone's layers for the conifers, and twelve
+  more leaf shapes (mq-v332; its version note says fourteen, and the engine holds twelve dated that day). Then, 2026-12-10: a pleated fan leaf for the test garden's fan palm (mq-v338).
+- **The street's five** (mq-v333, merged 2026-12-08; its version note says 2026-12-09). A lamp post, a bowl planter, an urn, a bench and a short post, plain shapes
+  in the library, bound to the letters `⫯ ◡ ⚱ ⨅ ⊺`, which no world laid before, and taken only by a world that names them in
+  `SHAPETAKE`.
+- **The motorbike's first shape** (mq-v350, 2026-12-10; it was mq-v344 when its pull request opened). A small electric
+  motorbike for one rider (`SHAPES.motorbike`), bound to no letter, its wheels parts of their own, with named places for a
+  rider's seat, grips and feet. Its second step, bigger with mirrors, a round headlight and a black colourway, is the entry
+  of 2026-12-11 below.
+- **Cost.** The plants' costs are held by their own check (`node test/plants.js`: a ceiling on the triangles of each leaf
+  shape and of each plant) and timed on the test garden's timing page (`test/garden-timing.html`), not entered here. The street's five and the motorbike's first shape were not counted for
+  this log.
+- **Not done.** No world grows a plant from a file, takes the street's five, or takes the motorbike, so no world here draws
+  any of them yet.
+
+### 2026-12-10 to 2026-12-11 · the walkway's structures: five pieces bigger than a tile, stood in a world, drawn in 3D — written down afterwards (2026-12-12)
+- **Why this entry is late.** As the buildings-from-outlines entry above: built, checked and merged with their notes in the
+  version list, never entered here; put together on 2026-12-12 from those notes and the code.
+- **The pieces** (2026-12-10; `engine/shapes.js`, grep `THE WALKWAY'S STRUCTURES`). Pieces of the shape library bigger than
+  a tile, bound to no letter, each saying its footprint (`span`, width by depth in tiles) and where it stands (`at`): a corner
+  porch of arches (mq-v341, 2.9 by 2.3, at a building's front), an arcade of three round arches across a walkway (mq-v342,
+  4 by 0.7), a tall open timber canopy (mq-v348, 4 by 4), a pergola on round columns (mq-v349, 2.3 by 1.5, at a front) and a
+  raised planter bed with a scalloped edge (mq-v349, 2 by 0.9, on the ground). Then their settings: the porch's walled side
+  (a plain wall, a doorway or a window) and which corners carry finials (mq-v351); the arcade's depth, a quarter of a tile to
+  a tile and a half, half a tile when nothing says it (mq-v352); the planter bed planted by name with a plant the library
+  already grows, a small one in two staggered rows and a wider one in one row, a tree turned down with a sentence (mq-v353).
+  Only a test page stands them (`test/structures.html`).
+- **Stood in a world** (mq-v354, 2026-12-11; `engine/engine.js`, grep `STRUCTURES STOOD IN A WORLD`). A pack says
+  `STRUCTURES` by world. Only a post or a pier stops a person: the tiles it shuts alone are stamped with the reserved solid
+  letter `▒`, every other tile under it is walked as floor, and `▒` is drawn as floor in every camera. Every part that says
+  it is a top is kept, so a later snow layer can find it. A declaration with any fault stands nothing.
+- **Drawn in 3D** (mq-v356, 2026-12-11; `engine/engine3d.js`, grep `STRUCTURES IN 3D`). One mesh each, built from the very
+  parts the walking rule read, its lamps lit at night, and it goes to glass as one when it stands between the player and the
+  camera.
+- **Pictures** (`docs/mocks/2026-12-12-walkway-structures/`, taken 2026-12-12 for this entry, not when they were built):
+  each structure in the game's own camera at phone size (390 by 844), from the test page (`test/structures.html`,
+  `?piece=<name>&view=game`), a person 1.8 m tall standing in front of it; the planter bed planted with marigolds. The
+  canopy's sign carries the test page's own invented name.
+- **Cost.** Not counted for this log at the time.
+- **Measured, red first.** `node test/structures.js` (no browser) builds every piece through the engine's own shape
+  builder and asks each the same questions, its footprint, where it stands and that nothing a build does stays behind; `node test/lib/structures-seam.js` (no browser) holds every rule of the seam to a red on its own plant.
+- **Not done.** The map and the flat cameras show no structure, for now, as today. No world stands one yet.
+
+### 2026-12-11 · the motorbike, about 1.2 times bigger, with two small round mirrors, a round headlight and a black colourway — built, and kept (merged 2026-12-11)
 - **The ask** (the owner's confirmed answers of 2026-12-11, on `SHAPES.motorbike`, bound to no letter and laid by no world):
   make it about 1.2 times bigger so it reads as a motorbike at phone size beside the people's heads; keep all three
   colourways; give it two small round mirrors on stalks, shown to him in pictures before they are kept; and give it no map
