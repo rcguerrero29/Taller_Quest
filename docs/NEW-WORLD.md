@@ -156,13 +156,22 @@ a part for itself), but a kitchen refuses a thing whose part carries one.
 
 ### What the engine already has a shape for — and the ONE line you write to take it
 
-`engine/shapes.js` ships nineteen shapes **named by what they are**, not by a letter:
+`engine/shapes.js` ships thirty-nine shapes **named by what they are**, not by a letter (counted 2026-12-12):
 
     plant · tree · desk · table · crate · shelving · fridge · stove
     counter · draftingTable · picketFence · wellRail · doghouse
-    hurdle · tunnel · weavePoles · planter · grass · siteSign
+    hurdle · tunnel · weavePoles · planter · grass · siteSign · dogMess
+    freezer · upperCupboard · lowerCupboard · drawers · wallShelf · worktop
+    wardrobe · kitchenColumn
+    lampPost · bowlPlanter · urn · bench · shortPost
+    porch · arcade · canopy · pergola · planterBed
+    motorbike
 
-`SHAPEBIND` in that file is the engine's reading of its own letters (`P J D T H S W V K A F ◺ 9 3 4 5 b g X`).
+`SHAPEBIND` in that file is the engine's reading of its own letters, 31 of them: `P J D T H S W V K A F ◺ 9 3 4 5 b g X`,
+the kitchen wall's six `▉ ⬒ ⬓ ☷ ⊤ ━` (2026-10-29), the closet `⎕` (2026-10-30) and the street's five `⫯ ◡ ⚱ ⨅ ⊺`
+(2026-12-08), each a letter no world laid before it was bound. Eight shapes are bound to no letter: the five walkway
+structures, `porch` to `planterBed`, which a world stands by name in `STRUCTURES` (§1, before `OUTLINES`); `dogMess`
+and `kitchenColumn`, which the engine stands itself; and the `motorbike`.
 `3 4 5` are the park's agility course; each is turned to the line the dog runs through it, which the
 engine reads off the order the gear is laid on your park's map (mq-v232). `b g X` are the marigold
 planter, a tuft of grass and the site sign (mq-v233).
@@ -252,6 +261,15 @@ Anything else (no line, `1`, `"yes"`) leaves them locked: a dial asked for then 
 A branch is marked for copying by its leaf cloud's `wood`, the number of the cylinder or cone it grows on in the same
 file; a plant that marks none gets no extra branches. A plant the dials take past a ceiling is refused whole, like any
 other file, and says why. The check is `node test/plants.js` (its part K).
+
+A plant file (`content/<world>/plants/<kind>.json`, read as data and never run) is an object, `kind` `category` `height`
+`leafTypes` and `parts`, whose `parts` is a list of parts. Each part is one of the
+five primitives every mesh uses (`box` `sph` `cyl` `cone` `torus`) or one of a plant's own two kinds: `leaf`, one leaf of a
+named leaf shape, and `leaf_fill`, a cloud of them (its `mode`, `shape`, `count`, `seed` and the rest). Each kind takes only the
+keys listed for it in the engine (`engine/engine3d.js`, `PLANTKEYS`), and a key it does not list refuses the file. A world
+that grows plants from files keeps its own record of which plants use each leaf shape, `content/<world>/leaf-uses.json`,
+written by `node scripts/leaf-uses.js` and compared on every build by `node scripts/leaf-uses.js --check`, so the plants a
+shape changes are known before anyone edits it. A world with no `plants` folder keeps none; today that is every world.
 
 ### A world with NO `mesh` anywhere, in 3D — so you can leave it blank on purpose
 
@@ -370,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY DOORS DOORLOOK SOLIDX PETPASS OUTLINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -386,6 +404,22 @@ that decides where a person may stand (the player's step, a neighbour's wander, 
 chat sets somebody down) asks the engine's `shutToPeople` instead. Say nothing and nothing changes. Before you
 declare a letter, make sure it is not the only way anywhere: `test/engine.smoke.js` (grep `pets-only`) declares it on
 a page of its own and fails if the player is cut off from a tile he could reach with it open.
+
+**`STRUCTURES`** (maps.js, by world, mq-v354; stood in 3D from mq-v356) — the shape library's walkway structures, each bigger
+than a tile and bound to no letter, stood by name: `const STRUCTURES={yard:[{shape:"arcade",x:6.5,y:4.5,turn:0}]};` — `shape`
+one of `porch`, `arcade`, `canopy`, `pergola` or `planterBed`; `x` `y` the middle of its footprint, on a whole or a half tile;
+`turn` 0 to 3, quarter turns of its front clockwise seen from above, 0 facing down the rows (an arcade stands across a
+half tile: on a whole tile its piers shut every way through it, and it is refused); `set` only the settings its shape
+lists (a porch its `side`, `wall` and `finials`; an arcade its `depth`; a canopy its `name`; a planter bed its `plant`; a
+pergola none). Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` says
+otherwise, a canopy 4 by 4, a pergola 2.3 by 1.5, a planter bed 2 by 0.9) and where it stands: `front`, with a building from
+an outline (`OUTLINES`, the next paragraph) right behind the middle of its back edge (the porch and the pergola); `walkway`, over the paving (the arcade and
+the canopy); `ground` (the planter bed). Only a post or a pier stops a person: the tiles it shuts alone are stamped with the
+engine's reserved solid letter `▒`, and every other tile under it is walked as plain floor. `▒` is drawn as plain floor in
+every camera, and the structure stands only in the 3D camera, for now, as today. It stands on plain floor inside the world,
+never on a building from an outline, the spawn, a door's landing or a stop, and two may not overlap: a declaration with any
+fault stands nothing and says why at boot (`CRIT structure: …`). Say nothing and nothing changes. `node test/lib/structures-seam.js`
+(no browser) holds every rule to a red on its own plant.
 
 **`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
 `const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a
