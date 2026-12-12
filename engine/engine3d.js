@@ -1316,6 +1316,77 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
     if(glassP.length){const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false});T3.tintables.push(gm);
       kid(glassP,gm,{glass:true,a:T3DSP.ga});}
     if(litP.length)kid(litP,new THREE.MeshBasicMaterial({vertexColors:true}),{lit:true});});}   /* not a tintable: the night does not dim it */
+/* ═══════════ STRUCTURES IN 3D (mq-v356; slice 1b of the shaping step, confirmed on 2026-12-11) ═══════════
+   engine.js (grep "STRUCTURES STOOD IN A WORLD") stands each structure of STRUCT[world] on the walk: its parts already placed
+   in the world (structParts: each part's x and z are the world's x and y, y is up, a tile (x,y) spans x..x+1 and y..y+1, the
+   same frame t3Outlines builds in), the tiles its posts and piers shut, and its tops. This slice draws them, and nothing else
+   changes: what you see is exactly what the walking rule read, part for part.
+   SKELETON (the session's, 2026-12-11; a line the code shows to be wrong is challenged with a file and a line, not built round):
+   1. ONE MESH A STRUCTURE. t3Structures(grp) builds each structure of STRUCT[world] through the shape builder, t3MeshOf(parts,
+      tag, at), exactly as a tile's parts are built: its solid parts one mesh in one tintable material, its glass (a part that
+      says `a` under 1) a transparent child, as t3MeshBuild already does. `tag` is {structure:i, shape:s.shape}; `at` is
+      {world, x, y} of the tile under the structure's middle (Math.floor of s.x and s.y), the one place a corner's two colours
+      are mixed. Nothing is added per tile: a tile a structure shuts still stands nothing of its own (t3Build, grep STRUCTG).
+   2. LIGHTS. A part that says `lit:1` (the canopy's lamps) is drawn as t3Outlines draws a display's light: a child mesh in a
+      MeshBasicMaterial, not a tintable, so the night does not dim it. t3MeshBuild draws `lit` as plain Lambert today, and
+      the lit parts are LIFTED OUT HERE, as t3Outlines does (the builder's choice, 2026-12-11): t3MeshBuild builds every tile
+      of every pack, and teaching it `lit` would make it read a key its one list (PARTKEYS) does not name, which test/prims.js
+      refuses, and would change how any pack part that happened to say `lit` is drawn; lifted here, the tile builder is
+      byte for byte what it was, and only a structure's lamps are drawn lit.
+   3. HIDING YOU. A structure is one object over many tiles, so, like a building from an outline, it is asked by its SHAPE
+      (t3StructHiders, below, joined to t3Near's list in the one place the buildings join it): walking from you toward the
+      camera and a little to either side, does the line pass over a part of it that stands tall enough to hide you there? Then
+      the whole structure goes to glass, as one, and comes back when it no longer hides you; its lamps stay lit and solid, as a
+      building's lights do (t3Reveal swaps the body's material only). Standing under a canopy, a porch's
+      roof or a pergola's beams, the roof over you is between you and the camera, so it goes to glass. A part is asked by its
+      own footprint and top, not by the structure's whole box: a low planter bed beside a tall canopy hides nobody because
+      the canopy is tall. BOTH ARE THE BAKE'S (the builder's, 2026-12-11, against the skeleton's "structPartFoot gives the
+      footprint"): structPartFoot answers null for every part whose lowest point is at or over KNEE (engine/engine.js, grep
+      `if(!(lo<KNEE)||hi<=STEPH)return null;`), and those are exactly the roofs, beams and slats that hide you, so it cannot
+      give their footprint. Each part is baked alone once, as the structure is built (t3BakeParts, the bytes the mesh is made
+      of), and kept on the mesh as its outline seen from above (round its baked corners) and its top (its highest baked
+      corner): what hides you is what you see. The line is the buildings' (T3WAY, t3Near): from T3WAY.from toward the camera
+      out to T3CAMD, and T3WAY.side to either side; where the buildings sample it, a part is asked over the whole strip, so a
+      slat between two samples is not missed, and at the nearest point of it the strip covers, where it hides you most.
+   4. OFF BY DEFAULT. A world with no STRUCT entry builds exactly what it built: no mesh, no draw call, no material, and
+      t3Near's list unchanged.
+   5. THE GROUND. The ground under a structure is painted as the plain floor it was (the seam's rule, held by its check). No
+      shadow is cast under a roof, for now, as today: a later slice, if the pictures ask for it.
+   6. COST. Each structure's triangles and draw calls are what its parts bake to, counted by the check and printed. */
+function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L||!L.length)return;
+  L.forEach((s,i)=>{const at={world,x:Math.floor(s.x),y:Math.floor(s.y)};
+    const bare=q=>{const r=Object.assign({},q);delete r.lit;return r;},lit=s.parts.filter(q=>q.lit).map(bare);
+    const m=t3MeshOf(s.parts.filter(q=>!q.lit),{structure:i,shape:s.shape},at);   /* the solid parts, and the glass a child (1) */
+    if(lit.length){const B=t3BakeParts(lit,tc,at),g=new THREE.BufferGeometry();   /* the lamps, a child the night does not dim (2) */
+      g.setAttribute("position",new THREE.Float32BufferAttribute(B.pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(B.nor,3));
+      g.setAttribute("color",new THREE.Float32BufferAttribute(B.col,3));
+      const k=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true}));k.userData={lit:true};m.add(k);}   /* not a tintable */
+    m.t3Hide=s.parts.map(q=>{const B=t3BakeParts([q],h=>h,null),P=[];   /* each part's outline from above and its top (3) */
+      for(let j=0;j<B.pos.length;j+=3)P.push([B.pos[j],B.pos[j+2]]);
+      return {F:t3Hull(P),top:B.top};}).filter(q=>q.F.length&&q.top>-Infinity);
+    grp.add(m);});}
+/* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
+function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
+  if(Q.length<3)return Q;
+  Q.forEach(q=>{while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=1e-12)lo.pop();lo.push(q);});
+  Q.reverse().forEach(q=>{while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=1e-12)up.pop();up.push(q);});
+  const H=lo.slice(0,-1).concat(up.slice(0,-1));return H.length?H:[Q[0]];}
+/* how far toward the camera the nearest point of outline F lies inside the strip the line from (hx,hz) sweeps (along
+   (ux,uz) from T3WAY.from out to T3CAMD, T3WAY.side to either side, the side being (uz,-ux) as t3Near walks it); null
+   when F does not reach into the strip. F is clipped to the strip, one edge of it at a time (Sutherland and Hodgman) */
+function t3StripNear(F,hx,hz,ux,uz){let Q=F.map(([x,z])=>{const dx=x-hx,dz=z-hz;return [dx*ux+dz*uz,dx*uz-dz*ux];});
+  const S=T3WAY.side,cut=(f,v)=>{if(!Q.length)return;const o=[];   /* keep where f(p) >= 0 */
+    for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],fa=f(a),fb=f(b);
+      if(fa>=0)o.push(a);
+      if(Q.length>1&&(fa>=0)!==(fb>=0)){const k=fa/(fa-fb);o.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);}}
+    Q=o;};
+  cut(p=>p[0]-T3WAY.from);cut(p=>T3CAMD-p[0]);cut(p=>p[1]+S);cut(p=>S-p[1]);
+  return Q.length?Math.min(...Q.map(p=>p[0])):null;}
+/* the structures that hide you from the camera at (hx,hz) looking along (ux,uz) (t3Near's frame), each as t3Near lists a
+   building: {x:hx, z:hz, h:<its top>, o:<its mesh>}; [] when the world stands none */
+function t3StructHiders(hx,hz,ux,uz){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L||!L.length)return [];
+  return T3.group.children.filter(o=>o.userData&&o.userData.structure!==undefined&&Array.isArray(o.t3Hide)&&o.t3Hide.some(q=>{
+    const t=t3StripNear(q.F,hx,hz,ux,uz);return t!==null&&t3Hides(q.top,t);})).map(o=>({x:hx,z:hz,h:o.t3Top,o}));}
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
@@ -1649,7 +1720,7 @@ function t3Build(key){
     }
     if(!SOLID.has(gch))continue;
     if(gch===OUTLINEG)continue;   /* a building from an outline stands once, as its shape (t3Outlines, after this loop) */
-    if(gch===STRUCTG)continue;    /* a tile a structure shuts stands nothing of its own: it is the floor it was (engine.js, grep "STRUCTURES STOOD IN A WORLD"; the structure is stood in slice 1b) */
+    if(gch===STRUCTG)continue;    /* a tile a structure shuts stands nothing of its own: it is the floor it was (engine.js, grep "STRUCTURES STOOD IN A WORLD"; the structure is stood as one mesh of its own, grep "STRUCTURES IN 3D") */
     const m=TILES[gch]||{lift:7,kind:"prop"},kd=m.kind;
     if(kd==="water")continue; /* painted into the ground */
     if(t3MeshTile(gch,x,y,cx,cz))continue; /* the `mesh` view beats box, billboard and even wall: the pack said what shape it is */
@@ -1733,6 +1804,7 @@ function t3Build(key){
     }
   }
   t3Outlines(grp);   /* the buildings from outlines, one mesh each */
+  t3Structures(grp); /* the structures stood in this world, one mesh each (grep "STRUCTURES IN 3D") */
   /* Decor: the pack's landmarks. A flat thing declared on a SOLID tile is paint — it goes on
      that box's open face as a plane, so a mural stays on its wall from every camera stop.
      A decor on open ground is an object, so it gets a billboard. (Pili's rule: flat on walls,
@@ -5610,6 +5682,10 @@ function t3Pick(clientX,clientY){if(!T3.renderer||!T3.cam||!T3.group||typeof THR
    of you and its two neighbours drop to a knee-high stub in the wall's top colour (t3Reveal);
    everything else, the far wall included, stays whole. */
 const T3CAMD=7.4,T3CAMH=6.2,T3STUB=0.28,T3GHOST=0.68;
+/* THE LINE FROM YOU TOWARD THE CAMERA that a building from an outline and a structure are both asked along (t3Near, grep
+   "A BUILDING FROM AN OUTLINE"; t3StructHiders, grep "STRUCTURES IN 3D"): it starts `from` toward the camera and looks
+   `side` to either side, in tiles. One place, so the two can never be asked along two different lines. */
+const T3WAY=Object.freeze({from:0.5,side:0.45});
 /* ---- and how see-through a thing you stand UNDER is, which is not T3GHOST ----
    T3GHOST IS SHARED AND STAYS WHERE IT IS. It is the ghost for every ghosted object in both games
    — the appliances, the stalls, the lintels, the door glows. Round three of this lane moved it to
@@ -5790,14 +5866,15 @@ function t3Near(x,y,yaw,fake){ /* the pieces nearest (x,y) that hide you at this
      not over the edge you stand by. With no roof olTopAt is h, so a building without one is asked exactly as before. */
   const blds=fake?[]:T3.group.children.filter(o=>o.userData&&o.userData.building&&typeof OUTL==="object"&&OUTL[world]&&OUTL[world][o.userData.outline])
     .filter(o=>{const ol=OUTL[world][o.userData.outline];
-      for(let t=0.5;t<T3CAMD;t+=0.25)for(const s of [-0.45,0,0.45]){const px=hx+ux*t+uz*s,pz=hz+uz*t-ux*s;
+      for(let t=T3WAY.from;t<T3CAMD;t+=0.25)for(const s of [-T3WAY.side,0,T3WAY.side]){const px=hx+ux*t+uz*s,pz=hz+uz*t-ux*s;
         if(outlineIn(ol.pts,px,pz)&&t3Hides(olTopAt(ol,px,pz),t))return true;}
       return false;}).map(o=>{const ol=OUTL[world][o.userData.outline];return {x:hx,z:hz,h:ol.h+olRise(ol),o};});
   /* the buildings join the list in ONE place, whether or not anything else hides you (a check that asks one case asks both) */
   const dmin=hits.length?Math.min(...hits.map(e=>e.d)):0; /* the nearest thing; its neighbours one tile either side, in the same row */
   const near=hits.length?pieces.filter(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
     return Math.abs(d-dmin)<0.55&&side<1.6&&t3Hides(p.h,Math.max(d,0.4));}):[];
-  return near.concat(blds);}
+  const sts=fake?[]:t3StructHiders(hx,hz,ux,uz);   /* the structures join it here too (grep "STRUCTURES IN 3D", rule 3) */
+  return near.concat(blds,sts);}
 /* #140: TWO ways out of the way, because a wall and a tree are not the same thing.
    A wall is a plane you are meant to see over: dropping it to a knee-high stub in its own top colour
    reads as a cutaway, which is what every third-person camera does, and it is what the owner already

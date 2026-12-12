@@ -47,7 +47,7 @@
      in any pack's content, on plain floor where it cuts nobody off; its shut tiles are drawn in each flat camera and the map
      and the same tiles drawn again with "." in their place, every pixel of the tile and of the tile under it compared; the
      person may not step onto a shut tile and walks through its open arch from its front to its back; the 3D camera stands
-     nothing on a shut tile (the structure itself is slice 1b's). And a declaration with a fault, on a page of its own, stands
+     nothing on a shut tile (the structure itself is one mesh of its own, held by test/lib/structures-3d.js). And a declaration with a fault, on a page of its own, stands
      nothing and says so at boot.
    Run:  node test/lib/structures-seam.js                 this tree, held to origin/main for 6 and 8
          node test/lib/structures-seam.js --base <ref>    … to another commit
@@ -703,7 +703,7 @@ module.exports = async function structuresCheck({ browser, file, page, boot }) {
         if (has3d) { camSet('3d'); let ok = false; try { ok = draw3d(); } catch (e) { R.push(id + ' in 3d throws: ' + e.message); }
           if (!ok || T3.fail) R.push(id + ' with an arcade planted did not render in 3D');
           else { const on = T3.group.children.filter(q => { const u = q.userData || {}; return u.x !== undefined && shut.some(([x, y]) => u.x === x && u.y === y); });
-            if (on.length) R.push(on.length + ' thing(s) stand in 3D on a shut tile, the first tagged ' + JSON.stringify(on[0].userData) + ': the structure itself is not stood until slice 1b');
+            if (on.length) R.push(on.length + ' thing(s) stand in 3D on a shut tile, the first tagged ' + JSON.stringify(on[0].userData) + ': the structure itself is one mesh of its own, standing on no tile');
             shut.forEach(([x, y]) => { const t = t3TileTop(x, y), f = t3TileTop(a + 2, b); if (Math.abs(t - f) > 1e-9) R.push('t3TileTop at (' + x + ',' + y + ') says ' + t + ', and the floor beside it is ' + f); }); } }
         return { R, has3d };
       } finally { Date.now = now0; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; dir = keep.dir; held = keep.held; moving = keep.moving; camSet(keep.cam); }
@@ -711,7 +711,7 @@ module.exports = async function structuresCheck({ browser, file, page, boot }) {
     r.R.forEach(m => P.push(m));
     if (err.length) P.push('the page with an arcade planted threw: ' + err[0].split('\n')[0]);
     await pp.close();
-    if (!r.R.length && !err.length) said.push('an arcade planted on a half tile at ' + id + ' (' + (a + 2.5) + ',' + (b + 0.5) + ') shuts its four piers\' tiles, lets him through its open arch front to back and not onto a pier, and draws as plain floor in the top, front and iso cameras, the map and its directory look' + (r.has3d ? ', and the 3D ground, with nothing of it in 3D yet' : ' (this shell has no 3D)'));
+    if (!r.R.length && !err.length) said.push('an arcade planted on a half tile at ' + id + ' (' + (a + 2.5) + ',' + (b + 0.5) + ') shuts its four piers\' tiles, lets him through its open arch front to back and not onto a pier, and draws as plain floor in the top, front and iso cameras, the map and its directory look' + (r.has3d ? ', and the 3D ground, with nothing in 3D standing on a shut tile of its own' : ' (this shell has no 3D)'));
   }
   /* closed by default: a fault stands nothing and says so */
   {
