@@ -1621,6 +1621,23 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Then, a natural pace** (the owner's decision: proportions kept, feet may glide): steps a second follow his speed, held between `BODYSTEPS` (2 and 5), from the distance and time handed to `t3Body`, never the clock inside the pose; standing, he rests as before.
 - **Measured, red first** on the first mq-v260: at the game's speed about 23 steps a second where 5 is the most; slowly, under 2; a foot always down and none in the ground. A copy with the limits removed is red in the upper sentence.
 
+### 2026-12-05 · the ground baked in blocks for a long world — written down afterwards (2026-12-12)
+- **Why this entry is late.** Built, checked and merged with its note in the version list (mq-v324), never entered here;
+  put together on 2026-12-12 from that note and the engine's own comment (`engine/engine3d.js`, grep `THE GROUND IN BLOCKS`).
+- **The problem.** Every world's floor was one baked picture, and the sharpness every world is baked at is lowered until the
+  largest floor fits. A world some hundreds of tiles long cannot fit at all, and on the way down it would have taken the
+  sharpness of every other world with it.
+- **Built.** A world with a side longer than 64 tiles (`GROUNDBIG`) bakes its floor in square blocks of 64 tiles. The blocks
+  within 32 tiles of what the camera looks at are built, all of them when the world is built and then at most one a frame,
+  nearest first; a block farther than 48 tiles is freed. The gap between the two keeps a player walking along a block's edge
+  from building and freeing the same block frame after frame. Each block is painted by the same tile pass as the single
+  picture, with one tile of its neighbours painted round it, so two blocks meet pixel for pixel; without that border a line
+  along every block's edge read differently from the floor beside it (measured then: 7.9% of the pixels along the edge, 1.3%
+  along a tile's edge inside a block). Such a world is left out of the measure that sets every other world's sharpness.
+- **Who it changes.** Every world no side of which is longer than 64 tiles takes the single picture exactly as before. The
+  largest world in each pack, measured 2026-12-05: 30 by 16 tiles in Meridian, 9 by 7 in the oven world, 9 by 6 in the gauge.
+- **Measured.** `test/engine.smoke.js`, grep `THE GROUND IN BLOCKS`. The cost of a long world's blocks was not entered here.
+
 ### 2026-12-05 to 2026-12-12 · buildings from outlines: the shape, its roof, its fronts, its window displays and the ledge — written down afterwards (2026-12-12)
 - **Why this entry is late.** Each step was built, checked and merged with its note in the game's version list
   (`content/meridian/config.js`) and its paragraph in `docs/NEW-WORLD.md`, but none was entered here. This entry is put
@@ -1655,6 +1672,31 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** The map and the flat cameras show a building's footprint, not its roof or its front, for now, as today.
   The shop's inside behind a display is not built.
 
+### 2026-12-06 to 2026-12-10 · plants grown from files, the street's five pieces, and the motorbike's first shape — written down afterwards (2026-12-12)
+- **Why this entry is late.** As the buildings-from-outlines entry above: built, checked and merged with their notes in the version list, never
+  entered here. Put together on 2026-12-12 from those notes and the code; nothing measured again.
+- **Plants made of leaves** (mq-v325, 2026-12-06; `engine/engine3d.js`, grep `PLANTS MADE OF LEAVES`). The engine builds a
+  plant from a plant file read as data (`content/<world>/plants/<kind>.json`, never run): the five primitives, one leaf of a
+  named shape (`leaf`), and a cloud of them (`leaf_fill`). A file with any fault is refused whole. Then, 2026-12-07: a plant
+  far away is drawn lighter, each leaf a card of four triangles, its inner leaves left out and the rest a little bigger, and
+  many copies of one plant are drawn in three draws (mq-v326, grep `PLANTVIEW`); a cloud can follow a branch's own path,
+  2 to 32 points with a droop, so each branch carries its own leaves (mq-v327); and the dials, leaves, trunk and branches,
+  locked unless a world says exactly `const PLANTDIALS=true;` (mq-v328, grep `THE PLANT DIALS`). Then, 2026-12-08: how round
+  a ball is drawn, holes in a cloud, a leaf keeping its own shading, leaves in a cone's layers for the conifers, and fourteen
+  more leaf shapes (mq-v332). Then, 2026-12-10: a pleated fan leaf for the test garden's fan palm (mq-v338).
+- **The street's five** (mq-v333, 2026-12-09). A lamp post, a bowl planter, an urn, a bench and a short post, plain shapes
+  in the library, bound to the letters `⫯ ◡ ⚱ ⨅ ⊺`, which no world laid before, and taken only by a world that names them in
+  `SHAPETAKE`.
+- **The motorbike's first shape** (mq-v350, 2026-12-10; it was mq-v344 when its pull request opened). A small electric
+  motorbike for one rider (`SHAPES.motorbike`), bound to no letter, its wheels parts of their own, with named places for a
+  rider's seat, grips and feet. Its second step, bigger with mirrors, a round headlight and a black colourway, is the entry
+  of 2026-12-11 below.
+- **Cost.** The plants' costs are held by their own check (`node test/plants.js`: a ceiling on the triangles of each leaf
+  shape and of each plant) and timed on the test garden's timing page (`test/garden-timing.html`), not entered here. The street's five and the motorbike's first shape were not counted for
+  this log.
+- **Not done.** No world grows a plant from a file, takes the street's five, or takes the motorbike, so no world here draws
+  any of them yet.
+
 ### 2026-12-10 to 2026-12-11 · the walkway's structures: five pieces bigger than a tile, stood in a world, drawn in 3D — written down afterwards (2026-12-12)
 - **Why this entry is late.** As the buildings-from-outlines entry above: built, checked and merged with their notes in the
   version list, never entered here; put together on 2026-12-12 from those notes and the code.
@@ -1679,7 +1721,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   builder and asks each the same questions, its footprint, where it stands and that nothing a build does stays behind; `node test/lib/structures-seam.js` (no browser) holds every rule of the seam to a red on its own plant.
 - **Not done.** The map and the flat cameras show no structure, for now, as today. No world stands one yet.
 
-### 2026-12-11 · the motorbike, about 1.2 times bigger, with two small round mirrors, a round headlight and a black colourway — built, not yet kept
+### 2026-12-11 · the motorbike, about 1.2 times bigger, with two small round mirrors, a round headlight and a black colourway — built, and kept (merged 2026-12-11)
 - **The ask** (the owner's confirmed answers of 2026-12-11, on `SHAPES.motorbike`, bound to no letter and laid by no world):
   make it about 1.2 times bigger so it reads as a motorbike at phone size beside the people's heads; keep all three
   colourways; give it two small round mirrors on stalks, shown to him in pictures before they are kept; and give it no map
