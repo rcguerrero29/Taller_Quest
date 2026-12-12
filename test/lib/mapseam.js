@@ -10,7 +10,7 @@
        speaks. Standing in EVERY world in turn, the plan is drawn twice by each engine (the two must agree, or nothing here
        could be held) and the two engines' plans are held pixel for pixel, the whole canvas, its size included. Then the map
        is opened by its own function on each: the overlay holds the same elements on both, and no zoom button. Green by
-       construction on any commit whose engine is the base's; planted red in a copy (see the pull request).
+       construction on any commit whose engine is the base's; planted red in a copy (PLANTED, below).
    2 · A WORLD THAT DRAWS ITS OWN MAP AND ZOOMS, ON A PAGE OF ITS OWN (never in any pack's content): the first panel of the
        plan is given a plain drawing (cream boxes raised a little, and made-up labels), and zoom up to 3. The map is opened
        with its real button. The engine must call the drawing, for that world, with a copy of its rows that cannot be changed,
@@ -46,7 +46,34 @@
        standing the player beside it), and one by the mouse; the ◉ reaches as far on the screen at both, within a pixel.
        Closed, on two more pages: PLANDIRECTORY "yes" is told at boot in red, draws nothing and turns no zoom on; a name that is
        no place is told in red and dropped, and the good names are not told; PLANZOOM false keeps zoom off; a place with a
-       drawing of its own (PLANDRAW) keeps it; and the look that throws leaves the engine's tiles, pixel for pixel, told once. */
+       drawing of its own (PLANDRAW) keeps it; and the look that throws leaves the engine's tiles, pixel for pixel, told once.
+
+   PLANTED, each in a copy outside the repository, and each red; written here on 2026-12-12 from the pull requests that made
+   this check (178 and 181, both merged 2026-12-09) and the two that mended it (200 and 201, both merged 2026-12-11), where
+   what each printed was recorded word for word.
+   · The world's own drawing and its zoom (178): the unset map changed by a shade, the fold's shadow .13 to .14 ("60 of 60
+     plans differ … 280 of 298 rows of pixels differ"); the engine never calling the world's drawing ("the engine never
+     called the world's own drawing of its map", and "called 0 time(s)" from the closed page); zoom one step past its limit
+     ("zoom up to 3 steps through [1,1.5,2.25,3,4.5]", "the zoom went outside its limits", and PLANZOOM {max: 99} "zooms to
+     9, and it is held to 6"); the ring scaled with the zoom ("reaches 35.1 px on the screen at zoom 3 and 11.6 px at zoom
+     1").
+   · The directory look (181): the engine's labels drawn in the look's hand with no key ("60 of 60 plans differ … 73 of 298
+     rows"); zoom on with the look and no PLANZOOM ("with the directory look and no PLANZOOM the map does not zoom, and it
+     zooms"); the look skipping the first panel ("never called for st, a panel of the plan"); buildings drawn flat ("is not
+     raised: above its footprint the look draws grass", and its roof colour where its south wall stands); walls flat and
+     furniture filling its tile ("is not a raised strip on a floor", "is not a small flat shape on the floor"); doors in the
+     floor's colour ("drawn as the floor, and a door is marked in gold"); a tap read without the zoom ("a tap on the mark
+     drawn at 27,7 chose nothing", at zoom 1 and at 3); the ring growing with the zoom on the look ("reaches 30.3 px on the
+     screen at zoom 3 and 11.7 px at zoom 1"); the closing undone ("PLANDIRECTORY "yes" was not told at boot in red", a bad
+     name kept, "PLANZOOM false with the directory look still zooms", and the look drawn over a place's own PLANDRAW); a
+     throw let out of the drawing ("threw out of the drawing of the map: a planted fault"). After review, five more: the
+     look handed no outlines ("where its roof stands, and it is its roof colour"); roads read as floor ("a road is road grey
+     in only 0 of 75 tile(s)", and "dashed along its middle in only 0 of 28 tile(s)"); water read as floor ("water is water
+     blue in only 0 of 14 tile(s)"); a label that does not rise with its roof ("rises 0.0 px with a roof 12.6 px up"); the
+     light-or-dark test flipped ("is written in #f2eee0, and a pale label is written in the look's ink #3b3328").
+   · Mended since (200 and 201): the engine letting only one of two outlined buildings stand ("1 of the 2 buildings planted
+     for the directory look stand"); the room's floor drawn grey ("only 0% of the room is drawn in the floor's cream, and 54%
+     of its tiles are floor, so at least 25% is"). */
 'use strict';
 const path = require('path'), fs = require('fs');
 
