@@ -399,6 +399,9 @@ stands nothing and says why at boot (`CRIT outline: …`). Say nothing and nothi
 
 **A roof on an outline** (`roof`, mq-v329) — an outline may say one, an object that names its kind; heights are in tiles:
 `{kind:"flat",wall:0.3}` a flat top at `h` with a low wall round its whole edge (0.05 to 0.6 tall), on any outline;
+`{kind:"flat",ledge:{out:0.25,thick:0.3}}` (mq-v357) the same flat top with a heavy ledge round its whole edge instead of the
+low wall, sticking out `out` beyond every side (0.05 to 0.6) and `thick` deep (0.1 to 0.6), its top at `h`, so nothing stands
+above the roof (a flat roof says its low wall or its ledge, never both);
 `{kind:"hip",rise:1.2}` sloped on all four sides to a ridge, or to a point on a square (rise 0.1 to 3);
 `{kind:"gable",rise:1,along:"x"}` a ridge along `"x"` or `"y"`, its two end walls filled in the wall colour (rise 0.1 to 3);
 `{kind:"gable",rise:1,ends:1}` (mq-v358) the same on any four corners that turn the same way: `ends` names a side (0 to 3,
@@ -411,7 +414,8 @@ middle, the ridge running from peak to peak; where an eave does not run alongsid
 says `ends`, four corners that each turn the same way (no corner on a straight run); a tower only a convex outline. In 3D the
 roof is part of the building's one mesh (no extra draw), its slopes lit by their own tilt, and the cutaway and a tile's height
 ask the roof where they cross it. The flat cameras and the map draw the building as before, its top in a sloped roof's own
-colour. A fault in a roof (an unknown kind or key, a number out of its range or not a number, a colour not `#rrggbb`, a gable
+colour. A fault in a roof (an unknown kind or key, a number out of its range or not a number, a colour not `#rrggbb`, a low
+wall and a ledge both, a ledge that is not an object of its two numbers, a gable
 with no axis or with an axis and its ends both, ends that are no side, a hip or a gable along an axis on anything but such a
 rectangle, a gable that says its ends on anything but four corners that each turn the same way, a tower on an outline that
 turns inward) is a fault of its
