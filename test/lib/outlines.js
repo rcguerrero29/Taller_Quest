@@ -108,6 +108,19 @@ const REDS = [
     ['a hip on a square turned on its corner', { kind: 'hip', rise: 1 }, 'four-cornered rectangle', [[2.5, 0], [3.5, 1], [2.5, 2], [1.5, 1]]],
     ['a hip on an L', { kind: 'hip', rise: 1 }, 'four-cornered rectangle', 'L'],
     ['a tower on an L', { kind: 'tower', rise: 1 }, 'convex outline: this one turns inward at corner 3', 'L'],
+    /* A FLAT ROOF'S LEDGE (mq-v357): in place of its low wall, never with it, each number in its range */
+    ['a flat roof that says a low wall and a ledge', { kind: 'flat', wall: 0.2, ledge: { out: 0.25, thick: 0.3 } }, 'roof says a low wall and a ledge'],
+    ['a ledge that is a number', { kind: 'flat', ledge: 1 }, 'roof ledge is 1'],
+    ['a ledge that is nothing', { kind: 'flat', ledge: null }, 'roof ledge is null'],
+    ['a ledge that is a list', { kind: 'flat', ledge: [0.25, 0.3] }, 'a ledge is an object'],
+    ['a ledge that says a key it has not', { kind: 'flat', ledge: { out: 0.25, thick: 0.3, rise: 1 } }, 'roof ledge says "rise"'],
+    ['a ledge that sticks out too little', { kind: 'flat', ledge: { out: 0.04, thick: 0.3 } }, 'roof ledge out is 0.04'],
+    ['a ledge that sticks out too far', { kind: 'flat', ledge: { out: 0.61, thick: 0.3 } }, 'roof ledge out is 0.61'],
+    ['a ledge too thin', { kind: 'flat', ledge: { out: 0.25, thick: 0.09 } }, 'roof ledge thick is 0.09'],
+    ['a ledge too deep', { kind: 'flat', ledge: { out: 0.25, thick: 0.61 } }, 'roof ledge thick is 0.61'],
+    ['a ledge that says not how far it sticks out', { kind: 'flat', ledge: { thick: 0.3 } }, 'roof ledge out is undefined'],
+    ['a ledge\'s depth in words', { kind: 'flat', ledge: { out: 0.25, thick: '0.3' } }, 'roof ledge thick is "0.3"'],
+    ['a hip that says a ledge', { kind: 'hip', rise: 1, ledge: { out: 0.25, thick: 0.3 } }, 'roof says "ledge"', 'R'],
   ].map(([why, roof, words, pts]) => ['roof', why, { t: [Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})] }, null, words]),
   /* FRONTS (mq-v330): every way a front can be wrong, each by its rule and the words that say which; on the rectangle, whose
      side 0 is three tiles long and side 1 two, at h 2 unless the plant says another height */
@@ -194,6 +207,8 @@ const GOODS = [
   ['a tower on the slanted ring', { kind: 'tower', rise: 0.2 }],
   ['a tower on a convex ring with a corner in a straight side', { kind: 'tower', rise: 6, c: '#4A5A7A' }, [[1, 0], [2.5, 0], [4, 0], [4, 2], [1, 2]]],
   ['a roof that is said and left undefined', undefined],
+  ['a flat roof with a ledge, at the ends of its ranges', { kind: 'flat', ledge: { out: 0.05, thick: 0.6 } }],
+  ['a flat roof with a ledge on an L, its own colour, at the other ends', { kind: 'flat', ledge: { out: 0.6, thick: 0.1 }, c: '#D9C7A0' }, 'L'],
 ].map(([why, roof, pts]) => [why, Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})]).concat([
   /* and every front that is right names nothing: each kind at both ends of its width, with every thing it may say and without */
   ['a front of plain wall on the slanted ring\'s first side', { fronts: [{ edge: 0, pieces: [{ kind: 'wall', w: 3 }] }] }],
@@ -711,6 +726,59 @@ function nodeCheck(argv) {
       if (T.olCap(ol) !== capShown) F.push(why + ': the flat cameras show its top in ' + T.olCap(ol) + ', and it is ' + capShown);
     }
   });
+  /* ---- a flat roof's ledge (mq-v357): in place of the low wall, a slab round the whole edge, its top at h, sticking out `out`
+     beyond every side and `thick` deep, in the roof's colour: six triangles a side (top, underside, outer face), nothing above h */
+  const OCT = [[2, 0], [4, 0], [5.5, 1.5], [5.5, 3.5], [4, 5], [2, 5], [0.5, 3.5], [0.5, 1.5]];   /* a round building, eight-sided */
+  const LEDGES = [
+    ['a ledge on a rectangle', rect(R3), 2, { kind: 'flat', ledge: { out: 0.25, thick: 0.3 } }, '#B5653A'],
+    ['a ledge on an L, its own colour', ELL, 1.5, { kind: 'flat', ledge: { out: 0.6, thick: 0.1 }, c: '#D9C7A0' }, '#D9C7A0'],
+    ['a ledge on an eight-sided round building, about 7 metres tall', OCT, 3.9, { kind: 'flat', ledge: { out: 0.25, thick: 0.31 } }, '#B5653A'],
+  ];
+  LEDGES.forEach(([why, pts, h, roof, rc]) => {
+    const ol = { pts, wall: '#B5653A', cap: '#6B3A26', h, roof, tiles: [] }, n0 = pts.length, { out, thick } = roof.ledge;
+    const bad = typeof T.outlineFaults === 'function' ? T.outlineFaults({ t: [{ pts, wall: ol.wall, cap: ol.cap, h, roof }] }, { t: Array(6).fill('.'.repeat(8)) }, []) : [];
+    if (bad.length) { F.push(why + ' is refused: ' + bad[0].rule + ': ' + bad[0].msg); return; }
+    let ms; try { ms = build(T, ol); } catch (e) { F.push(why + ' throws as it is built: ' + e.message); return; }
+    if (ms.length !== 1) { F.push(why + ' stands ' + ms.length + ' meshes, and it is one, roof and all'); return; }
+    const m = ms[0], g = m.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, n = P.length / 9;
+    const tris = 2 * n0 + (n0 - 2) + 6 * n0;
+    if (n !== tris) F.push(why + ' costs ' + n + ' triangles, and it is ' + tris + ' (its walls, its top, and six a side for its ledge)');
+    let ymax = -Infinity, ymin = Infinity; for (let i = 1; i < P.length; i += 3) { ymax = Math.max(ymax, P[i]); }
+    if (!near(ymax, h)) F.push(why + ': its top is at ' + ymax + ', and a ledge stands nothing above the roof, so it is ' + h);
+    if (!near(m.t3Top, h)) F.push(why + ' says it is ' + m.t3Top + ' tall, and its top is at ' + h);
+    const c = T.olMid(pts);
+    if (T.olRise(ol) !== 0) F.push(why + ': olRise says ' + T.olRise(ol) + ', and a ledge rises nothing above the roof');
+    if (!near(T.olTopAt(ol, c[0], c[1]), h)) F.push(why + ': the cutaway asks ' + T.olTopAt(ol, c[0], c[1]) + ' of its middle, and its top there is ' + h);
+    if (T.olCap(ol) !== '#6B3A26') F.push(why + ': the flat cameras show its top in ' + T.olCap(ol) + ', and a flat roof\'s top is its cap');
+    const want = tc3(rc), cap = tc3('#6B3A26');
+    /* each side's outward normal, read from the ring as the engine reads it */
+    const NS = pts.map((p, j) => { const q = pts[(j + 1) % n0], dx = q[0] - p[0], dz = q[1] - p[1], len = Math.hypot(dx, dz); let nx = dz / len, nz = -dx / len;
+      if (T.outlineIn(pts, (p[0] + q[0]) / 2 + nx * 0.01, (p[1] + q[1]) / 2 + nz * 0.01, true)) { nx = -nx; nz = -nz; } return [nx, nz]; });
+    const dist = (j, x, z) => (x - pts[j][0]) * NS[j][0] + (z - pts[j][1]) * NS[j][1];   /* how far out from side j's line */
+    let wound = 0, unit = 0, deck = 0, band = 0, under = 0, notCol = 0, below = 0; const faces = pts.map(() => 0);
+    for (let t = 0; t < n; t++) { const i = t * 9, v = k => [P[i + 3 * k], P[i + 3 * k + 1], P[i + 3 * k + 2]];
+      const [a, b, cc] = [v(0), v(1), v(2)], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [cc[0] - a[0], cc[1] - a[1], cc[2] - a[2]];
+      const cr = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], nv = [N[i], N[i + 1], N[i + 2]];
+      if (cr[0] * nv[0] + cr[1] * nv[1] + cr[2] * nv[2] <= 0) wound++;
+      for (let k = 0; k < 3; k++) { const j = i + 3 * k; if (!near(Math.hypot(N[j], N[j + 1], N[j + 2]), 1)) unit++; }
+      const ys = [a[1], b[1], cc[1]], inLedge = [0, 1, 2].every(k => isCol(C, i + 3 * k, want));
+      if (ys.every(y => near(y, h)) && nv[1] > 0.99 && [0, 1, 2].every(k => isCol(C, i + 3 * k, cap))) { deck++; continue; }
+      if (ys.every(y => near(y, h)) && nv[1] > 0.99) { band++; if (!inLedge) notCol++; continue; }
+      if (ys.every(y => near(y, h - thick)) && nv[1] < -0.99) { under++; if (!inLedge) notCol++; continue; }
+      if (Math.abs(nv[1]) < 1e-6 && ys.every(y => y > h - thick - 1e-6)) {   /* a face standing up, in the ledge's depth: whose? */
+        const j = NS.findIndex((s, q) => near(s[0], nv[0]) && near(s[1], nv[2]) && [a, b, cc].every(p => near(dist(q, p[0], p[2]), out)));
+        if (j >= 0) { faces[j]++; if (!inLedge) notCol++; continue; } }
+      if (ys.some(y => y > h - thick + 1e-6 && y < h - 1e-6) && !(Math.abs(nv[1]) < 1e-6 && [a, b, cc].every(p => pts.some((s, q) => near(dist(q, p[0], p[2]), 0))))) below++; }
+    if (wound) F.push(why + ': ' + wound + ' triangle(s) are wound away from the way they face, so the camera sees through them');
+    if (unit) F.push(why + ': ' + unit + ' corner(s) carry a normal that is not one long, so the light on them is wrong');
+    if (deck !== n0 - 2) F.push(why + ' keeps ' + deck + ' triangle(s) of its top at h in the cap colour, and it is ' + (n0 - 2));
+    if (band !== 2 * n0) F.push(why + ': its ledge has ' + band + ' triangle(s) of top at h facing up, and it is ' + (2 * n0) + ', two a side');
+    if (under !== 2 * n0) F.push(why + ': its ledge has ' + under + ' triangle(s) of underside at ' + (h - thick) + ' facing down, and it is ' + (2 * n0) + ', two a side');
+    faces.forEach((f, j) => { if (f !== 2) F.push(why + ': the side from (' + pts[j] + ') to (' + pts[(j + 1) % n0] + ') has ' + f + ' triangle(s) of ledge face standing ' + out + ' out from it, from ' + (h - thick) + ' to ' + h + ', and it is two'); });
+    if (notCol) F.push(why + ': ' + notCol + ' triangle(s) of its ledge are not in its roof colour ' + rc);
+    if (below) F.push(why + ': ' + below + ' triangle(s) stand in the ledge\'s depth that are neither its faces nor the walls');
+  });
+  if (!F.some(f => LEDGES.some(k => f.startsWith(k[0])))) said.push(LEDGES.length + ' flat roofs with a ledge, on a rectangle, an L and an eight-sided round building: each six triangles a side and nothing more, its top at h with nothing above it, its top at h in the cap, its ledge\'s top, underside and outer face on every side, the outer face standing exactly as far out as it says, all in the roof\'s colour');
   if (typeof T.olRoofAt === 'function') {   /* with no roof, every answer is the building's own, as before */
     const ol = { pts: rect(R3), wall: '#B5653A', cap: '#6B3A26', h: 1.7, tiles: [] };
     const got = [T.olRoofAt(ol, 4.5, 2), T.olTopAt(ol, 4.5, 2), T.olRise(ol), T.olCap(ol)];
