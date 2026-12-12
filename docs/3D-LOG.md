@@ -1739,6 +1739,6 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **The pictures** (`docs/mocks/2026-12-12-gable-four-corners/`, the 3D camera at phone size from four turns): a gable on a
   building with one slanted side, one on four corners with no two sides alike, and a gable along x on a rectangle beside
   them as it was, planted on plain floor by the picture script, in no pack.
-- **Not done.** No world lays one yet: the district's buildings have five to sixteen corners, and laying their roofs in
-  four-cornered sections comes in the next steps. The browser part of the outline check plants no gable that says its ends
+- **Not done.** No world lays one yet: a building of five to sixteen corners takes its roof as several four-cornered
+  sections, which comes in the next step. The browser part of the outline check plants no gable that says its ends
   (the height a tile and the cutaway ask is the same function the node part holds to the mesh). No phone measured.
