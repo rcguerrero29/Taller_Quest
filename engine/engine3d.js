@@ -975,9 +975,20 @@ function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o
 /* A FLAT ROOF'S LEDGE (mq-v357; engine.js grep "OLLEDGE"): in place of the low wall, a slab round the whole edge, its top at h,
    sticking out r.ledge.out beyond every side and r.ledge.thick deep. Each corner is moved out along its mitre, kept short at a
    sharp corner as the low wall's is moved in. Six triangles a side, as the low wall costs: its top (facing up), its underside
-   (facing down, at h less its depth) and its outer face (facing out from that side), in the roof's colour. SKELETON: filled in
-   the next commit. */
-function t3Ledge(o,tri,cr){throw new Error("the ledge is not built yet");}
+   (facing down, at h less its depth) and its outer face (facing out from that side), in the roof's colour. */
+function t3Ledge(o,tri,cr){const P=o.pts,n=P.length,h=o.h,out=o.roof.ledge.out,lo=h-o.roof.ledge.thick,N=[],O=[];
+  for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);let nx=dz/len,nz=-dx/len;
+    if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}N.push([nx,nz]);}
+  for(let j=0;j<n;j++){const u=N[(j+n-1)%n],v=N[j],k=Math.min(4,1/(1+u[0]*v[0]+u[1]*v[1]));   /* the mitre, as the low wall's */
+    O.push([P[j][0]+out*k*(u[0]+v[0]),P[j][1]+out*k*(u[1]+v[1])]);}
+  /* one triangle, wound so it faces the way its normal says */
+  const one=(A,B,C,nm)=>{const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];
+    const d=(uy*vz-uz*vy)*nm[0]+(uz*vx-ux*vz)*nm[1]+(ux*vy-uy*vx)*nm[2];if(d<0)tri(A,C,B,nm,cr,cr,cr);else tri(A,B,C,nm,cr,cr,cr);};
+  const quad=(A,B,C,D,nm)=>{one(A,B,C,nm);one(A,C,D,nm);};
+  for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],oa=O[j],ob=O[(j+1)%n],o3=[N[j][0],0,N[j][1]];
+    quad([a[0],h,a[1]],[b[0],h,b[1]],[ob[0],h,ob[1]],[oa[0],h,oa[1]],[0,1,0]);          /* its top */
+    quad([a[0],lo,a[1]],[b[0],lo,b[1]],[ob[0],lo,ob[1]],[oa[0],lo,oa[1]],[0,-1,0]);     /* its underside */
+    quad([oa[0],lo,oa[1]],[ob[0],lo,ob[1]],[ob[0],h,ob[1]],[oa[0],h,oa[1]],o3);}}         /* its outer face */
 /* THE FRONTS (mq-v330; engine.js, grep "FRONTS (mq-v330"): each piece of a front is built by its kind (T3FRONT) as parts, the
    engine's own primitives, in a frame of its own: x along the side, the piece from -w/2 to w/2; z out from the wall, its face at
    nought; y up from the floor. The trim every front carries (t3FrontTrim) is built in the same frame, at its place along the
