@@ -171,11 +171,15 @@ const IDLEN=40;
    OFF BY DEFAULT: with no OUTLINES the letter joins no set, no row carries it, and every world is built exactly as before.
    ROOFS (mq-v329; the owner's confirmed goal of 2026-12-07): an outline may say `roof`, an object that names its kind:
      {kind:"flat",  wall:<0.05..0.6>, c?}          a flat top at h with a low wall round its whole edge, following any outline
+     {kind:"flat",  ledge:{out:<0.05..0.6>, thick:<0.1..0.6>}, c?}   (mq-v357) the same flat top, and instead of the low wall
+                                                  a heavy ledge round its whole edge: it sticks out `out` beyond every side and
+                                                  is `thick` deep, its top at h, so nothing stands above the roof; a flat roof
+                                                  says its low wall or its ledge, not both
      {kind:"hip",   rise:<0.1..3>,   c?}          sloped on all four sides to a ridge, or to a point on a square
      {kind:"gable", rise:<0.1..3>,   c?, along}   a ridge along "x" or "y", its two end walls filled in the wall colour
      {kind:"tower", rise:<0.2..6>,   c?}          a spire from the whole edge to one point over the ring's centre of area
    in tiles; hip and gable take only a rectangle with its sides along x and y (four corners), a tower only a convex ring. `c` is
-   the roof's colour (#rrggbb): a sloped roof's slopes (left out, the cap), a flat roof's low wall (left out, the wall); a flat
+   the roof's colour (#rrggbb): a sloped roof's slopes (left out, the cap), a flat roof's low wall or ledge (left out, the wall); a flat
    roof's top is still the cap. Any fault in a roof is a fault of its outline, rule "roof", and stands nothing, like every other.
    An outline that says no roof is built exactly as before, in every camera. The flat cameras and the map draw a roofed building
    as before, its top in its roof colour where a sloped roof gives one (olCap); only the 3D camera stands the roof itself.
@@ -218,14 +222,24 @@ const IDLEN=40;
 const OUTLINEG="▓",OUTLKEYS=["pts","wall","cap","h","roof","fronts"];
 /* what each kind of roof says beyond its kind and its colour, and from what to what each number may run, in tiles */
 const OLROOF=Object.freeze({flat:Object.freeze({wall:[0.05,0.6]}),hip:Object.freeze({rise:[0.1,3]}),gable:Object.freeze({rise:[0.1,3]}),tower:Object.freeze({rise:[0.2,6]})});
+/* a flat roof's ledge (mq-v357): how far it sticks out beyond every side, and how deep it is, in tiles (a tile 1.8 metres) */
+const OLLEDGE=Object.freeze({out:[0.05,0.6],thick:[0.1,0.6]});
 const olSay=v=>typeof v==="string"?JSON.stringify(v):String(v);
 /* every fault of a roof on its own (`r`, the outline's roof), said as the outline's: its kind when it names one, else null */
 function olRoofFaults(r,say,at){
   if(!r||typeof r!=="object"||Array.isArray(r)){say("roof",at,"roof is "+olSay(r)+", and a roof is an object that names its kind");return null;}
   if(!Object.prototype.hasOwnProperty.call(OLROOF,r.kind)){say("roof",at,"roof kind is "+olSay(r.kind)+", and a roof is \"flat\", \"hip\", \"gable\" or \"tower\"");return null;}
-  const K=OLROOF[r.kind],may=["kind","c"].concat(Object.keys(K),r.kind==="gable"?["along"]:[]);
+  const K=OLROOF[r.kind],may=["kind","c"].concat(Object.keys(K),r.kind==="gable"?["along"]:[],r.kind==="flat"?["ledge"]:[]);
   Object.keys(r).forEach(k=>{if(may.indexOf(k)<0)say("roof",at,"roof says "+JSON.stringify(k)+", which a "+r.kind+" roof does not have");});
-  Object.keys(K).forEach(k=>{const v=r[k],[lo,hi]=K[k];
+  /* a flat roof's ledge (mq-v357) stands in place of its low wall: said with one, it is a fault; said alone, the low wall is not asked */
+  const ledged=r.kind==="flat"&&r.ledge!==undefined;
+  if(ledged&&r.wall!==undefined)say("roof",at,"roof says a low wall and a ledge, and a flat roof has one or the other");
+  if(ledged){const L=r.ledge;
+    if(!L||typeof L!=="object"||Array.isArray(L))say("roof",at,"roof ledge is "+olSay(L)+", and a ledge is an object that says how far it sticks out (out) and how deep it is (thick)");
+    else{Object.keys(L).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(OLLEDGE,k))say("roof",at,"roof ledge says "+JSON.stringify(k)+", which a ledge does not have");});
+      Object.keys(OLLEDGE).forEach(k=>{const v=L[k],[lo,hi]=OLLEDGE[k];
+        if(typeof v!=="number"||!isFinite(v)||v<lo||v>hi)say("roof",at,"roof ledge "+k+" is "+olSay(v)+", and a ledge's "+k+" is a number of tiles from "+lo+" to "+hi);});}}
+  Object.keys(K).forEach(k=>{if(ledged&&k==="wall")return;const v=r[k],[lo,hi]=K[k];
     if(typeof v!=="number"||!isFinite(v)||v<lo||v>hi)say("roof",at,"roof "+k+" is "+olSay(v)+", and a "+r.kind+" roof's "+k+" is a number of tiles from "+lo+" to "+hi);});
   if(r.c!==undefined&&(typeof r.c!=="string"||!/^#[0-9a-fA-F]{6}$/.test(r.c)))say("roof",at,"roof c is "+olSay(r.c)+", not #rrggbb");
   if(r.kind==="gable"&&r.along!=="x"&&r.along!=="y")say("roof",at,"roof along is "+olSay(r.along)+", and a gable's ridge runs along \"x\" or \"y\"");
@@ -286,14 +300,15 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
     if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}
 /* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
    olCap     the colour the flat cameras and the map show its top in: a sloped roof's own colour where it gives one, else the cap
-   olRise    how far the roof stands above the walls at its tallest (a flat roof's low wall, a sloped roof's rise; none, nought)
+   olRise    how far the roof stands above the walls at its tallest (a flat roof's low wall, a sloped roof's rise; none, nought;
+             a flat roof with a ledge, nought too, since its ledge's top is the roof's own, mq-v357)
    olRoofAt  the height of the roof's surface over the point (x,y): h with no roof or a flat one (its top), and on a slope h and
              what the slope has climbed by there: the four slopes of a hip rise alike from their sides, a gable's two from its
              long sides, a tower's from every side to its point
    olTopAt   the top of the building over (x,y), as the cutaway asks it: olRoofAt, but a flat roof's low wall counts wherever,
              since every line across the building crosses it */
 const olCap=o=>(o.roof&&o.roof.kind!=="flat"&&o.roof.c)||o.cap;
-const olRise=o=>!o.roof?0:o.roof.kind==="flat"?o.roof.wall:o.roof.rise;
+const olRise=o=>!o.roof?0:o.roof.kind==="flat"?(o.roof.ledge?0:o.roof.wall):o.roof.rise;
 const olBox=P=>[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))];
 function olMid(P){let A=0,x=0,y=0;const n=P.length;   /* the ring's centre of area, where a tower's point stands */
   for(let j=0;j<n;j++){const p=P[j],q=P[(j+1)%n],c=p[0]*q[1]-q[0]*p[1];A+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;}
@@ -307,7 +322,7 @@ function olRoofAt(o,x,y){const r=o.roof,h=o.h;if(!r||r.kind==="flat")return h;
   else{const [x0,y0,x1,y1]=olBox(P),dx=Math.min(x-x0,x1-x),dy=Math.min(y-y0,y1-y),a=(x1-x0)/2,b=(y1-y0)/2;
     f=r.kind==="hip"?Math.min(dx,dy)/Math.min(a,b):r.along==="x"?dy/b:dx/a;}
   return h+r.rise*Math.max(0,Math.min(1,f));}
-const olTopAt=(o,x,y)=>o.roof&&o.roof.kind==="flat"?o.h+o.roof.wall:olRoofAt(o,x,y);
+const olTopAt=(o,x,y)=>o.roof&&o.roof.kind==="flat"?o.h+olRise(o):olRoofAt(o,x,y);
 const olOn=(a,b,p)=>{const cr=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);   /* p on the segment a-b, ends included */
   return Math.abs(cr)<1e-9&&p[0]>=Math.min(a[0],b[0])-1e-9&&p[0]<=Math.max(a[0],b[0])+1e-9&&p[1]>=Math.min(a[1],b[1])-1e-9&&p[1]<=Math.max(a[1],b[1])+1e-9;};
 /* is (x,y) inside the ring; a point on its edge counts as inside unless `strict` */

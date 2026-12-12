@@ -935,7 +935,8 @@ function t3GroundNear(grp,hx,hz,all){
    exactly as before: test/lib/outlines.js builds it here and on the engine it replaced and holds the two byte for byte. */
 const T3PARAPET=0.1;   /* how thick a flat roof's low wall is, in tiles */
 /* the roof of outline `o`, its triangles handed to `tri` (t3Outlines's own), the top of its walls in `cw`. In triangles, for a
-   ring of n corners: flat 6n (its low wall: outside, inside and top, on every side); hip 6 (4 on a square, a point); gable 6
+   ring of n corners: flat 6n (its low wall: outside, inside and top, on every side; or its ledge, mq-v357: top, underside and
+   outer face, on every side); hip 6 (4 on a square, a point); gable 6
    (two slopes and two end walls); tower n (one from each side to the point). */
 function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o);
   const cr=new THREE.Color(tc(r.c||(r.kind==="flat"?o.wall:o.cap)));
@@ -944,6 +945,7 @@ function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o
     let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
     if(nx*((a[0]+b[0]+c[0])/3-inn[0])+ny*((a[1]+b[1]+c[1])/3-inn[1])+nz*((a[2]+b[2]+c[2])/3-inn[2])<0){nx=-nx;ny=-ny;nz=-nz;}
     tri(a,b,c,[nx,ny,nz],col,col,col);};
+  if(r.kind==="flat"&&r.ledge)return t3Ledge(o,tri,cr);
   if(r.kind==="flat"){const N=[],I=[];   /* each side's outward normal, and each corner moved in by the wall's thickness */
     for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);let nx=dz/len,nz=-dx/len;
       if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}N.push([nx,nz]);}
@@ -970,6 +972,21 @@ function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o
     else if(T.length===2){const d=q=>along?Math.abs(q[0]-B[0]):Math.abs(q[1]-B[1]),[tb,ta]=d(T[0])<=d(T[1])?T:[T[1],T[0]];
       face(a3,b3,lift(tb),cr,inn);face(a3,lift(tb),lift(ta),cr,inn);}
     else if(T.length===1)face(a3,b3,lift(T[0]),cr,inn);}}
+/* A FLAT ROOF'S LEDGE (mq-v357; engine.js grep "OLLEDGE"): in place of the low wall, a slab round the whole edge, its top at h,
+   sticking out r.ledge.out beyond every side and r.ledge.thick deep. Each corner is moved out along its mitre, kept short at a
+   sharp corner as the low wall's is moved in. Six triangles a side, as the low wall costs: its top (facing up), its underside
+   (facing down, at h less its depth) and its outer face (facing out from that side), in the roof's colour. */
+function t3Ledge(o,tri,cr){const P=o.pts,n=P.length,h=o.h,out=o.roof.ledge.out,lo=h-o.roof.ledge.thick,N=[],O=[];
+  for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);let nx=dz/len,nz=-dx/len;
+    if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}N.push([nx,nz]);}
+  for(let j=0;j<n;j++){const u=N[(j+n-1)%n],v=N[j],k=Math.min(4,1/(1+u[0]*v[0]+u[1]*v[1]));   /* the mitre, as the low wall's */
+    O.push([P[j][0]+out*k*(u[0]+v[0]),P[j][1]+out*k*(u[1]+v[1])]);}
+  /* two triangles; tri winds each to face the way its normal points */
+  const quad=(A,B,C,D,nm)=>{tri(A,B,C,nm,cr,cr,cr);tri(A,C,D,nm,cr,cr,cr);};
+  for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],oa=O[j],ob=O[(j+1)%n],o3=[N[j][0],0,N[j][1]];
+    quad([a[0],h,a[1]],[b[0],h,b[1]],[ob[0],h,ob[1]],[oa[0],h,oa[1]],[0,1,0]);          /* its top */
+    quad([a[0],lo,a[1]],[b[0],lo,b[1]],[ob[0],lo,ob[1]],[oa[0],lo,oa[1]],[0,-1,0]);     /* its underside */
+    quad([oa[0],lo,oa[1]],[ob[0],lo,ob[1]],[ob[0],h,ob[1]],[oa[0],h,oa[1]],o3);}}         /* its outer face */
 /* THE FRONTS (mq-v330; engine.js, grep "FRONTS (mq-v330"): each piece of a front is built by its kind (T3FRONT) as parts, the
    engine's own primitives, in a frame of its own: x along the side, the piece from -w/2 to w/2; z out from the wall, its face at
    nought; y up from the floor. The trim every front carries (t3FrontTrim) is built in the same frame, at its place along the
@@ -1262,7 +1279,7 @@ function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb;let u=0;
         {s:"box",w:rl,h:0.1,d:0.08,x:xm,y:ye-0.09,z:0.04,c:c.trim});                                            /* the cream band under it */
       const k=Math.max(1,Math.round(rl/T.rib));for(let i=0;i<k;i++)
         L.push({s:"box",w:0.05,h:0.035,d:sl,x:x0+rl*(i+0.5)/k,y:ye+T.rise/2+0.035,z:T.deep/2,rx:tilt,c:rb});});}   /* the ribs */
-  if(f.urns){const y0=h+(o.roof&&o.roof.kind==="flat"?o.roof.wall:0);
+  if(f.urns){const y0=h+(o.roof&&o.roof.kind==="flat"?olRise(o):0);
     [0.12,len-0.12].forEach(x=>L.push({s:"box",w:0.16,h:0.08,d:0.16,x,y:y0+0.04,z:-0.06,c:c.trim},{s:"cyl",rt:0.035,rb:0.05,h:0.06,x,y:y0+0.11,z:-0.06,c:c.trim},
       {s:"sph",r:0.08,sy:1.2,x,y:y0+0.22,z:-0.06,c:c.trim,cb:shadeHex(c.trim,-0.15)},{s:"sph",r:0.03,x,y:y0+0.33,z:-0.06,c:c.trim}));}
   return L;}
