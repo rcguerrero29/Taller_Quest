@@ -1655,6 +1655,30 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** The map and the flat cameras show a building's footprint, not its roof or its front, for now, as today.
   The shop's inside behind a display is not built.
 
+### 2026-12-10 to 2026-12-11 · the walkway's structures: five pieces bigger than a tile, stood in a world, drawn in 3D — written down afterwards (2026-12-12)
+- **Why this entry is late.** As the buildings-from-outlines entry above: built, checked and merged with their notes in the
+  version list, never entered here; put together on 2026-12-12 from those notes and the code.
+- **The pieces** (2026-12-10; `engine/shapes.js`, grep `THE WALKWAY'S STRUCTURES`). Pieces of the shape library bigger than
+  a tile, bound to no letter, each saying its footprint (`span`, width by depth in tiles) and where it stands (`at`): a corner
+  porch of arches (mq-v341, 2.9 by 2.3, at a building's front), an arcade of three round arches across a walkway (mq-v342,
+  4 by 0.7), a tall open timber canopy (mq-v348, 4 by 4), a pergola on round columns (mq-v349, 2.3 by 1.5, at a front) and a
+  raised planter bed with a scalloped edge (mq-v349, 2 by 0.9, on the ground). Then their settings: the porch's walled side
+  (a plain wall, a doorway or a window) and which corners carry finials (mq-v351); the arcade's depth, a quarter of a tile to
+  a tile and a half, half a tile when nothing says it (mq-v352); the planter bed planted by name with a plant the library
+  already grows, a small one in two staggered rows and a wider one in one row, a tree turned down with a sentence (mq-v353).
+  Only a test page stands them (`test/structures.html`).
+- **Stood in a world** (mq-v354, 2026-12-11; `engine/engine.js`, grep `STRUCTURES STOOD IN A WORLD`). A pack says
+  `STRUCTURES` by world. Only a post or a pier stops a person: the tiles it shuts alone are stamped with the reserved solid
+  letter `▒`, every other tile under it is walked as floor, and `▒` is drawn as floor in every camera. Every part that says
+  it is a top is kept, so a later snow layer can find it. A declaration with any fault stands nothing.
+- **Drawn in 3D** (mq-v356, 2026-12-11; `engine/engine3d.js`, grep `STRUCTURES IN 3D`). One mesh each, built from the very
+  parts the walking rule read, its lamps lit at night, and it goes to glass as one when it stands between the player and the
+  camera.
+- **Cost.** Not counted for this log at the time.
+- **Measured, red first.** `node test/structures.js` (no browser) builds every piece through the engine's own shape
+  builder and asks each the same questions, its footprint, where it stands and that nothing a build does stays behind; `node test/lib/structures-seam.js` (no browser) holds every rule of the seam to a red on its own plant.
+- **Not done.** The map and the flat cameras show no structure, for now, as today. No world stands one yet.
+
 ### 2026-12-11 · the motorbike, about 1.2 times bigger, with two small round mirrors, a round headlight and a black colourway — built, not yet kept
 - **The ask** (the owner's confirmed answers of 2026-12-11, on `SHAPES.motorbike`, bound to no letter and laid by no world):
   make it about 1.2 times bigger so it reads as a motorbike at phone size beside the people's heads; keep all three
