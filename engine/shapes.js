@@ -1157,9 +1157,9 @@ const SHAPES=(function(){
     {name:"black and silver",body:"#3A3B40",trim:"#B8BCC2",metal:"#B8BCC2",stripes:false}].map(w=>Object.freeze(w)));
   /* ---------- THE WALKWAY'S STRUCTURES (2026-12-10) — pieces bigger than a tile, bound to no letter ----------
      A canopy, a porch, an arcade, a pergola and a planter bed are built over and beside a walkway, and each covers more than
-     one tile, so none of them is a letter: SHAPEBIND names none of them, no world's SHAPETAKE can take one, and nothing in
-     any world reads them. Today only the test page (test/structures.html) stands them and only test/structures.js measures
-     them. Each is built in a frame of its own: the middle of its footprint at (0,0), x across, its front toward +z, y up from
+     one tile, so none of them is a letter: SHAPEBIND names none of them and no world's SHAPETAKE can take one. A world stands
+     one by name in its STRUCTURES (mq-v354; engine/engine.js, grep "STRUCTURES STOOD IN A WORLD"), and the 3D camera draws it
+     (mq-v356); the test page (test/structures.html) stands every one and test/structures.js measures them. Each is built in a frame of its own: the middle of its footprint at (0,0), x across, its front toward +z, y up from
      the floor, in tiles (1.0 a tile and a person about 1.0 tall; 1.8 m where a world's tile is 1.8 m). Each says, on itself:
        span   [w, d]   the footprint in tiles, which every part stays inside
        at     where it stands: "walkway" (across or over one, between the blocks either side), "front" (against a building's

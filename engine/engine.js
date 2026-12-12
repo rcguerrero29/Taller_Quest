@@ -177,8 +177,13 @@ const IDLEN=40;
                                                   says its low wall or its ledge, not both
      {kind:"hip",   rise:<0.1..3>,   c?}          sloped on all four sides to a ridge, or to a point on a square
      {kind:"gable", rise:<0.1..3>,   c?, along}   a ridge along "x" or "y", its two end walls filled in the wall colour
+     {kind:"gable", rise:<0.1..3>,   c?, ends}    (mq-v358) a gable on any four corners that turn the same way at every one:
+                                                  `ends` j (0..3) names the side from corner j to j+1 and the side across from
+                                                  it as its two end walls, each peaked at its middle, the ridge running from the
+                                                  one peak to the other; a gable says `along` or `ends`, not both
      {kind:"tower", rise:<0.2..6>,   c?}          a spire from the whole edge to one point over the ring's centre of area
-   in tiles; hip and gable take only a rectangle with its sides along x and y (four corners), a tower only a convex ring. `c` is
+   in tiles; a hip and a gable that says `along` take only a rectangle with its sides along x and y (four corners), a gable that
+   says `ends` only four corners that turn the same way at every one (none on a straight run), a tower only a convex ring. `c` is
    the roof's colour (#rrggbb): a sloped roof's slopes (left out, the cap), a flat roof's low wall or ledge (left out, the wall); a flat
    roof's top is still the cap. Any fault in a roof is a fault of its outline, rule "roof", and stands nothing, like every other.
    An outline that says no roof is built exactly as before, in every camera. The flat cameras and the map draw a roofed building
@@ -229,7 +234,7 @@ const olSay=v=>typeof v==="string"?JSON.stringify(v):String(v);
 function olRoofFaults(r,say,at){
   if(!r||typeof r!=="object"||Array.isArray(r)){say("roof",at,"roof is "+olSay(r)+", and a roof is an object that names its kind");return null;}
   if(!Object.prototype.hasOwnProperty.call(OLROOF,r.kind)){say("roof",at,"roof kind is "+olSay(r.kind)+", and a roof is \"flat\", \"hip\", \"gable\" or \"tower\"");return null;}
-  const K=OLROOF[r.kind],may=["kind","c"].concat(Object.keys(K),r.kind==="gable"?["along"]:[],r.kind==="flat"?["ledge"]:[]);
+  const K=OLROOF[r.kind],may=["kind","c"].concat(Object.keys(K),r.kind==="gable"?["along","ends"]:[],r.kind==="flat"?["ledge"]:[]);
   Object.keys(r).forEach(k=>{if(may.indexOf(k)<0)say("roof",at,"roof says "+JSON.stringify(k)+", which a "+r.kind+" roof does not have");});
   /* a flat roof's ledge (mq-v357) stands in place of its low wall: said with one, it is a fault; said alone, the low wall is not asked */
   const ledged=r.kind==="flat"&&r.ledge!==undefined;
@@ -242,10 +247,23 @@ function olRoofFaults(r,say,at){
   Object.keys(K).forEach(k=>{if(ledged&&k==="wall")return;const v=r[k],[lo,hi]=K[k];
     if(typeof v!=="number"||!isFinite(v)||v<lo||v>hi)say("roof",at,"roof "+k+" is "+olSay(v)+", and a "+r.kind+" roof's "+k+" is a number of tiles from "+lo+" to "+hi);});
   if(r.c!==undefined&&(typeof r.c!=="string"||!/^#[0-9a-fA-F]{6}$/.test(r.c)))say("roof",at,"roof c is "+olSay(r.c)+", not #rrggbb");
-  if(r.kind==="gable"&&r.along!=="x"&&r.along!=="y")say("roof",at,"roof along is "+olSay(r.along)+", and a gable's ridge runs along \"x\" or \"y\"");
+  /* a gable says which way its ridge runs on a rectangle (along), or which two sides are its ends on any four corners (ends,
+     mq-v358): one of the two, never both */
+  if(r.kind==="gable"){const al=r.along!==undefined,en=r.ends!==undefined;
+    if(al&&en)say("roof",at,"roof says along and ends, and a gable says one or the other: along on a rectangle, ends on any four corners");
+    else if(en){if(!Number.isInteger(r.ends)||r.ends<0||r.ends>3)say("roof",at,"roof ends is "+olSay(r.ends)+", and a gable's ends are a side, a whole number from 0 to 3");}
+    else if(r.along!=="x"&&r.along!=="y")say("roof",at,"roof along is "+olSay(r.along)+", and a gable's ridge runs along \"x\" or \"y\", or it says its ends");}
   return r.kind;}
-/* and whether the ring can carry that kind of roof, once its corners are known good */
-function olRoofShape(kind,P,say,at){const n=P.length;
+/* and whether the ring can carry that kind of roof (`r`, the roof itself), once its corners are known good */
+function olRoofShape(kind,P,say,at,r){const n=P.length,ends=kind==="gable"&&!!r&&r.ends!==undefined;
+  /* a gable that says its ends (mq-v358): four corners, every one turning the same way, so each slope is a four-cornered piece
+     from an eave to the ridge and each end a whole side; a corner on a straight run would leave a slope with no width there */
+  if(ends){if(n!==4){say("roof",at,"has a gable roof that says its ends, and it takes only a ring of four corners: this one has "+n);return;}
+    let A=0;P.forEach((p,j)=>{const q=P[(j+1)%n];A+=p[0]*q[1]-q[0]*p[1];});
+    for(let j=0;j<n;j++){const a=P[(j+n-1)%n],b=P[j],c=P[(j+1)%n],cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+      if(cr===0){say("roof",at,"has a gable roof that says its ends, and it takes only four corners that each turn: this one runs straight on at corner "+j);return;}
+      if(cr*A<0){say("roof",at,"has a gable roof that says its ends, and it takes only four corners that turn the same way: this one turns inward at corner "+j);return;}}
+    return;}
   if(kind==="hip"||kind==="gable"){
     const rect=n===4&&P.every((p,j)=>{const q=P[(j+1)%n],s=P[(j+2)%n],hz=p[1]===q[1]&&p[0]!==q[0],vt=p[0]===q[0]&&p[1]!==q[1];
       return (hz||vt)&&(hz?q[0]===s[0]&&q[1]!==s[1]:q[1]===s[1]&&q[0]!==s[0]);});
@@ -304,7 +322,8 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
              a flat roof with a ledge, nought too, since its ledge's top is the roof's own, mq-v357)
    olRoofAt  the height of the roof's surface over the point (x,y): h with no roof or a flat one (its top), and on a slope h and
              what the slope has climbed by there: the four slopes of a hip rise alike from their sides, a gable's two from its
-             long sides, a tower's from every side to its point
+             long sides, a tower's from every side to its point; a gable that says its ends (mq-v358), its own triangles'
+             (olGableTris), the very ones the 3D camera stands
    olTopAt   the top of the building over (x,y), as the cutaway asks it: olRoofAt, but a flat roof's low wall counts wherever,
              since every line across the building crosses it */
 const olCap=o=>(o.roof&&o.roof.kind!=="flat"&&o.roof.c)||o.cap;
@@ -313,7 +332,28 @@ const olBox=P=>[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max
 function olMid(P){let A=0,x=0,y=0;const n=P.length;   /* the ring's centre of area, where a tower's point stands */
   for(let j=0;j<n;j++){const p=P[j],q=P[(j+1)%n],c=p[0]*q[1]-q[0]*p[1];A+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;}
   return [x/(3*A),y/(3*A)];}
+/* the height of the highest of the triangles T over the point (x,y), in plan, or null where none is over it; each corner of a
+   triangle is [x, height, y], in tiles */
+function olTrisAt(T,x,y){let z=null;
+  T.forEach(([a,b,c])=>{const d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(d)<1e-12)return;
+    const l0=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(y-c[2]))/d,l1=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(y-c[2]))/d,l2=1-l0-l1;
+    if(l0<-1e-9||l1<-1e-9||l2<-1e-9)return;const v=l0*a[1]+l1*b[1]+l2*c[1];if(z===null||v>z)z=v;});
+  return z;}
+/* A GABLE THAT SAYS ITS ENDS (mq-v358): its triangles, from here and nowhere else, so what the 3D camera stands (t3Roof) and the
+   height every camera asks (olRoofAt) are one. `ends` j: the side from corner j to j+1, and the side across from it, are its two
+   end walls, each from the eave h up to a peak over its middle at h+rise, and the ridge runs from the one peak to the other. Each
+   slope runs from an eave (one of the other two sides) up to the ridge: four corners, two triangles. Where its eave does not run
+   alongside the ridge its four corners are not flat, and it is folded on the diagonal that creases it upward, never into a
+   hollow (that diagonal's middle stands above the other way of folding it). On a rectangle nothing folds, and it is the gable
+   along the axis between its ends. Returns {slopes, ends}: four triangles and two, each corner [x, height, y], in tiles. */
+function olGableTris(o){const P=o.pts,j=o.roof.ends,h=o.h,top=h+o.roof.rise,c=k=>P[(j+k)%4];
+  const md=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],M1=md(c(0),c(1)),M2=md(c(2),c(3)),lo=p=>[p[0],h,p[1]],hi=p=>[p[0],top,p[1]];
+  /* the slope from the eave a-b to the ridge, A its end on a's side and B on b's: folded on a-B, unless b-A creases it upward */
+  const slope=(a,b,B,A)=>{const one=[[lo(a),lo(b),hi(B)],[lo(a),hi(B),hi(A)]],m=md(b,A),z=olTrisAt(one,m[0],m[1]);
+    return z!==null&&(h+top)/2>z+1e-9?[[lo(a),lo(b),hi(A)],[lo(b),hi(B),hi(A)]]:one;};
+  return {slopes:slope(c(1),c(2),M2,M1).concat(slope(c(3),c(0),M1,M2)),ends:[[lo(c(0)),lo(c(1)),hi(M1)],[lo(c(2)),lo(c(3)),hi(M2)]]};}
 function olRoofAt(o,x,y){const r=o.roof,h=o.h;if(!r||r.kind==="flat")return h;
+  if(r.kind==="gable"&&r.ends!==undefined){const z=olTrisAt(olGableTris(o).slopes,x,y);return z===null?h:z;}   /* off the ring, the eave's height, as a hip's and a tower's */
   const P=o.pts;let f;
   if(r.kind==="tower"){const c=olMid(P),n=P.length;let s=0;   /* how far out from the point toward the edge, 0 under it, 1 on the edge */
     for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],nx=b[1]-a[1],ny=a[0]-b[0],den=(a[0]-c[0])*nx+(a[1]-c[1])*ny;
@@ -352,8 +392,9 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
      floor   a stamp lands on anything but plain floor (".") or on a tile a person is stood on (the spawn, a door's landing, a stop)
      letter  a world already lays the reserved letter itself                          overlap two outlines cross, one holds a corner of the other, or both stamp one tile
      roof    the roof is not an object, names no kind there is, says a key its kind does not have, a number out of its range or
-             not finite, a colour not #rrggbb, a gable with no axis; or a hip or gable on anything but a rectangle along x and y,
-             a tower on a ring that is not convex
+             not finite, a colour not #rrggbb, a gable with no axis, or with an axis and its ends both, or ends that are no side;
+             or a hip or a gable along an axis on anything but a rectangle along x and y, a gable that says its ends on anything
+             but four corners that each turn the same way, a tower on a ring that is not convex
      front   fronts is not a list; a front is not an object, says a key a front does not have, a colour not #rrggbb (its
              tiles too), urns not true or false, tiles on a building under FRONTMINH, a side the ring has not or one another
              front stands on, no pieces; a piece is not an object,
@@ -391,7 +432,7 @@ function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({r
           if(u[0]*v[1]-u[1]*v[0]===0&&u[0]*v[0]+u[1]*v[1]<0){say("cross",at,"doubles back on itself at corner "+(b===a+1?b:0));ok=false;}}
         else if(olTouch(e0,e1,f0,f1)){say("cross",at,"crosses itself (edges "+a+" and "+b+")");ok=false;}}
       if(!ok)return;
-      if(kind)olRoofShape(kind,P,say,at);
+      if(kind)olRoofShape(kind,P,say,at,o.roof);
       if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at);
       const T=outlineTiles(P,W,H);
       if(!T.length){say("empty",at,"holds no tile's centre, so nothing would stand there");return;}
@@ -430,8 +471,9 @@ function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
   arrivals().forEach(a=>{if(olAt(a.world,a.x,a.y))out.push(a.why+" stands the player inside a building at "+a.world+" ("+a.x+","+a.y+")");});
   return out;}
 /* ═══════════ STRUCTURES STOOD IN A WORLD (mq-v354; the owner's confirmed goal of 2026-12-11) ═══════════
-   SKELETON — written by the session that holds the plan (AGENTS.md §5¼); a builder fills in the bodies marked FILL, and
-   changes no name, no table, no rule and no contract here without saying why with a file and a line.
+   (Written first as a skeleton by the session that held the plan, its tables, contracts and test sentences before any code,
+   and filled in mq-v354; drawn in 3D from
+   mq-v356.) A change to a name, a table, a rule or a contract here says why with a file and a line.
    The shape library's walkway structures (engine/shapes.js, grep "THE WALKWAY'S STRUCTURES": a porch, an arcade, a canopy, a
    pergola, a planter bed, each bigger than a tile and bound to no letter) can be stood in a world by name. A pack says, in its
    maps.js:
@@ -10368,7 +10410,7 @@ function ringClear(g2,words,cx,cy,rc,bw){   /* called just before the ring (radi
     k.beginPath();k.arc(cx,cy,rc,0,7);k.stroke();
     u.globalCompositeOperation="destination-in";u.drawImage(cut,0,0);
     g2.save();g2.setTransform(1,0,0,1,0,0);g2.drawImage(under,X,Y);g2.restore();};}
-/* ═══════════ A WORLD'S OWN DRAWING OF ITS MAP, AND ZOOM ON THE MAP (mq-v334) ═══════════
+/* ═══════════ A WORLD'S OWN DRAWING OF ITS MAP, AND ZOOM ON THE MAP (mq-v336; written as mq-v334 before it shipped) ═══════════
    Two optional keys a pack may declare, each off until it does:
      const PLANDRAW={<world id>:(g,m)=>{…}};   a world's own drawing of its panel of the map, in place of the engine's tiles
      const PLANZOOM=true;   or {max:<1.5..6>}  zoom in and out on the map, centred on where you are; unset 3
@@ -10407,7 +10449,7 @@ const PLANDRAWS=(()=>{const D=typeof PLANDRAW!=="undefined"?PLANDRAW:undefined,o
     else out[id]=D[id];});
   return out;})();
 const PLANDRAWTOLD=new Set();
-/* ═══════════ THE DIRECTORY LOOK OF THE MAP (mq-v336) ═══════════
+/* ═══════════ THE DIRECTORY LOOK OF THE MAP (mq-v339; written as mq-v336 before it shipped) ═══════════
    One optional key, off until a pack declares it:
      const PLANDIRECTORY=true;            every place the map draws a panel of, drawn in the directory look
      const PLANDIRECTORY=["yard","hall"]; only the places it names

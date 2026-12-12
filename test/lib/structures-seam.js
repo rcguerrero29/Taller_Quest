@@ -1,7 +1,9 @@
 /* STRUCTURES STOOD IN A WORLD — the check (engine/engine.js, grep "STRUCTURES STOOD IN A WORLD").
+
    SKELETON: the sentences below were written first, by the session that held the plan; a builder filled in the check, planted
    each fault in a copy outside the repository, and quoted what it printed. Every sentence must be seen RED on its plant
    before it is trusted.
+
    Runs in plain node, no browser: `node test/lib/structures-seam.js` (the seam's code is cut out of engine/engine.js and the
    shape library out of engine/shapes.js, as test/lib/outlines.js cuts the outlines' code).
 

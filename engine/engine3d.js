@@ -937,7 +937,8 @@ const T3PARAPET=0.1;   /* how thick a flat roof's low wall is, in tiles */
 /* the roof of outline `o`, its triangles handed to `tri` (t3Outlines's own), the top of its walls in `cw`. In triangles, for a
    ring of n corners: flat 6n (its low wall: outside, inside and top, on every side; or its ledge, mq-v357: top, underside and
    outer face, on every side); hip 6 (4 on a square, a point); gable 6
-   (two slopes and two end walls); tower n (one from each side to the point). */
+   (two slopes and two end walls; one that says its ends, mq-v358, the same six, from olGableTris); tower n (one from each side
+   to the point). */
 function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o);
   const cr=new THREE.Color(tc(r.c||(r.kind==="flat"?o.wall:o.cap)));
   /* a face lit by its own slope: its normal from its corners, turned away from `inn`, a point inside the building */
@@ -956,6 +957,11 @@ function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o
       tri([ia[0],h,ia[1]],[ib[0],h,ib[1]],[ib[0],top,ib[1]],i3,cr,cr,cr);tri([ia[0],h,ia[1]],[ib[0],top,ib[1]],[ia[0],top,ia[1]],i3,cr,cr,cr);
       tri([a[0],top,a[1]],[b[0],top,b[1]],[ib[0],top,ib[1]],[0,1,0],cr,cr,cr);tri([a[0],top,a[1]],[ib[0],top,ib[1]],[ia[0],top,ia[1]],[0,1,0],cr,cr,cr);}
     return;}
+  /* a gable that says its ends (mq-v358): its own triangles (engine.js, olGableTris), the slopes in the roof's colour and the
+     end walls in the wall's, each turned away from the middle of its ridge at h: a point every slope and every end wall faces
+     away from, on any four corners that turn the same way */
+  if(r.kind==="gable"&&r.ends!==undefined){const G=olGableTris(o),inn=[(P[0][0]+P[1][0]+P[2][0]+P[3][0])/4,h,(P[0][1]+P[1][1]+P[2][1]+P[3][1])/4];
+    G.slopes.forEach(t=>face(t[0],t[1],t[2],cr,inn));G.ends.forEach(t=>face(t[0],t[1],t[2],cw,inn));return;}
   if(r.kind==="tower"){const c=olMid(P),ap=[c[0],top,c[1]],inn=[c[0],h,c[1]];
     for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n];face([a[0],h,a[1]],[b[0],h,b[1]],ap,cr,inn);}
     return;}
