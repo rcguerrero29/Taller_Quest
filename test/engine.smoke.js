@@ -1259,12 +1259,20 @@ function findChromium() {
            world. Built here as a later step will take it, by name, and measured through the engine's own bake against the
            person the engine builds (bodySkeleton, at the build a new character starts with), never against the shape's own
            numbers: it stands on its two wheels and its stand, on the floor, inside its own square; its seat is where a
-           rider sits, between his knee and his hips, its grips over the seat and under his shoulders, its pegs under his
-           knee; its wheels and its length are a motorbike's to its seat (a real one's wheels are about 0.6 m and its length
-           about 1.8 m to a seat at about 0.8 m). What a later step reads is asked for by name and held to the parts it
+           rider sits, at his hips (from 2026-12-11, below), its grips over the seat and under his shoulders, its pegs under
+           his knee; its wheels and its length are a motorbike's to its seat (a real one's wheels are about 0.6 m and its
+           length about 1.8 m to a seat at about 0.8 m). What a later step reads is asked for by name and held to the parts it
            names: the wheels as parts of their own, each centred on its axle; the seat, grip and peg points on the seat,
            the grips and the pegs; the way it points; and the parts whose tops face the sky. The world's two colours reach
-           it, a colour that is not one is refused, and two builds are the same bike. */
+           it, a colour that is not one is refused, and two builds are the same bike.
+           THE SIZE MOVED ON PURPOSE (the owner's confirmed answer of 2026-12-11): the bike is about 1.2 times the size the
+           person's legs ask, so it reads as a motorbike beside the people's heads. Only one bound moved for it, the seat's:
+           it was "between his knee and his hips", and the seat's top is now about 0.30, level with his hips (0.30), so the
+           bound is read off the new size, from 0.95 to 1.1 of his hips' height. Its lower end is raised as well as its
+           upper, so a bike shrunk back to the old size (its seat's top at about 0.26) is caught, and so is one grown to 1.4. Every ratio (the wheels and the length
+           to the seat) and every other bound is as tight as it was. And from the same answer its two mirrors: one each
+           side, each on its own stalk, over its own grip, higher than its grip and at most 0.12 over it, on a short stalk, and lower than his head, small, inside its
+           square, and not among its tops (they face the rider, not the sky). */
         {
           const mbs = s => R.push('the library\'s motorbike (SHAPES.motorbike): ' + s);
           const of = (ps, k) => ps.filter(p => p.part === k);
@@ -1274,13 +1282,16 @@ function findChromium() {
           else {
             const jy = n => { let y = 0, j = SKP.joints[n]; while (j) { y += j[2]; j = j[0] ? SKP.joints[j[0]] : null; } return y; };
             const HIP = jy('hips'), KNEE = jy('knee_l'), SHOULDER = jy('shoulder_l');
+            /* under the top of his head for certain: his head sits on its joint and is at least one radius tall over it */
+            const HEADTOP = jy('head') + (SKP.head > 0 ? SKP.head : 0);
             let ps = null; try { ps = MB(); } catch (e) { mbs('it throws when it is built with nothing handed to it: ' + e.message); }
             if (!Array.isArray(ps) || !ps.length) mbs('it builds no parts');
             else {
               const e = ext(ps); tri.motorbike = e.tris;
               if (ps.some(p => !p.part)) mbs(ps.filter(p => !p.part).length + ' of its parts do not say what they are');
               const NEED = ['frame', 'wheel_front', 'wheel_rear', 'fork', 'swingarm', 'battery', 'motor', 'fairing', 'fairing_top', 'headlight',
-                'seat', 'tail', 'tail_light', 'mudguard_front', 'mudguard_rear', 'handlebar', 'grip', 'peg', 'stand'];
+                'seat', 'tail', 'tail_light', 'mudguard_front', 'mudguard_rear', 'handlebar', 'grip', 'peg', 'stand',
+                'mirror_l', 'mirror_r', 'mirror_stalk_l', 'mirror_stalk_r'];
               const gone = NEED.filter(k => !of(ps, k).length);
               if (gone.length) mbs('it has no ' + gone.join(', '));
               /* it stands */
@@ -1296,7 +1307,8 @@ function findChromium() {
               if (noPt.length) mbs('it names no point for ' + noPt.join(', ') + ' (SHAPES.motorbike.points): a later step has nowhere to seat a rider, hold on or turn a wheel');
               if (P && !(Object.isFrozen(P) && NAMED.every(k => !pt(k) || Object.isFrozen(P[k])))) mbs('its points can be changed by whoever reads them — they are frozen, as the bike is the same bike for everyone');
               const seat = of(ps, 'seat').length ? ext(of(ps, 'seat')) : null;
-              if (seat && (seat.hi <= KNEE || seat.hi > HIP)) mbs('its seat\'s top is at ' + f3(seat.hi) + ' — a rider sits on it at his crotch, between the person\'s knee (' + f3(KNEE) + ') and his hips (' + f3(HIP) + ')');
+              /* the bound read off the new size, by the owner's choice of 2026-12-11 (above): it was over his knee and under his hips */
+              if (seat && (seat.hi < 0.95 * HIP || seat.hi > 1.1 * HIP)) mbs('its seat\'s top is at ' + f3(seat.hi) + ' — sized up by the owner\'s choice of 2026-12-11, a rider sits on it at his hips, from 0.95 to 1.1 of the person\'s hips\' height (' + f3(0.95 * HIP) + ' to ' + f3(1.1 * HIP) + ')');
               const grips = of(ps, 'grip').length ? ext(of(ps, 'grip')) : null;
               if (grips && seat && !(grips.lo > seat.hi && grips.hi < SHOULDER)) mbs('its grips are at ' + f3(grips.lo) + ' to ' + f3(grips.hi) + ' — over its seat (' + f3(seat.hi) + ') and under the person\'s shoulders (' + f3(SHOULDER) + ')');
               const pegs = of(ps, 'peg').length ? ext(of(ps, 'peg')) : null;
@@ -1304,6 +1316,18 @@ function findChromium() {
               if (seat) { const wf = of(ps, 'wheel_front').length ? ext(of(ps, 'wheel_front')) : null, L = e.z1 - e.z0;
                 if (wf && (wf.hi - wf.lo < 0.6 * seat.hi || wf.hi - wf.lo > 0.95 * seat.hi)) mbs('its front wheel is ' + f3(wf.hi - wf.lo) + ' across, ' + f3((wf.hi - wf.lo) / seat.hi) + ' of its seat\'s height — a motorbike\'s is 0.60 to 0.95 of it');
                 if (L < 1.9 * seat.hi || L > 2.6 * seat.hi) mbs('it is ' + f3(L) + ' long, ' + f3(L / seat.hi) + ' times its seat\'s height — a motorbike is 1.9 to 2.6 times as long, front to back along z'); }
+              /* its two mirrors (the owner's confirmed answer of 2026-12-11), each over its own grip */
+              const bar = of(ps, 'handlebar').length ? ext(of(ps, 'handlebar')) : null;
+              [['l', 1, 'left'], ['r', -1, 'right']].forEach(([sd, sg, nm]) => { const m = of(ps, 'mirror_' + sd), st = of(ps, 'mirror_stalk_' + sd), g = of(ps, 'grip').filter(p => Math.sign(p.x) === sg);
+                if (!m.length || !g.length) return; const mx = ext(m), gx = ext(g), cx = (mx.x0 + mx.x1) / 2, cz = (mx.z0 + mx.z1) / 2, across = Math.max(mx.x1 - mx.x0, mx.hi - mx.lo);
+                if (Math.sign(cx) !== sg) mbs('its ' + nm + ' mirror (mirror_' + sd + ') is on its ' + (sg > 0 ? 'right' : 'left') + ' side, at x ' + f3(cx) + ' — each mirror is on its own side, its left at +x');
+                else if (cx < gx.x0 || cx > gx.x1 || cz < gx.z0 - 0.02 || cz > gx.z1 + 0.02) mbs('its ' + nm + ' mirror (at x ' + f3(cx) + ', z ' + f3(cz) + ') does not stand over its ' + nm + ' grip (x ' + f3(gx.x0) + ' to ' + f3(gx.x1) + ', z ' + f3(gx.z0) + ' to ' + f3(gx.z1) + ')');
+                if (!(mx.lo > gx.hi)) mbs('its ' + nm + ' mirror comes down to ' + f3(mx.lo) + ' — it stands higher than its grip (' + f3(gx.hi) + ')');
+                if (!(mx.hi < HEADTOP)) mbs('its ' + nm + ' mirror reaches ' + f3(mx.hi) + ' — it stands lower than the person\'s head (' + f3(HEADTOP) + ')');
+                if (mx.hi - gx.hi > 0.12) mbs('its ' + nm + ' mirror reaches ' + f3(mx.hi) + ', ' + f3(mx.hi - gx.hi) + ' over its grip (' + f3(gx.hi) + ') — a small mirror stands on a short stalk, at most 0.12 over its grip');
+                if (across < 0.025 || across > 0.06) mbs('its ' + nm + ' mirror is ' + f3(across) + ' across — a small round mirror, about 0.04 (0.025 to 0.06)');
+                if (mx.x0 < -0.5 || mx.x1 > 0.5 || mx.z0 < -0.5 || mx.z1 > 0.5) mbs('its ' + nm + ' mirror reaches out of its own square');
+                if (st.length && bar) { const sx = ext(st); if (!(sx.lo <= bar.hi + 0.005 && sx.hi >= mx.lo)) mbs('its ' + nm + ' mirror\'s stalk (' + f3(sx.lo) + ' to ' + f3(sx.hi) + ') does not rise from the handlebar (' + f3(bar.hi) + ') to its mirror (' + f3(mx.lo) + ')'); } });
               /* the points are on the parts they name */
               const on = (k, part, side) => { const v = pt(k), b = of(ps, part).filter(p => side === undefined || Math.sign(p.x) === side); if (!v || !b.length) return;
                 const x = ext(b), m = 0.006;
@@ -1324,15 +1348,119 @@ function findChromium() {
               /* what a later layer of snow finds */
               const T = MB.tops;
               if (!(Array.isArray(T) && Object.isFrozen(T) && ['seat', 'fairing_top', 'mudguard_front', 'mudguard_rear'].every(k => T.includes(k)))) mbs('it does not name, frozen, the parts whose tops face the sky, among them its seat, its fairing\'s top and both mudguards (SHAPES.motorbike.tops)');
-              else { const none = T.filter(k => !of(ps, k).length); if (none.length) mbs('it names ' + none.join(', ') + ' among its tops and has no such part'); }
+              else { const none = T.filter(k => !of(ps, k).length); if (none.length) mbs('it names ' + none.join(', ') + ' among its tops and has no such part');
+                if (T.some(k => /^mirror/.test(k))) mbs('it names a mirror among the parts whose tops face the sky — its mirrors face the rider'); }
               /* the world's colours, and nothing that is not one */
               /* not colours: words, a url, and ones that start with # but are not #rrggbb, so a rule loosened to /^#/ or left unanchored is caught */
               const NOTC = ['red', 'url(x)', '#zzz', '#fff', '#abcdef;x', '#12345', '#1234567'];
-              let cps = null, bad = null; try { cps = MB({ body: '#123456', trim: '#ABCDEF' }); bad = NOTC.map(v => [v, MB({ body: v, trim: v })]); } catch (er) { mbs('it throws when it is handed colours: ' + er.message); }
+              let cps = null, bad = null; try { cps = MB({ body: '#123456', trim: '#ABCDEF' }); bad = NOTC.map(v => [v, MB({ body: v, trim: v, metal: v })]).concat([0, 'false', null, 'no'].map(v => [v, MB({ stripes: v })])); } catch (er) { mbs('it throws when it is handed colours: ' + er.message); }
               if (cps && !(cps.some(p => p.c === '#123456') && cps.some(p => p.c === '#ABCDEF'))) mbs('handed a body colour and a trim colour, it does not wear them both');
-              if (bad) { const kept = bad.filter(([, b]) => b.some(p => !/^#[0-9a-fA-F]{6}$/.test(p.c)) || JSON.stringify(b) !== JSON.stringify(ps)).map(([v]) => JSON.stringify(v));
-                if (kept.length) mbs('handed ' + kept.join(', ') + ' — not a colour (#rrggbb) — it does not keep its own colours, the same bike as built with none'); }
+              const notOwn = ps.filter(p => !/^#[0-9a-fA-F]{6}$/.test(p.c) || (p.cb !== undefined && !/^#[0-9a-fA-F]{6}$/.test(p.cb))); if (notOwn.length) mbs('its own ' + [...new Set(notOwn.map(p => p.part))].join(', ') + ' is drawn in a colour that is not one (#rrggbb): ' + JSON.stringify(notOwn[0].c) + (notOwn[0].cb !== undefined ? ' / ' + JSON.stringify(notOwn[0].cb) : ''));
+              /* when the bike's own drawing has a colour that is not one, every build carries it, handed colours or not: that is
+                 said once, above, by its part, and the sentence about handed colours is not said too, so it points at the cause */
+              if (bad && !notOwn.length) { const kept = bad.filter(([, b]) => b.some(p => !/^#[0-9a-fA-F]{6}$/.test(p.c)) || JSON.stringify(b) !== JSON.stringify(ps)).map(([v]) => JSON.stringify(v));
+                if (kept.length) mbs('handed ' + kept.join(', ') + ' — not a colour (#rrggbb) as its body, trim or metal, or not false as its stripes — it does not keep its own colours and its stripes, the same bike as built with none'); }
               if (JSON.stringify(MB()) !== JSON.stringify(ps) || JSON.stringify(MB({ x: 3, y: 5 })) !== JSON.stringify(ps)) mbs('two builds, or two places, give two different bikes — it is pressed and moulded, the same bike every time');
+              /* THE ROUND HEADLIGHT AND THE FOURTH COLOURWAY (the owner's confirmed answer of 2026-12-11). The headlight is round,
+                 not pointed: its face (the part "headlight") is as wide across as it is tall, within 0.15 either way (the pointed
+                 one was twice as wide as tall), and about the size it was (0.035 to 0.065 across; the pointed one was 0.073 across and
+                 0.037 tall, about 0.052 for a round face of the same area); a lens domed a little, at most 0.6 of its width
+                 deep, not stretched forward into a point; a ring of its own ("headlight_ring") stands round it, centred on it
+                 in all three directions (so neither sunk in the fairing nor floating ahead), at least as wide and thin (at most
+                 0.008 each side of its face), round too, and silver-grey on every colourway (on the black one, the shine below). The colourways are the bike's own frozen list (SHAPES.motorbike.colourways): the three it was first
+                 drawn in, as they were, and a fourth, black, beside them. Built in each, every part of its body (fairing, its
+                 top, the spine's cover, the tail, the front mudguard and the belly) wears that colourway's body colour and its
+                 stripes its trim, so no colourway wears another's. The black one: a near-black body (its value under 0.3 of
+                 white) that still reads under the game's light (over 0.15 of white, and lighter than its seat); bright grey
+                 metal in the fork's legs, both wheels but their tyres, the handlebar, the mirrors and their stalks and the
+                 headlight's ring; no stripes; and nothing else on it: its parts are the first colourway's, part for part and
+                 place for place, without the two stripes.
+                 THE SHINE (the owner's confirmed answer of 2026-12-11, kept after he saw the pictures): on the black colourway
+                 every part its metal reaches (each part whose colour changes when its metal is taken away) is painted from
+                 near-white at its top to a dark grey at its foot: it has a second colour (cb), both colours grey (no more colour
+                 than 0.08 between their channels), its top near-white (over 0.85 of white), its foot a dark grey (under 0.45),
+                 and its top lighter than its foot by at least 0.4 of white (it is drawn 0.96 over 0.30, 0.66 apart). No part of
+                 its body carries it. The other three colourways carry no second colour on their metal, as before. A plain part
+                 of bright metal is silver-grey (no more colour than 0.08, its value from 0.5 to 0.92); a part with the shine
+                 counts as bright metal too, and the headlight's ring is bright metal on every colourway. */
+              const rgb = h => { const n = parseInt(String(h).slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+              const val = h => lum(h) / 255, chroma = h => { const c = rgb(h); return Math.max(...c) - Math.min(...c); };
+              const silver = h => /^#[0-9a-fA-F]{6}$/.test(h || '') && chroma(h) <= 0.08 && val(h) >= 0.5 && val(h) <= 0.92;
+              const grey = h => /^#[0-9a-fA-F]{6}$/.test(h || '') && chroma(h) <= 0.08, SHINE = 0.4;
+              const shine = p => p.cb !== undefined && grey(p.c) && grey(p.cb) && val(p.c) > 0.85 && val(p.cb) < 0.45 && val(p.c) - val(p.cb) >= SHINE;
+              const bright = p => (p.cb === undefined ? silver(p.c) : shine(p));
+              const metalOf = b => { const legs = of(b, 'fork').filter(p => p.s === 'cyl'), rims = ['wheel_front', 'wheel_rear'].flatMap(k => { const q = of(b, k), tr = q.filter(p => p.s === 'torus'), tyre = tr.length ? tr.reduce((a, c) => (c.r > a.r ? c : a)) : null; return q.filter(p => p !== tyre); });
+                return { legs, rims, all: [...legs, ...rims, ...['handlebar', 'mirror_l', 'mirror_r', 'mirror_stalk_l', 'mirror_stalk_r', 'headlight_ring'].flatMap(k => of(b, k))] }; };
+              const lamp = of(ps, 'headlight');
+              if (lamp.length) { const L = ext(lamp), ac = L.x1 - L.x0, up = L.hi - L.lo;
+                if (!(up > 0) || ac / up > 1.15 || ac / up < 1 / 1.15) mbs('its headlight\'s face is ' + f3(ac) + ' across and ' + f3(up) + ' tall — a round lamp is as wide as it is tall (within 0.15 either way), not stretched into a point');
+                if (ac < 0.035 || ac > 0.065) mbs('its headlight\'s face is ' + f3(ac) + ' across — about the size it was (0.035 to 0.065)');
+                else if (ac < 0.042 || ac > 0.050) mbs('its headlight\'s face is ' + f3(ac) + ' across — the size the owner saw and kept on 2026-12-11 (0.046 across, 0.042 to 0.050), its size unchanged when it moved');
+                if (L.z1 - L.z0 > 0.6 * ac) mbs('its headlight is ' + f3(L.z1 - L.z0) + ' deep for a face ' + f3(ac) + ' across — a round lens domed a little (at most 0.6 of its width deep), not stretched forward into a point');
+                const rg = of(ps, 'headlight_ring');
+                if (!rg.length) mbs('its headlight has no ring round it (headlight_ring)');
+                else { const G = ext(rg), gac = G.x1 - G.x0, gup = G.hi - G.lo, d = Math.hypot((G.x0 + G.x1 - L.x0 - L.x1) / 2, (G.lo + G.hi - L.lo - L.hi) / 2, (G.z0 + G.z1 - L.z0 - L.z1) / 2);
+                  if (gac - ac > 0.016) mbs('its headlight\'s ring is ' + f3(gac) + ' across round a face ' + f3(ac) + ' across — a thin ring, at most 0.008 each side of its face');
+                  if (d > 0.005 || gac < ac || gup < 0.9 * up) mbs('its headlight\'s ring (' + f3(gac) + ' across, ' + f3(gup) + ' tall, ' + f3(d) + ' off its middle) does not stand round its face (' + f3(ac) + ' across, ' + f3(up) + ' tall)');
+                  if (!(gup > 0) || gac / gup > 1.15 || gac / gup < 1 / 1.15) mbs('its headlight\'s ring is ' + f3(gac) + ' across and ' + f3(gup) + ' tall — round, as its lamp is');
+                  /* SET IN, NOT SHOWING THROUGH (2026-12-11): the lens's back is set in the fairing's nose (some of the lens's baked points are inside the
+                     fairing's baked pieces), and no point of the lens's face inside its ring has the fairing in front of it (at z 0.226 five did: a speck of the
+                     fairing showed at the bottom of the lens; at 0.229, none). Each fairing piece is one convex sphere, so a point is inside it when it is
+                     behind every one of its faces */
+                  const lz = lamp[0], rz0 = rg[0], LNv = [0, -Math.sin(lz.rx || 0), Math.cos(lz.rx || 0)], inner = rz0.r - rz0.t;
+                  const hulls = ps.filter(p => p.part === 'fairing' || p.part === 'fairing_top').map(p => t3BakeParts([p], h => h).pos);
+                  const inHull = (v, pos) => { let cx = 0, cy = 0, cz = 0; const n = pos.length / 3; for (let i = 0; i < pos.length; i += 3) { cx += pos[i]; cy += pos[i + 1]; cz += pos[i + 2]; } cx /= n; cy /= n; cz /= n; let worst = -Infinity;
+                    for (let i = 0; i < pos.length; i += 9) { const u = [pos[i + 3] - pos[i], pos[i + 4] - pos[i + 1], pos[i + 5] - pos[i + 2]], w = [pos[i + 6] - pos[i], pos[i + 7] - pos[i + 1], pos[i + 8] - pos[i + 2]];
+                      const nv = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], nl = Math.hypot(...nv); if (nl < 1e-12) continue;
+                      let d = ((v[0] - pos[i]) * nv[0] + (v[1] - pos[i + 1]) * nv[1] + (v[2] - pos[i + 2]) * nv[2]) / nl; if (((cx - pos[i]) * nv[0] + (cy - pos[i + 1]) * nv[1] + (cz - pos[i + 2]) * nv[2]) > 0) d = -d; worst = Math.max(worst, d); }
+                    return -worst; };
+                  const LV = t3BakeParts([lz], h => h).pos; let setIn = 0, poke = 0, deep = 0;
+                  for (let i = 0; i < LV.length; i += 3) { const v = [LV[i] - lz.x, LV[i + 1] - lz.y, LV[i + 2] - lz.z], fw = v[0] * LNv[0] + v[1] * LNv[1] + v[2] * LNv[2], rad = Math.hypot(v[0] - fw * LNv[0], v[1] - fw * LNv[1], v[2] - fw * LNv[2]);
+                    const d = Math.max(...hulls.map(h => inHull([LV[i], LV[i + 1], LV[i + 2]], h))); if (d > 1e-6) { setIn++; if (fw > 1e-6 && rad < inner) { poke++; deep = Math.max(deep, d); } } }
+                  if (!hulls.length || !LV.length) mbs('its headlight or its fairing bakes to nothing, so whether the lamp is set in the fairing could not be asked');
+                  else { if (!setIn) mbs('its headlight stands clear of its fairing — a lamp set in the fairing\'s nose, its back inside it, moved only a hair forward');
+                    if (poke) mbs('its fairing shows through its headlight\'s face inside its ring at ' + poke + ' points, up to ' + f3(deep) + ' in front of it — the lamp sits a hair proud of the fairing, so its ring is whole all round'); } } }
+              const WAYS = MB.colourways, BODYP = ['fairing', 'fairing_top', 'spine', 'tail', 'mudguard_front', 'belly'];
+              const FIRST3 = [['red and cream', '#C63A2C', '#EDE6D6'], ['teal and graphite', '#2E8C87', '#2A2D33'], ['white and blue', '#E6E4DE', '#2F5FA8']];
+              if (!(Array.isArray(WAYS) && Object.isFrozen(WAYS) && WAYS.every(w => w && Object.isFrozen(w) && typeof w.name === 'string' && /^#[0-9a-fA-F]{6}$/.test(w.body) && /^#[0-9a-fA-F]{6}$/.test(w.trim) && (w.metal === undefined || /^#[0-9a-fA-F]{6}$/.test(w.metal)) && (w.stripes === undefined || w.stripes === false))))
+                mbs('it does not name, frozen, the colourways it is shown in, each with a name, a body colour and a trim colour, any metal a colour (#rrggbb) and any stripes false (SHAPES.motorbike.colourways)');
+              else {
+                if (WAYS.length !== 4) mbs('it names ' + WAYS.length + ' colourways — the three it was first drawn in and a black one, four');
+                FIRST3.forEach(([n, b, t], i) => { const w = WAYS[i]; if (!w || w.name !== n || w.body.toUpperCase() !== b || w.trim.toUpperCase() !== t || w.metal !== undefined || w.stripes !== undefined)
+                  mbs('its colourway ' + (i + 1) + ' is ' + JSON.stringify(w) + ' — the first three stay as they were: ' + n + ' (' + b + ', ' + t + ')'); });
+                if (WAYS[0] && JSON.stringify(MB(WAYS[0])) !== JSON.stringify(ps)) mbs('built in its first colourway (' + WAYS[0].name + ') it is not the bike built with nothing handed to it');
+                WAYS.forEach(w => { let b = null; try { b = MB(w); } catch (er) { mbs('it throws when it is built in its colourway ' + w.name + ': ' + er.message); return; }
+                  const off = b.filter(p => BODYP.includes(p.part) && p.c !== w.body).concat(b.filter(p => p.part === 'stripe' && p.c !== w.trim));
+                  if (off.length) mbs('built in ' + w.name + ', its ' + [...new Set(off.map(p => p.part))].join(', ') + ' wear' + (off.length > 1 ? '' : 's') + ' ' + [...new Set(off.map(p => p.c))].join(', ') + ' — each colourway\'s body is its own body colour (' + w.body + ') and its stripes its own trim (' + w.trim + ')');
+                  const ring = b.filter(p => p.part === 'headlight_ring');
+                  if (ring.length && !ring.every(bright)) mbs('built in ' + w.name + ', its headlight\'s ring is ' + ring.map(p => p.c + (p.cb !== undefined ? ' over ' + p.cb : '')).join(', ') + ' — a thin silver ring, on every colourway');
+                  const OWNCB = ['seat', 'battery'], isMetal = new Set(val(w.body) < 0.3 ? metalOf(b).all : []);
+                  const stray = b.filter(p => p.cb !== undefined && !isMetal.has(p) && !BODYP.includes(p.part) && !metalOf(b).all.includes(p) && (!OWNCB.includes(p.part) || shine(p) || !(val(p.c) < 0.45 && val(p.cb) < 0.45)));
+                  if (stray.length) mbs('built in ' + w.name + ', its ' + [...new Set(stray.map(p => p.part))].join(', ') + ' carr' + (stray.length > 1 ? 'y' : 'ies') + ' a second colour (' + [...new Set(stray.map(p => p.c + ' over ' + p.cb))].join(', ') + ') — only the black colourway\'s metal carries the shine; the seat and the battery keep their own dark shade and nothing else on it has a second colour');
+                  const bodyCb = b.filter(p => BODYP.includes(p.part) && p.cb !== undefined);
+                  if (bodyCb.length && val(w.body) >= 0.3) mbs('built in ' + w.name + ', its ' + [...new Set(bodyCb.map(p => p.part))].join(', ') + ' carr' + (bodyCb.length > 1 ? 'y' : 'ies') + ' a second colour (' + [...new Set(bodyCb.map(p => p.c + ' over ' + p.cb))].join(', ') + ') — its body is one flat colour');
+                  if (val(w.body) >= 0.3) { const lit = metalOf(b).all.filter(p => p.cb !== undefined);
+                    if (lit.length) mbs('built in ' + w.name + ', its ' + [...new Set(lit.map(p => p.part))].join(', ') + ' carr' + (lit.length > 1 ? 'y' : 'ies') + ' a second colour (' + [...new Set(lit.map(p => p.c + ' over ' + p.cb))].join(', ') + ') — the shine is the black colourway\'s alone; the other three keep their metal one flat colour'); } });
+                const dark = WAYS.filter(w => val(w.body) < 0.3);
+                if (dark.length !== 1) mbs('it names ' + dark.length + ' colourways with a near-black body (under 0.3 of white) — one, the black one');
+                else { const w = dark[0], b = MB(w), sc = of(b, 'seat');
+                  if (val(w.body) < 0.15 || (sc.length && !(val(w.body) > val(sc[0].c)))) mbs('its black colourway\'s body (' + w.body + ', ' + f3(val(w.body)) + ' of white) is too dark to read under the game\'s light — over 0.15 of white and lighter than its seat (' + (sc.length ? sc[0].c : 'none') + ')');
+                  const { legs, rims, all: metal } = metalOf(b);
+                  const notS = metal.filter(p => !bright(p));
+                  if (!legs.length || !rims.length || notS.length) mbs('its black colourway\'s metal is not bright grey metal: ' + (notS.length ? [...new Set(notS.map(p => p.part + ' ' + p.c + (p.cb !== undefined ? ' over ' + p.cb : '')))].join(', ') : 'it has no fork legs or rims to look at') + ' — the fork, the wheels but their tyres, the handlebar, the mirrors and the headlight\'s ring are silver-grey, or carry the shine');
+                  const plain = MB({ body: w.body, trim: w.trim, stripes: false }), reach = b.filter((p, i) => plain[i] && (p.c !== plain[i].c || (metal.includes(p) && plain[i].c.toUpperCase() === w.metal.toUpperCase())));
+                  if (!reach.length || plain.length !== b.length) mbs('its black colourway\'s metal reaches no part of it (no part changes colour when its metal is taken away) — the fork, the ring, the handlebar and the mirrors wear its metal');
+                  const dull = reach.filter(p => !shine(p));
+                  if (dull.length) mbs('its black colourway\'s ' + [...new Set(dull.map(p => p.part))].join(', ') + ' (' + [...new Set(dull.map(p => p.c + (p.cb !== undefined ? ' over ' + p.cb : ', no second colour')))].join('; ') + ') do' + (dull.length > 1 ? '' : 'es') + ' not carry the shine — every part its metal reaches is painted near-white at its top (over 0.85 of white) to a dark grey at its foot (under 0.45), both grey, its top lighter than its foot by at least ' + SHINE + ' of white');
+                  const bodyLit = b.filter(p => BODYP.includes(p.part) && p.cb !== undefined);
+                  if (bodyLit.length) mbs('its black colourway\'s ' + [...new Set(bodyLit.map(p => p.part))].join(', ') + ' carr' + (bodyLit.length > 1 ? 'y' : 'ies') + ' a second colour (' + [...new Set(bodyLit.map(p => p.c + ' over ' + p.cb))].join(', ') + ') — the shine is on its metal only; its body is one flat near-black');
+                  /* the shine follows the metal's parts, not its colour: a world that hands the same silver as its body, or as its trim with its stripes on, still has a flat body and flat stripes */
+                  const same = MB({ body: w.metal, trim: w.metal, metal: w.metal }), sameLit = same.filter(p => (BODYP.includes(p.part) || p.part === 'stripe') && p.cb !== undefined);
+                  if (sameLit.length) mbs('handed its metal (' + w.metal + ') as its body and its trim too, its ' + [...new Set(sameLit.map(p => p.part))].join(', ') + ' carr' + (sameLit.length > 1 ? 'y' : 'ies') + ' the shine — the shine is on the metal\'s own parts, never the body or the stripes, whatever colour a world hands them');
+                  if (of(b, 'stripe').length) mbs('its black colourway has ' + of(b, 'stripe').length + ' stripes — it is plain, no stripes or trim');
+                  const shape = q => JSON.stringify(q.filter(p => p.part !== 'stripe').map(p => { const o = { ...p }; delete o.c; delete o.cb; return o; }));
+                  if (shape(b) !== shape(ps)) mbs('its black colourway is not the same bike as the first, part for part, without its stripes — nothing is added to it or moved'); }
+              }
             }
           }
         }
@@ -4552,7 +4680,7 @@ function findChromium() {
      The pack's own STRUCTURES held to every rule (COUNT-ONLY when it declares none, and then no world lays the letter and it is
      not solid); an arcade planted on a page of its own, never in any pack's content, on plain floor where it cuts nobody off:
      its piers' tiles shut and stamped, the person through its open arch front to back and onto no pier, every shut tile drawn
-     as plain floor in the top, front and iso cameras and the map, nothing of it in 3D yet; and a declaration with a fault that
+     as plain floor in the top, front and iso cameras and the map, nothing in 3D standing on a shut tile of its own; and a declaration with a fault that
      stands nothing and says so. The check is test/lib/structures-seam.js, a file of its own so a fault can be planted against
      it alone; its plain-node half (no browser) holds every rule to a plant, what a structure shuts to its parts as they are
      drawn, its tops, its turns, a pack with none to the base engine, and which scripts a shell loads. */
@@ -4560,6 +4688,15 @@ function findChromium() {
     const structuresCheck = require('./lib/structures-seam.js');
     const ST = await structuresCheck({ browser, file, page, boot });
     fails.push(...ST.map(m => 'structures: ' + m));
+  }
+
+  /* ---- STRUCTURES IN 3D (mq-v356, engine/engine3d.js grep "STRUCTURES IN 3D") ----
+     The structures a page of its own stands (never any pack's content) drawn in the 3D camera, each one mesh, held to the parts
+     the walking rule read; hiding the player as one; off where none is declared. The check is test/lib/structures-3d.js. */
+  {
+    const structures3d = require('./lib/structures-3d.js');
+    const S3 = await structures3d({ browser, file, page, boot });
+    fails.push(...S3.map(m => 'structures in 3D: ' + m));
   }
 
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
@@ -9669,9 +9806,18 @@ function findChromium() {
         const own = m2.filter(o => !meshes.concat(L.children.filter(c => c.isMesh)).some(q => q.geometry === o.geometry) || !meshes.concat(L.children.filter(c => c.isMesh)).some(q => q.material === o.material)).length;
         if (own) P.push('two light bodies of the same person do not share their shapes and colours: ' + own + ' of the second one\'s parts were made new');
         /* cheap: the time to make one, against the full body's */
-        const t0 = performance.now(); for (let k = 0; k < 5; k++) lightMake(bodySkeleton('person', bodyChoicesOf(lk.body)), lk); const tl = (performance.now() - t0) / 5;
-        const t1 = performance.now(), FB = bodyMake(bodySkeleton('person', bodyChoicesOf(lk.body)), { ...lk, body: bodyChoicesOf(lk.body) }, bodyChoicesOf(lk.body)), tf = performance.now() - t1; t3Dispose(FB);
-        if (!(tl * 5 < tf)) P.push('a light body takes ' + tl.toFixed(1) + ' ms to make, against ' + tf.toFixed(1) + ' ms for the full body: it is not cheap beside it');
+        /* each build is timed on its own, five light and three full, and the middle reading of each is compared: one pause of the
+           machine lands in one reading and is not the middle (main run 445 read 5.4 ms for a light body that takes 0.04 to 0.34 ms,
+           when the five shared one window). The browser's clock reads in steps of about 0.1 ms here, so a light reading is 0, 0.1,
+           0.2 or 0.3; the middle of five is still a fair reading, because the question is whether a light body is under a fifth of
+           a full one, and a full one took 13 to 35 ms in the runs that proved this, so the line is 26 steps of the clock or more
+           away; a light body as slow as a full one reads 14 ms or more every time (one proving run: 17.2, 75.8, 14.7, 14.1, 14.1),
+           which no step can hide */
+        const mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1], tls = [], tfs = [];
+        for (let k = 0; k < 5; k++) { const t0 = performance.now(); lightMake(bodySkeleton('person', bodyChoicesOf(lk.body)), lk); tls.push(performance.now() - t0); }
+        for (let k = 0; k < 3; k++) { const t1 = performance.now(), FB = bodyMake(bodySkeleton('person', bodyChoicesOf(lk.body)), { ...lk, body: bodyChoicesOf(lk.body) }, bodyChoicesOf(lk.body)); tfs.push(performance.now() - t1); t3Dispose(FB); }
+        const tl = mid(tls), tf = mid(tfs), ms = a => a.map(t => t.toFixed(2)).join(', ');
+        if (!(tl * 5 < tf)) P.push('a light body takes ' + tl.toFixed(1) + ' ms to make, against ' + tf.toFixed(1) + ' ms for the full body: it is not cheap beside it (the middle of five light builds, ' + ms(tls) + ' ms, and of three full builds, ' + ms(tfs) + ' ms)');
         /* dice: the frame a light body is made rolls none of the game's dice, and a frame after that rolls none either. (Before the
            game's own dice this counted the browser's numbers, four for each part and joint the 3D library named, and asked for
            exactly that many; the library's names come from the browser and move no roll of the game now, so the game's dice
