@@ -260,6 +260,16 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
   reads.filter(k => !listed.includes(k)).forEach(k => fails.push('the shape builder reads `' + k + '` off a part, which the one list of what a part may say does not name, so a kitchen refuses a thing whose part carries it.'));
   listed.filter(k => !reads.includes(k)).forEach(k => fails.push('the one list of what a part may say names `' + k + '`, which the shape builder never reads, so a part that carries it is drawn as if it did not.'));
   fails.push(...kindsDrawn(NEW, LIST, kinds));
+  /* the motorbike's `grow` (engine/shapes.js) keeps its own copy of the keys it makes bigger, because the shape library can load
+     without the builder: it must be exactly this list's place and size keys, so a size key added to the list tomorrow is made
+     bigger with the rest of the bike and the bike keeps its shape */
+  {
+    const src = (sources.find(s => s.file === 'engine/shapes.js') || {}).text, m = src && src.match(/const grow=p=>\{const q=\{\.\.\.p\};\[([^\]]*)\]/);
+    const sized = listed.filter(k => LIST[k] === 'place' || LIST[k] === 'size');
+    if (src && !m) fails.push('the gate cannot find the motorbike\'s `grow` in engine/shapes.js (const grow=p=>{const q={...p};[…]), so it cannot tell whether every place and size key of the one list of what a part may say is made bigger with the bike.');
+    else if (m) { const got = [...m[1].matchAll(/"([^"]*)"/g)].map(x => x[1]), miss = sized.filter(k => !got.includes(k)), more = got.filter(k => !sized.includes(k));
+      if (miss.length || more.length) fails.push('the motorbike\'s `grow` in engine/shapes.js makes bigger ' + JSON.stringify(got) + ', and the one list of what a part may say has the place and size keys ' + JSON.stringify(sized) + (miss.length ? '; it leaves ' + miss.join(', ') + ' at its old size, so a part that says it is drawn out of proportion with the rest of the bike' : '') + (more.length ? '; it makes bigger ' + more.join(', ') + ', which the list does not call a place or a size' : '') + '.'); }
+  }
   /* what the harvest and the twins read parts with: the list's keys and kinds, and any key the builder reads that the list
      leaves out (a red above), of no kind, so a part carrying it is still built */
   const list = Object.assign(Object.create(null), LIST); reads.forEach(k => { if (!listed.includes(k)) list[k] = undefined; });
@@ -702,6 +712,8 @@ function selftest() {
     { name: 'a key of a kind no reader of parts knows ("see-through")', neu: e => plant(e, 'a:"glass"});', 'a:"see-through"});'), want: /calls `a` a "see-through", which is none of the kinds/ },
     { name: 'the shape library\'s turn mirrored (engine/shapes.js `turned`, one sign)', src: s => plantFile(s, 'engine/shapes.js', 'x:p.x*cr+p.z*sr,z:-p.x*sr+p.z*cr', 'x:p.x*cr-p.z*sr,z:p.x*sr+p.z*cr'), want: /`turned` no longer turns a part the way this gate turns it/ },
     { name: 'nothing to harvest', src: s => s.map(x => ({ ...x, text: '' })), want: /found no parts at all/ },
+    { name: 'the motorbike\'s `grow` forgets a size key the list names (t)', src: s => plantFile(s, 'engine/shapes.js', '"rb","t"].forEach', '"rb"].forEach'), want: /`grow` in engine\/shapes\.js makes bigger .*; it leaves t at its old size/ },
+    { name: 'the motorbike\'s `grow` written another way the gate cannot read', src: s => plantFile(s, 'engine/shapes.js', 'const grow=p=>{const q={...p};', 'const grow=p=>{const q=Object.assign({},p);'), want: /cannot find the motorbike's `grow`/ },
     { name: 'the shape library not read', src: s => s.filter(x => x.file !== 'engine/shapes.js'), want: /engine\/shapes\.js was not read at all/ },
     { name: 'every torus gone from the art', src: s => s.map(x => ({ ...x, text: x.text.split('s:"torus"').join('s:"tor"') })), want: /holds no torus/ },
   ];
