@@ -1718,6 +1718,10 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Drawn in 3D** (mq-v356, 2026-12-11; `engine/engine3d.js`, grep `STRUCTURES IN 3D`). One mesh each, built from the very
   parts the walking rule read, its lamps lit at night, and it goes to glass as one when it stands between the player and the
   camera.
+- **Pictures** (`docs/mocks/2026-12-12-walkway-structures/`, taken 2026-12-12 for this entry, not when they were built):
+  each structure in the game's own camera at phone size (390 by 844), from the test page (`test/structures.html`,
+  `?piece=<name>&view=game`), a person 1.8 m tall standing in front of it; the planter bed planted with marigolds. The
+  canopy's sign carries the test page's own invented name.
 - **Cost.** Not counted for this log at the time.
 - **Measured, red first.** `node test/structures.js` (no browser) builds every piece through the engine's own shape
   builder and asks each the same questions, its footprint, where it stands and that nothing a build does stays behind; `node test/lib/structures-seam.js` (no browser) holds every rule of the seam to a red on its own plant.
