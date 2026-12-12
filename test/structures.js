@@ -42,7 +42,29 @@
        them, and the structure itself to build again with other words, which answers with what is wrong, each in a sentence. Its numbers are the person's and the world's (a person
        about 1.0 tall, a tile 1.0, 1.8 m in the world that will use them), never the structure's own. Every structure must
        have one and every one must name a structure: a structure nobody measures is a red.
-   3 · COUNT-ONLY, the triangles each structure costs. */
+   3 · COUNT-ONLY, the triangles each structure costs.
+
+   PLANTED (2026-12-12, 51 faults, each alone in a copy outside the repository and run there as `node test/structures.js`;
+   49 red, 2 green, each green written down as what it is; the plants of each structure's own file are in that file):
+   · 1, red: the five structures taken off the library ("the shape library has no structure at all"); a letter bound to the
+     pergola; the pergola's span one size; the pergola said to stand at "wall"; the arcade writing the depth it is built at
+     into its own span; the planter bed, planted, writing into the porch's span; the planter bed, planted, making a shared
+     length 0.1% long so later builds grow and no property moves ("it is not what it built"); the arcade's footprint handing
+     out its own span; one footprint list shared by every caller; the pergola reading a name that is not there (it throws);
+     the pergola handing back an object, not a list; the canopy's slats tilted at random (not the same thing twice); the
+     canopy's board wider when it has a name; a strap of a kind the builder does not know; a strap's height written as text;
+     the straps without a part name; the canopy's footings 0.01 below the floor; the canopy's beams 0.2 longer (out of its
+     own span); no part of the pergola saying `top`; the pergola's battens without `top`; the porch's urn handles without
+     `top`, each name under 0.005 and over it together; the pergola's column shaft, under its capital, saying `top` ("it is
+     buried under what lies on it"); the marigold's flower heads without `top` in a planted bed; a back-corner finial's urn
+     saying `top` 0; eight lamps on the canopy's hoop for six (caught by the sky: "8 of its light parts are uppermost").
+   · 1, GREEN: the canopy's hoop rods in a colour the builder cannot read ("iron"; three.js warns and draws them white), and
+     the check said "OK — 5 structure(s) built". A hole: the builder notes nothing while it bakes a list of parts, so "the
+     builder notes no fault" cannot go red for a structure as it is wired today, and no colour of a structure's part is held
+     to the builder's form here (only the porch's file holds its glass).
+   · 2, red: a sixth structure with no file of its own ("nothing measures it"); the pergola's file under another name ("measures
+     a structure the shape library does not have").
+   · 3, green, as its sentence says it must be: the canopy's straps drawn as round rods moved its count from 2164 to 2220. */
 'use strict';
 const fs = require('fs'), path = require('path');
 const P = require('./lib/parts.js');

@@ -1,6 +1,9 @@
 /* THE CANOPY's own measures (engine/shapes.js, grep "THE CANOPY"; asked by test/structures.js). The numbers are the
    walkway's and the person's: a walkway four tiles wide; its peak 9 to 10 m up, over a one-storey row of shops (7 m); the
-   walk under it open below 4 m but at its four corners; a hoop wider than a person is tall, under the peak and over the walk. */
+   walk under it open below 4 m but at its four corners; a hoop wider than a person is tall, under the peak and over the walk.
+   PLANTED (2026-12-12, each alone in a copy outside the repository, run there as `node test/structures.js`, each red): the
+   peak raised ("its peak is at 6.080 (10.9 m)"); the hoop rods 0.1 short of the king post ("touching neither the king post
+   nor the frame"); the sign board light ("#A47C52"); the slats twice as close ("its front face is 98% covered"). */
 'use strict';
 module.exports = ({ ps, e, of, ext, f3, lum, M, span, named, sky, geo }) => {
   const R = [], [w, d] = span;

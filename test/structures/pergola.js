@@ -1,6 +1,10 @@
 /* THE PERGOLA's own measures (engine/shapes.js, grep "THE PERGOLA"; asked by test/structures.js). The numbers are the person's
    and the shop's: a person walks under its beam into the door (2.5 m clear); under the one-storey shop it stands against
-   (6.75 m); its back on the shop's wall; dark timber on round cream columns. */
+   (6.75 m); its back on the shop's wall; dark timber on round cream columns.
+   PLANTED (2026-12-12, each alone in a copy outside the repository, run there as `node test/structures.js`, each red, the
+   fingerprint of sentence 1 first for all but the first): the beam at 1.3 ("its beam is 1.300 up"); the brackets 0.055 short
+   of the ledger ("not pressed up under the ledger or the beam"); the battens cream ("its timber is dark"); the rafters' count
+   cut from 7 to 2 ("it has 4 rafters, and a pergola's roof is five or more"). */
 'use strict';
 const crypto = require('crypto');
 /* THE PERGOLA AS DRAWN (the owner's confirmed rule of 2026-12-10, the first of the planter bed's three): every part it gives, in
