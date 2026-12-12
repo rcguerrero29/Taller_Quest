@@ -1707,3 +1707,38 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   again after the lamp's move, and the pull request waits for his yes on them. No world lays the bike, so it has not been seen in a street; no rider sits on it (a later step), the mirrors
   reflect nothing, and at the game's camera they read as two dark dots (silver ones on the black bike). The shine is paint,
   not a reflection: it does not move with the camera or the sun, and it is on the black colourway only. No phone measured.
+
+### 2026-12-12 · a gable on any four corners, its two ends named (mq-v358)
+- **The ask** (the owner's confirmed choice of 2026-12-12: roofs that come close to the real buildings, laid in four-cornered
+  sections; this is the first section, the gable). A gable stood only on a rectangle with its sides along x and y, and most
+  real buildings along a street have a slanted side or no two sides alike.
+- **Built** (`engine/engine.js`, grep `A GABLE THAT SAYS ITS ENDS`; `engine/engine3d.js`, `t3Roof`). A gable may say `ends`
+  (0 to 3) in place of `along`: that side and the side across from it are its two end walls, each peaked at its middle at
+  `h + rise`, and the ridge runs from the one peak to the other. Each slope runs from an eave to the ridge as two triangles;
+  where the eave does not run alongside the ridge its four corners are not flat, and it is folded on the diagonal that
+  creases it upward, never into a hollow. One function lays the triangles (`olGableTris`), and both the 3D camera and the
+  height every camera asks (`olRoofAt`, so the cutaway and a tile's height) read them, so the two cannot drift apart. It
+  takes any four corners that turn the same way; three corners or six, a corner turned inward, a corner on a straight run,
+  ends that are no side (4, -1, 0.5, "1", null), and `along` and `ends` both are each refused in a sentence, and the outline
+  stands nothing. A gable that says `along` is built exactly as before. Cost: six triangles, as a gable along an axis, in
+  the building's one mesh; no draw of its own.
+- **Checked** (`node test/lib/outlines.js`, no browser). 12 new plants, each refused for its own reason, and 4 new good
+  roofs named nothing; three buildings measured (the slanted ring with its ends on its slanted side and the side across,
+  the same ring with its ends on the two sides that run alongside, and four corners with no two sides alongside): 14
+  triangles each, an end wall on each named side and none on the others, a peak over each end's middle, the mesh's height
+  equal to the height asked over a quarter-tile grid, each slope the higher of its two ways of folding, the eave's height
+  asked just off every side, and on a rectangle the gable with its ends on sides 0 and 2 equal to the gable along y (1 and
+  3, along x) over every point. Fourteen faults planted in a copy outside the repository, each red in its own sentence: the
+  fold left one way, the fold into a hollow, the ends a side off, the height not asking the triangles, the end walls in the
+  roof's colour, no end walls, `along` and `ends` both taken, a corner turned inward taken, a corner on a straight run
+  taken, ends of 4 taken, the ridge's ends at a corner instead of a side's middle, the faces turned from the wrong inside
+  point, a height off the ring above the eave, and the old roofs' clamp dropped. The first round found the clamp on this
+  roof's height could never act; it was taken out, and the check that the eave's height is asked off the ring was added and
+  planted red. It also found that a gable along an axis answers its ridge's height past its end walls (as it has since
+  mq-v329; nothing asks a roof off its own ring), so that check asks the long sides of such a gable only.
+- **The pictures** (`docs/mocks/2026-12-12-gable-four-corners/`, the 3D camera at phone size from four turns): a gable on a
+  building with one slanted side, one on four corners with no two sides alike, and a gable along x on a rectangle beside
+  them as it was, planted on plain floor by the picture script, in no pack.
+- **Not done.** No world lays one yet: a building of five to sixteen corners takes its roof as several four-cornered
+  sections, which comes in the next step. The browser part of the outline check plants no gable that says its ends
+  (the height a tile and the cutaway ask is the same function the node part holds to the mesh). No phone measured.

@@ -1,6 +1,10 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v357";
+const GAMEV="mq-v358";
+/* mq-v358 (2026-12-12): a gable may stand on any four corners that turn the same way, not only on a rectangle: it says which
+   two sides are its ends (`ends`, engine/engine.js grep "A GABLE THAT SAYS ITS ENDS"), each peaked at its middle, and the ridge
+   runs from peak to peak, each slope creased upward where its eave does not run alongside the ridge. A gable that says `along`
+   is built exactly as before. */
 /* mq-v357 (2026-12-12): a flat roof may carry a heavy ledge in place of its low wall (OLLEDGE, engine/engine.js grep "OLLEDGE"): it sticks out beyond every side, its top at the roof's own, nothing standing above it; no world lays a roof with one, so no world changed. */
 /* mq-v356 (2026-12-11): a structure stood in a world (STRUCTURES) is drawn in the 3D camera, one mesh each built from the very parts the walking rule read, its lamps lit at night, and it goes to glass as one when it stands between you and the camera (engine/engine3d.js grep "STRUCTURES IN 3D"); the map and the flat cameras still show none; no world declares any, so no world changed. mq-v355 before it is the motorbike, merged first. */
 /* mq-v355 (2026-12-11): the motorbike (SHAPES.motorbike) is about 1.2 times bigger, every part and every named point together, by the owner's choice, so it reads as a motorbike beside the people's heads, and has two small round mirrors on stalks over its grips, a round headlight in a thin silver ring on every colourway and a fourth colourway, black and silver; it is still bound to no letter and no world takes it, so no world changed. mq-v354 is the structures seam, merged first; mq-v356 is the 3D structures, merged after it; mq-v352 and mq-v351 are older changes merged after mq-v353, which moved main down from mq-v353 to mq-v352. */
@@ -15,6 +19,8 @@ const GAMEV="mq-v357";
 /* mq-v341 (2026-12-10): a corner porch of arches (SHAPES.porch), among the walkway's structures, pieces of the shape library bigger than a tile that no letter binds; only a test page stands them, so no world changed. mq-v340 is another change's. */
 /* mq-v339 (2026-12-10): the engine can draw a world's map in the look of a printed directory (PLANDIRECTORY, true or a list of places): a cream ground, buildings and walls raised a little, doors in gold, labels in small capitals with a halo, and zoom on; no world switches it on, so every map is as before, pixel for pixel. (mq-v335 is taken by another change under review.) */
 /* mq-v338 (2026-12-10): the plant builder holds one more leaf shape, a pleated fan (fan_leaf_1), for the fan palm of the test garden; mq-v335 and mq-v336 are the niche pieces and the map seam. No world says a plant, so no world changed. */
+/* mq-v337: never shipped. The fan palm's branch moved the version from mq-v336 to mq-v338 when it merged, so no build
+   carries mq-v337. */
 /* mq-v336 (2026-12-10): a world may draw its own panel of the map (PLANDRAW, by world) and zoom in and out on the map (PLANZOOM), centred on where you are; a world that declares neither draws the map it always did, pixel for pixel, with no zoom buttons. */
 /* mq-v335 (2026-12-09): two more front pieces a front may say, a shallow blind arch in the wall (`niche`) and a tall arched way into a covered walkway (`portal`, the look only, where the tile band stops), and an arched parapet on an entrance block (`crest`); a front that says none of them is built exactly as before, and no world changed. */
 /* mq-v334 (2026-12-09): a one-storey arched shop bay (`arch`) and a sloped clay-tile band at the eave (`tiles`) a front may say, which stops at an entrance block; a front that says neither is built exactly as before, and no world changed. */
