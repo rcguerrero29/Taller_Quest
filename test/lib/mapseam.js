@@ -159,9 +159,11 @@ function dirSpots() {
   const id = planPanels()[0].world, other = Object.keys(WORLDS).find(k => k !== id) || null, w = WORLDS[id];
   const places = outlinePlaces().concat(arrivals()), isPlace = (x, y) => places.some(p => p.world === id && p.x === x && p.y === y);
   const free = (x, y) => x >= 0 && y >= 0 && x < w.W && y < w.H && w.rows0[y][x] === '.' && w.grid[y][x] === '.' && !isPlace(x, y);
+  /* each block is three by two, and the row in front of it (south, nearer the eye) is plain floor too: anything raised there
+     is drawn over the block's low south wall, as it should be, and the wall could not be asked about */
   const blocks = [];
   for (let y = 1; y + 2 <= w.H - 1 && blocks.length < 2; y++) for (let x = 0; x + 3 <= w.W && blocks.length < 2; x++) {
-    let ok = true; for (let dy = 0; dy < 2 && ok; dy++) for (let dx = 0; dx < 3 && ok; dx++) ok = free(x + dx, y + dy);
+    let ok = true; for (let dy = 0; dy < 3 && ok; dy++) for (let dx = 0; dx < 3 && ok; dx++) ok = free(x + dx, y + dy);
     if (ok && blocks.every(b => x + 3 < b[0] || x > b[0] + 3 || y + 2 < b[1] || y > b[1] + 2)) blocks.push([x, y]); }
   /* and, in the second panel, a block on plain floor as near its north edge as there is (rows 0 to 2), for a tall building
      whose label would rise out of the panel into the one above it */
