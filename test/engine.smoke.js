@@ -7571,12 +7571,19 @@ function findChromium() {
                 const gl = T3.renderer && typeof T3.renderer.getContext === 'function' ? T3.renderer.getContext() : null;
                 if (!gl) out.push('the 3D camera gives no pixels to read here, so the wardrobe was not looked at');
                 else { const PN = performance.now, wear0 = { ...wear }, NONE = { cape: null, bandana: null, collar: null }, seenW = [];
+                  /* AT ONE HOUR: the 3D light follows the hour off new Date() (engine/engine3d.js, t3Light: night before 06:00 and
+                     from 20:30, a low sun 06:00 to 08:00 and 18:00 to 20:30, day between), and each light gives the pieces a share
+                     of him of its own, so a frozen Date.now alone left the reading to the hour the check ran at. For the grabs the
+                     clock is held at noon of today (the date left as it is, the hour alone fixed), as the check of the mess a dog leaves holds it: in
+                     day light, the light the game shows through most waking hours and the one his colours are seen in */
+                  const RDate = window.Date, noon = new RDate(); noon.setHours(12, 0, 0, 0); const NOON = noon.getTime();
                   const grab = () => { for (let k = 0; k < 3; k++) draw3d(); const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, a = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
                   /* how much of him each piece must show, as a share of his whole picture (the pixels he changes against the room
-                     without him), so the size of the window does not matter; each about half what the pieces show today */
-                  const PIECES = [['cape', '#FF00FF', (r, g, b) => r > g + 60 && b > g + 60, 0.07], ['bandana', '#00E5FF', (r, g, b) => g > r + 60 && b > r + 60, 0.03], ['collar', '#FFE500', (r, g, b) => r > b + 60 && g > b + 60, 0.025]];   /* today 14.8%, 5.9% and 5.0% of him. They were 23%, 13% and 8% (asked: 0.11, 0.06, 0.04) until mq-v311 brought his neck, ears and legs into the other dogs' proportions: his head is carried lower over what he wears, so less of it shows from the game's camera, and his bandana stood at 20 pixels where 21 were asked. Measured again at mq-v312 and each set to about half, as before */
+                     without him), so the size of the window does not matter; each about half what the pieces show today in day light
+                     (the margin: half, as it always was here) */
+                  const PIECES = [['cape', '#FF00FF', (r, g, b) => r > g + 60 && b > g + 60, 0.11], ['bandana', '#00E5FF', (r, g, b) => g > r + 60 && b > r + 60, 0.045], ['collar', '#FFE500', (r, g, b) => r > b + 60 && g > b + 60, 0.03]];   /* in day light, held at noon, 23.4%, 9.6% and 6.0% of him (51, 21 and 13 of 218 pixels, mq-v354), so 0.11, 0.045 and 0.03. Before the hour was held the reading was whichever light the run fell in: at the low sun of 06:31 his picture was 221 pixels and his bandana 20 of them (9.0%), at the night of 01:40 191 pixels and 21 (11.0%); on 2026-11-30 a run at 06:33 read his bandana at 20 of 337 pixels where 21 were asked, and these floors were halved to 0.07, 0.03 and 0.025 from that low-sun reading. They were 0.11, 0.06 and 0.04 when his pieces showed 23%, 13% and 8%, before mq-v311 carried his head lower over what he wears */
                   const diffN = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) n++; return n; };
-                  try { Date.now = () => 1.7e12; performance.now = () => 1e6; Object.assign(wear, NONE); hold(od); const base = grab(), again = grab();
+                  try { window.Date = class extends RDate { constructor(...a) { if (a.length) super(...a); else super(NOON); } static now() { return 1.7e12; } }; performance.now = () => 1e6; Object.assign(wear, NONE); hold(od); const base = grab(), again = grab();
                     let noise = 0; for (let i = 0; i < base.length; i += 4) if (Math.abs(base[i] - again[i]) + Math.abs(base[i + 1] - again[i + 1]) + Math.abs(base[i + 2] - again[i + 2]) > 30) noise++;
                     if (noise) P.push('two pictures of him at a frozen clock, held, differ in ' + noise + ' pixels, so what the wardrobe changes cannot be told from what moves');
                     const W1 = od.world; od.world = '__away'; let sil = 0; try { sil = diffN(base, grab()); } finally { od.world = W1; hold(od); }
@@ -7586,7 +7593,7 @@ function findChromium() {
                       if (own < min * sil) P.push('in the 3D camera at 1280 by 800, two squares from you, putting the ' + nm + ' on changed ' + ch + ' pixels of his picture of ' + sil + ', ' + own + ' of them its colour, where at least ' + Math.ceil(min * sil) + ' are asked: the ' + nm + ' cannot be seen on his body');
                       seenW.push(nm + ' ' + own + ' of ' + ch + ' (' + (100 * own / Math.max(1, sil)).toFixed(1) + '% of him)'); }
                     seenW.unshift('his whole picture ' + sil + ' pixels'); }
-                  finally { Date.now = keep.DN; performance.now = PN; Object.keys(wear).forEach(k => { if (!(k in wear0)) delete wear[k]; }); Object.assign(wear, wear0); }
+                  finally { window.Date = RDate; Date.now = keep.DN; performance.now = PN; Object.keys(wear).forEach(k => { if (!(k in wear0)) delete wear[k]; }); Object.assign(wear, wear0); }
                   got.push('the wardrobe seen on his body (pixels of its colour, of those changed): ' + seenW.join(', ')); } } }
             const night = typeof SEAS === 'function' ? Object.keys(SEAS()).find(k => SEAS()[k].art && SEAS()[k].art.alebrije) : null, paint = typeof BODYPAINT !== 'undefined' && BODYPAINT === 'card';
             if (night && (paint || MER)) { screenIs(1280, 800); sizeCanvas(); seasonPick = night; let s = null, lk = null, was = null; try { s = frame(); lk = typeof aleLookOf === 'function' ? aleLookOf(od) : alebLookFor(od.kind, od.name); was = alebLookFor('dog', null); } finally { seasonPick = keep.season; }
