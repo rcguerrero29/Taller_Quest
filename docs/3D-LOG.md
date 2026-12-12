@@ -1742,3 +1742,36 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** No world lays one yet: a building of five to sixteen corners takes its roof as several four-cornered
   sections, which comes in the next step. The browser part of the outline check plants no gable that says its ends
   (the height a tile and the cutaway ask is the same function the node part holds to the mesh). No phone measured.
+
+### 2026-12-12 · a roof built in sections, over a building of many corners (mq-v359)
+- **The ask** (the owner's confirmed choice of 2026-12-12: roofs that come close to the real buildings, laid in four-cornered
+  sections as a real roof is built; the gable on any four corners, mq-v358, was the first piece). Most buildings along a real
+  street have five to sixteen corners and many turn inward, and no single sloped roof the engine knew could stand on them.
+- **Built** (`engine/engine.js`, grep `A ROOF IN SECTIONS`; `engine/engine3d.js`, `t3Roof`). A roof may say
+  `{kind:"sections", sections:[…], c?}`: each section is a gable (`along` or `ends`) or a hip of its own on four corners of its
+  own, each on a whole or a half tile. Its eaves stand at `h` on the building's flat top, which stays wherever no section
+  covers it, so a corner the sections leave shows as flat roof and never as a hole; sections may cross, as the two halves of
+  a cross gable do, and where they cross the higher slope shows (a valley, as on a real roof). Each section is asked and
+  built as the roof of its kind on a ring of its own (`olSect`), so a section is exactly the roof it would be on its own: the
+  check holds one section on a ring to the plain roof on that ring, triangle for triangle. A section must lie within the
+  building: every side of it, cut wherever it meets the ring, within the ring (`olSegIn`), so a side that leaves through a
+  notch and comes back is refused, and one that runs along the ring's edge is not. 1 to 12 sections (`OLSECTMAX`, the
+  session's number, about seven being enough for sixteen corners). Cost: each section's own triangles (a gable 6, a hip 6, or 4
+  on a square) and the flat top's, in the building's one mesh; no draw of its own.
+- **Checked** (`node test/lib/outlines.js`, no browser; its browser part plants two roofs in sections on a page of its own and
+  asks every camera, the map, the cutaway and the height of each tile). 37 new plants each refused in its own sentence, and 7
+  new good roofs named nothing; five roofs in sections measured (their triangles, their top, the flat top kept, every slope
+  in its own section's colour, and the height asked and drawn the highest section over every point, on a quarter-tile grid and
+  on the whole and half lines where a tile's middle and a section's side lie), and three roofs in one section held to the
+  plain roof. Run against the skeleton before its bodies were written, it went red. Twenty-five faults then planted in copies
+  outside the repository: nineteen red at once; one changed nothing anyone can see (the building's wall colour handed to a
+  section, which no reader of a gable or a hip reads); five stayed green, and each was a hole in the check, closed and planted
+  red again: the cut where a side crosses the ring, the cut where it meets a corner (neither was needed by the one plant that
+  ran outside, whose middle was already outside), the tallest section listed first in every roof, the words after the comma
+  in an unknown kind's sentence, and no height asked on a section's own edge, where a tile's middle falls. An independent
+  review found that a section whose corners are written out of their order (a bow tie) passed every test, since it has no
+  area; it is now refused, as a building's own ring is, and planted red both ways.
+- **Not done.** No world lays a roof in sections yet; laying them on real buildings comes next, read from pictures of the
+  street. Two sections that lay the same slope twice (one ridge said twice, overlapping along it) draw it twice and may
+  flicker where their colours differ; nothing refuses it. The flat cameras and the map show the roof's `c` (left out, the
+  cap) over the whole building, as for any sloped roof, even where every section says its own. No phone measured.
