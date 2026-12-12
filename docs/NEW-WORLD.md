@@ -452,7 +452,7 @@ dark. A wide bay holds two or more sets of goods side by side, each in its own c
 are drawn with finer balls and cylinders than the rest of the world, since they are seen up close behind glass. Any other
 display is a fault of its outline; a bay with no display is built exactly as before. The shop's inside is not built.
 
-**`PLANDRAW` and `PLANZOOM`** (maps.js or config.js, mq-v334) — your world's own drawing of the map, and zoom on it. The
+**`PLANDRAW` and `PLANZOOM`** (maps.js or config.js, mq-v336) — your world's own drawing of the map, and zoom on it. The
 engine draws the map (the ◉ button) from your rows, a tile at a time in `MAPCOL`'s colours. A world whose map should look
 like something else — a hand-drawn chart, a printed guide — draws it itself: `PLANDRAW` is an object by world id, each
 a function the engine calls **in place of its own tiles** for that world's panel of the map. Everything the engine draws
@@ -496,7 +496,7 @@ key that names no world, or a value that is not a function, draws nothing and is
 the engine's, pixel for pixel, with no buttons** — `test/lib/mapseam.js` (run by `test/engine.smoke.js`, grep `mapseam:`)
 holds every world of every shell to the engine before the change, and plants a drawing and zoom on a page of its own.
 
-**`PLANDIRECTORY`** (maps.js or config.js, mq-v336) — the engine's own drawing of your map in the look of a shopping
+**`PLANDIRECTORY`** (maps.js or config.js, mq-v339) — the engine's own drawing of your map in the look of a shopping
 centre's printed directory, switched on with one key: `true` for every place the map draws a panel of, or a list of place
 ids for only those. It draws from what your world already has, nothing new: a warm cream ground, walkable floor a lighter
 cream, `nature` tiles soft green (grass where they are walked on, a planted bed where they are solid), `water` soft blue,

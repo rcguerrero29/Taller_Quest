@@ -10409,7 +10409,7 @@ function ringClear(g2,words,cx,cy,rc,bw){   /* called just before the ring (radi
     k.beginPath();k.arc(cx,cy,rc,0,7);k.stroke();
     u.globalCompositeOperation="destination-in";u.drawImage(cut,0,0);
     g2.save();g2.setTransform(1,0,0,1,0,0);g2.drawImage(under,X,Y);g2.restore();};}
-/* ═══════════ A WORLD'S OWN DRAWING OF ITS MAP, AND ZOOM ON THE MAP (mq-v334) ═══════════
+/* ═══════════ A WORLD'S OWN DRAWING OF ITS MAP, AND ZOOM ON THE MAP (mq-v336; written as mq-v334 before it shipped) ═══════════
    Two optional keys a pack may declare, each off until it does:
      const PLANDRAW={<world id>:(g,m)=>{…}};   a world's own drawing of its panel of the map, in place of the engine's tiles
      const PLANZOOM=true;   or {max:<1.5..6>}  zoom in and out on the map, centred on where you are; unset 3
@@ -10448,7 +10448,7 @@ const PLANDRAWS=(()=>{const D=typeof PLANDRAW!=="undefined"?PLANDRAW:undefined,o
     else out[id]=D[id];});
   return out;})();
 const PLANDRAWTOLD=new Set();
-/* ═══════════ THE DIRECTORY LOOK OF THE MAP (mq-v336) ═══════════
+/* ═══════════ THE DIRECTORY LOOK OF THE MAP (mq-v339; written as mq-v336 before it shipped) ═══════════
    One optional key, off until a pack declares it:
      const PLANDIRECTORY=true;            every place the map draws a panel of, drawn in the directory look
      const PLANDIRECTORY=["yard","hall"]; only the places it names

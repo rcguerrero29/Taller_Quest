@@ -24,7 +24,7 @@
    3 · CLOSED, ON A SECOND PAGE OF ITS OWN: a drawing that throws leaves its panel to the engine's own tiles, pixel for pixel,
        and is told once however often the map is drawn; a key that names no world, and one whose value is not a function, are
        told at boot in red and draw nothing; and PLANZOOM {max: 99} is held to 6.
-   4 · THE DIRECTORY LOOK (mq-v336, engine/engine.js grep "THE DIRECTORY LOOK OF THE MAP"), ON PAGES OF ITS OWN (never in any
+   4 · THE DIRECTORY LOOK (mq-v339, engine/engine.js grep "THE DIRECTORY LOOK OF THE MAP"), ON PAGES OF ITS OWN (never in any
        pack's content): PLANDIRECTORY true, with two buildings from outlines of different heights and colours planted on plain
        floor of the first panel (where it has room), and a tall one by the north edge of the second, BESIDE any the world
        declares itself (added to its OUTLINES as the engine reads them, so a world that declares its own with `const` takes
