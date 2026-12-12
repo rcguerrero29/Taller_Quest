@@ -1201,7 +1201,17 @@ function findChromium() {
            stands on the floor inside its own square; a lamp's light is over a person's head; a bench is sat at the knee,
            its back behind the seat, turned to face open ground; a bowl is wider at its rim than at its foot, its flowers
            one kind to a bowl and not one kind to every bowl; a short post is under the waist. The parts say what they are
-           (`part`), so a piece that should be there and is not is said by name. */
+           (`part`), so a piece that should be there and is not is said by name.
+           PLANTED (2026-12-12, nothing was planted when it was built; each alone in engine/shapes.js in a copy outside the
+           repository, run there as `node test/engine.smoke.js --index content/gauge/index-3d.html --part rest`, the
+           gauge's small 3D shell, which reaches this block in about four minutes; each red here, and the copy with nothing
+           planted printed no line of this block, only the nine the small shell always prints): the lamp's bulb lowered to
+           1.30 ("its light is at 1.300, under a person's head and a half"); the lamp post's foot lifted 0.04 ("its lowest
+           point is at 0.040"); every bowl planted with the same kind ("four bowls along both axes of the plaza are all
+           planted alike"); one bowl a colour for each flower ("its flowers are 3 colours"); the bench's back put in front of
+           its seat ("its back is not behind its seat", and walled in "it does not turn to face the open side"); the short
+           post's top raised to 0.75 ("it stands 0.768 tall"); the urn's pot sunk into its plinth ("its pot sinks into its
+           plinth"); the short post's band without its part name ("1 of its parts do not say what they are"). */
         {
           const SP = ['#########', '#.......#', '#.⫯.◡.⚱.#', '#.......#', '#.⨅.⊺.◡.#', '#.......#', '#◡.#.#.◡#', '##.#⨅#.##', '#########'];
           const SID = '__street_probe', keepS = world;
