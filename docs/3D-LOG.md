@@ -1621,6 +1621,40 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Then, a natural pace** (the owner's decision: proportions kept, feet may glide): steps a second follow his speed, held between `BODYSTEPS` (2 and 5), from the distance and time handed to `t3Body`, never the clock inside the pose; standing, he rests as before.
 - **Measured, red first** on the first mq-v260: at the game's speed about 23 steps a second where 5 is the most; slowly, under 2; a foot always down and none in the ground. A copy with the limits removed is red in the upper sentence.
 
+### 2026-12-05 to 2026-12-12 · buildings from outlines: the shape, its roof, its fronts, its window displays and the ledge — written down afterwards (2026-12-12)
+- **Why this entry is late.** Each step was built, checked and merged with its note in the game's version list
+  (`content/meridian/config.js`) and its paragraph in `docs/NEW-WORLD.md`, but none was entered here. This entry is put
+  together on 2026-12-12 from those notes and from the code as it stands; nothing was measured again for it, and what was not
+  recorded at the time is said so.
+- **The shape** (mq-v323, 2026-12-05, the owner's confirmed goal of that day; `engine/engine.js`, grep
+  `BUILDINGS FROM OUTLINES`). A building laid as a ring of corners over the tiles, on whole or half tiles, rather than as
+  tiles. Every tile whose centre is inside is stamped with the reserved solid letter `▓`, so walking, bumping and the reach
+  audits need nothing new. The 3D camera stands one mesh per building from the shape, and the cutaway ghosts the one
+  building that hides the player. The flat cameras and the map paint the footprint in its own colours.
+- **Roofs** (mq-v329, 2026-12-07; grep `ROOFS (mq-v329`). Flat with a low wall round its edge, hip, gable along x or y, or a
+  tower's spire, each part of the building's one mesh, its slopes lit by their own tilt. The cutaway and a tile's height ask
+  the roof where they cross it.
+- **Fronts** (mq-v330, 2026-12-08; grep `FRONTS (mq-v330`). A kit of pieces along a side, under one cornice, band and
+  pillars: a bay with its arched window and shuttered upper window, a tall entrance block with its round arch, a fan window on
+  slim columns, and plain stucco. Then mq-v334 (2026-12-09): a one-storey arched shop bay (`arch`) and a sloped clay-tile band
+  at the eave (`tiles`), which stops at an entrance block. Then mq-v335 (2026-12-09): a shallow blind arch (`niche`), a tall
+  arched way into a covered walkway (`portal`, the look only), and an arched parapet on an entrance block (`crest`).
+- **Window displays** (mq-v331, 2026-12-08; `engine/engine3d.js`, grep `THE WINDOW DISPLAYS`). A bay may say one of six
+  kinds (clothes, shoes, sport, bags, jewellery, cafe): a shallow glass case standing out from the wall, with a lit back
+  panel, a stage, a light bar, clear glass, and its goods on shelves and stands. The panel and the bar keep their light at
+  night. The goods are the one place the engine draws balls and cylinders finer than the rest of the world, since they are
+  seen up close behind glass.
+- **The ledge** (mq-v357, 2026-12-12; grep `OLLEDGE`). A flat roof may carry a heavy ledge in place of its low wall,
+  sticking out 0.05 to 0.6 tiles beyond every side and 0.1 to 0.6 thick, its top at the roof's own, so nothing stands above it.
+- **Cost.** Triangles were not counted for this log when these were built. The roof, the fronts and the ledge are part of
+  the building's one mesh, so they add no draw.
+- **Measured, red first.** `node test/lib/outlines.js` (no browser) plants every rule of the shape, the roofs and the fronts,
+  measures every kind, and holds a building with no roof and no fronts byte for byte to the engine before each step.
+  `test/engine.smoke.js` (grep `outlines:`) stands buildings on pages of their own in every camera. No world here declares an
+  outline, so after every step every world drew exactly as before.
+- **Not done.** The map and the flat cameras show a building's footprint, not its roof or its front, for now, as today.
+  The shop's inside behind a display is not built.
+
 ### 2026-12-11 · the motorbike, about 1.2 times bigger, with two small round mirrors, a round headlight and a black colourway — built, not yet kept
 - **The ask** (the owner's confirmed answers of 2026-12-11, on `SHAPES.motorbike`, bound to no letter and laid by no world):
   make it about 1.2 times bigger so it reads as a motorbike at phone size beside the people's heads; keep all three
