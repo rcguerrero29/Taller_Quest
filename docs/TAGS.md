@@ -48,7 +48,7 @@ complaint: it is why nobody can write a validator, a form, or a document that sa
 
 | Category | Defined in | Size |
 |---|---|---|
-| Solid glyphs | `engine/engine.js:48` `SOLID`, extended by pack `SOLIDX` | 17 + 24 Meridian + 5 town; the engine's own grew to 23 on 2026-10-29 (the kitchen wall's six) and to 25 on 2026-10-30 (a kitchen column `◧` and the closet `⎕`), registered below |
+| Solid glyphs | `engine/engine.js:48` `SOLID`, extended by pack `SOLIDX` | 17 + 24 Meridian + 5 town; the engine's own grew to 23 on 2026-10-29 (the kitchen wall's six) and to 25 on 2026-10-30 (a kitchen column `◧` and the closet `⎕`), and to 30 on 2026-12-08 (the street's five, `⫯ ◡ ⚱ ⨅ ⊺`), registered below |
 | Door glyphs | `engine/engine.js:51` `DOORSET` (default `"+ELO"`), pack `DOORS` | 4 / 9 / 8 |
 | Tile `kind` | `engine/engine.js:1327–1355`, merged with pack `TILEMETA` at `:1356` | 16 |
 | Tile flags | same block | `lift` `stand` `light` `win` `awn` `vary` `box` |
@@ -72,6 +72,9 @@ complaint: it is why nobody can write a validator, a form, or a document that sa
 | Panel | pack `PANELTAKE`; `engine/engine.js`, grep `THE CUSTOMIZING PANEL A WORLD TAKES FROM THE ENGINE` | 1 panel, **only ever added to**: `creator` (the creator at a new game, the barber's chair and a closet, opened as a modal dialog the engine builds); taken only where `PANELTAKE` names it; unset is the creator as before; a list written wrong takes nothing and is told once at boot, `CRIT panel: …` — registered below |
 | Building outline | pack `OUTLINES` (by world); `engine/engine.js`, grep `BUILDINGS FROM OUTLINES` (the rules: `outlineFaults`) | 4 keys, **closed**: `pts` (corners in tile units, each on a whole or half tile, three or more, none repeated, inside the world, enclosing something, not crossing itself) · `wall` · `cap` (`#rrggbb`) · `h` (tiles, above nought); stamps the engine's reserved solid letter `▓` on plain floor (`.`) only, never on a door, a portal, a spawn or a stop, and two outlines may not overlap; a declaration with any fault stands nothing and is told at boot, `CRIT outline: …`, each rule a red in `test/engine.smoke.js` (2026-12-05) |
 | Portal `mark` | `engine/engine.js:2919` | 1 named |
+| Structure stood in a world | pack `STRUCTURES` (by world); `engine/engine.js`, grep `STRUCTURES STOOD IN A WORLD` (the rules: `structFaults`) | 5 keys, **closed**: `shape` (a structure of the shape library by name: `porch` · `arcade` · `canopy` · `pergola` · `planterBed`) · `x` `y` (the middle of its footprint, on a whole or half tile) · `turn` (0–3, quarter turns of its front, 0 facing down the rows) · `set` (only the settings its shape lists: a porch `side` `wall` `finials`, an arcade `depth`, a canopy `name`, a planter bed `plant`, a pergola none); each structure says its `span` and where it stands, `at`, **closed**, 3: `walkway` · `front` · `ground`; stamps the reserved solid letter `▒` only where a post or pier itself would stop a person; drawn by the 3D camera only (mq-v356); a declaration with any fault stands nothing, `CRIT structure: …`, each rule a red in `test/lib/structures-seam.js` (mq-v354) |
+| Plant dials | pack `PLANTDIALS`; `engine/engine3d.js`, grep `THE PLANT DIALS` (the ranges: `PLANTDIALRANGE`) | exactly `true` turns on 3 dials, **closed**: `leaves` (0.25–2 times every cloud's count) · `trunk` (0.5–1.5 times as thick) · `branches` (0–4 extra); anything else leaves them locked, and a dial asked for changes nothing and says so (2026-12-06, 2026-12-07) |
+| Plant part kinds | a plant file's parts, `content/<world>/plants/<kind>.json`; `engine/engine3d.js`, `PLANTPRIM` and `PLANTKEYS` | the five primitives (`box` `sph` `cyl` `cone` `torus`) and two of a plant's own, **closed**: `leaf` (one leaf of a named shape) · `leaf_fill` (a cloud of them, `mode` `shape` `count` `seed` and the rest); each kind's keys listed and nothing else taken; where each leaf shape is used is the world's own record, `content/<world>/leaf-uses.json`, compared by `scripts/leaf-uses.js --check`; a world with no plants folder keeps none, which today is every world |
 | Chapter ids | `content/meridian/config.js:209–248` | 6 |
 | World ids | `content/meridian/maps.js:3` | 12 |
 | Answer grade `r` | `engine/engine.js:3174–3189` | `ok` `mid` `bad` |
@@ -633,6 +636,17 @@ helper, and the person who hits it will be reading their content files, not `san
   lowest, by height as it stands after its turns, worked out once as it is built; both through the colour theme, one
   material for the time of day. It is a colour, not a size: the kitchen never makes it smaller. A part without it, and
   every world that writes none, is built exactly as before. `cb` collides with nothing already here.
+- **Registered 2026-12-12, after the fact — the street's five letters: `⫯` a lamp post, `◡` a bowl planter, `⚱` an urn,
+  `⨅` a bench, `⊺` a short post** (added to the engine 2026-12-08 and written down here four days later). All five in the engine's `SOLID`, each with an iso height and colour, and offered in `SHAPEBIND` as
+  `lampPost`, `bowlPlanter`, `urn`, `bench` and `shortPost`, which a world takes in `SHAPETAKE` like any shape. Chosen
+  because no world laid any of them before. L1 grows by five.
+- **Registered 2026-12-12, after the fact — `STRUCTURES` and the reserved letter `▒`** (mq-v354; drawn in 3D from mq-v356).
+  A world stands the shape library's walkway structures by name (the inventory row above). `▒` is stamped only on a tile a
+  post or pier itself stops a person on, and drawn as plain floor in every camera; the structure is the 3D camera's
+  alone, for now, as today. Like `▓` for outlines, a world that says nothing gets no `▒` in any row.
+- **Registered 2026-12-12, after the fact — `PLANTDIALS` and the plant part kinds `leaf` and `leaf_fill`** (the dials from
+  2026-12-06; the inventory rows above). A world that wants the dials says exactly `const PLANTDIALS=true;`; a world that
+  grows plants from files keeps `content/<world>/leaf-uses.json`, which the build check compares with its plant files; today no world grows plants from files, so none keeps one.
 - **Registered 2026-11-16 — `PANELTAKE` and the panel `creator`.** A list, `const PANELTAKE=["creator"];`, in a pack file
   the page loads before `engine/boot.js`, read once by its bare name as `BODYTAKE` is. Where it names `creator`, the creator
   (a new game, the barber's chair, a closet) opens as the browser's own modal dialog that the engine builds: the page behind
