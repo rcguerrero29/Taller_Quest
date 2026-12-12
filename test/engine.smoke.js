@@ -9799,9 +9799,18 @@ function findChromium() {
         const own = m2.filter(o => !meshes.concat(L.children.filter(c => c.isMesh)).some(q => q.geometry === o.geometry) || !meshes.concat(L.children.filter(c => c.isMesh)).some(q => q.material === o.material)).length;
         if (own) P.push('two light bodies of the same person do not share their shapes and colours: ' + own + ' of the second one\'s parts were made new');
         /* cheap: the time to make one, against the full body's */
-        const t0 = performance.now(); for (let k = 0; k < 5; k++) lightMake(bodySkeleton('person', bodyChoicesOf(lk.body)), lk); const tl = (performance.now() - t0) / 5;
-        const t1 = performance.now(), FB = bodyMake(bodySkeleton('person', bodyChoicesOf(lk.body)), { ...lk, body: bodyChoicesOf(lk.body) }, bodyChoicesOf(lk.body)), tf = performance.now() - t1; t3Dispose(FB);
-        if (!(tl * 5 < tf)) P.push('a light body takes ' + tl.toFixed(1) + ' ms to make, against ' + tf.toFixed(1) + ' ms for the full body: it is not cheap beside it');
+        /* each build is timed on its own, five light and three full, and the middle reading of each is compared: one pause of the
+           machine lands in one reading and is not the middle (main run 445 read 5.4 ms for a light body that takes 0.04 to 0.34 ms,
+           when the five shared one window). The browser's clock reads in steps of about 0.1 ms here, so a light reading is 0, 0.1,
+           0.2 or 0.3; the middle of five is still a fair reading, because the question is whether a light body is under a fifth of
+           a full one, and a full one took 13 to 35 ms in the runs that proved this, so the line is 26 steps of the clock or more
+           away; a light body as slow as a full one reads 14 ms or more every time (one proving run: 17.2, 75.8, 14.7, 14.1, 14.1),
+           which no step can hide */
+        const mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1], tls = [], tfs = [];
+        for (let k = 0; k < 5; k++) { const t0 = performance.now(); lightMake(bodySkeleton('person', bodyChoicesOf(lk.body)), lk); tls.push(performance.now() - t0); }
+        for (let k = 0; k < 3; k++) { const t1 = performance.now(), FB = bodyMake(bodySkeleton('person', bodyChoicesOf(lk.body)), { ...lk, body: bodyChoicesOf(lk.body) }, bodyChoicesOf(lk.body)); tfs.push(performance.now() - t1); t3Dispose(FB); }
+        const tl = mid(tls), tf = mid(tfs), ms = a => a.map(t => t.toFixed(2)).join(', ');
+        if (!(tl * 5 < tf)) P.push('a light body takes ' + tl.toFixed(1) + ' ms to make, against ' + tf.toFixed(1) + ' ms for the full body: it is not cheap beside it (the middle of five light builds, ' + ms(tls) + ' ms, and of three full builds, ' + ms(tfs) + ' ms)');
         /* dice: the frame a light body is made rolls none of the game's dice, and a frame after that rolls none either. (Before the
            game's own dice this counted the browser's numbers, four for each part and joint the 3D library named, and asked for
            exactly that many; the library's names come from the browser and move no roll of the game now, so the game's dice
