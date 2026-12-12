@@ -374,7 +374,9 @@ const olRise=o=>!o.roof?0:o.roof.kind==="flat"?(o.roof.ledge?0:o.roof.wall):o.ro
 /* A ROOF IN SECTIONS (mq-v359): section s of the outline o, as an outline of its own that every roof reader already knows how to
    ask and to build: its own four corners, the building's h, wall and cap, and its own roof, its colour its own `c`, else the
    roof's `c` (both left out, the cap, as any sloped roof's). Nothing else is copied. */
-function olSect(o,s){ /* FILL */ }
+function olSect(o,s){const r=Object.assign({},s);delete r.pts;
+  if(r.c===undefined){delete r.c;if(o.roof.c!==undefined)r.c=o.roof.c;}
+  return {pts:s.pts,wall:o.wall,cap:o.cap,h:o.h,roof:r};}
 const olBox=P=>[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))];
 function olMid(P){let A=0,x=0,y=0;const n=P.length;   /* the ring's centre of area, where a tower's point stands */
   for(let j=0;j<n;j++){const p=P[j],q=P[(j+1)%n],c=p[0]*q[1]-q[0]*p[1];A+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;}
@@ -402,7 +404,7 @@ function olGableTris(o){const P=o.pts,j=o.roof.ends,h=o.h,top=h+o.roof.rise,c=k=
 function olRoofAt(o,x,y){const r=o.roof,h=o.h;if(!r||r.kind==="flat")return h;
   /* a roof in sections (mq-v359): the highest of the sections over the point, each asked as a roof of its own on its own four
      corners where the point is within them, its edge included; where none is over it, the flat top's h */
-  if(r.kind==="sections"){ /* FILL */ }
+  if(r.kind==="sections"){let z=h;r.sections.forEach(s=>{if(outlineIn(s.pts,x,y))z=Math.max(z,olRoofAt(olSect(o,s),x,y));});return z;}
   if(r.kind==="gable"&&r.ends!==undefined){const z=olTrisAt(olGableTris(o).slopes,x,y);return z===null?h:z;}   /* off the ring, the eave's height, as a hip's and a tower's */
   const P=o.pts;let f;
   if(r.kind==="tower"){const c=olMid(P),n=P.length;let s=0;   /* how far out from the point toward the edge, 0 under it, 1 on the edge */
@@ -429,7 +431,16 @@ const olTouch=(a,b,c,d)=>olCross(a,b,c,d)||olOn(a,b,c)||olOn(a,b,d)||olOn(c,d,a)
    it meets one of the ring's sides (crossing it, touching it at a corner, or running along it), and the middle of every piece
    between two such points must be within the ring, its edge included (outlineIn). On a ring without a hole, every side of a
    four-cornered section within it puts the whole section within it. */
-function olSegIn(P,a,b){ /* FILL */ }
+function olSegIn(P,a,b){const n=P.length,dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy,ts=[0,1];
+  if(!L2)return outlineIn(P,a[0],a[1]);
+  const at=p=>((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;   /* how far along a-b the point p falls: 0 at a, 1 at b */
+  for(let i=0;i<n;i++){const c=P[i],d=P[(i+1)%n],ex=d[0]-c[0],ey=d[1]-c[1];
+    if(olOn(a,b,c))ts.push(at(c));   /* a corner of the ring on it, or the end of a side that runs along it */
+    if(olCross(a,b,c,d))ts.push(((c[0]-a[0])*ey-(c[1]-a[1])*ex)/(dx*ey-dy*ex));}   /* a side it crosses, where it crosses */
+  ts.sort((u,v)=>u-v);
+  for(let k=1;k<ts.length;k++){if(ts[k]-ts[k-1]<1e-9)continue;const t=(ts[k-1]+ts[k])/2;
+    if(!outlineIn(P,a[0]+t*dx,a[1]+t*dy))return false;}
+  return outlineIn(P,a[0],a[1])&&outlineIn(P,b[0],b[1]);}
 /* the tiles a ring stamps: every tile in the world whose centre is inside it or on its edge, as [x,y] */
 function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
   pts.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});

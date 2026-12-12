@@ -950,7 +950,7 @@ function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o
   /* a roof in sections (mq-v359; engine.js, grep "A ROOF IN SECTIONS"): each section built as the roof of its kind on its own four
      corners (olSect), its end walls in the building's wall colour; where sections cross, their slopes pass through each other
      as a cross gable's do, and the flat top under them is the building's top at h, kept below */
-  if(r.kind==="sections"){ /* FILL */ return;}
+  if(r.kind==="sections"){r.sections.forEach(s=>t3Roof(olSect(o,s),tri,cw));return;}
   if(r.kind==="flat"){const N=[],I=[];   /* each side's outward normal, and each corner moved in by the wall's thickness */
     for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);let nx=dz/len,nz=-dx/len;
       if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}N.push([nx,nz]);}
