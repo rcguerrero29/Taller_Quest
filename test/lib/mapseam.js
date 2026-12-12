@@ -33,7 +33,8 @@
        and the map shows it (at least half the panel's pixels unlike the engine's own tiles). Drawn alone, finer, by the
        engine's own function: each building stands up (its roof colour above its footprint and over it, its wall colour below
        the roof); the room is a floor plan (a wall over floor is, up the screen from its foot, floor, the wall's face, the
-       wall's top, the top the lighter; a quarter of it at least in the floor's cream; a thing with floor round it a small flat
+       wall's top, the top the lighter; a quarter of it at least in the floor's cream, or, in a room less than half floor
+       (a narrow passage, mostly wall), at least half as much of it as its floor tiles are of it; a thing with floor round it a small flat
        shape with floor at its corner; its door gold). On the map as the player sees it (the live canvas, through the engine's
        own seam, a place with water made a panel for the asking): each planted building shows its roof colour and its wall
        colour, a road is road grey with its dashed middle where it is two tiles or more across, water is water blue and grass is
@@ -592,6 +593,8 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
           const d = S.g.getImageData(0, 0, S.c.width, S.c.height).data, F0 = S.rgb(P.floor); let fl = 0, all = 0;
           for (let i = 0; i < d.length; i += 16) { all++; if (Math.hypot(d[i] - F0[0], d[i + 1] - F0[1], d[i + 2] - F0[2]) < 14) fl++; }
           o.floorShare = fl / all;
+          /* how much of the room is floor by its letters: a room mostly wall (a passage) has less cream to show than a quarter */
+          o.floorTiles = r.reduce((a, row) => a + [...row].filter(g => g === '.').length, 0) / (w.W * w.H);
           const free = (x, y) => !!r[y] && r[y][x] === '.';
           for (let y = 1; y < w.H - 1 && !o.thing; y++) for (let x = 1; x < w.W - 1 && !o.thing; x++) { const g = r[y][x];
             if (pdKind(g) === 'thing' && free(x - 1, y) && free(x + 1, y) && free(x, y - 1) && free(x, y + 1)) {
@@ -606,7 +609,9 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
           else { const W2 = room.wall;
             if (!W2.light) F.push('in ' + room.id + ' the wall\'s top is no lighter than its face');
             if (W2.top !== 'the wall\'s top' || W2.face !== 'the wall\'s face' || W2.floor !== 'the floor') F.push('in ' + room.id + ' the wall at ' + W2.x + ',' + W2.y + ' is not a raised strip on a floor: up the screen from its foot the look draws ' + W2.floor + ', ' + W2.face + ', ' + W2.top + ', and it is the floor, the wall\'s face, the wall\'s top'); }
-          if (room.floorShare < 0.25) F.push('in ' + room.id + ' only ' + Math.round(room.floorShare * 100) + '% of the room is drawn in the floor\'s cream');
+          const floorWant = Math.min(0.25, room.floorTiles / 2);
+          if (room.floorShare < floorWant) F.push('in ' + room.id + ' only ' + Math.round(room.floorShare * 100) + '% of the room is drawn in the floor\'s cream, and ' +
+            Math.round(room.floorTiles * 100) + '% of its tiles are floor, so at least ' + Math.round(floorWant * 100) + '% is');
           if (room.thing && (room.thing.middle !== 'a flat shape' || room.thing.corner !== 'the floor')) F.push('in ' + room.id + ' the thing "' + room.thing.g + '" at ' + room.thing.x + ',' + room.thing.y + ' is not a small flat shape on the floor: its middle is ' + room.thing.middle + ' and its corner ' + room.thing.corner);
           if (room.door && room.door.is !== 'gold') F.push('in ' + room.id + ' the door at ' + room.door.x + ',' + room.door.y + ' is drawn as ' + room.door.is + ', and a door is marked in gold'); }
         /* the map as the player sees it, not a drawing made for the asking: the planted buildings stand in their colours, a road
