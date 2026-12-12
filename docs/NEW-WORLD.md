@@ -170,7 +170,7 @@ a part for itself), but a kitchen refuses a thing whose part carries one.
 `SHAPEBIND` in that file is the engine's reading of its own letters, 31 of them: `P J D T H S W V K A F ◺ 9 3 4 5 b g X`,
 the kitchen wall's six `▉ ⬒ ⬓ ☷ ⊤ ━` (2026-10-29), the closet `⎕` (2026-10-30) and the street's five `⫯ ◡ ⚱ ⨅ ⊺`
 (2026-12-08), each a letter no world laid before it was bound. Eight shapes are bound to no letter: the five walkway
-structures, `porch` to `planterBed`, which a world stands by name in `STRUCTURES` (§1, after `OUTLINES`); `dogMess`
+structures, `porch` to `planterBed`, which a world stands by name in `STRUCTURES` (§1, before `OUTLINES`); `dogMess`
 and `kitchenColumn`, which the engine stands itself; and the `motorbike`.
 `3 4 5` are the park's agility course; each is turned to the line the dog runs through it, which the
 engine reads off the order the gear is laid on your park's map (mq-v232). `b g X` are the marigold
@@ -404,6 +404,21 @@ chat sets somebody down) asks the engine's `shutToPeople` instead. Say nothing a
 declare a letter, make sure it is not the only way anywhere: `test/engine.smoke.js` (grep `pets-only`) declares it on
 a page of its own and fails if the player is cut off from a tile he could reach with it open.
 
+**`STRUCTURES`** (maps.js, by world, mq-v354; stood in 3D from mq-v356) — the shape library's walkway structures, each bigger
+than a tile and bound to no letter, stood by name: `const STRUCTURES={yard:[{shape:"arcade",x:6,y:4.5,turn:0}]};` — `shape`
+one of `porch`, `arcade`, `canopy`, `pergola` or `planterBed`; `x` `y` the middle of its footprint, on a whole or a half tile;
+`turn` 0 to 3, quarter turns of its front clockwise seen from above, 0 facing down the rows; `set` only the settings its shape
+lists (a porch its `side`, `wall` and `finials`; an arcade its `depth`; a canopy its `name`; a planter bed its `plant`; a
+pergola none). Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` says
+otherwise, a canopy 4 by 4, a pergola 2.3 by 1.5, a planter bed 2 by 0.9) and where it stands: `front`, with a building from
+an outline (`OUTLINES`, the next paragraph) right behind the middle of its back edge (the porch and the pergola); `walkway`, over the paving (the arcade and
+the canopy); `ground` (the planter bed). Only a post or a pier stops a person: the tiles it shuts alone are stamped with the
+engine's reserved solid letter `▒`, and every other tile under it is walked as plain floor. `▒` is drawn as plain floor in
+every camera, and the structure stands only in the 3D camera, for now, as today. It stands on plain floor inside the world,
+never on a building from an outline, the spawn, a door's landing or a stop, and two may not overlap: a declaration with any
+fault stands nothing and says why at boot (`CRIT structure: …`). Say nothing and nothing changes. `node test/lib/structures-seam.js`
+(no browser) holds every rule to a red on its own plant.
+
 **`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
 `const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a
 whole or a half tile and given once (the ring closes itself), `wall` its sides, `cap` its roof, `h` how tall in tiles. Every tile
@@ -461,21 +476,6 @@ lifted on shelves and stands as a real window does. The panel and the bar keep t
 dark. A wide bay holds two or more sets of goods side by side, each in its own colours and every other one mirrored. The goods
 are drawn with finer balls and cylinders than the rest of the world, since they are seen up close behind glass. Any other
 display is a fault of its outline; a bay with no display is built exactly as before. The shop's inside is not built.
-
-**`STRUCTURES`** (maps.js, by world, mq-v354; stood in 3D from mq-v356) — the shape library's walkway structures, each bigger
-than a tile and bound to no letter, stood by name: `const STRUCTURES={yard:[{shape:"arcade",x:6,y:4.5,turn:0}]};` — `shape`
-one of `porch`, `arcade`, `canopy`, `pergola` or `planterBed`; `x` `y` the middle of its footprint, on a whole or a half tile;
-`turn` 0 to 3, quarter turns of its front clockwise seen from above, 0 facing down the rows; `set` only the settings its shape
-lists (a porch its `side`, `wall` and `finials`; an arcade its `depth`; a canopy its `name`; a planter bed its `plant`; a
-pergola none). Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` says
-otherwise, a canopy 4 by 4, a pergola 2.3 by 1.5, a planter bed 2 by 0.9) and where it stands: `front`, with a building from
-an outline right behind the middle of its back edge (the porch and the pergola); `walkway`, over the paving (the arcade and
-the canopy); `ground` (the planter bed). Only a post or a pier stops a person: the tiles it shuts alone are stamped with the
-engine's reserved solid letter `▒`, and every other tile under it is walked as plain floor. `▒` is drawn as plain floor in
-every camera, and the structure stands only in the 3D camera, for now, as today. It stands on plain floor inside the world,
-never on a building from an outline, the spawn, a door's landing or a stop, and two may not overlap: a declaration with any
-fault stands nothing and says why at boot (`CRIT structure: …`). Say nothing and nothing changes. `node test/lib/structures-seam.js`
-(no browser) holds every rule to a red on its own plant.
 
 **`PLANDRAW` and `PLANZOOM`** (maps.js or config.js, mq-v334) — your world's own drawing of the map, and zoom on it. The
 engine draws the map (the ◉ button) from your rows, a tile at a time in `MAPCOL`'s colours. A world whose map should look
