@@ -4680,7 +4680,7 @@ function findChromium() {
      The pack's own STRUCTURES held to every rule (COUNT-ONLY when it declares none, and then no world lays the letter and it is
      not solid); an arcade planted on a page of its own, never in any pack's content, on plain floor where it cuts nobody off:
      its piers' tiles shut and stamped, the person through its open arch front to back and onto no pier, every shut tile drawn
-     as plain floor in the top, front and iso cameras and the map, nothing of it in 3D yet; and a declaration with a fault that
+     as plain floor in the top, front and iso cameras and the map, nothing in 3D standing on a shut tile of its own; and a declaration with a fault that
      stands nothing and says so. The check is test/lib/structures-seam.js, a file of its own so a fault can be planted against
      it alone; its plain-node half (no browser) holds every rule to a plant, what a structure shuts to its parts as they are
      drawn, its tops, its turns, a pack with none to the base engine, and which scripts a shell loads. */
@@ -4688,6 +4688,15 @@ function findChromium() {
     const structuresCheck = require('./lib/structures-seam.js');
     const ST = await structuresCheck({ browser, file, page, boot });
     fails.push(...ST.map(m => 'structures: ' + m));
+  }
+
+  /* ---- STRUCTURES IN 3D (mq-v356, engine/engine3d.js grep "STRUCTURES IN 3D") ----
+     The structures a page of its own stands (never any pack's content) drawn in the 3D camera, each one mesh, held to the parts
+     the walking rule read; hiding the player as one; off where none is declared. The check is test/lib/structures-3d.js. */
+  {
+    const structures3d = require('./lib/structures-3d.js');
+    const S3 = await structures3d({ browser, file, page, boot });
+    fails.push(...S3.map(m => 'structures in 3D: ' + m));
   }
 
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
