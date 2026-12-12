@@ -262,7 +262,8 @@ A branch is marked for copying by its leaf cloud's `wood`, the number of the cyl
 file; a plant that marks none gets no extra branches. A plant the dials take past a ceiling is refused whole, like any
 other file, and says why. The check is `node test/plants.js` (its part K).
 
-A plant file (`content/<world>/plants/<kind>.json`, read as data and never run) is a list of parts. Each part is one of the
+A plant file (`content/<world>/plants/<kind>.json`, read as data and never run) is an object, `kind` `category` `height`
+`leafTypes` and `parts`, whose `parts` is a list of parts. Each part is one of the
 five primitives every mesh uses (`box` `sph` `cyl` `cone` `torus`) or one of a plant's own two kinds: `leaf`, one leaf of a
 named leaf shape, and `leaf_fill`, a cloud of them (its `mode`, `shape`, `count`, `seed` and the rest). Each kind takes only the
 keys listed for it in the engine (`engine/engine3d.js`, `PLANTKEYS`), and a key it does not list refuses the file. A world
@@ -405,9 +406,10 @@ declare a letter, make sure it is not the only way anywhere: `test/engine.smoke.
 a page of its own and fails if the player is cut off from a tile he could reach with it open.
 
 **`STRUCTURES`** (maps.js, by world, mq-v354; stood in 3D from mq-v356) — the shape library's walkway structures, each bigger
-than a tile and bound to no letter, stood by name: `const STRUCTURES={yard:[{shape:"arcade",x:6,y:4.5,turn:0}]};` — `shape`
+than a tile and bound to no letter, stood by name: `const STRUCTURES={yard:[{shape:"arcade",x:6.5,y:4.5,turn:0}]};` — `shape`
 one of `porch`, `arcade`, `canopy`, `pergola` or `planterBed`; `x` `y` the middle of its footprint, on a whole or a half tile;
-`turn` 0 to 3, quarter turns of its front clockwise seen from above, 0 facing down the rows; `set` only the settings its shape
+`turn` 0 to 3, quarter turns of its front clockwise seen from above, 0 facing down the rows (an arcade stands across a
+half tile: on a whole tile its piers shut every way through it, and it is refused); `set` only the settings its shape
 lists (a porch its `side`, `wall` and `finials`; an arcade its `depth`; a canopy its `name`; a planter bed its `plant`; a
 pergola none). Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` says
 otherwise, a canopy 4 by 4, a pergola 2.3 by 1.5, a planter bed 2 by 0.9) and where it stands: `front`, with a building from

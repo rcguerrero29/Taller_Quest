@@ -645,7 +645,7 @@ helper, and the person who hits it will be reading their content files, not `san
   post or pier itself stops a person on, and drawn as plain floor in every camera; the structure is the 3D camera's
   alone, for now, as today. Like `▓` for outlines, a world that says nothing gets no `▒` in any row.
 - **Registered 2026-12-12, after the fact — `PLANTDIALS` and the plant part kinds `leaf` and `leaf_fill`** (the dials from
-  2026-12-06; the inventory rows above). A world that wants the dials says exactly `const PLANTDIALS=true;`; a world that
+  mq-v328, 2026-12-07, on the goals of 2026-12-06 and 2026-12-07; the inventory rows above). A world that wants the dials says exactly `const PLANTDIALS=true;`; a world that
   grows plants from files keeps `content/<world>/leaf-uses.json`, which the build check compares with its plant files; today no world grows plants from files, so none keeps one.
 - **Registered 2026-11-16 — `PANELTAKE` and the panel `creator`.** A list, `const PANELTAKE=["creator"];`, in a pack file
   the page loads before `engine/boot.js`, read once by its bare name as `BODYTAKE` is. Where it names `creator`, the creator
