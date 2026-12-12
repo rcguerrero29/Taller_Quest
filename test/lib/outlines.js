@@ -121,6 +121,20 @@ const REDS = [
     ['a ledge that says not how far it sticks out', { kind: 'flat', ledge: { thick: 0.3 } }, 'roof ledge out is undefined'],
     ['a ledge\'s depth in words', { kind: 'flat', ledge: { out: 0.25, thick: '0.3' } }, 'roof ledge thick is "0.3"'],
     ['a hip that says a ledge', { kind: 'hip', rise: 1, ledge: { out: 0.25, thick: 0.3 } }, 'roof says "ledge"', 'R'],
+    /* A GABLE THAT SAYS ITS ENDS (mq-v358): a side for its ends, a whole number 0 to 3, never with an axis; on four corners that
+       each turn the same way, and on no other ring */
+    ['a gable that says an axis and its ends', { kind: 'gable', rise: 1, along: 'x', ends: 1 }, 'roof says along and ends', 'R'],
+    ['a gable whose ends are a side past the last', { kind: 'gable', rise: 1, ends: 4 }, 'roof ends is 4'],
+    ['a gable whose ends are a side before the first', { kind: 'gable', rise: 1, ends: -1 }, 'roof ends is -1'],
+    ['a gable whose ends are half a side', { kind: 'gable', rise: 1, ends: 0.5 }, 'roof ends is 0.5'],
+    ['a gable whose ends are in words', { kind: 'gable', rise: 1, ends: '1' }, 'roof ends is "1"'],
+    ['a gable whose ends are nothing', { kind: 'gable', rise: 1, ends: null }, 'roof ends is null'],
+    ['a hip that says its ends', { kind: 'hip', rise: 1, ends: 1 }, 'roof says "ends"', 'R'],
+    ['a tower that says its ends', { kind: 'tower', rise: 1, ends: 1 }, 'roof says "ends"'],
+    ['a gable that says its ends on an L', { kind: 'gable', rise: 1, ends: 0 }, 'it takes only a ring of four corners: this one has 6', 'L'],
+    ['a gable that says its ends on four corners, one turned inward', { kind: 'gable', rise: 1, ends: 0 }, 'turns inward at corner 2', [[1, 0], [4, 0], [2, 1], [1, 3]]],
+    ['a gable that says its ends on four corners, one on a straight run', { kind: 'gable', rise: 1, ends: 0 }, 'runs straight on at corner 1', [[1, 0], [2.5, 0], [4, 0], [2.5, 2]]],
+    ['a gable that says its ends on three corners', { kind: 'gable', rise: 1, ends: 0 }, 'this one has 3', [[1, 0], [4, 0], [4, 2]]],
   ].map(([why, roof, words, pts]) => ['roof', why, { t: [Object.assign({}, OK, { roof }, pts ? { pts: pts === 'R' ? RECT : pts === 'L' ? ELL : pts } : {})] }, null, words]),
   /* FRONTS (mq-v330): every way a front can be wrong, each by its rule and the words that say which; on the rectangle, whose
      side 0 is three tiles long and side 1 two, at h 2 unless the plant says another height */
@@ -204,6 +218,10 @@ const GOODS = [
   ['a hip on a rectangle written the other way round', { kind: 'hip', rise: 3, c: '#8C2F1C' }, RECT_BACK],
   ['a gable along x', { kind: 'gable', rise: 1, along: 'x' }, 'R'],
   ['a gable along y, its own colour', { kind: 'gable', rise: 3, along: 'y', c: '#7a3b2a' }, 'R'],
+  ['a gable on the slanted ring, its ends on its first side and the side across', { kind: 'gable', rise: 0.1, ends: 0 }],
+  ['a gable on the slanted ring, its ends on its last side, its own colour', { kind: 'gable', rise: 3, ends: 3, c: '#7a3b2a' }],
+  ['a gable that says its ends on a rectangle', { kind: 'gable', rise: 1, ends: 2 }, 'R'],
+  ['a gable that says its ends on a rectangle written the other way round', { kind: 'gable', rise: 1, ends: 1 }, RECT_BACK],
   ['a tower on the slanted ring', { kind: 'tower', rise: 0.2 }],
   ['a tower on a convex ring with a corner in a straight side', { kind: 'tower', rise: 6, c: '#4A5A7A' }, [[1, 0], [2.5, 0], [4, 0], [4, 2], [1, 2]]],
   ['a roof that is said and left undefined', undefined],
@@ -655,6 +673,11 @@ function nodeCheck(argv) {
     ['a gable along y', rect(R3), 2, { kind: 'gable', rise: 3, along: 'y' }, 8 + 6, 5, '#6B3A26'],
     ['a gable along x, one across and two deep', rect([2, 0, 3, 2]), 1, { kind: 'gable', rise: 0.8, along: 'x' }, 8 + 6, 1.8, '#6B3A26'],
     ['a tower on the slanted ring', [[3, 1], [5, 1], [5, 3], [3.5, 3]], 0.5, { kind: 'tower', rise: 2.4, c: '#4A5A7A' }, 8 + 4, 2.9, '#4A5A7A'],
+    /* a gable that says its ends (mq-v358): on a ring with two sides alongside each other, its ends on the slanted one and its
+       way across, then on the two that run alongside; and on four corners no two sides of which run alongside */
+    ['a gable on the slanted ring, its ends on its sides 1 and 3', [[3, 1], [5, 1], [5, 3], [3.5, 3]], 1, { kind: 'gable', rise: 1.2, ends: 1, c: '#7A3B2A' }, 8 + 6, 2.2, '#7A3B2A'],
+    ['a gable on the slanted ring, its ends on its sides 0 and 2', [[3, 1], [5, 1], [5, 3], [3.5, 3]], 2, { kind: 'gable', rise: 1, ends: 0 }, 8 + 6, 3, '#6B3A26'],
+    ['a gable on four corners with no two sides alongside', [[1, 0], [4, 0.5], [3.5, 3], [0.5, 2]], 1.5, { kind: 'gable', rise: 0.8, ends: 2 }, 8 + 6, 2.3, '#6B3A26'],
     ['a tower on six corners', [[1, 0], [3, 0], [4, 1.5], [3, 3], [1, 3], [0, 1.5]], 2, { kind: 'tower', rise: 6 }, 12 + 6, 8, '#6B3A26'],
   ];
   if (typeof T.olRoofAt !== 'function' || typeof T.olTopAt !== 'function' || typeof T.olCap !== 'function' || typeof T.olRise !== 'function')
@@ -691,6 +714,23 @@ function nodeCheck(argv) {
     else if (inCol !== roofCorners) F.push(why + ': ' + inCol + ' of the ' + roofCorners + ' corners above its walls are in its roof colour ' + rc);
     if (down) F.push(why + ': ' + down + ' face(s) above its walls look down');
     if (roof.kind === 'gable' && endWalls !== 2) F.push(why + ' has ' + endWalls + ' end wall(s) in the wall colour, and a gable has two');
+    /* a gable that says its ends stands one end wall on each of the two sides it names, and none on the other two: each end
+       wall's three corners on its side's line and within its ends, from h to its peak over the side's middle */
+    if (roof.kind === 'gable' && roof.ends !== undefined) {
+      const onSide = (s, x, z) => { const a = pts[s % 4], b = pts[(s + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        t = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / (L * L);
+        return Math.abs((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])) / L < 1e-6 && t > -1e-6 && t < 1 + 1e-6; };
+      const got = [0, 1, 2, 3].map(() => 0);
+      for (let t = 0; t < n; t++) { const i = t * 9; if (Math.abs(N[i + 1]) > 1e-6 || ![0, 1, 2].every(k => isCol(C, i + 3 * k, wall))) continue;
+        if (![0, 1, 2].some(k => P[i + 3 * k + 1] > h + 1e-6)) continue;
+        [0, 1, 2, 3].forEach(s => { if ([0, 1, 2].every(k => onSide(s, P[i + 3 * k], P[i + 3 * k + 2]))) got[s]++; }); }
+      const e = roof.ends, want = [0, 1, 2, 3].map(s => s === e || s === (e + 2) % 4 ? 1 : 0);
+      if (JSON.stringify(got) !== JSON.stringify(want)) F.push(why + ' stands its end walls on its sides ' + JSON.stringify(got) + ' (how many on side 0, 1, 2, 3), and it says its ends are side ' + e + ' and the side across, so ' + JSON.stringify(want));
+      /* and its peaks: over each end side's middle, at the top */
+      [e, (e + 2) % 4].forEach(s => { const a = pts[s], b = pts[(s + 1) % 4], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; let hit = false;
+        for (let j = 0; j < P.length; j += 3) if (near(P[j], mx) && near(P[j + 1], top) && near(P[j + 2], mz)) { hit = true; break; }
+        if (!hit) F.push(why + ': nothing of it stands at its top over the middle of side ' + s + ', its end, where its peak is'); });
+    }
     /* the top at h: a flat roof keeps it in the cap colour; a sloped roof has none */
     let deck = 0; for (let t = 0; t < n; t++) { const i = t * 9; if ([0, 1, 2].every(k => near(P[i + 3 * k + 1], h)) && N[i + 1] > 0.99 && isCol(C, i, cap)) deck++; }
     if (roof.kind === 'flat' && deck !== pts.length - 2) F.push(why + ' keeps ' + deck + ' triangle(s) of its top at h in the cap colour, and it is ' + (pts.length - 2));
@@ -719,7 +759,9 @@ function nodeCheck(argv) {
         if (!(Math.abs(hy - want) < 1e-4) && !(roof.kind === 'flat' && near(hy, top))) { off = off || [x, z, hy, want]; } }
       if (!asked) F.push(why + ': no point of the grid is inside it, so its height was never asked');
       if (off) F.push(why + ': over (' + off[0] + ',' + off[1] + ') the mesh is ' + off[2] + ' high and olRoofAt says ' + off[3]);
-      if (typeof T.olTopAt === 'function') { const c = T.olMid(pts), tp = T.olTopAt(ol, c[0], c[1]);
+      /* asked where it is tallest: the middle of the ring, where every other roof's ridge or point stands; for a gable that says
+         its ends (mq-v358), the middle of its ridge, which is the four corners' average and not always the middle of its area */
+      if (typeof T.olTopAt === 'function') { const c = roof.kind === 'gable' && roof.ends !== undefined ? [pts.reduce((s, p) => s + p[0], 0) / 4, pts.reduce((s, p) => s + p[1], 0) / 4] : T.olMid(pts), tp = T.olTopAt(ol, c[0], c[1]);
         if (!near(tp, top)) F.push(why + ': the cutaway asks ' + tp + ' of its middle, and its top there is ' + top); }
       if (!near(T.olRoofAt(ol, pts[0][0], pts[0][1]), h)) F.push(why + ': at its corner its roof is ' + T.olRoofAt(ol, pts[0][0], pts[0][1]) + ' high, and it is ' + h);
       const capShown = roof.kind !== 'flat' && roof.c ? roof.c : '#6B3A26';
@@ -784,7 +826,21 @@ function nodeCheck(argv) {
     const got = [T.olRoofAt(ol, 4.5, 2), T.olTopAt(ol, 4.5, 2), T.olRise(ol), T.olCap(ol)];
     if (JSON.stringify(got) !== JSON.stringify([1.7, 1.7, 0, '#6B3A26'])) F.push('a building with no roof is asked its height and its colour and answers ' + JSON.stringify(got) + ', and it is [1.7,1.7,0,"#6B3A26"]');
   }
-  if (!F.some(f => KINDS.some(k => f.startsWith(k[0])))) said.push(KINDS.length + ' roofs, every kind, each the triangles its kind costs (flat 6 a side, hip 6 or 4 on a square, gable 6, tower 1 a side), its top where its rise puts it, its slopes facing the sky in its colour, and the height asked of it the height it draws');
+  /* a gable that says its ends on a rectangle (mq-v358) is the gable along the axis between those ends: over every point of a
+     quarter-tile grid, the height asked of the one is the height asked of the other. Side 0 of rect() runs along x, so ends on
+     sides 0 and 2 put the ridge along y, and ends on 1 and 3 along x */
+  if (typeof T.olRoofAt === 'function') {
+    const pts = rect(R3), [x0, y0, x1, y1] = R3; let asked = 0;
+    [[0, 'y'], [1, 'x'], [2, 'y'], [3, 'x']].forEach(([ends, along]) => {
+      const a = { pts, wall: '#B5653A', cap: '#6B3A26', h: 2, roof: { kind: 'gable', rise: 1.3, ends }, tiles: [] },
+        b = { pts, wall: '#B5653A', cap: '#6B3A26', h: 2, roof: { kind: 'gable', rise: 1.3, along }, tiles: [] };
+      let off = null;
+      for (let x = x0 + 0.125; x < x1; x += 0.25) for (let z = y0 + 0.125; z < y1; z += 0.25) { asked++;
+        const u = T.olRoofAt(a, x, z), v = T.olRoofAt(b, x, z); if (!(Math.abs(u - v) < 1e-9)) off = off || [x, z, u, v]; }
+      if (off) F.push('a gable on a rectangle with its ends on side ' + ends + ' is asked ' + off[2] + ' over (' + off[0] + ',' + off[1] + '), and the gable along ' + along + ' ' + off[3] + ': they are one roof'); });
+    if (!asked) F.push('a gable that says its ends was never held to the gable along an axis');
+  }
+  if (!F.some(f => KINDS.some(k => f.startsWith(k[0])))) said.push(KINDS.length + ' roofs, every kind, each the triangles its kind costs (flat 6 a side, hip 6 or 4 on a square, gable 6, tower 1 a side), its top where its rise puts it, its slopes facing the sky in its colour, and the height asked of it the height it draws; a gable that says its ends with an end wall on each of its two sides and a peak over each one\'s middle, and on a rectangle the gable along the axis between them');
   /* ---- each kind of front (mq-v330): baked into the building's one mesh, every triangle its parts cost and nothing more; out
      from its own side and no other, along it and not past its ends; on the floor and no lower; the entrance block as tall as
      its lift; nothing of it in a building that says no fronts ---- */
