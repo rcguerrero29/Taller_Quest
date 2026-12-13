@@ -1,5 +1,4 @@
 /* STRUCTURES STOOD IN A WORLD — the check (engine/engine.js, grep "STRUCTURES STOOD IN A WORLD").
-
    SKELETON: the sentences below were written first, by the session that held the plan; a builder filled in the check, planted
    each fault in a copy outside the repository, and quoted what it printed. Every sentence must be seen RED on its plant
    before it is trusted.
@@ -68,9 +67,13 @@
    · 1, GREEN: the name rule's span test dropped alone. No shape of the library says where it stands without saying its span
      too, so the `at` test still refuses it, and no plant asks either half alone. Harmless today; a hole the day a shape says
      one and not the other.
-   · 1, GREEN: a shape that lists no settings taking any setting it is handed. The plant "a setting on the arcade, which lists
-     none" is out of date (the arcade lists its depth since 2026-12-11), and no plant hands a setting to the pergola, the one
-     structure that lists none. A hole: that plant wants the pergola.
+   · 1, GREEN until 2026-12-13, red since: a shape that lists no settings taking any setting it is handed. The plant "a
+     setting on the arcade, which lists none" went out of date when the arcade began to list its depth (2026-12-11), and no
+     plant handed a setting to the pergola, the one structure that lists none. The pergola now has a plant of its own ("a
+     setting on the pergola, which lists none"), and the arcade's says what it asks today ("a setting the arcade does not
+     list"). Planted in a copy outside the repository (the settings test asked only of a shape that lists some), the new
+     plant goes red: 'the rule "set" did not go red on its plant (a setting on the pergola, which lists none)'; the check
+     as it was stays green on the same copy.
    · 2, red: the knee-height test dropped (a lantern shuts its tile); the walked-on test dropped (a floor shuts four); a step
      that brushes a part shutting both its ends; a part as near to both ends shutting only the first; the step rule never
      shutting anything; a ball's footprint at half its radius; the wrong sign on a part's turn about the upright; a part's
@@ -197,7 +200,8 @@ function reds(lib) {
     ['set', 'a porch whose walled side is a word it does not know (it would quietly build a plain wall)', { t: [g1(P, 'set', { wall: 'tower' })] }],
     ['set', 'a planter bed planted with a tree, too tall for a bed (it would quietly keep its own planting)', { t: [{ shape: 'planterBed', x: 15, y: 12, turn: 0, set: { plant: 'tree' } }] }],
     ['set', 'a setting the porch does not list', { t: [g1(P, 'set', { colour: '#FFFFFF' })] }],
-    ['set', 'a setting on the arcade, which lists none', { t: [g1(A, 'set', { name: 'Arcos' })] }],
+    ['set', 'a setting the arcade does not list (it lists its depth only)', { t: [g1(A, 'set', { name: 'Arcos' })] }],
+    ['set', 'a setting on the pergola, which lists none', { t: [{ shape: 'pergola', x: 6, y: 5, turn: 0, set: { name: 'Arcos' } }] }],
     ['set', 'a setting the shape refuses (it throws)', { t: [g1(P, 'set', { side: 2 })] }, { lib: fussy }],
     ['bounds', 'a canopy over the west edge', { t: [g1(Cn, 'x', 1)] }],
     ['bounds', 'a canopy over the south edge', { t: [g1(Cn, 'y', 18.5)] }],
