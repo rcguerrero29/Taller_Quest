@@ -55,7 +55,13 @@
    · 2 renaming the first word it finds, declaration or not: red by 4, twice. The file whose first PLANZOOM stands in a
      comment was served with the comment's word renamed ("PLANZOOM__setAside is the zoom") and its declaration left, "and it
      is" the declaration renamed; and "setaside: "var PLANZOOM = 1;\nvar PLANZOOM = 2;" was served as "var PLANZOOM__setAside
-     = 1;\nvar PLANZOOM = 2;", and it is refused, with its reason". */
+     = 1;\nvar PLANZOOM = 2;", and it is refused, with its reason".
+   · The map's PLANSCALE page, the fix undone, in a game whose config says `let PLANSCALE;` (unset at load, the very value
+     the page starts from, so only 3's second read can tell): test/engine.smoke.js --part map red, "the page where a pack's
+     PLANSCALE was made to answer badly: PLANSCALE is still declared by the game itself, where this page could not set it
+     aside (it reads unset, and this check put unset on window): the game's own PLANSCALE is in place of the check's, so
+     what this page asks of PLANSCALE was not asked", beside the red that blamed the engine without it, "A pack's PLANSCALE
+     that answers badly (at 1280×800): the engine's log said so 0 time(s) in 0 line(s), where once is enough". */
 'use strict';
 const fs = require('fs'), path = require('path'), url = require('url'), vm = require('vm'), crypto = require('crypto');
 
