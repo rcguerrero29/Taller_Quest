@@ -52,8 +52,10 @@
        and the rest unset. A game that declares any of them in its own files has that one declaration set aside as the file is
        served, said aloud; once the page is up, each is read as the engine reads it and must be the check's own, or that page
        is a red naming it ("… so what this page asks of PLANZOOM was not asked"). Before any page, the renaming is asked of
-       small files whose answer is known (setaside's selfCheck). 1 still asks its question only of a world that declares
-       none of the three, as before, and says so where one does.
+       small files whose answer is known (setaside's selfCheck). The planting and the reading back go in pairs: a page given
+       its settings by setaside's own() and opened without the words that say which page it is would be read back by no one,
+       so it is a red of its own. 1 still asks its question only of a world that declares none of the three, as before, and
+       says so where one does.
 
    PLANTED, each in a copy outside the repository, and each red; written here on 2026-12-12 from the pull requests that made
    this check (178 and 181, both merged 2026-12-09) and the two that mended it (200 and 201, both merged 2026-12-11), where
@@ -84,7 +86,10 @@
    · Its own settings (5, 2026-12-15): before it, a copy of the game whose config declared PLANZOOM {max:6} made this check
      blame the engine seven times ("zoom up to 3 steps through [1,1.5,2.25,3.375,5.0625,6], and it is [1, 1.5, 2.25, 3]")
      and pass PLANZOOM {max: 99} "held to 6" on the game's own 6. Its plants, the setting-aside undone among them, are
-     written in test/lib/setaside.js. */
+     written in test/lib/setaside.js. The closed page's open() called without its `where`, as a later page might be: red,
+     "a page of this check's was given PLANDRAW, PLANZOOM, PLANDIRECTORY as its own settings (setaside's own) and opened
+     without saying which page it is (open's `where`), so its files were served as they are and none of them was read
+     back: whether they are this check's own on it was not asked". */
 'use strict';
 const path = require('path'), fs = require('fs');
 const SA = require('./setaside.js');
@@ -365,7 +370,9 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
     try { await p.waitForFunction(() => !document.getElementById('world').hidden, null, { timeout: 5000 }); } catch (e) { return false; }
     await rafs(p); return true; };
   /* `where`, on a page where the check plants the map's settings (each given by SA.own): a game's own declaration of any of them
-     is set aside as its files are served, and once the page is up each must be the check's own, or it is a red (5) */
+     is set aside as its files are served, and once the page is up each must be the check's own, or it is a red (5). The two
+     go together: a page given its settings by SA.own and opened without `where` would be served as it is and read back by
+     no one, so that page is a red of its own, never a page that asked its questions unwatched */
   const open = async (ctx, errs, route, where) => { const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(String(e.message).split('\n')[0]));
     const pass = route || (r => r.request().url().startsWith('file://') ? r.continue() : r.abort()), log = { done: [], bad: [] };
@@ -373,6 +380,8 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
     await p.goto('file://' + file); await boot(p);
     if (where) { log.bad.forEach(m => F.push(where + ': ' + m)); log.done.forEach(d => aside.set(d.file + ':' + d.name, d));
       (await SA.held(p, MAPSET, where)).forEach(m => F.push(m)); }
+    else { const kept = await p.evaluate(() => window.__setAsideKept ? Object.keys(window.__setAsideKept.values) : null);
+      if (kept) F.push('a page of this check\'s was given ' + kept.join(', ') + ' as its own settings (setaside\'s own) and opened without saying which page it is (open\'s `where`), so its files were served as they are and none of them was read back: whether they are this check\'s own on it was not asked'); }
     return p; };
 
   /* ---- 1 · a world that says nothing gets today's map ---- */
