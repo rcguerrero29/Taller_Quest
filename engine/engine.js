@@ -880,9 +880,11 @@ function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong
      4. any fault: no motorbike, and ONE warning, mqwarn("bike", "<rule>: <msg>" of the first fault, true). ASSUMED (the
         session's reading of "one warning" in the plan; step 1's paragraph above said each refusal, and now says this): the
         first fault only; the rest are kept in BIKEPARK.bad for a check. No fault: BIKEPARK.at, the frozen copy.
-   CLOSED: a declaration whose reading throws (a getter, a Proxy whose traps throw), and rules that throw or hand back no
-   list, park nothing and say one warning, rule "read"; the game boots. What was thrown is said in its own words, and a
-   thing thrown with no words (no message and no way to be made text) is said as such, so the catch never throws again.
+   CLOSED: a declaration whose reading throws (a getter, a Proxy whose traps throw), a pack's `const BIKEAT=` whose making
+   threw (declared, so never "none", and never readable: even its typeof throws, so that is asked inside a try), and rules
+   that throw or hand back no list, park nothing and say one warning, rule "read"; the game boots. What was thrown is said
+   in its own words, and a thing thrown with no words (no message and no way to be made text) is said as such, so the catch
+   never throws again.
    Every refusal fits the BIKESAYN a warning keeps.
    A PERSON STOOD STILL is a place: a person a world stands (WNPC, a room's host) who never wanders (wanders()). A person the
    pack lays by a letter stands on that letter in the rows, so the rules name that tile under floor first; a person stood on
@@ -908,7 +910,10 @@ function bikePlaces(){const o=outlinePlaces().concat(arrivals());
     o.push({why:"where "+String(h&&h.id!==undefined?h.id:n.npc)+" stands still",world:id,x:n.x|0,y:n.y|0});}));
   return o;}
 function bikeBoot(){
-  if(typeof BIKEAT==="undefined"){Object.freeze(BIKEPARK.bad);Object.freeze(BIKEPARK);return;}
+  /* asked inside a try: a pack's const BIKEAT whose making threw is declared and can never be read, and a bare typeof of it
+     throws; it is not "none", so it goes on to be refused under read below, and the boot goes on to the save */
+  let none;try{none=typeof BIKEAT==="undefined";}catch(e){none=false;}
+  if(none){Object.freeze(BIKEPARK.bad);Object.freeze(BIKEPARK);return;}
   const no=(rule,two)=>Object.freeze({rule,msg:bikeSay(two[0],two[1])});
   let F=[],at=null;
   if(CAMS.indexOf("3d")<0)F=[no("camera",BIKECAM)];
