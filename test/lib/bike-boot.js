@@ -32,7 +32,8 @@
          wanderer's starting tile is not a place (step 5 walks wanderers round it);
        · the tram lines (TROLLEYAT) and the doors (PORTALS) as the pack declares them.
    7 · CLOSED WHEN IT CANNOT BE READ: a BIKEAT whose reading throws (a getter that throws, a Proxy whose every trap throws), and
-       rules that throw, park nothing and say one warning; the game boots with no page error.
+       rules that throw, park nothing and say one warning; the game boots with no page error, even when what was thrown has
+       no words (no message and no way to be made text).
    8 · A COPY, NOT A REFERENCE: changing BIKEAT after the boot (its x, its world, its way) changes nothing BIKEPARK.at says.
    9 · THE RECORD: docs/TAGS.md gains BIKEAT's row and docs/NEW-WORLD.md its line, as STRUCTURES' have theirs; GAMEV and CACHE
        move to mq-v361 together; scripts/pick-checks.js knows this check and every file it reads.
@@ -77,6 +78,8 @@
      a declaration the rules would pass and one with four faults each draw the camera refusal alone, said whole, once.
    · 7. A getter that throws, a Proxy whose every trap throws, and a motorbike whose colourways throw when read (the rules
      throw): each the "read" refusal alone, said once, whole, with the error's own words, and the page booted with no error.
+     And two getters that throw a thing with no words, Object.create(null) and a Proxy whose every trap throws: the refusal
+     says "it threw something with no words"; on all five the game boots on past the motorbike to the save (SV exists).
    · 8. On each good page, after the boot: BIKEAT's x, world, way and turn changed, BIKEPARK.at written to and replaced:
      BIKEPARK.at is not BIKEAT and reads the same as before.
    · 2 is test/lib/bike-seam.js's sentence 8 (a grep, plain node). 9 is read in plain node first: docs/TAGS.md's row for
@@ -529,10 +532,17 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
   /* ── 7 · CLOSED WHEN IT CANNOT BE READ ── */
   [['a getter that throws', '{world:"bk",get x(){throw new Error("x cannot be read")},y:3,turn:0}', 'x cannot be read', null],
    ['a Proxy whose every trap throws', '(()=>{const t=()=>{throw new Error("a trap")};return new Proxy({},{get:t,has:t,ownKeys:t,getOwnPropertyDescriptor:t,getPrototypeOf:t,defineProperty:t,set:t,deleteProperty:t,isExtensible:t,preventExtensions:t,setPrototypeOf:t});})()', 'a trap', null],
-   ['rules that throw (a motorbike whose colourways cannot be read)', json(D('bk', 15, 3)), 'colourways cannot be read', 'Object.defineProperty(SHAPES.motorbike,"colourways",{get(){throw new Error("colourways cannot be read")}});']]
+   ['rules that throw (a motorbike whose colourways cannot be read)', json(D('bk', 15, 3)), 'colourways cannot be read', 'Object.defineProperty(SHAPES.motorbike,"colourways",{get(){throw new Error("colourways cannot be read")}});'],
+   /* what is thrown may have no words: no message and no way to be made text, or a Proxy that throws again when asked */
+   ['a getter that throws a thing with no words', '{world:"bk",get x(){throw Object.create(null)},y:3,turn:0}', 'it threw something with no words', null],
+   ['a getter that throws a Proxy whose every trap throws', '{world:"bk",get x(){const t=()=>{throw new Error("a trap")};throw new Proxy({},{get:t,has:t,ownKeys:t,getOwnPropertyDescriptor:t,getPrototypeOf:t,defineProperty:t,set:t,deleteProperty:t,isExtensible:t,preventExtensions:t,setPrototypeOf:t});},y:3,turn:0}', 'it threw something with no words', null]]
     .forEach(([nm, src, m, tail]) => asks.push(async () => { const r = await asked(nm, { street: true, bike: src, shapesTail: tail || undefined });
       if (r.s.engine && r.p.hit.includes('boot') && r.s.worlds && r.s.worlds.indexOf('bk') >= 0) { refused(nm, r, ['read'], readWrong(m), READFIX); pageErrs(nm, r); await sameRows(nm, r);
-        if (tail && !r.p.hit.includes('shapes')) F.push(nm + ': the page never asked for engine/shapes.js, so the rules were never made to throw'); }
+        if (tail && !r.p.hit.includes('shapes')) F.push(nm + ': the page never asked for engine/shapes.js, so the rules were never made to throw');
+        /* the game booted on past the motorbike: the save, read after bikeBoot, exists (a boot stopped before it leaves SV
+           declared and never set, and asking for it then throws, so the question is asked inside a try) */
+        const up = await r.p.pp.evaluate(() => { try { return typeof SV !== 'undefined'; } catch (e) { return false; } });
+        if (!up) F.push(nm + ': the boot stopped before the save was read, so the game did not start'); }
       else F.push(nm + ': the page did not stand the street' + (r.s.threw ? ' (' + r.s.threw + ')' : '') + (r.p.err.length ? ', and threw: ' + r.p.err[0].split('\n')[0] : '') + ', so the game did not boot'); await r.close(); }));
   /* ── 5 · NO 3D CAMERA, NO MOTORBIKE: the pack as it ships, its cameras made flat, and the shape library not loaded ── */
   const first = S0.s.worlds ? S0.s.worlds.filter(w => w !== 'bk' && w !== 'bm')[0] : null;
@@ -546,7 +556,7 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
       await r.close(); }));
   await run(asks);
   await S0.close();
-  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, three faults at once, one of ' + LIMIT + ' characters, three that cannot be read and two with no 3D camera');
+  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, three faults at once, one of ' + LIMIT + ' characters, five that cannot be read and two with no 3D camera');
   if (!F.length) console.log('  COUNT-ONLY: the motorbike at boot: ' + said.join('; '));
   return F;
 }

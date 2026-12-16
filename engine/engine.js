@@ -880,15 +880,19 @@ function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong
         session's reading of "one warning" in the plan, where step 1's paragraph says each refusal is said at boot): the
         first fault only; the rest are kept in BIKEPARK.bad for a check. No fault: BIKEPARK.at, the frozen copy.
    CLOSED: a declaration whose reading throws (a getter, a Proxy whose traps throw), and rules that throw or hand back no
-   list, park nothing and say one warning, rule "read"; the game boots. Every refusal fits the BIKESAYN a warning keeps.
+   list, park nothing and say one warning, rule "read"; the game boots. What was thrown is said in its own words, and a
+   thing thrown with no words (no message and no way to be made text) is said as such, so the catch never throws again.
+   Every refusal fits the BIKESAYN a warning keeps.
    A PERSON STOOD STILL is a place: a person a world stands (WNPC, a room's host) who never wanders (wanders()). A person the
    pack lays by a letter stands on that letter in the rows, so the rules name that tile under floor first; a person stood on
    plain floor by coordinate (a room's host) is named under place. ASSUMED by the session: a wanderer's starting tile is not
    a place (step 5 walks the wanderers round the motorbike); a wanderer laid by a letter is refused under floor all the same. */
 const BIKEPARK={at:null,bad:[]};
-/* the camera refusal, one sentence in two halves (bikeSay), and the refusal for a declaration or rules that throw */
+/* the camera refusal, one sentence in two halves (bikeSay), and the refusal for a declaration or rules that throw: whatever
+   was thrown made text inside a try of its own, since a thing with no words (Object.create(null), a Proxy whose traps throw)
+   throws again when it is made text, and would stop the boot from inside the catch */
 const BIKECAM=["BIKEAT is declared, and this game has no 3D camera, the only one the motorbike stands in for now","add \"3d\" to CAMERAS, or take BIKEAT out"];
-const bikeRead=err=>["the motorbike's rules could not read BIKEAT: "+bikeCut(String(err&&err.message||err),40),"declare it as one plain object: {"+BIKEKEYS.join(", ")+"}"];
+const bikeRead=err=>{let m;try{m=String(err&&err.message||err);}catch(e){m="it threw something with no words";}return ["the motorbike's rules could not read BIKEAT: "+bikeCut(m,40),"declare it as one plain object: {"+BIKEKEYS.join(", ")+"}"];};
 /* BIKEAT read once: each of its own keys that BIKEKEYS lists, and its other own keys named with nothing read; anything that
    is not one object is handed on as it is, for the shape rule to refuse */
 function bikeSnap(d){if(!d||typeof d!=="object"||Array.isArray(d))return d;const s={};
