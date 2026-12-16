@@ -80,10 +80,11 @@
    · 8. On each good page, after the boot: BIKEAT's x, world, way and turn changed, BIKEPARK.at written to and replaced:
      BIKEPARK.at is not BIKEAT and reads the same as before.
    · 2 is test/lib/bike-seam.js's sentence 8 (a grep, plain node). 9 is read in plain node first: docs/TAGS.md's row for
-     BIKEAT naming `bikeFaults` and `THE MOTORBIKE AT BOOT`; docs/NEW-WORLD.md's list and paragraph; GAMEV and CACHE equal
-     and at mq-v361 or later; and scripts/pick-checks.js's row for this check reading every file this check reads (READS).
+     BIKEAT naming `bikeFaults` and `THE MOTORBIKE AT BOOT`; docs/NEW-WORLD.md's list and paragraph; and scripts/pick-checks.js's
+     row for this check reading every file this check reads (READS). GAMEV and CACHE moving together is test/bump.js's and
+     test/smoke.js's lockstep, not read here: a check that reads the version is picked on every change of the version alone.
    Run alone:  node test/lib/bike-boot.js --index <a shell> [--base <ref>]   (about a minute on Meridian's shell)
-   PLANTED (2026-12-16, 46 faults, each alone in a cp -a copy of the tree outside the repository, run there as
+   PLANTED (2026-12-16, 46 faults, and a 47th below, each alone in a cp -a copy of the tree outside the repository, run there as
    `node test/lib/bike-boot.js --index content/gauge/index-3d.html` (the gauge in 3D, the quickest shell with every camera) or,
    for sentence 2, `node test/lib/bike-seam.js`; all 46 red, exit 1, each with the first FAIL line it printed, word for word;
    the copy deleted after each. At least one for each sentence; for 6 one for each kind of place, the rows before stamping,
@@ -177,8 +178,14 @@
        FAIL: docs/TAGS.md has no row for BIKEAT that names its rules (`bikeFaults`) and its boot (`THE MOTORBIKE AT BOOT`), as STRUCTURES' row names its own
    · 9: the picker's row stops reading the tags list (the gauge in 3D):
        FAIL: scripts/pick-checks.js's row for this check does not read docs/TAGS.md, which this check reads
-   · 9: GAMEV left at mq-v360 (the gauge in 3D):
+   · 9: GAMEV left at mq-v360 (the gauge in 3D), red on the first version of this check:
        FAIL: GAMEV is mq-v360 and CACHE mq-v361, and the boot came in mq-v361, the two together
+     That reading was taken out the same day: scripts/pick-checks.js --selftest went red ("version numbers alone pick no check
+     that only reads the files they are in"), since test/engine.smoke.js requires this file and a file that reads the version
+     is picked on every change of the version alone. Planted again after, the same fault is GREEN here and in
+     `node test/bump.js origin/main`; it is held by test/smoke.js's version lockstep (grep "version lockstep"), not run here.
+   · 9: the picker's row for this check stops reading engine/ (the gauge in 3D), planted after that change:
+       FAIL: scripts/pick-checks.js's row for this check does not read engine/engine.js, engine/boot.js, engine/shapes.js, which this check reads
    · 9: the new-world guide loses BIKEAT from its list (the gauge in 3D):
        FAIL: docs/NEW-WORLD.md does not list BIKEAT among what a pack may declare (the line with PETPASS and PLANTDIALS)
    NOT COVERED: none of the 46 stayed green. Limits, as written: a shell without the 3D camera (the gauge's plain one) has it
@@ -342,10 +349,10 @@ function framesOf(ids) {
 }
 
 /* ── 9 · THE RECORD, in plain node: the docs' rows, the version, and the picker's row for this check ── */
-const READS = ['engine/engine.js', 'engine/boot.js', 'engine/shapes.js', 'index.html', 'docs/TAGS.md', 'docs/NEW-WORLD.md', 'content/meridian/config.js', 'sw.js', 'scripts/pick-checks.js'];
+const READS = ['engine/engine.js', 'engine/boot.js', 'engine/shapes.js', 'index.html', 'docs/TAGS.md', 'docs/NEW-WORLD.md', 'scripts/pick-checks.js'];
 function recordFaults() {
   const F = [], read = f => { const p = path.join(ROOT, f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; };
-  const tags = read('docs/TAGS.md'), nw = read('docs/NEW-WORLD.md'), cfg = read('content/meridian/config.js'), sw = read('sw.js'), pick = read('scripts/pick-checks.js');
+  const tags = read('docs/TAGS.md'), nw = read('docs/NEW-WORLD.md'), pick = read('scripts/pick-checks.js');
   if (tags === null) F.push('this tree has no docs/TAGS.md, so BIKEAT\'s row was not read');
   else if (!tags.split('\n').some(l => /^\| /.test(l) && l.indexOf('pack `BIKEAT`') >= 0 && l.indexOf('`bikeFaults`') >= 0 && l.indexOf('`THE MOTORBIKE AT BOOT`') >= 0))
     F.push('docs/TAGS.md has no row for BIKEAT that names its rules (`bikeFaults`) and its boot (`THE MOTORBIKE AT BOOT`), as STRUCTURES\' row names its own');
@@ -353,9 +360,8 @@ function recordFaults() {
   else { const opt = nw.split('\n').find(l => /\bPETPASS PLANTDIALS\b/.test(l));
     if (!opt || !/\bBIKEAT\b/.test(opt)) F.push('docs/NEW-WORLD.md does not list BIKEAT among what a pack may declare (the line with PETPASS and PLANTDIALS)');
     if (nw.indexOf('**`BIKEAT`**') < 0) F.push('docs/NEW-WORLD.md has no paragraph for BIKEAT, as STRUCTURES and OUTLINES have theirs'); }
-  const g = cfg && /^const GAMEV="mq-v(\d+)";/m.exec(cfg), c = sw && /^const CACHE = "mq-v(\d+)";/m.exec(sw);
-  if (!g || !c) F.push('the version was not read: ' + (!g ? 'content/meridian/config.js has no GAMEV of mq' : 'sw.js has no CACHE of mq'));
-  else if (+g[1] < 361 || g[1] !== c[1]) F.push('GAMEV is mq-v' + g[1] + ' and CACHE mq-v' + c[1] + ', and the boot came in mq-v361, the two together');
+  /* the version (GAMEV and CACHE at mq-v361, together) is test/bump.js's and test/smoke.js's lockstep: a check that reads it is
+     picked on every change of the version alone (scripts/pick-checks.js, VERSION NUMBERS ALONE), and this one need not be */
   if (pick === null) F.push('this tree has no scripts/pick-checks.js, so whether it knows this check was not read');
   else { const row = pick.split('\n').find(l => l.indexOf("self: 'test/lib/bike-boot.js'") >= 0), m = row && /reads: \[([^\]]*)\]/.exec(row);
     if (!m) F.push('scripts/pick-checks.js has no row for test/lib/bike-boot.js with what it reads');
