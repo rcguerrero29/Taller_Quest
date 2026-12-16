@@ -1139,6 +1139,12 @@ function selftest() {
     const missed = ['/a/..b', '/a'].filter(p => !inside(p, '/a')), took = ['/a/../b', '/ab'].filter(p => inside(p, '/a'));
     mark(!missed.length && !took.length, 'inside() itself: /a holds /a/..b and /a, and not /a/../b or /ab',
       (missed.length ? 'missed ' + missed.join(' ') : '') + (took.length ? ' took ' + took.join(' ') : ''));
+    /* C2.5: three more names inside that a weaker test would read as a step out: b.. (a name ending in two dots, missed
+       by a test for ../ anywhere), ... (dots only, missed by a test that takes a name of dots alone for a step out) and,
+       where \ is part of a name (not on Windows), ..\b (missed by a test for either separator after the two dots) */
+    const dotNames = ['/a/b../c', '/a/...'].concat(path.sep === '/' ? ['/a/..\\b'] : []).filter(p => !inside(p, '/a'));
+    mark(!dotNames.length, 'inside() itself: /a holds /a/b../c and /a/..., and, where \\ is part of a name (not on Windows), /a/..\\b',
+      'missed ' + dotNames.join(' '));
     /* C1.7c: run()'s own refusal is reached past ruleFault by a tracked name holding \..\, which git keeps on Linux and on
        a Mac as one plain name and Windows reads as a step out of its folder. Last, because it adds a file to the lab */
     if (process.platform === 'win32') console.log('  --   C1.7c and C1.7e not run: on Windows \\ is a step between folders, so git keeps no name holding it');
