@@ -37,8 +37,8 @@
 
    Run:  node scripts/clean-copy.js --map <file outside the repo> --out <a new folder outside the repo>
                                     [--manifest <another allowed list>]      (default: scripts/public-manifest.txt)
-         The copy makes the output folder itself and empties nothing: whatever already stands at its name is
-         refused, and the folder it goes in must already exist.
+         The copy makes the output folder itself, closed to all but the person running it (0700), and empties
+         nothing: whatever already stands at its name is refused, and the folder it goes in must already exist.
          That folder, and the one the map really stands in (its own name may be a shortcut), must be outside every
          git checkout (a .git folder, file or shortcut at or above it, looked for by the real path, so a shortcut on
          the way is followed): this repository, another one, or a home folder kept as one. A .. in --out or --map
@@ -695,7 +695,8 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
      made (Windows without the right to make them, or core.symlinks false) git writes one out as a plain file holding
      the path it points at, which the working folder cannot tell from any other file */
   const links = new Set(execFileSync('git', ['ls-files', '-s', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(l => l.startsWith('120000 ')).map(l => l.slice(l.indexOf('\t') + 1)));
-  try { fs.mkdirSync(outDir); } catch (e) { throw new Error(e.code === 'EEXIST' ? 'something appeared at the output folder\'s name after it was looked at, so nothing was written: name a new folder' : 'the output folder could not be made (' + (e.code || e.name) + '), so nothing was written'); }
+  /* only the person running the copy can look into it while it holds what was copied */
+  try { fs.mkdirSync(outDir, { mode: 0o700 }); } catch (e) { throw new Error(e.code === 'EEXIST' ? 'something appeared at the output folder\'s name after it was looked at, so nothing was written: name a new folder' : 'the output folder could not be made (' + (e.code || e.name) + '), so nothing was written'); }
   const written = new Map();
   let binaries = 0, changed = 0;
   const put = (rel, dest) => {
@@ -1094,6 +1095,19 @@ function selftest() {
     o = labRun(at('no-such/copy'));
     mark(/^the folder the output folder goes in does not exist or is not a folder: make it first, outside every repository, so the copy makes one folder and no more$/.test(o) && !fs.existsSync(at('no-such')),
       'a parent that does not exist is refused', (o || 'it copied') + (fs.existsSync(at('no-such')) ? ' (and the parent was made)' : ''));
+    /* C1.6: the folder the copy makes is closed. The umask is set to 022 around the run, because under a strict one
+       (077) a folder made with no mode is 0700 too and this case could not see the mode dropped; the old umask is put
+       back whatever happens */
+    if (process.platform === 'win32') console.log('  --   C1.6 not run: on Windows a folder has no mode bits that say who can look into it');
+    else {
+      const closed = at('closed'), old = process.umask(0o022);
+      let during;
+      try { o = labRun(closed); } finally { during = process.umask(old); }
+      const mode = fs.existsSync(closed) ? fs.statSync(closed).mode & 0o777 : null;
+      mark(!o && mode === 0o700 && fs.existsSync(path.join(closed, 'docs', 'a.md')) && during === 0o022,
+        'the new folder is made 0700, with process.umask(0o022) set around the run and the old umask put back',
+        (o || 'it copied') + ', mode ' + (mode === null ? 'none' : mode.toString(8)) + ', umask during the run ' + during.toString(8));
+    }
     /* C1.8: a name that cannot be looked at is never taken for a free one */
     const locked = at('locked');
     fs.lstatSync = function (p, ...a) { if (path.resolve(String(p)) === locked) throw Object.assign(new Error('EACCES: permission denied, lstat'), { code: 'EACCES' }); return realLstat.call(fs, p, ...a); };
