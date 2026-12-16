@@ -68,14 +68,15 @@
    · 4 and 6. Each refusal (PLANTS) on a page of its own: BIKEPARK.at null; BIKEPARK.bad's rules exactly the plant's; the
      first refusal's two halves each matched whole; exactly ONE log entry of kind "bike", critical, said once, reading
      "<rule>: <what is wrong>; <how to fix it>" whole; exactly one console line, "CRIT bike: " and the same; within 160
-     characters; BIKEPARK and its list frozen; and every page's rows, solid letters and people the street's with none. The
+     characters; BIKEPARK, its list and each fault in it frozen; and every page's rows, solid letters and people the street's with none. The
      places at boot: the spawn, the way into the park, a door's landing in each world, a trolley pass stop, a storefront's
      doorstep, the building site's step-out and a room's host each refused under place; the still person by a letter under
      floor (see the engine's paragraph); a pier's tile and a building's tile under floor (the rows as stamped); the line's
      first and last tile and its stop under rails; a door in each world as a door; a wall in the second world. Six near
      misses beside them park (beside the spawn, a wanderer's start, the arcade's open arch, one past the line's end, beside
      the stop, beside the building). Three faults at once (a key, a turn, a way): all three kept in BIKERULES' order, one
-     warning, the key's. A refusal of exactly 160 characters: the page's motorbike is handed one more colourway (lines run
+     warning, the key's. A key the motorbike does not have, whose getter counts its reads: named under key, read not once
+     (bikeSnap names the other keys and reads none of them). A refusal of exactly 160 characters: the page's motorbike is handed one more colourway (lines run
      after engine/shapes.js) whose name makes the way refusal 160, and the warning keeps it whole.
    · 5. The pack as it ships, its CAMERAS made ["top","front"] by the boot's first lines (the shape library then not loaded):
      a declaration the rules would pass and one with four faults each draw the camera refusal alone, said whole, once; and a
@@ -316,6 +317,7 @@ function stateOf() {
   o.at = P.at === null ? null : P.at && typeof P.at === 'object' ? Object.assign({}, P.at) : String(P.at);
   o.atKeys = P.at && typeof P.at === 'object' ? Object.keys(P.at) : null;
   o.atFrozen = !!P.at && Object.isFrozen(P.at); o.parkFrozen = Object.isFrozen(P); o.badFrozen = Object.isFrozen(P.bad);
+  o.eachFrozen = Array.isArray(P.bad) && P.bad.every(f => Object.isFrozen(f));
   o.bad = Array.isArray(P.bad) ? P.bad.map(f => ({ rule: f.rule, msg: f.msg })) : String(P.bad);
   o.log = mqLog.filter(e => e.kind === 'bike').map(e => ({ msg: e.msg, crit: e.crit, n: e.n }));
   o.worlds = Object.keys(WORLDS); o.cams = CAMS.slice(); o.shapes = typeof SHAPES === 'object' && !!SHAPES;
@@ -446,6 +448,7 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
       if (e.n !== 1) F.push(name + ': the warning was said ' + e.n + ' times, and it is said once'); }
     if (r.p.warns.length !== 1 || r.p.warns[0] !== 'CRIT bike: ' + want) F.push(name + ': the console said ' + r.p.warns.length + ' line(s) of the motorbike (' + r.p.warns.join(' | ').slice(0, 200) + '), and it says one, "CRIT bike: ' + want.slice(0, 60) + '…"');
     if (want.length > LIMIT) F.push(name + ': the refusal said as a warning is ' + want.length + ' characters, and a warning keeps ' + LIMIT);
+    if (!s.eachFrozen) F.push(name + ': a fault in BIKEPARK.bad can still be changed, and each is frozen');
     if (!s.parkFrozen || !s.badFrozen) F.push(name + ': BIKEPARK' + (s.parkFrozen ? '.bad' : '') + ' can still be changed after the boot, and nothing changes it'); };
   /* a good declaration: the frozen copy, the first colourway when none is said, nothing said */
   const parked = (name, r, d) => { const s = r.s, want = { world: d.world, x: d.x, y: d.y, turn: d.turn, way: d.way !== undefined ? d.way : s.ways && s.ways[0] };
@@ -539,6 +542,12 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
       const n = await readsOf(r);
       if (json(n) !== json({ world: 1, x: 1, y: 1, turn: 1 })) F.push(nm + ': BIKEAT\'s keys were read ' + json(n) + ' time(s), and the boot reads each once'); }
     await r.close(); });
+  /* a key the motorbike does not have is named, never read: its getter counts its reads */
+  asks.push(async () => { const nm = 'an unknown key whose getter counts its reads', r = await asked(nm, { street: true, bike: '{world:"bk",x:15,y:3,turn:0,get colour(){window.__colourReads=(window.__colourReads||0)+1;return "red";}}' });
+    if (stood(nm, r)) { refused(nm, r, ['key'], 'BIKEAT says "colour", which a parked motorbike does not have', 'say only world, x, y, turn and way'); pageErrs(nm, r); await sameRows(nm, r);
+      const n = await r.p.pp.evaluate(() => window.__colourReads || 0);
+      if (n) F.push(nm + ': the key colour was read ' + n + ' time(s), and a key the motorbike does not have is named, never read'); }
+    await r.close(); });
   /* declared as a pack declares it (`const BIKEAT=` in a classic script before the engine, as a pack's maps.js says it): a
      binding of the page and no property of window, where every other page plants window.BIKEAT; a boot that read only
      window.BIKEAT would pass every page above and ignore every real pack's motorbike without a word */
@@ -594,7 +603,7 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
     await r.close(); });
   await run(asks);
   await S0.close();
-  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, one whose getters count their reads, two said as a pack says them (const BIKEAT), three faults at once, one of ' + LIMIT + ' characters, five that cannot be read and three with no 3D camera');
+  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, one whose getters count their reads, an unknown key that counts them, two said as a pack says them (const BIKEAT), three faults at once, one of ' + LIMIT + ' characters, five that cannot be read and three with no 3D camera');
   if (!F.length) console.log('  COUNT-ONLY: the motorbike at boot: ' + said.join('; '));
   return F;
 }
