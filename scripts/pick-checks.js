@@ -79,6 +79,9 @@ const CHECKS = [
   /* structures stood in a world, in plain node: it cuts the structures' code out of the engine and stands the shape
      library's pieces in test worlds, then holds every pack's worlds and the boot loader to the same code at {base} */
   { self: 'test/lib/structures-seam.js', run: 'node test/lib/structures-seam.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'engine/shapes.js', 'engine/boot.js', 'content/', 'test/lib/parts.js', 'vendor/'] },
+  /* the motorbike's parking rules in plain node: it cuts the rules out of the engine and the motorbike out of the shape library,
+     asks every rule on its own plant in worlds of its own, and reads every pack and every engine file for a BIKEAT or a call */
+  { self: 'test/lib/bike-seam.js', run: 'node test/lib/bike-seam.js', quick: true, reads: ['engine/', 'content/', 'index.html'] },
   /* the walkway's structures in plain node: the shape library's pieces bigger than a tile, each through the engine's builder,
      each measured by its own file in test/structures/ */
   { self: 'test/structures.js', run: 'node test/structures.js', quick: true, reads: ['engine/shapes.js', 'engine/engine3d.js', 'test/structures/', 'vendor/'] },

@@ -129,6 +129,10 @@ jobs:
             echo "SKIPPED: this push names no earlier commit and origin/main is this commit, so a pack with no structures was compared with this engine itself, not with an earlier one."
             node test/lib/structures-seam.js --base HEAD
           fi
+      # The motorbike's parking rules (test/lib/bike-seam.js, grep `function nodeCheck`): every rule on its own plant, in one
+      # sentence of two halves, in worlds of the check's own; no pack declares a BIKEAT and nothing calls the rules yet.
+      - name: The motorbike's parking rules refuse each fault on its own plant, in one sentence that says what is wrong and how to fix it, and nothing calls them yet
+        run: node test/lib/bike-seam.js
       - name: Each world's record of where each leaf shape is used agrees with its plant files, and renaming a plant file's leaves changes nothing else (each check's own red cases first)
         run: node scripts/leaf-uses.js --selftest && node scripts/leaf-uses.js --check && node scripts/plant-names.js --selftest
       # #316: every literal part the games draw is built through the shape builder on this change's engine and

@@ -779,6 +779,84 @@ Object.keys(WORLD_DEFS).forEach(id=>{
   WORLDS[id]={rows,rows0:WORLD_DEFS[id].slice(),grid,npcs:wnpcs,W:rows[0].length,H:rows.length};
 });
 const CW=()=>WORLDS[world];
+/* ═══════════ THE MOTORBIKE PARKED IN A WORLD — its rules, and nothing else yet (mq-v360) ═══════════
+   The first step of the ride (step 1 of 17): the rules a world must meet to park the motorbike
+   (SHAPES.motorbike, engine/shapes.js), each refusal one sentence. NOTHING CALLS THEM YET: no boot reads a BIKEAT, no world
+   parks a bike, nothing is drawn, and every player sees what they saw. test/lib/bike-seam.js holds each rule to a red on its
+   own plant, and proves that nothing here is called. A change to a name, a table or a rule says why with a file and a line.
+   A pack will say, in its maps.js, where the motorbike stands parked:
+     const BIKEAT={world:"<world id>",x:<int>,y:<int>,turn:<0..3>,way:"<colourway name>"};
+   `world` a world the pack lays; `x`,`y` its tile, each a whole number; `turn` the quarter turns of its front, clockwise seen
+   from above, as a structure's are (0 faces +y, down the rows; 1 -x; 2 -y; 3 +x: engine/engine.js, grep "STRUCTURES STOOD IN
+   A WORLD"), named in BIKETURN by DIRS' own words; `way` the name of one of the motorbike's colourways, read from the shape library
+   (SHAPES.motorbike.colourways) and never written here, and left out it is the first of them.
+   The rules (bikeFaults, below), in BIKERULES' order; each refusal is one sentence, what is wrong and how to fix it, joined
+   by bikeSay, and it names a tile as "<world> (x,y)", x first:
+     shape    BIKEAT is not one object                       key      it says a key BIKEKEYS does not list
+     world    `world` is no world the pack lays              grid     x or y is not a whole number
+     bounds   the tile is outside its own world              floor    the tile is not plain floor ("."): a letter, a door, a
+                                                                      tile a structure shuts, or inside a building
+     place    the game stands a person on the tile           rails    the tile is on the tram's rails, or is its stop
+     reach    no plain floor beside it, up, down, left or right, so nobody can walk up to it
+     turn     turn is not 0, 1, 2 or 3                       way      `way` names no colourway of the library's motorbike
+     library  the shape library has no motorbike with its colourways
+   A rule that cannot be asked because an earlier one failed is not asked: bounds and the tile's rules wait for a world and
+   a whole tile, a tile outside its world is named by bounds alone, and `way` waits for the library. And the tile is named
+   ONCE, by the first of floor, place, rails and reach that refuses it, so one fault reads as one sentence (the builder's
+   choice, 2026-12-16: Meridian's trams run on "≈" and stop on "Y", so there floor names those tiles before rails is asked,
+   and rails is for a world whose rails are plain floor).
+   PURE: bikeFaults reads only what it is handed and changes none of it, and of the declaration it reads only BIKEKEYS.
+   `decl` the pack's BIKEAT; `defs` the worlds' rows, as the outlines and the structures stamp them; `places` the tiles the
+   game stands a person on ({why,world,x,y}, as outlinePlaces and arrivals give them); `lib` the shape library; `lines` the
+   tram lines (TROLLEYAT: a line's rails are its row from `from` to `to`, its stops are troStops'; only the first line of a
+   world runs, as troLine finds it); `doors` the doors by world and letter (PORTALS).
+   A later step says each refusal at boot as "<rule>: <sentence>", and mqwarn keeps BIKESAYN characters of a warning
+   (engine/engine.js, grep "function mqwarn"), so every refusal fits in that: what it shows of a value is cut short (bikeCut). */
+const BIKEKEYS=Object.freeze(["world","x","y","turn","way"]);
+const BIKERULES=Object.freeze(["shape","key","world","grid","bounds","floor","place","rails","reach","turn","way","library"]);
+/* the way the parked motorbike faces at each turn, by DIRS' names: its front is +z (SHAPES.motorbike.front), as a structure's
+   is, and each quarter turn takes that front from +y to -x, -y and +x, as structParts turns a structure's */
+const BIKETURN=Object.freeze(["down","left","up","right"]);
+const BIKESAYN=160;   /* the characters of a warning mqwarn keeps */
+/* a word cut to n characters, and a value as a refusal shows it (a word in quotes, cut at 20) */
+const bikeCut=(s,n)=>s.length>n?s.slice(0,n)+"…":s;
+function bikeShow(v){if(typeof v==="string")return JSON.stringify(bikeCut(v,20));if(Array.isArray(v))return "a list";if(v===null)return "null";
+  if(typeof v==="object")return "an object";if(typeof v==="function")return "a function";if(typeof v==="symbol")return "a symbol";return String(v);}
+/* "a, b and c": the words of a list joined as a sentence says them */
+const bikeList=(L,last)=>L.length<2?L.join(""):L.slice(0,-1).join(", ")+" "+last+" "+L[L.length-1];
+/* one refusal: what is wrong and how to fix it, one sentence in two halves */
+const bikeSay=(wrong,fix)=>wrong+"; "+fix;
+/* EVERY FAULT IN A DECLARATION, as {rule, msg}, by the rules above; [] for a pack that declares none */
+function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong,fix)=>F.push({rule,msg:bikeSay(wrong,fix)});
+  const own=(o,k)=>!!o&&(typeof o==="object"||typeof o==="function")&&Object.prototype.hasOwnProperty.call(o,k);
+  if(decl===undefined)return F;
+  if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","BIKEAT is "+bikeShow(decl)+", not one object","declare it as one object: {"+BIKEKEYS.join(", ")+"}");return F;}
+  Object.keys(decl).forEach(k=>{if(BIKEKEYS.indexOf(k)<0)say("key","BIKEAT says "+bikeShow(k)+", which a parked motorbike does not have","say only "+bikeList(BIKEKEYS,"and"));});
+  const v={};BIKEKEYS.forEach(k=>{if(own(decl,k))v[k]=decl[k];});   /* each of its own keys read once; no other key is read */
+  const wid=v.world,rows=typeof wid==="string"&&own(defs,wid)&&Array.isArray(defs[wid])&&defs[wid].length?defs[wid]:null;
+  if(!rows)say("world","BIKEAT world is "+bikeShow(wid)+", which is no world this pack lays","name one of its worlds by its id");
+  let whole=true;
+  ["x","y"].forEach(k=>{if(!Number.isInteger(v[k])){say("grid","BIKEAT "+k+" is "+bikeShow(v[k])+", not a whole number","park it on a whole tile");whole=false;}});
+  if(rows&&whole){const x=v.x,y=v.y,W=String(rows[0]).length,H=rows.length,at=bikeCut(wid,20)+" ("+x+","+y+")";
+    if(x<0||y<0||x>=W||y>=H)say("bounds",at+" is outside the world, "+W+" by "+H,"park it at x 0 to "+(W-1)+" and y 0 to "+(H-1));
+    else{const ch=String(rows[y])[x],dw=own(doors,wid)?doors[wid]:null,L=(Array.isArray(lines)?lines:[]).find(r=>r&&r.world===wid)||null,
+        pl=(Array.isArray(places)?places:[]).find(p=>p&&p.world===wid&&p.x===x&&p.y===y);
+      if(ch===OUTLINEG)say("floor",at+" is inside a building","park it on plain floor outside the building");
+      else if(ch===STRUCTG)say("floor",at+" is shut by a structure's post or pier","park it on plain floor clear of the structure");
+      else if(ch!=="."&&own(dw,ch))say("floor",at+" is a door, "+bikeShow(ch),"park it on plain floor, out of the doorway");
+      else if(ch!==".")say("floor",at+" is "+bikeShow(ch)+", not plain floor","park it on plain floor, \".\"");
+      else if(pl)say("place",at+" is "+bikeCut(String(pl.why),60),"park it a tile away");
+      else if(L&&y===L.row&&x>=Math.min(L.from,L.to)&&x<=Math.max(L.from,L.to))say("rails",at+" is on the tram's rails","park it off row "+L.row+", where the tram never runs");
+      else if(L&&troStops(L).some(s=>s.x===x&&s.y===y))say("rails",at+" is a tram stop","park it off the stop, where people wait for the tram");
+      else if(![[0,-1],[0,1],[-1,0],[1,0]].some(([dx,dy])=>{const r=rows[y+dy];return r!==undefined&&String(r)[x+dx]===".";}))
+        say("reach",at+" has no plain floor beside it","park it where a person can walk up to it from one side or more");}}
+  if(!(Number.isInteger(v.turn)&&v.turn>=0&&v.turn<BIKETURN.length))
+    say("turn","BIKEAT turn is "+bikeShow(v.turn)+", not "+bikeList(BIKETURN.map((d,k)=>String(k)),"or"),"say "+bikeList(BIKETURN.map((d,k)=>k+" to face "+d),"or"));
+  const fn=own(lib,"motorbike")&&typeof lib.motorbike==="function"?lib.motorbike:null,
+    names=fn&&Array.isArray(fn.colourways)?fn.colourways.map(w=>w&&w.name).filter(n=>typeof n==="string"):[];
+  if(!names.length)say("library","BIKEAT is declared, and the shape library has no motorbike","load the shape library, engine/shapes.js, with the pack");
+  else if(v.way!==undefined&&names.indexOf(v.way)<0)say("way","BIKEAT way is "+bikeShow(v.way)+", no colourway of the motorbike","say "+bikeList(names.map(n=>JSON.stringify(n)),"or"));
+  return F;}
 /* ---------- PORTALS by coordinate (#10, La llave) ----------
    PORTALS is keyed by glyph per world: one letter, one destination. That is why every house you
    can enter cost its own glyph and the alphabet ran out. PORTALSAT is keyed by WHERE the door
