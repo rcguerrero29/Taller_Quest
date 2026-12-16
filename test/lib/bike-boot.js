@@ -290,6 +290,14 @@
      log's entries of kind "bike" were read):
        FAIL: a pack's const BIKEAT whose making throws, in a script of its own: the log holds ["boot: the motorbike's declaration cannot be read"] of other kinds, which the street with no BIKEAT does not, and the boot says one warning, the motorbike's
      and the same on the let's page and on the accessors' whose first read throws
+   PLANTED AFTER ITS VERIFIER (2026-12-16, the same way, by the round-3 verifier; its fix then laid on the tree):
+   · 7: the kept throw moved after bikeSnap, so the boot reads BIKEAT a second time (green before, when no page counted the
+     boot's reads):
+       FAIL: a window accessor BIKEAT whose first read throws and every later read answers a good declaration: the boot read BIKEAT 2 time(s), and it reads it 1, since what the first read threw is kept and a later read is never asked
+     and the same on the accessor that always throws
+   · every page: the path with no BIKEAT also says mqwarn("boot", "no motorbike is declared") (red before too, but in a
+     sentence that named the wrong side):
+       FAIL: a door's landing: the log lacks ["boot: no motorbike is declared"] of other kinds, which the street with no BIKEAT holds, and the boot says one warning, the motorbike's, and no other
    NOT COVERED HERE, AND WHERE IT IS HELD:
    · the version: GAMEV left at mq-v360 is GREEN in this check since it stopped reading the version (9, above), and in
      `node test/bump.js origin/main`. It is held by test/smoke.js's version lockstep (grep "version lockstep"), not by this
@@ -423,6 +431,8 @@ function stateOf() {
   if (!o.engine) return o;
   const P = BIKEPARK;
   /* a const BIKEAT whose making threw is declared and cannot be read, and even its typeof throws: say what it threw */
+  /* the reads an accessor BIKEAT counted before this function's own read (the accessor pages, section 7) */
+  o.accReads = typeof window.__bikeAccReads === 'number' ? window.__bikeAccReads : null;
   try { o.declared = typeof BIKEAT !== 'undefined'; o.unread = null; } catch (e) { o.declared = true; o.unread = (e && e.name) + ': ' + (e && e.message); }
   o.onWindow = Object.prototype.hasOwnProperty.call(window, 'BIKEAT');
   o.at = P.at === null ? null : P.at && typeof P.at === 'object' ? Object.assign({}, P.at) : String(P.at);
@@ -650,7 +660,8 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
      and its log's entries of every other kind are the street's too, since the boot says one warning, the motorbike's */
   const rows0 = S0.s.engine ? await S0.p.pp.evaluate(rowsOf) : null;
   const sameRows = async (nm, r) => { if (!rows0) return;
-    if (S0.s.logAll && json(r.s.logAll) !== json(S0.s.logAll)) F.push(nm + ': the log holds ' + json(r.s.logAll.filter(x => S0.s.logAll.indexOf(x) < 0)).slice(0, 200) + ' of other kinds, which the street with no BIKEAT does not, and the boot says one warning, the motorbike\'s');
+    if (S0.s.logAll && json(r.s.logAll) !== json(S0.s.logAll)) { const more = r.s.logAll.filter(x => S0.s.logAll.indexOf(x) < 0), less = S0.s.logAll.filter(x => r.s.logAll.indexOf(x) < 0);
+      F.push(nm + ': the log ' + (more.length ? 'holds ' + json(more).slice(0, 200) + ' of other kinds, which the street with no BIKEAT does not' : less.length ? 'lacks ' + json(less).slice(0, 200) + ' of other kinds, which the street with no BIKEAT holds' : 'holds the street\'s entries of other kinds, in another order') + ', and the boot says one warning, the motorbike\'s, and no other'); }
     const rw = await r.p.pp.evaluate(rowsOf);
     if (rw.defs !== rows0.defs || rw.solid !== rows0.solid || Object.keys(rows0.W).some(id => rw.W[id] !== rows0.W[id])) F.push(nm + ': the worlds\' rows, solid letters or people are not the street\'s with no BIKEAT, and the boot changes none of them'); };
   PLANTS.forEach(([nm, d, rule, wrong, fix]) => asks.push(async () => { const r = await asked(nm, { street: true, bike: json(d) });
@@ -732,13 +743,14 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
      second that throws a thing with no words; and one that always throws. Each refused once, whole, frozen, nothing parked,
      no page error, and the game booted on to the save */
   const ACC = body => '(function(){var n=0;Object.defineProperty(window,"BIKEAT",{configurable:true,get(){n++;window.__bikeAccReads=n;' + body + '}});})();';
-  [['a window accessor BIKEAT whose first read throws and every later read answers a good declaration', 'if(n===1)throw new Error("first read throws");return ' + json(D('bk', 15, 3)) + ';', 'first read throws'],
-   ['a window accessor BIKEAT whose first read answers and whose second throws a thing with no words', 'if(n===1)return ' + json(D('bk', 15, 3)) + ';throw Object.create(null);', 'it threw something with no words'],
-   ['a window accessor BIKEAT that always throws', 'throw new Error("always throws");', 'always throws']]
-    .forEach(([nm, body, m]) => asks.push(async () => { const r = await asked(nm, { street: true, shapesTail: ACC(body) });
+  [['a window accessor BIKEAT whose first read throws and every later read answers a good declaration', 'if(n===1)throw new Error("first read throws");return ' + json(D('bk', 15, 3)) + ';', 'first read throws', 1],
+   ['a window accessor BIKEAT whose first read answers and whose second throws a thing with no words', 'if(n===1)return ' + json(D('bk', 15, 3)) + ';throw Object.create(null);', 'it threw something with no words', 2],
+   ['a window accessor BIKEAT that always throws', 'throw new Error("always throws");', 'always throws', 1]]
+    .forEach(([nm, body, m, reads]) => asks.push(async () => { const r = await asked(nm, { street: true, shapesTail: ACC(body) });
       if (!r.p.hit.includes('shapes')) F.push(nm + ': the page never asked for engine/shapes.js, so the accessor was never planted');
       else if (r.s.engine && !r.s.onWindow) F.push(nm + ': BIKEAT is no accessor of window on this page, so the plant did not take');
       else if (stood(nm, r, true)) { refused(nm, r, ['read'], readWrong(m), READFIX); pageErrs(nm, r); await sameRows(nm, r);
+        if (r.s.accReads !== reads) F.push(nm + ': the boot read BIKEAT ' + r.s.accReads + ' time(s), and it reads it ' + reads + (reads === 1 ? ', since what the first read threw is kept and a later read is never asked' : ''));
         const up = await r.p.pp.evaluate(() => { try { return typeof SV !== 'undefined'; } catch (e) { return false; } });
         if (!up) F.push(nm + ': the boot stopped before the save was read, so the game did not start'); }
       await r.close(); }));
