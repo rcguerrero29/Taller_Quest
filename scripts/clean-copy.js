@@ -68,7 +68,8 @@ const W = '\\p{L}\\p{N}_';                            // a word character in any
 /* a whole-word match; a term that starts or ends with a space or a mark is bounded by that, not by a letter */
 const wordRe = (body, flags, open = true, shut = true) => new RegExp((open ? '(?<![' + W + '])' : '') + '(?:' + body + ')' + (shut ? '(?![' + W + '])' : ''), flags + 'u');
 const isWordEdge = ch => /[\p{L}\p{N}_]/u.test(ch || '');
-const inside = (p, root) => { const r = path.relative(root, path.resolve(p)); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
+/* a name that starts with two dots (..foo) is a name inside, not a step out */
+const inside = (p, root) => { const r = path.relative(root, path.resolve(p)); return r === '' || (r !== '..' && !r.startsWith('..' + path.sep) && !path.isAbsolute(r)); };
 /* what stands at a name, looked at without following a shortcut: null only when nothing does (ENOENT); any other
    failure to look is thrown, so a name that cannot be read is never taken for a free one */
 const standsAt = p => { try { return fs.lstatSync(p); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } };
@@ -1112,6 +1113,32 @@ function selftest() {
     mark(named.every(x => x.said === 'readMap' && !x.made.length),
       'a map whose new name is `..`, `.` or `..\\x`, whose second new name steps out, or whose keep rule carries one, is refused by readMap naming the rule, and nothing is made',
       JSON.stringify(named.filter(x => x.said !== 'readMap' || x.made.length)));
+    /* C2: a name that starts with two dots (..foo) is a name inside, not a step out. A map and a copy named so inside
+       the repository were taken, and a folder holding a repository named so was not seen to hold it */
+    const twoRun = (map, out, root) => { try { run(map, out, labAllowed, root); return ''; } catch (e) { return e.message; } };
+    /* C2.1: a real map stands there, so a run that took it would copy */
+    const twoMap = path.join(labRepo, '..map.json'), twoMapOut = at('two-dots-map-copy');
+    fs.copyFileSync(labMap, twoMap);
+    try { o = twoRun(twoMap, twoMapOut, labRepo); } finally { fs.rmSync(twoMap, { force: true }); }
+    mark(o === 'the map is inside the repository: it must never be, not even untracked' && !fs.existsSync(twoMapOut),
+      '--map <lab root>/..map.json is "inside the repository"', (o || 'it copied') + (fs.existsSync(twoMapOut) ? ' [' + listOf(twoMapOut) + ']' : ''));
+    /* C2.2: what a run that took it would write there is cleared away, so it never reaches C1.7c's git add */
+    const twoOut = path.join(labRepo, '..copy');
+    o = twoRun(labMap, twoOut, labRepo);
+    const twoOutMade = listOf(twoOut); fs.rmSync(twoOut, { recursive: true, force: true });
+    mark(o === 'the output folder is inside the repository: put it outside' && twoOutMade === null,
+      '--out <lab root>/..copy is "inside the repository"', (o || 'it copied') + (twoOutMade === null ? '' : ' [' + twoOutMade + ']'));
+    /* C2.3: the repository's own folder is named ..repo, and --out is the folder that holds it */
+    const V = at('V'), vRepo = path.join(V, '..repo');
+    fs.mkdirSync(vRepo, { recursive: true }); fs.writeFileSync(path.join(vRepo, 'notes.txt'), 'a file of the repository\n');
+    execFileSync('git', ['init', '-q'], { cwd: vRepo, env: noGitEnv, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: vRepo, env: noGitEnv, stdio: 'ignore' });
+    o = twoRun(labMap, V, vRepo);
+    mark(o === 'the output folder holds this repository: name a new folder outside it' && listOf(V) === '..repo' && fs.existsSync(path.join(vRepo, 'notes.txt')),
+      'with root at <tmp>/V/..repo (run\'s fourth argument), --out <tmp>/V "holds this repository"', (o || 'it copied') + ' [' + listOf(V) + ']');
+    /* C2.4 */
+    const missed = ['/a/..b', '/a'].filter(p => !inside(p, '/a')), took = ['/a/../b', '/ab'].filter(p => inside(p, '/a'));
+    mark(!missed.length && !took.length, 'inside() itself: /a holds /a/..b and /a, and not /a/../b or /ab',
+      (missed.length ? 'missed ' + missed.join(' ') : '') + (took.length ? ' took ' + took.join(' ') : ''));
     /* C1.7c: run()'s own refusal is reached past ruleFault by a tracked name holding \..\, which git keeps on Linux and on
        a Mac as one plain name and Windows reads as a step out of its folder. Last, because it adds a file to the lab */
     if (process.platform === 'win32') console.log('  --   C1.7c and C1.7e not run: on Windows \\ is a step between folders, so git keeps no name holding it');
