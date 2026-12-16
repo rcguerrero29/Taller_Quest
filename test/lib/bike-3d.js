@@ -40,9 +40,10 @@
       for this check with everything it reads; GAMEV and CACHE move together to mq-v362. No step on GitHub changes: the check
       runs inside test/engine.smoke.js.
 
-   PLANTED (2026-12-16, 27 faults, each alone in a cp -a copy of the tree outside the repository, run there as
-   `node test/lib/bike-3d.js --index content/gauge/index-3d.html` (the gauge in 3D) or, for 23 to 25, `node test/lib/bike-seam.js`;
-   all 27 red, exit 1, each with the first FAIL line it printed, word for word; the copy deleted after each. Sentence 9 is the
+   PLANTED (2026-12-16, 30 faults, each alone in a cp -a copy of the tree outside the repository, run there as
+   `node test/lib/bike-3d.js --index content/gauge/index-3d.html` (the gauge in 3D) or, for the three marked (bike-seam),
+   `node test/lib/bike-seam.js`; the three marked (reader) were found green by a fresh reader the same day and made red by
+   the check's fix; all 30 red, exit 1, each with the first FAIL line it printed, word for word; the copy deleted after each. Sentence 9 is the
    pictures, not a check, and has no plant):
    · 1: built in every world, not only the one it is parked in:
        FAIL: in bk, turn 0, no colourway said (the first): in bm, the 3D group holds 1 motorbike(s) and the whole scene 1, and it holds 0
@@ -50,6 +51,8 @@
        FAIL: the pack as it ships: the hour washes 5 materials in lamp, and 4 on origin/main's engine
    · 1: built with no BIKEAT, at a parking of its own:
        FAIL: the pack as it ships parks nothing, and lamp's 3D scene holds 1 motorbike(s)
+   · 1 (reader): a material made and put in T3.tintables where it is parked in another world, and never worn:
+       FAIL: parked in bk, turn 0, no colourway said (the first): the hour washes 1 materials in bm beside the motorbike's, and 0 on the street with no BIKEAT
    · 2: always built in the first colourway, whatever is named:
        FAIL: in bk, turn 2, in teal and graphite: the motorbike's mesh: its color 840 is 0.929411768913269, and the library's motorbike built by t3MeshOf says 0.16470588743686676
    · 2: a part drawn by hand added to the library's:
@@ -64,6 +67,8 @@
        FAIL: in bk, turn 1, in red and cream: the motorbike's front points along (1.000, 0.000, 0.000), and turn 1 points it along (-1, 0, 0), left
    · 3: turned by a table of four angles written by hand, wrong for turn 3:
        FAIL: t3Bike writes an angle or a table of four numbers of its own, and its turn is worked out from DIRS, BIKETURN and .front alone
+   · 3 (reader): mirrored through a matrix of its own, its position, turn and scale left as they should be:
+       FAIL: in bk, turn 0, no colourway said (the first): the motorbike is drawn through a matrix of its own (determinant -1.000), and it is only turned about the upright, never mirrored
    · 4: its material taken out of T3.tintables:
        FAIL: in bk, turn 0, no colourway said (the first): a MeshLambertMaterial of the motorbike is in T3.tintables 0 time(s), and it is there once, so the hour washes it
    · 4: its body a MeshBasicMaterial, lit of its own:
@@ -78,6 +83,8 @@
        FAIL: in bk, turn 0, no colourway said (the first): him at (10,5), camera stop 0, the motorbike is drawn see-through or out of order, and it hides nobody, so it never goes to glass
    · 6: built again by t3Reuse, under a name the grep does not read:
        FAIL: in bk, turn 0, no colourway said (the first): back in bk, the 3D group holds 2 motorbike(s) and the whole scene 2, and it holds 1
+   · 6 (reader): a copy hung on every other world's cached group, seen only in a world built before it and walked back into:
+       FAIL: in bk, turn 0, no colourway said (the first): in bm, built before bk and walked back into, the 3D group holds 1 motorbike(s) and the whole scene 1, and it holds 0
    · 7: t3Bike called twice:
        FAIL: engine/engine3d.js names t3Bike 2 time(s) outside where it is declared (line 1891, line 1891), and it is called once, from t3Build
    · 7: t3Bike called before t3Structures:
@@ -171,11 +178,13 @@ function sceneOf([id, x, y]) {
     const one = (hour, hide) => { const a = H.shot3(id, x, y, 0, hour, hide), b = H.shot3(id, x, y, 0, hour, hide);
       return a && b ? { h: H.hash(a.px), again: H.hash(b.px), colours: H.colours(a.px), calls: a.calls } : { err: 'drew nothing' }; };
     if (!H.build3(id, x, y, 0, 12)) return { err: 'the 3D camera did not draw ' + id };
-    /* the hour's wash counted over the group's own materials: the tram's body is made once, for the scene, and its material
-       joins the list of whichever world was being drawn then (t3Trolley), so a count of the whole list reads the page's past */
+    /* the hour's wash counted over the group's own materials, and over any material in the list that nothing in the scene
+       wears (a material made and never hung, as a stray one made where the motorbike is parked in another world would be):
+       the tram's body is made once, for the scene, and its material joins the list of whichever world was being drawn then
+       (t3Trolley), but the tram wears it, so it stays out, and a count of the whole list would read the page's past */
     const mine = H.under(T3.group), own = new Set(); T3.group.traverse(o => { if (o !== T3.group && !mine.has(o) && o.material) [].concat(o.material).forEach(m => own.add(m)); });
     const G = []; T3.group.traverse(o => { if (o !== T3.group && !mine.has(o)) G.push(H.sig(o)); });
-    const out = { G, tint: T3.tintables.filter(m => own.has(m)).length, bikes: H.tagged(T3.group).length, sceneBikes: H.tagged(T3.scene).length,
+    const out = { G, tint: (() => { const worn = new Set(); T3.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => worn.add(m)); }); return T3.tintables.filter(m => own.has(m) || !worn.has(m)).length; })(), bikes: H.tagged(T3.group).length, sceneBikes: H.tagged(T3.scene).length,
       noon: one(12, false), noonHid: one(12, true), night: one(22, false), nightHid: one(22, true) };
     return out;
   } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
@@ -258,6 +267,7 @@ function bikeOf(o) {
     const near = (p, q) => Math.abs(p - q) < 1e-9;
     if (!near(b.position.x, X + 0.5) || !near(b.position.y, 0) || !near(b.position.z, Y + 0.5)) R.push(nm + ': the motorbike stands at (' + [b.position.x, b.position.y, b.position.z].join(', ') + '), and it stands at the middle of its square, (' + (X + 0.5) + ', 0, ' + (Y + 0.5) + ')');
     if (b.rotation.x || b.rotation.z || b.scale.x !== 1 || b.scale.y !== 1 || b.scale.z !== 1) R.push(nm + ': the motorbike is tipped or scaled (' + [b.rotation.x, b.rotation.z] + ' / ' + b.scale.toArray() + '), and it is only turned about the upright');
+    if (!b.matrixAutoUpdate || !(b.matrixWorld.determinant() > 0)) R.push(nm + ': the motorbike is drawn through a matrix of its own (determinant ' + b.matrixWorld.determinant().toFixed(3) + '), and it is only turned about the upright, never mirrored');
     b.updateMatrixWorld(true); let lo = Infinity; const v = new THREE.Vector3();
     b.traverse(q => { const p = q.geometry && q.geometry.attributes.position; if (!p) return; for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j).applyMatrix4(q.matrixWorld); if (v.y < lo) lo = v.y; } });
     if (!(Math.abs(lo) < 1e-3)) R.push(nm + ': the motorbike\'s lowest point is at ' + lo.toFixed(4) + ', and its wheels stand on the floor, 0');
@@ -307,7 +317,9 @@ function bikeOf(o) {
     const tint2 = m2 ? T3.tintables.filter(m => m === m2.material).length : -1;
     t3Invalidate(); H.build3(id, hx, hy, 0, 12); const c3 = count('rebuilt'), rebuilt = T3.group !== g0, m3 = H.tagged(T3.group)[0];
     const tint3 = m3 ? T3.tintables.filter(m => m === m3.material).length : -1;
-    [[c0, 1], [c1, 0], [c2, 1], [c3, 1]].forEach(([c, n]) => { if (c[0] !== n || c[1] !== n) R.push(nm + ': ' + c[2] + ', the 3D group holds ' + c[0] + ' motorbike(s) and the whole scene ' + c[1] + ', and it holds ' + n); });
+    t3Invalidate(); H.build3(other, os[0], os[1], 0, 12); const og = T3.group; H.build3(id, hx, hy, 0, 12); H.build3(other, os[0], os[1], 0, 12);
+    const c4 = count('in ' + other + ', built before ' + id + ' and walked back into'); if (T3.group !== og) R.push(nm + ': ' + other + ' was built again rather than taken from the cache, so a motorbike hung on its cached group was not asked');
+    [[c0, 1], [c1, 0], [c2, 1], [c3, 1], [c4, 0]].forEach(([c, n]) => { if (c[0] !== n || c[1] !== n) R.push(nm + ': ' + c[2] + ', the 3D group holds ' + c[0] + ' motorbike(s) and the whole scene ' + c[1] + ', and it holds ' + n); });
     if (!reused) said.push(nm + ': walked back into, ' + id + ' was built again rather than taken from the cache');
     if (tint2 !== 1 || tint3 !== 1) R.push(nm + ': walked back into and rebuilt, the motorbike\'s material is in T3.tintables ' + tint2 + ' and ' + tint3 + ' time(s), and it is there once');
     if (!rebuilt) R.push(nm + ': t3Invalidate did not rebuild ' + id + ', so a world rebuilt was not asked');

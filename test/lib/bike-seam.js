@@ -86,8 +86,8 @@
      opening comment and the code from `const BIKEKEYS=` to the end of bikeFaults are set aside from the engine-wide read,
      so code put between them is read; and a template literal is read as code, so a call inside its ${} is found.
 
-   PLANTED (2026-12-16, 54 faults, each alone in a cp -a copy of the tree outside the repository, run there as
-   `node test/lib/bike-seam.js`; all 54 red, exit 1, each with the first FAIL line it printed, word for word; the four
+   PLANTED (2026-12-16, 56 faults, each alone in a cp -a copy of the tree outside the repository, run there as
+   `node test/lib/bike-seam.js`; all 56 red, exit 1, each with the first FAIL line it printed, word for word; the four
    marked (extra) are the builder's, for sentence 8, beyond the fourteen kinds asked for):
    · (a) shape never fires:
        FAIL: the rule "shape" did not go red on its plant (a list): it named key (BIKEAT says "0", which a parked motorbike does not have; say only world, x, y, turn and way), world (BIKEAT world is undefined, which is no world this pack lays; name one of its worlds by its id), grid (BIKEAT x is undefined, not a whole number; park it on a whole tile), grid (BIKEAT y is undefined, not a whole number; park it on a whole tile), turn (BIKEAT turn is undefined, not 0, 1, 2 or 3; say 0 to face down, 1 to face left, 2 to face up or 3 to face right)
@@ -239,6 +239,11 @@
        FAIL: the good declaration with no prototype, at yard (4,2) was refused: shape: BIKEAT is an object, not one object; declare it as one object: {world, x, y, turn, way}
    · shape refuses a declaration whose prototype is not the usual one:
        FAIL: the rule "world" did not go red on its plant (a world it only inherits): it named shape (BIKEAT is an object, not one object; declare it as one object: {world, x, y, turn, way})
+   · (ride step 3, after a fresh reader's attack) the 3D block reads the turn from BIKEAT by a name built at run time, through
+     eval, which the name read cannot see:
+       FAIL: engine/engine3d.js:1449 reaches for eval in the motorbike parked in 3D, a road to a name this check cannot read, and it names BIKEPARK and BIKETURN alone and only reads them
+   · (ride step 3, the same) the 3D block writes to BIKEPARK through Reflect.set, which the write read cannot see:
+       FAIL: engine/engine3d.js:1451 reaches for Reflect in the motorbike parked in 3D, a road to a name this check cannot read, and it names BIKEPARK and BIKETURN alone and only reads them
 
    NOT COVERED, each planted and still green, and why it is left:
    · outlinePlaces giving a door's landing one tile off: the expected places are outlinePlaces' own, so a fault there
@@ -694,7 +699,8 @@ function nodeCheck() {
         if (READ3D.indexOf(nm) < 0) { F.push('engine/engine3d.js:' + ln + ' names ' + nm + ' in the motorbike parked in 3D, and it reads BIKEPARK and BIKETURN alone'); continue; }
         const after = bare.slice(m.index + nm.length).replace(/^(\s*(\.\s*\w+|\[[^\]]*\]))*/, ''), before = bare.slice(0, m.index);
         if (/^\s*(=(?!=)|\+\+|--|[-+*\/%&|^]=|\*\*=|<<=|>>>?=)/.test(after) || /(\+\+|--|\bdelete)\s*$/.test(before) || /\bObject\s*\.\s*(assign|defineProperty|defineProperties|setPrototypeOf)\s*\(\s*$/.test(before))
-          F.push('engine/engine3d.js:' + ln + ' writes to ' + nm + ' in the motorbike parked in 3D, and it only reads it'); } } }
+          F.push('engine/engine3d.js:' + ln + ' writes to ' + nm + ' in the motorbike parked in 3D, and it only reads it'); }
+      { const k = /\b(eval|Function|Reflect|globalThis)\b|\b(window|self)\s*\[/.exec(bare); if (k) F.push('engine/engine3d.js:' + src3.slice(0, b + k.index).split('\n').length + ' reaches for ' + k[0] + ' in the motorbike parked in 3D, a road to a name this check cannot read, and it names BIKEPARK and BIKETURN alone and only reads them'); } } }
   /* everywhere else (every engine file and the shell): none of the rules' names, BIKEAT, or the boot's own, except bikeBoot
      called ONCE, on a line of its own that opens with the call, in the boot section after structureAudit */
   const callers = [], bootCalls = [], BOOTSEC = '/* ---------- boot ---------- */';

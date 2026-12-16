@@ -1404,7 +1404,9 @@ function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L
       null (every world as it ships: no pack declares BIKEAT), or parked in another world than the one being built, it builds
       nothing: no mesh, no material, no draw call, nothing in T3.tintables, and every 3D frame is byte for byte what the engine
       before it drew. Built: t3Bike's first line returns when BIKEPARK.at is null, names another world, or the shape library
-      has no motorbike (the boot refuses a BIKEAT then, so it cannot happen with one parked).
+      has no motorbike (the boot refuses a BIKEAT then, so it cannot happen with one parked); its second returns, building
+      nothing, when no colourway of the library's bears the name BIKEPARK.at.way says (the boot refuses a name not on the
+      library's list and fills in its first when none is said, so this too cannot happen with one parked).
    2. ONE MESH, THE LIBRARY'S. Parked in this world, it builds SHAPES.motorbike(c), `c` the colourway BIKEPARK.at.way names,
       found by its name in SHAPES.motorbike.colourways and handed over as the library hands it, through the shape builder,
       t3MeshOf(parts, {bike:true, way:<its name>}, {world, x, y}), as a structure is built: its solid parts one mesh in one
