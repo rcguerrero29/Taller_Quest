@@ -1099,9 +1099,22 @@ function selftest() {
     const outward = ['../x', '/x', 'a//b', 'a/./b', 'C:x', 'a\\..\\b'].filter(d => plainDest(d)), inward = ['a/b', 'docs/x.md'].filter(d => !plainDest(d));
     mark(!outward.length && !inward.length, 'plainDest refuses `../x`, `/x`, `a//b`, `a/./b`, `C:x`, `a\\..\\b` and takes `a/b`, `docs/x.md`',
       (outward.length ? 'took ' + outward.join(' ') : '') + (inward.length ? ' refused ' + inward.join(' ') : ''));
+    /* C1.7d: every part of ruleFault's refusal is its own, not left to run()'s: a new name that is .. or ., one holding \,
+       a second new name in the same rule, and a new name on a keep rule, which renamePath applies all the same */
+    const plainRule = { id: 3, kind: 'partner', rule: 'replace', find: [T.who], to: '[partner]' };
+    const named = [[{ docs: '..' }], [{ docs: '.' }], [{ docs: '..\\x' }], [{ scripts: 'tools', docs: '../x' }], [{ docs: '../x' }, 'keep']].map(([p, keep], k) => {
+      const m = path.join(labBox, 'map-name-' + k + '.json'), out = at('name-copy-' + k);
+      fs.writeFileSync(m, JSON.stringify(keep ? [plainRule, { id: 4, kind: 'partner', rule: 'keep', find: [T.who], path: p }] : [Object.assign({}, plainRule, { path: p })]));
+      let said = ''; try { run(m, out, labAllowed, labRepo); } catch (e) { said = e.message; }
+      const ok = said === 'rule #' + (keep ? 4 : 3) + ' has path holding a new name that is empty, . or .., or holds / or \\, which could write a file outside the copy\'s folder';
+      return { p, keep: !!keep, said: ok ? 'readMap' : said || 'it copied', made: [out, at('x'), at('a.md')].filter(q => fs.existsSync(q)).map(q => path.basename(q)) };
+    });
+    mark(named.every(x => x.said === 'readMap' && !x.made.length),
+      'a map whose new name is `..`, `.` or `..\\x`, whose second new name steps out, or whose keep rule carries one, is refused by readMap naming the rule, and nothing is made',
+      JSON.stringify(named.filter(x => x.said !== 'readMap' || x.made.length)));
     /* C1.7c: run()'s own refusal is reached past ruleFault by a tracked name holding \..\, which git keeps on Linux and on
        a Mac as one plain name and Windows reads as a step out of its folder. Last, because it adds a file to the lab */
-    if (process.platform === 'win32') console.log('  --   C1.7c not run: on Windows \\ is a step between folders, so git keeps no name holding it');
+    if (process.platform === 'win32') console.log('  --   C1.7c and C1.7e not run: on Windows \\ is a step between folders, so git keeps no name holding it');
     else {
       const odd = 'docs/a\\..\\..\\x.md', out = at('odd-copy');
       fs.writeFileSync(path.join(labRepo, odd), 'a plain line\n');
@@ -1111,6 +1124,16 @@ function selftest() {
       mark(n > 0 && o === 'a file would be written outside the copy\'s folder (file ' + n + ' in git ls-files order), so nothing was written' && !fs.existsSync(out),
         'a tracked name holding \\..\\ (one plain name on Linux and on a Mac, a step out on Windows) reaches run()\'s own refusal past ruleFault, is named only by its place in git ls-files order, and nothing is made',
         (o || 'it copied') + (n > 0 ? '' : ' (git did not keep the name)') + (fs.existsSync(out) ? ' [' + listOf(out) + ']' : ''));
+      /* C1.7e: a file written for the public copy is asked the same, and named by its place in git ls-files order, never
+         by its place among the files written: here it is the fourth tracked and the second written */
+      const oddOver = OVERLAY + '/b\\..\\..\\y.md', overOut = at('odd-over-copy'), onlyA = path.join(labBox, 'allowed-a.txt');
+      fs.mkdirSync(path.join(labRepo, OVERLAY)); fs.writeFileSync(path.join(labRepo, oddOver), 'a plain line\n'); fs.writeFileSync(onlyA, '^docs/a\\.md$\n');
+      execFileSync('git', ['add', '-A'], { cwd: labRepo, env: noGitEnv, stdio: 'ignore' });
+      const nOver = execFileSync('git', ['ls-files', '-z'], { cwd: labRepo, env: noGitEnv, encoding: 'utf8' }).split('\0').indexOf(oddOver) + 1;
+      let saidOver = ''; try { run(labMap, overOut, onlyA, labRepo); } catch (e) { saidOver = e.message; }
+      mark(nOver === 4 && saidOver === 'a file would be written outside the copy\'s folder (file 4 in git ls-files order), so nothing was written' && !fs.existsSync(overOut),
+        'a file written for the public copy whose name holds \\..\\ is refused too, named by its place in git ls-files order (fourth), not among the files written (second), and nothing is made',
+        (saidOver || 'it copied') + ' (tracked as file ' + nOver + ')' + (fs.existsSync(overOut) ? ' [' + listOf(overOut) + ']' : ''));
     }
   } finally { fs.mkdirSync = realMkdir; fs.lstatSync = realLstat; fs.writeFileSync = realWrite; fs.rmSync(lab, { recursive: true, force: true }); }
   /* a name a PATTERN finds, its two words glued or with a digit after its \b: the pattern misses the
