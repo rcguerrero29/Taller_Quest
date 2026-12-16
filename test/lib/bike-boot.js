@@ -83,7 +83,106 @@
      BIKEAT naming `bikeFaults` and `THE MOTORBIKE AT BOOT`; docs/NEW-WORLD.md's list and paragraph; GAMEV and CACHE equal
      and at mq-v361 or later; and scripts/pick-checks.js's row for this check reading every file this check reads (READS).
    Run alone:  node test/lib/bike-boot.js --index <a shell> [--base <ref>]   (about a minute on Meridian's shell)
-   PLANTED: the builder's, each fault and the FAIL line it printed. */
+   PLANTED (2026-12-16, 46 faults, each alone in a cp -a copy of the tree outside the repository, run there as
+   `node test/lib/bike-boot.js --index content/gauge/index-3d.html` (the gauge in 3D, the quickest shell with every camera) or,
+   for sentence 2, `node test/lib/bike-seam.js`; all 46 red, exit 1, each with the first FAIL line it printed, word for word;
+   the copy deleted after each. At least one for each sentence; for 6 one for each kind of place, the rows before stamping,
+   an empty list, the tram lines and the doors; for 2 a second call of bikeFaults; for 4 three faults at once and the
+   160-character refusal; for 7 a throwing getter and a throwing bikeFaults):
+   · 1: a warning said with no BIKEAT (the gauge in 3D):
+       FAIL: the pack as it ships declares no BIKEAT, and a warning of the motorbike was said: nothing parked
+   · 1: a solid letter added with no BIKEAT (the gauge in 3D):
+       FAIL: the pack as it ships: the solid letters are "#ABDFGJKPQTUVWXbds¤⊓⊤⊺⎕━▉◡◧◺☷⚱⨅⫯⬒⬓", and "#ABDFGJKPQTUVWXbds⊓⊤⊺⎕━▉◡◧◺☷⚱⨅⫯⬒⬓" on origin/main's engine
+   · 1: the flat cameras draw differently once BIKEPARK exists (the gauge in 3D):
+       FAIL: the pack as it ships: the top camera draws lamp differently from on origin/main's engine
+   · 1: the 3D camera draws differently once BIKEPARK exists (the gauge in 3D):
+       FAIL: the pack as it ships: the 3d camera draws lamp differently from on origin/main's engine
+   · 2: a second call of bikeFaults, inside bikeBoot (node test/lib/bike-seam.js):
+       FAIL: the motorbike's boot names bikeFaults 2 time(s) outside its comments and its words, and the rules are called exactly once, by bikeBoot
+   · 2: a second call of bikeBoot in the boot (node test/lib/bike-seam.js):
+       FAIL: engine/engine.js names bikeBoot 2 time(s) outside its own block (line 12282, line 12283), and the boot calls it exactly once
+   · 2: bikeBoot called before structureAudit (node test/lib/bike-seam.js):
+       FAIL: engine/engine.js calls bikeBoot at line 12281, before structureAudit, and it is called after it, where every arrival exists
+   · 2: bikeFaults called from the 3D camera (node test/lib/bike-seam.js):
+       FAIL: the motorbike's rules or its boot are named outside their own blocks, and only the boot calls bikeBoot, once: engine/engine3d.js:1 (bikeFaults)
+   · 3: the colourway left out parks no way (the gauge in 3D):
+       FAIL: a good declaration beside the tram line, no colourway said: BIKEPARK.at is {"world":"bk","x":15,"y":3,"turn":0}, and a good declaration parks {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream"}
+   · 3: the copy parked is not frozen (the gauge in 3D):
+       FAIL: a good declaration beside the tram line, no colourway said: BIKEPARK.at is not frozen, and it is a frozen copy
+   · 3: the copy parked says a key of its own (the gauge in 3D):
+       FAIL: a good declaration beside the tram line, no colourway said: BIKEPARK.at is {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream","parked":true}, and a good declaration parks {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream"}
+   · 3: a good declaration stamps its tile solid (the gauge in 3D):
+       FAIL: a good declaration beside the tram line, no colourway said: bk's rows, grid or people differ from the street with no BIKEAT
+   · 3: a good declaration draws a dot in the flat cameras (the gauge in 3D):
+       FAIL: a good declaration beside the tram line, no colourway said: the top camera draws bk differently from the street with no BIKEAT
+   · 4: every fault said as a warning (the gauge in 3D):
+       FAIL: three faults at once: the log holds 3 warning(s) of kind "bike" (key: BIKEAT says "colour", which a parked motorbike does not have; say only world, x, y, turn and way | turn: BIKEAT turn is 9, not 0, 1, 2 or 3; say 0 to face down, 1 to face left, 2 to face up or 3 to face right | way: BIKEAT way is "pink", no colourway of the motorbike; say "red and cream", "teal and graphite", "white and blue" or "black and silver"), and a refusal says exactly one
+   · 4: the warning not critical (the gauge in 3D):
+       FAIL: a door's landing: the warning is not critical, and a motorbike refused at boot is
+   · 4: the warning without its rule (the gauge in 3D):
+       FAIL: the way into the park: the warning reads "bk (4,1) is the way into the park; park it a tile away", and it reads "place: bk (4,1) is the way into the park; park it a tile away", the first fault, whole
+   · 4: only the first fault kept (the gauge in 3D):
+       FAIL: three faults at once: BIKEPARK.bad holds key (key: BIKEAT says "colour", which a parked motorbike does not have; say only world, x, y, turn and way), and it holds key, turn, way
+   · 4: the faults kept in reverse (the gauge in 3D):
+       FAIL: three faults at once: BIKEPARK.bad holds way, turn, key (way: BIKEAT way is "pink", no colourway of the motorbike; say "red and cream", "teal and graphite", "white and blue" or "black and silver" | turn: BIKEAT turn is 9, not 0, 1, 2 or 3; say 0 to face down, 1 to face left, 2 to face up or 3 to face right | key: BIKEAT says "colour", which a parked motorbike does not have; say only world, x, y, turn and way), and it holds key, turn, way
+   · 4: a warning keeps 159 characters (the gauge in 3D):
+       FAIL: a refusal of exactly 160 characters: the warning reads "way: BIKEAT way is \"pink\", no colourway of the motorbike; say \"red and cream\", \"teal and graphite\", \"white and blue\", \"black and silver\" or \"pppppppppppppppppp", and it reads "way: BIKEAT way is \"pink\", no colourway of the motorbike; say \"red and cream\", \"teal and graphite\", \"white and blue\", \"black and silver\" or \"pppppppppppppppppp\"", the first fault, whole
+   · 4: the warning is the last fault (the gauge in 3D):
+       FAIL: three faults at once: the warning reads "way: BIKEAT way is \"pink\", no colourway of the motorbike; say \"red and cream\", \"teal and graphite\", \"white and blue\" or \"black and silver\"", and it reads "key: BIKEAT says \"colour\", which a parked motorbike does not have; say only world, x, y, turn and way", the first fault, whole
+   · 4: a refusal still parks (the gauge in 3D):
+       FAIL: a door's landing in the second world: the motorbike was parked, {"world":"bm","x":3,"y":3,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 5: no camera check (the rules asked without the 3D camera) (the gauge in 3D):
+       FAIL: no 3D camera, a declaration the rules would pass: BIKEPARK.bad holds place, library (place: lamp (1,1) is the hero's own spawn; park it a tile away | library: BIKEAT is declared, and the shape library has no motorbike; load the shape library, engine/shapes.js, with the pack), and it holds camera
+   · 5: the camera refusal's fix half changed (the gauge in 3D):
+       FAIL: no 3D camera, a declaration the rules would pass: the refusal says how to fix it as "add \"3d\" to the cameras, or take BIKEAT out", and it is "add \"3d\" to CAMERAS, or take BIKEAT out"
+   · 5: the camera refusal and the rules both said (the gauge in 3D):
+       FAIL: no 3D camera, a declaration the rules would pass: BIKEPARK.bad holds camera, library (camera: BIKEAT is declared, and this game has no 3D camera, the only one the motorbike stands in for now; add "3d" to CAMERAS, or take BIKEAT out | library: BIKEAT is declared, and the shape library has no motorbike; load the shape library, engine/shapes.js, with the pack), and it holds camera
+   · 6: the hero's spawn not handed (the gauge in 3D):
+       FAIL: the hero's spawn: the motorbike was parked, {"world":"bk","x":2,"y":1,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: the way into the park not handed (the gauge in 3D):
+       FAIL: the way into the park: the motorbike was parked, {"world":"bk","x":4,"y":1,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: a door's landing not handed (the gauge in 3D):
+       FAIL: a door's landing: the motorbike was parked, {"world":"bk","x":6,"y":1,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: a trolley pass stop not handed (the gauge in 3D):
+       FAIL: a trolley pass stop: the motorbike was parked, {"world":"bk","x":8,"y":1,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: a storefront's doorstep not handed (the gauge in 3D):
+       FAIL: a storefront's handover doorstep: the motorbike was parked, {"world":"bk","x":10,"y":1,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: the building site's step-out not handed (the gauge in 3D):
+       FAIL: the building site's step-out: the motorbike was parked, {"world":"bk","x":12,"y":1,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: the outlines' places alone, not arrivals (the gauge in 3D):
+       FAIL: the building site's step-out: the motorbike was parked, {"world":"bk","x":12,"y":1,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: no person stood still handed (the gauge in 3D):
+       FAIL: a room's host, who stands still on plain floor: the motorbike was parked, {"world":"bk","x":14,"y":1,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: an empty list of places (the gauge in 3D):
+       FAIL: a door's landing: the motorbike was parked, {"world":"bk","x":6,"y":1,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: the rows before stamping (the gauge in 3D):
+       FAIL: a tile a structure shuts: the motorbike was parked, {"world":"bk","x":4,"y":7,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: no tram lines handed (the gauge in 3D):
+       FAIL: the first tile of the tram line: the motorbike was parked, {"world":"bk","x":16,"y":4,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+   · 6: no doors handed (the gauge in 3D):
+       FAIL: a door: the refusal says what is wrong as "bk (10,9) is \"E\", not plain floor", and it is "bk (10,9) is a door, \"E\""
+   · 6: a wanderer's start taken as a place (against the ASSUMED sentence) (the gauge in 3D):
+       FAIL: a wanderer's starting tile (ASSUMED: not a place): BIKEPARK.at is null, and a good declaration parks {"world":"bk","x":18,"y":1,"turn":2,"way":"red and cream"} (refused: place: bk (18,1) is where ~c0 stands still; park it a tile away)
+   · 7: a throwing getter, with nothing to catch it (the gauge in 3D):
+       FAIL: a getter that throws: BIKEPARK.bad holds nothing, and it holds read
+   · 7: a throwing bikeFaults (the gauge in 3D):
+       FAIL: a good declaration beside the tram line, no colourway said: BIKEPARK.at is null, and a good declaration parks {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream"} (refused: read: the motorbike's rules could not read BIKEAT: planted; declare it as one plain object: {world, x, y, turn, way})
+   · 7: a throw says nothing (the gauge in 3D):
+       FAIL: a Proxy whose every trap throws: BIKEPARK.bad holds nothing, and it holds read
+   · 8: BIKEAT itself parked, not a copy (the gauge in 3D):
+       FAIL: a good declaration beside the tram line, no colourway said: BIKEPARK.at is BIKEAT itself, and it is a copy
+   · 8: the copy read from BIKEAT whenever it is asked (the gauge in 3D):
+       FAIL: a good declaration beside the tram line, no colourway said: BIKEPARK.at was {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream"} and is {"world":"bm","x":1,"y":3,"turn":2,"way":"red and cream"} once BIKEAT or it was changed after the boot, and it is a frozen copy
+   · 9: the tags list loses the motorbike's row (the gauge in 3D):
+       FAIL: docs/TAGS.md has no row for BIKEAT that names its rules (`bikeFaults`) and its boot (`THE MOTORBIKE AT BOOT`), as STRUCTURES' row names its own
+   · 9: the picker's row stops reading the tags list (the gauge in 3D):
+       FAIL: scripts/pick-checks.js's row for this check does not read docs/TAGS.md, which this check reads
+   · 9: GAMEV left at mq-v360 (the gauge in 3D):
+       FAIL: GAMEV is mq-v360 and CACHE mq-v361, and the boot came in mq-v361, the two together
+   · 9: the new-world guide loses BIKEAT from its list (the gauge in 3D):
+       FAIL: docs/NEW-WORLD.md does not list BIKEAT among what a pack may declare (the line with PETPASS and PLANTDIALS)
+   NOT COVERED: a frame of the street drawn in the 3D camera only differs when the motorbike is drawn there, which is step 3's;
+   until then sentence 3's frames are held to the street with none in every camera, as sentence 1's are to the base. */
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
