@@ -779,11 +779,12 @@ Object.keys(WORLD_DEFS).forEach(id=>{
   WORLDS[id]={rows,rows0:WORLD_DEFS[id].slice(),grid,npcs:wnpcs,W:rows[0].length,H:rows.length};
 });
 const CW=()=>WORLDS[world];
-/* ═══════════ THE MOTORBIKE PARKED IN A WORLD — its rules, and nothing else yet (mq-v360) ═══════════
+/* ═══════════ THE MOTORBIKE PARKED IN A WORLD — its rules (mq-v360), called once at boot (mq-v361) ═══════════
    The first step of the ride (step 1 of 17): the rules a world must meet to park the motorbike (SHAPES.motorbike,
-   engine/shapes.js), each refusal one sentence. NOTHING CALLS THEM YET: no boot reads a BIKEAT, no world parks a bike,
-   nothing is drawn, and every player sees what they saw. test/lib/bike-seam.js holds each rule to a red on its
-   own plant, and proves that nothing here is called. A change to a name, a table or a rule says why with a file and a line.
+   engine/shapes.js), each refusal one sentence. bikeBoot (step 2, below) calls them ONCE, at boot, on the pack's BIKEAT;
+   nothing is drawn yet, and a pack that declares no BIKEAT plays as it did. test/lib/bike-seam.js holds each rule to a red
+   on its own plant, and holds that only bikeBoot calls them, once (its sentence 8). A change to a name, a table or a rule
+   says why with a file and a line.
    A pack will say, in its maps.js, where the motorbike stands parked:
      const BIKEAT={world:"<world id>",x:<int>,y:<int>,turn:<0..3>,way:"<colourway name>"};
    `world` a world the pack lays; `x`,`y` its tile, each a whole number; `turn` the quarter turns of its front, clockwise seen
@@ -882,9 +883,11 @@ function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong
         first fault only; the rest are kept in BIKEPARK.bad for a check. No fault: BIKEPARK.at, the frozen copy.
    CLOSED: a declaration whose reading throws (a getter, a Proxy whose traps throw), a pack's `const BIKEAT=` whose making
    threw (declared, so never "none", and never readable: even its typeof throws, so that is asked inside a try), and rules
-   that throw or hand back no list, park nothing and say one warning, rule "read"; the game boots. What was thrown is said
-   in its own words, and a thing thrown with no words (no message and no way to be made text) is said as such, so the catch
-   never throws again.
+   that throw or hand back no list, park nothing and say one warning, rule "read"; the game boots. What the first read of
+   BIKEAT (its typeof) threw is KEPT and said under read, so a window accessor whose first read throws and whose later
+   reads answer a good declaration is refused, never parked; without the 3D camera the refusal is camera all the same, by
+   the order above. What was thrown is said in its own words, and a thing thrown with no words (no message and no way to
+   be made text) is said as such, so the catch never throws again.
    Every refusal fits the BIKESAYN a warning keeps.
    A PERSON STOOD STILL is a place: a person a world stands (WNPC, a room's host) who never wanders (wanders()). A person the
    pack lays by a letter stands on that letter in the rows, so the rules name that tile under floor first; a person stood on
@@ -911,13 +914,15 @@ function bikePlaces(){const o=outlinePlaces().concat(arrivals());
   return o;}
 function bikeBoot(){
   /* asked inside a try: a pack's const BIKEAT whose making threw is declared and can never be read, and a bare typeof of it
-     throws; it is not "none", so it goes on to be refused under read below, and the boot goes on to the save */
-  let none;try{none=typeof BIKEAT==="undefined";}catch(e){none=false;}
+     throws; it is not "none", and what it threw is kept: thrown again first thing inside the try below, so it is refused
+     under read in its own words (a later read that answers is never asked), or, without the 3D camera, under camera by
+     the order; and the boot goes on to the save */
+  let none,threw=false,why;try{none=typeof BIKEAT==="undefined";}catch(e){none=false;threw=true;why=e;}
   if(none){Object.freeze(BIKEPARK.bad);Object.freeze(BIKEPARK);return;}
   const no=(rule,two)=>Object.freeze({rule,msg:bikeSay(two[0],two[1])});
   let F=[],at=null;
   if(CAMS.indexOf("3d")<0)F=[no("camera",BIKECAM)];
-  else try{const s=bikeSnap(BIKEAT),lib=typeof SHAPES==="object"&&SHAPES?SHAPES:{};
+  else try{if(threw)throw why;const s=bikeSnap(BIKEAT),lib=typeof SHAPES==="object"&&SHAPES?SHAPES:{};
     const got=bikeFaults(s,WORLD_DEFS,bikePlaces(),lib,typeof TROLLEYAT!=="undefined"&&Array.isArray(TROLLEYAT)?TROLLEYAT:[],typeof PORTALS==="object"&&PORTALS?PORTALS:{});
     if(!Array.isArray(got))throw new Error("they handed back no list");
     F=got.map(f=>Object.freeze({rule:String(f&&f.rule),msg:String(f&&f.msg)}));

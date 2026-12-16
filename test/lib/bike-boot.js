@@ -64,7 +64,7 @@
      cannot read is a red that says how to fetch it, not a note (until the fixer's change of 2026-12-16 it was a note, and
      the frames went unasked with a green); every checkout on GitHub fetches every branch (fetch-depth 0), and the engine's
      own check is already red without origin/main (test/engine.smoke.js, grep "no git, or no origin/main").
-     On the first: no BIKEAT, BIKEPARK.at null, its list empty, no log entry of kind "bike" and no console line of the motorbike, BIKEPARK frozen. Then
+     On the first: no BIKEAT, BIKEPARK.at null, its list empty, no log entry of kind "bike" and no console line of the motorbike, BIKEPARK and its list frozen. Then
      every world's rows, rows0, grid and people and the solid letters, and a frame of every world in every camera (the
      clock, performance.now and the dice held, the player on the world's first tile a person may stand on; the 3D frame
      rendered and read back), each frame drawn twice on its page and the same both times, of more than one colour, and
@@ -76,7 +76,8 @@
    · 4 and 6. Each refusal (PLANTS) on a page of its own: BIKEPARK.at null; BIKEPARK.bad's rules exactly the plant's; the
      first refusal's two halves each matched whole; exactly ONE log entry of kind "bike", critical, said once, reading
      "<rule>: <what is wrong>; <how to fix it>" whole; exactly one console line, "CRIT bike: " and the same; within 160
-     characters; BIKEPARK, its list and each fault in it frozen; and every page's rows, solid letters and people the street's with none. The
+     characters; BIKEPARK, its list and each fault in it frozen; and every page's rows, solid letters and people the street's with none,
+     and its log's entries of every other kind the street's too (the boot says one warning, the motorbike's, and no other). The
      places at boot: the spawn, the way into the park, a door's landing in each world, a trolley pass stop, a storefront's
      doorstep, the building site's step-out and a room's host each refused under place; the still person by a letter under
      floor (see the engine's paragraph); a pier's tile and a building's tile under floor (the rows as stamped); the line's
@@ -97,7 +98,13 @@
      And a pack's `const BIKEAT=` whose making throws, in a script of its own (the pages, above): the page first shows the
      plant took (typeof BIKEAT there throws a ReferenceError, or the page is a red that says it did not test what it says),
      and its only page error is the plant's own; then the game boots on to the save, BIKEPARK.bad holds exactly the "read"
-     refusal with the words the page's own read of BIKEAT throws, said once, whole, frozen, and BIKEPARK.at is null.
+     refusal with the words the page's own read of BIKEAT throws, said once, whole, frozen, and BIKEPARK.at is null. A
+     pack's `let BIKEAT=` whose making throws, in a script of its own, is asked the same way (the third fresh read's page).
+     And three accessors BIKEAT on window, planted after engine/shapes.js, whose reads answer differently (the third fresh
+     read's pages): the FIRST read throws and every later read answers a good declaration (bk (15,3), parked on every other
+     page), so a boot that dropped what its first read threw would park it and say nothing; the first read answers and the
+     second throws a thing with no words; and every read throws. Each: the "read" refusal alone, with what was thrown in its
+     own words, said once, whole, frozen, nothing parked, no page error, and the game booted on to the save.
    · 8 (and 3: READ ONCE). A declaration whose five getters, one for each key BIKEKEYS lists, count their reads and answer
      differently from the second read on (world bk then bm, x 15 then 1, y 3 then 1, turn 0 then 2, way the first colourway
      then the second; bm (1,1) is itself a good place, so a boot that read a key twice would park there, or in the second
@@ -252,7 +259,7 @@
    test/lib/bike-boot.js --index content/gauge/index-3d.html`: red, exit 1, with the first FAIL line it printed, word for
    word; then the SAME copy with the fault taken out, every planted file byte for byte the tree's again, green, exit 0; the
    copy deleted after each. The read counts quoted above for the first fresh read were printed while four getters were
-   counted; since this read `way` is counted too, so the same plants would now print it as well):
+   counted. Since this read, `way` is counted too, and the same plants would now print its count as well):
    · 7: the first line of bikeBoot put back as it was, typeof BIKEAT asked bare outside every try (a pack's const BIKEAT
      whose making throws then stops the rest of engine.js, and the game never starts; green before, since no page declared
      such a const):
@@ -266,6 +273,23 @@
      and "... BIKEAT's keys were read {"world":1,"x":1,"y":1,"turn":1,"way":2} time(s), and the boot reads each once"
    · 8 (read once): the parked way read again from BIKEAT.way, not from the snapshot (green before, the same way): the same
      two lines, word for word.
+   PLANTED AFTER A THIRD READ (2026-12-16: a third reader found one hole in the engine and two in the check; the round-3
+   fixer planted each in a cp -a copy outside the repository, its git dir a mirror of its own, run as `node
+   test/lib/bike-boot.js --index content/gauge/index-3d.html`: red, exit 1, with the first FAIL line it printed, word for
+   word; then the SAME copy with the fault taken out, every planted file byte for byte the tree's again, green, exit 0; the
+   copy deleted after each):
+   · 7: the engine's fix taken out, the catch round typeof BIKEAT dropping what it caught (so an accessor whose first read
+     throws and whose later reads answer is read again by bikeSnap and parked with no warning; green before, since no page
+     planted such an accessor):
+       FAIL: a window accessor BIKEAT whose first read throws and every later read answers a good declaration: the motorbike was parked, {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream"}, and a declaration with a fault parks nothing
+     and three more on the same page: BIKEPARK.bad holds nothing, the log holds 0 warnings of kind "bike", and the console
+     said 0 lines of the motorbike
+   · 1: with no BIKEAT, BIKEPARK frozen and its list left open (green before, when the pack as it ships asked BIKEPARK alone):
+       FAIL: the pack as it ships: BIKEPARK.bad can still be changed after the boot
+   · 7: the catch round typeof BIKEAT also says a warning of another kind, mqwarn("boot", ...) (green before, when only the
+     log's entries of kind "bike" were read):
+       FAIL: a pack's const BIKEAT whose making throws, in a script of its own: the log holds ["boot: the motorbike's declaration cannot be read"] of other kinds, which the street with no BIKEAT does not, and the boot says one warning, the motorbike's
+     and the same on the let's page and on the accessors' whose first read throws
    NOT COVERED HERE, AND WHERE IT IS HELD:
    · the version: GAMEV left at mq-v360 is GREEN in this check since it stopped reading the version (9, above), and in
      `node test/bump.js origin/main`. It is held by test/smoke.js's version lockstep (grep "version lockstep"), not by this
@@ -407,6 +431,8 @@ function stateOf() {
   o.eachFrozen = Array.isArray(P.bad) && P.bad.every(f => Object.isFrozen(f));
   o.bad = Array.isArray(P.bad) ? P.bad.map(f => ({ rule: f.rule, msg: f.msg })) : String(P.bad);
   o.log = mqLog.filter(e => e.kind === 'bike').map(e => ({ msg: e.msg, crit: e.crit, n: e.n }));
+  /* the log's entries of every other kind, so a warning the boot says under another kind is seen (held to the street's) */
+  o.logAll = mqLog.filter(e => e.kind !== 'bike').map(e => e.kind + ': ' + e.msg);
   o.worlds = Object.keys(WORLDS); o.cams = CAMS.slice(); o.shapes = typeof SHAPES === 'object' && !!SHAPES;
   try { o.ways = SHAPES.motorbike.colourways.map(w => w && w.name).filter(n => typeof n === 'string'); } catch (e) { o.ways = null; }
   o.outlBad = typeof OUTLBAD !== 'undefined' ? OUTLBAD.map(f => f.rule + ': ' + f.msg) : [];
@@ -499,8 +525,9 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
   /* a page of this check's own: `bike` the source of a BIKEAT (none when undefined), `street` and `cams` what the boot's first
      lines stand, `engine` another engine/engine.js, `shapesTail` lines run after engine/shapes.js, `constBike` the source of a
      BIKEAT declared as a pack declares it, `const BIKEAT=<src>;` ahead of engine/boot.js (a binding, not window.BIKEAT);
-     `ownConst` the same in a classic script of its own (OWNCONST), for a declaration whose making throws */
-  const open = async ({ bike, street, cams, engine, shapesTail, constBike, ownConst }) => {
+     `ownConst` the same in a classic script of its own (OWNCONST), for a declaration whose making throws, `let BIKEAT=`
+     there instead when `ownLet` */
+  const open = async ({ bike, street, cams, engine, shapesTail, constBike, ownConst, ownLet }) => {
     const pp = await browser.newPage({ viewport: { width: 480, height: 900 } }), err = [], warns = [], hit = [];
     pp.on('pageerror', e => err.push(e.message)); pp.on('console', m => { if (/bike:/.test(m.text())) warns.push(m.text()); });
     if (alone) await pp.addInitScript({ content: DICE0 });
@@ -508,7 +535,7 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
     await pp.route('**', async r => { const u = r.request().url(); if (!u.startsWith('file://')) return r.abort(); const p = u.split('?')[0];
       if ((street || cams || constBike || ownConst) && p.endsWith('/engine/boot.js')) { hit.push('boot');
         return r.fulfill({ status: 200, contentType: 'text/javascript', body: (ownConst ? OWNCONST : '') + (constBike ? 'const BIKEAT=' + constBike + ';\n' : '') + PREFIX + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
-      if (ownConst && p.endsWith('/engine/' + OWNFILE)) { hit.push('own'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: 'const BIKEAT=' + ownConst + ';\n' }); }
+      if (ownConst && p.endsWith('/engine/' + OWNFILE)) { hit.push('own'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: (ownLet ? 'let' : 'const') + ' BIKEAT=' + ownConst + ';\n' }); }
       if (engine && p.endsWith('/engine/engine.js')) { hit.push('engine'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: engine }); }
       if (shapesTail && p.endsWith('/engine/shapes.js')) { hit.push('shapes'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: shapesSrc + '\n;' + shapesTail }); }
       return r.continue(); });
@@ -581,7 +608,7 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
     else {
       if (s.at !== null || (Array.isArray(s.bad) ? s.bad.length : 1)) F.push('the pack as it ships declares no BIKEAT, and BIKEPARK is ' + json({ at: s.at, bad: s.bad }));
       if (s.log.length || A1.p.warns.length) F.push('the pack as it ships declares no BIKEAT, and a warning of the motorbike was said: ' + (s.log.map(e => e.msg).concat(A1.p.warns)[0] || ''));
-      if (!s.parkFrozen) F.push('the pack as it ships: BIKEPARK can still be changed after the boot');
+      if (!s.parkFrozen || !s.badFrozen) F.push('the pack as it ships: BIKEPARK' + (s.parkFrozen ? '.bad' : '') + ' can still be changed after the boot');
       pageErrs('the pack as it ships', A1);
       const A2 = await asked('the pack as it ships, again', {});
       const n0 = await compare('two pages of this engine', A1.p, A2.p, s.worlds, 'on a second page of this engine');
@@ -619,9 +646,12 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
   /* ── 4 and 6 · each refusal on a page of its own, and the near misses beside them ── */
   const run = async (jobs) => { for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map(j => j())); };
   const asks = [];
-  /* every street page's rows, solid letters and people are the street's with no BIKEAT: asked on every page, refused or not */
+  /* every street page's rows, solid letters and people are the street's with no BIKEAT: asked on every page, refused or not;
+     and its log's entries of every other kind are the street's too, since the boot says one warning, the motorbike's */
   const rows0 = S0.s.engine ? await S0.p.pp.evaluate(rowsOf) : null;
-  const sameRows = async (nm, r) => { if (!rows0) return; const rw = await r.p.pp.evaluate(rowsOf);
+  const sameRows = async (nm, r) => { if (!rows0) return;
+    if (S0.s.logAll && json(r.s.logAll) !== json(S0.s.logAll)) F.push(nm + ': the log holds ' + json(r.s.logAll.filter(x => S0.s.logAll.indexOf(x) < 0)).slice(0, 200) + ' of other kinds, which the street with no BIKEAT does not, and the boot says one warning, the motorbike\'s');
+    const rw = await r.p.pp.evaluate(rowsOf);
     if (rw.defs !== rows0.defs || rw.solid !== rows0.solid || Object.keys(rows0.W).some(id => rw.W[id] !== rows0.W[id])) F.push(nm + ': the worlds\' rows, solid letters or people are not the street\'s with no BIKEAT, and the boot changes none of them'); };
   PLANTS.forEach(([nm, d, rule, wrong, fix]) => asks.push(async () => { const r = await asked(nm, { street: true, bike: json(d) });
     if (stood(nm, r)) { refused(nm, r, [rule], wrong, fix); pageErrs(nm, r); await sameRows(nm, r); } await r.close(); }));
@@ -680,19 +710,38 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
         if (!up) F.push(nm + ': the boot stopped before the save was read, so the game did not start'); }
       else F.push(nm + ': the page did not stand the street' + (r.s.threw ? ' (' + r.s.threw + ')' : '') + (r.p.err.length ? ', and threw: ' + r.p.err[0].split('\n')[0] : '') + ', so the game did not boot'); await r.close(); }));
   /* 7 · a pack's `const BIKEAT=` whose making throws, in a classic script of its own between the pack's tables and the
-     engine: the binding is declared and can never be read (even its typeof throws), so the boot must not ask it bare */
-  asks.push(async () => { const nm = 'a pack\'s const BIKEAT whose making throws, in a script of its own', MADE = 'BIKEAT made wrong';
-    const r = await asked(nm, { street: true, ownConst: '(()=>{throw new Error(' + json(MADE) + ')})()' });
+     engine: the binding is declared and can never be read (even its typeof throws), so the boot must not ask it bare; and
+     a `let BIKEAT=` the same (the third fresh read's page: it already behaved, and this pins it) */
+  [['a pack\'s const BIKEAT whose making throws, in a script of its own', false, 'BIKEAT made wrong'],
+   ['a pack\'s let BIKEAT whose making throws, in a script of its own', true, 'let BIKEAT made wrong']]
+    .forEach(([nm, ownLet, MADE]) => asks.push(async () => {
+    const r = await asked(nm, { street: true, ownConst: '(()=>{throw new Error(' + json(MADE) + ')})()', ownLet });
     if (!r.p.hit.includes('own')) F.push(nm + ': the page never asked for the script of its own that declares BIKEAT, so the page did not test what it says');
     else if (!r.s.engine) F.push(nm + ': the page has no BIKEPARK or bikeBoot' + (r.s.threw ? ' (' + r.s.threw + ')' : '') + ', so nothing was read');
-    else if (!r.s.unread || !/^ReferenceError: .*BIKEAT/.test(r.s.unread)) F.push(nm + ': typeof BIKEAT on the page ' + (r.s.unread ? 'threw ' + r.s.unread : 'gave ' + (r.s.declared ? 'a value' : '"undefined"')) + ', and a const BIKEAT whose making threw throws a ReferenceError naming it, so the plant did not take and the page did not test what it says');
+    else if (!r.s.unread || !/^ReferenceError: .*BIKEAT/.test(r.s.unread)) F.push(nm + ': typeof BIKEAT on the page ' + (r.s.unread ? 'threw ' + r.s.unread : 'gave ' + (r.s.declared ? 'a value' : '"undefined"')) + ', and a ' + (ownLet ? 'let' : 'const') + ' BIKEAT whose making threw throws a ReferenceError naming it, so the plant did not take and the page did not test what it says');
     else { /* the game booted on past the motorbike: the save, read after bikeBoot, exists */
       const up = await r.p.pp.evaluate(() => { try { return typeof SV !== 'undefined'; } catch (e) { return false; } });
       if (!up) F.push(nm + ': the boot stopped before the save was read, so the game did not start');
       const errs = r.p.err.map(e => e.split('\n')[0]);
       if (json(errs) !== json([MADE])) F.push(nm + ': the page threw ' + json(errs) + ', and it throws only the plant\'s own ' + json(MADE) + ', once');
       if (stood(nm, r, true)) { refused(nm, r, ['read'], readWrong(r.s.unread.replace(/^ReferenceError: /, '')), READFIX); await sameRows(nm, r); } }
-    await r.close(); });
+    await r.close(); }));
+  /* 7 · an accessor BIKEAT on window, planted after engine/shapes.js (so before the engine), whose reads answer differently
+     from one to the next (the third fresh read's pages): what the FIRST read threw is kept and said, under read, though
+     every later read answers a good declaration (bk (15,3) parks on every other page); a first read that answers and a
+     second that throws a thing with no words; and one that always throws. Each refused once, whole, frozen, nothing parked,
+     no page error, and the game booted on to the save */
+  const ACC = body => '(function(){var n=0;Object.defineProperty(window,"BIKEAT",{configurable:true,get(){n++;window.__bikeAccReads=n;' + body + '}});})();';
+  [['a window accessor BIKEAT whose first read throws and every later read answers a good declaration', 'if(n===1)throw new Error("first read throws");return ' + json(D('bk', 15, 3)) + ';', 'first read throws'],
+   ['a window accessor BIKEAT whose first read answers and whose second throws a thing with no words', 'if(n===1)return ' + json(D('bk', 15, 3)) + ';throw Object.create(null);', 'it threw something with no words'],
+   ['a window accessor BIKEAT that always throws', 'throw new Error("always throws");', 'always throws']]
+    .forEach(([nm, body, m]) => asks.push(async () => { const r = await asked(nm, { street: true, shapesTail: ACC(body) });
+      if (!r.p.hit.includes('shapes')) F.push(nm + ': the page never asked for engine/shapes.js, so the accessor was never planted');
+      else if (r.s.engine && !r.s.onWindow) F.push(nm + ': BIKEAT is no accessor of window on this page, so the plant did not take');
+      else if (stood(nm, r, true)) { refused(nm, r, ['read'], readWrong(m), READFIX); pageErrs(nm, r); await sameRows(nm, r);
+        const up = await r.p.pp.evaluate(() => { try { return typeof SV !== 'undefined'; } catch (e) { return false; } });
+        if (!up) F.push(nm + ': the boot stopped before the save was read, so the game did not start'); }
+      await r.close(); }));
   /* ── 5 · NO 3D CAMERA, NO MOTORBIKE: the pack as it ships, its cameras made flat, and the shape library not loaded ── */
   const first = S0.s.worlds ? S0.s.worlds.filter(w => w !== 'bk' && w !== 'bm')[0] : null;
   [['no 3D camera, a declaration the rules would pass', first ? json(D(first, 1, 1)) : null], ['no 3D camera, a declaration with four faults', json({ world: 'nowhere', x: 1.5, y: 1, turn: 9, way: 'pink' })]]
@@ -713,7 +762,7 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
     await r.close(); });
   await run(asks);
   await S0.close();
-  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, one whose getters count their reads, an unknown key that counts them, two said as a pack says them (const BIKEAT), three faults at once, one of ' + LIMIT + ' characters, six that cannot be read (one a pack\'s const whose making throws, in a script of its own) and three with no 3D camera');
+  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, one whose getters count their reads, an unknown key that counts them, two said as a pack says them (const BIKEAT), three faults at once, one of ' + LIMIT + ' characters, ten that cannot be read (a pack\'s const and a pack\'s let whose making throws, each in a script of its own, and three accessors on window whose reads answer differently, one whose first read throws) and three with no 3D camera');
   if (!F.length) console.log('  COUNT-ONLY: the motorbike at boot: ' + said.join('; '));
   return F;
 }
