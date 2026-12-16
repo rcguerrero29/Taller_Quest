@@ -42,10 +42,13 @@
    · THE PAGES. Every page is a fresh page of the shell under test, its own game loop never run (requestAnimationFrame stood
      in for nothing by init script, so nobody walks and nothing moves between two pages; a frame is drawn by hand), the dice
      the run's (test/engine.smoke.js hands its number to every page; run alone, a fixed one). A BIKEAT is planted by init
-     script (window.BIKEAT, any expression, a getter or a Proxy included). THE TEST STREET is stood by the boot's first
-     lines: the page is handed engine/boot.js with PREFIX before it, so it runs after the pack's content and before the
-     engine, and adds to the pack's own tables (or declares them where the pack has none): two worlds, "bk" 20 by 10 and "bm"
-     12 by 7 (differing in width and height); a door each way ("E"); a person stood still by a letter ("q", WNPC, still);
+     script (window.BIKEAT, any expression, a getter or a Proxy included), and on two pages as a pack declares it: `const
+     BIKEAT=` ahead of the routed engine/boot.js, a classic script before the engine, so it is a binding of the page and no
+     property of window (one good, one refused on the hero's spawn; a page where window has a BIKEAT all the same is a red).
+     THE TEST STREET is stood by the boot's first lines: the page is handed engine/boot.js with PREFIX before it, so it runs
+     after the pack's content and before the engine, and adds to the pack's own tables (or declares them where the pack
+     has none): two worlds, "bk" 20 by 10 and "bm" 12 by 7 (differing in width and height); a door each way ("E"); a person
+     stood still by a letter ("q", WNPC, still);
      the hero's spawn and the way into the park (PLACES); a trolley pass stop (TRV); a storefront's handover doorstep and the
      building site's step-out (GROWTH); a room's host (INTERVIEW), who stands still on plain floor; a wanderer (CHILL); a tram
      line declared backwards with a stop (TROLLEYAT); a building from an outline (OUTLINES) and an arcade on a half tile
@@ -303,7 +306,7 @@ function stateOf() {
   const o = { engine: typeof BIKEPARK === 'object' && !!BIKEPARK && typeof bikeBoot === 'function' };
   if (!o.engine) return o;
   const P = BIKEPARK;
-  o.declared = typeof BIKEAT !== 'undefined';
+  o.declared = typeof BIKEAT !== 'undefined'; o.onWindow = Object.prototype.hasOwnProperty.call(window, 'BIKEAT');
   o.at = P.at === null ? null : P.at && typeof P.at === 'object' ? Object.assign({}, P.at) : String(P.at);
   o.atKeys = P.at && typeof P.at === 'object' ? Object.keys(P.at) : null;
   o.atFrozen = !!P.at && Object.isFrozen(P.at); o.parkFrozen = Object.isFrozen(P); o.badFrozen = Object.isFrozen(P.bad);
@@ -394,14 +397,16 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
   catch (e) { F.push('engine/shapes.js gives no motorbike with its colourways (' + e.message + '), so nothing was asked'); return F; }
   if (NAMES.length < 2) { F.push('the library\'s motorbike has ' + NAMES.length + ' colourway(s), and a good declaration is asked in its second'); return F; }
   /* a page of this check's own: `bike` the source of a BIKEAT (none when undefined), `street` and `cams` what the boot's first
-     lines stand, `engine` another engine/engine.js, `shapesTail` lines run after engine/shapes.js */
-  const open = async ({ bike, street, cams, engine, shapesTail }) => {
+     lines stand, `engine` another engine/engine.js, `shapesTail` lines run after engine/shapes.js, `constBike` the source of a
+     BIKEAT declared as a pack declares it, `const BIKEAT=<src>;` ahead of engine/boot.js (a binding, not window.BIKEAT) */
+  const open = async ({ bike, street, cams, engine, shapesTail, constBike }) => {
     const pp = await browser.newPage({ viewport: { width: 480, height: 900 } }), err = [], warns = [], hit = [];
     pp.on('pageerror', e => err.push(e.message)); pp.on('console', m => { if (/bike:/.test(m.text())) warns.push(m.text()); });
     if (alone) await pp.addInitScript({ content: DICE0 });
     await pp.addInitScript({ content: LOOPOFF + (bike !== undefined ? 'window.BIKEAT=' + bike + ';' : '') + 'window.__BIKEST=' + JSON.stringify(street || cams ? { street: street ? STREET : null, cams: cams || null } : null) + ';' });
     await pp.route('**', async r => { const u = r.request().url(); if (!u.startsWith('file://')) return r.abort(); const p = u.split('?')[0];
-      if ((street || cams) && p.endsWith('/engine/boot.js')) { hit.push('boot'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: PREFIX + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
+      if ((street || cams || constBike) && p.endsWith('/engine/boot.js')) { hit.push('boot');
+        return r.fulfill({ status: 200, contentType: 'text/javascript', body: (constBike ? 'const BIKEAT=' + constBike + ';\n' : '') + PREFIX + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
       if (engine && p.endsWith('/engine/engine.js')) { hit.push('engine'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: engine }); }
       if (shapesTail && p.endsWith('/engine/shapes.js')) { hit.push('shapes'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: shapesSrc + '\n;' + shapesTail }); }
       return r.continue(); });
@@ -518,6 +523,15 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
     if (stood(nm, r)) { refused(nm, r, [rule], wrong, fix); pageErrs(nm, r); await sameRows(nm, r); } await r.close(); }));
   GOODS.forEach(([nm, d]) => asks.push(async () => { const r = await asked(nm, { street: true, bike: json(d) });
     if (stood(nm, r)) { parked(nm, r, d); pageErrs(nm, r); await sameRows(nm, r); } await r.close(); }));
+  /* declared as a pack declares it (`const BIKEAT=` in a classic script before the engine, as a pack's maps.js says it): a
+     binding of the page and no property of window, where every other page plants window.BIKEAT; a boot that read only
+     window.BIKEAT would pass every page above and ignore every real pack's motorbike without a word */
+  [['a good declaration said as a pack says it (const BIKEAT)', D('bk', 15, 3), null],
+   ['a refusal said as a pack says it (const BIKEAT)', D('bk', 2, 1), place('bk', 2, 1, 'the hero\'s own spawn')]]
+    .forEach(([nm, d, no]) => asks.push(async () => { const r = await asked(nm, { street: true, constBike: json(d) });
+      if (r.s.engine && r.s.onWindow) F.push(nm + ': BIKEAT is a property of window on this page, so it was not declared as a pack declares it');
+      else if (stood(nm, r)) { if (no) refused(nm, r, [no[0]], no[1], no[2]); else parked(nm, r, d); pageErrs(nm, r); await sameRows(nm, r); }
+      await r.close(); }));
   /* three faults at once: every one kept, in BIKERULES' order, and still one warning, the first */
   asks.push(async () => { const nm = 'three faults at once', r = await asked(nm, { street: true, bike: json({ world: 'bk', x: 15, y: 3, turn: 9, way: 'pink', colour: 'red' }) });
     if (stood(nm, r)) { refused(nm, r, ['key', 'turn', 'way'], 'BIKEAT says "colour", which a parked motorbike does not have', 'say only world, x, y, turn and way'); pageErrs(nm, r); await sameRows(nm, r); } await r.close(); });
@@ -556,7 +570,7 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
       await r.close(); }));
   await run(asks);
   await S0.close();
-  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, three faults at once, one of ' + LIMIT + ' characters, five that cannot be read and two with no 3D camera');
+  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, two said as a pack says them (const BIKEAT), three faults at once, one of ' + LIMIT + ' characters, five that cannot be read and two with no 3D camera');
   if (!F.length) console.log('  COUNT-ONLY: the motorbike at boot: ' + said.join('; '));
   return F;
 }
