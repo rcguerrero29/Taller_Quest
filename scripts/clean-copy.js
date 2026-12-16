@@ -17,6 +17,9 @@
       (scripts/clean-copy-diff.js proves that with a real JavaScript parser).
    3. OVERLAY (public-overlay/): files written for the public copy (its README, its security policy, the
       "why we built it this way" note) are copied in last at the same path, and cleaned like the rest.
+      A file the copy must write that it cannot read, listed or written for the public copy (gone from the working
+      folder, a folder in its place), stops the copy and is never skipped, so the copy never says OK with a private
+      original standing where its public version should be.
    4. READ-BACK: the whole copy is read again, code strings included, and every file name too. A mapped
       detail anywhere is a red, named by rule id and file:line and never by the term; in a name, so is a word of
       the list in any case and without its accents, whole or glued onto other letters or a digit (a file whose name
@@ -125,6 +128,10 @@ const fingerprint = p => crypto.createHash('sha256').update(p, 'utf8').digest('h
 const FIND = String.raw`git ls-files -z --full-name :/ | node -e "require('fs').readFileSync(0,'utf8').split('\0').filter(Boolean).forEach(f=>console.log(require('crypto').createHash('sha256').update(f).digest('hex').slice(0,8),f))" | grep '^<fingerprint> '`;
 const FIND_HINT = 'A file named by its place and fingerprint: the place is its line in git ls-files on the tree this run read (a pull request is read as its merge, so on your own branch the place can be off); the fingerprint, the first 8 hex digits of the sha256 of its path, is the same on any tree. Run anywhere in your own clone, this prints its name (put the fingerprint in place of <fingerprint>):\n  '
   + FIND + '\nNever paste that name into an issue or a log.';
+/* a file it cannot read is never skipped: a public version left unread would leave the private file it replaces in the
+   copy, and the copy would still say OK. It names the file by place and fingerprint only, as every other sentence of
+   this tool does, because a name can hold a private detail */
+const unreadable = (rel, tracked, e) => 'a file the copy must write could not be read (' + (e && e.code || 'an error') + '), so the copy stops rather than leave it out or keep another version in its place: line ' + (tracked.indexOf(rel) + 1) + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
 
 /* how a file is cleaned: prose a paragraph at a time; code in its comments only; anything else not at all
    (it is still read back, so a detail in it is a red, not a pass) */
@@ -680,7 +687,7 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   const written = new Map();
   let binaries = 0, changed = 0;
   const put = (rel, dest) => {
-    let buf; try { buf = fs.readFileSync(path.join(root, rel)); } catch (e) { return; }
+    let buf; try { buf = fs.readFileSync(path.join(root, rel)); } catch (e) { throw new Error(unreadable(rel, tracked, e)); }
     fs.mkdirSync(path.dirname(path.join(outDir, dest)), { recursive: true });
     /* a picture, and text in UTF-16, are copied byte for byte and never rewritten; what the UTF-16 says is still read back */
     const src = textOf(buf);
@@ -1260,6 +1267,53 @@ function selftest() {
         'a checkout whose folder\'s name holds ESC, U+009B and U+202E is named with each escaped, never raw',
         JSON.stringify(o).replace(/[\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
     }
+    /* C4: a file the copy must write that it cannot read stops the copy. put() skipped it and the copy said OK, and a
+       file written for the public copy left unread left the private original it replaces in the copy. Each case makes a
+       throwaway repository of its own in the lab, so what it takes out of the working folder touches no other case: a
+       file taken out of the working folder, or with a folder put in its place, is still in git ls-files */
+    const unreadRepo = (name, files) => {
+      const r = at(name);
+      Object.keys(files).forEach(f => { fs.mkdirSync(path.dirname(path.join(r, f)), { recursive: true }); fs.writeFileSync(path.join(r, f), files[f]); });
+      execFileSync('git', ['init', '-q'], { cwd: r, env: noGitEnv, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: r, env: noGitEnv, stdio: 'ignore' });
+      const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: r, env: noGitEnv, encoding: 'utf8' }).split('\0').filter(Boolean);
+      return { r, n: f => tracked.indexOf(f) + 1 };
+    };
+    const cannotRead = (n, rel, code) => 'a file the copy must write could not be read (' + code + '), so the copy stops rather than leave it out or keep another version in its place: line ' + n + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
+    const unreadRun = (root, out) => { let got, said = ''; try { got = run(labMap, out, labAllowed, root); } catch (e) { said = e.message; } return { got, said }; };
+    const firstLine = s => String(s).split('\n')[0];
+    /* C4.1: the file's name holds a made-up private word, and the sentence holds no part of the name (each of its words
+       of three letters or more): a name can hold a private detail, so the file is named by its line and fingerprint only */
+    const gone = 'docs/' + lo + '-ledger.md', u1 = unreadRepo('unread-gone', { 'docs/kept.md': '# Kept\n', [gone]: '# Ledger\n\nA plain line.\n' });
+    fs.rmSync(path.join(u1.r, gone));
+    const c41 = unreadRun(u1.r, at('unread-gone-copy')), goneWords = gone.split(/[\/._-]+/).filter(s => s.length > 2);
+    mark(u1.n(gone) > 0 && c41.said === cannotRead(u1.n(gone), gone, 'ENOENT') && c41.got === undefined && goneWords.every(s => c41.said.toLowerCase().indexOf(s.toLowerCase()) < 0),
+      'a tracked file on the allowed list deleted from the working folder (still in git ls-files) → the copy stops, the sentence names its line and fingerprint and (ENOENT), and run() returns nothing',
+      c41.got ? 'it copied ' + c41.got.pairs.length + ' file(s) and returned' : firstLine(c41.said).replace(new RegExp(lo, 'gi'), '<the made-up name>') || 'it said nothing');
+    /* C4.2: the private original is on the allowed list, and the file written for the public copy that replaces it at the
+       same path is gone from the working folder. Neither holds a mapped detail, so a copy that skipped the public version
+       read back clean and said OK over the private one. The repository holds this file too, for C4.4 */
+    const original = 'docs/plan.md', overlaid = OVERLAY + '/docs/plan.md';
+    const u2 = unreadRepo('unread-overlay', { [original]: '# Plan\n\nThe private version, which the public one replaces.\n', [overlaid]: '# Plan\n\nThe public version.\n', 'scripts/clean-copy.js': fs.readFileSync(__filename) });
+    fs.rmSync(path.join(u2.r, overlaid));
+    const c42 = unreadRun(u2.r, at('unread-overlay-copy'));
+    mark(u2.n(overlaid) > 0 && c42.said === cannotRead(u2.n(overlaid), overlaid, 'ENOENT') && c42.got === undefined,
+      'a public-overlay file deleted from the working folder while its private original is on the allowed list → the copy stops with the same sentence for the overlay file; the private original\'s text is not returned as copied',
+      c42.got ? 'it returned ' + JSON.stringify(c42.got.pairs) + ' (the private original, in its public version\'s place)' : firstLine(c42.said) || 'it said nothing');
+    /* C4.3 */
+    const dirAt = 'docs/c.md', u3 = unreadRepo('unread-folder', { 'docs/b.md': '# B\n', [dirAt]: '# C\n' });
+    fs.rmSync(path.join(u3.r, dirAt)); fs.mkdirSync(path.join(u3.r, dirAt));
+    const c43 = unreadRun(u3.r, at('unread-folder-copy'));
+    mark(u3.n(dirAt) > 0 && c43.said === cannotRead(u3.n(dirAt), dirAt, 'EISDIR') && c43.got === undefined,
+      'a tracked file on the allowed list replaced by a folder of the same name → the copy stops (EISDIR)',
+      c43.got ? 'it copied ' + c43.got.pairs.length + ' file(s) and returned' : firstLine(c43.said) || 'it said nothing');
+    /* C4.4: run as a person runs it, from C4.2's repository's own copy of this file (so its repository is that one), into
+       a new folder of its own */
+    const cli44 = require('child_process').spawnSync(process.execPath, [path.join(u2.r, 'scripts', 'clean-copy.js'), '--map', labMap, '--out', at('unread-overlay-cli-copy'), '--manifest', labAllowed],
+      { cwd: u2.r, env: noGitEnv, encoding: 'utf8' });
+    const said44 = String(cli44.stdout || '').split('\n'), f44 = said44.indexOf('FAIL');
+    mark(cli44.status === 1 && f44 >= 0 && said44[f44 + 1] === '- ' + firstLine(cannotRead(u2.n(overlaid), overlaid, 'ENOENT')) && !said44.some(l => l.startsWith('OK')),
+      'through the command line: C4.2\'s repository gives FAIL, exit 1, and no line starting "OK"',
+      'exit ' + cli44.status + ' ' + JSON.stringify(said44.filter(l => /^(FAIL|OK|The copy|Copied|- )/.test(l)).map(firstLine)));
     /* C1.7c: run()'s own refusal is reached past ruleFault by a tracked name holding \..\, which git keeps on Linux and on
        a Mac as one plain name and Windows reads as a step out of its folder. Last, because it adds a file to the lab */
     if (process.platform === 'win32') console.log('  --   C1.7c and C1.7e not run: on Windows \\ is a step between folders, so git keeps no name holding it');
