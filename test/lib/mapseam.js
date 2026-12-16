@@ -47,6 +47,15 @@
        Closed, on two more pages: PLANDIRECTORY "yes" is told at boot in red, draws nothing and turns no zoom on; a name that is
        no place is told in red and dropped, and the good names are not told; PLANZOOM false keeps zoom off; a place with a
        drawing of its own (PLANDRAW) keeps it; and the look that throws leaves the engine's tiles, pixel for pixel, told once.
+   5 · THE CHECK'S OWN SETTINGS, EVEN IN A GAME THAT DECLARES ITS OWN (2026-12-15; test/lib/setaside.js, whose header says how).
+       On every page of 2, 3, 4 and 4b, PLANDRAW, PLANZOOM and PLANDIRECTORY are all three this check's own: the ones it plants,
+       and the rest unset. A game that declares any of them in its own files has that one declaration set aside as the file is
+       served, said aloud; once the page is up, each is read as the engine reads it and must be the check's own, or that page
+       is a red naming it ("… so what this page asks of PLANZOOM was not asked"). Before any page, the renaming is asked of
+       small files whose answer is known (setaside's selfCheck). The planting and the reading back go in pairs: a page given
+       its settings by setaside's own() and opened without the words that say which page it is would be read back by no one,
+       so it is a red of its own. 1 still asks its question only of a world that declares none of the three, as before, and
+       says so where one does.
 
    PLANTED, each in a copy outside the repository, and each red; written here on 2026-12-12 from the pull requests that made
    this check (178 and 181, both merged 2026-12-09) and the two that mended it (200 and 201, both merged 2026-12-11), where
@@ -73,9 +82,19 @@
      light-or-dark test flipped ("is written in #f2eee0, and a pale label is written in the look's ink #3b3328").
    · Mended since (200 and 201): the engine letting only one of two outlined buildings stand ("1 of the 2 buildings planted
      for the directory look stand"); the room's floor drawn grey ("only 0% of the room is drawn in the floor's cream, and 54%
-     of its tiles are floor, so at least 25% is"). */
+     of its tiles are floor, so at least 25% is").
+   · Its own settings (5, 2026-12-15): before it, a copy of the game whose config declared PLANZOOM {max:6} made this check
+     blame the engine seven times ("zoom up to 3 steps through [1,1.5,2.25,3.375,5.0625,6], and it is [1, 1.5, 2.25, 3]")
+     and pass PLANZOOM {max: 99} "held to 6" on the game's own 6. Its plants, the setting-aside undone among them, are
+     written in test/lib/setaside.js. The closed page's open() called without its `where`, as a later page might be: red,
+     "a page of this check's was given PLANDRAW, PLANZOOM, PLANDIRECTORY as its own settings (setaside's own) and opened
+     without saying which page it is (open's `where`), so its files were served as they are and none of them was read
+     back: whether they are this check's own on it was not asked". */
 'use strict';
 const path = require('path'), fs = require('fs');
+const SA = require('./setaside.js');
+/* the map's settings this check plants on its own pages: on each, all three are the check's own, planted or left unset (5) */
+const MAPSET = ['PLANDRAW', 'PLANZOOM', 'PLANDIRECTORY'];
 
 /* the engine at the commit this branch grew from, as test/engine.smoke.js reads it; null where git or origin/main is missing */
 function baseEngine(root) {
@@ -344,14 +363,26 @@ function dirLabels([a, b]) {
 }
 
 module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }) {
-  const F = [], said = [];
+  const F = [], said = [], aside = new Map();
+  /* 5 · the check's own settings on its own pages: the renaming that sets a game's own declaration aside, asked first */
+  SA.selfCheck().forEach(m => F.push(m));
   const begin = async p => { await p.click('.classes button[data-c="architect"]'); await p.click('#begin');
     try { await p.waitForFunction(() => !document.getElementById('world').hidden, null, { timeout: 5000 }); } catch (e) { return false; }
     await rafs(p); return true; };
-  const open = async (ctx, errs, route) => { const p = await ctx.newPage();
+  /* `where`, on a page where the check plants the map's settings (each given by SA.own): a game's own declaration of any of them
+     is set aside as its files are served, and once the page is up each must be the check's own, or it is a red (5). The two
+     go together: a page given its settings by SA.own and opened without `where` would be served as it is and read back by
+     no one, so that page is a red of its own, never a page that asked its questions unwatched */
+  const open = async (ctx, errs, route, where) => { const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(String(e.message).split('\n')[0]));
-    await p.route('**', route || (r => r.request().url().startsWith('file://') ? r.continue() : r.abort()));
-    await p.goto('file://' + file); await boot(p); return p; };
+    const pass = route || (r => r.request().url().startsWith('file://') ? r.continue() : r.abort()), log = { done: [], bad: [] };
+    await p.route('**', where ? SA.route(root, MAPSET, pass, log) : pass);
+    await p.goto('file://' + file); await boot(p);
+    if (where) { log.bad.forEach(m => F.push(where + ': ' + m)); log.done.forEach(d => aside.set(d.file + ':' + d.name, d));
+      (await SA.held(p, MAPSET, where)).forEach(m => F.push(m)); }
+    else { const kept = await p.evaluate(() => window.__setAsideKept ? Object.keys(window.__setAsideKept.values) : null);
+      if (kept) F.push('a page of this check\'s was given ' + kept.join(', ') + ' as its own settings (setaside\'s own) and opened without saying which page it is (open\'s `where`), so its files were served as they are and none of them was read back: whether they are this check\'s own on it was not asked'); }
+    return p; };
 
   /* ---- 1 · a world that says nothing gets today's map ---- */
   const before = baseEngine(root);
@@ -399,9 +430,9 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
   /* ---- 2 · a world that draws its own map and zooms ---- */
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }), errs = [];
-    await ctx.addInitScript(plant, [first, other, 'good']);
+    await SA.own(ctx, MAPSET, plant, [first, other, 'good']);
     try {
-      const p = await open(ctx, errs);
+      const p = await open(ctx, errs, null, 'the page with a world\'s own drawing of its map');
       if (!await begin(p)) F.push('the game did not start with a world\'s own drawing of its map planted, so it was not asked about');
       else {
         const boot1 = await p.evaluate(() => (typeof mqLog !== 'undefined' ? mqLog : []).filter(e => e.kind === 'plan').map(e => e.msg));
@@ -519,9 +550,9 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
   /* ---- 3 · closed ---- */
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), errs = [];
-    await ctx.addInitScript(plant, [first, other, 'bad']);
+    await SA.own(ctx, MAPSET, plant, [first, other, 'bad']);
     try {
-      const p = await open(ctx, errs);
+      const p = await open(ctx, errs, null, 'the page with a faulty drawing of its map');
       if (!await begin(p)) F.push('the game did not start with a faulty drawing of its map planted, so it was not asked about');
       const r = await p.evaluate(id => {
         const told = () => (typeof mqLog !== 'undefined' ? mqLog : []).filter(e => e.kind === 'plan').map(e => ({ msg: e.msg, n: e.n, crit: e.crit }));
@@ -555,7 +586,7 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
     /* and a tall one by the north edge of the second panel, for a label that would rise out of it */
     const north = decl && spots.second && spots.north ? (([x, y]) => ({ pts: [[x, y], [x + 3, y], [x + 3, y + 2], [x, y + 2]], wall: '#7A6A8C', cap: '#D8CDE6', h: 8 }))(spots.north) : null;
     if (north) decl[spots.second] = [north];
-    await ctx.addInitScript(() => { window.PLANDIRECTORY = true; });
+    await SA.own(ctx, MAPSET, () => { window.PLANDIRECTORY = true; });
     /* the planted buildings go in BESIDE the world's own: an init script cannot reach a world's `const OUTLINES` (the page's
        own declaration shadows anything set on window before it), so they are added to it at the head of the engine, which
        reads OUTLINES as it loads; a world that declares none gets them as its OUTLINES, as before */
@@ -566,7 +597,7 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
       if (!beside || !/\/engine\/engine\.js$/.test(u.split(/[?#]/)[0])) return r.continue();
       return r.fulfill({ contentType: 'text/javascript', body: beside + fs.readFileSync(require('url').fileURLToPath(u.split(/[?#]/)[0]), 'utf8') }); };
     try {
-      const p = await open(ctx, errs, withBeside);
+      const p = await open(ctx, errs, withBeside, 'the page with the directory look');
       if (!await begin(p)) F.push('the game did not start with the directory look planted, so it was not asked about');
       else {
         await p.evaluate('window.__dirSolo = ' + dirSolo.toString());
@@ -698,12 +729,12 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
   /* ---- 4b · the directory look, closed: a value that is no list, a name that is no place, PLANZOOM false, a world's own drawing first, and a throw ---- */
   for (const how of ['not a list', 'named']) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), errs = [], own = spots && spots.second || other;
-    await ctx.addInitScript(([how, first, own]) => { window.__own = 0;
+    await SA.own(ctx, MAPSET, ([how, first, own]) => { window.__own = 0;
       if (how === 'not a list') window.PLANDIRECTORY = 'yes';
       else { window.PLANDIRECTORY = [first, own, 'no-such-world'].filter(Boolean); window.PLANZOOM = false;
         if (own) window.PLANDRAW = { [own]: () => { window.__own++; } }; } }, [how, first, own]);
     try {
-      const p = await open(ctx, errs);
+      const p = await open(ctx, errs, null, 'the page with a faulty directory look (' + how + ')');
       if (!await begin(p)) { F.push('the game did not start with a faulty directory look planted (' + how + ')'); continue; }
       const r = await p.evaluate(([first, own]) => {
         const told = () => (typeof mqLog !== 'undefined' ? mqLog : []).filter(e => e.kind === 'plan').map(e => ({ msg: e.msg, n: e.n, crit: e.crit }));
@@ -740,6 +771,7 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
     } finally { await ctx.close(); }
   }
   if (!F.length) said.push('the directory look closed: "yes" told at boot in red and draws nothing, with no zoom; a name that is no place told in red and dropped; PLANZOOM false keeps zoom off; a place with its own drawing keeps it; a throw leaves the engine\'s tiles, told once');
+  [...aside.values()].forEach(d => said.push('this game declares ' + d.name + ' itself (' + d.file + ', line ' + d.line + '): on this check\'s own pages it was set aside as the file was served, and the check\'s own ' + d.name + ' read in its place'));
   said.forEach(m => console.log('  ' + (/^COUNT-ONLY/.test(m) ? '' : 'OK: mapseam: ') + m));
   return F;
 };

@@ -12569,11 +12569,18 @@ function findChromium() {
     /* the seven sizes a playtester plays at (section 11's), and a page at one of them, with a finger or without */
     const SEVEN = [[390, 844, 'a phone, 390×844', true], [844, 390, 'a phone held sideways, 844×390', true], [768, 1024, 'a tablet, 768×1024', true],
       [1024, 768, 'a tablet held sideways, 1024×768', true], [1280, 800, 'a laptop, 1280×800'], [1440, 900, 'a laptop, 1440×900'], [1920, 1080, 'full screen, 1920×1080', false, true]];
-    const pageAt = async (w, h, touch, why) => {
+    /* `own`, the names of settings this page plants itself (test/lib/setaside.js): a game's own declaration of any of them is
+       set aside as its files are served, each starts unset, and once the page is up each must be unset, or it is a red */
+    const pageAt = async (w, h, touch, why, own) => {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch }), p = await ctx.newPage();
       p.on('pageerror', e => MP.push('the page threw while ' + why + ': ' + String(e.message).split('\n')[0]));
-      await p.route('**', r => r.request().url().startsWith('file://') ? r.continue() : r.abort());
-      await p.goto('file://' + file); await boot(p); await p.evaluate(YOUHELP); return { ctx, p }; };
+      const pass = r => r.request().url().startsWith('file://') ? r.continue() : r.abort(), SA = own ? require('./lib/setaside.js') : null, log = { done: [], bad: [] };
+      if (own) await SA.own(p, own);
+      await p.route('**', own ? SA.route(root, own, pass, log) : pass);
+      await p.goto('file://' + file); await boot(p); await p.evaluate(YOUHELP);
+      if (own) { log.bad.forEach(m => MP.push('the page where ' + why + ': ' + m)); (await SA.held(p, own, 'the page where ' + why)).forEach(m => MP.push(m));
+        log.done.forEach(d => MN.push('COUNT-ONLY: this game declares ' + d.name + ' itself (' + d.file + ', line ' + d.line + '); on the page where ' + why + ' it was set aside as the file was served, and the check\'s own read in its place')); }
+      return { ctx, p }; };
     const sizeTo = async (p, w, h, full, was) => {
       if (was) { await p.click('#fsbtn', { timeout: 15000 }).catch(() => {}); await rafs(p, 3); }
       await p.setViewportSize({ width: w, height: h }); await rafs(p);
@@ -14577,7 +14584,7 @@ function findChromium() {
             if (differ.length) MP.push('With scrollbars that take room, one window gave the map two layouts, one as it opened and the other once the window said it had changed size, without changing: at ' + differ.slice(0, 3).join('; ') + (differ.length > 3 ? '; and ' + (differ.length - 3) + ' more' : '') + ' — the window\'s size alone decides the layout'); }
           await c2.close();
         } finally { await b2.close(); }
-        const { ctx, p } = await pageAt(1280, 800, false, 'a pack\'s PLANSCALE was made to answer badly');
+        const { ctx, p } = await pageAt(1280, 800, false, 'a pack\'s PLANSCALE was made to answer badly', ['PLANSCALE']);
         if (!await begin(p)) MP.push('the game did not start, so a pack\'s bad PLANSCALE was not asked about — nothing to measure is not a pass');
         else {
           const state = () => p.evaluate(() => ({ half: document.getElementById('mapov').classList.contains('half'), page: document.body.classList.contains('maphalf') }));
