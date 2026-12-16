@@ -13,7 +13,8 @@
        its grep is red on a second call anywhere.
    3 · A GOOD DECLARATION PARKS, AND NOTHING MORE: BIKEPARK.at is a frozen copy {world, x, y, turn, way}; `way` left out is the
        first colourway of the library's motorbike; no warning; the rows, the solid letters, the world's people and every frame
-       are exactly as with no BIKEAT (nothing drawn until step 3, nothing in the way until step 4).
+       are exactly as with no BIKEAT, the 3D camera's with the parked motorbike's own mesh hidden (step 3 stands it there, and
+       test/lib/bike-3d.js holds it; nothing in the way until step 4).
    4 · A FAULT PARKS NOTHING AND SAYS ONE THING: any rule broken gives BIKEPARK.at null, BIKEPARK.bad every fault in BIKERULES'
        order, and exactly ONE warning, kind "bike", critical, reading "<rule>: <sentence>" of the first fault, within the 160
        characters a warning keeps; three faults at once still say one warning. (ASSUMED by the session, see the engine's
@@ -337,7 +338,9 @@ function framesOf(ids) {
         for (let y = 0; y < w.H && !s; y++) for (let x = 0; x < w.W && !s; x++) if (!SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N' && !(typeof shutToPeople === 'function' && shutToPeople(w.grid[y][x]))) s = [x, y];
         if (!s) { out[cam][id] = { err: 'no tile to stand on' }; continue; }
         const shot = () => { world = id; px = fx = s[0]; py = fy = s[1]; moving = false; held = null; DICE.reseed(12345); camSet(cam);
-          if (cam === '3d') { T3.yaw = 0; T3.turn = null; t3Invalidate(); if (!draw3d() || T3.fail) return null; T3.renderer.render(T3.scene, T3.cam);
+          if (cam === '3d') { T3.yaw = 0; T3.turn = null; t3Invalidate(); if (!draw3d() || T3.fail) return null;
+            const P3 = typeof BIKEPARK === 'object' && BIKEPARK && BIKEPARK.at, hid = P3 && P3.world === id ? T3.group.children.filter(o => o.visible && o.userData && o.userData.bike === true) : [];   /* the parked motorbike's own mesh, which step 3 stands in its world (test/lib/bike-3d.js holds it) */
+            hid.forEach(o => { o.visible = false; }); T3.renderer.render(T3.scene, T3.cam); hid.forEach(o => { o.visible = true; });
             const c3 = T3.renderer.domElement, c = document.createElement('canvas'); c.width = c3.width; c.height = c3.height; if (!c.width) return null;
             const g = c.getContext('2d'); g.drawImage(c3, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }
           draw(); const cv = document.getElementById('cv'); return ctx.getImageData(0, 0, cv.width, cv.height).data; };
