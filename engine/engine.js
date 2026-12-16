@@ -857,6 +857,27 @@ function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong
   if(!names.length)say("library","BIKEAT is declared, and the shape library has no motorbike","load the shape library, engine/shapes.js, with the pack");
   else if(v.way!==undefined&&names.indexOf(v.way)<0)say("way","BIKEAT way is "+bikeShow(v.way)+", no colourway of the motorbike","say "+bikeList(names.map(n=>JSON.stringify(n)),"or"));
   return F;}
+/* ═══════════ THE MOTORBIKE AT BOOT, CLOSED BY DEFAULT (ride step 2 of 17, mq-v361) ═══════════
+   SKELETON (the session's, 2026-12-16; the builder fills it in and replaces this paragraph with what was built). The plan's
+   step 2: a world that breaks a rule gets no motorbike and one warning, and a game without the 3D camera is refused until the
+   flat cameras' slice; nothing in play: nothing is drawn (step 3) and nothing is in the way (step 4). The sentences this must
+   hold are in test/lib/bike-boot.js, each red on a plant of its own made outside the repository.
+   THE CONTRACT. BIKEPARK.at is null, or a frozen COPY of a good declaration, {world,x,y,turn,way}, `way` the first colourway
+   of the library's motorbike when the pack leaves it out; BIKEPARK.bad is every fault, {rule,msg}, in BIKERULES' order, plus a
+   boot refusal of its own, rule "camera", when the game has no 3D camera. Nothing else reads or changes either until step 3.
+   THE ORDER AT BOOT (bikeBoot, called ONCE, from the boot below, after structureAudit, where WORLDS and every arrival exist):
+     1. no BIKEAT: nothing at all, no warning; every pack today (Meridian, the gauge, the oven world) stops here.
+     2. CAMS without "3d": BIKEPARK.bad gets the camera refusal, one warning "camera: <wrong>; <fix>", and the rules are NOT
+        asked: engine/boot.js loads the shape library only with the 3D camera or STRUCTURES, so `library` would misname it.
+     3. bikeFaults(BIKEAT, the rows as the outlines and the structures stamped them, outlinePlaces() with arrivals() and every
+        person a world stands still, the shape library, TROLLEYAT, PORTALS). Any fault: no motorbike, BIKEPARK.bad all of them,
+        ONE warning, mqwarn("bike", "<rule>: <msg>" of the first, true). ASSUMED (the session's reading of "one warning" in the
+        plan, where step 1's paragraph above says each refusal is said at boot): the first fault only, the rest kept for a
+        check; challenge it with a file and a line if the code says otherwise.
+     4. no fault: BIKEPARK.at, the frozen copy.
+   CLOSED: a declaration whose reading throws, or rules that throw, park nothing and say one warning; the game boots. */
+const BIKEPARK={at:null,bad:[]};
+function bikeBoot(){ /* SKELETON: filled in by ride step 2's builder; until then it parks nothing and says nothing */ }
 /* ---------- PORTALS by coordinate (#10, La llave) ----------
    PORTALS is keyed by glyph per world: one letter, one destination. That is why every house you
    can enter cost its own glyph and the alphabet ran out. PORTALSAT is keyed by WHERE the door
@@ -12220,6 +12241,7 @@ buildAudit().forEach(function(m){mqwarn("builder",m,true);});
 outfitAudit().forEach(function(m){mqwarn("outfit",m,true);});
 outlineAudit().forEach(function(m){mqwarn("outline",m,true);});   /* a building no door may land in (grep "BUILDINGS FROM OUTLINES") */
 structureAudit().forEach(function(m){mqwarn("structure",m,true);});   /* a pier no door may land on (grep "STRUCTURES STOOD IN A WORLD") */
+bikeBoot();   /* the motorbike parked, or one warning why not (grep "THE MOTORBIKE AT BOOT") */
 panelAudit().forEach(function(m){mqwarn("panel",m,true);});panelInit();   /* the customizing panel a world takes (grep "THE CUSTOMIZING PANEL A WORLD TAKES") */
 if(buildOK())droneRow();
 const SV=loadSave();
