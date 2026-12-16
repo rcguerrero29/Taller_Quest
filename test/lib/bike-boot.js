@@ -181,8 +181,9 @@
        FAIL: GAMEV is mq-v360 and CACHE mq-v361, and the boot came in mq-v361, the two together
    · 9: the new-world guide loses BIKEAT from its list (the gauge in 3D):
        FAIL: docs/NEW-WORLD.md does not list BIKEAT among what a pack may declare (the line with PETPASS and PLANTDIALS)
-   NOT COVERED: a frame of the street drawn in the 3D camera only differs when the motorbike is drawn there, which is step 3's;
-   until then sentence 3's frames are held to the street with none in every camera, as sentence 1's are to the base. */
+   NOT COVERED: none of the 46 stayed green. Limits, as written: a shell without the 3D camera (the gauge's plain one) has it
+   turned on by the street's first lines, so sentences 3, 4, 6, 7 and 8 are asked there with the 3D camera; and a getter
+   that answers differently on a second read is not planted, since bikeSnap reads each key once. */
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
