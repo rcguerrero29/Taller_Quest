@@ -10,7 +10,7 @@
       if its path matches a line there. Closed by default: a new file stays private until somebody adds a
       line and says why in the commit. There is no run without a list (2026-09-28: leaving the flag off
       used to copy every file, and only the read-back stopped it).
-   2. MAP (--map, read from OUTSIDE the repository; one inside it is refused): each personal detail becomes
+   2. MAP (--map, read from OUTSIDE every git checkout; one inside any is refused): each personal detail becomes
       its stand-in ("replace"), or its sentence is taken out and a bracketed note says why it mattered
       ("drop"). Prose is cleaned a PARAGRAPH at a time, so a sentence broken over lines is one sentence.
       In CODE only comments change, never a string and never code, so a game behaves exactly as before
@@ -31,6 +31,9 @@
                                     [--manifest <another allowed list>]      (default: scripts/public-manifest.txt)
          The copy makes the output folder itself and empties nothing: whatever already stands at its name is
          refused, and the folder it goes in must already exist.
+         That folder, and the map's, must be outside every git checkout (a .git folder or file at or above it,
+         looked for by the folder's real path, so a shortcut on the way is followed): this repository, another
+         one, or a home folder kept as one.
          node scripts/clean-copy.js --selftest
 
    The map is JSON, or markdown holding one ```json block as its only fenced block and its only rule text (beside an
@@ -73,6 +76,15 @@ const inside = (p, root) => { const r = path.relative(root, path.resolve(p)); re
 /* what stands at a name, looked at without following a shortcut: null only when nothing does (ENOENT); any other
    failure to look is thrown, so a name that cannot be read is never taken for a free one */
 const standsAt = p => { try { return fs.lstatSync(p); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } };
+/* the folder holding a .git at or above `dir`, by its real path (a .git file, as a linked worktree has, counts), or
+   null; a .git that cannot be looked at is thrown, never taken for none */
+function checkoutAbove(dir) {
+  for (let d = fs.realpathSync.native(dir); ; d = path.dirname(d)) {
+    if (standsAt(path.join(d, '.git'))) return d;
+    if (path.dirname(d) === d) return null;
+  }
+}
+const shownPath = s => String(s).replace(/[\x00-\x1f\x7f]/g, c => '\\x' + c.charCodeAt(0).toString(16).padStart(2, '0'));
 /* a name as a reader reads it: any case, no accents, and every run of anything but a letter or a digit one
    space ("docs/Brañoville_Trip2.md" reads "docs branoville trip2 md"); a letter Unicode does not take apart reads
    as its plain letters ("Ølstad" reads "olstad", "Großweil" reads "grossweil") */
@@ -629,6 +641,16 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   let up = null;
   try { up = fs.statSync(path.dirname(path.resolve(outDir))); } catch (e) { /* refused just below */ }
   if (!up || !up.isDirectory()) throw new Error('the folder the output folder goes in does not exist or is not a folder: make it first, outside every repository, so the copy makes one folder and no more');
+  /* the copy goes outside every git checkout, and the map is kept outside every one: the tests above ask only about
+     this repository, by the names as written, and a plain --out into another checkout was taken. Each is asked of a
+     folder by its real path, so a shortcut on the way is followed to where the folder really is: the output folder's
+     parent (the folder itself is made below), and the map's folder. What cannot be looked at is refused, never taken
+     for no checkout */
+  let outCheckout, mapCheckout;
+  try { outCheckout = checkoutAbove(path.dirname(path.resolve(outDir))); } catch (e) { throw new Error('whether the output folder is inside a git checkout cannot be read (' + (e.code || e.name) + '), so nothing was written: name a folder you can read'); }
+  if (outCheckout) throw new Error('the output folder would be inside a git checkout (' + shownPath(outCheckout) + ', by its real path) — the copy goes outside every repository: name a new folder outside every repository');
+  try { mapCheckout = checkoutAbove(path.dirname(path.resolve(mapFile))); } catch (e) { throw new Error('whether the map is inside a git checkout cannot be read (' + (e.code || e.name) + '), so nothing was written: name a map you can read'); }
+  if (mapCheckout) throw new Error('the map is inside a git checkout (' + shownPath(mapCheckout) + ', by its real path) — it must never be inside any repository, not even untracked');
   const rules = readMap(mapFile);
   const allow = readManifest(manifestFile || path.join(root, 'scripts', 'public-manifest.txt'));
   const C = compile(rules);
@@ -1145,6 +1167,55 @@ function selftest() {
     const dotNames = ['/a/b../c', '/a/...'].concat(path.sep === '/' ? ['/a/..\\b'] : []).filter(p => !inside(p, '/a'));
     mark(!dotNames.length, 'inside() itself: /a holds /a/b../c and /a/..., and, where \\ is part of a name (not on Windows), /a/..\\b',
       'missed ' + dotNames.join(' '));
+    /* C3: the copy goes outside every git checkout, and the map is kept outside every one, each asked by its folder's
+       real path. A plain --out into another checkout was taken, and the copy was written into it. The other checkout
+       is made here, in the lab, with one commit (no hooks, no signing, whatever the person's own git settings) so a
+       linked worktree can be made from it */
+    const other = at('other'), realOf = p => shownPath(fs.realpathSync.native(p));
+    const labGit = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=lab', '-c', 'user.email=lab@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...a], { cwd, env: noGitEnv, stdio: 'ignore' });
+    fs.mkdirSync(path.join(other, 'deep', 'sub'), { recursive: true }); fs.writeFileSync(path.join(other, 'deep', 'notes.txt'), 'a file of another checkout\n');
+    labGit(other, 'init', '-q'); labGit(other, 'add', '-A'); labGit(other, 'commit', '-q', '-m', 'lab');
+    const outIn = d => 'the output folder would be inside a git checkout (' + realOf(d) + ', by its real path) — the copy goes outside every repository: name a new folder outside every repository';
+    /* C3.1 */
+    o = labRun(path.join(other, 'copy'));
+    mark(o === outIn(other) && !fs.existsSync(path.join(other, 'copy')), 'a new --out inside another throwaway checkout',
+      (o || 'it copied') + (fs.existsSync(path.join(other, 'copy')) ? ' [' + listOf(path.join(other, 'copy')) + ']' : ''));
+    /* C3.2: a real map stands there, so a run that took it would copy */
+    const otherMap = path.join(other, 'deep', 'map.json'), otherMapOut = at('map-in-checkout-copy');
+    fs.copyFileSync(labMap, otherMap);
+    o = twoRun(otherMap, otherMapOut, labRepo);
+    mark(o === 'the map is inside a git checkout (' + realOf(other) + ', by its real path) — it must never be inside any repository, not even untracked' && !fs.existsSync(otherMapOut),
+      'a map inside another checkout', (o || 'it copied') + (fs.existsSync(otherMapOut) ? ' [' + listOf(otherMapOut) + ']' : ''));
+    /* C3.3: a linked worktree's .git is a file naming where its store is, not a folder */
+    const wt = at('worktree');
+    labGit(other, 'worktree', 'add', '--detach', wt);
+    const wtGit = standsAt(path.join(wt, '.git'));
+    o = labRun(path.join(wt, 'copy'));
+    mark(!!wtGit && wtGit.isFile() && o === outIn(wt) && !fs.existsSync(path.join(wt, 'copy')), 'a linked worktree\'s folder (its .git is a file)',
+      (o || 'it copied') + (wtGit && wtGit.isFile() ? '' : ' (git made no .git file there)') + (fs.existsSync(path.join(wt, 'copy')) ? ' [' + listOf(path.join(wt, 'copy')) + ']' : ''));
+    /* C3.4: the shortcut leads below the checkout's top, so a walk up the path as written passes no .git on its way */
+    const hop = at('hop'), hopOut = path.join(other, 'deep', 'sub', 'copy');
+    fs.symlinkSync(path.join(other, 'deep', 'sub'), hop, 'junction');
+    o = labRun(path.join(hop, 'copy'));
+    mark(o === outIn(other) && !fs.existsSync(hopOut), '--out reached through a shortcut whose real path is inside a checkout',
+      (o || 'it copied') + (fs.existsSync(hopOut) ? ' [' + listOf(hopOut) + ']' : ''));
+    /* C3.5: a .git that cannot be looked at is never taken for none, for the output folder's parent and for the map's
+       folder, each in a run of its own (fs.lstatSync wrapped to throw EACCES for that one <folder>/.git) */
+    const lockedGit = (dir, out) => {
+      const g = path.join(fs.realpathSync.native(dir), '.git');
+      fs.lstatSync = function (p, ...a) { if (path.resolve(String(p)) === g) throw Object.assign(new Error('EACCES: permission denied, lstat'), { code: 'EACCES' }); return realLstat.call(fs, p, ...a); };
+      try { return labRun(out); } finally { fs.lstatSync = realLstat; }
+    };
+    const lockedOut = at('locked-out-copy'), lockedMap = at('locked-map-copy');
+    const unread = [lockedGit(lab, lockedOut), lockedGit(labBox, lockedMap)];
+    mark(unread[0] === 'whether the output folder is inside a git checkout cannot be read (EACCES), so nothing was written: name a folder you can read'
+      && unread[1] === 'whether the map is inside a git checkout cannot be read (EACCES), so nothing was written: name a map you can read' && !fs.existsSync(lockedOut) && !fs.existsSync(lockedMap),
+      'lstat of `<d>/.git` throws EACCES (wrapped) → the "cannot be read" sentence', JSON.stringify(unread.map(x => x || 'it copied')) + [lockedOut, lockedMap].filter(p => fs.existsSync(p)).map(p => ' (' + path.basename(p) + ' was made)').join(''));
+    /* C3.6 */
+    const freeOut = at('free-copy');
+    o = labRun(freeOut);
+    let freeText = null; try { freeText = fs.readFileSync(path.join(freeOut, 'docs', 'a.md'), 'utf8'); } catch (e) { /* nothing was copied */ }
+    mark(!o && freeText === '# A\n\nDinner with [partner] on Friday.\n', 'an --out and a map outside every checkout still copy (the existing passing runs stay green)', (o || 'it copied') + ' ' + JSON.stringify(freeText));
     /* C1.7c: run()'s own refusal is reached past ruleFault by a tracked name holding \..\, which git keeps on Linux and on
        a Mac as one plain name and Windows reads as a step out of its folder. Last, because it adds a file to the lab */
     if (process.platform === 'win32') console.log('  --   C1.7c and C1.7e not run: on Windows \\ is a step between folders, so git keeps no name holding it');
