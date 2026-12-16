@@ -78,12 +78,18 @@
      warning, the key's. A refusal of exactly 160 characters: the page's motorbike is handed one more colourway (lines run
      after engine/shapes.js) whose name makes the way refusal 160, and the warning keeps it whole.
    · 5. The pack as it ships, its CAMERAS made ["top","front"] by the boot's first lines (the shape library then not loaded):
-     a declaration the rules would pass and one with four faults each draw the camera refusal alone, said whole, once.
+     a declaration the rules would pass and one with four faults each draw the camera refusal alone, said whole, once; and a
+     declaration whose getters count their reads (the one in 8) draws it with none of its keys read, since the rules are not
+     asked.
    · 7. A getter that throws, a Proxy whose every trap throws, and a motorbike whose colourways throw when read (the rules
      throw): each the "read" refusal alone, said once, whole, with the error's own words, and the page booted with no error.
      And two getters that throw a thing with no words, Object.create(null) and a Proxy whose every trap throws: the refusal
      says "it threw something with no words"; on all five the game boots on past the motorbike to the save (SV exists).
-   · 8. On each good page, after the boot: BIKEAT's x, world, way and turn changed, BIKEPARK.at written to and replaced:
+   · 8 (and 3: READ ONCE). A declaration whose four getters count their reads and answer differently from the second read
+     on (world bk then bm, x 15 then 1, y 3 then 1, turn 0 then 2; bm (1,1) is itself a good place, so a boot that read a key
+     twice would park there and say nothing): parked at its first answers, {bk,15,3,0} in the first colourway, each key read
+     exactly once, so the copy parked is the very value the rules passed.
+     On each good page, after the boot: BIKEAT's x, world, way and turn changed, BIKEPARK.at written to and replaced:
      BIKEPARK.at is not BIKEAT and reads the same as before.
    · 2 is test/lib/bike-seam.js's sentence 8 (a grep, plain node). 9 is read in plain node first: docs/TAGS.md's row for
      BIKEAT naming `bikeFaults` and `THE MOTORBIKE AT BOOT`; docs/NEW-WORLD.md's list and paragraph; and scripts/pick-checks.js's
@@ -195,8 +201,8 @@
    · 9: the new-world guide loses BIKEAT from its list (the gauge in 3D):
        FAIL: docs/NEW-WORLD.md does not list BIKEAT among what a pack may declare (the line with PETPASS and PLANTDIALS)
    NOT COVERED: none of the 46 stayed green. Limits, as written: a shell without the 3D camera (the gauge's plain one) has it
-   turned on by the street's first lines, so sentences 3, 4, 6, 7 and 8 are asked there with the 3D camera; and a getter
-   that answers differently on a second read is not planted, since bikeSnap reads each key once. */
+   turned on by the street's first lines, so sentences 3, 4, 6, 7 and 8 are asked there with the 3D camera. (A getter that
+   answers differently on a second read was not planted then; it is now, READ ONCE above.) */
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -523,6 +529,16 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
     if (stood(nm, r)) { refused(nm, r, [rule], wrong, fix); pageErrs(nm, r); await sameRows(nm, r); } await r.close(); }));
   GOODS.forEach(([nm, d]) => asks.push(async () => { const r = await asked(nm, { street: true, bike: json(d) });
     if (stood(nm, r)) { parked(nm, r, d); pageErrs(nm, r); await sameRows(nm, r); } await r.close(); }));
+  /* READ ONCE: a declaration whose four getters count their reads and answer differently from the second read on; bm (1,1)
+     turned 2 is itself a good place, so a boot that read a key twice, or parked BIKEAT again instead of what the rules were
+     handed, would park there and say nothing */
+  const COUNTED = '(()=>{const n={},o={};[["world","bk","bm"],["x",15,1],["y",3,1],["turn",0,2]].forEach(([k,a,b])=>Object.defineProperty(o,k,{enumerable:true,get(){n[k]=(n[k]||0)+1;return n[k]===1?a:b;}}));window.__bikeReads=n;return o;})()';
+  const readsOf = r => r.p.pp.evaluate(() => Object.assign({}, window.__bikeReads));
+  asks.push(async () => { const nm = 'a declaration whose getters answer differently a second time', r = await asked(nm, { street: true, bike: COUNTED });
+    if (stood(nm, r)) { parked(nm, r, D('bk', 15, 3)); pageErrs(nm, r); await sameRows(nm, r);
+      const n = await readsOf(r);
+      if (json(n) !== json({ world: 1, x: 1, y: 1, turn: 1 })) F.push(nm + ': BIKEAT\'s keys were read ' + json(n) + ' time(s), and the boot reads each once'); }
+    await r.close(); });
   /* declared as a pack declares it (`const BIKEAT=` in a classic script before the engine, as a pack's maps.js says it): a
      binding of the page and no property of window, where every other page plants window.BIKEAT; a boot that read only
      window.BIKEAT would pass every page above and ignore every real pack's motorbike without a word */
@@ -568,9 +584,17 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
       else { refused(nm, r, ['camera'], CAMWRONG, CAMFIX); pageErrs(nm, r);
         if (r.s.shapes) said.push(nm + ': the shape library loaded all the same, so a library refusal could not have shown'); }
       await r.close(); }));
+  /* 5 · without the 3D camera the rules are not asked, so not one key of the declaration is read */
+  asks.push(async () => { const nm = 'no 3D camera, a declaration that counts its reads', r = await asked(nm, { cams: ['top', 'front'], bike: COUNTED });
+    if (!r.s.engine || !r.p.hit.includes('boot')) F.push(nm + ': the page has no BIKEPARK or never asked for engine/boot.js, so nothing was asked');
+    else if (r.s.cams.indexOf('3d') >= 0) F.push(nm + ': the page still has the 3D camera (' + r.s.cams.join(', ') + '), so nothing was asked');
+    else { refused(nm, r, ['camera'], CAMWRONG, CAMFIX); pageErrs(nm, r);
+      const n = await readsOf(r);
+      if (Object.keys(n).length) F.push(nm + ': BIKEAT\'s keys were read ' + json(n) + ', and without the 3D camera the rules are not asked'); }
+    await r.close(); });
   await run(asks);
   await S0.close();
-  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, two said as a pack says them (const BIKEAT), three faults at once, one of ' + LIMIT + ' characters, five that cannot be read and two with no 3D camera');
+  said.push(PLANTS.length + ' refusals planted on the street, ' + GOODS.length + ' near misses beside them, one whose getters count their reads, two said as a pack says them (const BIKEAT), three faults at once, one of ' + LIMIT + ' characters, five that cannot be read and three with no 3D camera');
   if (!F.length) console.log('  COUNT-ONLY: the motorbike at boot: ' + said.join('; '));
   return F;
 }
