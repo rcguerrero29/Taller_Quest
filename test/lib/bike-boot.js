@@ -55,8 +55,11 @@
      (STRUCTURES), so the rows are stamped. A street page with no BIKEAT is opened first; a street page that does not stand
      both worlds, its building and its arcade, or never asked for engine/boot.js, is a red that says nothing was asked.
    · 1. Three pages of the pack as it ships: this engine twice and the base's engine/engine.js (`git show <base>`, origin/main
-     or --base <ref>, handed to the page by route; a page that never asked for it is a red). On the first: no BIKEAT,
-     BIKEPARK.at null, its list empty, no log entry of kind "bike" and no console line of the motorbike, BIKEPARK frozen. Then
+     or --base <ref>, handed to the page by route; a page that never asked for it is a red). CLOSED: a base this clone
+     cannot read is a red that says how to fetch it, not a note (until the fixer's change of 2026-12-16 it was a note, and
+     the frames went unasked with a green); every checkout on GitHub fetches every branch (fetch-depth 0), and the engine's
+     own check is already red without origin/main (test/engine.smoke.js, grep "no git, or no origin/main").
+     On the first: no BIKEAT, BIKEPARK.at null, its list empty, no log entry of kind "bike" and no console line of the motorbike, BIKEPARK frozen. Then
      every world's rows, rows0, grid and people and the solid letters, and a frame of every world in every camera (the
      clock, performance.now and the dice held, the player on the world's first tile a person may stand on; the 3D frame
      rendered and read back), each frame drawn twice on its page and the same both times, of more than one colour, and
@@ -227,6 +230,12 @@
        FAIL: an unknown key whose getter counts its reads: the key colour was read 1 time(s), and a key the motorbike does not have is named, never read
    · 4: each fault in BIKEPARK.bad left unfrozen (the list itself still frozen):
        FAIL: the way into the park: a fault in BIKEPARK.bad can still be changed, and each is frozen
+   · 1: the base named but missing, the copy as the tree is, run with `--base no-such-base-ride2` (the green control is the
+     same copy run with `--base origin/main`):
+       FAIL: the base's engine (no-such-base-ride2) could not be read (fatal: invalid object name 'no-such-base-ride2'.), so the pack's rows and frames were not held to it, and that is not a pass: fetch it first (git fetch origin), or name with --base a commit this clone holds, such as origin/main
+     and a remote's branch that is not there, `--base origin/no-such-branch-ride2`, red with "fetch it first (git fetch
+     origin no-such-branch-ride2), or name with --base a commit this clone holds". With the red put back to the note it was
+     (the plant of the hole itself), `--base no-such-base-ride2` is GREEN, exit 0: the frames went unasked without a red.
    NOT COVERED HERE, AND WHERE IT IS HELD:
    · the version: GAMEV left at mq-v360 is GREEN in this check since it stopped reading the version (9, above), and in
      `node test/bump.js origin/main`. It is held by test/smoke.js's version lockstep (grep "version lockstep"), not by this
@@ -430,6 +439,11 @@ function baseEngine() {
   try { return { ref, src: execFileSync('git', ['-C', ROOT, 'show', ref + ':engine/engine.js'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }) }; }
   catch (e) { return { ref, why: String(e.stderr || e.message).split('\n')[0] }; }
 }
+/* how to fetch a base this clone does not hold, said with the red: a remote's branch by its own name, anything else named
+   again as a commit this clone holds (on GitHub every checkout fetches every branch, fetch-depth 0, so origin/main is there) */
+function fetchHow(ref) { const m = /^origin\/([\w.\/-]+)$/.exec(ref);
+  return m ? 'fetch it first (git fetch origin ' + m[1] + '), or name with --base a commit this clone holds'
+    : 'fetch it first (git fetch origin), or name with --base a commit this clone holds, such as origin/main'; }
 /* the first numbers the strong source gives, held for a page run alone (test/engine.smoke.js hands its own to every page) */
 const DICE0 = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;crypto.getRandomValues=a=>{if(first&&a instanceof Uint32Array&&a.length===1){first=false;a[0]=12345;return a;}return g(a);};})();';
 /* the game's own loop never runs on these pages (nothing walks, nothing moves between two pages); a frame is drawn by hand */
@@ -536,7 +550,7 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
           if (B.err.length) F.push('the pack on ' + B0.ref + '\'s engine threw: ' + B.err[0].split('\n')[0]);
           said.push('the pack declares no BIKEAT: nothing parked, nothing said, and every world\'s rows and its ' + n + ' frames (' + s.cams.length + ' cameras by ' + s.worlds.length + ' worlds, ' + n0 + ' held to a second page first) the same as on ' + B0.ref + '\'s engine'); }
         await B.pp.close(); }
-      else said.push('the base\'s engine (' + B0.ref + ') could not be read (' + B0.why + '), so the frames were NOT held to it');
+      else F.push('the base\'s engine (' + B0.ref + ') could not be read (' + B0.why + '), so the pack\'s rows and frames were not held to it, and that is not a pass: ' + fetchHow(B0.ref));
     }
     await A1.close(); }
 
