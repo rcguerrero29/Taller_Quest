@@ -37,8 +37,9 @@
 
    Run:  node scripts/clean-copy.js --map <file outside the repo> --out <a new folder outside the repo>
                                     [--manifest <another allowed list>]      (default: scripts/public-manifest.txt)
-         The copy makes the output folder itself, closed to all but the person running it (0700), and empties
-         nothing: whatever already stands at its name is refused, and the folder it goes in must already exist.
+         The copy makes the output folder itself, closed to all but the person running it (0700; on Windows, which
+         has no such mode, it inherits its permissions from the folder it goes in), and empties nothing: whatever
+         already stands at its name is refused, and the folder it goes in must already exist.
          That folder, and the one the map really stands in (its own name may be a shortcut), must be outside every
          git checkout (a .git folder, file or shortcut at or above it, looked for by the real path, so a shortcut on
          the way is followed): this repository, another one, or a home folder kept as one. A .. in --out or --map
@@ -695,7 +696,8 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
      made (Windows without the right to make them, or core.symlinks false) git writes one out as a plain file holding
      the path it points at, which the working folder cannot tell from any other file */
   const links = new Set(execFileSync('git', ['ls-files', '-s', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(l => l.startsWith('120000 ')).map(l => l.slice(l.indexOf('\t') + 1)));
-  /* only the person running the copy can look into it while it holds what was copied */
+  /* only the person running the copy can look into it while it holds what was copied (on Windows the mode is not
+     applied, and the folder inherits its permissions from the folder it goes in) */
   try { fs.mkdirSync(outDir, { mode: 0o700 }); } catch (e) { throw new Error(e.code === 'EEXIST' ? 'something appeared at the output folder\'s name after it was looked at, so nothing was written: name a new folder' : 'the output folder could not be made (' + (e.code || e.name) + '), so nothing was written'); }
   const written = new Map();
   let binaries = 0, changed = 0;
@@ -1101,12 +1103,18 @@ function selftest() {
     if (process.platform === 'win32') console.log('  --   C1.6 not run: on Windows a folder has no mode bits that say who can look into it');
     else {
       const closed = at('closed'), old = process.umask(0o022);
-      let during;
-      try { o = labRun(closed); } finally { during = process.umask(old); }
+      let during, first = null;
+      /* the mode is looked at when the first file is written into the folder too, not only after the run: a folder
+         made open and closed once the copy is in it was open while it held what was copied */
+      try {
+        fs.writeFileSync = function (p, ...a) { if (first === null && typeof p === 'string' && path.resolve(p).startsWith(closed + path.sep)) first = fs.statSync(closed).mode & 0o777; return realWrite.call(fs, p, ...a); };
+        o = labRun(closed);
+      } finally { fs.writeFileSync = realWrite; during = process.umask(old); }
       const mode = fs.existsSync(closed) ? fs.statSync(closed).mode & 0o777 : null;
-      mark(!o && mode === 0o700 && fs.existsSync(path.join(closed, 'docs', 'a.md')) && during === 0o022,
+      mark(!o && mode === 0o700 && first === 0o700 && fs.existsSync(path.join(closed, 'docs', 'a.md')) && during === 0o022,
         'the new folder is made 0700, with process.umask(0o022) set around the run and the old umask put back',
-        (o || 'it copied') + ', mode ' + (mode === null ? 'none' : mode.toString(8)) + ', umask during the run ' + during.toString(8));
+        (o || 'it copied') + ', mode ' + (mode === null ? 'none' : mode.toString(8)) + ', mode when the first file was written '
+        + (first === null ? 'none' : first.toString(8)) + ', umask during the run ' + during.toString(8));
     }
     /* C1.8: a name that cannot be looked at is never taken for a free one */
     const locked = at('locked');
@@ -1127,6 +1135,18 @@ function selftest() {
     mark(saidScope.startsWith(LEFT + '\nFAIL\n- rule #7 is limited by "files"') && fs.existsSync(at('scope-copy/docs/a.md')),
       'a command-line run refused after the copy is written (a "files" limit that matches none of its text files) leaves its folder and prints the "left" line too',
       JSON.stringify(saidScope.split('\n').slice(0, 3)) + ' [' + listOf(at('scope-copy')) + ']');
+    /* C1.6b: the folder a FAIL leaves holds what was copied, and can hold a detail that survived, so it is as closed as
+       the one a run that passes makes: the command line, with the umask set to 022 around it as in C1.6 */
+    if (process.platform === 'win32') console.log('  --   C1.6b not run: on Windows a folder has no mode bits that say who can look into it');
+    else {
+      const leftAt = at('closed-left'), old = process.umask(0o022);
+      let saidClosed = '';
+      try { saidClosed = labCli(path.join(labBox, 'map-scope.json'), leftAt, labAllowed); } finally { process.umask(old); }
+      const mode = fs.existsSync(leftAt) ? fs.statSync(leftAt).mode & 0o777 : null;
+      mark(saidClosed.startsWith(LEFT + '\nFAIL\n') && fs.existsSync(path.join(leftAt, 'docs', 'a.md')) && mode === 0o700,
+        'the folder a command-line run leaves after a FAIL (C1.9b\'s "files" limit) is 0700 too, with process.umask(0o022) set around the run',
+        JSON.stringify(saidClosed.split('\n').slice(0, 2)) + ', mode ' + (mode === null ? 'none' : mode.toString(8)));
+    }
     /* C1.9c: so does a run whose read-back finds a detail that survived; and nothing on the command line deletes */
     const src = fs.readFileSync(__filename, 'utf8'), cliSrc = src.slice(src.lastIndexOf('\nif (require.main === module) {'), src.lastIndexOf('\nmodule.exports'));
     const cliDeletes = cliSrc.length > 100 ? (cliSrc.match(/rmSync|rmdirSync|unlinkSync|\brm\(/g) || []).join(', ') : 'its source was not found';
