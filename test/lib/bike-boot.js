@@ -98,10 +98,12 @@
      plant took (typeof BIKEAT there throws a ReferenceError, or the page is a red that says it did not test what it says),
      and its only page error is the plant's own; then the game boots on to the save, BIKEPARK.bad holds exactly the "read"
      refusal with the words the page's own read of BIKEAT throws, said once, whole, frozen, and BIKEPARK.at is null.
-   · 8 (and 3: READ ONCE). A declaration whose four getters count their reads and answer differently from the second read
-     on (world bk then bm, x 15 then 1, y 3 then 1, turn 0 then 2; bm (1,1) is itself a good place, so a boot that read a key
-     twice would park there and say nothing): parked at its first answers, {bk,15,3,0} in the first colourway, each key read
-     exactly once, so the copy parked is the very value the rules passed.
+   · 8 (and 3: READ ONCE). A declaration whose five getters, one for each key BIKEKEYS lists, count their reads and answer
+     differently from the second read on (world bk then bm, x 15 then 1, y 3 then 1, turn 0 then 2, way the first colourway
+     then the second; bm (1,1) is itself a good place, so a boot that read a key twice would park there, or in the second
+     colourway, and say nothing): parked at its first answers, {bk,15,3,0} in the first colourway, each of the five keys read
+     exactly once, so the copy parked is the very value the rules passed. (Until the second fresh read, below, the getters
+     were four and `way` was not counted.)
      On each good page, after the boot: BIKEAT's x, world, way and turn changed, BIKEPARK.at written to and replaced:
      BIKEPARK.at is not BIKEAT and reads the same as before.
    · 2 is test/lib/bike-seam.js's sentence 8 (a grep, plain node). 9 is read in plain node first: docs/TAGS.md's row for
@@ -245,11 +247,12 @@
      and a remote's branch that is not there, `--base origin/no-such-branch-ride2`, red with "fetch it first (git fetch
      origin no-such-branch-ride2), or name with --base a commit this clone holds". With the red put back to the note it was
      (the plant of the hole itself), `--base no-such-base-ride2` is GREEN, exit 0: the frames went unasked without a red.
-   PLANTED AFTER A SECOND FRESH READ (2026-12-16: a second reader found a hole the check stayed green on; the round-2
+   PLANTED AFTER A SECOND FRESH READ (2026-12-16: a second reader found two holes the check stayed green on; the round-2
    fixer planted each in a cp -a copy outside the repository, its git dir a mirror of its own, run as `node
    test/lib/bike-boot.js --index content/gauge/index-3d.html`: red, exit 1, with the first FAIL line it printed, word for
    word; then the SAME copy with the fault taken out, every planted file byte for byte the tree's again, green, exit 0; the
-   copy deleted after each):
+   copy deleted after each. The read counts quoted above for the first fresh read were printed while four getters were
+   counted; since this read `way` is counted too, so the same plants would now print it as well):
    · 7: the first line of bikeBoot put back as it was, typeof BIKEAT asked bare outside every try (a pack's const BIKEAT
      whose making throws then stops the rest of engine.js, and the game never starts; green before, since no page declared
      such a const):
@@ -258,6 +261,11 @@
      nothing, no warning in the log or on the console, and BIKEPARK can still be changed after the boot
    · 7, the page's own guard: the script of its own handed a const that does not throw, so nothing is left unreadable:
        FAIL: a pack's const BIKEAT whose making throws, in a script of its own: typeof BIKEAT on the page gave a value, and a const BIKEAT whose making threw throws a ReferenceError naming it, so the plant did not take and the page did not test what it says
+   · 8 (read once): bikeSnap reads `way` twice (green before, when the getters were four and `way` was not counted):
+       FAIL: a declaration whose getters answer differently a second time: BIKEPARK.at is {"world":"bk","x":15,"y":3,"turn":0,"way":"teal and graphite"}, and a good declaration parks {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream"}
+     and "... BIKEAT's keys were read {"world":1,"x":1,"y":1,"turn":1,"way":2} time(s), and the boot reads each once"
+   · 8 (read once): the parked way read again from BIKEAT.way, not from the snapshot (green before, the same way): the same
+     two lines, word for word.
    NOT COVERED HERE, AND WHERE IT IS HELD:
    · the version: GAMEV left at mq-v360 is GREEN in this check since it stopped reading the version (9, above), and in
      `node test/bump.js origin/main`. It is held by test/smoke.js's version lockstep (grep "version lockstep"), not by this
@@ -619,15 +627,16 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
     if (stood(nm, r)) { refused(nm, r, [rule], wrong, fix); pageErrs(nm, r); await sameRows(nm, r); } await r.close(); }));
   GOODS.forEach(([nm, d]) => asks.push(async () => { const r = await asked(nm, { street: true, bike: json(d) });
     if (stood(nm, r)) { parked(nm, r, d); pageErrs(nm, r); await sameRows(nm, r); } await r.close(); }));
-  /* READ ONCE: a declaration whose four getters count their reads and answer differently from the second read on; bm (1,1)
-     turned 2 is itself a good place, so a boot that read a key twice, or parked BIKEAT again instead of what the rules were
-     handed, would park there and say nothing */
-  const COUNTED = '(()=>{const n={},o={};[["world","bk","bm"],["x",15,1],["y",3,1],["turn",0,2]].forEach(([k,a,b])=>Object.defineProperty(o,k,{enumerable:true,get(){n[k]=(n[k]||0)+1;return n[k]===1?a:b;}}));window.__bikeReads=n;return o;})()';
+  /* READ ONCE: a declaration whose five getters, one for each key BIKEKEYS lists, count their reads and answer differently
+     from the second read on (its way the first colourway, then the second); bm (1,1) turned 2 is itself a good place, so a
+     boot that read a key twice, or parked BIKEAT again instead of what the rules were handed, would park there or in the
+     second colourway and say nothing */
+  const COUNTED = '(()=>{const n={},o={};[["world","bk","bm"],["x",15,1],["y",3,1],["turn",0,2],["way",' + json(NAMES[0]) + ',' + json(NAMES[1]) + ']].forEach(([k,a,b])=>Object.defineProperty(o,k,{enumerable:true,get(){n[k]=(n[k]||0)+1;return n[k]===1?a:b;}}));window.__bikeReads=n;return o;})()';
   const readsOf = r => r.p.pp.evaluate(() => Object.assign({}, window.__bikeReads));
   asks.push(async () => { const nm = 'a declaration whose getters answer differently a second time', r = await asked(nm, { street: true, bike: COUNTED });
     if (stood(nm, r)) { parked(nm, r, D('bk', 15, 3)); pageErrs(nm, r); await sameRows(nm, r);
       const n = await readsOf(r);
-      if (json(n) !== json({ world: 1, x: 1, y: 1, turn: 1 })) F.push(nm + ': BIKEAT\'s keys were read ' + json(n) + ' time(s), and the boot reads each once'); }
+      if (json(n) !== json({ world: 1, x: 1, y: 1, turn: 1, way: 1 })) F.push(nm + ': BIKEAT\'s keys were read ' + json(n) + ' time(s), and the boot reads each once'); }
     await r.close(); });
   /* a key the motorbike does not have is named, never read: its getter counts its reads */
   asks.push(async () => { const nm = 'an unknown key whose getter counts its reads', r = await asked(nm, { street: true, bike: '{world:"bk",x:15,y:3,turn:0,get colour(){window.__colourReads=(window.__colourReads||0)+1;return "red";}}' });

@@ -873,10 +873,10 @@ function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong
      1. no BIKEAT: nothing at all, no warning; every pack today (Meridian, the gauge, the oven world) stops here.
      2. CAMS without "3d": the camera refusal alone, and the rules are NOT asked: engine/boot.js loads the shape library only
         with the 3D camera or STRUCTURES, so `library` would misname it.
-     3. bikeFaults, handed: a SNAPSHOT of BIKEAT (bikeSnap: each of its own keys BIKEKEYS lists read once, its other own keys
-        named with nothing read, so a getter is read once and the copy parked is the very value the rules passed); the worlds'
-        rows as the outlines and the structures stamped them (WORLD_DEFS); bikePlaces (outlinePlaces, arrivals, and every
-        person a world stands still); the shape library (SHAPES); TROLLEYAT; PORTALS.
+     3. bikeFaults, handed: a SNAPSHOT of BIKEAT (bikeSnap: each of its own keys BIKEKEYS lists, all five, read once, its
+        other own keys named with nothing read, so a getter is read once and the copy parked is the very value the rules
+        passed); the worlds' rows as the outlines and the structures stamped them (WORLD_DEFS); bikePlaces (outlinePlaces,
+        arrivals, and every person a world stands still); the shape library (SHAPES); TROLLEYAT; PORTALS.
      4. any fault: no motorbike, and ONE warning, mqwarn("bike", "<rule>: <msg>" of the first fault, true). ASSUMED (the
         session's reading of "one warning" in the plan; step 1's paragraph above said each refusal, and now says this): the
         first fault only; the rest are kept in BIKEPARK.bad for a check. No fault: BIKEPARK.at, the frozen copy.
