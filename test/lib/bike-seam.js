@@ -59,9 +59,13 @@
      library handed in behind a watch that refuses and writes down every change (a list reversed and put back is seen),
      and of the declaration every read of a key BIKEKEYS does not list; each thing handed is also compared, as JSON,
      before and after the call. A throw is a red with the plant's name, never a crash.
+   · Sentence 8 reads every file of the three packs for BIKEAT or any of the block's names; every engine file and the shell
+     (index.html) for any of them outside the block; and the block itself, with its comments and its words in quotes
+     blanked out, for bikeFaults named more than once (where it is declared) or BIKEAT named at all.
 
-   PLANTED (2026-12-16, 50 faults, each alone in a cp -a copy of the tree outside the repository, run there as
-   `node test/lib/bike-seam.js`; all 50 red, exit 1, each with the first FAIL line it printed, word for word):
+   PLANTED (2026-12-16, 54 faults, each alone in a cp -a copy of the tree outside the repository, run there as
+   `node test/lib/bike-seam.js`; all 54 red, exit 1, each with the first FAIL line it printed, word for word; the four
+   marked (extra) are the builder's, for sentence 8, beyond the fourteen kinds asked for):
    · (a) shape never fires:
        FAIL: the rule "shape" did not go red on its plant (a list): it named key (BIKEAT says "0", which a parked motorbike does not have; say only world, x, y, turn and way), world (BIKEAT world is undefined, which is no world this pack lays; name one of its worlds by its id), grid (BIKEAT x is undefined, not a whole number; park it on a whole tile), grid (BIKEAT y is undefined, not a whole number; park it on a whole tile), turn (BIKEAT turn is undefined, not 0, 1, 2 or 3; say 0 to face down, 1 to face left, 2 to face up or 3 to face right)
    · (a) key never fires:
@@ -160,6 +164,14 @@
        FAIL: engine/engine.js has no BIKESAYN, one of the motorbike's tables, so a rule that reads it was not asked
    · (n) DIRS renamed:
        FAIL: engine/engine.js has no line that starts "const DIRS=", so the turn's facings cannot be held to DIRS
+   · (extra) the rules called inside their own block as the engine loads:
+       FAIL: the motorbike's block names bikeFaults 2 time(s) outside its comments and its words, and it is named once, where it is declared: nothing calls it yet
+   · (extra) Meridian declares a BIKEAT:
+       FAIL: content/meridian/maps.js:209 says BIKEAT, and no world parks the motorbike or calls its rules yet
+   · (extra) the 3D camera calls the rules:
+       FAIL: the motorbike's rules are named outside their own block, and nothing may call them yet: engine/engine3d.js:8 (bikeFaults), engine/engine3d.js:8 (bikeFaults)
+   · (extra) the gauge names a table of the rules:
+       FAIL: content/gauge/maps.js:13 says BIKEKEYS, and no world parks the motorbike or calls its rules yet
    · (n) content/meridian removed:
        FAIL: this tree has no content/meridian, so whether that world declares a BIKEAT was not asked
 
@@ -184,6 +196,17 @@ function stmtEnd(src, i) {
     else if (c === ';' && !depth) return j + 1;
   }
   return -1;
+}
+/* code with its comments and its words in quotes blanked out, so a name is found only where it is code */
+function blank(src) {
+  let out = '';
+  for (let j = 0; j < src.length; j++) {
+    const c = src[j], d = src[j + 1];
+    if (c === '/' && (d === '/' || d === '*')) { const e = d === '/' ? src.indexOf('\n', j) : src.indexOf('*/', j + 2) + 1; const k = e <= 0 ? src.length - 1 : e; out += ' '.repeat(k - j + 1); j = k; continue; }
+    if (c === '"' || c === "'" || c === '`') { let k = j + 1; for (; k < src.length && src[k] !== c; k++) if (src[k] === '\\') k++; out += ' '.repeat(Math.min(k, src.length - 1) - j + 1); j = k; continue; }
+    out += c;
+  }
+  return out;
 }
 /* the start of a statement that opens a line with `head`, or -1 */
 const lineAt = (src, head) => { const i = src.indexOf('\n' + head); return i < 0 ? -1 : i + 1; };
@@ -531,9 +554,15 @@ function nodeCheck() {
   const files = d => { const out = []; const walk = p => fs.readdirSync(path.join(ROOT, p), { withFileTypes: true }).forEach(e => {
     const q = p + '/' + e.name; if (e.isDirectory()) walk(q); else if (/\.(js|html)$/.test(e.name)) out.push(q); }); if (fs.existsSync(path.join(ROOT, d))) walk(d); return out; };
   ['content/meridian', 'content/gauge', 'content/horno'].forEach(d => files(d).forEach(f => { const t = read(f).split('\n');
-    t.forEach((l, i) => { if (/\bBIKEAT\b/.test(l)) F.push(f + ':' + (i + 1) + ' says BIKEAT, and no world parks the motorbike yet'); }); }));
+    t.forEach((l, i) => { const m = new RegExp('\\b(' + ['BIKEAT'].concat(NEW).join('|') + ')\\b').exec(l);
+      if (m) F.push(f + ':' + (i + 1) + ' says ' + m[1] + ', and no world parks the motorbike or calls its rules yet'); }); }));
   const blockFrom = src.lastIndexOf('/*', region.from) >= 0 && src.slice(src.lastIndexOf('/*', region.from), region.from).indexOf(MARK) >= 0 ? src.lastIndexOf('/*', region.from) : -1;
   if (blockFrom < 0) F.push('the comment that opens the motorbike\'s block, ' + JSON.stringify(MARK) + ', is not right before its tables in engine/engine.js');
+  /* and inside the block itself: with its comments and its words in quotes set aside, bikeFaults is named once (where it is
+     declared) and BIKEAT never, so nothing in it reads a pack's declaration or calls the rules as the engine loads */
+  { const bare = blank(region.code), nf = (bare.match(/\bbikeFaults\b/g) || []).length, nb = (bare.match(/\bBIKEAT\b/g) || []).length;
+    if (nf !== 1) F.push('the motorbike\'s block names bikeFaults ' + nf + ' time(s) outside its comments and its words, and it is named once, where it is declared: nothing calls it yet');
+    if (nb) F.push('the motorbike\'s block reads BIKEAT ' + nb + ' time(s) outside its comments and its words, and no boot reads a pack\'s BIKEAT yet'); }
   const callers = [];
   files('engine').concat(fs.existsSync(path.join(ROOT, 'index.html')) ? ['index.html'] : []).forEach(f => { const t = read(f);
     NEW.concat(['BIKEAT']).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
