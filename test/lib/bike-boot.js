@@ -552,6 +552,7 @@ async function bikeBootCheck({ browser, file, boot, alone }) {
 }
 module.exports = bikeBootCheck;
 module.exports.STREET = STREET;
+module.exports.PREFIX = PREFIX;   /* the boot's first lines that stand the street, for the motorbike parked in 3D (test/lib/bike-3d.js) */
 
 /* ── run alone: node test/lib/bike-boot.js --index index.html [--base <ref>] ── */
 if (require.main === module) (async () => {

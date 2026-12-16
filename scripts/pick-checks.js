@@ -86,6 +86,11 @@ const CHECKS = [
      script, and read what the boot parked or said; the pack as it ships is held to the base's engine/engine.js ({base}), and
      the record (its rows in the docs and this row) is read in plain node (test/engine.smoke.js also calls it) */
   { self: 'test/lib/bike-boot.js', run: 'node test/lib/bike-boot.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'docs/TAGS.md', 'docs/NEW-WORLD.md', 'scripts/pick-checks.js'] },
+  /* the motorbike parked in 3D, in a browser: pages of its own stand bike-boot's test street and a BIKEAT declared as a pack
+     declares it, and read the 3D camera's scene and frames; the pack as it ships and the street with none are held to the
+     base's engine ({base}), and the record (its rows in the docs and this row) is read in plain node (test/engine.smoke.js
+     also calls it) */
+  { self: 'test/lib/bike-3d.js', run: 'node test/lib/bike-3d.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/bike-boot.js', 'docs/TAGS.md', 'docs/3D-LOG.md', 'docs/BEAUTIFY.md', 'scripts/pick-checks.js'] },
   /* the walkway's structures in plain node: the shape library's pieces bigger than a tile, each through the engine's builder,
      each measured by its own file in test/structures/ */
   { self: 'test/structures.js', run: 'node test/structures.js', quick: true, reads: ['engine/shapes.js', 'engine/engine3d.js', 'test/structures/', 'vendor/'] },

@@ -34,9 +34,11 @@
        crash.
    8 · OFF, CLOSED, AND CALLED ONCE: Meridian, the gauge and the oven world declare no BIKEAT; the rules (bikeFaults) are
        called exactly once, by bikeBoot, and bikeBoot exactly once, from the boot (ride step 2, mq-v361: this sentence read
-       "nothing in the engine calls the new code yet" until then); the grep is red on a second call anywhere. A tree missing
-       engine/shapes.js, any of the new tables, DIRS, or content/meridian is a red with its own sentence (fail closed), never
-       a pass.
+       "nothing in the engine calls the new code yet" until then); the grep is red on a second call anywhere. Outside the two
+       blocks, the boot's copy (BIKEPARK) and the turns (BIKETURN) are READ by the motorbike parked in 3D alone (ride step 3,
+       mq-v362: its block in engine/engine3d.js, "THE MOTORBIKE PARKED IN 3D"), and only read; every other engine file and
+       line names none of them, even in a comment. A tree missing engine/shapes.js, any of the new tables, DIRS, or
+       content/meridian is a red with its own sentence (fail closed), never a pass.
    COUNT-ONLY lines print how many plants, good declarations and refusals were asked, and the longest refusal. */
 /*
    HOW EACH IS ASKED (the builder's, 2026-12-16).
@@ -73,7 +75,11 @@
      bikeFaults exactly once, inside bikeBoot's own body and called there, and bikeBoot once, where it is declared; outside
      both blocks every engine file and the shell name none of the rules' names, BIKEAT or the boot's own (BOOTNEW), except
      bikeBoot ONCE in engine/engine.js, as a line that opens with `bikeBoot();`, in the boot section after structureAudit.
-     The pack files are read for the boot's names too. Before step 2 it read, as below:
+     The pack files are read for the boot's names too. Since ride step 3 (2026-12-16) a third block is set aside, in
+     engine/engine3d.js: its opening comment ("THE MOTORBIKE PARKED IN 3D") and its code to the end of `function t3Bike(`; that
+     code, its comments and its words in quotes blanked out, names BIKEPARK and BIKETURN and no other of the names above or
+     BIKEAT, and never writes to either (an assignment or an update after any chain of keys, a delete, or either handed to
+     Object.assign, defineProperty, defineProperties or setPrototypeOf). Before step 2 it read, as below:
    · Sentence 8 reads every file of the three packs for BIKEAT or any of the block's names; every engine file and the shell
      (index.html) for any of them outside the block; and the block itself, with its comments and its words in quotes
      blanked out, for bikeFaults named more than once (where it is declared) or BIKEAT named at all. Only the block's
@@ -286,6 +292,8 @@ function cut(src, head, what) {
 const NEW = ['BIKEKEYS', 'BIKERULES', 'BIKETURN', 'BIKESAYN', 'bikeCut', 'bikeShow', 'bikeList', 'bikeSay', 'bikeFaults'];
 const TABLES = ['BIKEKEYS', 'BIKERULES', 'BIKETURN', 'BIKESAYN'];
 const MARK = 'THE MOTORBIKE PARKED IN A WORLD', BOOTMARK = 'THE MOTORBIKE AT BOOT';
+/* the motorbike parked in 3D (ride step 3): the one block outside the boot's that may name the boot's copy and the turns, to read them */
+const MARK3D = 'THE MOTORBIKE PARKED IN 3D', READ3D = ['BIKEPARK', 'BIKETURN'];
 /* the boot's own names (ride step 2): read only inside its block, and bikeBoot called once from the boot */
 const BOOTNEW = ['bikeBoot', 'BIKEPARK', 'bikeSnap', 'bikePlaces', 'BIKECAM', 'bikeRead'];
 /* what this check stands the engine's globals on: anything the rules reach for that they were not handed */
@@ -672,6 +680,21 @@ function nodeCheck() {
       else if (hits[0] < off) F.push('the motorbike\'s boot calls bikeFaults outside bikeBoot\'s own body, and only bikeBoot calls the rules');
       else if (!/\bbikeFaults\s*\(/.test(fnB)) F.push('bikeBoot names bikeFaults and never calls it, so the rules are not asked at boot');
       if (nB !== 1) F.push('the motorbike\'s boot names bikeBoot ' + nB + ' time(s) outside its comments and its words, and it is named once, where it is declared: only the boot calls it'); } }
+  /* the motorbike parked in 3D (ride step 3, mq-v362): its block in engine/engine3d.js, its opening comment (MARK3D) and its
+     code to the end of `function t3Bike(`. With its comments and its words in quotes set aside, it names BIKEPARK and BIKETURN
+     and nothing else of the rules', the boot's or BIKEAT, and it only reads them: nothing written to either, after any chain
+     of keys, and neither handed to Object.assign, defineProperty or setPrototypeOf */
+  let park3 = null; const src3 = read('engine/engine3d.js');
+  if (src3 === null) F.push('this tree has no engine/engine3d.js, so where the motorbike parked in 3D reads BIKEPARK was not read');
+  else { const b = lineAt(src3, 'function t3Bike('), e = b < 0 ? -1 : stmtEnd(src3, b), c = b < 0 ? -1 : src3.lastIndexOf('/*', b);
+    if (b < 0 || e < 0) F.push('engine/engine3d.js has no line that starts "function t3Bike(", ending where this check finds its end, so what the motorbike parked in 3D reads was not read');
+    else if (c < 0 || src3.slice(c, src3.indexOf('*/', c)).indexOf(MARK3D) < 0) F.push('the comment that opens the motorbike parked in 3D, ' + JSON.stringify(MARK3D) + ', is not right before t3Bike in engine/engine3d.js');
+    else { park3 = { from: c, to: e }; const bare = blank(src3.slice(b, e)), re = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW).join('|') + ')\\b', 'g'); let m;
+      while ((m = re.exec(bare))) { const nm = m[1], ln = src3.slice(0, b + m.index).split('\n').length;
+        if (READ3D.indexOf(nm) < 0) { F.push('engine/engine3d.js:' + ln + ' names ' + nm + ' in the motorbike parked in 3D, and it reads BIKEPARK and BIKETURN alone'); continue; }
+        const after = bare.slice(m.index + nm.length).replace(/^(\s*(\.\s*\w+|\[[^\]]*\]))*/, ''), before = bare.slice(0, m.index);
+        if (/^\s*(=(?!=)|\+\+|--|[-+*\/%&|^]=|\*\*=|<<=|>>>?=)/.test(after) || /(\+\+|--|\bdelete)\s*$/.test(before) || /\bObject\s*\.\s*(assign|defineProperty|defineProperties|setPrototypeOf)\s*\(\s*$/.test(before))
+          F.push('engine/engine3d.js:' + ln + ' writes to ' + nm + ' in the motorbike parked in 3D, and it only reads it'); } } }
   /* everywhere else (every engine file and the shell): none of the rules' names, BIKEAT, or the boot's own, except bikeBoot
      called ONCE, on a line of its own that opens with the call, in the boot section after structureAudit */
   const callers = [], bootCalls = [], BOOTSEC = '/* ---------- boot ---------- */';
@@ -679,6 +702,7 @@ function nodeCheck() {
     NEW.concat(['BIKEAT'], BOOTNEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
       while ((m = re.exec(t))) { if (f === 'engine/engine.js' && ((blockFrom >= 0 && m.index >= blockFrom && m.index < src.indexOf('*/', blockFrom) + 2) || (m.index >= region.from && m.index < region.to) ||
           (boot && m.index >= boot.from && m.index < boot.to))) continue;
+        if (f === 'engine/engine3d.js' && park3 && m.index >= park3.from && m.index < park3.to) continue;   /* the motorbike parked in 3D, read above */
         const ln = t.slice(0, m.index).split('\n').length;
         if (f === 'engine/engine.js' && nm === 'bikeBoot') { bootCalls.push({ at: m.index, ln, own: t.lastIndexOf('\n', m.index) + 1 === m.index && /^bikeBoot\(\);/.test(t.slice(m.index)) }); continue; }
         callers.push(f + ':' + ln + ' (' + nm + ')'); } }); });
@@ -695,7 +719,7 @@ function nodeCheck() {
   console.log('COUNT-ONLY: ' + plants.length + ' plants asked (' + RULES.map(r => r + ' ' + plants.filter(p => p.rule === r).length).join(', ') + '), ' + swept + ' of them tiles of a letter no plant was written for');
   console.log('COUNT-ONLY: ' + goods.length + ' good declarations asked, each naming nothing: ' + edges.length + ' on the borderless world\'s edges, ' + sentence4.length + ' in the second world on squares the first world refuses; good tiles beside a refused one, counted once for each refused tile beside them: the rails ' + beside.rails + ', the stop ' + beside.stop + ', a person\'s place ' + beside.place + ', a building ' + beside.building);
   console.log('COUNT-ONLY: ' + calls + ' calls, ' + refusals + ' refusals; the longest, said as a warning, is ' + longest.length + ' characters of ' + LIMIT + ': ' + longest);
-  console.log('OK — the motorbike\'s parking rules: twelve rules each red on its own plant in one sentence of two halves, every edge and end, every world its own, no more than the rule on every tile, the turn from DIRS, pure, and called once, by bikeBoot, called once from the boot.');
+  console.log('OK — the motorbike\'s parking rules: twelve rules each red on its own plant in one sentence of two halves, every edge and end, every world its own, no more than the rule on every tile, the turn from DIRS, pure, and called once, by bikeBoot, called once from the boot; what it parked is read, never written, by the motorbike parked in 3D alone.');
   return 0;
 }
 module.exports.nodeCheck = nodeCheck;
