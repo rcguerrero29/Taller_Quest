@@ -858,26 +858,64 @@ function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong
   else if(v.way!==undefined&&names.indexOf(v.way)<0)say("way","BIKEAT way is "+bikeShow(v.way)+", no colourway of the motorbike","say "+bikeList(names.map(n=>JSON.stringify(n)),"or"));
   return F;}
 /* ═══════════ THE MOTORBIKE AT BOOT, CLOSED BY DEFAULT (ride step 2 of 17, mq-v361) ═══════════
-   SKELETON (the session's, 2026-12-16; the builder fills it in and replaces this paragraph with what was built). The plan's
-   step 2: a world that breaks a rule gets no motorbike and one warning, and a game without the 3D camera is refused until the
-   flat cameras' slice; nothing in play: nothing is drawn (step 3) and nothing is in the way (step 4). The sentences this must
-   hold are in test/lib/bike-boot.js, each red on a plant of its own made outside the repository.
+   (Written first as a skeleton by the session that held the plan, 2026-12-16, and filled in the same day.) The plan's step 2:
+   a world that breaks a parking rule gets no motorbike and one warning, and a game without the 3D camera is refused until
+   the flat cameras' slice; nothing in play: nothing is drawn (step 3) and nothing is in the way (step 4). The sentences this
+   holds are in test/lib/bike-boot.js (a browser check, called from test/engine.smoke.js), each red on a plant of its own made
+   outside the repository; that the rules are called once, from here, is test/lib/bike-seam.js's sentence 8.
    THE CONTRACT. BIKEPARK.at is null, or a frozen COPY of a good declaration, {world,x,y,turn,way}, `way` the first colourway
-   of the library's motorbike when the pack leaves it out; BIKEPARK.bad is every fault, {rule,msg}, in BIKERULES' order, plus a
-   boot refusal of its own, rule "camera", when the game has no 3D camera. Nothing else reads or changes either until step 3.
+   of the library's motorbike (the first that has a name, as bikeFaults reads them) when the pack leaves it out; BIKEPARK.bad
+   is every fault, each a frozen {rule,msg}, in BIKERULES' order, or one boot refusal of its own: rule "camera" when the game
+   has no 3D camera, rule "read" when the declaration or the rules throw. BIKEPARK, its list and its copy are frozen once
+   bikeBoot has run, so nothing changes them; nothing else reads them until step 3.
    THE ORDER AT BOOT (bikeBoot, called ONCE, from the boot below, after structureAudit, where WORLDS and every arrival exist):
      1. no BIKEAT: nothing at all, no warning; every pack today (Meridian, the gauge, the oven world) stops here.
-     2. CAMS without "3d": BIKEPARK.bad gets the camera refusal, one warning "camera: <wrong>; <fix>", and the rules are NOT
-        asked: engine/boot.js loads the shape library only with the 3D camera or STRUCTURES, so `library` would misname it.
-     3. bikeFaults(BIKEAT, the rows as the outlines and the structures stamped them, outlinePlaces() with arrivals() and every
-        person a world stands still, the shape library, TROLLEYAT, PORTALS). Any fault: no motorbike, BIKEPARK.bad all of them,
-        ONE warning, mqwarn("bike", "<rule>: <msg>" of the first, true). ASSUMED (the session's reading of "one warning" in the
-        plan, where step 1's paragraph above says each refusal is said at boot): the first fault only, the rest kept for a
-        check; challenge it with a file and a line if the code says otherwise.
-     4. no fault: BIKEPARK.at, the frozen copy.
-   CLOSED: a declaration whose reading throws, or rules that throw, park nothing and say one warning; the game boots. */
+     2. CAMS without "3d": the camera refusal alone, and the rules are NOT asked: engine/boot.js loads the shape library only
+        with the 3D camera or STRUCTURES, so `library` would misname it.
+     3. bikeFaults, handed: a SNAPSHOT of BIKEAT (bikeSnap: each of its own keys BIKEKEYS lists read once, its other own keys
+        named with nothing read, so a getter is read once and the copy parked is the very value the rules passed); the worlds'
+        rows as the outlines and the structures stamped them (WORLD_DEFS); bikePlaces (outlinePlaces, arrivals, and every
+        person a world stands still); the shape library (SHAPES); TROLLEYAT; PORTALS.
+     4. any fault: no motorbike, and ONE warning, mqwarn("bike", "<rule>: <msg>" of the first fault, true). ASSUMED (the
+        session's reading of "one warning" in the plan, where step 1's paragraph says each refusal is said at boot): the
+        first fault only; the rest are kept in BIKEPARK.bad for a check. No fault: BIKEPARK.at, the frozen copy.
+   CLOSED: a declaration whose reading throws (a getter, a Proxy whose traps throw), and rules that throw or hand back no
+   list, park nothing and say one warning, rule "read"; the game boots. Every refusal fits the BIKESAYN a warning keeps.
+   A PERSON STOOD STILL is a place: a person a world stands (WNPC, a room's host) who never wanders (wanders()). A person the
+   pack lays by a letter stands on that letter in the rows, so the rules name that tile under floor first; a person stood on
+   plain floor by coordinate (a room's host) is named under place. ASSUMED by the session: a wanderer's starting tile is not
+   a place (step 5 walks the wanderers round the motorbike); a wanderer laid by a letter is refused under floor all the same. */
 const BIKEPARK={at:null,bad:[]};
-function bikeBoot(){ /* SKELETON: filled in by ride step 2's builder; until then it parks nothing and says nothing */ }
+/* the camera refusal, one sentence in two halves (bikeSay), and the refusal for a declaration or rules that throw */
+const BIKECAM=["BIKEAT is declared, and this game has no 3D camera, the only one the motorbike stands in for now","add \"3d\" to CAMERAS, or take BIKEAT out"];
+const bikeRead=err=>["the motorbike's rules could not read BIKEAT: "+bikeCut(String(err&&err.message||err),40),"declare it as one plain object: {"+BIKEKEYS.join(", ")+"}"];
+/* BIKEAT read once: each of its own keys that BIKEKEYS lists, and its other own keys named with nothing read; anything that
+   is not one object is handed on as it is, for the shape rule to refuse */
+function bikeSnap(d){if(!d||typeof d!=="object"||Array.isArray(d))return d;const s={};
+  Object.keys(d).forEach(k=>{if(BIKEKEYS.indexOf(k)<0)s[k]=undefined;});
+  BIKEKEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(d,k))s[k]=d[k];});
+  return s;}
+/* every tile the game stands a person on, as the rules take them: the outlines' places, every arrival, and every person a
+   world stands still, by its start */
+function bikePlaces(){const o=outlinePlaces().concat(arrivals());
+  Object.keys(WORLDS).forEach(id=>(WORLDS[id].npcs||[]).forEach(n=>{if(!n||wanders(n))return;
+    const h=typeof roomHosts!=="undefined"&&roomHosts?roomHosts[n.npc]:null;
+    o.push({why:"where "+String(h&&h.id!==undefined?h.id:n.npc)+" stands still",world:id,x:n.x|0,y:n.y|0});}));
+  return o;}
+function bikeBoot(){
+  if(typeof BIKEAT==="undefined"){Object.freeze(BIKEPARK.bad);Object.freeze(BIKEPARK);return;}
+  const no=(rule,two)=>Object.freeze({rule,msg:bikeSay(two[0],two[1])});
+  let F=[],at=null;
+  if(CAMS.indexOf("3d")<0)F=[no("camera",BIKECAM)];
+  else try{const s=bikeSnap(BIKEAT),lib=typeof SHAPES==="object"&&SHAPES?SHAPES:{};
+    const got=bikeFaults(s,WORLD_DEFS,bikePlaces(),lib,typeof TROLLEYAT!=="undefined"&&Array.isArray(TROLLEYAT)?TROLLEYAT:[],typeof PORTALS==="object"&&PORTALS?PORTALS:{});
+    if(!Array.isArray(got))throw new Error("they handed back no list");
+    F=got.map(f=>Object.freeze({rule:String(f&&f.rule),msg:String(f&&f.msg)}));
+    if(!F.length){const way=s.way!==undefined?s.way:lib.motorbike.colourways.map(w=>w&&w.name).filter(n=>typeof n==="string")[0];
+      at=Object.freeze({world:s.world,x:s.x,y:s.y,turn:s.turn,way});}}
+  catch(err){F=[no("read",bikeRead(err))];at=null;}
+  BIKEPARK.at=at;BIKEPARK.bad=Object.freeze(F);Object.freeze(BIKEPARK);
+  if(F.length)mqwarn("bike",F[0].rule+": "+F[0].msg,true);}
 /* ---------- PORTALS by coordinate (#10, La llave) ----------
    PORTALS is keyed by glyph per world: one letter, one destination. That is why every house you
    can enter cost its own glyph and the alphabet ran out. PORTALSAT is keyed by WHERE the door
