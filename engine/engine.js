@@ -810,8 +810,9 @@ const CW=()=>WORLDS[world];
    game stands a person on ({why,world,x,y}, as outlinePlaces and arrivals give them); `lib` the shape library; `lines` the
    tram lines (TROLLEYAT: a line's rails are its row from `from` to `to`, its stops are troStops'; only the first line of a
    world runs, as troLine finds it); `doors` the doors by world and letter (PORTALS).
-   A later step says each refusal at boot as "<rule>: <sentence>", and mqwarn keeps BIKESAYN characters of a warning
-   (engine/engine.js, grep "function mqwarn"), so every refusal fits in that: what it shows of a value is cut short (bikeCut). */
+   At boot one warning is said, the first fault's, as "<rule>: <sentence>", and every fault is kept in BIKEPARK.bad (step 2,
+   below); mqwarn keeps BIKESAYN characters of a warning (engine/engine.js, grep "function mqwarn"), so every refusal fits in
+   that: what it shows of a value is cut short (bikeCut). */
 const BIKEKEYS=Object.freeze(["world","x","y","turn","way"]);
 const BIKERULES=Object.freeze(["shape","key","world","grid","bounds","floor","place","rails","reach","turn","way","library"]);
 /* the way the parked motorbike faces at each turn, by DIRS' names: its front is +z (SHAPES.motorbike.front), as a structure's
@@ -877,7 +878,7 @@ function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong
         rows as the outlines and the structures stamped them (WORLD_DEFS); bikePlaces (outlinePlaces, arrivals, and every
         person a world stands still); the shape library (SHAPES); TROLLEYAT; PORTALS.
      4. any fault: no motorbike, and ONE warning, mqwarn("bike", "<rule>: <msg>" of the first fault, true). ASSUMED (the
-        session's reading of "one warning" in the plan, where step 1's paragraph says each refusal is said at boot): the
+        session's reading of "one warning" in the plan; step 1's paragraph above said each refusal, and now says this): the
         first fault only; the rest are kept in BIKEPARK.bad for a check. No fault: BIKEPARK.at, the frozen copy.
    CLOSED: a declaration whose reading throws (a getter, a Proxy whose traps throw), and rules that throw or hand back no
    list, park nothing and say one warning, rule "read"; the game boots. What was thrown is said in its own words, and a

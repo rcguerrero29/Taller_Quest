@@ -201,9 +201,48 @@
        FAIL: scripts/pick-checks.js's row for this check does not read engine/engine.js, engine/boot.js, engine/shapes.js, which this check reads
    · 9: the new-world guide loses BIKEAT from its list (the gauge in 3D):
        FAIL: docs/NEW-WORLD.md does not list BIKEAT among what a pack may declare (the line with PETPASS and PLANTDIALS)
-   NOT COVERED: none of the 46 stayed green. Limits, as written: a shell without the 3D camera (the gauge's plain one) has it
-   turned on by the street's first lines, so sentences 3, 4, 6, 7 and 8 are asked there with the 3D camera. (A getter that
-   answers differently on a second read was not planted then; it is now, READ ONCE above.) */
+   PLANTED AFTER A FRESH READ (2026-12-16: a reader attacked the check and found faults it stayed green on; the fixer then
+   planted each again in a cp -a copy outside the repository, run as `node test/lib/bike-boot.js --index
+   content/gauge/index-3d.html`: red, exit 1, with the first FAIL line it printed, word for word; then the SAME copy with the
+   fault taken out, every planted file byte for byte the tree's again, green, exit 0; the copy deleted after each. Pages run
+   four at a time, so where a plant is red on two pages the first line names the one that ended first):
+   · 7: the engine's guard taken out, bikeRead making what was thrown text with no try of its own (the boot stopped inside
+     the catch, before the save was read):
+       FAIL: a getter that throws a Proxy whose every trap throws: BIKEPARK.bad holds nothing, and it holds read
+     and red the same way on the other page: "a getter that throws a thing with no words: BIKEPARK.bad holds nothing, and
+     it holds read", "... the page threw: Cannot convert object to primitive value", and on both "the boot stopped before
+     the save was read, so the game did not start"
+   · 3 and 4: the boot reads window.BIKEAT, so a pack's const BIKEAT is never read (green on every page before, since each
+     planted window.BIKEAT):
+       FAIL: a good declaration said as a pack says it (const BIKEAT): BIKEPARK.at is null, and a good declaration parks {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream"}
+     and "a refusal said as a pack says it (const BIKEAT): BIKEPARK.bad holds nothing, and it holds place"
+   · 8 (read once): the copy parked read again from BIKEAT, not from what the rules were handed:
+       FAIL: a declaration whose getters answer differently a second time: BIKEPARK.at is {"world":"bm","x":1,"y":1,"turn":2,"way":"red and cream"}, and a good declaration parks {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream"}
+     and "... BIKEAT's keys were read {"world":2,"x":2,"y":2,"turn":2} time(s), and the boot reads each once"
+   · 8 (read once): bikeSnap reads each listed key twice (the same two lines):
+       FAIL: a declaration whose getters answer differently a second time: BIKEPARK.at is {"world":"bm","x":1,"y":1,"turn":2,"way":"red and cream"}, and a good declaration parks {"world":"bk","x":15,"y":3,"turn":0,"way":"red and cream"}
+   · 5: without the 3D camera the rules asked first, and the camera refusal then put in their place:
+       FAIL: no 3D camera, a declaration that counts its reads: BIKEAT's keys were read {"world":1,"x":1,"y":1,"turn":1}, and without the 3D camera the rules are not asked
+   · 4: bikeSnap reads the keys BIKEKEYS does not list:
+       FAIL: an unknown key whose getter counts its reads: the key colour was read 1 time(s), and a key the motorbike does not have is named, never read
+   · 4: each fault in BIKEPARK.bad left unfrozen (the list itself still frozen):
+       FAIL: the way into the park: a fault in BIKEPARK.bad can still be changed, and each is frozen
+   NOT COVERED HERE, AND WHERE IT IS HELD:
+   · the version: GAMEV left at mq-v360 is GREEN in this check since it stopped reading the version (9, above), and in
+     `node test/bump.js origin/main`. It is held by test/smoke.js's version lockstep (grep "version lockstep"), not by this
+     check: planted there by the reader, red, "version lockstep broken: sw=mq-v361 config=mq-v360".
+   · a second call of bikeBoot by a computed name (`window["bike"+"Boot"]()` appended to engine/kitchen-room.js) gets past
+     test/lib/bike-seam.js's sentence 8, a grep that reads names, and is GREEN there; THIS browser check catches it (the
+     reader's plant, red: "FAIL: the pack on origin/main's engine threw: window["bikeBoot"] is not a function", and 25
+     refusals "the warning was said 2 times, and it is said once"). Defence in depth: the seam holds the names, the browser
+     holds the calls.
+   · Limits, as written: a shell without the 3D camera (the gauge's plain one) has it turned on by the street's first lines,
+     so sentences 3, 4, 6, 7 and 8 are asked there with the 3D camera.
+   HANDED TO STEP 4 (the reader's case, 2026-12-16): the near miss "a wanderer's starting tile (ASSUMED: not a place)" parks
+   the motorbike on a CHILL wanderer's starting tile, bk (18,1), by the ASSUMED sentence. Nothing is in the way until step 4;
+   once step 4 makes the motorbike's tile stop people, that wanderer would start inside the motorbike. Step 4 must either
+   refuse that tile (a wanderer's start becomes a place, and this near miss a refusal) or move the wanderer off it at boot,
+   and plant whichever it chooses. */
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
