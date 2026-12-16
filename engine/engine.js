@@ -780,9 +780,9 @@ Object.keys(WORLD_DEFS).forEach(id=>{
 });
 const CW=()=>WORLDS[world];
 /* ═══════════ THE MOTORBIKE PARKED IN A WORLD — its rules, and nothing else yet (mq-v360) ═══════════
-   The first step of the ride (step 1 of 17): the rules a world must meet to park the motorbike
-   (SHAPES.motorbike, engine/shapes.js), each refusal one sentence. NOTHING CALLS THEM YET: no boot reads a BIKEAT, no world
-   parks a bike, nothing is drawn, and every player sees what they saw. test/lib/bike-seam.js holds each rule to a red on its
+   The first step of the ride (step 1 of 17): the rules a world must meet to park the motorbike (SHAPES.motorbike,
+   engine/shapes.js), each refusal one sentence. NOTHING CALLS THEM YET: no boot reads a BIKEAT, no world parks a bike,
+   nothing is drawn, and every player sees what they saw. test/lib/bike-seam.js holds each rule to a red on its
    own plant, and proves that nothing here is called. A change to a name, a table or a rule says why with a file and a line.
    A pack will say, in its maps.js, where the motorbike stands parked:
      const BIKEAT={world:"<world id>",x:<int>,y:<int>,turn:<0..3>,way:"<colourway name>"};
@@ -803,8 +803,8 @@ const CW=()=>WORLDS[world];
    A rule that cannot be asked because an earlier one failed is not asked: bounds and the tile's rules wait for a world and
    a whole tile, a tile outside its world is named by bounds alone, and `way` waits for the library. And the tile is named
    ONCE, by the first of floor, place, rails and reach that refuses it, so one fault reads as one sentence (the builder's
-   choice, 2026-12-16: Meridian's trams run on "≈" and stop on "Y", so there floor names those tiles before rails is asked,
-   and rails is for a world whose rails are plain floor).
+   choice, 2026-12-16: Meridian's tram lines run on letters of their own, "≈" and "-", and stop on "Y", so there floor names
+   those tiles before rails is asked, and rails is for a world whose rails and stops are plain floor).
    PURE: bikeFaults reads only what it is handed and changes none of it, and of the declaration it reads only BIKEKEYS.
    `decl` the pack's BIKEAT; `defs` the worlds' rows, as the outlines and the structures stamp them; `places` the tiles the
    game stands a person on ({why,world,x,y}, as outlinePlaces and arrivals give them); `lib` the shape library; `lines` the

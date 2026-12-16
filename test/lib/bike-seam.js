@@ -60,6 +60,109 @@
      and of the declaration every read of a key BIKEKEYS does not list; each thing handed is also compared, as JSON,
      before and after the call. A throw is a red with the plant's name, never a crash.
 
+   PLANTED (2026-12-16, 50 faults, each alone in a cp -a copy of the tree outside the repository, run there as
+   `node test/lib/bike-seam.js`; all 50 red, exit 1, each with the first FAIL line it printed, word for word):
+   · (a) shape never fires:
+       FAIL: the rule "shape" did not go red on its plant (a list): it named key (BIKEAT says "0", which a parked motorbike does not have; say only world, x, y, turn and way), world (BIKEAT world is undefined, which is no world this pack lays; name one of its worlds by its id), grid (BIKEAT x is undefined, not a whole number; park it on a whole tile), grid (BIKEAT y is undefined, not a whole number; park it on a whole tile), turn (BIKEAT turn is undefined, not 0, 1, 2 or 3; say 0 to face down, 1 to face left, 2 to face up or 3 to face right)
+   · (a) key never fires:
+       FAIL: the rule "key" did not go red on its plant (a colour it does not have, in the first world): it named nothing
+   · (a) world never fires:
+       FAIL: the rule "world" did not go red on its plant (a world the pack does not lay): it named nothing
+   · (a) grid never fires:
+       FAIL: the rule "grid" did not go red on its plant (x on half a tile): it named floor (yard (2.5,7) is undefined, not plain floor; park it on plain floor, ".")
+   · (a) bounds never fires:
+       FAIL: the rule "bounds" did not go red on its plant (one past the west edge of yard, at (-1,4)): it named floor (yard (-1,4) is undefined, not plain floor; park it on plain floor, ".")
+   · (a) floor never fires (all four ways):
+       FAIL: the rule "floor" did not go red on its plant (the letter "#" at yard (0,0)): it named reach (yard (0,0) has no plain floor beside it; park it where a person can walk up to it from one side or more)
+   · (a) place never fires:
+       FAIL: the rule "place" did not go red on its plant (the landing of a door from lane, yard (13,1)): it named nothing
+   · (a) rails never fires (rails and stop):
+       FAIL: the rule "rails" did not go red on its plant (the tram stop, yard (7,2)): it named nothing
+   · (a) reach never fires:
+       FAIL: the rule "reach" did not go red on its plant (a tile walled in on four sides, yard (3,6)): it named nothing
+   · (a) turn never fires:
+       FAIL: the rule "turn" did not go red on its plant (turn 4): it named nothing
+   · (a) way never fires:
+       FAIL: the rule "way" did not go red on its plant (a colourway there is not): it named nothing
+   · (a) library never fires:
+       FAIL: the rule "library" did not go red on its plant (a library with no motorbike, a colourway said): it named way (BIKEAT way is "red and cream", no colourway of the motorbike; say )
+   · (b) bounds y>=H made y>H:
+       FAIL: the rule "bounds" did not go red on its plant (one past the south edge of yard, at (7,10)): it named floor (yard (7,10) is "e", not plain floor; park it on plain floor, ".")
+   · (b) bounds x<0 made x<-1:
+       FAIL: the rule "bounds" did not go red on its plant (one past the west edge of yard, at (-1,4)): it named floor (yard (-1,4) is undefined, not plain floor; park it on plain floor, ".")
+   · (b) bounds x>=W made x>W:
+       FAIL: the rule "bounds" did not go red on its plant (one past the east edge of yard, at (16,4)): it named floor (yard (16,4) is undefined, not plain floor; park it on plain floor, ".")
+   · (b) bounds y<0 made y<-1:
+       FAIL: the rule "bounds" did not go red on its plant (one past the north edge of yard, at (7,-1)): it named floor (yard (7,-1) is "e", not plain floor; park it on plain floor, ".")
+   · (c) every tile named (y,x):
+       FAIL: the refusal of one past the west edge of yard, at (-1,4) says what is wrong as "yard (4,-1) is outside the world, 16 by 10", and its plant holds "yard (-1,4) is outside the world, 16 by 10"
+   · (c) the bounds tile alone named (y,x):
+       FAIL: the refusal of one past the west edge of yard, at (-1,4) says what is wrong as "yard (4,-1) is outside the world, 16 by 10", and its plant holds "yard (-1,4) is outside the world, 16 by 10"
+   · (d) the rails rule's world comparison dropped:
+       FAIL: the good declaration on plain floor at lane (7,2) was refused: rails: lane (7,2) is a tram stop; park it off the stop, where people wait for the tram
+   · (d) the stop read in every world:
+       FAIL: the good declaration on plain floor at lane (7,2) was refused: rails: lane (7,2) is a tram stop; park it off the stop, where people wait for the tram
+   · (e) rails x<=lastX made x<lastX:
+       FAIL: the rule "rails" did not go red on its plant (the first tile of the line, yard (11,3)): it named nothing
+   · (e) rails x>=firstX made x>firstX:
+       FAIL: the rule "rails" did not go red on its plant (the last tile of the line, yard (4,3)): it named nothing
+   · (f) the rails fix names the wrong row:
+       FAIL: the refusal of the last tile of the line, yard (4,3) says how to fix it as "park it off row 4, where the tram never runs", and its plant holds "park it off row 3, where the tram never runs"
+   · (g) a refusal names the first world laid:
+       FAIL: the refusal of one past the west edge of lane, at (-1,3) says what is wrong as "yard (-1,3) is outside the world, 12 by 8", and its plant holds "lane (-1,3) is outside the world, 12 by 8"
+   · (g) floor reads the first world's rows:
+       FAIL: the good declaration on plain floor at lane (0,0) was refused: floor: lane (0,0) is "#", not plain floor; park it on plain floor, "."
+   · (g) reach reads the first world's rows:
+       FAIL: the good declaration on plain floor at lane (0,0) was refused: reach: lane (0,0) has no plain floor beside it; park it where a person can walk up to it from one side or more
+   · (g) bounds reads W from the first world:
+       FAIL: the refusal of one past the west edge of lane, at (-1,3) says what is wrong as "lane (-1,3) is outside the world, 16 by 8", and its plant holds "lane (-1,3) is outside the world, 12 by 8"
+   · (g) bounds reads H from the first world:
+       FAIL: the refusal of one past the west edge of lane, at (-1,3) says what is wrong as "lane (-1,3) is outside the world, 12 by 10", and its plant holds "lane (-1,3) is outside the world, 12 by 8"
+   · (h) rails refuses the rows beside the line too:
+       FAIL: the good declaration on plain floor at yard (4,2) was refused: rails: yard (4,2) is on the tram's rails; park it off row 3, where the tram never runs
+   · (h) a stop matched by x alone:
+       FAIL: the good declaration on plain floor at yard (7,1) was refused: rails: yard (7,1) is a tram stop; park it off the stop, where people wait for the tram
+   · (h) place matched by world and x, y ignored:
+       FAIL: the good declaration on plain floor at yard (2,1) was refused: place: yard (2,1) is a trolley pass stop; park it a tile away
+   · (h) bounds refusing the last column and row:
+       FAIL: the rule "floor" did not go red on its plant (the letter "#" at yard (15,0)): it named bounds (yard (15,0) is outside the world, 16 by 10; park it at x 0 to 15 and y 0 to 9)
+   · (i) the turn fix's facings 1 and 3 swapped, the table untouched:
+       FAIL: the refusal of turn 4 says how to fix it as "say 0 to face down, 1 to face right, 2 to face up or 3 to face left", and its plant holds "say 0 to face down, 1 to face left, 2 to face up or 3 to face right"
+   · (j) a building refused twice under floor:
+       FAIL: the plant for "floor" (the letter "▓" at yard (11,5)) drew 2 refusals, and a plant draws one: yard (11,5) is inside a building; park it on plain floor outside the building | yard (11,5) is "▓", not plain floor; park it on plain floor, "."
+   · (j) a refusal says its halves in two sentences:
+       FAIL: the refusal of a list is not one sentence in two halves, what is wrong and how to fix it: "BIKEAT is a list, not one object. Declare it as one object: {world, x, y, turn, way}."
+   · (k) place reads only its first place:
+       FAIL: the rule "place" did not go red on its plant (the landing of a door from lane, yard (13,1)): it named nothing
+   · (k) place ignores the world:
+       FAIL: the good declaration on plain floor at yard (10,2) was refused: place: yard (10,2) is a storefront's handover doorstep; park it a tile away
+   · (k) reach looks only one way:
+       FAIL: the good declaration on plain floor at yard (1,1) was refused: reach: yard (1,1) has no plain floor beside it; park it where a person can walk up to it from one side or more
+   · (l) bikeFaults reverses the places list twice per call:
+       FAIL: bikeFaults threw on a list: 'set' on proxy: trap returned falsish for property '0'
+   · (l) bikeFaults changes the declaration:
+       FAIL: bikeFaults, asked about a colour it does not have, in the first world, set the declaration[seen], and it reads only its own keys and changes nothing it is handed
+   · (m) the second world made as tall as the first:
+       FAIL: the second world is as tall as the first (10), so a rule that reads the first world's height would not be seen
+   · (m) the second world given a tram line:
+       FAIL: the second world has a tram line of its own, so the first world's rails read in it would not be seen
+   · (m) the borderless world given a wall border:
+       FAIL: the borderless world (the second) is not floor to its edges, so its last column and row hold no good declaration
+   · (n) engine/shapes.js deleted:
+       FAIL: this tree has no engine/shapes.js, so the motorbike and its colourways cannot be read, and no rule that names them was asked
+   · (n) BIKEKEYS renamed:
+       FAIL: engine/engine.js has no line that starts "const BIKEKEYS=", the first of the motorbike's tables, so its rules cannot be cut out
+   · (n) BIKERULES renamed:
+       FAIL: engine/engine.js has no BIKERULES, one of the motorbike's tables, so a rule that reads it was not asked
+   · (n) BIKETURN renamed:
+       FAIL: engine/engine.js has no BIKETURN, one of the motorbike's tables, so a rule that reads it was not asked
+   · (n) BIKESAYN renamed:
+       FAIL: engine/engine.js has no BIKESAYN, one of the motorbike's tables, so a rule that reads it was not asked
+   · (n) DIRS renamed:
+       FAIL: engine/engine.js has no line that starts "const DIRS=", so the turn's facings cannot be held to DIRS
+   · (n) content/meridian removed:
+       FAIL: this tree has no content/meridian, so whether that world declares a BIKEAT was not asked
+
    Run:  node test/lib/bike-seam.js */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -413,9 +516,13 @@ function nodeCheck() {
   red('library', 'a motorbike with no colourways', GA, H.library(), { lib: Object.assign({}, lib, { motorbike: () => [] }) });
   red('library', 'a motorbike that is not a shape', GB, H.library(), { lib: Object.assign({}, lib, { motorbike: { colourways: lib.motorbike.colourways } }) });
   red('library', 'a motorbike the library only inherits', GA, H.library(), { lib: Object.create({ motorbike: lib.motorbike }) });
-  /* every rule has a plant */
+  /* every rule has a plant, and every rule that is asked in a world without a tram line has one in the second world too (a
+     plant for shape or world names no world it stands in) */
   const asked = new Set(plants.map(p => p.rule)), none = RULES.filter(r => !asked.has(r));
   if (none.length) F.push('no plant asks the rule(s) ' + none.join(', '));
+  const inLane = new Set(plants.filter(p => p.decl && typeof p.decl === 'object' && p.decl.world === 'lane').map(p => p.rule)),
+    notLane = RULES.filter(r => ['rails', 'shape', 'world'].indexOf(r) < 0 && !inLane.has(r));
+  if (notLane.length) F.push('no plant stands in the second world for the rule(s) ' + notLane.join(', ') + ', so a rule that reads only the first world there would not be seen');
   /* off by default: nothing declared names nothing */
   { const got = ask('a pack that declares none', undefined); if (got && got.length) F.push('a pack that declares no BIKEAT is refused: ' + got.map(f => f.msg).join(' | ')); }
   /* the half "how to fix it" for the turn names the facings of BIKETURN, in its order: the words the plant holds were built
