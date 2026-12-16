@@ -41,7 +41,8 @@
    · The rules are CUT out of engine/engine.js: the block from `const BIKEKEYS=` to the end of `function bikeFaults(`, with
      the few statements it leans on cut one by one (OUTLINEG, STRUCTG, troStops), and DIRS, structParts and outlinePlaces
      for the check's own use. Each is found at the start of a line and cut to its end; a statement that is not there is a
-     red that names it. The block runs with every engine global it might reach for instead of what it is handed (the
+     red that names it. The block runs with every top-level name of engine/engine.js that it does not declare itself (each name a line of the
+     engine starts by declaring, so a guarded read of any engine function is seen too) instead of what it is handed (the
      worlds, the doors, the tram lines, the places, the shape library, the world the player is in) handed in as a trap
      that writes down any touch, and a touch is a red. The motorbike is engine/shapes.js, read as it ships.
    · Two worlds of the check's own: "yard" laid first, 16 by 10, walled round, with the tram line (row 3, declared from 11
@@ -59,9 +60,17 @@
      library handed in behind a watch that refuses and writes down every change (a list reversed and put back is seen),
      and of the declaration every read of a key BIKEKEYS does not list; each thing handed is also compared, as JSON,
      before and after the call. A throw is a red with the plant's name, never a crash.
+   · After the sweep, the cases a single sweep cannot reach (the second round, below): the tram line declared forwards as
+     well as backwards; a second line in the same world, which never runs; a third world, "nook", whose corners open only
+     off its own edges; world ids and words too long to show whole; one declaration with four faults, which must draw all
+     four; a colourway said as null; a declaration with no prototype; and the first world asked again with one wall
+     opened, so a rule that keeps what it saw on an earlier call is seen. Each world has its own door letter ("E" in yard,
+     "D" in lane), and each holds the other's letter as a plain tile that is no door.
    · Sentence 8 reads every file of the three packs for BIKEAT or any of the block's names; every engine file and the shell
      (index.html) for any of them outside the block; and the block itself, with its comments and its words in quotes
-     blanked out, for bikeFaults named more than once (where it is declared) or BIKEAT named at all.
+     blanked out, for bikeFaults named more than once (where it is declared) or BIKEAT named at all. Only the block's
+     opening comment and the code from `const BIKEKEYS=` to the end of bikeFaults are set aside from the engine-wide read,
+     so code put between them is read; and a template literal is read as code, so a call inside its ${} is found.
 
    PLANTED (2026-12-16, 54 faults, each alone in a cp -a copy of the tree outside the repository, run there as
    `node test/lib/bike-seam.js`; all 54 red, exit 1, each with the first FAIL line it printed, word for word; the four
@@ -175,6 +184,55 @@
    · (n) content/meridian removed:
        FAIL: this tree has no content/meridian, so whether that world declares a BIKEAT was not asked
 
+   SECOND ROUND (2026-12-16, after the fresh reader found five kinds of fault the first version passed: the tram line only
+   ever declared backwards, doors never asked in their own world, reach never asked at a world's edge, two holes in the
+   call read, and only twelve engine names trapped; the fixes are the cases listed under HOW EACH IS ASKED. Each fault
+   planted alone in a cp -a copy outside the repository, as above; all 18 red, exit 1, first FAIL line word for word.
+   The 54 above were planted again on the fixed check, all 54 still red.):
+   · the rails rule reads every line as declared backwards:
+       FAIL: the rule "rails" did not go red on its plant (the line declared forwards, yard (4,3)): it named nothing
+   · the door letter read from the first world's doors:
+       FAIL: the refusal of a door, lane (2,1) says what is wrong as "lane (2,1) is \"D\", not plain floor", and its plant holds "lane (2,1) is a door, \"D\""
+   · the door letter read from any world's doors:
+       FAIL: the refusal of the letter "D" at yard (8,8) says what is wrong as "yard (8,8) is a door, \"D\"", and its plant holds "yard (8,8) is \"D\", not plain floor"
+   · reach counts a side off the world as plain floor:
+       FAIL: the rule "reach" did not go red on its plant (a corner whose only open sides are off its world, nook (0,0)): it named nothing
+   · the tile's world id shown whole:
+       FAIL: the refusal of one past the west edge of a world with a long id says what is wrong as "a_world_whose_id_runs_far_past_twenty (-1,3) is outside the world, 12 by 8", and its plant holds "a_world_whose_id_run… (-1,3) is outside the world, 12 by 8"
+   · the world refusal shows the world id whole:
+       FAIL: the refusal of a world whose id is far too long to show says what is wrong as "BIKEAT world is \"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\", which is no world this pack lays", and its plant holds "BIKEAT world is \"wwwwwwwwwwwwwwwwwwww…\", which is no world this pack lays"
+   · bikeFaults keeps only its first fault:
+       FAIL: a declaration with four faults drew key, and bikeFaults names every fault: key, bounds, turn, way
+   · rails reads the world's last line, not its first:
+       FAIL: the good declaration on a second line of the same world, which never runs, yard (5,5) was refused: rails: yard (5,5) is on the tram's rails; park it off row 5, where the tram never runs
+   · a colourway said as null taken as left out:
+       FAIL: the rule "way" did not go red on its plant (a colourway said as null): it named nothing
+   · rails reads the engine's own tram lines when they are there:
+       FAIL: bikeFaults, asked about a colour it does not have, in the first world, reached for troLine.(), which it was not handed
+   · floor reads the engine's own door lookup when it is there:
+       FAIL: bikeFaults, asked about the letter "#" at yard (0,0), reached for portalAt.(), which it was not handed
+   · a call between the block's opening comment and its tables:
+       FAIL: the motorbike's rules are named outside their own block, and nothing may call them yet: engine/engine.js:815 (bikeFaults), engine/engine.js:815 (BIKEAT), engine/engine.js:815 (BIKEAT)
+   · a call inside the block, hidden in a template literal:
+       FAIL: the motorbike's block names bikeFaults 2 time(s) outside its comments and its words, and it is named once, where it is declared: nothing calls it yet
+   · bikeFaults keeps each world's rows from its first call:
+       FAIL: the good declaration on a tile walled in by the rows first handed and open in the rows handed now, yard (3,6) was refused: reach: yard (3,6) has no plain floor beside it; park it where a person can walk up to it from one side or more
+   · grid shows a value in words whole:
+       FAIL: the refusal of y in words far too long to show says what is wrong as "BIKEAT y is \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\", not a whole number", and its plant holds "BIKEAT y is \"yyyyyyyyyyyyyyyyyyyy…\", not a whole number"
+   · (e) again, in the motorbike's rails rule alone: x<=max made x<max:
+       FAIL: the rule "rails" did not go red on its plant (the first tile of the line, yard (11,3)): it named nothing
+   · shape refuses a declaration with no prototype:
+       FAIL: the good declaration with no prototype, at yard (4,2) was refused: shape: BIKEAT is an object, not one object; declare it as one object: {world, x, y, turn, way}
+   · shape refuses a declaration whose prototype is not the usual one:
+       FAIL: the rule "world" did not go red on its plant (a world it only inherits): it named shape (BIKEAT is an object, not one object; declare it as one object: {world, x, y, turn, way})
+
+   NOT COVERED, each planted and still green, and why it is left:
+   · outlinePlaces giving a door's landing one tile off: the expected places are outlinePlaces' own, so a fault there
+     moves the expectation with it. outlinePlaces is older than this step; the step that reads the places at boot pins
+     them by hand.
+   · an empty world (no rows) taken as a world: every tile of it is refused under bounds all the same.
+   · the key rule reading keys a declaration only inherits: a pack declares a plain object, so none is asked.
+
    Run:  node test/lib/bike-seam.js */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -203,7 +261,7 @@ function blank(src) {
   for (let j = 0; j < src.length; j++) {
     const c = src[j], d = src[j + 1];
     if (c === '/' && (d === '/' || d === '*')) { const e = d === '/' ? src.indexOf('\n', j) : src.indexOf('*/', j + 2) + 1; const k = e <= 0 ? src.length - 1 : e; out += ' '.repeat(k - j + 1); j = k; continue; }
-    if (c === '"' || c === "'" || c === '`') { let k = j + 1; for (; k < src.length && src[k] !== c; k++) if (src[k] === '\\') k++; out += ' '.repeat(Math.min(k, src.length - 1) - j + 1); j = k; continue; }
+    if (c === '"' || c === "'") { let k = j + 1; for (; k < src.length && src[k] !== c; k++) if (src[k] === '\\') k++; out += ' '.repeat(Math.min(k, src.length - 1) - j + 1); j = k; continue; }
     out += c;
   }
   return out;
@@ -239,19 +297,19 @@ const YARD = [
   '#..#.......BBB.#',
   '#.#.#...#..BBB.#',
   '##.#..S.......##',
-  '#.......#.#....#',
+  '#.......D.#....#',
   '################'];
 const LANE = [
   '............',
-  '..E......B..',
+  '..D......B..',
   '............',
   '............',
   '.S....#.....',
   '.....#.#....',
-  '......#.....',
+  '......#.E...',
   '............'];
 const LINE = { world: 'yard', row: 3, from: 11, to: 4, stops: [{ x: 7, y: 2 }] };
-const PORTALSF = { yard: { E: { to: 'lane', x: 9, y: 5 } }, lane: { E: { to: 'yard', x: 13, y: 1 } } };
+const PORTALSF = { yard: { E: { to: 'lane', x: 9, y: 5 } }, lane: { D: { to: 'yard', x: 13, y: 1 } } };
 const PLF = { home: 'yard', spawn: [10, 4], park: 'lane', parkIn: [10, 6] };
 const TRVF = [{ w: 'yard', x: 2, y: 4, dir: 'right' }];
 const ARRIVED = [{ why: 'a storefront\'s handover doorstep', world: 'lane', x: 10, y: 2 },
@@ -325,7 +383,11 @@ function nodeCheck() {
   try {
     const code = [pieces.OUTLINEG, pieces.STRUCTG, pieces.troStops, pieces.DIRS, pieces.structParts, region.code].join('\n');
     const out = ['OUTLINEG', 'STRUCTG', 'troStops', 'DIRS', 'structParts'].concat(NEW);
-    E = new Function(...GLOBALS, code + '\n;return {' + out.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};')(...GLOBALS.map(g => trap(g, touched)));
+    const RES = new Set('await break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package private protected public arguments eval undefined NaN Infinity'.split(' '));
+    const declared = new Set(); { const b = blank(code); let m; const re = /\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g; while ((m = re.exec(b))) declared.add(m[1]); const re2 = /,\s*([A-Za-z_$][\w$]*)\s*=(?!=)/g; while ((m = re2.exec(b))) declared.add(m[1]); }
+    const tops = new Set(GLOBALS); { let m; const re = /^(?:async\s+)?(?:function\s*\*?\s*|const\s+|let\s+|var\s+)([A-Za-z_$][\w$]*)/gm; while ((m = re.exec(src))) tops.add(m[1]); }
+    const ALL = [...tops].filter(n => !declared.has(n) && !RES.has(n));
+    E = new Function(...ALL, code + '\n;return {' + out.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};')(...ALL.map(g => trap(g, touched)));
   } catch (e) { console.log('FAIL: the motorbike\'s rules, cut from engine/engine.js, are not code that runs: ' + e.message); return 1; }
   const missing = TABLES.concat(['DIRS']).filter(n => E[n] === undefined);
   missing.forEach(n => F.push('engine/engine.js has no ' + n + (n === 'DIRS' ? ', so the turn\'s facings cannot be held to the engine\'s own directions' : ', one of the motorbike\'s tables, so a rule that reads it was not asked')));
@@ -509,6 +571,24 @@ function nodeCheck() {
         if (ch === E.OUTLINEG) beside.building++; });
       if (w === 'lane' && (x === 0 || y === 0 || x === W - 1 || y === Hh - 1)) edges.push(x + ',' + y);
       if (w === 'lane' && x < A.W && y < A.H) { const q = named.get('yard ' + x + ',' + y); if (q || DEFS.yard[y][x] !== '.') sentence4.push(q ? q[0] : 'floor'); } } });
+  { const FWD = [Object.assign({}, LINE, { from: lo, to: hi })];
+    railsA.forEach(([x, y]) => red('rails', 'the line declared forwards, ' + tileName('yard', x, y), { world: 'yard', x, y, turn: 0 }, H.rails(tileName('yard', x, y), LINE.row), { lines: FWD }));
+    LINE.stops.forEach(s => red('rails', 'the stop of the line declared forwards', { world: 'yard', x: s.x, y: s.y, turn: 0 }, H.stop(tileName('yard', s.x, s.y)), { lines: FWD }));
+    [lo - 1, hi + 1].forEach(x => good('one past an end of the line declared forwards, ' + tileName('yard', x, LINE.row), { world: 'yard', x, y: LINE.row, turn: 0 }, { lines: FWD })); }
+  { const NOOK = Object.assign({}, DEFS, { nook: ['.#', '#.'] });
+    [[0, 0], [1, 1]].forEach(([x, y]) => red('reach', 'a corner whose only open sides are off its world, ' + tileName('nook', x, y), { world: 'nook', x, y, turn: 0 }, H.reach(tileName('nook', x, y)), { defs: NOOK })); }
+  { const LONG = 'a_world_whose_id_runs_far_past_twenty', LD = Object.assign({}, DEFS, { [LONG]: DEFS.lane });
+    red('bounds', 'one past the west edge of a world with a long id', { world: LONG, x: -1, y: 3, turn: 0 }, H.bounds(LONG.slice(0, 20) + '… (-1,3)', B.W, B.H), { defs: LD });
+    red('world', 'a world whose id is far too long to show', w1(GA, 'world', 'w'.repeat(40)), H.world('"' + 'w'.repeat(20) + '…"'));
+    red('grid', 'y in words far too long to show', w1(GB, 'y', 'y'.repeat(40)), H.grid('y', '"' + 'y'.repeat(20) + '…"')); }
+  { const got = ask('four faults at once', { world: 'yard', x: -1, y: 4, turn: 4, way: 'pink', colour: 'red' });
+    if (got && got.map(f => f.rule).join() !== 'key,bounds,turn,way') F.push('a declaration with four faults drew ' + (got.map(f => f.rule).join(', ') || 'nothing') + ', and bikeFaults names every fault: key, bounds, turn, way'); }
+  { const TWO = [LINE, { world: 'yard', row: 5, from: 1, to: 9 }];
+    good('on a second line of the same world, which never runs, yard (5,5)', { world: 'yard', x: 5, y: 5, turn: 0 }, { lines: TWO });
+    red('rails', 'the first line beside a second, yard (6,3)', { world: 'yard', x: 6, y: 3, turn: 0 }, H.rails('yard (6,3)', LINE.row), { lines: TWO }); }
+  red('way', 'a colourway said as null', w1(GA, 'way', null), H.way('null', NAMES));
+  good('on a tile walled in by the rows first handed and open in the rows handed now, yard (3,6)', { world: 'yard', x: 3, y: 6, turn: 0 }, { defs: Object.assign({}, DEFS, { yard: DEFS.yard.map((r, y) => y === 5 ? r.slice(0, 3) + '.' + r.slice(4) : r) }) });
+  good('with no prototype, at yard (4,2)', Object.assign(Object.create(null), { world: 'yard', x: 4, y: 2, turn: 0 }));
   Object.keys(beside).forEach(k => { if (!beside[k]) F.push('no good declaration stands beside ' + (k === 'stop' ? 'the stop' : k === 'rails' ? 'the rails' : k === 'place' ? 'a person\'s place' : 'a building') + ', so a rule that reaches past its own tiles there would not be seen'); });
   if (edges.length !== edge.length) F.push('the borderless world holds ' + edges.length + ' good declarations on its edges, of ' + edge.length + ' edge tiles');
   ['rails', 'floor', 'reach', 'place'].forEach(r => { if (sentence4.indexOf(r) < 0) F.push('no good declaration stands in the second world on a square where the first world refuses under ' + r); });
@@ -566,7 +646,7 @@ function nodeCheck() {
   const callers = [];
   files('engine').concat(fs.existsSync(path.join(ROOT, 'index.html')) ? ['index.html'] : []).forEach(f => { const t = read(f);
     NEW.concat(['BIKEAT']).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
-      while ((m = re.exec(t))) { if (f === 'engine/engine.js' && m.index >= (blockFrom < 0 ? region.from : blockFrom) && m.index < region.to) continue;
+      while ((m = re.exec(t))) { if (f === 'engine/engine.js' && ((blockFrom >= 0 && m.index >= blockFrom && m.index < src.indexOf('*/', blockFrom) + 2) || (m.index >= region.from && m.index < region.to))) continue;
         callers.push(f + ':' + (t.slice(0, m.index).split('\n').length) + ' (' + nm + ')'); } }); });
   if (callers.length) F.push('the motorbike\'s rules are named outside their own block, and nothing may call them yet: ' + callers.slice(0, 4).join(', ') + (callers.length > 4 ? ' and ' + (callers.length - 4) + ' more' : ''));
   if (!files('engine').length) F.push('this tree has no engine/ folder this check could read, so whether anything calls the rules was not asked');
