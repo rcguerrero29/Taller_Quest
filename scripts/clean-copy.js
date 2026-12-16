@@ -604,6 +604,11 @@ function scopeFault(rules, files, where, so) {
 /* root: the repository the copy is made from; only the self-test names another one, a repository it makes itself */
 function run(mapFile, outDir, manifestFile, root = ROOT) {
   if (!mapFile || !outDir) throw new Error('usage: --map <file outside the repo> --out <folder outside the repo> [--manifest <file>]');
+  /* the output folder is read once, as a person reads it: "<shortcut>/../<name>" is <name> beside the shortcut, which is
+     where every write below puts the copy (path.join reads a name so), while the system would look and make where the
+     shortcut leads. So the look, the make and every write use this one name, and a folder already standing beside the
+     shortcut is refused, never written into */
+  outDir = path.resolve(outDir);
   if (inside(mapFile, root)) throw new Error('the map is inside the repository: it must never be, not even untracked');
   if (inside(outDir, root)) throw new Error('the output folder is inside the repository: put it outside');
   /* the copy goes only into a new folder it makes itself, and empties none: whatever already stands at the name
@@ -969,21 +974,22 @@ function selftest() {
      by mistake in what they test cannot reach the real checkout */
   const lab = fs.mkdtempSync(path.join(require('os').tmpdir(), 'clean-copy-lab-'));
   const labRepo = path.join(lab, 'repo'), labBox = path.join(lab, 'box'), at = p => path.join(lab, p);
-  const realMkdir = fs.mkdirSync, realLstat = fs.lstatSync;
+  const realMkdir = fs.mkdirSync, realLstat = fs.lstatSync, realWrite = fs.writeFileSync;
   const listOf = p => { try { return fs.readdirSync(p).join(','); } catch (e) { return null; } };
   const LEFT = 'The copy is left where --out named, and nothing deletes it: read it, then delete it yourself.';
   try {
     fs.mkdirSync(path.join(labRepo, 'docs'), { recursive: true }); fs.mkdirSync(path.join(labRepo, 'scripts')); fs.mkdirSync(labBox);
     fs.copyFileSync(__filename, path.join(labRepo, 'scripts', 'clean-copy.js'));
     fs.writeFileSync(path.join(labRepo, 'docs', 'a.md'), '# A\n\nDinner with ' + T.who + ' on Friday.\n');
+    fs.writeFileSync(path.join(labRepo, 'docs', 'b.js'), 'const where = \'' + T.town + '\'; // asked by ' + T.who + '\n');
     execFileSync('git', ['init', '-q'], { cwd: labRepo, env: noGitEnv, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: labRepo, env: noGitEnv, stdio: 'ignore' });
     const labMap = path.join(labBox, 'map.json'), labAllowed = path.join(labBox, 'allowed.txt');
     fs.writeFileSync(labMap, JSON.stringify([{ id: 3, kind: 'partner', rule: 'replace', find: [T.who], to: '[partner]' }]));
     fs.writeFileSync(labAllowed, '^docs/\n');
     const labRun = out => { try { run(labMap, out, labAllowed, labRepo); return ''; } catch (e) { return e.message; } };
     /* the command line, as a person runs it, from the lab's own copy of this file (so its repository is the lab) */
-    const labCli = (map, out, allowed) => {
-      try { return execFileSync(process.execPath, [path.join(labRepo, 'scripts', 'clean-copy.js'), '--map', map, '--out', out, '--manifest', allowed], { cwd: labRepo, env: noGitEnv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
+    const labCli = (map, out, allowed, ...more) => {
+      try { return execFileSync(process.execPath, [path.join(labRepo, 'scripts', 'clean-copy.js'), '--map', map, '--out', out, '--manifest', allowed, ...more], { cwd: labRepo, env: noGitEnv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
       catch (e) { return String(e.stdout || '') + String(e.stderr || ''); }
     };
     const stands = /^something already stands at the output folder's name \((a folder|a file|a shortcut)\), and the copy goes only into a new folder it makes itself, emptying none: name a new folder$/;
@@ -1032,7 +1038,41 @@ function selftest() {
     mark(saidScope.startsWith(LEFT + '\nFAIL\n- rule #7 is limited by "files"') && fs.existsSync(at('scope-copy/docs/a.md')),
       'a command-line run refused after the copy is written (a "files" limit that matches none of its text files) leaves its folder and prints the "left" line too',
       JSON.stringify(saidScope.split('\n').slice(0, 3)) + ' [' + listOf(at('scope-copy')) + ']');
-  } finally { fs.mkdirSync = realMkdir; fs.lstatSync = realLstat; fs.rmSync(lab, { recursive: true, force: true }); }
+    /* C1.9c: so does a run whose read-back finds a detail that survived; and nothing on the command line deletes */
+    const src = fs.readFileSync(__filename, 'utf8'), cliSrc = src.slice(src.lastIndexOf('\nif (require.main === module) {'), src.lastIndexOf('\nmodule.exports'));
+    const cliDeletes = cliSrc.length > 100 ? (cliSrc.match(/rmSync|rmdirSync|unlinkSync|\brm\(/g) || []).join(', ') : 'its source was not found';
+    fs.writeFileSync(path.join(labBox, 'map-town.json'), JSON.stringify([{ id: 5, kind: 'city', rule: 'replace', find: [T.town], to: '[city]' }]));
+    const saidLeft = labCli(path.join(labBox, 'map-town.json'), at('left-copy'), labAllowed).split('\n'), ll = saidLeft.indexOf(LEFT);
+    mark(ll > 0 && saidLeft[ll + 1] === 'FAIL: 1 mapped detail(s) survived:' && fs.existsSync(at('left-copy/docs/b.js')) && !cliDeletes,
+      'a command-line run whose read-back finds a detail that survived (in a code string) leaves its folder and prints the "left" line before that FAIL, and the command line\'s source holds no rmSync, rmdirSync, unlinkSync or rm(',
+      JSON.stringify(saidLeft.filter(l => /^(FAIL|The copy|Copied)/.test(l))) + ' [' + listOf(at('left-copy')) + ']' + (cliDeletes ? ' (the command line calls ' + cliDeletes + ')' : ''));
+    /* C1.9d: so does a run whose diff check finds code changed */
+    fs.writeFileSync(path.join(labBox, 'whole.js'), 'module.exports = { tokenizer: src => [{ type: { label: \'all\' }, value: src, start: 0, end: src.length }] };\n');
+    const saidCode = labCli(labMap, at('code-copy'), labAllowed, '--check-code', path.join(labBox, 'whole.js')).split('\n'), lc = saidCode.indexOf(LEFT);
+    mark(lc > 0 && saidCode[lc + 1] === 'FAIL: the copy changed code or data, which the clean copy must never do.' && fs.existsSync(at('code-copy/docs/b.js')),
+      'a command-line run whose diff check finds code changed (a stand-in parser reads a whole file as one token, so a cleaned comment is a change) leaves its folder and prints the "left" line before that FAIL',
+      JSON.stringify(saidCode.filter(l => /^(FAIL|The copy|Copied| {2}CODE)/.test(l))) + ' [' + listOf(at('code-copy')) + ']');
+    /* C1.9e: a write that fails part way is marked, so the command line says the copy is left, and nothing is deleted */
+    const halfway = at('half-copy'), failAt = path.join(halfway, 'docs', 'b.js');
+    let half = null;
+    fs.writeFileSync = function (p, ...a) { if (path.resolve(String(p)) === failAt) throw Object.assign(new Error('EIO: i/o error, write'), { code: 'EIO' }); return realWrite.call(fs, p, ...a); };
+    try { run(labMap, halfway, labAllowed, labRepo); } catch (e) { half = e; } finally { fs.writeFileSync = realWrite; }
+    mark(!!half && half.copyLeft === true && half.code === 'EIO' && fs.existsSync(path.join(halfway, 'docs', 'a.md')),
+      'a run whose writing fails part way (fs.writeFileSync wrapped to throw EIO for one file) is marked as leaving its copy, and the folder and what was written stay',
+      (half ? half.message + (half.copyLeft === true ? '' : ' (not marked)') : 'it copied') + ' [' + listOf(halfway) + ']');
+    /* C1.10: "<shortcut>/../<name>" names <name> beside the shortcut, as a person reads it */
+    fs.mkdirSync(at('elsewhere/sub'), { recursive: true }); fs.mkdirSync(at('standing')); fs.writeFileSync(at('standing/keep.txt'), 'kept');
+    fs.symlinkSync(at('elsewhere/sub'), at('jump'), 'junction');
+    o = labRun(at('jump') + '/../standing');
+    mark((o.match(stands) || [])[1] === 'a folder' && listOf(at('standing')) === 'keep.txt' && !fs.existsSync(at('elsewhere/standing')),
+      'an --out that steps back out of a shortcut ("<shortcut>/../<name>") names <name> beside the shortcut: a folder standing there is refused, nothing is written into it, and nothing is made where the shortcut leads',
+      (o || 'it copied') + ' [' + listOf(at('standing')) + ']' + (fs.existsSync(at('elsewhere/standing')) ? ' (and a folder was made where the shortcut leads)' : ''));
+    /* C1.11: the folder is made only after every read that can refuse the run */
+    fs.writeFileSync(path.join(labBox, 'map-broken.json'), '[{');
+    let broken = ''; try { run(path.join(labBox, 'map-broken.json'), at('broken-copy'), labAllowed, labRepo); } catch (e) { broken = e.name; }
+    mark(broken === 'SyntaxError' && !fs.existsSync(at('broken-copy')), 'a run refused by its map (JSON that does not parse) makes nothing at --out',
+      (broken || 'it copied') + (fs.existsSync(at('broken-copy')) ? ' (and the folder was made)' : ''));
+  } finally { fs.mkdirSync = realMkdir; fs.lstatSync = realLstat; fs.writeFileSync = realWrite; fs.rmSync(lab, { recursive: true, force: true }); }
   /* a name a PATTERN finds, its two words glued or with a digit after its \b: the pattern misses the
      name, a reader does not. Nor does a reader miss it in lower case, glued, where another file's text holds it */
   const zib = 'Zib' + ' Marrow', zex = 'Zo' + 'rblex';
