@@ -92,6 +92,7 @@ const OBJECTS = /\bcat-file\b(?![^\n]*['"\s]-[et]\b)/;
 const OBJECT_READERS = {
   'test/authors.js': 'the one reader of addresses',
   'scripts/private-terms.js': 'reads who made each commit only to look for words of the private list in it, and prints rule numbers, line numbers and hashes, never a name or an address',
+  'scripts/clean-copy.js': 'reads only the files of the last commit, by the ids its tree gives, in one git cat-file --batch call, and keeps nothing but a blob\'s bytes: never a commit, so never who made one; it prints rule numbers, line numbers and fingerprints, never a name or an address',
 };
 function judgeScripts(files) {
   const P = [];
