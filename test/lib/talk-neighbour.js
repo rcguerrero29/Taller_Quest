@@ -31,11 +31,17 @@ function pageCheck() {
   const free = (w, x, y) => x >= 0 && y >= 0 && x < w.W && y < w.H && !SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N' && !DOORSET.has(w.rows[y][x]);
   const nobodyBeside = (w, x, y, but) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => { const a = x + dx, b = y + dy;
     return (a === but[0] && b === but[1]) || !(w.grid[b] && w.grid[b][a] === 'N'); });
+  /* somebody Talk offers at all: stood on B with the hero at H and asked once, then put back. A person with nothing to say is
+     never offered, wherever they stand, so they measure nothing (the gauge's Mira, 2026-12-17) */
+  const talkable = (id, w, n, B, H) => { const A = [n.x, n.y];
+    world = id; px = fx = H[0]; py = fy = H[1]; moving = false; held = null;
+    w.grid[A[1]][A[0]] = w.rows[A[1]][A[0]]; n.x = n.fx = B[0]; n.y = n.fy = B[1]; w.grid[B[1]][B[0]] = 'N'; checkTalk(); const ok = shown();
+    w.grid[B[1]][B[0]] = w.rows[B[1]][B[0]]; n.x = n.fx = A[0]; n.y = n.fy = A[1]; w.grid[A[1]][A[0]] = 'N'; checkTalk(); return ok; };
   let scene = null;
   for (const id of Object.keys(WORLDS)) { const w = WORLDS[id];
     for (const n of w.npcs || []) { if (!wanders(n)) continue;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const B = [n.x + dx, n.y + dy], H = [n.x + 2 * dx, n.y + 2 * dy];
-        if (free(w, B[0], B[1]) && free(w, H[0], H[1]) && nobodyBeside(w, H[0], H[1], B)) { scene = { id, w, n, A: [n.x, n.y], B, H }; break; } }
+        if (free(w, B[0], B[1]) && free(w, H[0], H[1]) && nobodyBeside(w, H[0], H[1], B) && talkable(id, w, n, B, H)) { scene = { id, w, n, A: [n.x, n.y], B, H }; break; } }
       if (scene) break; }
     if (scene) break; }
   if (!scene) return { none: true };
@@ -60,7 +66,7 @@ async function talkNeighbourCheck({ browser, file, boot }) {
   await pp.close();
   if (err.length) F.push('the page threw: ' + err[0].split('\n')[0].slice(0, 200));
   if (r.err) { F.push(r.err + ', so nothing was asked'); return F; }
-  if (r.none) { console.log('  COUNT-ONLY: a neighbour beside you: nobody in this shell wanders with two free squares beside them, so nothing was asked'); return F; }
+  if (r.none) { console.log('  COUNT-ONLY: a neighbour beside you: nobody in this shell wanders, has something to say and has two free squares beside them, so nothing was asked'); return F; }
   const where = r.who + ' in ' + r.id + ', the hero at ' + r.H.join(',');
   if (r.at1[0] !== r.B[0] || r.at1[1] !== r.B[1] || r.at2[0] !== r.A[0] || r.at2[1] !== r.A[1]) F.push(where + ': the wanderers\' tick did not take the steps given (' + r.at1 + ' then ' + r.at2 + '), so nothing was measured');
   else if (r.before) F.push(where + ': Talk is shown with nobody beside him, so it measures nothing');
