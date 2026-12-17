@@ -4731,6 +4731,15 @@ function findChromium() {
     fails.push(...B3.map(m => 'the motorbike parked in 3D: ' + m));
   }
 
+  /* ---- A NEIGHBOUR WHO STEPS UP BESIDE YOU, OR STEPS AWAY, IS OFFERED BY TALK, OR NO LONGER (mq-v366) ----
+     A wanderer's finished step that starts or ends beside the hero asks again who is there. The check is
+     test/lib/talk-neighbour.js, a file of its own so a fault can be planted against it alone. */
+  {
+    const talkNeighbour = require('./lib/talk-neighbour.js');
+    const TN = await talkNeighbour({ browser, file, boot });
+    fails.push(...TN.map(m => 'a neighbour beside you: ' + m));
+  }
+
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.

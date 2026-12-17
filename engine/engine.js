@@ -948,7 +948,7 @@ const isSolid=(x,y)=>{const w=CW();return x<0||y<0||x>=w.W||y>=w.H||shutToPeople
    True only on the square where the motorbike parked in this world stands, and only while the 3D camera is really drawing
    it: camMode "3d", three.js here, and 3D not given up (T3.fail sends the camera to the flat front view, where nothing is
    drawn). In a flat camera nothing is drawn, so nothing is in the way. It reads BIKEPARK and never writes it (bike-seam,
-   sentence 8). Asked by the step alone (tryStep, ride step 4c): a step into it turns you without moving. ASSUMED: arriving or
+   sentence 8). Asked by the step (tryStep, ride step 4c) and by the wanderers' choice of square (wanderUpdate, ride step 5): a step into it turns you without moving. ASSUMED: arriving or
    loading onto its square, or the camera turning to 3D while you stand there, leaves you there, free to step off. */
 function bikeInWay(x,y){const P=BIKEPARK.at;
   return !!(P&&P.world===world&&P.x===x&&P.y===y&&camMode==="3d"&&window.THREE&&typeof T3!=="undefined"&&T3&&!T3.fail);}
@@ -1029,14 +1029,17 @@ function wanderUpdate(dt){
     if(n.mv){
       n.mt=Math.min(1,(n.mt||0)+dt/WANDER_MS);
       n.fx=n.x+(n.mv[0]-n.x)*n.mt;n.fy=n.y+(n.mv[1]-n.y)*n.mt;
-      if(n.mt>=1){
+      if(n.mt>=1){const ox=n.x,oy=n.y;
         if(w.grid[n.y])w.grid[n.y][n.x]=w.rows[n.y][n.x]; /* #192: the glyph the map had, not "." —
           the same answer removeChill() gives seventy lines below. Nothing in Meridian is decorated
           inside a wander pen today, so this was invisible; it bites the first pack whose neighbour
           walks past a tree. */
         n.x=n.mv[0];n.y=n.mv[1];n.fx=n.x;n.fy=n.y;petalDrop(world,n.x,n.y,n);
         if(w.grid[n.y])w.grid[n.y][n.x]="N";
-        n.mv=null;n.wnext=now+1600+DICE.roll("people")*3200;}
+        n.mv=null;n.wnext=now+1600+DICE.roll("people")*3200;
+        /* a step that starts or ends beside him asks again who is there (ride step 5, mq-v366): a neighbour who stops
+           beside a hero standing still is offered by Talk, and one who walks off is not; only his own step or turn asked before */
+        if(Math.abs(ox-px)+Math.abs(oy-py)<=1||Math.abs(n.x-px)+Math.abs(n.y-py)<=1)checkTalk();}
       return;}
     if(!wanders(n)||now<n.wnext)return;
     if(Math.abs(n.x-px)+Math.abs(n.y-py)<=1){n.wnext=now+1500;return;}
@@ -1053,6 +1056,8 @@ function wanderUpdate(dt){
          door? tram? in range? — and never asked whether the step CUTS THE MAP IN TWO, which is
          the one that strands a player behind somebody's back. */
       &&!(wanderCuts(world)||new Set()).has(x+","+y)
+      /* ...and not into the parked motorbike where the 3D camera draws it (ride step 5): they walk round it as he must */
+      &&!bikeInWay(x,y)
       &&Math.abs(x-n.hx)+Math.abs(y-n.hy)<=WANDER_R
       &&!(x===px&&y===py)
       &&!(x===Math.round(fx)&&y===Math.round(fy)));   /* nor the square you are still standing on as you step off it (mq-v275) */
