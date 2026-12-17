@@ -388,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -420,6 +420,16 @@ every camera, and the structure stands only in the 3D camera, for now, as today.
 never on a building from an outline, the spawn, a door's landing or a stop, and two may not overlap: a declaration with any
 fault stands nothing and says why at boot (`CRIT structure: …`). Say nothing and nothing changes. `node test/lib/structures-seam.js`
 (no browser) holds every rule to a red on its own plant.
+
+**`BIKEAT`** (maps.js, one object, mq-v360; read at boot from mq-v361) — where the shape library's motorbike stands parked:
+`const BIKEAT={world:"yard",x:6,y:4,turn:0,way:"red and cream"};` — `world` a world the pack lays; `x` `y` a whole tile of
+plain floor, inside the world, not a tile the game stands a person on (the spawn, a door's landing, a stop, a doorstep, a
+person who stands still), off the tram's rails and its stops, with plain floor beside it on one side or more; `turn` 0 to 3,
+as a structure's; `way` one of the motorbike's colourways by name, and left out, its first. A declaration with any fault parks
+nothing and says one warning at boot, the first fault's (`CRIT bike: …`); a game whose `CAMERAS` leave out "3d" parks
+nothing and says so, until the flat cameras' slice. Nothing is drawn and nothing is in the way yet (the ride's later steps).
+Say nothing and nothing changes. `node test/lib/bike-seam.js` (no browser) holds every rule to a red on its own plant, and
+`node test/lib/bike-boot.js --index index.html` (a browser, also called from `test/engine.smoke.js`) the boot.
 
 **`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
 `const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a
