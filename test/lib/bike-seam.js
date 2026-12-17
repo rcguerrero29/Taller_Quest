@@ -698,7 +698,9 @@ function nodeCheck() {
   const READERS = [
     { file: 'engine/engine3d.js', name: 't3Bike', mark: MARK3D, reads: READ3D, what: 'the motorbike parked in 3D' },
     { file: 'engine/engine.js', name: 'bikeInWay', mark: MARKWAY, reads: READWAY, what: 'the motorbike in your way' },
-    { file: 'engine/engine.js', name: 'bikeRidden', mark: MARKRIDE, reads: ['BIKEPARK'], owns: RIDENEW, what: 'the motorbike ridden' }];
+    { file: 'engine/engine.js', name: 'bikeRidden', mark: MARKRIDE, reads: ['BIKEPARK'], owns: RIDENEW, what: 'the motorbike ridden' },
+    /* seated (ride step 7b): the 3D body sits on the ridden bike, turned as the bike is, so it reads the turns and nothing else */
+    { file: 'engine/engine3d.js', name: 't3BikeSeat', mark: 'SEATED', reads: ['BIKETURN'], what: 'seated on the motorbike' }];
   const readers = [];
   READERS.forEach(R => { const t = read(R.file), says = R.reads.join(' and ');
     if (t === null) { F.push('this tree has no ' + R.file + ', so where ' + R.what + ' reads BIKEPARK was not read'); return; }

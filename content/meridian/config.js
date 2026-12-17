@@ -1,6 +1,8 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v368";
+const GAMEV="mq-v369";
+/* mq-v369 (2026-12-17): ridden, his 3D body sits on the motorbike's seat, turned its way (nothing turns riding on yet);
+   nothing changes in play */
 /* mq-v368 (2026-12-17): the engine learns whether you are on the motorbike (always off until getting on is built); nothing
    changes in play */
 /* mq-v367 (2026-12-17): after the 3D camera's turn button (or a zoom button), Enter beside a person talks; the button no
