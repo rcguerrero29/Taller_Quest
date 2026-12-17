@@ -289,6 +289,8 @@ function selftest() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'private-terms-lab-'));
     Object.entries(files).forEach(([f, v]) => { const p = path.join(dir, f); fs.mkdirSync(path.dirname(p), { recursive: true }); if (typeof v === 'object' && !Buffer.isBuffer(v)) fs.symlinkSync(v.link, p); else fs.writeFileSync(p, v); });
     execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: dir, stdio: 'ignore' });
+    /* committed, with no hooks, no signing and a made-up author: the clean copy is made from the last commit */
+    execFileSync('git', ['-c', 'user.name=lab', '-c', 'user.email=lab@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '--allow-empty', '-m', 'lab'], { cwd: dir, stdio: 'ignore' });
     return dir;
   });
   /* a tracked entry the check could not open was dropped, name and all: a link to a file on the owner's own disk
