@@ -2318,7 +2318,7 @@ function camZoomShow(){if(!CAMZ.on)return;const vp=$("vp");if(!vp)return;const t
     if(!b){b=document.createElement("button");b.id=id;b.type="button";b.textContent=txt;
       Object.assign(b.style,{position:"absolute",right:"12px",top:top+"px",width:"40px",height:"40px",border:"none",borderRadius:"50%",
         background:"rgba(20,16,30,.55)",color:"#EDE9F5",fontSize:"1.3rem",lineHeight:"1",cursor:"pointer",zIndex:"3"});
-      b.addEventListener("click",e=>{e.preventDefault();camZoomBy(k);});vp.appendChild(b);}
+      b.addEventListener("click",e=>{e.preventDefault();camZoomBy(k);b.blur();});vp.appendChild(b);}   /* the focus given back, so the next Enter talks (ride step 6) */
     b.setAttribute("aria-label",name);b.title=name;b.hidden=camMode!=="3d";b.disabled=end;b.style.opacity=end?"0.45":"1";});}
 if(CAMZ.on){const c3=$("cv3");
   if(c3){c3.addEventListener("wheel",e=>{if(camMode!=="3d"||$("world").hidden)return;e.preventDefault();

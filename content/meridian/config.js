@@ -1,6 +1,8 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v366";
+const GAMEV="mq-v367";
+/* mq-v367 (2026-12-17): after the 3D camera's turn button (or a zoom button), Enter beside a person talks; the button no
+   longer keeps the keyboard's focus and turns the camera again. */
 /* mq-v366 (2026-12-17): a neighbour who steps up beside you is offered by Talk without you moving, and one who steps away is
    not; before, only your own step or turn asked again. */
 /* mq-v365 (2026-12-17): people who wander do not step onto the parked motorbike's square while the 3D camera draws it; in a
