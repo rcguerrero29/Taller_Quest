@@ -1881,3 +1881,35 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   street. Two sections that lay the same slope twice (one ridge said twice, overlapping along it) draw it twice and may
   flicker where their colours differ; nothing refuses it. The flat cameras and the map show the roof's `c` (left out, the
   cap) over the whole building, as for any sloped roof, even where every section says its own. No phone measured.
+
+### 2026-12-16 · the motorbike parked in 3D, lit by the hour (mq-v362)
+- **Asked** (the motorbike ride's steps, confirmed by the owner on 2026-12-14, step 3 of 17): the motorbike a world parks
+  stands in the 3D camera on its square, lit by the hour as the street is, with pictures of the red-and-cream motorbike four
+  ways by day and by night. Nothing else of the ride: it is not in the way (step 4), the flat cameras draw nothing of it
+  (their own slice, at the end), it has no lights of its own and no shadow (step 15).
+- **Built** (`engine/engine3d.js`, grep `THE MOTORBIKE PARKED IN 3D`, `t3Bike`, called once from `t3Build` right after the
+  structures). Where the boot parked one (`BIKEPARK.at`, engine/engine.js, grep `THE MOTORBIKE AT BOOT`) in the world being
+  built, the library's own motorbike in the colourway it names, `SHAPES.motorbike(c)`, goes through the shape builder
+  (`t3MeshOf`) as a structure does: one mesh in one material the hour washes, its screen a see-through child; it stands on
+  the middle of its square, turned about the upright so the library's `.front` points the way `BIKETURN` names, worked out
+  from DIRS and `.front` with no angles of its own. Its tag says no tile, so nothing that asks what stands on a tile counts
+  it: it hides nobody and never goes to glass, and the hero still walks through its square. With nothing parked, or parked
+  in another world, it builds nothing and every 3D frame is the engine's before it, byte for byte. `GAMEV` and `CACHE`
+  mq-v362. No world parks one, so no world changed.
+- **Cost**: 3320 triangles in red and cream, teal and graphite, and white and blue, 3296 in black and silver (no stripes);
+  two draw calls, the body and the screen (a frame of the test street makes 200 with it and 198 without).
+- **Checked** (`node test/lib/bike-3d.js --index <shell> [--base <ref>]`, also from test/engine.smoke.js's rest part). On
+  bike-boot's test street, a BIKEAT declared as a pack declares it: every turn and every colourway and none named, in both
+  worlds; the mesh vertex for vertex the library's built by t3MeshOf; its place, its floor and its front; its materials
+  washed by the hour and its own pixels darker and bluer at 22:00; nothing else in either world, nothing a flat camera draws,
+  no row and nothing that can hide him changed; once when walked back into and once when rebuilt; the pack as it ships and
+  the street with none held to the base engine. Each sentence red on a plant of its own (the check's header, PLANTED).
+- **Looked at** (`docs/mocks/2026-12-16-ride-step-3/`, eight pictures at phone size, the hero beside it, turns 0 to 3, noon
+  and 22:00). It stands whole on the floor, the way each turn says, red with cream rims by day and darker and bluer by
+  night, about knee to waist high beside the hero. At phone size it is small, about 22 points long beside a hero about 26
+  points tall, and seen head on or tail on (turns 0 and 2) it is a narrow upright sliver.
+- **Not done.** No world parks one. It is not in the way and nobody walks round it (steps 4 and 5); the flat cameras and the
+  map draw nothing of it; its headlight and tail light are not lit at night and there is no shadow under it (step 15: the
+  hero stands on a soft round shadow and it does not, so it reads a little lighter on the ground than he does); it does not
+  lean on its stand; a tap in the 3D picture (t3Pick) can land on it, which only a kitchen world reads, and there a tap on it
+  opens nothing. No phone measured.

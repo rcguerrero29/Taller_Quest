@@ -1,0 +1,582 @@
+#!/usr/bin/env node
+/* THE MOTORBIKE PARKED IN 3D — ride step 3 of 17 (mq-v362). The motorbike a world parks (BIKEPARK.at, engine/engine.js, grep
+   "THE MOTORBIKE AT BOOT") stands in the 3D camera on its square, lit by the hour; nothing else of the ride (engine/engine3d.js,
+   grep "THE MOTORBIKE PARKED IN 3D"). A browser check of its own, so a fault can be planted against it alone, run from
+   test/engine.smoke.js's rest part as test/lib/bike-boot.js is, or alone:
+     node test/lib/bike-3d.js --index <shell> [--base <ref>]        the check
+     node test/lib/bike-3d.js --shots <folder>                       the pictures (by hand, never in CI; sentence 9)
+   Its pages stand bike-boot's test street (STREET, PREFIX: required from test/lib/bike-boot.js, never copied) and a BIKEAT
+   declared as a pack declares it, a const before the engine.
+
+   SKELETON (the session's, 2026-12-16; a sentence the code shows to be wrong is challenged with a file and a line, not built
+   round). Each sentence is asked by its own page or its own read, and each is planted alone (PLANTED, below):
+   1. OFF WHERE NOTHING IS PARKED. Every shipped pack's 3D frames, and the test street's with no BIKEAT, are byte for byte what
+      the base engine draws (origin/main, or --base <ref>; a base named and unreadable is a red that says how to fetch it). With
+      the motorbike parked in bk, the second world bm builds no motorbike, and its 3D frames are the same as with no BIKEAT.
+   2. ONE MESH, THE LIBRARY'S. The bk scene holds exactly one object tagged {bike:true}, and it is the library's motorbike in the
+      colourway named: the same vertices, normals and colours, in the same order, as SHAPES.motorbike(<that colourway>) built by
+      t3MeshOf on the same page at the same hour. Asked in all four colourways, and with none named (the first).
+   3. WHERE IT STANDS. Its position is (x+0.5, 0, y+0.5); its lowest point, in world space, is the floor (0, within a
+      thousandth); and for each turn 0 to 3 the library's `.front`, carried through the mesh's turn, points along
+      DIRS[BIKETURN[turn]] seen in 3D (map x to x, map y to z), within a thousandth.
+   4. LIT BY THE HOUR. Its materials are in T3.tintables; after t3Light at noon and at 22:00 (the clock held, as bike-boot's
+      frames hold it) each carries the same colour as the street's other tintables; and the frame at 22:00 differs from the
+      frame at noon on the motorbike's own pixels. Nothing of it is a MeshBasicMaterial (nothing lit of its own: step 15).
+   5. NOT IN THE WAY, AND NOT IN THE FLAT CAMERAS. With the motorbike parked, every world's rows, grid, solid letters and
+      people, and every flat camera's frames, are the same as with no BIKEAT; the list of what can hide you (t3StructHiders,
+      and t3Near's list) is unchanged; and the hero stood on each side of it, the camera turned each way, sends nothing to
+      glass.
+   6. ONCE, AND WALKED BACK INTO. Into bm and back into bk: one motorbike. The world rebuilt (t3Invalidate, then a frame): one.
+   7. CALLED ONCE. t3Bike is defined once in engine/engine3d.js and called once, from t3Build, right after t3Structures(grp);
+      read from the file, as bike-seam reads the boot's call.
+   8. COST, COUNT-ONLY: its triangles, and the draw calls a frame of bk makes with it and without it.
+   9. THE PICTURES (not a check, never in CI): --shots takes eight pictures at phone size (390 by 844, at a device scale of 2)
+      in the default camera, the hero standing beside the motorbike for scale: red and cream, turns 0 to 3, by day (12:00) and
+      by night (22:00), the clock held. They go into docs/mocks/2026-12-16-ride-step-3/ with a README that says, for each, the
+      turn, the hour, the colourway and the command that took it.
+   10. THE RECORD. bike-seam's sentence 8 says BIKEPARK is read outside the boot's block by THE MOTORBIKE PARKED IN 3D alone, and
+      only read; docs/TAGS.md's BIKEAT row names this block; docs/3D-LOG.md has the step's entry (what was asked, what was made,
+      its triangles and draw calls, what was not done) and docs/BEAUTIFY.md its register row; scripts/pick-checks.js has a row
+      for this check with everything it reads; GAMEV and CACHE move together to mq-v362. No step on GitHub changes: the check
+      runs inside test/engine.smoke.js.
+
+   PLANTED (2026-12-16, 30 faults, each alone in a cp -a copy of the tree outside the repository, run there as
+   `node test/lib/bike-3d.js --index content/gauge/index-3d.html` (the gauge in 3D) or, for the three marked (bike-seam),
+   `node test/lib/bike-seam.js`; the three marked (reader) were found green by a fresh reader the same day and made red by
+   the check's fix; all 30 red, exit 1, each with the first FAIL line it printed, word for word; the copy deleted after each. Sentence 9 is the
+   pictures, not a check, and has no plant):
+   · 1: built in every world, not only the one it is parked in:
+       FAIL: in bk, turn 0, no colourway said (the first): in bm, the 3D group holds 1 motorbike(s) and the whole scene 1, and it holds 0
+   · 1: a material made where nothing is parked:
+       FAIL: the pack as it ships: the hour washes 5 materials in lamp, and 4 on origin/main's engine
+   · 1: built with no BIKEAT, at a parking of its own:
+       FAIL: the pack as it ships parks nothing, and lamp's 3D scene holds 1 motorbike(s)
+   · 1 (reader): a material made and put in T3.tintables where it is parked in another world, and never worn:
+       FAIL: parked in bk, turn 0, no colourway said (the first): the hour washes 1 materials in bm beside the motorbike's, and 0 on the street with no BIKEAT
+   · 2: always built in the first colourway, whatever is named:
+       FAIL: in bk, turn 2, in teal and graphite: the motorbike's mesh: its color 840 is 0.929411768913269, and the library's motorbike built by t3MeshOf says 0.16470588743686676
+   · 2: a part drawn by hand added to the library's:
+       FAIL: in bk, turn 0, no colourway said (the first): the motorbike's mesh: its positions are 9960 corners, and the library's motorbike built by t3MeshOf is 9924
+   · 2: a second mesh, untagged, drawn by hand beside it:
+       FAIL: parked in bk, turn 0, no colourway said (the first): bk's 3D group holds 66 things beside the motorbike, and 65 on the street with no BIKEAT; the first that differs: Mesh [] 12 0
+   · 3: stood at the corner of its square, (x, 0, y):
+       FAIL: in bk, turn 0, no colourway said (the first): the motorbike stands at (10, 0, 6), and it stands at the middle of its square, (10.5, 0, 6.5)
+   · 3: lifted a twentieth of a tile off the floor:
+       FAIL: in bk, turn 0, no colourway said (the first): the motorbike stands at (10.5, 0.05, 6.5), and it stands at the middle of its square, (10.5, 0, 6.5)
+   · 3: turns 1 and 3 swapped:
+       FAIL: in bk, turn 1, in red and cream: the motorbike's front points along (1.000, 0.000, 0.000), and turn 1 points it along (-1, 0, 0), left
+   · 3: turned by a table of four angles written by hand, wrong for turn 3:
+       FAIL: t3Bike writes an angle or a table of four numbers of its own, and its turn is worked out from DIRS, BIKETURN and .front alone
+   · 3 (reader): mirrored through a matrix of its own, its position, turn and scale left as they should be:
+       FAIL: in bk, turn 0, no colourway said (the first): the motorbike is drawn through a matrix of its own (determinant -1.000), and it is only turned about the upright, never mirrored
+   · 4: its material taken out of T3.tintables:
+       FAIL: in bk, turn 0, no colourway said (the first): a MeshLambertMaterial of the motorbike is in T3.tintables 0 time(s), and it is there once, so the hour washes it
+   · 4: its body a MeshBasicMaterial, lit of its own:
+       FAIL: in bk, turn 0, no colourway said (the first): a material of the motorbike is a MeshBasicMaterial, and it is lit as the street is, a MeshLambertMaterial: nothing of it is lit of its own (step 15)
+   · 5: its square stamped a wall in the grid:
+       FAIL: parked in bk, turn 0, no colourway said (the first): bk's 3D group holds 66 things beside the motorbike, and 65 on the street with no BIKEAT; the first that differs: Mesh [["g","#"],["wall",true],["x",10],["y",6]] 12 0
+   · 5: a solid letter added:
+       FAIL: parked in bk, turn 0, no colourway said (the first): the solid letters are "#ABDFGJKPQTUVWXbds∆⊓⊤⊺⎕━▉▒▓◡◧◺☷⚱⨅⫯⬒⬓", and "#ABDFGJKPQTUVWXbds⊓⊤⊺⎕━▉▒▓◡◧◺☷⚱⨅⫯⬒⬓" on the street with no BIKEAT
+   · 5: the top camera draws a mark while it is parked (engine/engine.js):
+       FAIL: parked in bk, turn 0, no colourway said (the first): the top camera draws bk differently from the street with no BIKEAT
+   · 5: t3Near takes anything tagged bike (on the list of what can hide you):
+       FAIL: in bk, turn 0, no colourway said (the first): him at (10,5), camera stop 0, the motorbike is drawn see-through or out of order, and it hides nobody, so it never goes to glass
+   · 6: built again by t3Reuse, under a name the grep does not read:
+       FAIL: in bk, turn 0, no colourway said (the first): back in bk, the 3D group holds 2 motorbike(s) and the whole scene 2, and it holds 1
+   · 6 (reader): a copy hung on every other world's cached group, seen only in a world built before it and walked back into:
+       FAIL: in bk, turn 0, no colourway said (the first): in bm, built before bk and walked back into, the 3D group holds 1 motorbike(s) and the whole scene 1, and it holds 0
+   · 7: t3Bike called twice:
+       FAIL: engine/engine3d.js names t3Bike 2 time(s) outside where it is declared (line 1891, line 1891), and it is called once, from t3Build
+   · 7: t3Bike called before t3Structures:
+       FAIL: engine/engine3d.js calls t3Bike at line 1890, and it is called right after t3Structures(grp)
+   · 8: its screen never drawn (the glass child hidden):
+       FAIL: in bk, turn 0, no colourway said (the first): a frame of bk makes 199 draw calls with the motorbike and 198 without it, and it costs 2, one and one for its glass
+   · 10: docs/TAGS.md's BIKEAT row stops naming this block:
+       FAIL: docs/TAGS.md's row for BIKEAT does not name where it is drawn in 3D (`THE MOTORBIKE PARKED IN 3D`, `t3Bike`)
+   · 10: docs/3D-LOG.md's entry loses its **Cost**:
+       FAIL: docs/3D-LOG.md's entry for the motorbike parked in 3D does not say cost
+   · 10: docs/BEAUTIFY.md loses its row:
+       FAIL: docs/BEAUTIFY.md's register has no row for the motorbike parked in 3D
+   · 10: scripts/pick-checks.js's row stops reading docs/3D-LOG.md:
+       FAIL: scripts/pick-checks.js's row for this check does not read docs/3D-LOG.md, which this check reads
+   · 10: t3Bike writes to BIKEPARK (bike-seam):
+       FAIL: engine/engine3d.js:1450 writes to BIKEPARK in the motorbike parked in 3D, and it only reads it
+   · 10: t3Bike reads BIKEAT itself (bike-seam):
+       FAIL: engine/engine3d.js:1443 names BIKEAT in the motorbike parked in 3D, and it reads BIKEPARK and BIKETURN alone
+   · 10: another function of engine/engine3d.js reads BIKEPARK (bike-seam):
+       FAIL: the motorbike's rules or its boot are named outside their own blocks, and only the boot calls bikeBoot, once: engine/engine3d.js:1451 (BIKEPARK)
+   NOT COVERED: the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
+   it (step 15, the 3D finish); its wheels turning (step 9). GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
+   the skeleton moved them to mq-v362 and the builder left them there. */
+'use strict';
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const ROOT = path.resolve(__dirname, '..', '..');
+const { STREET, PREFIX } = require('./bike-boot.js');   /* the test street and the boot's first lines that stand it, never copied */
+
+/* ── WHERE IT STANDS ON THE STREET, written here by hand ── */
+/* the hero's spots, one in each street world, each beside where a motorbike is parked below (the camera's default stop, south
+   of him, so the motorbike is in the frame): every page is asked at these same two spots, parked or not */
+const SPOT = { bk: [9, 6], bm: [7, 4] };
+/* the way the front faces at each turn, map x and map y, by hand (engine/engine.js, "THE MOTORBIKE PARKED IN A WORLD": 0 faces
+   +y, down the rows; 1 -x; 2 -y; 3 +x); in 3D map x is x and map y is z */
+const FACE = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+/* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
+   colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
+const PARKS = names => [
+  { name: 'in bk, turn 0, no colourway said (the first)', d: { world: 'bk', x: 10, y: 6, turn: 0 }, way: names[0], full: true },
+  { name: 'in bk, turn 1, in ' + names[0], d: { world: 'bk', x: 10, y: 6, turn: 1, way: names[0] }, way: names[0] },
+  { name: 'in bk, turn 2, in ' + names[1], d: { world: 'bk', x: 10, y: 6, turn: 2, way: names[1] }, way: names[1] },
+  { name: 'in bk, turn 3, in ' + names[2], d: { world: 'bk', x: 10, y: 6, turn: 3, way: names[2] }, way: names[2] },
+  { name: 'in bm, turn 2, in ' + names[3], d: { world: 'bm', x: 8, y: 4, turn: 2, way: names[3] }, way: names[3], full: true },
+];
+
+/* ── in a page: the helpers every evaluate below calls, stood by init script as window.__B3 ── */
+function B3() {
+  const H = {};
+  /* the clock held at an hour of a fixed day (t3Light reads new Date()), performance.now held, while fn runs */
+  H.hold = (hour, fn) => { const D0 = Date, pn = performance.now, T0 = new D0(2026, 0, 15, hour, 0, 0, 0).getTime();
+    Date = class extends D0 { constructor(...a) { super(...(a.length ? a : [T0])); } static now() { return T0; } };
+    performance.now = () => 5000;
+    try { return fn(); } finally { Date = D0; performance.now = pn; } };
+  H.prep = () => { enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
+    const rd = document.getElementById('reader'); if (rd) rd.hidden = true; };
+  H.stand = (id, x, y) => { world = id; px = fx = x; py = fy = y; moving = false; held = null; };
+  /* everything that says it is the motorbike (a `bike` key in its tag), and everything under it */
+  H.tagged = root => { const out = []; if (root) root.traverse(o => { if (o.userData && Object.prototype.hasOwnProperty.call(o.userData, 'bike')) out.push(o); }); return out; };
+  H.under = root => { const s = new Set(); H.tagged(root).forEach(b => b.traverse(o => s.add(o))); return s; };
+  H.tris = o => { const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return 0; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  H.sig = o => { const u = o.userData || {}; return o.type + ' ' + JSON.stringify(Object.keys(u).filter(k => !/^(solid3|glass3|stub3)$/.test(k)).sort().map(k => [k, u[k] && typeof u[k] === 'object' ? 'obj' : u[k]])) + ' ' + H.tris(o) + ' ' + o.children.length; };
+  H.hash = a => { let h = 0x811c9dc5; for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16) + ':' + a.length; };
+  H.colours = a => { const s = new Set(); for (let i = 0; i < a.length && s.size < 9; i += 4 * 97) s.add(a[i] + ',' + a[i + 1] + ',' + a[i + 2]); return s.size; };
+  H.read3 = () => { const c3 = T3.renderer.domElement, c = document.createElement('canvas'); c.width = c3.width; c.height = c3.height; if (!c.width) return null;
+    const g = c.getContext('2d'); g.drawImage(c3, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+  /* the world built in the 3D camera with him at (x,y), the camera at stop `yaw`, the clock at `hour` */
+  H.build3 = (id, x, y, yaw, hour) => H.hold(hour, () => { H.stand(id, x, y); DICE.reseed(12345); camSet('3d'); T3.yaw = yaw; T3.turn = null; return !!draw3d() && !T3.fail; });
+  /* a 3D frame read back, the motorbike hidden for it when `hide`, and the draw calls it made */
+  H.shot3 = (id, x, y, yaw, hour, hide) => H.hold(hour, () => { if (!H.build3(id, x, y, yaw, hour)) return null;
+    const B = hide ? H.tagged(T3.group) : []; B.forEach(b => { b.visible = false; });
+    try { T3.renderer.render(T3.scene, T3.cam); const calls = T3.renderer.info.render.calls, px = H.read3(); return px ? { px, calls } : null; }
+    finally { B.forEach(b => { b.visible = true; }); } });
+  /* a flat camera's frame, the clock held at noon */
+  H.flat = (id, x, y, cam) => H.hold(12, () => { H.stand(id, x, y); DICE.reseed(12345); camSet(cam); draw(); const cv = document.getElementById('cv'); return ctx.getImageData(0, 0, cv.width, cv.height).data; });
+  /* every world's rows as they stand, the rows they are rebuilt from, the grid, the people, the solid letters and the rows declared */
+  H.rows = () => { const W = {};
+    Object.keys(WORLDS).forEach(id => { const w = WORLDS[id];
+      W[id] = JSON.stringify([w.rows, w.rows0, w.grid.map(r => r.join('')), (w.npcs || []).map(n => [n.key, n.npc, n.x, n.y, !!n.still])]); });
+    return { W, solid: [...SOLID].sort().join(''), defs: JSON.stringify(WORLD_DEFS) }; };
+  /* a tile a person may stand on */
+  H.free = (id, x, y) => { const w = WORLDS[id]; return !!w && x >= 0 && y >= 0 && x < w.W && y < w.H && !SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N'; };
+  return H;
+}
+
+/* in a page: one street world as the 3D camera builds it, him at the world's spot; everything of the motorbike set aside, so a
+   page with one parked and a page with none can be held to each other on everything else */
+function sceneOf([id, x, y]) {
+  const H = window.__B3; H.prep();
+  const keep = { world, px, py, fx, fy, cam: camMode, moving, held, yaw: T3.yaw };
+  try {
+    const one = (hour, hide) => { const a = H.shot3(id, x, y, 0, hour, hide), b = H.shot3(id, x, y, 0, hour, hide);
+      return a && b ? { h: H.hash(a.px), again: H.hash(b.px), colours: H.colours(a.px), calls: a.calls } : { err: 'drew nothing' }; };
+    if (!H.build3(id, x, y, 0, 12)) return { err: 'the 3D camera did not draw ' + id };
+    /* the hour's wash counted over the group's own materials, and over any material in the list that nothing in the scene
+       wears (a material made and never hung, as a stray one made where the motorbike is parked in another world would be):
+       the tram's body is made once, for the scene, and its material joins the list of whichever world was being drawn then
+       (t3Trolley), but the tram wears it, so it stays out, and a count of the whole list would read the page's past */
+    const mine = H.under(T3.group), own = new Set(); T3.group.traverse(o => { if (o !== T3.group && !mine.has(o) && o.material) [].concat(o.material).forEach(m => own.add(m)); });
+    const G = []; T3.group.traverse(o => { if (o !== T3.group && !mine.has(o)) G.push(H.sig(o)); });
+    const out = { G, tint: (() => { const worn = new Set(); T3.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => worn.add(m)); }); return T3.tintables.filter(m => own.has(m) || !worn.has(m)).length; })(), bikes: H.tagged(T3.group).length, sceneBikes: H.tagged(T3.scene).length,
+      noon: one(12, false), noonHid: one(12, true), night: one(22, false), nightHid: one(22, true) };
+    return out;
+  } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
+}
+
+/* in a page: what can hide him on every tile a person may stand on within two of (x,y), at the four stops (t3Near, which the
+   structures and the buildings join), each piece by its tag, its place and its height */
+function nearOf([id, x, y]) {
+  const H = window.__B3; H.prep(); const out = {}, keep = { world, px, py, fx, fy, cam: camMode, moving, held, yaw: T3.yaw };
+  try {
+    if (!H.build3(id, x, y, 0, 12)) return { err: 'the 3D camera did not draw ' + id };
+    const mine = H.under(T3.group), r3 = v => Math.round(v * 1000) / 1000;
+    for (let ty = y - 2; ty <= y + 2; ty++) for (let tx = x - 2; tx <= x + 2; tx++) { if (!H.free(id, tx, ty)) continue;
+      out[tx + ',' + ty] = [0, 1, 2, 3].map(k => t3Near(tx, ty, k * Math.PI / 2).map(p => (p.o && mine.has(p.o) ? 'THE MOTORBIKE ' : '') + (p.o ? H.sig(p.o) : 'none') + '@' + [p.x, p.z, p.h].map(r3).join(',')).join(' ; ')); }
+    return out;
+  } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
+}
+
+/* in a page: the rows, and every flat camera's frame of both street worlds at their spots, after both were built in 3D */
+function flatOf(spots) {
+  const H = window.__B3; H.prep(); const keep = { world, px, py, fx, fy, cam: camMode, moving, held, yaw: T3.yaw };
+  try {
+    spots.forEach(([id, x, y]) => H.build3(id, x, y, 0, 12));
+    const F = {}; CAMS.filter(c => c !== '3d').forEach(cam => spots.forEach(([id, x, y]) => { const a = H.flat(id, x, y, cam), b = H.flat(id, x, y, cam);
+      F[cam + ' ' + id] = { h: H.hash(a), again: H.hash(b), colours: H.colours(a) }; }));
+    return { rows: H.rows(), F };
+  } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
+}
+
+/* in a page: every world of the pack as it ships, built in 3D with him on its first tile a person may stand on, at noon and at
+   22:00, each frame drawn twice; and what the group holds */
+function packOf() {
+  const H = window.__B3; H.prep(); const W = {}, keep = { world, px, py, fx, fy, cam: camMode, moving, held, yaw: T3.yaw };
+  try {
+    for (const id of Object.keys(WORLDS)) { let s = null; const w = WORLDS[id];
+      for (let y = 0; y < w.H && !s; y++) for (let x = 0; x < w.W && !s; x++) if (H.free(id, x, y) && !(typeof shutToPeople === 'function' && shutToPeople(w.grid[y][x]))) s = [x, y];
+      if (!s) { W[id] = { err: 'no tile to stand on' }; continue; }
+      const one = hour => { const a = H.shot3(id, s[0], s[1], 0, hour, false), b = H.shot3(id, s[0], s[1], 0, hour, false);
+        return a && b ? { h: H.hash(a.px), again: H.hash(b.px), colours: H.colours(a.px), calls: a.calls } : { err: 'drew nothing' }; };
+      const noon = one(12), night = one(22), G = []; T3.group.traverse(o => { if (o !== T3.group) G.push(H.sig(o)); });
+      W[id] = { noon, night, G, tint: T3.tintables.length, bikes: H.tagged(T3.scene).length }; }
+    return { W, declared: typeof BIKEAT !== 'undefined', at: typeof BIKEPARK === 'object' ? BIKEPARK.at : 'none' };
+  } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
+}
+
+/* in a page with a motorbike parked: sentences 2, 3, 4, 5 (glass), 6 and 8, asked of the motorbike itself */
+function bikeOf(o) {
+  const H = window.__B3, R = [], said = [], cost = {}; H.prep();
+  const keep = { world, px, py, fx, fy, cam: camMode, moving, held, yaw: T3.yaw }, nm = o.name, id = o.d.world, X = o.d.x, Y = o.d.y, [hx, hy] = o.spot;
+  const json = v => JSON.stringify(v);
+  try {
+    /* what the boot parked, and that it was parked at all: or nothing here was asked */
+    const at = BIKEPARK.at, want = Object.assign({}, o.d, { way: o.way });
+    if (json(at) !== json(want)) { R.push(nm + ': BIKEPARK.at is ' + json(at) + ', and the page parks ' + json(want) + ', so nothing was asked of it'); return { R, said, cost }; }
+    if (!H.build3(id, hx, hy, 0, 12)) { R.push(nm + ': the 3D camera did not draw ' + id); return { R, said, cost }; }
+    /* ── 2 · ONE MESH, THE LIBRARY'S ── */
+    const M = H.tagged(T3.group), inScene = H.tagged(T3.scene);
+    if (M.length !== 1 || inScene.length !== 1) { R.push(nm + ': ' + id + '\'s 3D group holds ' + M.length + ' thing(s) tagged as the motorbike (' + inScene.length + ' in the whole scene), and it holds exactly one'); if (!M.length) return { R, said, cost }; }
+    const b = M[0], u = b.userData;
+    if (json(Object.keys(u).filter(k => !/^(solid3|glass3)$/.test(k)).sort()) !== json(['bike', 'way']) || u.bike !== true || u.way !== o.way) R.push(nm + ': the motorbike is tagged ' + json(u) + ', and it is tagged {bike:true, way:' + json(o.way) + '}');
+    if (b.parent !== T3.group) R.push(nm + ': the motorbike is not a child of the world\'s own group');
+    if (!b.isMesh) R.push(nm + ': the motorbike is a ' + b.type + ', and it is one mesh');
+    const lib = SHAPES.motorbike, cw = lib.colourways.find(c => c && c.name === o.way), parts = lib(cw);
+    const n0 = T3.tintables.length, ref = t3MeshOf(parts, { bike: true, way: o.way }, { world: id, x: X, y: Y }); T3.tintables.splice(n0);
+    const same = (got, wantG, what) => { const a = got && got.attributes;
+      for (const k of ['position', 'normal', 'color']) { const g = a && a[k] && a[k].array, w = wantG.attributes[k].array;
+        if (!g || g.length !== w.length) return what + ': its ' + k + 's are ' + (g ? g.length / 3 : 'not') + ' corners, and the library\'s motorbike built by t3MeshOf is ' + w.length / 3;
+        for (let j = 0; j < w.length; j++) if (g[j] !== w[j]) return what + ': its ' + k + ' ' + Math.floor(j / 3) + ' is ' + g[j] + ', and the library\'s motorbike built by t3MeshOf says ' + w[j]; }
+      return null; };
+    { const e = b.isMesh ? same(b.geometry, ref.geometry, nm + ': the motorbike\'s mesh') : null; if (e) R.push(e); }
+    const alphas = [...new Set(parts.filter(q => q.a < 1).map(q => q.a))];
+    if (b.children.length !== ref.children.length || b.children.length !== alphas.length) R.push(nm + ': the motorbike has ' + b.children.length + ' child(ren), and the library\'s parts say ' + alphas.length + ' pane(s) of glass, one child each');
+    b.children.forEach(k => { const ku = k.userData || {}, rk = ref.children.find(q => q.userData.a === ku.a);
+      if (!ku.glass || !rk) { R.push(nm + ': a child of the motorbike is tagged ' + json(ku) + ', and its only children are its glass'); return; }
+      const e = same(k.geometry, rk.geometry, nm + ': the motorbike\'s glass of alpha ' + ku.a); if (e) R.push(e);
+      if (!(k.material.transparent && k.material.opacity === ku.a && k.material.depthWrite === false)) R.push(nm + ': the motorbike\'s glass is drawn at opacity ' + k.material.opacity + (k.material.transparent ? '' : ', not see-through') + ', and it is drawn as t3MeshBuild draws glass');
+      if (k.position.lengthSq() || k.rotation.y || k.scale.x !== 1) R.push(nm + ': the motorbike\'s glass is moved, turned or scaled inside it'); });
+    ref.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) q.material.dispose(); });
+    /* ── 3 · WHERE IT STANDS ── */
+    const near = (p, q) => Math.abs(p - q) < 1e-9;
+    if (!near(b.position.x, X + 0.5) || !near(b.position.y, 0) || !near(b.position.z, Y + 0.5)) R.push(nm + ': the motorbike stands at (' + [b.position.x, b.position.y, b.position.z].join(', ') + '), and it stands at the middle of its square, (' + (X + 0.5) + ', 0, ' + (Y + 0.5) + ')');
+    if (b.rotation.x || b.rotation.z || b.scale.x !== 1 || b.scale.y !== 1 || b.scale.z !== 1) R.push(nm + ': the motorbike is tipped or scaled (' + [b.rotation.x, b.rotation.z] + ' / ' + b.scale.toArray() + '), and it is only turned about the upright');
+    if (!b.matrixAutoUpdate || !(b.matrixWorld.determinant() > 0)) R.push(nm + ': the motorbike is drawn through a matrix of its own (determinant ' + b.matrixWorld.determinant().toFixed(3) + '), and it is only turned about the upright, never mirrored');
+    b.updateMatrixWorld(true); let lo = Infinity; const v = new THREE.Vector3();
+    b.traverse(q => { const p = q.geometry && q.geometry.attributes.position; if (!p) return; for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j).applyMatrix4(q.matrixWorld); if (v.y < lo) lo = v.y; } });
+    if (!(Math.abs(lo) < 1e-3)) R.push(nm + ': the motorbike\'s lowest point is at ' + lo.toFixed(4) + ', and its wheels stand on the floor, 0');
+    const f = new THREE.Vector3(...lib.front).applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion())), F = o.face, d = DIRS[BIKETURN[o.d.turn]];
+    if (json(d) !== json(F)) R.push(nm + ': DIRS[BIKETURN[' + o.d.turn + ']] is ' + json(d) + ', and turn ' + o.d.turn + ' faces ' + json(F));
+    if (Math.abs(f.x - F[0]) > 1e-3 || Math.abs(f.y) > 1e-3 || Math.abs(f.z - F[1]) > 1e-3) R.push(nm + ': the motorbike\'s front points along (' + [f.x, f.y, f.z].map(n => n.toFixed(3)).join(', ') + '), and turn ' + o.d.turn + ' points it along (' + F[0] + ', 0, ' + F[1] + '), ' + BIKETURN[o.d.turn]);
+    /* ── 4 · LIT BY THE HOUR, AND NOTHING LIT OF ITS OWN ── */
+    const mats = []; b.traverse(q => { if (q.material) [].concat(q.material).forEach(m => mats.push(m)); });
+    mats.forEach(m => { if (!m.isMeshLambertMaterial) R.push(nm + ': a material of the motorbike is a ' + m.type + ', and it is lit as the street is, a MeshLambertMaterial: nothing of it is lit of its own (step 15)');
+      const n = T3.tintables.filter(t => t === m).length; if (n !== 1) R.push(nm + ': a ' + m.type + ' of the motorbike is in T3.tintables ' + n + ' time(s), and it is there once, so the hour washes it'); });
+    const street = T3.tintables.find(m => mats.indexOf(m) < 0);
+    [12, 22].forEach(hr => { H.hold(hr, () => t3Light());
+      if (hr === 22 && T3.tint.r === 1 && T3.tint.g === 1 && T3.tint.b === 1) R.push(nm + ': the clock at 22:00 left the hour\'s wash white, so the night was not asked');
+      if (street && !street.color.equals(T3.tint)) R.push(nm + ': at ' + hr + ':00 the street\'s own materials are not washed by the hour, so the motorbike was held to nothing');
+      mats.forEach(m => { if (!m.color.equals(T3.tint)) R.push(nm + ': at ' + hr + ':00 a material of the motorbike is #' + m.color.getHexString() + ', and the street\'s are #' + T3.tint.getHexString()); }); });
+    /* its own pixels: the frame with it and with it hidden, at noon and at 22:00, each drawn twice */
+    const shots = {}; for (const [k, hr, hide] of [['noon', 12, false], ['noonHid', 12, true], ['night', 22, false], ['nightHid', 22, true]]) {
+      const a = H.shot3(id, hx, hy, 0, hr, hide), a2 = H.shot3(id, hx, hy, 0, hr, hide);
+      if (!a || !a2) { R.push(nm + ': the 3D camera drew no frame at ' + hr + ':00'); return { R, said, cost }; }
+      if (H.hash(a.px) !== H.hash(a2.px)) R.push(nm + ': the frame at ' + hr + ':00' + (hide ? ' with the motorbike hidden' : '') + ' is drawn two ways with nothing changed, so it measures nothing');
+      shots[k] = a; }
+    const A = shots.noon.px, Bh = shots.noonHid.px, N = shots.night.px; let mask = 0, diff = 0, lumA = 0, lumN = 0, blA = 0, blN = 0;
+    for (let j = 0; j < A.length; j += 4) { if (A[j] === Bh[j] && A[j + 1] === Bh[j + 1] && A[j + 2] === Bh[j + 2]) continue; mask++;
+      if (N[j] !== A[j] || N[j + 1] !== A[j + 1] || N[j + 2] !== A[j + 2]) diff++;
+      lumA += A[j] * 0.299 + A[j + 1] * 0.587 + A[j + 2] * 0.114; lumN += N[j] * 0.299 + N[j + 1] * 0.587 + N[j + 2] * 0.114; blA += A[j + 2] - A[j]; blN += N[j + 2] - N[j]; }
+    if (mask < 20) R.push(nm + ': the motorbike changes ' + mask + ' pixel(s) of the frame at noon, him beside it, so it is not in the picture');
+    else { if (diff / mask < 0.95) R.push(nm + ': at 22:00 only ' + diff + ' of the motorbike\'s ' + mask + ' pixels differ from noon, and the hour washes it as it washes the street');
+      if (!(lumN < lumA)) R.push(nm + ': at 22:00 the motorbike\'s pixels are no darker than at noon (' + (lumN / mask).toFixed(1) + ' to ' + (lumA / mask).toFixed(1) + ')');
+      if (!(blN > blA)) R.push(nm + ': at 22:00 the motorbike\'s pixels are no bluer than at noon'); }
+    cost.pixels = mask; cost.night = mask ? { lum: [+(lumA / mask).toFixed(1), +(lumN / mask).toFixed(1)], blue: [+(blA / mask).toFixed(1), +(blN / mask).toFixed(1)] } : null;
+    /* ── 8 · COST: its triangles, and the draw calls a frame of its world makes with it and without it ── */
+    cost.tris = H.tris(b) + b.children.reduce((n, k) => n + H.tris(k), 0); cost.with = shots.noon.calls; cost.without = shots.noonHid.calls;
+    if (cost.with - cost.without !== 1 + alphas.length) R.push(nm + ': a frame of ' + id + ' makes ' + cost.with + ' draw calls with the motorbike and ' + cost.without + ' without it, and it costs ' + (1 + alphas.length) + ', one and one for its glass');
+    /* ── 5 · IT SENDS NOTHING TO GLASS: him on each side of it, the camera at each stop ── */
+    const mat0 = b.material, kid0 = b.children.map(k => k.material); let glassAsked = 0;
+    [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy]) => { const tx = X + dx, ty = Y + dy; if (!H.free(id, tx, ty)) return;
+      for (let k = 0; k < 4; k++) { glassAsked++; H.build3(id, tx, ty, k * Math.PI / 2, 12);
+        if (b.material !== mat0 || b.userData.glass3 || b.renderOrder !== 0 || !b.visible || b.children.some((c, j) => c.material !== kid0[j] || !c.visible))
+          R.push(nm + ': him at (' + tx + ',' + ty + '), camera stop ' + k + ', the motorbike is ' + (b.visible ? 'drawn see-through or out of order' : 'not drawn') + ', and it hides nobody, so it never goes to glass');
+        if (T3.near && T3.near.some(p => p.o && (p.o === b || b.children.indexOf(p.o) >= 0))) R.push(nm + ': him at (' + tx + ',' + ty + '), camera stop ' + k + ', the motorbike is in the list of what hides him'); } });
+    if (!glassAsked) R.push(nm + ': no tile beside the motorbike is one a person may stand on, so whether it sends anything to glass was not asked');
+    /* ── 6 · ONCE, AND WALKED BACK INTO; once when the world is rebuilt ── */
+    const other = id === 'bk' ? 'bm' : 'bk', os = o.spots[other], count = w => [H.tagged(T3.group).length, H.tagged(T3.scene).length, w];
+    H.build3(id, hx, hy, 0, 12); const g0 = T3.group, c0 = count('first');
+    H.build3(other, os[0], os[1], 0, 12); const c1 = count('in ' + other);
+    H.build3(id, hx, hy, 0, 12); const c2 = count('back in ' + id), reused = T3.group === g0, m2 = H.tagged(T3.group)[0];
+    const tint2 = m2 ? T3.tintables.filter(m => m === m2.material).length : -1;
+    t3Invalidate(); H.build3(id, hx, hy, 0, 12); const c3 = count('rebuilt'), rebuilt = T3.group !== g0, m3 = H.tagged(T3.group)[0];
+    const tint3 = m3 ? T3.tintables.filter(m => m === m3.material).length : -1;
+    t3Invalidate(); H.build3(other, os[0], os[1], 0, 12); const og = T3.group; H.build3(id, hx, hy, 0, 12); H.build3(other, os[0], os[1], 0, 12);
+    const c4 = count('in ' + other + ', built before ' + id + ' and walked back into'); if (T3.group !== og) R.push(nm + ': ' + other + ' was built again rather than taken from the cache, so a motorbike hung on its cached group was not asked');
+    [[c0, 1], [c1, 0], [c2, 1], [c3, 1], [c4, 0]].forEach(([c, n]) => { if (c[0] !== n || c[1] !== n) R.push(nm + ': ' + c[2] + ', the 3D group holds ' + c[0] + ' motorbike(s) and the whole scene ' + c[1] + ', and it holds ' + n); });
+    if (!reused) said.push(nm + ': walked back into, ' + id + ' was built again rather than taken from the cache');
+    if (tint2 !== 1 || tint3 !== 1) R.push(nm + ': walked back into and rebuilt, the motorbike\'s material is in T3.tintables ' + tint2 + ' and ' + tint3 + ' time(s), and it is there once');
+    if (!rebuilt) R.push(nm + ': t3Invalidate did not rebuild ' + id + ', so a world rebuilt was not asked');
+    /* ── 9 · READ, NEVER WRITTEN: the boot's copy as it was, and nothing more said ── */
+    if (json(BIKEPARK.at) !== json(want) || !Object.isFrozen(BIKEPARK.at) || !Object.isFrozen(BIKEPARK)) R.push(nm + ': after the motorbike was built, BIKEPARK.at is ' + json(BIKEPARK.at) + (Object.isFrozen(BIKEPARK.at) ? '' : ', not frozen') + ', and nothing changes it');
+    if (mqLog.some(e => e.kind === 'bike')) R.push(nm + ': a warning of the motorbike was said: ' + mqLog.find(e => e.kind === 'bike').msg);
+    if (T3.errors && T3.errors.length) R.push(nm + ': the 3D camera noted: ' + String(T3.errors[0]).slice(0, 160));
+    said.push(nm + ': one mesh of the library\'s, ' + cost.tris + ' triangles, ' + mask + ' pixels of its own, ' + glassAsked + ' stands beside it at the four stops');
+    return { R, said, cost };
+  } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
+}
+
+/* ── 7 and 10, in plain node: the call read from the file, and the record ── */
+/* code with its comments and its words in quotes blanked out, so a name is found only where it is code */
+function blank(src) {
+  let out = '';
+  for (let j = 0; j < src.length; j++) { const c = src[j], d = src[j + 1];
+    if (c === '/' && (d === '/' || d === '*')) { const e = d === '/' ? src.indexOf('\n', j) : src.indexOf('*/', j + 2) + 1; const k = e <= 0 ? src.length - 1 : e; out += src.slice(j, k + 1).replace(/[^\n]/g, ' '); j = k; continue; }
+    if (c === '"' || c === "'") { let k = j + 1; for (; k < src.length && src[k] !== c; k++) if (src[k] === '\\') k++; out += ' '.repeat(Math.min(k, src.length - 1) - j + 1); j = k; continue; }
+    out += c; }
+  return out;
+}
+/* where the function that starts at i ends: its closing brace, outside any bracket (the source blanked first) */
+function fnEnd(bare, i) { let depth = 0; for (let j = bare.indexOf('{', i); j > 0 && j < bare.length; j++) { if (bare[j] === '{') depth++; else if (bare[j] === '}' && --depth === 0) return j + 1; } return -1; }
+function callFaults() {
+  const F = [], read = f => { const p = path.join(ROOT, f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; };
+  const src = read('engine/engine3d.js'); if (src === null) return ['this tree has no engine/engine3d.js, so where the motorbike is built was not read'];
+  const bare = blank(src), line = i => src.slice(0, i).split('\n').length;
+  const all = [], re = /\bt3Bike\b/g; let m; while ((m = re.exec(bare))) all.push(m.index);
+  const def = bare.indexOf('\nfunction t3Bike(') + 1, build = bare.indexOf('\nfunction t3Build(') + 1;
+  if (!def) { F.push('engine/engine3d.js has no line that starts "function t3Bike(", so the motorbike is built nowhere this check can read'); return F; }
+  if (!build) { F.push('engine/engine3d.js has no line that starts "function t3Build(", so where the motorbike is built from was not read'); return F; }
+  const defEnd = fnEnd(bare, def), buildEnd = fnEnd(bare, build), calls = all.filter(i => i !== def + 'function '.length);
+  if (calls.length !== 1) F.push('engine/engine3d.js names t3Bike ' + calls.length + ' time(s) outside where it is declared (' + calls.map(i => 'line ' + line(i)).join(', ') + '), and it is called once, from t3Build');
+  else if (!(calls[0] > build && calls[0] < buildEnd)) F.push('engine/engine3d.js calls t3Bike at line ' + line(calls[0]) + ', outside t3Build, and it is called from t3Build alone');
+  else { const before = bare.slice(build, calls[0]).replace(/\s+/g, ''), after = bare.slice(calls[0]).replace(/\s+/g, '');
+    if (!/t3Structures\(grp\);$/.test(before)) F.push('engine/engine3d.js calls t3Bike at line ' + line(calls[0]) + ', and it is called right after t3Structures(grp)');
+    if (!/^t3Bike\(grp\);/.test(after)) F.push('engine/engine3d.js calls t3Bike at line ' + line(calls[0]) + ' as something other than t3Bike(grp);'); }
+  /* every other engine file and the shell name it nowhere */
+  const others = []; const walk = p => fs.readdirSync(path.join(ROOT, p), { withFileTypes: true }).forEach(e => { const q = p + '/' + e.name; if (e.isDirectory()) walk(q); else if (/\.js$/.test(e.name) && q !== 'engine/engine3d.js') others.push(q); });
+  if (fs.existsSync(path.join(ROOT, 'engine'))) walk('engine'); if (fs.existsSync(path.join(ROOT, 'index.html'))) others.push('index.html');
+  others.forEach(f => { const n = (blank(read(f)).match(/\bt3Bike\b/g) || []).length; if (n) F.push(f + ' names t3Bike ' + n + ' time(s), and only t3Build calls it'); });
+  /* sentence 3, said in the code: the turn from DIRS, BIKETURN and the library's front, no table of angles of its own */
+  if (defEnd > 0) { const body = bare.slice(def, defEnd);
+    if (!/\bDIRS\[BIKETURN\[/.test(body) || !/\.front\b/.test(body)) F.push('t3Bike does not turn the motorbike from DIRS[BIKETURN[turn]] and the library\'s .front, and its turn is worked out from those two vectors');
+    if (/Math\.PI|\[\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+\s*\]/.test(body)) F.push('t3Bike writes an angle or a table of four numbers of its own, and its turn is worked out from DIRS, BIKETURN and .front alone'); }
+  return F;
+}
+/* the record: the tags list, the 3D log, the register, and the picker's row for this check */
+const READS = ['engine/engine.js', 'engine/engine3d.js', 'engine/boot.js', 'engine/shapes.js', 'index.html', 'test/lib/bike-boot.js', 'docs/TAGS.md', 'docs/3D-LOG.md', 'docs/BEAUTIFY.md', 'scripts/pick-checks.js'];
+function recordFaults() {
+  const F = [], read = f => { const p = path.join(ROOT, f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; };
+  const tags = read('docs/TAGS.md'), log = read('docs/3D-LOG.md'), reg = read('docs/BEAUTIFY.md'), pick = read('scripts/pick-checks.js');
+  if (tags === null) F.push('this tree has no docs/TAGS.md, so BIKEAT\'s row was not read');
+  else if (!tags.split('\n').some(l => /^\| /.test(l) && l.indexOf('pack `BIKEAT`') >= 0 && l.indexOf('`THE MOTORBIKE PARKED IN 3D`') >= 0 && l.indexOf('`t3Bike`') >= 0))
+    F.push('docs/TAGS.md\'s row for BIKEAT does not name where it is drawn in 3D (`THE MOTORBIKE PARKED IN 3D`, `t3Bike`)');
+  if (log === null) F.push('this tree has no docs/3D-LOG.md, so the step\'s entry was not read');
+  else { const i = log.indexOf('\n### 2026-12-16 · the motorbike parked in 3D'), e = i < 0 ? '' : log.slice(i, (log.indexOf('\n### ', i + 5) + 1 || log.length + 1) - 1);
+    if (i < 0) F.push('docs/3D-LOG.md has no entry "### 2026-12-16 · the motorbike parked in 3D"');
+    else ['**Asked**', '**Built**', '**Cost**', '**Not done.**'].forEach(k => { if (e.indexOf(k) < 0) F.push('docs/3D-LOG.md\'s entry for the motorbike parked in 3D does not say ' + k.replace(/\*/g, '').replace(/\.$/, '').toLowerCase()); }); }
+  if (reg === null) F.push('this tree has no docs/BEAUTIFY.md, so the register was not read');
+  else if (!reg.split('\n').some(l => /^\| \*\*the motorbike parked in 3D\*\* \|/.test(l))) F.push('docs/BEAUTIFY.md\'s register has no row for the motorbike parked in 3D');
+  if (pick === null) F.push('this tree has no scripts/pick-checks.js, so whether it knows this check was not read');
+  else { const row = pick.split('\n').find(l => l.indexOf("self: 'test/lib/bike-3d.js'") >= 0), m = row && /reads: \[([^\]]*)\]/.exec(row);
+    if (!m) F.push('scripts/pick-checks.js has no row for test/lib/bike-3d.js with what it reads');
+    else { const R = m[1].split(',').map(t => t.trim().replace(/^'|'$/g, '')).filter(Boolean), miss = READS.filter(f => !R.some(r => r === f || (r.endsWith('/') && f.startsWith(r))));
+      if (miss.length) F.push('scripts/pick-checks.js\'s row for this check does not read ' + miss.join(', ') + ', which this check reads'); } }
+  return F;
+}
+
+/* the base's engine (origin/main, or --base <ref>): both engine/engine.js and engine/engine3d.js, a page of it is the base engine */
+function baseEngine() {
+  const i = process.argv.indexOf('--base'), named = i >= 0 && !!process.argv[i + 1], ref = named ? process.argv[i + 1] : 'origin/main';
+  const git = f => execFileSync('git', ['-C', ROOT, 'show', ref + ':' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
+  try { return { ref, src: { 'engine/engine.js': git('engine/engine.js'), 'engine/engine3d.js': git('engine/engine3d.js') } }; }
+  catch (e) { return { ref, why: String(e.stderr || e.message).split('\n')[0] }; }
+}
+const DICE0 = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;crypto.getRandomValues=a=>{if(first&&a instanceof Uint32Array&&a.length===1){first=false;a[0]=12345;return a;}return g(a);};})();';
+const LOOPOFF = 'window.requestAnimationFrame=function(){return 0;};';
+
+/* a page of this check's own: the street stood by the boot's first lines (PREFIX) when `street`, a BIKEAT declared as a pack
+   declares it (a const in a classic script ahead of the engine: the line before engine/boot.js's own) when `bike`, and the
+   base's engine when `base` */
+async function openPage(browser, file, boot, alone, { street, bike, base, viewport, dpr }) {
+  const pp = await browser.newPage({ viewport: viewport || { width: 360, height: 640 }, deviceScaleFactor: dpr || 1 }), err = [], hit = [];
+  pp.on('pageerror', e => err.push(e.message));
+  if (alone) await pp.addInitScript({ content: DICE0 });
+  await pp.addInitScript({ content: LOOPOFF + 'window.__B3=(' + B3.toString() + ')();window.__BIKEST=' + JSON.stringify(street ? { street: STREET, cams: null } : null) + ';' });
+  await pp.route('**', async r => { const u = r.request().url(); if (!u.startsWith('file://')) return r.abort(); const p = u.split('?')[0];
+    if ((street || bike) && p.endsWith('/engine/boot.js')) { hit.push('boot');
+      return r.fulfill({ status: 200, contentType: 'text/javascript', body: (street ? PREFIX : '') + (bike ? 'const BIKEAT=' + JSON.stringify(bike) + ';\n' : '') + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
+    for (const f of ['engine/engine.js', 'engine/engine3d.js']) if (base && p.endsWith('/' + f)) { hit.push(f); return r.fulfill({ status: 200, contentType: 'text/javascript', body: base[f] }); }
+    return r.continue(); });
+  await pp.goto('file://' + file); await boot(pp);
+  const s = await pp.evaluate(() => ({ engine: typeof t3Build === 'function' && typeof BIKEPARK === 'object' && !!window.__B3, t3Bike: typeof t3Bike === 'function',
+    has3d: typeof CAMS === 'object' && CAMS.indexOf('3d') >= 0 && !!window.THREE, declared: typeof BIKEAT !== 'undefined', onWindow: 'BIKEAT' in window,
+    at: typeof BIKEPARK === 'object' && BIKEPARK ? BIKEPARK.at : null, bad: typeof BIKEPARK === 'object' && BIKEPARK && BIKEPARK.bad ? BIKEPARK.bad.map(f => f.rule + ': ' + f.msg) : [],
+    worlds: typeof WORLDS === 'object' ? Object.keys(WORLDS) : [] })).catch(e => ({ engine: false, threw: e.message }));
+  return { pp, err, hit, s };
+}
+
+async function bike3dCheck({ browser, file, boot, alone }) {
+  const F = callFaults().concat(recordFaults()), said = [], json = v => JSON.stringify(v);
+  const shapesSrc = fs.existsSync(path.join(ROOT, 'engine/shapes.js')) ? fs.readFileSync(path.join(ROOT, 'engine/shapes.js'), 'utf8') : null;
+  if (shapesSrc === null) { F.push('this tree has no engine/shapes.js, so the motorbike\'s colourways cannot be read and nothing was asked'); return F; }
+  let NAMES;
+  try { const lib = new Function(shapesSrc + '\n;return typeof SHAPES!=="undefined"?SHAPES:undefined;')(); NAMES = lib.motorbike.colourways.map(w => w && w.name).filter(n => typeof n === 'string'); }
+  catch (e) { F.push('engine/shapes.js gives no motorbike with its colourways (' + e.message + '), so nothing was asked'); return F; }
+  if (NAMES.length !== 4) { F.push('the library\'s motorbike has ' + NAMES.length + ' colourway(s), and this check asks each of four'); return F; }
+  const open = o => openPage(browser, file, boot, alone, o);
+  const B0 = baseEngine();
+  if (!B0.src) F.push('the base engine (' + B0.ref + ') could not be read (' + B0.why + '), so nothing was held to it: fetch it with `git fetch origin main`, or name one this checkout holds with --base <ref>');
+  const errs = (nm, p) => { if (p.err.length) F.push(nm + ': the page threw: ' + p.err[0].split('\n')[0].slice(0, 200)); };
+  const spots = Object.keys(SPOT).map(id => [id, SPOT[id][0], SPOT[id][1]]);
+
+  /* ── 1 · OFF WHERE NOTHING IS PARKED: the pack as it ships, on this engine and on the base's ── */
+  { const A = await open({});
+    if (!A.s.engine || !A.s.t3Bike) F.push('the pack as it ships has no t3Build, t3Bike or BIKEPARK, so nothing was asked' + (A.s.threw ? ' (' + A.s.threw + ')' : ''));
+    else if (!A.s.has3d) said.push('this shell has no 3D camera, so the pack as it ships was NOT asked in 3D (the street pages below turn it on)');
+    else if (A.s.declared) said.push('this pack declares a BIKEAT of its own, so sentence 1 (off where nothing is parked) was NOT asked of it');
+    else { errs('the pack as it ships', A);
+      const a = await A.pp.evaluate(packOf), ids = Object.keys(a.W);
+      ids.forEach(id => { const w = a.W[id];
+        if (w.err) { F.push('the pack as it ships: ' + id + ': ' + w.err); return; }
+        [['noon', w.noon], ['22:00', w.night]].forEach(([k, s]) => { if (s.err) F.push('the pack as it ships: ' + id + ' at ' + k + ': ' + s.err);
+          else if (s.h !== s.again) F.push('the pack as it ships: the 3d camera draws ' + id + ' at ' + k + ' two ways with nothing changed, so its frames measure nothing');
+          else if (s.colours < 2) F.push('the pack as it ships: the 3d camera\'s frame of ' + id + ' at ' + k + ' is one colour, so it measures nothing'); });
+        if (w.bikes) F.push('the pack as it ships parks nothing, and ' + id + '\'s 3D scene holds ' + w.bikes + ' motorbike(s)'); });
+      if (B0.src) { const P = await open({ base: B0.src });
+        if (!P.hit.includes('engine/engine.js') || !P.hit.includes('engine/engine3d.js')) F.push('the base\'s page never asked for engine/engine.js and engine/engine3d.js, so this engine was not held to ' + B0.ref + '\'s');
+        else { errs('the pack on ' + B0.ref + '\'s engine', P); const b = await P.pp.evaluate(packOf); let n = 0;
+          ids.forEach(id => { const w = a.W[id], v = b.W[id]; if (w.err) return; if (!v || v.err) { F.push('the pack on ' + B0.ref + '\'s engine drew no ' + id); return; }
+            if (json(w.G) !== json(v.G)) { const j = w.G.findIndex((s, k) => s !== v.G[k]); F.push('the pack as it ships: ' + id + '\'s 3D group holds ' + w.G.length + ' things, and ' + v.G.length + ' on ' + B0.ref + '\'s engine; the first that differs: ' + String(w.G[j] || v.G[j]).slice(0, 120)); }
+            if (w.tint !== v.tint) F.push('the pack as it ships: the hour washes ' + w.tint + ' materials in ' + id + ', and ' + v.tint + ' on ' + B0.ref + '\'s engine');
+            [['noon', 'noon'], ['night', '22:00']].forEach(([k, t]) => { if (w[k].err || v[k].err) return; n++;
+              if (w[k].h !== v[k].h) F.push('the pack as it ships: the 3d camera draws ' + id + ' at ' + t + ' differently from on ' + B0.ref + '\'s engine');
+              if (w[k].calls !== v[k].calls) F.push('the pack as it ships: a frame of ' + id + ' at ' + t + ' makes ' + w[k].calls + ' draw calls, and ' + v[k].calls + ' on ' + B0.ref + '\'s engine'); }); });
+          said.push('the pack as it ships parks nothing: ' + ids.length + ' worlds, their 3D groups and ' + n + ' frames (noon and 22:00) the same as on ' + B0.ref + '\'s engine'); }
+        await P.pp.close(); } }
+    await A.pp.close(); }
+
+  /* the street with no BIKEAT, on this engine and on the base's: every other page is held to the first */
+  const S0 = await open({ street: true });
+  const streetStood = (nm, p) => { const s = p.s;
+    if (!s.engine || !s.t3Bike) { F.push('the page for ' + nm + ' has no t3Build, t3Bike or BIKEPARK' + (s.threw ? ' (' + s.threw + ')' : '') + ', so nothing was read'); return false; }
+    if (!p.hit.includes('boot')) { F.push('the page for ' + nm + ' never asked for engine/boot.js, so the street was never planted'); return false; }
+    if (s.worlds.indexOf('bk') < 0 || s.worlds.indexOf('bm') < 0) { F.push('the page for ' + nm + ' does not lay the test street (bk, bm), so nothing was asked of it'); return false; }
+    if (!s.has3d) { F.push('the page for ' + nm + ' has no 3D camera, so nothing was asked of it'); return false; }
+    return true; };
+  if (!streetStood('the street with no BIKEAT', S0)) { await S0.pp.close(); return F; }
+  errs('the street with no BIKEAT', S0);
+  if (S0.s.declared || S0.s.at !== null) F.push('the street with no BIKEAT declares or parks one: ' + json(S0.s.at));
+  const ref = {}; for (const sp of spots) ref[sp[0]] = await S0.pp.evaluate(sceneOf, sp);
+  spots.forEach(([id]) => { const r = ref[id];
+    if (r.err) { F.push('the street with no BIKEAT: ' + r.err); return; }
+    ['noon', 'night'].forEach(k => { if (r[k].err) F.push('the street with no BIKEAT: ' + id + ' at ' + k + ': ' + r[k].err);
+      else if (r[k].h !== r[k].again) F.push('the street with no BIKEAT: the 3d camera draws ' + id + ' at ' + k + ' two ways with nothing changed, so its frames measure nothing');
+      else if (r[k].colours < 2) F.push('the street with no BIKEAT: the frame of ' + id + ' at ' + k + ' is one colour, so it measures nothing'); });
+    if (r.bikes || r.sceneBikes) F.push('the street with no BIKEAT: ' + id + '\'s 3D scene holds ' + r.sceneBikes + ' motorbike(s), and nothing is parked'); });
+  const nearRef = {}; for (const p of PARKS(NAMES).filter(p => p.full)) nearRef[p.d.world] = await S0.pp.evaluate(nearOf, [p.d.world, p.d.x, p.d.y]);
+  const flatRef = await S0.pp.evaluate(flatOf, spots);
+  /* one street world of two pages held to each other: everything but the motorbike, at noon and at 22:00 */
+  const held = (nm, id, got, want, tag, parked) => {
+    if (got.err) { F.push(nm + ': ' + got.err); return 0; }
+    if (!parked && (got.bikes || got.sceneBikes)) F.push(nm + ': ' + id + '\'s 3D scene holds ' + got.sceneBikes + ' motorbike(s), and none is parked in ' + id);
+    if (json(got.G) !== json(want.G)) { const j = got.G.findIndex((s, k) => s !== want.G[k]); F.push(nm + ': ' + id + '\'s 3D group holds ' + got.G.length + ' things beside the motorbike, and ' + want.G.length + ' ' + tag + '; the first that differs: ' + String(got.G[j] || want.G[j]).slice(0, 120)); }
+    if (got.tint !== want.tint) F.push(nm + ': the hour washes ' + got.tint + ' materials in ' + id + ' beside the motorbike\'s, and ' + want.tint + ' ' + tag);
+    let n = 0; [['noon', 'noonHid', 'noon'], ['night', 'nightHid', '22:00']].forEach(([k, kh, t]) => { const g = parked ? got[kh] : got[k], w = want[k];
+      if (g.err || w.err) { F.push(nm + ': ' + id + ' at ' + t + ': ' + (g.err || w.err)); return; } n++;
+      if (g.h !== g.again) F.push(nm + ': the 3d camera draws ' + id + ' at ' + t + ' two ways with nothing changed, so its frames measure nothing');
+      else if (g.h !== w.h) F.push(nm + ': the 3d camera draws ' + id + ' at ' + t + (parked ? ', the motorbike hidden,' : '') + ' differently from ' + tag);
+      if (g.calls !== w.calls) F.push(nm + ': a frame of ' + id + ' at ' + t + (parked ? ', the motorbike hidden,' : '') + ' makes ' + g.calls + ' draw calls, and ' + w.calls + ' ' + tag); });
+    return n; };
+  if (B0.src) { const P = await open({ street: true, base: B0.src });
+    if (!P.hit.includes('engine/engine.js') || !P.hit.includes('engine/engine3d.js')) F.push('the street\'s base page never asked for engine/engine.js and engine/engine3d.js, so it was not held to ' + B0.ref + '\'s');
+    else if (P.s.worlds.indexOf('bk') < 0) F.push('the street on ' + B0.ref + '\'s engine does not lay bk, so it was not held to it');
+    else { errs('the street on ' + B0.ref + '\'s engine', P); let n = 0;
+      for (const sp of spots) n += held('the street with no BIKEAT', sp[0], ref[sp[0]], await P.pp.evaluate(sceneOf, sp), 'on ' + B0.ref + '\'s engine', false);
+      said.push('the street with no BIKEAT: both worlds\' 3D groups and ' + n + ' frames the same as on ' + B0.ref + '\'s engine'); }
+    await P.pp.close(); }
+
+  /* ── 2 to 9 · a motorbike parked: every turn, every colourway and none named, in both street worlds ── */
+  const costs = [];
+  for (const p of PARKS(NAMES)) { const nm = 'parked ' + p.name, P = await open({ street: true, bike: p.d });
+    if (!streetStood(nm, P)) { await P.pp.close(); continue; }
+    errs(nm, P);
+    if (!P.s.declared || P.s.onWindow) F.push(nm + ': BIKEAT is ' + (P.s.declared ? 'a property of window' : 'not declared') + ', and the page declares it as a pack does, a const ahead of the engine');
+    if (P.s.bad.length) F.push(nm + ': the boot refused the declaration: ' + P.s.bad[0]);
+    const r = await P.pp.evaluate(bikeOf, Object.assign({}, p, { spot: SPOT[p.d.world], face: FACE[p.d.turn], spots: SPOT }));
+    F.push(...r.R); said.push(...r.said); costs.push(Object.assign({ name: p.name }, r.cost));
+    /* 1 and 5: both street worlds as the street with none, the motorbike hidden in its own, nothing of it in the other */
+    let n = 0; for (const sp of spots) n += held(nm, sp[0], await P.pp.evaluate(sceneOf, sp), ref[sp[0]], 'on the street with no BIKEAT', sp[0] === p.d.world);
+    if (p.full) {
+      /* 5 · what can hide him, round it, the same as with none; the rows, the solid letters, the people and every flat frame */
+      const nr = await P.pp.evaluate(nearOf, [p.d.world, p.d.x, p.d.y]), n0 = nearRef[p.d.world];
+      if (nr.err || n0.err) F.push(nm + ': ' + (nr.err || n0.err));
+      else { const tiles = Object.keys(n0);
+        if (json(Object.keys(nr)) !== json(tiles)) F.push(nm + ': the tiles a person may stand on round it are ' + Object.keys(nr).join(' ') + ', and ' + tiles.join(' ') + ' with none parked');
+        if (tiles.length < 8) F.push(nm + ': only ' + tiles.length + ' tile(s) round it are ones a person may stand on, so what hides him round it was barely asked');
+        tiles.forEach(t => { if (nr[t] !== undefined && json(nr[t]) !== json(n0[t])) F.push(nm + ': him at (' + t + '), what can hide him is ' + json(nr[t]).slice(0, 160) + ', and with none parked ' + json(n0[t]).slice(0, 160)); });
+        said.push(nm + ': what can hide him asked on ' + tiles.length + ' tiles round it at four stops, the same as with none'); }
+      const fl = await P.pp.evaluate(flatOf, spots);
+      Object.keys(flatRef.rows.W).forEach(id => { if (fl.rows.W[id] !== flatRef.rows.W[id]) F.push(nm + ': ' + id + '\'s rows, grid or people differ from the street with no BIKEAT'); });
+      if (fl.rows.solid !== flatRef.rows.solid) F.push(nm + ': the solid letters are ' + json(fl.rows.solid) + ', and ' + json(flatRef.rows.solid) + ' on the street with no BIKEAT');
+      if (fl.rows.defs !== flatRef.rows.defs) F.push(nm + ': the rows declared (WORLD_DEFS) differ from the street with no BIKEAT');
+      const cams = Object.keys(flatRef.F); if (!cams.length) said.push(nm + ': this shell has no flat camera, so none was asked');
+      cams.forEach(k => { const a = fl.F[k], b = flatRef.F[k];
+        if (!a) { F.push(nm + ': the ' + k + ' frame was not drawn'); return; }
+        if (a.h !== a.again || b.h !== b.again) F.push(nm + ': the ' + k + ' frame is drawn two ways with nothing changed, so it measures nothing');
+        else if (b.colours < 2) F.push(nm + ': the ' + k + ' frame is one colour, so it measures nothing');
+        else if (a.h !== b.h) F.push(nm + ': the ' + k.split(' ')[0] + ' camera draws ' + k.split(' ')[1] + ' differently from the street with no BIKEAT'); });
+      n += cams.length; }
+    said.push(nm + ': ' + n + ' frames of the two street worlds, the motorbike hidden in its own, the same as the street with none');
+    await P.pp.close(); }
+  await S0.pp.close();
+  /* ── 8 · COST, COUNT-ONLY ── */
+  if (costs.length) console.log('  COUNT-ONLY: the motorbike parked in 3D costs ' + costs.map(c => c.name + ': ' + c.tris + ' triangles, ' + c.with + ' draw calls with it and ' + c.without + ' without').join('; '));
+  if (!F.length) console.log('  COUNT-ONLY: the motorbike parked in 3D: ' + said.join('; '));
+  return F;
+}
+module.exports = bike3dCheck;
+
+/* ── 9 · THE PICTURES (by hand, never in CI): eight at phone size, the hero beside it, red and cream, four turns, noon and 22:00 ── */
+async function shots(browser, file, boot, dir, way) {
+  fs.mkdirSync(dir, { recursive: true }); const out = [];
+  for (let turn = 0; turn < 4; turn++) {
+    const d = { world: 'bk', x: 10, y: 6, turn, way }, P = await openPage(browser, file, boot, true, { street: true, bike: d, viewport: { width: 390, height: 844 }, dpr: 2 });
+    if (!P.s.engine || json3(P.s.at) !== json3(d)) { out.push('FAIL: the page for turn ' + turn + ' did not park ' + json3(d) + ' (' + json3(P.s.at) + (P.s.bad[0] ? ', ' + P.s.bad[0] : '') + ')'); await P.pp.close(); continue; }
+    for (const hour of [12, 22]) {
+      const ok = await P.pp.evaluate(([hour, spot]) => { const H = window.__B3; H.prep(); H.stand('bk', spot[0], spot[1]); camSet('3d'); T3.yaw = 0; T3.turn = null;
+        try { const t = T(); if (t && t.locs && t.locs.bk === undefined) t.locs.bk = 'A test street'; setWorldTag(); } catch (e) {}   /* the street's name over the picture, not "undefined" */
+        return H.hold(hour, () => { DICE.reseed(12345); draw(); return H.tagged(T3.group).length; }); }, [hour, SPOT.bk]);
+      const f = path.join(dir, 'turn' + turn + '-' + String(hour).padStart(2, '0') + '00.png');
+      await P.pp.screenshot({ path: f }); out.push(path.relative(ROOT, f) + ' (turn ' + turn + ', ' + hour + ':00, ' + way + ', ' + ok + ' motorbike in the scene, ' + fs.statSync(f).size + ' bytes)'); }
+    if (P.err.length) out.push('FAIL: the page for turn ' + turn + ' threw: ' + P.err[0]);
+    await P.pp.close(); }
+  return out;
+}
+const json3 = v => JSON.stringify(v);
+
+/* ── run alone: node test/lib/bike-3d.js --index <shell> [--base <ref>], or --shots <folder> ── */
+if (require.main === module) (async () => {
+  const args = process.argv.slice(2), idx = args.includes('--index') ? args[args.indexOf('--index') + 1] : 'index.html';
+  const { chromium } = require('playwright-core');
+  const C = [process.env.CHROMIUM_PATH, '/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
+  let exe; try { const p = chromium.executablePath(); if (p && fs.existsSync(p)) exe = p; } catch (e) {}
+  if (!exe) exe = C.find(p => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } });
+  if (!exe) { console.log('FAIL: no Chromium found (CHROMIUM_PATH)'); process.exitCode = 1; return; }
+  const browser = await chromium.launch({ executablePath: exe }), file = path.resolve(ROOT, idx);
+  const boot = async p => { await p.waitForFunction(() => document.readyState === 'complete' && document.fonts.status === 'loaded', null, { timeout: 30000 }); await p.waitForTimeout(400); };
+  if (args.includes('--shots')) { const dir = path.resolve(ROOT, args[args.indexOf('--shots') + 1] || 'shots.tmp');
+    const said = await shots(browser, file, boot, dir, 'red and cream'); await browser.close(); said.forEach(l => console.log(l));
+    process.exitCode = said.some(l => /^FAIL/.test(l)) ? 1 : 0; return; }
+  let F;
+  try { F = await bike3dCheck({ browser, file, boot, alone: true }); } catch (e) { F = ['the check itself threw: ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')]; }
+  await browser.close();
+  F.forEach(m => console.log('FAIL: ' + m));
+  console.log(F.length ? '\n' + F.length + ' thing(s) wrong with the motorbike parked in 3D.' : 'OK — the motorbike parked in 3D: nothing where none is parked, one mesh of the library\'s on the middle of its square, turned as its turn says, lit by the hour, in nobody\'s way and hiding nobody, built once.');
+  process.exitCode = F.length ? 1 : 0;
+})();
