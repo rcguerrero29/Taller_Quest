@@ -1,6 +1,9 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v359";
+const GAMEV="mq-v360";
+/* mq-v360 (2026-12-16): the rules a world must meet to park the motorbike (engine/engine.js grep "THE MOTORBIKE PARKED IN A
+   WORLD"), each refusal one sentence that says what is wrong and how to fix it; nothing calls them yet and no world parks
+   one, so no world changed. */
 /* mq-v359 (2026-12-12): a roof may be built in sections, as a real roof is over a building of many corners (engine/engine.js
    grep "A ROOF IN SECTIONS"): each section a gable or a hip of its own on four corners of its own, within the building, its
    eaves on the building's flat top, which stays wherever no section covers it; sections may cross, as a cross gable's halves
