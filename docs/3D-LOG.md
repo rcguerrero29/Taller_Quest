@@ -1913,3 +1913,25 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   hero stands on a soft round shadow and it does not, so it reads a little lighter on the ground than he does); it does not
   lean on its stand; a tap in the 3D picture (t3Pick) can land on it, which only a kitchen world reads, and there a tap on it
   opens nothing. No phone measured.
+
+### 2026-12-17 · the motorbike parked in 3D is in your way (mq-v363, mq-v364)
+- **Asked** (the motorbike ride's steps, confirmed by the owner on 2026-12-14, step 4 of 17): in the 3D camera the parked
+  motorbike is in the way, as a wall is; in a flat camera, which draws nothing of it yet, its square is walked over as before.
+  Nothing else of the ride: nobody who wanders walks round it yet (step 5), nobody gets on it (step 8).
+- **Built** (`engine/engine.js`, grep `THE MOTORBIKE IN YOUR WAY`). `bikeInWay(x,y)` is true only on the square where the
+  motorbike is parked, in the world it is parked in, while the 3D camera is really drawing it: the camera is 3D, three.js is
+  here and the 3D has not been given up (`T3.fail`, which sends the camera to the flat front view). It reads `BIKEPARK` and
+  never writes it. The step alone asks it (`tryStep`, beside `isSolid`): a step into it turns you to face it without moving,
+  as a wall does. ASSUMED, said in the code: arriving or loading onto its square, or turning the camera to 3D while standing
+  there, leaves you there, free to step off; the arrival, load and growth rescues do not ask it and do not change.
+  `GAMEV` and `CACHE` mq-v363 (the question), then mq-v364 (the step asks it). No world parks one, so no step changed.
+- **Checked.** `test/lib/bike-seam.js` reads the block as a second reader beside the 3D drawing: its mark, its function, the
+  one name it reads and that it only reads it; red with the block missing, and on four plants (a write inside it, a read just
+  outside it, its mark taken off, a name it does not read). `test/lib/bike-3d.js` sentence 11, on the test street: in 3D a
+  step into it turns him where he stands; it is in the way on its own square alone, in its own world alone, and not once the
+  3D is given up; in the top camera he walks onto its square; the pack as it ships is in the way nowhere in 3D (3432
+  squares). Red on five plants, each alone (the step not asking it; every camera; every world; the 3D given up; its whole
+  row). About 27 seconds alone.
+- **Cost**: none drawn; one question per step.
+- **Not done.** Nobody who wanders walks round it (step 5); a walker who wanders into its square in 3D still stands in it.
+  The front and iso cameras draw nothing of it, so it is never in the way there. No phone measured.
