@@ -1392,6 +1392,64 @@ function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L
       for(let j=0;j<B.pos.length;j+=3)P.push([B.pos[j],B.pos[j+2]]);
       return {F:t3Hull(P),top:B.top};}).filter(q=>q.F.length&&q.top>-Infinity);
     grp.add(m);});}
+/* ---------- THE MOTORBIKE PARKED IN 3D (ride step 3 of 17, mq-v362) ----------
+   The motorbike a world parks (engine/engine.js, grep "THE MOTORBIKE AT BOOT": BIKEPARK.at, a frozen copy of a good BIKEAT, or
+   null) stands in the 3D camera on its square, lit by the hour as the street is. The motorbike ride's steps, his yes of
+   2026-12-14, its step 3: parked in 3D and lit by the hour, with pictures of the red-and-cream motorbike four ways by day and
+   by night. Nothing else of the ride is here: it is not in the way (step 4), nobody walks round it (step 5), nobody gets on it.
+   The session's skeleton (2026-12-16), filled in by the builder the same day; what the builder found is said after each
+   sentence it touches. Held by test/lib/bike-3d.js (a browser check, from test/engine.smoke.js's rest part), each sentence red
+   on a plant of its own made outside the repository.
+   1. OFF WHERE NOTHING IS PARKED. t3Bike(grp) is called once, from t3Build, right after t3Structures(grp). With BIKEPARK.at
+      null (every world as it ships: no pack declares BIKEAT), or parked in another world than the one being built, it builds
+      nothing: no mesh, no material, no draw call, nothing in T3.tintables, and every 3D frame is byte for byte what the engine
+      before it drew. Built: t3Bike's first line returns when BIKEPARK.at is null, names another world, or the shape library
+      has no motorbike (the boot refuses a BIKEAT then, so it cannot happen with one parked); its second returns, building
+      nothing, when no colourway of the library's bears the name BIKEPARK.at.way says (the boot refuses a name not on the
+      library's list and fills in its first when none is said, so this too cannot happen with one parked).
+   2. ONE MESH, THE LIBRARY'S. Parked in this world, it builds SHAPES.motorbike(c), `c` the colourway BIKEPARK.at.way names,
+      found by its name in SHAPES.motorbike.colourways and handed over as the library hands it, through the shape builder,
+      t3MeshOf(parts, {bike:true, way:<its name>}, {world, x, y}), as a structure is built: its solid parts one mesh in one
+      tintable material, its glass (a part that says `a` under 1) a transparent child, as t3MeshBuild already does. No part
+      of the motorbike is drawn here by hand. While it is parked its wheels stay in the one mesh; riding (step 9) turns them.
+      Built: the tag is {bike:true, way} and says no x or y, so nothing that asks a tile what stands on it (t3Near, t3TileTop,
+      t3Reshape) takes it for a tile's piece. Its glass is one child per alpha of glass, as t3MeshBuild hangs it (grep
+      "GLASS (crew iteration 11"): one today, the screen.
+   3. WHERE IT STANDS. At the middle of its square, (x+0.5, 0, y+0.5), its wheels on the floor (the library builds it with the
+      wheels touching y 0). The library's motorbike points along `.front`, [0,0,1], which is DIRS.down seen in 3D (a step
+      down the map is +z); it is turned about y so `.front` points along DIRS[BIKETURN[turn]] (BIKETURN, engine/engine.js,
+      names DIRS' own words), worked out from those two vectors, never from a second table of angles written here. Built: its
+      turn about y is atan2 of the way it faces less atan2 of `.front`, each read (x, z); in three.js a turn of a about y takes
+      +z to (sin a, 0, cos a), so turn 1 is -90 degrees and faces -x, as a structure's turn 1 does (structParts).
+   4. LIT BY THE HOUR, AND NOTHING LIT OF ITS OWN. Its materials go in T3.tintables as every mesh's do, so t3Light washes it
+      with the day, the evening and the night as it washes the street; its colours are baked through tc as every part's are.
+      Its headlight and tail light are plain parts here, not lit at night: lighting them is the 3D finish's (step 15). ASSUMED.
+      Weighed against the pictures (docs/mocks/2026-12-16-ride-step-3): at 22:00 the whole motorbike is darker and bluer with
+      the street, and its headlight is too small to make out at phone size by day or by night, which is how a parked motorbike
+      with its lights off looks; nothing in the eight pictures asks for a light while it stands parked.
+   5. NOT IN THE WAY, AND NOT IN THE FLAT CAMERAS. This step changes no row, no grid, no solid letter, no person and nothing a
+      flat camera draws: the hero still walks through its square until step 4. It hides nobody (about 0.45 of a tile tall): it
+      does not join the list of what can hide you (t3StructHiders, t3Near) and never goes to glass.
+   6. THE GROUND. The ground under it is the plain floor it was, with no shadow, as under a structure (THE STRUCTURES IN 3D,
+      sentence 5). If the pictures show it floating, that is said, and a shadow goes to the 3D finish (step 15). ASSUMED.
+      Weighed against the pictures: it does not float; both tyres and the stand's foot meet the floor (its lowest point is the
+      floor, measured within a thousandth). Beside the hero, who stands on a soft round shadow, it reads a little lighter on
+      the ground than he does; a small shadow under it is the 3D finish's (step 15), as planned.
+   7. ONCE, AND WALKED BACK INTO. It is built with its world's group, so a world left and walked back into (t3Reuse, T3CACHE)
+      shows it once, never twice, and a world rebuilt (t3Invalidate, a theme changed) builds it again, once.
+   8. COST. One mesh, and one glass child if any part is glass: its triangles and draw calls counted by the check, printed, and
+      written into docs/3D-LOG.md. Measured: 3320 triangles in three colourways and 3296 in black and silver (no stripes), and
+      two draw calls, the body and the screen.
+   9. READ, NEVER WRITTEN. BIKEPARK is read outside the boot's block in this block alone (test/lib/bike-seam.js, sentence 8,
+      changes to say so), and only read: nothing here changes it, its copy, or what the boot said. */
+function t3Bike(grp){const P=typeof BIKEPARK==="object"&&BIKEPARK?BIKEPARK.at:null;
+  if(!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;   /* nothing parked here: nothing (1) */
+  const lib=SHAPES.motorbike,way=(Array.isArray(lib.colourways)?lib.colourways:[]).find(c=>c&&c.name===P.way);if(!way)return;
+  const m=t3MeshOf(lib(way),{bike:true,way:way.name},{world,x:P.x,y:P.y});   /* one mesh, the library's, its glass a child (2) */
+  const f=lib.front,d=DIRS[BIKETURN[P.turn]];   /* its front turned onto the way its turn names, from those two vectors (3) */
+  m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);
+  m.position.set(P.x+0.5,0,P.y+0.5);
+  grp.add(m);}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
   if(Q.length<3)return Q;
@@ -1832,6 +1890,7 @@ function t3Build(key){
   }
   t3Outlines(grp);   /* the buildings from outlines, one mesh each */
   t3Structures(grp); /* the structures stood in this world, one mesh each (grep "STRUCTURES IN 3D") */
+  t3Bike(grp);       /* the motorbike parked in this world, one mesh, or nothing (grep "THE MOTORBIKE PARKED IN 3D") */
   /* Decor: the pack's landmarks. A flat thing declared on a SOLID tile is paint — it goes on
      that box's open face as a plane, so a mural stays on its wall from every camera stop.
      A decor on open ground is an object, so it gets a billboard. (Pili's rule: flat on walls,
