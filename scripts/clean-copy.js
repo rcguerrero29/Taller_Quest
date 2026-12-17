@@ -19,7 +19,12 @@
       "why we built it this way" note) are copied in last at the same path, and cleaned like the rest.
       A file the copy must write that it cannot read, listed or written for the public copy (gone from the working
       folder, a folder in its place), stops the copy and is never skipped, so the copy never says OK with a private
-      original standing where its public version should be.
+      original standing where its public version should be. So does one that is a link, or is reached through one (a
+      folder on its way that is a link in the working folder), listed or written for the public copy: a link is never
+      followed, so a file from outside the repository, or one the list does not name, never enters the copy as an
+      ordinary file; only the repository's own folder may be reached through one. Each name on a file's way is looked
+      at without following it, and none is resolved to find where it leads; a file git keeps as a link stops the copy
+      too, even where it was written out as a plain file holding the path it points at.
    4. READ-BACK: the whole copy is read again, code strings included, and every file name too. A mapped
       detail anywhere is a red, named by rule id and file:line and never by the term; in a name, so is a word of
       the list in any case and without its accents, whole or glued onto other letters or a digit (a file whose name
@@ -132,6 +137,9 @@ const FIND_HINT = 'A file named by its place and fingerprint: the place is its l
    copy, and the copy would still say OK. It names the file by place and fingerprint only, as every other sentence of
    this tool does, because a name can hold a private detail */
 const unreadable = (rel, tracked, e) => 'a file the copy must write could not be read (' + (e && e.code || 'an error') + '), so the copy stops rather than leave it out or keep another version in its place: line ' + (tracked.indexOf(rel) + 1) + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
+/* a link is never followed: it could carry a file from outside the repository, or one the list does not name, into the
+   copy as an ordinary file. It names the file by place and fingerprint only, as unreadable() does */
+const throughLink = (rel, tracked) => 'a file the copy must write is a link, or is reached through one, so the copy stops rather than copy what it points at: line ' + (tracked.indexOf(rel) + 1) + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
 
 /* how a file is cleaned: prose a paragraph at a time; code in its comments only; anything else not at all
    (it is still read back, so a detail in it is a red, not a pass) */
@@ -683,10 +691,26 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   const dests = list.map(rel => [rel, renamePath(rel, rules)]).concat(overlay.map(rel => [rel, rel.slice(OVERLAY.length + 1)]));
   const astray = dests.find(([, dest]) => !plainDest(dest));
   if (astray) throw new Error('a file would be written outside the copy\'s folder (file ' + at.get(astray[0]) + ' in git ls-files order), so nothing was written');
+  /* what git keeps as a link (mode 120000), read from git's own record before the folder is made: where links are not
+     made (Windows without the right to make them, or core.symlinks false) git writes one out as a plain file holding
+     the path it points at, which the working folder cannot tell from any other file */
+  const links = new Set(execFileSync('git', ['ls-files', '-s', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(l => l.startsWith('120000 ')).map(l => l.slice(l.indexOf('\t') + 1)));
   try { fs.mkdirSync(outDir); } catch (e) { throw new Error(e.code === 'EEXIST' ? 'something appeared at the output folder\'s name after it was looked at, so nothing was written: name a new folder' : 'the output folder could not be made (' + (e.code || e.name) + '), so nothing was written'); }
   const written = new Map();
   let binaries = 0, changed = 0;
   const put = (rel, dest) => {
+    /* a file that is a link, or is reached through one (a folder on its way that is a link), stops the copy,
+       and so does one git keeps as a link. Each name on its way below the repository's folder, from the first folder down
+       to the file, is looked at without following it, so no link is followed and none is resolved to find where it leads:
+       realpath reads a .. after a link as written, where the system steps back from where the link leads, so a link it
+       could not resolve was read anyway, and one whose path names itself that way ran without end. The repository's own
+       folder may be reached through one. A name that cannot be looked at stops the copy with unreadable()'s sentence */
+    if (links.has(rel)) throw new Error(throughLink(rel, tracked));
+    const steps = rel.split('/');
+    for (let i = 1; i <= steps.length; i++) {
+      let st; try { st = fs.lstatSync(path.join(root, ...steps.slice(0, i))); } catch (e) { throw new Error(unreadable(rel, tracked, e)); }
+      if (st.isSymbolicLink()) throw new Error(throughLink(rel, tracked));
+    }
     let buf; try { buf = fs.readFileSync(path.join(root, rel)); } catch (e) { throw new Error(unreadable(rel, tracked, e)); }
     fs.mkdirSync(path.dirname(path.join(outDir, dest)), { recursive: true });
     /* a picture, and text in UTF-16, are copied byte for byte and never rewritten; what the UTF-16 says is still read back */
@@ -1314,6 +1338,153 @@ function selftest() {
     mark(cli44.status === 1 && f44 >= 0 && said44[f44 + 1] === '- ' + firstLine(cannotRead(u2.n(overlaid), overlaid, 'ENOENT')) && !said44.some(l => l.startsWith('OK')),
       'through the command line: C4.2\'s repository gives FAIL, exit 1, and no line starting "OK"',
       'exit ' + cli44.status + ' ' + JSON.stringify(said44.filter(l => /^(FAIL|OK|The copy|Copied|- )/.test(l)).map(firstLine)));
+    /* C5: a file the copy must write that is a link, or is reached through one, stops the copy. A tracked link on the
+       list was followed, and what it points at was copied as an ordinary file, from outside the repository too. Each
+       case makes a throwaway repository of its own in the lab. A link to a file is made before git add, so git keeps it
+       as a link (mode 120000, which the case checks); where this Windows account may not make one, the case says it was
+       not run and is not counted. A link to a folder is a junction on Windows, which any account may make */
+    const linkRepo = (name, files, links) => {
+      const r = at(name);
+      Object.keys(files).forEach(f => { fs.mkdirSync(path.dirname(path.join(r, f)), { recursive: true }); fs.writeFileSync(path.join(r, f), files[f]); });
+      try { Object.keys(links).forEach(f => { fs.mkdirSync(path.dirname(path.join(r, f)), { recursive: true }); fs.symlinkSync(links[f], path.join(r, f), 'file'); }); }
+      catch (e) { if (process.platform !== 'win32') throw e; return null; }
+      execFileSync('git', ['init', '-q'], { cwd: r, env: noGitEnv, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: r, env: noGitEnv, stdio: 'ignore' });
+      const staged = execFileSync('git', ['ls-files', '-s', '-z'], { cwd: r, env: noGitEnv, encoding: 'utf8' }).split('\0').filter(Boolean).map(l => [l.slice(l.indexOf('\t') + 1), l.split(' ')[0]]);
+      const tracked = staged.map(x => x[0]), modes = new Map(staged);
+      return { r, n: f => tracked.indexOf(f) + 1, link: f => modes.get(f) === '120000' };
+    };
+    const viaLink = (n, rel) => 'a file the copy must write is a link, or is reached through one, so the copy stops rather than copy what it points at: line ' + n + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
+    /* whether any file the copy wrote under a folder holds a text (false when the folder was never made) */
+    const holds = (dir, text) => { const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? walk(path.join(d, x.name)) : [path.join(d, x.name)]); return listOf(dir) !== null && walk(dir).some(f => fs.readFileSync(f, 'utf8').indexOf(text) >= 0); };
+    const notLinked = what => console.log('  --   ' + what + ' not run: this Windows account may not make a link to a file');
+    /* C5.1: the link's name holds a made-up private word, and the sentence holds no part of it (each of its words of three
+       letters or more); what it points at is a file outside the repository, whose text is in nothing run() returns and in
+       no file the copy wrote */
+    const outsideText = 'A line from a file outside the repository.', linkName = 'docs/' + lo + '-diary.md';
+    fs.writeFileSync(at('outside-notes.md'), '# Outside\n\n' + outsideText + '\n');
+    const k1 = linkRepo('link-outside', { 'docs/kept.md': '# Kept\n' }, { [linkName]: at('outside-notes.md') });
+    if (!k1) notLinked('C5.1');
+    else {
+      const c51 = unreadRun(k1.r, at('link-outside-copy')), linkWords = linkName.split(/[\/._-]+/).filter(s => s.length > 2);
+      mark(k1.link(linkName) && c51.said === viaLink(k1.n(linkName), linkName) && c51.got === undefined && c51.said.indexOf(outsideText) < 0 && !holds(at('link-outside-copy'), outsideText)
+        && linkWords.every(s => c51.said.toLowerCase().indexOf(s.toLowerCase()) < 0),
+        'a tracked link on the allowed list pointing at a file outside the repository → the copy stops with the sentence; the outside file\'s text is in nothing run() returns, and the sentence holds no part of the link\'s name',
+        (k1.link(linkName) ? '' : '(git did not keep a link) ') + (c51.got ? 'it copied ' + c51.got.pairs.length + ' file(s) and returned' : firstLine(c51.said).replace(new RegExp(lo, 'gi'), '<the made-up name>') || 'it said nothing')
+        + (holds(at('link-outside-copy'), outsideText) ? ' (and the outside text was written into the copy)' : ''));
+    }
+    /* C5.2: the link points at a tracked file inside the repository that the list does not name */
+    const heldText = 'A line the allowed list does not publish.';
+    const k2 = linkRepo('link-inside', { 'docs/kept.md': '# Kept\n', 'notes/held.md': '# Held\n\n' + heldText + '\n' }, { 'docs/held.md': '../notes/held.md' });
+    if (!k2) notLinked('C5.2');
+    else {
+      const c52 = unreadRun(k2.r, at('link-inside-copy'));
+      mark(k2.link('docs/held.md') && k2.n('notes/held.md') > 0 && c52.said === viaLink(k2.n('docs/held.md'), 'docs/held.md') && c52.got === undefined && !holds(at('link-inside-copy'), heldText),
+        'a tracked link on the list pointing at a tracked file inside the repository that the list does not name → the copy stops',
+        (k2.link('docs/held.md') ? '' : '(git did not keep a link) ') + (c52.got ? 'it copied ' + c52.got.pairs.length + ' file(s) and returned' : firstLine(c52.said) || 'it said nothing')
+        + (holds(at('link-inside-copy'), heldText) ? ' (and the unlisted file\'s text was written into the copy)' : ''));
+    }
+    /* C5.3: the file written for the public copy is a link to the private original it replaces, which is on the list, so
+       a copy that followed it wrote the private text at the public file's path, and read back clean */
+    const linkedOver = OVERLAY + '/docs/plan.md';
+    const k3 = linkRepo('link-overlay', { 'docs/plan.md': '# Plan\n\nThe private version, which the public one replaces.\n' }, { [linkedOver]: '../../docs/plan.md' });
+    if (!k3) notLinked('C5.3');
+    else {
+      const c53 = unreadRun(k3.r, at('link-overlay-copy'));
+      mark(k3.link(linkedOver) && c53.said === viaLink(k3.n(linkedOver), linkedOver) && c53.got === undefined,
+        'a public-overlay file that is a tracked link → the copy stops',
+        (k3.link(linkedOver) ? '' : '(git did not keep a link) ') + (c53.got ? 'it returned ' + JSON.stringify(c53.got.pairs) : firstLine(c53.said) || 'it said nothing'));
+    }
+    /* C5.4: the folder two listed files are in is replaced, in the working folder only, by a link to a folder outside the
+       repository holding files of the same names. Neither file is a link, but neither stands at its own place */
+    const farText = 'A line from a folder outside the repository.';
+    const k4 = linkRepo('link-folder', { 'docs/a.md': '# A\n', 'docs/b.md': '# B\n' }, {});
+    fs.mkdirSync(at('far-docs')); fs.writeFileSync(at('far-docs/a.md'), '# A\n\n' + farText + '\n'); fs.writeFileSync(at('far-docs/b.md'), '# B\n\n' + farText + '\n');
+    fs.rmSync(path.join(k4.r, 'docs'), { recursive: true }); fs.symlinkSync(at('far-docs'), path.join(k4.r, 'docs'), 'junction');
+    const c54 = unreadRun(k4.r, at('link-folder-copy'));
+    mark(k4.n('docs/a.md') === 1 && c54.said === viaLink(1, 'docs/a.md') && c54.got === undefined && !holds(at('link-folder-copy'), farText),
+      'a tracked file under a folder that was replaced, in the working folder only, by a link to a folder holding a file of the same name → the copy stops (the real place is not its place)',
+      (c54.got ? 'it copied ' + c54.got.pairs.length + ' file(s) and returned' : firstLine(c54.said) || 'it said nothing') + (holds(at('link-folder-copy'), farText) ? ' (and the outside text was written into the copy)' : ''));
+    /* C5.5: the repository itself is reached through a link: root is a link to the lab's repository, and it copies as it
+       does from its own name */
+    const byLink = at('repo-by-link'), byLinkOut = at('repo-by-link-copy');
+    fs.symlinkSync(labRepo, byLink, 'junction');
+    const c55 = unreadRun(byLink, byLinkOut);
+    let byLinkText = null; try { byLinkText = fs.readFileSync(path.join(byLinkOut, 'docs', 'a.md'), 'utf8'); } catch (e) { /* nothing was copied */ }
+    mark(!c55.said && !!c55.got && c55.got.copied === 2 && byLinkText === '# A\n\nDinner with [partner] on Friday.\n',
+      'a repository whose own root is reached through a link (root given as a link to the lab) copies normally: only links below the root are refused',
+      (firstLine(c55.said) || 'it copied ' + (c55.got ? c55.got.copied : '?') + ' file(s)') + ' ' + JSON.stringify(byLinkText));
+    /* C5.6: a tracked link whose path steps back (..) after another tracked link, to a file outside the repository.
+       realpath reads the .. as written and finds nothing there, while the system steps back from where the first link
+       leads and reads the outside file, so a check that left to the read what realpath could not resolve copied it */
+    const hopText = 'A line from beside a folder outside the repository.';
+    fs.mkdirSync(at('hop-outside/deep'), { recursive: true }); fs.writeFileSync(at('hop-outside/secret.md'), '# Outside\n\n' + hopText + '\n');
+    const k6 = linkRepo('link-hop', { 'docs/kept.md': '# Kept\n' }, { 'lib/hop': at('hop-outside/deep'), 'docs/a.md': '../lib/hop/../secret.md' });
+    if (!k6) notLinked('C5.6');
+    else {
+      const c56 = unreadRun(k6.r, at('link-hop-copy'));
+      mark(k6.link('docs/a.md') && k6.link('lib/hop') && c56.said === viaLink(k6.n('docs/a.md'), 'docs/a.md') && c56.got === undefined && !holds(at('link-hop-copy'), hopText),
+        'a tracked link whose path steps back (..) after another tracked link, to a file outside the repository (realpath cannot resolve it; the system reads it) → the copy stops with the sentence, and the outside text is in nothing run() returns and in no file the copy wrote',
+        (k6.link('docs/a.md') && k6.link('lib/hop') ? '' : '(git did not keep both links) ') + (c56.got ? 'it copied ' + c56.got.pairs.length + ' file(s) and returned' : firstLine(c56.said) || 'it said nothing')
+        + (holds(at('link-hop-copy'), hopText) ? ' (and the outside text was written into the copy)' : ''));
+    }
+    /* C5.7: the folder two listed files are in is replaced, in the working folder only, by a link whose path, read as
+       written, names that folder again (hop/../docs, hop a tracked link to a folder outside), while the system steps back
+       from where hop leads to a folder outside holding files of the same names. realpath went round that without end, so
+       this case runs the command line from the repository's own copy of this file, stopped after 30 s. On Windows a link
+       to a folder is a junction, whose path is made whole when it is made, so the case is not run there */
+    if (process.platform === 'win32') console.log('  --   C5.7 not run: on Windows a junction\'s path is made whole when it is made');
+    else {
+      const loopText = 'A line from a folder outside the repository, reached round a loop.';
+      fs.mkdirSync(at('loop-outside/deep'), { recursive: true }); fs.mkdirSync(at('loop-outside/docs'));
+      fs.writeFileSync(at('loop-outside/docs/a.md'), '# A\n\n' + loopText + '\n'); fs.writeFileSync(at('loop-outside/docs/b.md'), '# B\n\n' + loopText + '\n');
+      const k7 = linkRepo('link-loop', { 'docs/a.md': '# A\n', 'docs/b.md': '# B\n', 'scripts/clean-copy.js': fs.readFileSync(__filename) }, { hop: at('loop-outside/deep') });
+      fs.rmSync(path.join(k7.r, 'docs'), { recursive: true }); fs.symlinkSync('hop/../docs', path.join(k7.r, 'docs'));
+      const cli57 = require('child_process').spawnSync(process.execPath, [path.join(k7.r, 'scripts', 'clean-copy.js'), '--map', labMap, '--out', at('link-loop-copy'), '--manifest', labAllowed],
+        { cwd: k7.r, env: noGitEnv, encoding: 'utf8', timeout: 30000 });
+      const said57 = String(cli57.stdout || '').split('\n'), f57 = said57.indexOf('FAIL');
+      mark(k7.link('hop') && cli57.status === 1 && f57 >= 0 && said57[f57 + 1] === '- ' + firstLine(viaLink(k7.n('docs/a.md'), 'docs/a.md')) && !holds(at('link-loop-copy'), loopText),
+        'a listed folder replaced, in the working folder only, by a link whose path read as written names itself (hop/../docs, hop a tracked link to a folder outside) → through the command line the copy stops with the sentence, and does not run without end',
+        (cli57.error && cli57.error.code === 'ETIMEDOUT' ? 'it ran without end, stopped after 30 s' : 'exit ' + cli57.status + ' ' + JSON.stringify(said57.filter(l => /^(FAIL|OK|- )/.test(l)).map(firstLine)))
+        + (holds(at('link-loop-copy'), loopText) ? ' (and the outside text was written into the copy)' : ''));
+    }
+    /* C5.8: the folder a listed file is in is replaced, in the working folder only, by a link to another folder inside
+       the repository, one the list does not name, holding a file of the same name: inside the repository is not enough */
+    const innerText = 'A line from a folder the allowed list does not publish.';
+    const k8 = linkRepo('link-inner', { 'docs/a.md': '# A\n', 'notes/a.md': '# A\n\n' + innerText + '\n' }, {});
+    fs.rmSync(path.join(k8.r, 'docs'), { recursive: true }); fs.symlinkSync(path.join(k8.r, 'notes'), path.join(k8.r, 'docs'), 'junction');
+    const c58 = unreadRun(k8.r, at('link-inner-copy'));
+    mark(k8.n('docs/a.md') === 1 && c58.said === viaLink(1, 'docs/a.md') && c58.got === undefined && !holds(at('link-inner-copy'), innerText),
+      'a listed folder replaced, in the working folder only, by a link to another folder inside the repository holding a file of the same name → the copy stops: inside the repository is not enough',
+      (c58.got ? 'it copied ' + c58.got.pairs.length + ' file(s) and returned' : firstLine(c58.said) || 'it said nothing') + (holds(at('link-inner-copy'), innerText) ? ' (and the unlisted file\'s text was written into the copy)' : ''));
+    /* C5.9: where links are not made (Windows without the right to make them, or core.symlinks false), git writes a
+       tracked link out as a plain file holding the path it points at: the working folder cannot tell it from a file, and
+       git's own record can */
+    const k9 = linkRepo('link-plain', { 'docs/kept.md': '# Kept\n', 'notes/held.md': '# Held\n\n' + heldText + '\n' }, { 'docs/held.md': '../notes/held.md' });
+    if (!k9) notLinked('C5.9');
+    else {
+      execFileSync('git', ['config', 'core.symlinks', 'false'], { cwd: k9.r, env: noGitEnv, stdio: 'ignore' });
+      fs.rmSync(path.join(k9.r, 'docs', 'held.md')); execFileSync('git', ['checkout', '--', 'docs/held.md'], { cwd: k9.r, env: noGitEnv, stdio: 'ignore' });
+      const plain = !fs.lstatSync(path.join(k9.r, 'docs', 'held.md')).isSymbolicLink();
+      const c59 = unreadRun(k9.r, at('link-plain-copy'));
+      mark(k9.link('docs/held.md') && plain && c59.said === viaLink(k9.n('docs/held.md'), 'docs/held.md') && c59.got === undefined && !holds(at('link-plain-copy'), '../notes/held.md'),
+        'a tracked link written out as a plain file holding the path it points at (core.symlinks false, as on Windows without the right to make links) → the copy stops with the sentence, and the path is in no file the copy wrote',
+        (k9.link('docs/held.md') ? '' : '(git did not keep a link) ') + (plain ? '' : '(git wrote a link, not a plain file) ') + (c59.got ? 'it copied ' + c59.got.pairs.length + ' file(s) and returned' : firstLine(c59.said) || 'it said nothing')
+        + (holds(at('link-plain-copy'), '../notes/held.md') ? ' (and the path it points at was written into the copy)' : ''));
+    }
+    /* C5.10: a listed file git keeps as a plain file, replaced in the working folder only by a link to a file outside
+       the repository: git's record says file, so only a look at the file's own name, without following it, can tell */
+    const swapText = 'A line from a file outside the repository, put where a listed file was.';
+    fs.writeFileSync(at('swap-outside.md'), '# Outside\n\n' + swapText + '\n');
+    const k10 = linkRepo('link-swapped', { 'docs/a.md': '# A\n', 'docs/kept.md': '# Kept\n' }, {});
+    fs.rmSync(path.join(k10.r, 'docs', 'a.md'));
+    let swapped = true; try { fs.symlinkSync(at('swap-outside.md'), path.join(k10.r, 'docs', 'a.md'), 'file'); } catch (e) { if (process.platform !== 'win32') throw e; swapped = false; }
+    if (!swapped) notLinked('C5.10');
+    else {
+      const c510 = unreadRun(k10.r, at('link-swapped-copy'));
+      mark(!k10.link('docs/a.md') && c510.said === viaLink(k10.n('docs/a.md'), 'docs/a.md') && c510.got === undefined && !holds(at('link-swapped-copy'), swapText),
+        'a listed file git keeps as a file, replaced in the working folder only by a link to a file outside the repository → the copy stops with the sentence, and the outside text is in no file the copy wrote',
+        (c510.got ? 'it copied ' + c510.got.pairs.length + ' file(s) and returned' : firstLine(c510.said) || 'it said nothing') + (holds(at('link-swapped-copy'), swapText) ? ' (and the outside text was written into the copy)' : ''));
+    }
     /* C1.7c: run()'s own refusal is reached past ruleFault by a tracked name holding \..\, which git keeps on Linux and on
        a Mac as one plain name and Windows reads as a step out of its folder. Last, because it adds a file to the lab */
     if (process.platform === 'win32') console.log('  --   C1.7c and C1.7e not run: on Windows \\ is a step between folders, so git keeps no name holding it');
