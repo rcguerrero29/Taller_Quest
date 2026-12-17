@@ -4720,6 +4720,17 @@ function findChromium() {
     fails.push(...BB.map(m => 'the motorbike at boot: ' + m));
   }
 
+  /* ---- THE MOTORBIKE PARKED IN 3D (mq-v362, engine/engine3d.js grep "THE MOTORBIKE PARKED IN 3D") ----
+     The pack as it ships, and the test street with no BIKEAT, draw every 3D frame as the base engine does; on the same street,
+     on pages of its own (never any pack's content), a motorbike parked in each turn and each colourway stands as one mesh of
+     the library's on the middle of its square, lit by the hour, in nobody's way and hiding nobody, built once. The check is
+     test/lib/bike-3d.js, a file of its own so a fault can be planted against it alone. */
+  {
+    const bike3d = require('./lib/bike-3d.js');
+    const B3 = await bike3d({ browser, file, page, boot });
+    fails.push(...B3.map(m => 'the motorbike parked in 3D: ' + m));
+  }
+
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.
