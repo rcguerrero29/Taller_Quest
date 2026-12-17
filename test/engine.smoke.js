@@ -4740,6 +4740,15 @@ function findChromium() {
     fails.push(...TN.map(m => 'a neighbour beside you: ' + m));
   }
 
+  /* ---- AFTER THE 3D CAMERA'S BUTTONS, ENTER TALKS (mq-v367) ----
+     The turn and zoom buttons give the keyboard's focus back after a click, so the next Enter beside a person talks and
+     does not press the button again. The check is test/lib/turn-focus.js, a file of its own, with a real click and a real key. */
+  {
+    const turnFocus = require('./lib/turn-focus.js');
+    const TF = await turnFocus({ browser, file, boot });
+    fails.push(...TF.map(m => 'after the 3D buttons: ' + m));
+  }
+
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.

@@ -6098,5 +6098,5 @@ function t3Turn(by){                      /* one quarter, from wherever the last
 }
 (function(){
   const b=document.getElementById("rot3d");
-  if(b)b.addEventListener("click",()=>t3Turn(Math.PI/2)); /* the only turn there is (#65: turning stays manual) */
+  if(b)b.addEventListener("click",()=>{t3Turn(Math.PI/2);b.blur();}); /* the only turn there is (#65: turning stays manual); the focus given back, so the next Enter talks and does not turn again (ride step 6) */
 })();
