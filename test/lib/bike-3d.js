@@ -46,6 +46,9 @@
       copy outside the repository, all red with their own sentence: the step not asking bikeInWay; every camera; every world;
       the 3D given up; its whole row.
 
+   12. WALKED ROUND (ride step 5, mq-v365). A person who wanders, beside it, never steps onto its square in 3D, in 120 asks of
+      their first step; in the top camera, where nothing is drawn, they do step onto it.
+
    PLANTED (2026-12-16, 30 faults, each alone in a cp -a copy of the tree outside the repository, run there as
    `node test/lib/bike-3d.js --index content/gauge/index-3d.html` (the gauge in 3D) or, for the three marked (bike-seam),
    `node test/lib/bike-seam.js`; the three marked (reader) were found green by a fresh reader the same day and made red by
@@ -236,6 +239,27 @@ function wayOf(d) {
     camSet('top'); const flat = step(), flatWay = bikeInWay(d.x, d.y);
     return { in3, want, where, failed, flat, flatWay, free: H.free(d.world, d.x, d.y) };
   } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; T3.yaw = keep.yaw; T3.fail = keep.fail; camSet(keep.cam); }
+}
+
+/* in a page (sentence 12, ride step 5): a person who wanders, set on the square west of the motorbike parked at d with that
+   square as home, the hero far off; the wanderers' tick asked for a first step `tries` times (each try from the same square,
+   the dice moving on): how many steps chose the motorbike's square, in 3D and in the top camera */
+function walkOf([d, tries]) {
+  const H = window.__B3; H.prep(); const w = WORLDS[d.world], keep = { world, px, py, fx, fy, cam: camMode, moving, held, yaw: T3.yaw },
+    grid0 = w.grid.map(r => r.slice()), n = (w.npcs || [])[0];
+  if (!n) return { err: 'the test street\'s ' + d.world + ' has nobody in it' };
+  const n0 = JSON.stringify(n), far = [[1, 1], [1, d.y], [d.x + 4, d.y], [d.x - 1, d.y + 4], [d.x - 1, d.y - 4]].find(([x, y]) => H.free(d.world, x, y) && Math.abs(x - d.x - 1) + Math.abs(y - d.y) > 3);
+  if (!far) return { err: 'no square far enough off for the hero' };
+  const free = H.free(d.world, d.x - 1, d.y);
+  const ask = cam => { H.stand(d.world, far[0], far[1]); camSet(cam); let on = 0, moved = 0;
+    for (let i = 0; i < tries; i++) { w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; }));
+      w.grid[n.y][n.x] = w.rows[n.y][n.x]; Object.assign(n, { x: d.x - 1, y: d.y, fx: d.x - 1, fy: d.y, hx: d.x - 1, hy: d.y, mv: null, mt: 0, wnext: 0, still: false, doc: null, q: [] }); w.grid[n.y][n.x] = 'N';
+      wanderUpdate(0); if (n.mv) { moved++; if (n.mv[0] === d.x && n.mv[1] === d.y) on++; } }
+    return { on, moved }; };
+  try { if (!H.build3(d.world, far[0], far[1], 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
+    if (!free) return { free }; return { in3: ask('3d'), top: ask('top'), free }; }
+  finally { w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); Object.keys(n).forEach(k => delete n[k]); Object.assign(n, JSON.parse(n0));
+    world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
 }
 
 /* in a page: every world of the pack as it ships, built in 3D with him on its first tile a person may stand on, at noon and at
@@ -579,6 +603,16 @@ async function bike3dCheck({ browser, file, boot, alone }) {
     else if (r.n) F.push('in your way, the pack as it ships: the motorbike is in the way on ' + r.n + ' square(s) with the camera in 3D, and the pack parks nothing');
     else said.push('in your way, the pack as it ships: in the way on none of its ' + r.t + ' squares in 3D');
     await A.pp.close(); }
+  /* ── 12 · WALKED ROUND (ride step 5): a person who wanders never steps onto it in 3D; in the top camera one may ── */
+  { const p = PARKS(NAMES)[0], nm = 'walked round, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
+    const r = await P.pp.evaluate(walkOf, [p.d, 120]).catch(e => ({ err: e.message }));
+    if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+    else if (!r.free) F.push(nm + ': the square west of it is not one a person may stand on, so nothing was asked');
+    else if (r.in3.moved < 60 || r.top.moved < 60) F.push(nm + ': the person took a step only ' + r.in3.moved + ' and ' + r.top.moved + ' times in 120, so it measures nothing');
+    else { if (r.in3.on) F.push(nm + ': in 3D a person who wanders stepped onto its square ' + r.in3.on + ' time(s) in ' + r.in3.moved + ' steps, and they walk round it');
+      if (!r.top.on) F.push(nm + ': in the top camera a person who wanders never stepped onto its square in ' + r.top.moved + ' steps, and nothing is drawn there, so they may');
+      if (!F.length || r.in3.on === 0) said.push(nm + ': in 3D 0 of ' + r.in3.moved + ' steps onto it; in the top camera ' + r.top.on + ' of ' + r.top.moved); }
+    await P.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
   if (costs.length) console.log('  COUNT-ONLY: the motorbike parked in 3D costs ' + costs.map(c => c.name + ': ' + c.tris + ' triangles, ' + c.with + ' draw calls with it and ' + c.without + ' without').join('; '));

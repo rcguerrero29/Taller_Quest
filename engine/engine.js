@@ -948,7 +948,7 @@ const isSolid=(x,y)=>{const w=CW();return x<0||y<0||x>=w.W||y>=w.H||shutToPeople
    True only on the square where the motorbike parked in this world stands, and only while the 3D camera is really drawing
    it: camMode "3d", three.js here, and 3D not given up (T3.fail sends the camera to the flat front view, where nothing is
    drawn). In a flat camera nothing is drawn, so nothing is in the way. It reads BIKEPARK and never writes it (bike-seam,
-   sentence 8). Asked by the step alone (tryStep, ride step 4c): a step into it turns you without moving. ASSUMED: arriving or
+   sentence 8). Asked by the step (tryStep, ride step 4c) and by the wanderers' choice of square (wanderUpdate, ride step 5): a step into it turns you without moving. ASSUMED: arriving or
    loading onto its square, or the camera turning to 3D while you stand there, leaves you there, free to step off. */
 function bikeInWay(x,y){const P=BIKEPARK.at;
   return !!(P&&P.world===world&&P.x===x&&P.y===y&&camMode==="3d"&&window.THREE&&typeof T3!=="undefined"&&T3&&!T3.fail);}
@@ -1053,6 +1053,8 @@ function wanderUpdate(dt){
          door? tram? in range? — and never asked whether the step CUTS THE MAP IN TWO, which is
          the one that strands a player behind somebody's back. */
       &&!(wanderCuts(world)||new Set()).has(x+","+y)
+      /* ...and not into the parked motorbike where the 3D camera draws it (ride step 5): they walk round it as he must */
+      &&!bikeInWay(x,y)
       &&Math.abs(x-n.hx)+Math.abs(y-n.hy)<=WANDER_R
       &&!(x===px&&y===py)
       &&!(x===Math.round(fx)&&y===Math.round(fy)));   /* nor the square you are still standing on as you step off it (mq-v275) */

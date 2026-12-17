@@ -1,6 +1,8 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v364";
+const GAMEV="mq-v365";
+/* mq-v365 (2026-12-17): people who wander do not step onto the parked motorbike's square while the 3D camera draws it; in a
+   flat camera they may, as before. No world parks one, so nobody's walk changed. */
 /* mq-v364 (2026-12-17): a step into the parked motorbike, while the 3D camera draws it, turns you without moving; in a flat
    camera you walk over its square as before. No world parks one, so no step in any world changed. */
 /* mq-v363 (2026-12-17): the engine can say where the parked motorbike is in your way (engine/engine.js grep "THE MOTORBIKE
