@@ -40,6 +40,12 @@
       for this check with everything it reads; GAMEV and CACHE move together to mq-v362. No step on GitHub changes: the check
       runs inside test/engine.smoke.js.
 
+   11. IN YOUR WAY (ride step 4, mq-v364). In 3D a step into the parked motorbike turns him where he stands, to face it; it is in
+      the way on its own square alone, in its own world alone, and not once the 3D is given up (T3.fail); in the top camera he
+      walks onto its square. The pack as it ships is in the way nowhere in 3D. PLANTED 2026-12-17, five faults, each alone in a
+      copy outside the repository, all red with their own sentence: the step not asking bikeInWay; every camera; every world;
+      the 3D given up; its whole row.
+
    PLANTED (2026-12-16, 30 faults, each alone in a cp -a copy of the tree outside the repository, run there as
    `node test/lib/bike-3d.js --index content/gauge/index-3d.html` (the gauge in 3D) or, for the three marked (bike-seam),
    `node test/lib/bike-seam.js`; the three marked (reader) were found green by a fresh reader the same day and made red by
@@ -212,6 +218,24 @@ function flatOf(spots) {
       F[cam + ' ' + id] = { h: H.hash(a), again: H.hash(b), colours: H.colours(a) }; }));
     return { rows: H.rows(), F };
   } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
+}
+
+/* in a page (sentence 11, ride step 4): the motorbike parked at d, the hero on the square west of it facing away, the key that
+   steps east held, one step asked of tryStep: in 3D, then in the top camera; where bikeInWay is true in 3D, in every world;
+   and once more in 3D with the 3D given up (T3.fail) */
+function wayOf(d) {
+  const H = window.__B3; H.prep(); const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, yaw: T3.yaw, fail: T3.fail };
+  try {
+    const k = ['up', 'down', 'left', 'right'].find(c => { const v = DIRS[worldDir(c)]; return v && v[0] === 1 && v[1] === 0; });
+    if (!k) return { err: 'no key steps east at the camera\'s first stop' };
+    const step = () => { H.stand(d.world, d.x - 1, d.y); dir = 'up'; warpT = 0; held = k; tryStep(); const r = { x: px, y: py, moving, dir: dir }; held = null; moving = false; return r; };
+    if (!H.build3(d.world, d.x - 1, d.y, 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
+    const in3 = step(), want = worldDir(k), where = [];
+    Object.keys(WORLDS).forEach(id => { const w = WORLDS[id]; world = id; for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) if (bikeInWay(x, y)) where.push(id + ' ' + x + ',' + y); });
+    T3.fail = true; world = d.world; const failed = bikeInWay(d.x, d.y); T3.fail = keep.fail;
+    camSet('top'); const flat = step(), flatWay = bikeInWay(d.x, d.y);
+    return { in3, want, where, failed, flat, flatWay, free: H.free(d.world, d.x, d.y) };
+  } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; T3.yaw = keep.yaw; T3.fail = keep.fail; camSet(keep.cam); }
 }
 
 /* in a page: every world of the pack as it ships, built in 3D with him on its first tile a person may stand on, at noon and at
@@ -534,6 +558,27 @@ async function bike3dCheck({ browser, file, boot, alone }) {
       n += cams.length; }
     said.push(nm + ': ' + n + ' frames of the two street worlds, the motorbike hidden in its own, the same as the street with none');
     await P.pp.close(); }
+  /* ── 11 · IN YOUR WAY (ride step 4): a step into it in 3D turns him without moving; in a flat camera he walks onto it ── */
+  for (const p of PARKS(NAMES).filter(p => p.full)) { const nm = 'in your way, ' + p.name, P = await open({ street: true, bike: p.d });
+    errs(nm, P); const d = p.d, r = await P.pp.evaluate(wayOf, d).catch(e => ({ err: e.message }));
+    if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+    else if (!r.free) F.push(nm + ': its square is not one a person may stand on, so the flat camera\'s step measures nothing');
+    else {
+      if (r.in3.x !== d.x - 1 || r.in3.y !== d.y || r.in3.moving) F.push(nm + ': in 3D a step into it moved him to ' + r.in3.x + ',' + r.in3.y + ', and it turns him where he stands, ' + (d.x - 1) + ',' + d.y);
+      else if (r.in3.dir !== r.want) F.push(nm + ': in 3D a step into it left him facing ' + r.in3.dir + ', and it turns him to face it (' + r.want + ')');
+      if (r.where.length !== 1 || r.where[0] !== d.world + ' ' + d.x + ',' + d.y) F.push(nm + ': in 3D it is in the way at ' + (r.where.length ? r.where.slice(0, 4).join('; ') : 'no square') + ', and it is in the way on its own square alone, ' + d.world + ' ' + d.x + ',' + d.y);
+      if (r.failed) F.push(nm + ': with the 3D given up (T3.fail) it is still in the way, and nothing is drawn there');
+      if (r.flatWay || r.flat.x !== d.x || r.flat.y !== d.y) F.push(nm + ': in the top camera a step toward it left him at ' + r.flat.x + ',' + r.flat.y + ', and nothing is drawn there, so he walks onto its square, ' + d.x + ',' + d.y);
+      said.push(nm + ': in 3D a step into it turned him where he stood; in the top camera he walked onto its square'); }
+    await P.pp.close(); }
+  { const A = await open({}); errs('in your way, the pack as it ships', A);
+    const r = await A.pp.evaluate(() => { const keep = { world, cam: camMode }; let n = 0, t = 0;
+      try { window.__B3.prep(); camSet('3d'); Object.keys(WORLDS).forEach(id => { const w = WORLDS[id]; world = id; for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) { t++; if (bikeInWay(x, y)) n++; } }); return { n, t }; }
+      finally { world = keep.world; camSet(keep.cam); } }).catch(e => ({ err: e.message }));
+    if (r.err) F.push('in your way, the pack as it ships: ' + r.err + ', so nothing was asked');
+    else if (r.n) F.push('in your way, the pack as it ships: the motorbike is in the way on ' + r.n + ' square(s) with the camera in 3D, and the pack parks nothing');
+    else said.push('in your way, the pack as it ships: in the way on none of its ' + r.t + ' squares in 3D');
+    await A.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
   if (costs.length) console.log('  COUNT-ONLY: the motorbike parked in 3D costs ' + costs.map(c => c.name + ': ' + c.tris + ' triangles, ' + c.with + ' draw calls with it and ' + c.without + ' without').join('; '));

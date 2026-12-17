@@ -944,6 +944,14 @@ function portalsOf(id){const w=WORLDS[id],out=[];if(!w)return out;const P=PORTAL
   for(let y=0;y<w.H;y++)for(let x=0;x<w.W;x++){const ch=w.rows[y][x];const p=A[x+","+y]||P[ch];if(p)out.push({x,y,ch,p});}
   return out;}
 const isSolid=(x,y)=>{const w=CW();return x<0||y<0||x>=w.W||y>=w.H||shutToPeople(w.grid[y][x])||w.grid[y][x]==="N";}; /* where the PLAYER may step: a pets-only tile is shut to him (PETPASS) */
+/* ═══════════ THE MOTORBIKE IN YOUR WAY (ride step 4, mq-v363) ═══════════
+   True only on the square where the motorbike parked in this world stands, and only while the 3D camera is really drawing
+   it: camMode "3d", three.js here, and 3D not given up (T3.fail sends the camera to the flat front view, where nothing is
+   drawn). In a flat camera nothing is drawn, so nothing is in the way. It reads BIKEPARK and never writes it (bike-seam,
+   sentence 8). Asked by the step alone (tryStep, ride step 4c): a step into it turns you without moving. ASSUMED: arriving or
+   loading onto its square, or the camera turning to 3D while you stand there, leaves you there, free to step off. */
+function bikeInWay(x,y){const P=BIKEPARK.at;
+  return !!(P&&P.world===world&&P.x===x&&P.y===y&&camMode==="3d"&&window.THREE&&typeof T3!=="undefined"&&T3&&!T3.fail);}
 /* the same question about a world you are not standing in — used by the discoverability audit */
 const isSolidAt=(id,x,y)=>{const w=WORLDS[id];return !w||x<0||y<0||x>=w.W||y>=w.H||SOLID.has(w.grid[y][x])||w.grid[y][x]==="N";};
 const glyphAt=(id,x,y)=>{const w=WORLDS[id];return (w&&w.rows[y]&&w.rows[y][x])||null;}; /* the glyph a tile is made of — what its art and its TILES row are looked up by. Decor that is painted ON a wall needs it (a mural has to know the wall has windows in it). */
@@ -7072,7 +7080,7 @@ function tryStep(){
   const was=dir;
   dir=worldDir(held);const[dx,dy]=DIRS[dir],nx=px+dx,ny=py+dy;
   gearBarTouch(world,nx,ny);   /* a fallen bar you walk into, or press toward from beside it, is set back in its cups (mq-v292); nothing where no world takes the bar */
-  if(isSolid(nx,ny)){
+  if(isSolid(nx,ny)||bikeInWay(nx,ny)){   /* the parked motorbike, where the 3D camera draws it, is in the way like a wall (ride step 4) */
     /* a key toward somebody (or a wall) turns you without a step, and turning changes who Talk offers
        (#285) — asked again once per turn, never once a frame for as long as the key is held */
     if(dir!==was)checkTalk();
