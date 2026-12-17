@@ -918,6 +918,12 @@ function selftest() {
   /* the printed lookup turns a fingerprint back into a name from any folder of the clone, not only from its top */
   const clone = fs.mkdtempSync(path.join(require('os').tmpdir(), 'clean-copy-find-'));
   const noGitEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/.test(k)));
+  /* a throwaway repository's git: no hooks, no signing, a made-up author, whatever the person's own git settings */
+  const labGit = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=lab', '-c', 'user.email=lab@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...a], { cwd, env: noGitEnv, stdio: 'ignore' });
+  const gitOut = (cwd, ...a) => execFileSync('git', a, { cwd, env: noGitEnv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  /* the copy is made from the last commit, never the working folder, so every lab that runs it commits what it wrote:
+     git init where it has no repository yet, then everything added and committed */
+  const commitLab = cwd => { if (!fs.existsSync(path.join(cwd, '.git'))) labGit(cwd, 'init', '-q'); labGit(cwd, 'add', '-A'); labGit(cwd, 'commit', '-q', '--allow-empty', '-m', 'lab'); };
   let found = '';
   try {
     fs.mkdirSync(path.join(clone, 'a')); fs.mkdirSync(path.join(clone, 'b'));
@@ -982,7 +988,7 @@ function selftest() {
   const verdict = (a, b) => {
     fs.mkdirSync(path.join(cc, 'out'), { recursive: true });
     fs.writeFileSync(path.join(cc, 'a.js'), a); fs.writeFileSync(path.join(cc, 'out', 'a.js'), b);
-    const D = checkCode([{ file: 'a.js', from: path.relative(ROOT, path.join(cc, 'a.js')) }], path.join(cc, 'out'), parser);
+    const D = checkCode([{ file: 'a.js', from: path.relative(ROOT, path.join(cc, 'a.js')), orig: Buffer.from(a) }], path.join(cc, 'out'), parser);
     return D.codeChanged.length ? 'code changed' : D.codeOk ? 'comments only' : JSON.stringify(D);
   };
   try {
@@ -998,7 +1004,7 @@ function selftest() {
     const sh = (name, a, b) => {
       fs.mkdirSync(path.join(cc, 'out'), { recursive: true });
       fs.writeFileSync(path.join(cc, name), a); fs.writeFileSync(path.join(cc, 'out', name), b);
-      const D = checkCode([{ file: name, from: path.relative(ROOT, path.join(cc, name)) }], path.join(cc, 'out'), parser);
+      const D = checkCode([{ file: name, from: path.relative(ROOT, path.join(cc, name)), orig: Buffer.from(a) }], path.join(cc, 'out'), parser);
       return D.codeChanged.length ? 'code changed' : D.codeOk ? 'comments only' : JSON.stringify(D);
     };
     const here = "cat > notes.md <<'EOF'\n# a heading the file keeps\nEOF\n# a note\n";
@@ -1022,11 +1028,18 @@ function selftest() {
     const over = (a, b) => {
       fs.writeFileSync(path.join(cc, 'o.yml'), a); fs.writeFileSync(path.join(cc, 'out', 'o.yml'), b);
       /* the path is read as a file written for the public copy, and resolves to the file just written */
-      const D = checkCode([{ file: 'o.yml', from: OVERLAY + '/../' + path.relative(ROOT, path.join(cc, 'o.yml')) }], path.join(cc, 'out'), parser);
+      const D = checkCode([{ file: 'o.yml', from: OVERLAY + '/../' + path.relative(ROOT, path.join(cc, 'o.yml')), orig: Buffer.from(a) }], path.join(cc, 'out'), parser);
       return D.codeChanged.length ? 'code changed' : D.codeOk ? 'comments only' : JSON.stringify(D);
     };
     o = over(step, step.replace('# a heading the file keeps', '# a heading the file keeps, reworded'));
     mark(o === 'code changed', 'a file written for the public copy is checked like the rest: a heredoc line it rewrote is code changed', o);
+    /* C8.b: the original of each pair is the bytes the copy read from the last commit, handed in, and the diff check
+       never opens the file at the original's place: there a pipe would hold it without end, and an edit or a link would
+       be compared in the commit's place. Here the file at that place is code another change made, and the copy is the
+       original it was handed, so a check that opened the file finds code changed */
+    fs.writeFileSync(path.join(cc, 'given.js'), 'other(1);\n'); fs.writeFileSync(path.join(cc, 'out', 'given.js'), 'given(2);\n');
+    const given = checkCode([{ file: 'given.js', from: path.relative(ROOT, path.join(cc, 'given.js')), orig: Buffer.from('given(2);\n') }], path.join(cc, 'out'), parser);
+    mark(given.same === 1 && !given.codeChanged.length, 'the diff check compares the copy with the original\'s bytes it is handed (as the last commit holds them), never with the file at the original\'s place', JSON.stringify(given));
   } finally { fs.rmSync(cc, { recursive: true, force: true }); }
   /* the refusals that keep the map and the copy out of the repository, and an empty list from publishing nothing */
   let e1 = ''; try { run(path.join(ROOT, 'map.json'), '/tmp/x'); } catch (e) { e1 = e.message; }
@@ -1057,7 +1070,7 @@ function selftest() {
     fs.copyFileSync(__filename, path.join(labRepo, 'scripts', 'clean-copy.js'));
     fs.writeFileSync(path.join(labRepo, 'docs', 'a.md'), '# A\n\nDinner with ' + T.who + ' on Friday.\n');
     fs.writeFileSync(path.join(labRepo, 'docs', 'b.js'), 'const where = \'' + T.town + '\'; // asked by ' + T.who + '\n');
-    execFileSync('git', ['init', '-q'], { cwd: labRepo, env: noGitEnv, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: labRepo, env: noGitEnv, stdio: 'ignore' });
+    commitLab(labRepo);
     const labMap = path.join(labBox, 'map.json'), labAllowed = path.join(labBox, 'allowed.txt');
     fs.writeFileSync(labMap, JSON.stringify([{ id: 3, kind: 'partner', rule: 'replace', find: [T.who], to: '[partner]' }]));
     fs.writeFileSync(labAllowed, '^docs/\n');
@@ -1192,7 +1205,7 @@ function selftest() {
     /* C2.3: the repository's own folder is named ..repo, and --out is the folder that holds it */
     const V = at('V'), vRepo = path.join(V, '..repo');
     fs.mkdirSync(vRepo, { recursive: true }); fs.writeFileSync(path.join(vRepo, 'notes.txt'), 'a file of the repository\n');
-    execFileSync('git', ['init', '-q'], { cwd: vRepo, env: noGitEnv, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: vRepo, env: noGitEnv, stdio: 'ignore' });
+    commitLab(vRepo);
     o = twoRun(labMap, V, vRepo);
     mark(o === 'the output folder holds this repository: name a new folder outside it' && listOf(V) === '..repo' && fs.existsSync(path.join(vRepo, 'notes.txt')),
       'with root at <tmp>/V/..repo (run\'s fourth argument), --out <tmp>/V "holds this repository"', (o || 'it copied') + ' [' + listOf(V) + ']');
@@ -1211,9 +1224,8 @@ function selftest() {
        is made here, in the lab, with one commit (no hooks, no signing, whatever the person's own git settings) so a
        linked worktree can be made from it */
     const other = at('other'), realOf = p => shownPath(fs.realpathSync.native(p));
-    const labGit = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=lab', '-c', 'user.email=lab@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...a], { cwd, env: noGitEnv, stdio: 'ignore' });
     fs.mkdirSync(path.join(other, 'deep', 'sub'), { recursive: true }); fs.writeFileSync(path.join(other, 'deep', 'notes.txt'), 'a file of another checkout\n');
-    labGit(other, 'init', '-q'); labGit(other, 'add', '-A'); labGit(other, 'commit', '-q', '-m', 'lab');
+    commitLab(other);
     const outIn = d => 'the output folder would be inside a git checkout (' + realOf(d) + ', by its real path) — the copy goes outside every repository: name a new folder outside every repository';
     /* C3.1 */
     o = labRun(path.join(other, 'copy'));
@@ -1293,69 +1305,88 @@ function selftest() {
     }
     /* C4: a file the copy must write that it cannot read stops the copy. put() skipped it and the copy said OK, and a
        file written for the public copy left unread left the private original it replaces in the copy. Each case makes a
-       throwaway repository of its own in the lab, so what it takes out of the working folder touches no other case: a
-       file taken out of the working folder, or with a folder put in its place, is still in git ls-files */
+       throwaway repository of its own in the lab, committed, so what it takes out of the working folder touches no other
+       case. Since the copy is made from the last commit, a file taken out of the working folder, or with a folder put in
+       its place, is copied as committed: what it cannot read is a file git lists that the commit does not hold */
     const unreadRepo = (name, files) => {
       const r = at(name);
       Object.keys(files).forEach(f => { fs.mkdirSync(path.dirname(path.join(r, f)), { recursive: true }); fs.writeFileSync(path.join(r, f), files[f]); });
-      execFileSync('git', ['init', '-q'], { cwd: r, env: noGitEnv, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: r, env: noGitEnv, stdio: 'ignore' });
+      commitLab(r);
       const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: r, env: noGitEnv, encoding: 'utf8' }).split('\0').filter(Boolean);
       return { r, n: f => tracked.indexOf(f) + 1 };
     };
     const cannotRead = (n, rel, code) => 'a file the copy must write could not be read (' + code + '), so the copy stops rather than leave it out or keep another version in its place: line ' + n + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
     const unreadRun = (root, out) => { let got, said = ''; try { got = run(labMap, out, labAllowed, root); } catch (e) { said = e.message; } return { got, said }; };
     const firstLine = s => String(s).split('\n')[0];
-    /* C4.1: the file's name holds a made-up private word, and the sentence holds no part of the name (each of its words
-       of three letters or more): a name can hold a private detail, so the file is named by its line and fingerprint only */
+    /* what the copy wrote at a path, as text, or null where it wrote nothing */
+    const copied = (out, f) => { try { return fs.readFileSync(path.join(out, f), 'utf8'); } catch (e) { return null; } };
+    /* whether any file the copy wrote under a folder holds a text (false when the folder was never made) */
+    const holds = (dir, text) => { const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? walk(path.join(d, x.name)) : [path.join(d, x.name)]); return listOf(dir) !== null && walk(dir).some(f => fs.readFileSync(f, 'utf8').indexOf(text) >= 0); };
+    const OK_LINE = 'OK: no mapped detail survives in the copy';
+    /* C4.1, since the copy is made from the last commit: a file deleted from the working folder was a file it could not
+       read (ENOENT) and stopped the copy; it is now copied as committed, and the working folder is not read for it */
     const gone = 'docs/' + lo + '-ledger.md', u1 = unreadRepo('unread-gone', { 'docs/kept.md': '# Kept\n', [gone]: '# Ledger\n\nA plain line.\n' });
     fs.rmSync(path.join(u1.r, gone));
-    const c41 = unreadRun(u1.r, at('unread-gone-copy')), goneWords = gone.split(/[\/._-]+/).filter(s => s.length > 2);
-    mark(u1.n(gone) > 0 && c41.said === cannotRead(u1.n(gone), gone, 'ENOENT') && c41.got === undefined && goneWords.every(s => c41.said.toLowerCase().indexOf(s.toLowerCase()) < 0),
-      'a tracked file on the allowed list deleted from the working folder (still in git ls-files) → the copy stops, the sentence names its line and fingerprint and (ENOENT), and run() returns nothing',
-      c41.got ? 'it copied ' + c41.got.pairs.length + ' file(s) and returned' : firstLine(c41.said).replace(new RegExp(lo, 'gi'), '<the made-up name>') || 'it said nothing');
+    const c41 = unreadRun(u1.r, at('unread-gone-copy'));
+    mark(u1.n(gone) > 0 && !c41.said && !!c41.got && copied(at('unread-gone-copy'), gone) === '# Ledger\n\nA plain line.\n',
+      'a tracked file on the allowed list deleted from the working folder (still in git ls-files) is copied as the last commit holds it, and the copy goes on (it stopped the copy, ENOENT, while the copy read the working folder)',
+      firstLine(c41.said).replace(new RegExp(lo, 'gi'), '<the made-up name>') || 'it copied ' + JSON.stringify(copied(at('unread-gone-copy'), gone)));
+    /* C4.1b: what the copy still cannot read: a file git lists that the last commit does not hold (git add -N, which git
+       diff --cached does not count as staged). Its name holds a made-up personal word, and the sentence holds no part
+       of the name (each of its words of three letters or more): a name can hold a personal detail, so the file is named
+       by its line and fingerprint only */
+    const meant = 'docs/' + lo + '-plans.md', u1b = unreadRepo('unread-meant', { 'docs/kept.md': '# Kept\n' });
+    fs.writeFileSync(path.join(u1b.r, meant), '# Plans\n\nA line never committed.\n'); labGit(u1b.r, 'add', '-N', meant);
+    const n1b = gitOut(u1b.r, 'ls-files', '-z').split('\0').indexOf(meant) + 1;
+    const c41b = unreadRun(u1b.r, at('unread-meant-copy')), meantWords = meant.split(/[\/._-]+/).filter(s => s.length > 2);
+    mark(n1b > 0 && c41b.said === cannotRead(n1b, meant, 'NOTINCOMMIT') && c41b.got === undefined && meantWords.every(s => c41b.said.toLowerCase().indexOf(s.toLowerCase()) < 0) && !holds(at('unread-meant-copy'), 'never committed'),
+      'a file on the allowed list that git lists and the last commit does not hold (git add -N) → the copy stops, the sentence names its line and fingerprint and (NOTINCOMMIT), and run() returns nothing',
+      (c41b.got ? 'it copied ' + c41b.got.pairs.length + ' file(s) and returned' : firstLine(c41b.said).replace(new RegExp(lo, 'gi'), '<the made-up name>') || 'it said nothing')
+      + (holds(at('unread-meant-copy'), 'never committed') ? ' (and the text never committed was written into the copy)' : ''));
     /* C4.2: the private original is on the allowed list, and the file written for the public copy that replaces it at the
        same path is gone from the working folder. Neither holds a mapped detail, so a copy that skipped the public version
-       read back clean and said OK over the private one. The repository holds this file too, for C4.4 */
+       read back clean and said OK over the one it replaces. Since the copy is made from the last commit, the public
+       version is copied as committed. The repository holds this file too, for C4.4 */
     const original = 'docs/plan.md', overlaid = OVERLAY + '/docs/plan.md';
     const u2 = unreadRepo('unread-overlay', { [original]: '# Plan\n\nThe private version, which the public one replaces.\n', [overlaid]: '# Plan\n\nThe public version.\n', 'scripts/clean-copy.js': fs.readFileSync(__filename) });
     fs.rmSync(path.join(u2.r, overlaid));
     const c42 = unreadRun(u2.r, at('unread-overlay-copy'));
-    mark(u2.n(overlaid) > 0 && c42.said === cannotRead(u2.n(overlaid), overlaid, 'ENOENT') && c42.got === undefined,
-      'a public-overlay file deleted from the working folder while its private original is on the allowed list → the copy stops with the same sentence for the overlay file; the private original\'s text is not returned as copied',
-      c42.got ? 'it returned ' + JSON.stringify(c42.got.pairs) + ' (the private original, in its public version\'s place)' : firstLine(c42.said) || 'it said nothing');
-    /* C4.3 */
+    mark(u2.n(overlaid) > 0 && !c42.said && copied(at('unread-overlay-copy'), original) === '# Plan\n\nThe public version.\n' && !holds(at('unread-overlay-copy'), 'The private version'),
+      'a public-overlay file deleted from the working folder while its private original is on the allowed list → the overlay\'s committed bytes are copied, and the private original is not in the copy (the copy stopped, ENOENT, while it read the working folder)',
+      (firstLine(c42.said) || 'it copied ' + JSON.stringify(copied(at('unread-overlay-copy'), original))) + (holds(at('unread-overlay-copy'), 'The private version') ? ' (and the private original is in the copy)' : ''));
+    /* C4.3, since the copy is made from the last commit: a folder in a file's place stopped the copy (EISDIR) */
     const dirAt = 'docs/c.md', u3 = unreadRepo('unread-folder', { 'docs/b.md': '# B\n', [dirAt]: '# C\n' });
     fs.rmSync(path.join(u3.r, dirAt)); fs.mkdirSync(path.join(u3.r, dirAt));
     const c43 = unreadRun(u3.r, at('unread-folder-copy'));
-    mark(u3.n(dirAt) > 0 && c43.said === cannotRead(u3.n(dirAt), dirAt, 'EISDIR') && c43.got === undefined,
-      'a tracked file on the allowed list replaced by a folder of the same name → the copy stops (EISDIR)',
-      c43.got ? 'it copied ' + c43.got.pairs.length + ' file(s) and returned' : firstLine(c43.said) || 'it said nothing');
+    mark(u3.n(dirAt) > 0 && !c43.said && copied(at('unread-folder-copy'), dirAt) === '# C\n',
+      'a tracked file on the allowed list replaced by a folder of the same name is copied as the last commit holds it (it stopped the copy, EISDIR, while the copy read the working folder)',
+      firstLine(c43.said) || 'it copied ' + JSON.stringify(copied(at('unread-folder-copy'), dirAt)));
     /* C4.4: run as a person runs it, from C4.2's repository's own copy of this file (so its repository is that one), into
        a new folder of its own */
     const cli44 = require('child_process').spawnSync(process.execPath, [path.join(u2.r, 'scripts', 'clean-copy.js'), '--map', labMap, '--out', at('unread-overlay-cli-copy'), '--manifest', labAllowed],
       { cwd: u2.r, env: noGitEnv, encoding: 'utf8' });
-    const said44 = String(cli44.stdout || '').split('\n'), f44 = said44.indexOf('FAIL');
-    mark(cli44.status === 1 && f44 >= 0 && said44[f44 + 1] === '- ' + firstLine(cannotRead(u2.n(overlaid), overlaid, 'ENOENT')) && !said44.some(l => l.startsWith('OK')),
-      'through the command line: C4.2\'s repository gives FAIL, exit 1, and no line starting "OK"',
-      'exit ' + cli44.status + ' ' + JSON.stringify(said44.filter(l => /^(FAIL|OK|The copy|Copied|- )/.test(l)).map(firstLine)));
+    const said44 = String(cli44.stdout || '').split('\n');
+    mark(cli44.status === 0 && said44.some(l => l.startsWith(OK_LINE)) && copied(at('unread-overlay-cli-copy'), original) === '# Plan\n\nThe public version.\n',
+      'through the command line: C4.2\'s repository gives OK, exit 0, and the copy holds the public version (it gave FAIL, exit 1, while the copy read the working folder)',
+      'exit ' + cli44.status + ' ' + JSON.stringify(said44.filter(l => /^(FAIL|OK|The copy|Copied|- )/.test(l)).map(firstLine)) + ' ' + JSON.stringify(copied(at('unread-overlay-cli-copy'), original)));
     /* C5: a file the copy must write that is a link, or is reached through one, stops the copy. A tracked link on the
        list was followed, and what it points at was copied as an ordinary file, from outside the repository too. Each
-       case makes a throwaway repository of its own in the lab. A link to a file is made before git add, so git keeps it
-       as a link (mode 120000, which the case checks); where this Windows account may not make one, the case says it was
-       not run and is not counted. A link to a folder is a junction on Windows, which any account may make */
+       case makes a throwaway repository of its own in the lab, committed. A link to a file is made before git add, so
+       git keeps it as a link (mode 120000, which the case checks); where this Windows account may not make one, the case
+       says it was not run and is not counted. A link to a folder is a junction on Windows, which any account may make.
+       Since the copy is made from the last commit, a link the commit keeps still stops it, and one that stands only in
+       the working folder is never looked at: the file is copied as committed */
     const linkRepo = (name, files, links) => {
       const r = at(name);
       Object.keys(files).forEach(f => { fs.mkdirSync(path.dirname(path.join(r, f)), { recursive: true }); fs.writeFileSync(path.join(r, f), files[f]); });
       try { Object.keys(links).forEach(f => { fs.mkdirSync(path.dirname(path.join(r, f)), { recursive: true }); fs.symlinkSync(links[f], path.join(r, f), 'file'); }); }
       catch (e) { if (process.platform !== 'win32') throw e; return null; }
-      execFileSync('git', ['init', '-q'], { cwd: r, env: noGitEnv, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: r, env: noGitEnv, stdio: 'ignore' });
+      commitLab(r);
       const staged = execFileSync('git', ['ls-files', '-s', '-z'], { cwd: r, env: noGitEnv, encoding: 'utf8' }).split('\0').filter(Boolean).map(l => [l.slice(l.indexOf('\t') + 1), l.split(' ')[0]]);
       const tracked = staged.map(x => x[0]), modes = new Map(staged);
       return { r, n: f => tracked.indexOf(f) + 1, link: f => modes.get(f) === '120000' };
     };
     const viaLink = (n, rel) => 'a file the copy must write is a link, or is reached through one, so the copy stops rather than copy what it points at: line ' + n + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
-    /* whether any file the copy wrote under a folder holds a text (false when the folder was never made) */
-    const holds = (dir, text) => { const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? walk(path.join(d, x.name)) : [path.join(d, x.name)]); return listOf(dir) !== null && walk(dir).some(f => fs.readFileSync(f, 'utf8').indexOf(text) >= 0); };
     const notLinked = what => console.log('  --   ' + what + ' not run: this Windows account may not make a link to a file');
     /* C5.1: the link's name holds a made-up private word, and the sentence holds no part of it (each of its words of three
        letters or more); what it points at is a file outside the repository, whose text is in nothing run() returns and in
@@ -1395,15 +1426,16 @@ function selftest() {
         (k3.link(linkedOver) ? '' : '(git did not keep a link) ') + (c53.got ? 'it returned ' + JSON.stringify(c53.got.pairs) : firstLine(c53.said) || 'it said nothing'));
     }
     /* C5.4: the folder two listed files are in is replaced, in the working folder only, by a link to a folder outside the
-       repository holding files of the same names. Neither file is a link, but neither stands at its own place */
+       repository holding files of the same names. Neither file is a link, but neither stands at its own place. Since the
+       copy is made from the last commit, the working folder is not looked at: both are copied as committed */
     const farText = 'A line from a folder outside the repository.';
     const k4 = linkRepo('link-folder', { 'docs/a.md': '# A\n', 'docs/b.md': '# B\n' }, {});
     fs.mkdirSync(at('far-docs')); fs.writeFileSync(at('far-docs/a.md'), '# A\n\n' + farText + '\n'); fs.writeFileSync(at('far-docs/b.md'), '# B\n\n' + farText + '\n');
     fs.rmSync(path.join(k4.r, 'docs'), { recursive: true }); fs.symlinkSync(at('far-docs'), path.join(k4.r, 'docs'), 'junction');
     const c54 = unreadRun(k4.r, at('link-folder-copy'));
-    mark(k4.n('docs/a.md') === 1 && c54.said === viaLink(1, 'docs/a.md') && c54.got === undefined && !holds(at('link-folder-copy'), farText),
-      'a tracked file under a folder that was replaced, in the working folder only, by a link to a folder holding a file of the same name → the copy stops (the real place is not its place)',
-      (c54.got ? 'it copied ' + c54.got.pairs.length + ' file(s) and returned' : firstLine(c54.said) || 'it said nothing') + (holds(at('link-folder-copy'), farText) ? ' (and the outside text was written into the copy)' : ''));
+    mark(k4.n('docs/a.md') === 1 && !c54.said && copied(at('link-folder-copy'), 'docs/a.md') === '# A\n' && copied(at('link-folder-copy'), 'docs/b.md') === '# B\n' && !holds(at('link-folder-copy'), farText),
+      'a tracked file under a folder that was replaced, in the working folder only, by a link to a folder holding a file of the same name → both are copied as the last commit holds them, and the outside text is in no file the copy wrote (the copy stopped while it read the working folder)',
+      (firstLine(c54.said) || 'it copied ' + JSON.stringify(copied(at('link-folder-copy'), 'docs/a.md'))) + (holds(at('link-folder-copy'), farText) ? ' (and the outside text was written into the copy)' : ''));
     /* C5.5: the repository itself is reached through a link: root is a link to the lab's repository, and it copies as it
        does from its own name */
     const byLink = at('repo-by-link'), byLinkOut = at('repo-by-link-copy');
@@ -1431,7 +1463,8 @@ function selftest() {
        written, names that folder again (hop/../docs, hop a tracked link to a folder outside), while the system steps back
        from where hop leads to a folder outside holding files of the same names. realpath went round that without end, so
        this case runs the command line from the repository's own copy of this file, stopped after 30 s. On Windows a link
-       to a folder is a junction, whose path is made whole when it is made, so the case is not run there */
+       to a folder is a junction, whose path is made whole when it is made, so the case is not run there. Since the copy is
+       made from the last commit, the working folder is not looked at: the copy ends, OK, with both files as committed */
     if (process.platform === 'win32') console.log('  --   C5.7 not run: on Windows a junction\'s path is made whole when it is made');
     else {
       const loopText = 'A line from a folder outside the repository, reached round a loop.';
@@ -1441,21 +1474,22 @@ function selftest() {
       fs.rmSync(path.join(k7.r, 'docs'), { recursive: true }); fs.symlinkSync('hop/../docs', path.join(k7.r, 'docs'));
       const cli57 = require('child_process').spawnSync(process.execPath, [path.join(k7.r, 'scripts', 'clean-copy.js'), '--map', labMap, '--out', at('link-loop-copy'), '--manifest', labAllowed],
         { cwd: k7.r, env: noGitEnv, encoding: 'utf8', timeout: 30000 });
-      const said57 = String(cli57.stdout || '').split('\n'), f57 = said57.indexOf('FAIL');
-      mark(k7.link('hop') && cli57.status === 1 && f57 >= 0 && said57[f57 + 1] === '- ' + firstLine(viaLink(k7.n('docs/a.md'), 'docs/a.md')) && !holds(at('link-loop-copy'), loopText),
-        'a listed folder replaced, in the working folder only, by a link whose path read as written names itself (hop/../docs, hop a tracked link to a folder outside) → through the command line the copy stops with the sentence, and does not run without end',
+      const said57 = String(cli57.stdout || '').split('\n');
+      mark(k7.link('hop') && cli57.status === 0 && said57.some(l => l.startsWith(OK_LINE)) && copied(at('link-loop-copy'), 'docs/a.md') === '# A\n' && copied(at('link-loop-copy'), 'docs/b.md') === '# B\n' && !holds(at('link-loop-copy'), loopText),
+        'a listed folder replaced, in the working folder only, by a link whose path read as written names itself (hop/../docs, hop a tracked link to a folder outside) → through the command line the copy ends, OK, with both files as committed, and does not run without end (it stopped with the link sentence while it read the working folder)',
         (cli57.error && cli57.error.code === 'ETIMEDOUT' ? 'it ran without end, stopped after 30 s' : 'exit ' + cli57.status + ' ' + JSON.stringify(said57.filter(l => /^(FAIL|OK|- )/.test(l)).map(firstLine)))
         + (holds(at('link-loop-copy'), loopText) ? ' (and the outside text was written into the copy)' : ''));
     }
     /* C5.8: the folder a listed file is in is replaced, in the working folder only, by a link to another folder inside
-       the repository, one the list does not name, holding a file of the same name: inside the repository is not enough */
+       the repository, one the list does not name, holding a file of the same name: inside the repository is not enough.
+       Since the copy is made from the last commit, the file is copied as committed */
     const innerText = 'A line from a folder the allowed list does not publish.';
     const k8 = linkRepo('link-inner', { 'docs/a.md': '# A\n', 'notes/a.md': '# A\n\n' + innerText + '\n' }, {});
     fs.rmSync(path.join(k8.r, 'docs'), { recursive: true }); fs.symlinkSync(path.join(k8.r, 'notes'), path.join(k8.r, 'docs'), 'junction');
     const c58 = unreadRun(k8.r, at('link-inner-copy'));
-    mark(k8.n('docs/a.md') === 1 && c58.said === viaLink(1, 'docs/a.md') && c58.got === undefined && !holds(at('link-inner-copy'), innerText),
-      'a listed folder replaced, in the working folder only, by a link to another folder inside the repository holding a file of the same name → the copy stops: inside the repository is not enough',
-      (c58.got ? 'it copied ' + c58.got.pairs.length + ' file(s) and returned' : firstLine(c58.said) || 'it said nothing') + (holds(at('link-inner-copy'), innerText) ? ' (and the unlisted file\'s text was written into the copy)' : ''));
+    mark(k8.n('docs/a.md') === 1 && !c58.said && copied(at('link-inner-copy'), 'docs/a.md') === '# A\n' && !holds(at('link-inner-copy'), innerText),
+      'a listed folder replaced, in the working folder only, by a link to another folder inside the repository holding a file of the same name → the file is copied as committed, and the unlisted file\'s text is in no file the copy wrote (the copy stopped while it read the working folder)',
+      (firstLine(c58.said) || 'it copied ' + JSON.stringify(copied(at('link-inner-copy'), 'docs/a.md'))) + (holds(at('link-inner-copy'), innerText) ? ' (and the unlisted file\'s text was written into the copy)' : ''));
     /* C5.9: where links are not made (Windows without the right to make them, or core.symlinks false), git writes a
        tracked link out as a plain file holding the path it points at: the working folder cannot tell it from a file, and
        git's own record can */
@@ -1472,7 +1506,8 @@ function selftest() {
         + (holds(at('link-plain-copy'), '../notes/held.md') ? ' (and the path it points at was written into the copy)' : ''));
     }
     /* C5.10: a listed file git keeps as a plain file, replaced in the working folder only by a link to a file outside
-       the repository: git's record says file, so only a look at the file's own name, without following it, can tell */
+       the repository: git's record says file. Since the copy is made from the last commit, the file is copied as
+       committed, and the link is never looked at */
     const swapText = 'A line from a file outside the repository, put where a listed file was.';
     fs.writeFileSync(at('swap-outside.md'), '# Outside\n\n' + swapText + '\n');
     const k10 = linkRepo('link-swapped', { 'docs/a.md': '# A\n', 'docs/kept.md': '# Kept\n' }, {});
@@ -1481,17 +1516,177 @@ function selftest() {
     if (!swapped) notLinked('C5.10');
     else {
       const c510 = unreadRun(k10.r, at('link-swapped-copy'));
-      mark(!k10.link('docs/a.md') && c510.said === viaLink(k10.n('docs/a.md'), 'docs/a.md') && c510.got === undefined && !holds(at('link-swapped-copy'), swapText),
-        'a listed file git keeps as a file, replaced in the working folder only by a link to a file outside the repository → the copy stops with the sentence, and the outside text is in no file the copy wrote',
-        (c510.got ? 'it copied ' + c510.got.pairs.length + ' file(s) and returned' : firstLine(c510.said) || 'it said nothing') + (holds(at('link-swapped-copy'), swapText) ? ' (and the outside text was written into the copy)' : ''));
+      mark(!k10.link('docs/a.md') && !c510.said && copied(at('link-swapped-copy'), 'docs/a.md') === '# A\n' && !holds(at('link-swapped-copy'), swapText),
+        'a listed file git keeps as a file, replaced in the working folder only by a link to a file outside the repository → it is copied as committed, and the outside text is in no file the copy wrote (the copy stopped with the link sentence while it read the working folder)',
+        (firstLine(c510.said) || 'it copied ' + JSON.stringify(copied(at('link-swapped-copy'), 'docs/a.md'))) + (holds(at('link-swapped-copy'), swapText) ? ' (and the outside text was written into the copy)' : ''));
     }
+    /* C8: the copy is made from the last commit, never the working folder. It read each listed file from the working
+       folder, so whatever stood there in the commit's place went into the copy: the same text written out in another
+       encoding by one .gitattributes line (taken for a picture, never cleaned, and OK printed with the mapped word
+       inside), a key added where git was told not to look, a hard link to a file outside, an edit not committed, a merge
+       left in conflict (both sides); and a named pipe made it wait without end. Each case makes a throwaway repository of
+       its own in the lab, committed. A case run as a person runs it is stopped after 30 s */
+    const spawn = require('child_process').spawnSync;
+    const cliIn = (r, out, ...more) => spawn(process.execPath, [path.join(r, 'scripts', 'clean-copy.js'), '--map', labMap, '--out', out, '--manifest', labAllowed, ...more], { cwd: r, env: noGitEnv, encoding: 'utf8', timeout: 30000 });
+    const lastLine = c => String(c.stdout || '').trim().split('\n').pop() || '';
+    const dinner = '# A\n\nDinner with ' + T.who + ' on Friday.\n', cleaned = '# A\n\nDinner with [partner] on Friday.\n', plainB = '# B\n\nA plain page.\n';
+    /* C8.1: a commit adds one .gitattributes line marking an allowed .md working-tree-encoding=UTF-32LE; a fresh clone
+       writes that file in UTF-32, with git status clean */
+    const u32 = s => Buffer.concat([...s].map(c => { const b = Buffer.alloc(4); b.writeUInt32LE(c.codePointAt(0)); return b; }));
+    const w1 = unreadRepo('s8-wide', { 'docs/a.md': dinner, 'docs/b.md': '# B\n' });
+    fs.writeFileSync(path.join(w1.r, '.gitattributes'), 'docs/a.md working-tree-encoding=UTF-32LE\n');
+    labGit(w1.r, 'add', '.gitattributes'); labGit(w1.r, 'commit', '-q', '-m', 'lab');
+    const wideClone = at('s8-wide-clone'), wideOut = at('s8-wide-copy');
+    let wideMade = false;
+    try { labGit(lab, 'clone', '-q', w1.r, wideClone); wideMade = fs.readFileSync(path.join(wideClone, 'docs', 'a.md')).equals(u32(dinner)) && gitOut(wideClone, 'status', '--porcelain') === ''; } catch (e) { /* this git writes no UTF-32 */ }
+    if (!wideMade) console.log('  --   C8.1 not run: this git did not write the file in UTF-32 in a clean clone');
+    else {
+      const c81 = unreadRun(wideClone, wideOut);
+      let wideBytes = null; try { wideBytes = fs.readFileSync(path.join(wideOut, 'docs', 'a.md')); } catch (e) { /* nothing was copied */ }
+      mark(!c81.said && copied(wideOut, 'docs/a.md') === cleaned,
+        'a fresh clone after a commit adding a working-tree-encoding=UTF-32LE line for an allowed .md holding a mapped word: the word is replaced in the copy, which holds the committed text, cleaned',
+        (firstLine(c81.said) || (c81.got ? 'it said OK' : 'it said nothing')) + (wideBytes && wideBytes.includes(u32(T.who)) ? ', and the copy\'s file holds the made-up name in UTF-32 (' + wideBytes.length + ' bytes, taken for a picture and never cleaned)' : ''));
+    }
+    /* C8.2: a made-up key appended to a tracked file, not committed, and hidden from git status by skip-worktree */
+    const keyText = '-----BEGIN OPENSSH ' + 'PRIVATE KEY-----\nLAB-ONLY-FAKE-' + 'KEY-0123456789abcdef\n-----END OPENSSH ' + 'PRIVATE KEY-----\n';
+    const w2 = unreadRepo('s8-hidden', { 'docs/a.md': '# A\n', 'docs/b.md': plainB });
+    fs.appendFileSync(path.join(w2.r, 'docs', 'b.md'), keyText); labGit(w2.r, 'update-index', '--skip-worktree', 'docs/b.md');
+    const hiddenClean = gitOut(w2.r, 'status', '--porcelain') === '', c82 = unreadRun(w2.r, at('s8-hidden-copy'));
+    mark(hiddenClean && !c82.said && copied(at('s8-hidden-copy'), 'docs/b.md') === plainB && !holds(at('s8-hidden-copy'), 'LAB-ONLY-FAKE-'),
+      'a key appended to a tracked file, not committed, and hidden from git status by skip-worktree: the copy holds the committed bytes, and the key is in no file it wrote',
+      (hiddenClean ? '' : '(git status was not clean) ') + (firstLine(c82.said) || 'it copied') + (holds(at('s8-hidden-copy'), 'LAB-ONLY-FAKE-') ? ', and the key is in the copy' : ''));
+    /* C8.3: a tracked file replaced by a hard link to a file outside the repository: looked at, it is an ordinary file */
+    const hardText = 'A line from a file outside the repository, joined to a listed file by a hard link.';
+    fs.writeFileSync(at('s8-hard-outside.md'), '# Outside\n\n' + hardText + '\n');
+    const w3 = unreadRepo('s8-hard', { 'docs/a.md': '# A\n', 'docs/b.md': plainB });
+    fs.rmSync(path.join(w3.r, 'docs', 'b.md'));
+    let hard = true; try { fs.linkSync(at('s8-hard-outside.md'), path.join(w3.r, 'docs', 'b.md')); } catch (e) { hard = false; }
+    if (!hard) console.log('  --   C8.3 not run: this system made no hard link in the temporary folder');
+    else {
+      const c83 = unreadRun(w3.r, at('s8-hard-copy'));
+      mark(!c83.said && copied(at('s8-hard-copy'), 'docs/b.md') === plainB && !holds(at('s8-hard-copy'), hardText),
+        'a tracked file replaced by a hard link to a file outside the repository: the copy holds the committed bytes, and the outside text is in no file it wrote',
+        (firstLine(c83.said) || 'it copied') + (holds(at('s8-hard-copy'), hardText) ? ', and the outside text is in the copy' : ''));
+    }
+    /* C8.4: an edit not committed, run as a person runs it, from the repository's own copy of this file */
+    const w4 = unreadRepo('s8-edit', { 'docs/a.md': dinner, 'scripts/clean-copy.js': fs.readFileSync(__filename) });
+    fs.writeFileSync(path.join(w4.r, 'docs', 'a.md'), '# A\n\nAn edit not committed.\n');
+    const head4 = gitOut(w4.r, 'rev-parse', 'HEAD').trim(), c84 = cliIn(w4.r, at('s8-edit-copy'));
+    const okLine = OK_LINE + ', from the last commit ' + head4.slice(0, 12) + '; changes not committed are not in the copy.';
+    mark(c84.status === 0 && lastLine(c84) === okLine && copied(at('s8-edit-copy'), 'docs/a.md') === cleaned,
+      'an edit not committed: the copy holds the committed bytes, and the OK line names the commit by its first 12 hex digits and says changes not committed are not in the copy',
+      'exit ' + c84.status + ' ' + JSON.stringify(lastLine(c84)) + ' ' + JSON.stringify(copied(at('s8-edit-copy'), 'docs/a.md')));
+    /* C8.5: a named pipe at a tracked path, which nothing writes into: opened, it waits without end */
+    if (process.platform === 'win32') console.log('  --   C8.5 not run: Windows makes no named pipe in a folder');
+    else {
+      const w5 = unreadRepo('s8-pipe', { 'docs/a.md': dinner, 'docs/b.md': plainB, 'scripts/clean-copy.js': fs.readFileSync(__filename) });
+      fs.rmSync(path.join(w5.r, 'docs', 'b.md'));
+      let piped = true; try { execFileSync('mkfifo', [path.join(w5.r, 'docs', 'b.md')], { stdio: 'ignore' }); } catch (e) { piped = false; }
+      if (!piped) console.log('  --   C8.5 not run: mkfifo made no named pipe');
+      else {
+        fs.writeFileSync(path.join(labBox, 'no-tokens.js'), 'module.exports = { tokenizer: () => [] };\n');
+        const pipeRuns = [[], ['--check-code', path.join(labBox, 'no-tokens.js')]].map((more, k) => {
+          const out = at('s8-pipe-copy-' + k), c = cliIn(w5.r, out, ...more);
+          return { run: k ? 'with --check-code' : 'without --check-code', exit: c.status, waited: !!(c.error && c.error.code === 'ETIMEDOUT'), last: lastLine(c), b: copied(out, 'docs/b.md') };
+        });
+        mark(pipeRuns.every(x => x.exit === 0 && x.last.startsWith(OK_LINE) && x.b === plainB),
+          'a named pipe at a tracked path: the copy ends, OK, with the committed bytes, without --check-code and with it (each run stopped after 30 s)',
+          JSON.stringify(pipeRuns.map(x => x.waited ? x.run + ': it waited without end, stopped after 30 s' : x)));
+      }
+    }
+    /* C8.6: a change staged and not committed, and a merge left in conflict, are refused before the folder is made */
+    const STAGED = 'changes are staged but not committed, so nothing was written: commit them or unstage them, then copy';
+    const CONFLICT = 'a merge is left in conflict in the repository, so nothing was written: finish or abort it, then copy';
+    const w6 = unreadRepo('s8-staged', { 'docs/a.md': '# A\n', 'docs/b.md': '# B\n' });
+    fs.writeFileSync(path.join(w6.r, 'docs', 'b.md'), '# B\n\nA change staged and not committed.\n'); labGit(w6.r, 'add', 'docs/b.md');
+    const c86 = unreadRun(w6.r, at('s8-staged-copy'));
+    mark(c86.said === STAGED && !fs.existsSync(at('s8-staged-copy')),
+      'a change staged and not committed is refused with its sentence, and no folder is made',
+      (firstLine(c86.said) || 'it copied') + (fs.existsSync(at('s8-staged-copy')) ? ' [' + listOf(at('s8-staged-copy')) + ']' : ''));
+    const w6c = unreadRepo('s8-conflict', { 'docs/a.md': '# A\n', 'docs/b.md': '# B\n\nThe first line.\n' });
+    labGit(w6c.r, 'checkout', '-q', '-b', 'side'); fs.writeFileSync(path.join(w6c.r, 'docs', 'b.md'), '# B\n\nOne side.\n'); commitLab(w6c.r);
+    labGit(w6c.r, 'checkout', '-q', '-'); fs.writeFileSync(path.join(w6c.r, 'docs', 'b.md'), '# B\n\nThe other side.\n'); commitLab(w6c.r);
+    try { labGit(w6c.r, 'merge', '-q', 'side'); } catch (e) { /* the merge stops in conflict, as the case needs */ }
+    const conflicted = gitOut(w6c.r, 'ls-files', '-u', '-z') !== '', c86c = unreadRun(w6c.r, at('s8-conflict-copy'));
+    mark(conflicted && c86c.said === CONFLICT && !fs.existsSync(at('s8-conflict-copy')),
+      'a merge left in conflict is refused with its sentence, and no folder is made',
+      (conflicted ? '' : '(git left no conflict) ') + (firstLine(c86c.said) || 'it copied') + (holds(at('s8-conflict-copy'), 'One side') && holds(at('s8-conflict-copy'), 'The other side') ? ', and the copy holds both sides' : ''));
+    /* C8.6c: a repository with no commit yet, its files only staged: there is no last commit to copy */
+    const w6n = at('s8-unborn');
+    fs.mkdirSync(path.join(w6n, 'docs'), { recursive: true }); fs.writeFileSync(path.join(w6n, 'docs', 'a.md'), '# A\n'); labGit(w6n, 'init', '-q'); labGit(w6n, 'add', '-A');
+    const c86n = unreadRun(w6n, at('s8-unborn-copy'));
+    mark(c86n.said === 'the repository has no commit yet, and the copy is made only from the last commit, so nothing was written: commit, then copy' && !fs.existsSync(at('s8-unborn-copy')),
+      'a repository with no commit yet (its files only staged) is refused with its sentence, and no folder is made',
+      (firstLine(c86n.said) || 'it copied') + (fs.existsSync(at('s8-unborn-copy')) ? ' [' + listOf(at('s8-unborn-copy')) + ']' : ''));
+    /* C8.6d: a submodule staged at a listed path, where git is set to leave submodules out of a diff (diff.ignoreSubmodules
+       all): a staged change all the same, so it is refused, and git ls-files still lists only the last commit's files */
+    const w6s = unreadRepo('s8-staged-sub', { 'docs/a.md': '# A\n' });
+    fs.mkdirSync(path.join(w6s.r, 'docs', 'sub')); fs.writeFileSync(path.join(w6s.r, 'docs', 'sub', 'notes.md'), '# Notes\n');
+    commitLab(path.join(w6s.r, 'docs', 'sub')); labGit(w6s.r, 'config', 'diff.ignoreSubmodules', 'all'); labGit(w6s.r, 'add', 'docs/sub');
+    const c86s = unreadRun(w6s.r, at('s8-staged-sub-copy'));
+    mark(c86s.said === STAGED && !fs.existsSync(at('s8-staged-sub-copy')),
+      'a submodule staged at a listed path, with git set to leave submodules out of a diff (diff.ignoreSubmodules all), is refused as a staged change, and no folder is made',
+      (firstLine(c86s.said) || 'it copied') + (fs.existsSync(at('s8-staged-sub-copy')) ? ' [' + listOf(at('s8-staged-sub-copy')) + ']' : ''));
+    /* C8.7: a sparse checkout leaves public-overlay/ out of the working folder, git status clean */
+    const w7 = unreadRepo('s8-sparse', { 'docs/plan.md': '# Plan\n\nThe private version, which the public one replaces.\n', [OVERLAY + '/docs/plan.md']: '# Plan\n\nThe public version.\n' });
+    let sparse = false; try { labGit(w7.r, 'sparse-checkout', 'set', 'docs'); sparse = !fs.existsSync(path.join(w7.r, OVERLAY)) && gitOut(w7.r, 'status', '--porcelain') === ''; } catch (e) { /* this git has no sparse checkout */ }
+    if (!sparse) console.log('  --   C8.7 not run: this git left public-overlay/ in the working folder');
+    else {
+      const c87 = unreadRun(w7.r, at('s8-sparse-copy'));
+      mark(!c87.said && copied(at('s8-sparse-copy'), 'docs/plan.md') === '# Plan\n\nThe public version.\n' && !holds(at('s8-sparse-copy'), 'The private version'),
+        'a working folder lacking public-overlay/ (a sparse checkout): OK, and the public version is copied',
+        firstLine(c87.said) || 'it copied ' + JSON.stringify(copied(at('s8-sparse-copy'), 'docs/plan.md')));
+    }
+    /* C8.8: the mode comes from the commit, never from the working folder: a 100755 file is executable in the copy, and a
+       100644 one is not, whatever the working folder says (Windows keeps no executable bit, so it is not run there) */
+    if (process.platform === 'win32') console.log('  --   C8.8 (modes) not run: Windows keeps no executable bit on a file');
+    else {
+      const w8 = unreadRepo('s8-mode', { 'docs/a.md': '# A\n', 'docs/run.sh': '#!/bin/sh\necho one\n' });
+      labGit(w8.r, 'update-index', '--chmod=+x', 'docs/run.sh'); labGit(w8.r, 'commit', '-q', '-m', 'lab');
+      fs.chmodSync(path.join(w8.r, 'docs', 'run.sh'), 0o644); fs.chmodSync(path.join(w8.r, 'docs', 'a.md'), 0o755);
+      const exec8 = /^100755 blob [0-9a-f]+\tdocs\/run\.sh$/m.test(gitOut(w8.r, 'ls-tree', '-r', 'HEAD')), c88 = unreadRun(w8.r, at('s8-mode-copy'));
+      const modeOf = f => { try { return (fs.statSync(path.join(at('s8-mode-copy'), f)).mode & 0o777).toString(8); } catch (e) { return 'no file'; } };
+      mark(exec8 && !c88.said && modeOf('docs/run.sh') === '755' && modeOf('docs/a.md') === '644',
+        'a file committed 100755 is executable in the copy (755) and one committed 100644 is not (644), whatever their modes in the working folder (644 and 755)',
+        (exec8 ? '' : '(git did not keep 100755) ') + (firstLine(c88.said) || 'docs/run.sh ' + modeOf('docs/run.sh') + ', docs/a.md ' + modeOf('docs/a.md')));
+    }
+    /* C8.8, a submodule: another repository kept inside this one, at a listed path */
+    const subText = 'A line of another repository kept inside this one.';
+    const w8s = unreadRepo('s8-sub', { 'docs/a.md': '# A\n' });
+    fs.mkdirSync(path.join(w8s.r, 'docs', 'sub')); fs.writeFileSync(path.join(w8s.r, 'docs', 'sub', 'notes.md'), '# Notes\n\n' + subText + '\n');
+    commitLab(path.join(w8s.r, 'docs', 'sub')); commitLab(w8s.r);
+    const subN = gitOut(w8s.r, 'ls-files', '-z').split('\0').indexOf('docs/sub') + 1, subKept = /^160000 commit [0-9a-f]+\tdocs\/sub$/m.test(gitOut(w8s.r, 'ls-tree', '-r', 'HEAD'));
+    const c88s = unreadRun(w8s.r, at('s8-sub-copy'));
+    mark(subKept && subN > 0 && c88s.said === 'a file the copy must write is another repository kept inside this one (a submodule), so the copy stops: line ' + subN + ' of git ls-files, fingerprint ' + fingerprint('docs/sub') + '. ' + FIND_HINT && c88s.got === undefined && !holds(at('s8-sub-copy'), subText),
+      'a submodule at a listed path is refused with its sentence, named by line and fingerprint, and its files are in nothing the copy wrote',
+      (subKept ? '' : '(git kept no submodule) ') + (c88s.got ? 'it copied ' + c88s.got.pairs.length + ' file(s) and returned' : firstLine(c88s.said) || 'it said nothing') + (holds(at('s8-sub-copy'), subText) ? ', and its files are in the copy' : ''));
+    /* C8.9: a listed file whose stored text is gone from the repository (its object deleted): the copy cannot read it from
+       the commit, so it stops, and never reads the working folder in its place */
+    const w9 = unreadRepo('s8-missing', { 'docs/a.md': '# A\n', 'docs/b.md': '# B\n\nA line whose stored text is gone.\n' });
+    const oid9 = gitOut(w9.r, 'rev-parse', 'HEAD:docs/b.md').trim(), loose9 = path.join(w9.r, '.git', 'objects', oid9.slice(0, 2), oid9.slice(2));
+    let lost = true; try { fs.chmodSync(loose9, 0o644); fs.rmSync(loose9); } catch (e) { lost = false; }
+    const c89 = unreadRun(w9.r, at('s8-missing-copy'));
+    mark(lost && c89.said === cannotRead(w9.n('docs/b.md'), 'docs/b.md', 'MISSING') && c89.got === undefined && !holds(at('s8-missing-copy'), 'stored text is gone'),
+      'a listed file whose stored text is gone from the repository → the copy stops with the could-not-be-read sentence (MISSING), and the working folder\'s file is in nothing it wrote',
+      (lost ? '' : '(the object was not deleted) ') + (c89.got ? 'it copied ' + c89.got.pairs.length + ' file(s) and returned' : firstLine(c89.said) || 'it said nothing') + (holds(at('s8-missing-copy'), 'stored text is gone') ? ', and the working folder\'s file is in the copy' : ''));
+    /* C8.10: a listed file whose name git keeps in Latin-1, not UTF-8. Read as UTF-8 it is another name, one another file
+       could share, so it is never read under it: it stops the copy as a file the commit does not hold, named by line and
+       fingerprint (git keeps the name, and no file of that name stands in the working folder) */
+    const w10 = unreadRepo('s8-latin', { 'docs/a.md': '# A\n' }), latinName = Buffer.from('docs/r\u00e9sum\u00e9.md', 'latin1');
+    const latinOid = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: w10.r, env: noGitEnv, input: '# R\n\nA page under a name that is not UTF-8.\n', encoding: 'utf8' }).trim();
+    execFileSync('git', ['update-index', '--add', '-z', '--index-info'], { cwd: w10.r, env: noGitEnv, input: Buffer.concat([Buffer.from('100644 ' + latinOid + '\t'), latinName, Buffer.from([0])]), stdio: ['pipe', 'ignore', 'ignore'] });
+    labGit(w10.r, 'commit', '-q', '-m', 'lab');
+    const latinRel = latinName.toString('utf8'), nLatin = gitOut(w10.r, 'ls-files', '-z').split('\0').indexOf(latinRel) + 1, c810 = unreadRun(w10.r, at('s8-latin-copy'));
+    mark(nLatin > 0 && c810.said === cannotRead(nLatin, latinRel, 'NOTINCOMMIT') && c810.got === undefined && !holds(at('s8-latin-copy'), 'not UTF-8'),
+      'a listed file whose name git keeps in Latin-1, not UTF-8, is never read under the name it decodes to: the copy stops (NOTINCOMMIT), named by line and fingerprint',
+      (nLatin > 0 ? '' : '(git did not keep the name) ') + (c810.got ? 'it copied ' + c810.got.pairs.length + ' file(s) and returned' : firstLine(c810.said) || 'it said nothing') + (holds(at('s8-latin-copy'), 'not UTF-8') ? ', and its text is in the copy' : ''));
     /* C1.7c: run()'s own refusal is reached past ruleFault by a tracked name holding \..\, which git keeps on Linux and on
        a Mac as one plain name and Windows reads as a step out of its folder. Last, because it adds a file to the lab */
     if (process.platform === 'win32') console.log('  --   C1.7c and C1.7e not run: on Windows \\ is a step between folders, so git keeps no name holding it');
     else {
       const odd = 'docs/a\\..\\..\\x.md', out = at('odd-copy');
       fs.writeFileSync(path.join(labRepo, odd), 'a plain line\n');
-      execFileSync('git', ['add', '-A'], { cwd: labRepo, env: noGitEnv, stdio: 'ignore' });
+      commitLab(labRepo);
       const n = execFileSync('git', ['ls-files', '-z'], { cwd: labRepo, env: noGitEnv, encoding: 'utf8' }).split('\0').indexOf(odd) + 1;
       o = labRun(out);
       mark(n > 0 && o === 'a file would be written outside the copy\'s folder (file ' + n + ' in git ls-files order), so nothing was written' && !fs.existsSync(out),
@@ -1501,7 +1696,7 @@ function selftest() {
          by its place among the files written: here it is the fourth tracked and the second written */
       const oddOver = OVERLAY + '/b\\..\\..\\y.md', overOut = at('odd-over-copy'), onlyA = path.join(labBox, 'allowed-a.txt');
       fs.mkdirSync(path.join(labRepo, OVERLAY)); fs.writeFileSync(path.join(labRepo, oddOver), 'a plain line\n'); fs.writeFileSync(onlyA, '^docs/a\\.md$\n');
-      execFileSync('git', ['add', '-A'], { cwd: labRepo, env: noGitEnv, stdio: 'ignore' });
+      commitLab(labRepo);
       const nOver = execFileSync('git', ['ls-files', '-z'], { cwd: labRepo, env: noGitEnv, encoding: 'utf8' }).split('\0').indexOf(oddOver) + 1;
       let saidOver = ''; try { run(labMap, overOut, onlyA, labRepo); } catch (e) { saidOver = e.message; }
       mark(nOver === 4 && saidOver === 'a file would be written outside the copy\'s folder (file 4 in git ls-files order), so nothing was written' && !fs.existsSync(overOut),
@@ -1532,11 +1727,15 @@ function selftest() {
     'the read-back fails a name holding a word of the list glued onto other letters or a digit, and does not print it; a clean name beside it still passes', JSON.stringify(lglue));
   /* a "files" limit that matches none of the copy's text files cleans nothing and is read back nowhere, so the copy
      printed OK over a detail it never looked for; the check refused the same list */
+  /* in a throwaway repository of its own, committed, holding this file: the copy is made from a repository's last
+     commit, so a run on this checkout would turn on whatever is committed or staged in it, and the copy is never run on
+     a real one */
   const scopeRun = files => {
-    const o = fs.mkdtempSync(path.join(require('os').tmpdir(), 'clean-copy-scope-'));
+    const o = fs.mkdtempSync(path.join(require('os').tmpdir(), 'clean-copy-scope-')), r = path.join(o, 'repo');
+    fs.mkdirSync(path.join(r, 'scripts'), { recursive: true }); fs.copyFileSync(__filename, path.join(r, 'scripts', 'clean-copy.js'));
     fs.writeFileSync(path.join(o, 'map.json'), JSON.stringify([{ id: 7, kind: 'health', rule: 'drop', find: [T.sick], note: 'A health detail was raised.', files }]));
     fs.writeFileSync(path.join(o, 'allowed.txt'), '^scripts/clean-copy\\.js$\n');
-    try { run(path.join(o, 'map.json'), path.join(o, 'copy'), path.join(o, 'allowed.txt')); return ''; } catch (e) { return e.message; } finally { fs.rmSync(o, { recursive: true, force: true }); }
+    try { commitLab(r); run(path.join(o, 'map.json'), path.join(o, 'copy'), path.join(o, 'allowed.txt'), r); return ''; } catch (e) { return e.message; } finally { fs.rmSync(o, { recursive: true, force: true }); }
   };
   const s0 = scopeRun('^nowhere/'), s1 = scopeRun('^scripts/');
   mark(/^rule #7 is limited by "files" to paths that match none of the \d+ text files in the copy, so it cleaned nothing/.test(s0) && s1 === '',
@@ -1562,7 +1761,7 @@ function selftest() {
     fs.copyFileSync(__filename, path.join(CK, 'scripts', 'clean-copy.js'));
     fs.writeFileSync(path.join(CK, noted), '# Notes\n\nDinner with ' + T.who + ' on Friday.\n');
     fs.writeFileSync(path.join(CK, 'docs', 'dinner.md'), '# Dinner\n\nDinner with ' + T.who + ' on Friday.\n');
-    execFileSync('git', ['init', '-q'], { cwd: CK, env: noGitEnv, stdio: 'ignore' }); execFileSync('git', ['add', '-A'], { cwd: CK, env: noGitEnv, stdio: 'ignore' });
+    commitLab(CK);
     fs.writeFileSync(path.join(ckBox, 'map.json'), JSON.stringify([{ id: 3, kind: 'partner', rule: 'replace', find: [T.who], to: '[partner]', ci: true }]));
     fs.writeFileSync(path.join(ckBox, 'allowed.txt'), '^docs/\n');
     fs.writeFileSync(path.join(ckBox, 'acorn.js'), 'module.exports = { tokenizer: () => [] };\n');
