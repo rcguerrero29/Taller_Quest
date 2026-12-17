@@ -1,6 +1,8 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v365";
+const GAMEV="mq-v366";
+/* mq-v366 (2026-12-17): a neighbour who steps up beside you is offered by Talk without you moving, and one who steps away is
+   not; before, only your own step or turn asked again. */
 /* mq-v365 (2026-12-17): people who wander do not step onto the parked motorbike's square while the 3D camera draws it; in a
    flat camera they may, as before. No world parks one, so nobody's walk changed. */
 /* mq-v364 (2026-12-17): a step into the parked motorbike, while the 3D camera draws it, turns you without moving; in a flat
