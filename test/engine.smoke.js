@@ -4709,6 +4709,17 @@ function findChromium() {
     fails.push(...S3.map(m => 'structures in 3D: ' + m));
   }
 
+  /* ---- THE MOTORBIKE AT BOOT, CLOSED BY DEFAULT (mq-v361, engine/engine.js grep "THE MOTORBIKE AT BOOT") ----
+     The pack as it ships parks nothing, says nothing, and builds and draws every world in every camera as the base engine
+     does; a test street of its own, on pages of its own (never any pack's content), parks a good declaration and nothing
+     more, refuses each fault with one warning, refuses a game without the 3D camera, and stays closed when the declaration
+     or the rules throw. The check is test/lib/bike-boot.js, a file of its own so a fault can be planted against it alone. */
+  {
+    const bikeBoot = require('./lib/bike-boot.js');
+    const BB = await bikeBoot({ browser, file, page, boot });
+    fails.push(...BB.map(m => 'the motorbike at boot: ' + m));
+  }
+
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.

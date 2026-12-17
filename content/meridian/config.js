@@ -1,6 +1,9 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v360";
+const GAMEV="mq-v361";
+/* mq-v361 (2026-12-16): the motorbike read at boot, closed by default (engine/engine.js grep "THE MOTORBIKE AT BOOT"): a world
+   that says where its motorbike is parked and breaks a parking rule parks nothing and says one warning, and a game without
+   the 3D camera is refused; nothing is drawn and nothing is in the way yet. No world parks one, so no world changed. */
 /* mq-v360 (2026-12-16): the rules a world must meet to park the motorbike (engine/engine.js grep "THE MOTORBIKE PARKED IN A
    WORLD"), each refusal one sentence that says what is wrong and how to fix it; nothing calls them yet and no world parks
    one, so no world changed. */

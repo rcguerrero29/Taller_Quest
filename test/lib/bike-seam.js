@@ -32,9 +32,11 @@
        unknown key never has it read); PURE (bikeFaults changes nothing it is handed: declaration, rows, places, tram lines,
        colourways — checked after EVERY call, not only at the end); a throwing bikeFaults is a red with a sentence, not a
        crash.
-   8 · OFF AND CLOSED: Meridian, the gauge and the oven world declare no BIKEAT; nothing in the engine calls the new code yet
-       (grep proves it). A tree missing engine/shapes.js, any of the new tables, DIRS, or content/meridian is a red with its
-       own sentence (fail closed), never a pass.
+   8 · OFF, CLOSED, AND CALLED ONCE: Meridian, the gauge and the oven world declare no BIKEAT; the rules (bikeFaults) are
+       called exactly once, by bikeBoot, and bikeBoot exactly once, from the boot (ride step 2, mq-v361: this sentence read
+       "nothing in the engine calls the new code yet" until then); the grep is red on a second call anywhere. A tree missing
+       engine/shapes.js, any of the new tables, DIRS, or content/meridian is a red with its own sentence (fail closed), never
+       a pass.
    COUNT-ONLY lines print how many plants, good declarations and refusals were asked, and the longest refusal. */
 /*
    HOW EACH IS ASKED (the builder's, 2026-12-16).
@@ -66,6 +68,12 @@
      four; a colourway said as null; a declaration with no prototype; and the first world asked again with one wall
      opened, so a rule that keeps what it saw on an earlier call is seen. Each world has its own door letter ("E" in yard,
      "D" in lane), and each holds the other's letter as a plain tile that is no door.
+   · Sentence 8 since ride step 2 (2026-12-16): the boot's block, its opening comment ("THE MOTORBIKE AT BOOT") and its code
+     from `const BIKEPARK=` to the end of `function bikeBoot(`, with its comments and words in quotes blanked out, names
+     bikeFaults exactly once, inside bikeBoot's own body and called there, and bikeBoot once, where it is declared; outside
+     both blocks every engine file and the shell name none of the rules' names, BIKEAT or the boot's own (BOOTNEW), except
+     bikeBoot ONCE in engine/engine.js, as a line that opens with `bikeBoot();`, in the boot section after structureAudit.
+     The pack files are read for the boot's names too. Before step 2 it read, as below:
    · Sentence 8 reads every file of the three packs for BIKEAT or any of the block's names; every engine file and the shell
      (index.html) for any of them outside the block; and the block itself, with its comments and its words in quotes
      blanked out, for bikeFaults named more than once (where it is declared) or BIKEAT named at all. Only the block's
@@ -277,7 +285,9 @@ function cut(src, head, what) {
 }
 const NEW = ['BIKEKEYS', 'BIKERULES', 'BIKETURN', 'BIKESAYN', 'bikeCut', 'bikeShow', 'bikeList', 'bikeSay', 'bikeFaults'];
 const TABLES = ['BIKEKEYS', 'BIKERULES', 'BIKETURN', 'BIKESAYN'];
-const MARK = 'THE MOTORBIKE PARKED IN A WORLD';
+const MARK = 'THE MOTORBIKE PARKED IN A WORLD', BOOTMARK = 'THE MOTORBIKE AT BOOT';
+/* the boot's own names (ride step 2): read only inside its block, and bikeBoot called once from the boot */
+const BOOTNEW = ['bikeBoot', 'BIKEPARK', 'bikeSnap', 'bikePlaces', 'BIKECAM', 'bikeRead'];
 /* what this check stands the engine's globals on: anything the rules reach for that they were not handed */
 const GLOBALS = ['WORLD_DEFS', 'WORLDS', 'PORTALS', 'PORTALSAT', 'TROLLEYAT', 'TRV', 'PL', 'SHAPES', 'SOLID', 'world', 'OUTL', 'STRUCT'];
 function trap(name, log) {
@@ -630,25 +640,54 @@ function nodeCheck() {
   { const got = ask('a pack that declares none', undefined); if (got && got.length) F.push('a pack that declares no BIKEAT is refused: ' + got.map(f => f.msg).join(' | ')); }
   /* the half "how to fix it" for the turn names the facings of BIKETURN, in its order: the words the plant holds were built
      from the table, so a refusal that names them in another order is red above; say so once more, plainly, if it was */
-  /* ---- 8 · off and closed: no world declares BIKEAT, and nothing calls the rules ---- */
+  /* ---- 8 · off, and called once (ride step 2): no world declares BIKEAT; bikeFaults is called exactly once, by bikeBoot, and
+     bikeBoot exactly once, from the boot ---- */
   const files = d => { const out = []; const walk = p => fs.readdirSync(path.join(ROOT, p), { withFileTypes: true }).forEach(e => {
     const q = p + '/' + e.name; if (e.isDirectory()) walk(q); else if (/\.(js|html)$/.test(e.name)) out.push(q); }); if (fs.existsSync(path.join(ROOT, d))) walk(d); return out; };
   ['content/meridian', 'content/gauge', 'content/horno'].forEach(d => files(d).forEach(f => { const t = read(f).split('\n');
-    t.forEach((l, i) => { const m = new RegExp('\\b(' + ['BIKEAT'].concat(NEW).join('|') + ')\\b').exec(l);
-      if (m) F.push(f + ':' + (i + 1) + ' says ' + m[1] + ', and no world parks the motorbike or calls its rules yet'); }); }));
+    t.forEach((l, i) => { const m = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW).join('|') + ')\\b').exec(l);
+      if (m) F.push(f + ':' + (i + 1) + ' says ' + m[1] + ', and no world parks the motorbike yet'); }); }));
   const blockFrom = src.lastIndexOf('/*', region.from) >= 0 && src.slice(src.lastIndexOf('/*', region.from), region.from).indexOf(MARK) >= 0 ? src.lastIndexOf('/*', region.from) : -1;
   if (blockFrom < 0) F.push('the comment that opens the motorbike\'s block, ' + JSON.stringify(MARK) + ', is not right before its tables in engine/engine.js');
-  /* and inside the block itself: with its comments and its words in quotes set aside, bikeFaults is named once (where it is
-     declared) and BIKEAT never, so nothing in it reads a pack's declaration or calls the rules as the engine loads */
+  /* inside the rules' block itself: with its comments and its words in quotes set aside, bikeFaults is named once (where it is
+     declared) and BIKEAT never, so the rules read no pack's declaration and call themselves nowhere */
   { const bare = blank(region.code), nf = (bare.match(/\bbikeFaults\b/g) || []).length, nb = (bare.match(/\bBIKEAT\b/g) || []).length;
-    if (nf !== 1) F.push('the motorbike\'s block names bikeFaults ' + nf + ' time(s) outside its comments and its words, and it is named once, where it is declared: nothing calls it yet');
-    if (nb) F.push('the motorbike\'s block reads BIKEAT ' + nb + ' time(s) outside its comments and its words, and no boot reads a pack\'s BIKEAT yet'); }
-  const callers = [];
+    if (nf !== 1) F.push('the motorbike\'s block names bikeFaults ' + nf + ' time(s) outside its comments and its words, and it is named once, where it is declared: only bikeBoot calls it');
+    if (nb) F.push('the motorbike\'s block reads BIKEAT ' + nb + ' time(s) outside its comments and its words, and only bikeBoot reads a pack\'s BIKEAT'); }
+  /* the boot's block: its opening comment (BOOTMARK) and its code from `const BIKEPARK=` to the end of `function bikeBoot(`.
+     With its comments and its words in quotes set aside, bikeBoot is named once (where it is declared), and bikeFaults once,
+     inside bikeBoot's own body: one call, by bikeBoot */
+  let boot = null;
+  { const a = lineAt(src, 'const BIKEPARK='), b = lineAt(src, 'function bikeBoot('), e = b < 0 ? -1 : stmtEnd(src, b);
+    const c = a < 0 ? -1 : src.lastIndexOf('/*', a), opens = c >= 0 && src.slice(c, src.indexOf('*/', c)).indexOf(BOOTMARK) >= 0;
+    if (a < 0) F.push('engine/engine.js has no line that starts "const BIKEPARK=", so where the motorbike is parked at boot was not read');
+    else if (b < 0 || b < a || e < 0) F.push('engine/engine.js has no line that starts "function bikeBoot(" after BIKEPARK, ending where this check finds its end, so whether the boot calls the rules once was not read');
+    else if (!opens) F.push('the comment that opens the motorbike\'s boot, ' + JSON.stringify(BOOTMARK) + ', is not right before BIKEPARK in engine/engine.js');
+    else boot = { from: c, code0: a, body: b, to: e };
+    if (boot && region.to > boot.from) F.push('the motorbike\'s boot opens before the end of its rules in engine/engine.js, and it stands after them');
+    if (boot) { const bare = blank(src.slice(boot.code0, boot.to)), off = boot.body - boot.code0, fnB = bare.slice(off), hits = [], re = /\bbikeFaults\b/g; let m;
+      while ((m = re.exec(bare))) hits.push(m.index);
+      const nB = (bare.match(/\bbikeBoot\b/g) || []).length;
+      if (hits.length !== 1) F.push('the motorbike\'s boot names bikeFaults ' + hits.length + ' time(s) outside its comments and its words, and the rules are called exactly once, by bikeBoot');
+      else if (hits[0] < off) F.push('the motorbike\'s boot calls bikeFaults outside bikeBoot\'s own body, and only bikeBoot calls the rules');
+      else if (!/\bbikeFaults\s*\(/.test(fnB)) F.push('bikeBoot names bikeFaults and never calls it, so the rules are not asked at boot');
+      if (nB !== 1) F.push('the motorbike\'s boot names bikeBoot ' + nB + ' time(s) outside its comments and its words, and it is named once, where it is declared: only the boot calls it'); } }
+  /* everywhere else (every engine file and the shell): none of the rules' names, BIKEAT, or the boot's own, except bikeBoot
+     called ONCE, on a line of its own that opens with the call, in the boot section after structureAudit */
+  const callers = [], bootCalls = [], BOOTSEC = '/* ---------- boot ---------- */';
   files('engine').concat(fs.existsSync(path.join(ROOT, 'index.html')) ? ['index.html'] : []).forEach(f => { const t = read(f);
-    NEW.concat(['BIKEAT']).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
-      while ((m = re.exec(t))) { if (f === 'engine/engine.js' && ((blockFrom >= 0 && m.index >= blockFrom && m.index < src.indexOf('*/', blockFrom) + 2) || (m.index >= region.from && m.index < region.to))) continue;
-        callers.push(f + ':' + (t.slice(0, m.index).split('\n').length) + ' (' + nm + ')'); } }); });
-  if (callers.length) F.push('the motorbike\'s rules are named outside their own block, and nothing may call them yet: ' + callers.slice(0, 4).join(', ') + (callers.length > 4 ? ' and ' + (callers.length - 4) + ' more' : ''));
+    NEW.concat(['BIKEAT'], BOOTNEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
+      while ((m = re.exec(t))) { if (f === 'engine/engine.js' && ((blockFrom >= 0 && m.index >= blockFrom && m.index < src.indexOf('*/', blockFrom) + 2) || (m.index >= region.from && m.index < region.to) ||
+          (boot && m.index >= boot.from && m.index < boot.to))) continue;
+        const ln = t.slice(0, m.index).split('\n').length;
+        if (f === 'engine/engine.js' && nm === 'bikeBoot') { bootCalls.push({ at: m.index, ln, own: t.lastIndexOf('\n', m.index) + 1 === m.index && /^bikeBoot\(\);/.test(t.slice(m.index)) }); continue; }
+        callers.push(f + ':' + ln + ' (' + nm + ')'); } }); });
+  if (callers.length) F.push('the motorbike\'s rules or its boot are named outside their own blocks, and only the boot calls bikeBoot, once: ' + callers.slice(0, 4).join(', ') + (callers.length > 4 ? ' and ' + (callers.length - 4) + ' more' : ''));
+  { const sec = src.indexOf(BOOTSEC), audit = src.indexOf('\nstructureAudit()', sec);
+    if (sec < 0) F.push('engine/engine.js has no ' + JSON.stringify(BOOTSEC) + ', so where bikeBoot is called was not read');
+    else if (bootCalls.length !== 1) F.push('engine/engine.js names bikeBoot ' + bootCalls.length + ' time(s) outside its own block' + (bootCalls.length ? ' (line ' + bootCalls.map(c => c.ln).join(', line ') + ')' : '') + ', and the boot calls it exactly once');
+    else if (!bootCalls[0].own || bootCalls[0].at < sec) F.push('engine/engine.js names bikeBoot at line ' + bootCalls[0].ln + ', and it is called once, as a line of its own in the boot section');
+    else if (audit < 0 || bootCalls[0].at < audit) F.push('engine/engine.js calls bikeBoot at line ' + bootCalls[0].ln + ', before structureAudit, and it is called after it, where every arrival exists'); }
   if (!files('engine').length) F.push('this tree has no engine/ folder this check could read, so whether anything calls the rules was not asked');
 
   if (F.length) { F.slice(0, 40).forEach(m => console.log('FAIL: ' + m)); if (F.length > 40) console.log('… and ' + (F.length - 40) + ' more');
@@ -656,7 +695,7 @@ function nodeCheck() {
   console.log('COUNT-ONLY: ' + plants.length + ' plants asked (' + RULES.map(r => r + ' ' + plants.filter(p => p.rule === r).length).join(', ') + '), ' + swept + ' of them tiles of a letter no plant was written for');
   console.log('COUNT-ONLY: ' + goods.length + ' good declarations asked, each naming nothing: ' + edges.length + ' on the borderless world\'s edges, ' + sentence4.length + ' in the second world on squares the first world refuses; good tiles beside a refused one, counted once for each refused tile beside them: the rails ' + beside.rails + ', the stop ' + beside.stop + ', a person\'s place ' + beside.place + ', a building ' + beside.building);
   console.log('COUNT-ONLY: ' + calls + ' calls, ' + refusals + ' refusals; the longest, said as a warning, is ' + longest.length + ' characters of ' + LIMIT + ': ' + longest);
-  console.log('OK — the motorbike\'s parking rules: twelve rules each red on its own plant in one sentence of two halves, every edge and end, every world its own, no more than the rule on every tile, the turn from DIRS, pure, and nothing calls them yet.');
+  console.log('OK — the motorbike\'s parking rules: twelve rules each red on its own plant in one sentence of two halves, every edge and end, every world its own, no more than the rule on every tile, the turn from DIRS, pure, and called once, by bikeBoot, called once from the boot.');
   return 0;
 }
 module.exports.nodeCheck = nodeCheck;
