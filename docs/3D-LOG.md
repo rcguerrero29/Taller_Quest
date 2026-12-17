@@ -1933,5 +1933,9 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   squares). Red on five plants, each alone (the step not asking it; every camera; every world; the 3D given up; its whole
   row). About 27 seconds alone.
 - **Cost**: none drawn; one question per step.
+- **Looked at** (`docs/mocks/2026-12-17-ride-step-4/`, two pictures at phone size, noon, red and cream, turn 0). In 3D, after a
+  step east into it, he stands on the square beside it with the motorbike at his side; in the top camera, after the same step,
+  he stands on its square and nothing is drawn there. In both his figure still faces the camera: the pictures are taken with
+  the game's loop off, and the loop is what turns the figure; the check reads the way he faces from the game itself.
 - **Not done.** Nobody who wanders walks round it (step 5); a walker who wanders into its square in 3D still stands in it.
   The front and iso cameras draw nothing of it, so it is never in the way there. No phone measured.
