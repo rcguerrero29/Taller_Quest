@@ -17,14 +17,21 @@
       (scripts/clean-copy-diff.js proves that with a real JavaScript parser).
    3. OVERLAY (public-overlay/): files written for the public copy (its README, its security policy, the
       "why we built it this way" note) are copied in last at the same path, and cleaned like the rest.
-      A file the copy must write that it cannot read, listed or written for the public copy (gone from the working
-      folder, a folder in its place), stops the copy and is never skipped, so the copy never says OK with a private
-      original standing where its public version should be. So does one that is a link, or is reached through one (a
-      folder on its way that is a link in the working folder), listed or written for the public copy: a link is never
-      followed, so a file from outside the repository, or one the list does not name, never enters the copy as an
-      ordinary file; only the repository's own folder may be reached through one. Each name on a file's way is looked
-      at without following it, and none is resolved to find where it leads; a file git keeps as a link stops the copy
-      too, even where it was written out as a plain file holding the path it points at.
+      EVERY FILE COMES FROM THE LAST COMMIT, never from the working folder: each file on the list, and each written for
+      the public copy, is read as git stores it in the last commit, byte for byte, and keeps the commit's mode
+      (executable only where the commit says 100755). The working folder is never opened, looked at or followed for any
+      of them, so what stands there in a file's place never reaches the copy: an edit not committed, or one git was told
+      not to look at; a hard link to another file; a named pipe, which would be waited on without end; the same text
+      written out in another encoding by a .gitattributes line; a folder, a link, or nothing at all. Before anything is
+      written, the copy is refused while a merge is left in conflict, while changes are staged but not committed, and
+      where there is no commit yet, so git ls-files lists exactly the last commit's files, in its order.
+      A file the copy must write that it cannot read from the last commit, listed or written for the public copy (one
+      git lists that the commit does not hold, or whose stored bytes git does not have), stops the copy and is never
+      skipped, so the copy never says OK with an original standing where the public version that replaces it should be.
+      So does one the commit keeps as a link, listed or written for the public copy: a link is never followed, so a file
+      from outside the repository, or one the list does not name, never enters the copy as an ordinary file, even where
+      git wrote the link out as a plain file holding the path it points at. So does another repository kept inside this
+      one (a submodule). The repository's own folder is only where git is asked, and may be reached through a link.
    4. READ-BACK: the whole copy is read again, code strings included, and every file name too. A mapped
       detail anywhere is a red, named by rule id and file:line and never by the term; in a name, so is a word of
       the list in any case and without its accents, whole or glued onto other letters or a digit (a file whose name
@@ -37,6 +44,9 @@
 
    Run:  node scripts/clean-copy.js --map <file outside the repo> --out <a new folder outside the repo>
                                     [--manifest <another allowed list>]      (default: scripts/public-manifest.txt)
+         The copy is made from the last commit: a change not committed is not in it, so commit first, and its OK line
+         names the commit. A merge left in conflict, or changes staged but not committed, are refused, and nothing is
+         written.
          The copy makes the output folder itself and empties nothing: whatever already stands at its name is
          refused, and the folder it goes in must already exist.
          That folder, and the one the map really stands in (its own name may be a shortcut), must be outside every
@@ -69,7 +79,7 @@
    copy's text files, which cleans nothing. */
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
 const OVERLAY = 'public-overlay';
@@ -140,6 +150,42 @@ const unreadable = (rel, tracked, e) => 'a file the copy must write could not be
 /* a link is never followed: it could carry a file from outside the repository, or one the list does not name, into the
    copy as an ordinary file. It names the file by place and fingerprint only, as unreadable() does */
 const throughLink = (rel, tracked) => 'a file the copy must write is a link, or is reached through one, so the copy stops rather than copy what it points at: line ' + (tracked.indexOf(rel) + 1) + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
+/* another repository kept inside this one (a submodule, which git keeps as a commit, mode 160000) is never copied: its
+   files are not this repository's, and the list cannot name them. Named by place and fingerprint only */
+const submodule = (rel, tracked) => 'a file the copy must write is another repository kept inside this one (a submodule), so the copy stops: line ' + (tracked.indexOf(rel) + 1) + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
+
+/* THE LAST COMMIT, the only thing the copy reads its files from: its tree, every file by its path from the top, with
+   its mode, its kind (blob, or commit for a submodule) and the id of what git stores for it. NUL-separated, so any name
+   is safe; a name that is not UTF-8 is left out, so it reads as a file the commit does not hold and stops the copy,
+   rather than be read under the name another one decodes to */
+function readTree(root, commit) {
+  const tree = new Map(), out = execFileSync('git', ['ls-tree', '-r', '-z', '--full-tree', commit], { cwd: root, maxBuffer: 64 * 1024 * 1024 });
+  for (let a = 0, i = out.indexOf(0); i >= 0; a = i + 1, i = out.indexOf(0, a)) {
+    const rec = out.subarray(a, i), tab = rec.indexOf(9), raw = rec.subarray(tab + 1), name = raw.toString('utf8');
+    const [mode, type, oid] = rec.subarray(0, tab).toString('latin1').split(' ');
+    if (Buffer.from(name, 'utf8').equals(raw)) tree.set(name, { mode, type, oid });
+  }
+  return tree;
+}
+/* what git stores under each id, byte for byte, in one git cat-file --batch call for the whole list: for each id, a line
+   "<id> <type> <size>", then the bytes and a line break; "<id> missing" for one git does not have, which is left out */
+function readBlobs(root, oids) {
+  const want = [...new Set(oids)], got = new Map();
+  if (!want.length) return got;
+  const out = execFileSync('git', ['cat-file', '--batch'], { cwd: root, input: want.join('\n') + '\n', maxBuffer: 1024 * 1024 * 1024 });
+  let at = 0;
+  for (const oid of want) {
+    const nl = out.indexOf(10, at);
+    if (nl < 0) break;
+    const head = out.toString('latin1', at, nl).split(' ');
+    at = nl + 1;
+    if (head.length !== 3 || !/^\d+$/.test(head[2])) continue;
+    const size = Number(head[2]);
+    if (head[0] === oid && head[1] === 'blob') got.set(oid, out.subarray(at, at + size));
+    at += size + 1;
+  }
+  return got;
+}
 
 /* how a file is cleaned: prose a paragraph at a time; code in its comments only; anything else not at all
    (it is still read back, so a detail in it is a red, not a pass) */
@@ -679,6 +725,19 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   const C = compile(rules);
   const counts = {};
   const tally = (r, what) => { const k = '#' + r.id + ' ' + r.kind + ' ' + what; counts[k] = (counts[k] || 0) + 1; };
+  /* THE LAST COMMIT, never the working folder: what stood in the working folder in a file's place went into the
+     copy (one .gitattributes line made a fresh clone write a listed file in UTF-32, which the copy took for a picture and
+     never cleaned, and printed OK). So every file is read from the last commit, and before anything is written the copy
+     refuses a repository with no commit, a merge left in conflict, and changes staged but not committed: with none of
+     those, git ls-files lists exactly the last commit's files in its order, so every sentence's place stays true */
+  const head = spawnSync('git', ['rev-parse', '--verify', '-q', 'HEAD^{commit}'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  if (head.error) throw new Error('git could not be run (' + (head.error.code || head.error.name) + '), so nothing was written');
+  const commit = String(head.stdout || '').trim();
+  if (head.status !== 0 || !/^[0-9a-f]{40,64}$/.test(commit)) throw new Error('the repository has no commit yet, and the copy is made only from the last commit, so nothing was written: commit, then copy');
+  if (execFileSync('git', ['ls-files', '-u', '-z'], { cwd: root, maxBuffer: 64 * 1024 * 1024 }).length) throw new Error('a merge is left in conflict in the repository, so nothing was written: finish or abort it, then copy');
+  const staged = spawnSync('git', ['diff', '--cached', '--quiet', '--ignore-submodules=none', commit, '--'], { cwd: root, stdio: 'ignore' });
+  if (staged.status === 1) throw new Error('changes are staged but not committed, so nothing was written: commit them or unstage them, then copy');
+  if (staged.status !== 0) throw new Error('whether changes are staged could not be read (' + (staged.error ? staged.error.code : 'git exit ' + staged.status) + '), so nothing was written');
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
   const overlay = tracked.filter(f => f.startsWith(OVERLAY + '/'));
   const list = tracked.filter(f => !f.startsWith(OVERLAY + '/') && allow.some(re => re.test(f)));
@@ -691,36 +750,39 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   const dests = list.map(rel => [rel, renamePath(rel, rules)]).concat(overlay.map(rel => [rel, rel.slice(OVERLAY.length + 1)]));
   const astray = dests.find(([, dest]) => !plainDest(dest));
   if (astray) throw new Error('a file would be written outside the copy\'s folder (file ' + at.get(astray[0]) + ' in git ls-files order), so nothing was written');
-  /* what git keeps as a link (mode 120000), read from git's own record before the folder is made: where links are not
-     made (Windows without the right to make them, or core.symlinks false) git writes one out as a plain file holding
-     the path it points at, which the working folder cannot tell from any other file */
-  const links = new Set(execFileSync('git', ['ls-files', '-s', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(l => l.startsWith('120000 ')).map(l => l.slice(l.indexOf('\t') + 1)));
+  /* the last commit's tree, and the bytes git stores for every file the copy writes, read before the folder is made. A
+     link (mode 120000) is told by the commit, never by the working folder: where links are not made (Windows without the
+     right to make them, or core.symlinks false) git writes one out as a plain file holding the path it points at */
+  const tree = readTree(root, commit);
+  const blobs = readBlobs(root, dests.map(([rel]) => tree.get(rel)).filter(e => e && e.type === 'blob' && e.mode !== '120000').map(e => e.oid));
   try { fs.mkdirSync(outDir); } catch (e) { throw new Error(e.code === 'EEXIST' ? 'something appeared at the output folder\'s name after it was looked at, so nothing was written: name a new folder' : 'the output folder could not be made (' + (e.code || e.name) + '), so nothing was written'); }
   const written = new Map();
   let binaries = 0, changed = 0;
   const put = (rel, dest) => {
-    /* a file that is a link, or is reached through one (a folder on its way that is a link), stops the copy,
-       and so does one git keeps as a link. Each name on its way below the repository's folder, from the first folder down
-       to the file, is looked at without following it, so no link is followed and none is resolved to find where it leads:
-       realpath reads a .. after a link as written, where the system steps back from where the link leads, so a link it
-       could not resolve was read anyway, and one whose path names itself that way ran without end. The repository's own
-       folder may be reached through one. A name that cannot be looked at stops the copy with unreadable()'s sentence */
-    if (links.has(rel)) throw new Error(throughLink(rel, tracked));
-    const steps = rel.split('/');
-    for (let i = 1; i <= steps.length; i++) {
-      let st; try { st = fs.lstatSync(path.join(root, ...steps.slice(0, i))); } catch (e) { throw new Error(unreadable(rel, tracked, e)); }
-      if (st.isSymbolicLink()) throw new Error(throughLink(rel, tracked));
-    }
-    let buf; try { buf = fs.readFileSync(path.join(root, rel)); } catch (e) { throw new Error(unreadable(rel, tracked, e)); }
+    /* every file is what the last commit holds, read from git: the working folder is never opened, looked at or followed
+       for it. A file the commit keeps as a link stops the copy, and so does a submodule; a file the commit does not hold
+       (git add -N lists one), or whose stored bytes git does not have, stops it with unreadable()'s sentence, and is
+       never skipped */
+    const e = tree.get(rel);
+    if (e && e.mode === '120000') throw new Error(throughLink(rel, tracked));
+    if (e && e.type === 'commit') throw new Error(submodule(rel, tracked));
+    if (!e || e.type !== 'blob') throw new Error(unreadable(rel, tracked, { code: 'NOTINCOMMIT' }));
+    const buf = blobs.get(e.oid);
+    if (!buf) throw new Error(unreadable(rel, tracked, { code: 'MISSING' }));
     fs.mkdirSync(path.dirname(path.join(outDir, dest)), { recursive: true });
+    /* the mode is the commit's: executable where it says 100755, and not anywhere else */
+    const mode = e.mode === '100755' ? 0o755 : 0o644;
     /* a picture, and text in UTF-16, are copied byte for byte and never rewritten; what the UTF-16 says is still read back */
     const src = textOf(buf);
-    if (src === null || utf16(buf)) { fs.writeFileSync(path.join(outDir, dest), buf); if (src === null) binaries++; written.set(dest, { from: rel, text: src }); return; }
+    if (src === null || utf16(buf)) {
+      fs.writeFileSync(path.join(outDir, dest), buf); try { fs.chmodSync(path.join(outDir, dest), mode); } catch (err) {}
+      if (src === null) binaries++; written.set(dest, { from: rel, text: src, orig: buf }); return;
+    }
     const out = cleanText(src, dest, C, tally);
     if (out !== src || dest !== rel) changed++;
     fs.writeFileSync(path.join(outDir, dest), out);
-    try { fs.chmodSync(path.join(outDir, dest), fs.statSync(path.join(root, rel)).mode); } catch (e) {}
-    written.set(dest, { from: rel, text: out });
+    try { fs.chmodSync(path.join(outDir, dest), mode); } catch (err) {}
+    written.set(dest, { from: rel, text: out, orig: buf });
   };
   /* from here on the new folder holds what was copied: an error below is marked, so the command line says the copy is
      left there, as it does before each FAIL of its own */
@@ -730,8 +792,8 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   const files = [...written].map(([file, w]) => ({ file, text: w.text, n: at.get(w.from), from: w.from }));
   const scope = scopeFault(rules, files, 'text files in the copy', 'it cleaned nothing and its words were looked for nowhere');
   if (scope) throw Object.assign(new Error(scope), { copyLeft: true });
-  return { rules, counts, tracked: tracked.length, copied: list.length, overlay: overlay.length, changed, binaries, unused,
-    pairs: [...written].map(([file, w]) => ({ file, from: w.from })), left: survivors(files, rules) };
+  return { rules, counts, commit, tracked: tracked.length, copied: list.length, overlay: overlay.length, changed, binaries, unused,
+    pairs: [...written].map(([file, w]) => ({ file, from: w.from, orig: w.orig })), left: survivors(files, rules) };
 }
 
 /* THE DIFF CHECK (--check-code <path to acorn>): proves the copy changed no code. It does not trust this
@@ -740,7 +802,8 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
    whether a line break stands before it (2026-10-16: a comment rewrapped after a return passed as comments only,
    and the function then returned nothing). CSS, HTML, YAML and shell must match once their comments are
    stripped; data and images must match byte for byte. Prose is reported by how many lines changed, never by
-   what they said. */
+   what they said. The original is the bytes the copy read from the last commit, handed in with each pair; the working
+   folder is never opened here. */
 function checkCode(pairs, outDir, acornPath) {
   const acorn = require(path.resolve(acornPath));
   /* each token is its kind and value, led by a line break when a line terminator (\n, \r, U+2028, U+2029) stands
@@ -801,8 +864,11 @@ function checkCode(pairs, outDir, acornPath) {
     },
   };
   const R = { same: 0, codeOk: 0, unparsed: [], codeChanged: [], dataChanged: [], prose: [], added: 0 };
-  pairs.forEach(({ file, from }) => {
-    const a = fs.readFileSync(path.join(ROOT, from)), b = fs.readFileSync(path.join(outDir, file));
+  pairs.forEach(({ file, from, orig }) => {
+    /* the original is the bytes the copy read from the last commit, handed in with the pair: the working folder is never
+       opened here, where a pipe would be waited on without end and an edit or a link compared in the commit's place */
+    if (!Buffer.isBuffer(orig)) throw new Error('the diff check was handed no original for a file, and it never reads one from the working folder');
+    const a = orig, b = fs.readFileSync(path.join(outDir, file));
     /* a file written for the public copy is checked like the rest: the copy rewrites its comments too */
     const added = from.startsWith(OVERLAY + '/');
     if (added) R.added++;
@@ -1810,7 +1876,7 @@ if (require.main === module) {
     if (shown.some(p => /, fingerprint [0-9a-f]{8} /.test(p))) console.log(FIND_HINT);
     process.exit(1);
   }
-  console.log('OK: no mapped detail survives in the copy.');
+  console.log('OK: no mapped detail survives in the copy, from the last commit ' + res.commit.slice(0, 12) + '; changes not committed are not in the copy.');
   process.exit(0);
 }
 
