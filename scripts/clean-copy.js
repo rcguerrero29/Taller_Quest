@@ -52,8 +52,9 @@
    unknown ("CI" for "ci"), written twice, or holding the wrong kind would be ignored or read another way, so the map
    is refused instead, naming the rule by its number. So is a term holding a no-break space or an invisible
    character, and a pattern with its backslashes written twice, either of which matches no ordinary text; a kind
-   holding a detail of the list, which is printed; and a "files" limit that matches none of the copy's text files,
-   which cleans nothing. */
+   holding a detail of the list, which is printed; a "path" new name that is not one plain name (empty, . or .., or
+   holding / or \), which could write a file outside the copy's folder; and a "files" limit that matches none of the
+   copy's text files, which cleans nothing. */
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -140,6 +141,9 @@ function ruleFault(r) {
   if (unknown) return 'has ' + unknown + ' key(s) this tool does not know, so they would be ignored (a name misspelt or in the wrong case; the keys are ' + Object.keys(RULE_KEYS).join(' ') + ')';
   const wrong = keys.filter(k => !RULE_KEYS[k](r[k]));
   if (wrong.length) return 'has ' + wrong.join(', ') + ' holding the wrong kind of value (id is a whole number; kind, rule, to and note are text; find, pattern, with and suffix are lists of words; ci is true or false; path is an object of new names; files is a regular expression, not a glob, so never /* or a star right after a letter)';
+  /* a new name for a path segment is one plain name: never empty, . or .., and holding no / or \, so a copied file is
+     never written outside the copy's folder */
+  if (r.path && typeof r.path === 'object' && Object.values(r.path).some(v => v === '' || v === '.' || v === '..' || /[\/\\]/.test(v))) return 'has path holding a new name that is empty, . or .., or holds / or \\, which could write a file outside the copy\'s folder';
   /* a term holding a no-break space (pasted from a word processor), an invisible character (a zero-width space, a soft
      hyphen) or a control character (a tab) matches only text holding the same one: it would be counted as a rule that
      looks for something, and find nothing in ordinary text */
@@ -478,6 +482,9 @@ function renamePath(rel, rules) {
   }));
   return out;
 }
+/* a destination inside the copy: relative, and every segment a plain name (not empty, . or ..), so path.join(outDir,
+   dest) stays inside outDir on every system */
+const plainDest = d => typeof d === 'string' && d !== '' && !path.isAbsolute(d) && !/^[A-Za-z]:/.test(d) && d.split(/[\/\\]/).every(s => s !== '' && s !== '.' && s !== '..');
 
 /* every replace and drop term and pattern, and every folder name the map renames, as the check the read-back runs */
 function checksOf(rules) {
@@ -630,6 +637,14 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   const overlay = tracked.filter(f => f.startsWith(OVERLAY + '/'));
   const list = tracked.filter(f => !f.startsWith(OVERLAY + '/') && allow.some(re => re.test(f)));
   const unused = allow.filter(re => !tracked.some(f => re.test(f))).map(re => re.source);
+  /* where each file lands, worked out once before the folder is made: every destination must stay inside the copy's
+     folder. ruleFault refuses a map whose new name could leave it, so this refusal is defense in depth; a tracked name
+     holding \..\ (a plain name on Linux and on a Mac, a step out on Windows) still reaches it. A file is named by its
+     original's place in git ls-files, because its name may hold a private detail */
+  const at = new Map(tracked.map((f, i) => [f, i + 1]));   /* a masked name is reported by its original's place */
+  const dests = list.map(rel => [rel, renamePath(rel, rules)]).concat(overlay.map(rel => [rel, rel.slice(OVERLAY.length + 1)]));
+  const astray = dests.find(([, dest]) => !plainDest(dest));
+  if (astray) throw new Error('a file would be written outside the copy\'s folder (file ' + at.get(astray[0]) + ' in git ls-files order), so nothing was written');
   try { fs.mkdirSync(outDir); } catch (e) { throw new Error(e.code === 'EEXIST' ? 'something appeared at the output folder\'s name after it was looked at, so nothing was written: name a new folder' : 'the output folder could not be made (' + (e.code || e.name) + '), so nothing was written'); }
   const written = new Map();
   let binaries = 0, changed = 0;
@@ -648,10 +663,8 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   /* from here on the new folder holds what was copied: an error below is marked, so the command line says the copy is
      left there, as it does before each FAIL of its own */
   try {
-    list.forEach(rel => put(rel, renamePath(rel, rules)));
-    overlay.forEach(rel => put(rel, rel.slice(OVERLAY.length + 1)));
+    dests.forEach(([rel, dest]) => put(rel, dest));
   } catch (e) { e.copyLeft = true; throw e; }
-  const at = new Map(tracked.map((f, i) => [f, i + 1]));   /* a masked name is reported by its original's place */
   const files = [...written].map(([file, w]) => ({ file, text: w.text, n: at.get(w.from), from: w.from }));
   const scope = scopeFault(rules, files, 'text files in the copy', 'it cleaned nothing and its words were looked for nowhere');
   if (scope) throw Object.assign(new Error(scope), { copyLeft: true });
@@ -1072,6 +1085,56 @@ function selftest() {
     let broken = ''; try { run(path.join(labBox, 'map-broken.json'), at('broken-copy'), labAllowed, labRepo); } catch (e) { broken = e.name; }
     mark(broken === 'SyntaxError' && !fs.existsSync(at('broken-copy')), 'a run refused by its map (JSON that does not parse) makes nothing at --out',
       (broken || 'it copied') + (fs.existsSync(at('broken-copy')) ? ' (and the folder was made)' : ''));
+    /* C1.7a: a map's new name for a folder that steps out of the copy; it wrote a file into another checkout and
+       printed OK. Both a rename to ../x and one to a/../../x land at <lab>/x, beside the copy, not in it */
+    const stepOut = ['../x', 'a/../../x'].map((to, k) => {
+      const m = path.join(labBox, 'map-out-' + k + '.json'), out = at('out-copy-' + k);
+      fs.writeFileSync(m, JSON.stringify([{ id: 3, kind: 'partner', rule: 'replace', find: [T.who], to: '[partner]', path: { docs: to } }]));
+      let said = ''; try { run(m, out, labAllowed, labRepo); } catch (e) { said = e.message; }
+      return { said, made: [out, at('x')].filter(p => fs.existsSync(p)).map(p => path.basename(p)) };
+    });
+    mark(stepOut.every(x => x.said === 'rule #3 has path holding a new name that is empty, . or .., or holds / or \\, which could write a file outside the copy\'s folder' && !x.made.length),
+      'a map whose rule renames a folder to `../x` is refused by readMap naming the rule, and nothing is made', JSON.stringify(stepOut));
+    /* C1.7b */
+    const outward = ['../x', '/x', 'a//b', 'a/./b', 'C:x', 'a\\..\\b'].filter(d => plainDest(d)), inward = ['a/b', 'docs/x.md'].filter(d => !plainDest(d));
+    mark(!outward.length && !inward.length, 'plainDest refuses `../x`, `/x`, `a//b`, `a/./b`, `C:x`, `a\\..\\b` and takes `a/b`, `docs/x.md`',
+      (outward.length ? 'took ' + outward.join(' ') : '') + (inward.length ? ' refused ' + inward.join(' ') : ''));
+    /* C1.7d: every part of ruleFault's refusal is its own, not left to run()'s: a new name that is .. or ., one holding \,
+       a second new name in the same rule, and a new name on a keep rule, which renamePath applies all the same */
+    const plainRule = { id: 3, kind: 'partner', rule: 'replace', find: [T.who], to: '[partner]' };
+    const named = [[{ docs: '..' }], [{ docs: '.' }], [{ docs: '..\\x' }], [{ scripts: 'tools', docs: '../x' }], [{ docs: '../x' }, 'keep']].map(([p, keep], k) => {
+      const m = path.join(labBox, 'map-name-' + k + '.json'), out = at('name-copy-' + k);
+      fs.writeFileSync(m, JSON.stringify(keep ? [plainRule, { id: 4, kind: 'partner', rule: 'keep', find: [T.who], path: p }] : [Object.assign({}, plainRule, { path: p })]));
+      let said = ''; try { run(m, out, labAllowed, labRepo); } catch (e) { said = e.message; }
+      const ok = said === 'rule #' + (keep ? 4 : 3) + ' has path holding a new name that is empty, . or .., or holds / or \\, which could write a file outside the copy\'s folder';
+      return { p, keep: !!keep, said: ok ? 'readMap' : said || 'it copied', made: [out, at('x'), at('a.md')].filter(q => fs.existsSync(q)).map(q => path.basename(q)) };
+    });
+    mark(named.every(x => x.said === 'readMap' && !x.made.length),
+      'a map whose new name is `..`, `.` or `..\\x`, whose second new name steps out, or whose keep rule carries one, is refused by readMap naming the rule, and nothing is made',
+      JSON.stringify(named.filter(x => x.said !== 'readMap' || x.made.length)));
+    /* C1.7c: run()'s own refusal is reached past ruleFault by a tracked name holding \..\, which git keeps on Linux and on
+       a Mac as one plain name and Windows reads as a step out of its folder. Last, because it adds a file to the lab */
+    if (process.platform === 'win32') console.log('  --   C1.7c and C1.7e not run: on Windows \\ is a step between folders, so git keeps no name holding it');
+    else {
+      const odd = 'docs/a\\..\\..\\x.md', out = at('odd-copy');
+      fs.writeFileSync(path.join(labRepo, odd), 'a plain line\n');
+      execFileSync('git', ['add', '-A'], { cwd: labRepo, env: noGitEnv, stdio: 'ignore' });
+      const n = execFileSync('git', ['ls-files', '-z'], { cwd: labRepo, env: noGitEnv, encoding: 'utf8' }).split('\0').indexOf(odd) + 1;
+      o = labRun(out);
+      mark(n > 0 && o === 'a file would be written outside the copy\'s folder (file ' + n + ' in git ls-files order), so nothing was written' && !fs.existsSync(out),
+        'a tracked name holding \\..\\ (one plain name on Linux and on a Mac, a step out on Windows) reaches run()\'s own refusal past ruleFault, is named only by its place in git ls-files order, and nothing is made',
+        (o || 'it copied') + (n > 0 ? '' : ' (git did not keep the name)') + (fs.existsSync(out) ? ' [' + listOf(out) + ']' : ''));
+      /* C1.7e: a file written for the public copy is asked the same, and named by its place in git ls-files order, never
+         by its place among the files written: here it is the fourth tracked and the second written */
+      const oddOver = OVERLAY + '/b\\..\\..\\y.md', overOut = at('odd-over-copy'), onlyA = path.join(labBox, 'allowed-a.txt');
+      fs.mkdirSync(path.join(labRepo, OVERLAY)); fs.writeFileSync(path.join(labRepo, oddOver), 'a plain line\n'); fs.writeFileSync(onlyA, '^docs/a\\.md$\n');
+      execFileSync('git', ['add', '-A'], { cwd: labRepo, env: noGitEnv, stdio: 'ignore' });
+      const nOver = execFileSync('git', ['ls-files', '-z'], { cwd: labRepo, env: noGitEnv, encoding: 'utf8' }).split('\0').indexOf(oddOver) + 1;
+      let saidOver = ''; try { run(labMap, overOut, onlyA, labRepo); } catch (e) { saidOver = e.message; }
+      mark(nOver === 4 && saidOver === 'a file would be written outside the copy\'s folder (file 4 in git ls-files order), so nothing was written' && !fs.existsSync(overOut),
+        'a file written for the public copy whose name holds \\..\\ is refused too, named by its place in git ls-files order (fourth), not among the files written (second), and nothing is made',
+        (saidOver || 'it copied') + ' (tracked as file ' + nOver + ')' + (fs.existsSync(overOut) ? ' [' + listOf(overOut) + ']' : ''));
+    }
   } finally { fs.mkdirSync = realMkdir; fs.lstatSync = realLstat; fs.writeFileSync = realWrite; fs.rmSync(lab, { recursive: true, force: true }); }
   /* a name a PATTERN finds, its two words glued or with a digit after its \b: the pattern misses the
      name, a reader does not. Nor does a reader miss it in lower case, glued, where another file's text holds it */
@@ -1179,4 +1242,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { readMap, readManifest, listText, dupKeyAt, textOf, scopeFault, ruleFault, ruleName, compile, cleanText, renamePath, survivors, fingerprint, FIND_HINT, sentenceSpan, jsPieces, kindOf, run, checkCode };
+module.exports = { readMap, readManifest, listText, dupKeyAt, textOf, scopeFault, ruleFault, ruleName, compile, cleanText, renamePath, plainDest, survivors, fingerprint, FIND_HINT, sentenceSpan, jsPieces, kindOf, run, checkCode };
