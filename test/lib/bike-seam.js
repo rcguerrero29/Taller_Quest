@@ -302,6 +302,7 @@ const MARK = 'THE MOTORBIKE PARKED IN A WORLD', BOOTMARK = 'THE MOTORBIKE AT BOO
 /* the motorbike parked in 3D (ride step 3): the one block outside the boot's that may name the boot's copy and the turns, to read them */
 const MARK3D = 'THE MOTORBIKE PARKED IN 3D', READ3D = ['BIKEPARK', 'BIKETURN'];
 const MARKWAY = 'THE MOTORBIKE IN YOUR WAY', READWAY = ['BIKEPARK'];
+const MARKRIDE = 'THE MOTORBIKE RIDDEN', RIDENEW = ['BIKERIDE'];   /* ridden (ride step 7): BIKERIDE is its block's own, named nowhere else */
 /* the boot's own names (ride step 2): read only inside its block, and bikeBoot called once from the boot */
 const BOOTNEW = ['bikeBoot', 'BIKEPARK', 'bikeSnap', 'bikePlaces', 'BIKECAM', 'bikeRead'];
 /* what this check stands the engine's globals on: anything the rules reach for that they were not handed */
@@ -696,25 +697,30 @@ function nodeCheck() {
      setPrototypeOf */
   const READERS = [
     { file: 'engine/engine3d.js', name: 't3Bike', mark: MARK3D, reads: READ3D, what: 'the motorbike parked in 3D' },
-    { file: 'engine/engine.js', name: 'bikeInWay', mark: MARKWAY, reads: READWAY, what: 'the motorbike in your way' }];
+    { file: 'engine/engine.js', name: 'bikeInWay', mark: MARKWAY, reads: READWAY, what: 'the motorbike in your way' },
+    { file: 'engine/engine.js', name: 'bikeRidden', mark: MARKRIDE, reads: ['BIKEPARK'], owns: RIDENEW, what: 'the motorbike ridden' }];
   const readers = [];
   READERS.forEach(R => { const t = read(R.file), says = R.reads.join(' and ');
     if (t === null) { F.push('this tree has no ' + R.file + ', so where ' + R.what + ' reads BIKEPARK was not read'); return; }
     const b = lineAt(t, 'function ' + R.name + '('), e = b < 0 ? -1 : stmtEnd(t, b), c = b < 0 ? -1 : t.lastIndexOf('/*', b);
     if (b < 0 || e < 0) { F.push(R.file + ' has no line that starts "function ' + R.name + '(", ending where this check finds its end, so what ' + R.what + ' reads was not read'); return; }
     if (c < 0 || t.slice(c, t.indexOf('*/', c)).indexOf(R.mark) < 0) { F.push('the comment that opens ' + R.what + ', ' + JSON.stringify(R.mark) + ', is not right before ' + R.name + ' in ' + R.file); return; }
-    readers.push({ file: R.file, from: c, to: e }); const bare = blank(t.slice(b, e)), re = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW).join('|') + ')\\b', 'g'); let m;
-    while ((m = re.exec(bare))) { const nm = m[1], ln = t.slice(0, b + m.index).split('\n').length;
-      if (R.reads.indexOf(nm) < 0) { F.push(R.file + ':' + ln + ' names ' + nm + ' in ' + R.what + ', and it reads ' + says + ' alone'); continue; }
+    /* the whole block is read, from the end of its opening comment to the end of its function: code set between the two is
+       read too, not passed over (ride step 7) */
+    const b0 = t.indexOf('*/', c) + 2, own = R.owns || [];
+    readers.push({ file: R.file, from: c, to: e }); const bare = blank(t.slice(b0, e)), re = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW, RIDENEW).join('|') + ')\\b', 'g'); let m;
+    while ((m = re.exec(bare))) { const nm = m[1], ln = t.slice(0, b0 + m.index).split('\n').length;
+      if (own.indexOf(nm) >= 0) continue;   /* its own state: written here, and only here */
+      if (R.reads.indexOf(nm) < 0) { F.push(R.file + ':' + ln + ' names ' + nm + ' in ' + R.what + ', and it reads ' + says + ' alone' + (own.length ? ' and its own ' + own.join(' and ') : '')); continue; }
       const after = bare.slice(m.index + nm.length).replace(/^(\s*(\.\s*\w+|\[[^\]]*\]))*/, ''), before = bare.slice(0, m.index);
       if (/^\s*(=(?!=)|\+\+|--|[-+*\/%&|^]=|\*\*=|<<=|>>>?=)/.test(after) || /(\+\+|--|\bdelete)\s*$/.test(before) || /\bObject\s*\.\s*(assign|defineProperty|defineProperties|setPrototypeOf)\s*\(\s*$/.test(before))
         F.push(R.file + ':' + ln + ' writes to ' + nm + ' in ' + R.what + ', and it only reads it'); }
-    { const k = /\b(eval|Function|Reflect|globalThis)\b|\b(window|self)\s*\[/.exec(bare); if (k) F.push(R.file + ':' + t.slice(0, b + k.index).split('\n').length + ' reaches for ' + k[0] + ' in ' + R.what + ', a road to a name this check cannot read, and it names ' + says + ' alone and only reads ' + (R.reads.length > 1 ? 'them' : 'it')); } });
+    { const k = /\b(eval|Function|Reflect|globalThis)\b|\b(window|self)\s*\[/.exec(bare); if (k) F.push(R.file + ':' + t.slice(0, b0 + k.index).split('\n').length + ' reaches for ' + k[0] + ' in ' + R.what + ', a road to a name this check cannot read, and it names ' + says + ' alone and only reads ' + (R.reads.length > 1 ? 'them' : 'it')); } });
   /* everywhere else (every engine file and the shell): none of the rules' names, BIKEAT, or the boot's own, except bikeBoot
      called ONCE, on a line of its own that opens with the call, in the boot section after structureAudit */
   const callers = [], bootCalls = [], BOOTSEC = '/* ---------- boot ---------- */';
   files('engine').concat(fs.existsSync(path.join(ROOT, 'index.html')) ? ['index.html'] : []).forEach(f => { const t = read(f);
-    NEW.concat(['BIKEAT'], BOOTNEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
+    NEW.concat(['BIKEAT'], BOOTNEW, RIDENEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
       while ((m = re.exec(t))) { if (f === 'engine/engine.js' && ((blockFrom >= 0 && m.index >= blockFrom && m.index < src.indexOf('*/', blockFrom) + 2) || (m.index >= region.from && m.index < region.to) ||
           (boot && m.index >= boot.from && m.index < boot.to))) continue;
         if (readers.some(k => k.file === f && m.index >= k.from && m.index < k.to)) continue;   /* a block that reads the parked motorbike, read above */
