@@ -9,7 +9,9 @@
    1. ALLOWED LIST (scripts/public-manifest.txt, or the one --manifest names): a tracked file is copied only
       if its path matches a line there. Closed by default: a new file stays private until somebody adds a
       line and says why in the commit. There is no run without a list (2026-09-28: leaving the flag off
-      used to copy every file, and only the read-back stopped it).
+      used to copy every file, and only the read-back stopped it). The repository's own list, and any list inside the
+      repository, is read from the last commit like every file below, never from the working folder; a list
+      --manifest names outside the repository is the person's own file, read as it stands, like the map.
    2. MAP (--map, read from OUTSIDE every git checkout; one inside any is refused): each personal detail becomes
       its stand-in ("replace"), or its sentence is taken out and a bracketed note says why it mattered
       ("drop"). Prose is cleaned a PARAGRAPH at a time, so a sentence broken over lines is one sentence.
@@ -24,14 +26,19 @@
       not to look at; a hard link to another file; a named pipe, which would be waited on without end; the same text
       written out in another encoding by a .gitattributes line; a folder, a link, or nothing at all. Before anything is
       written, the copy is refused while a merge is left in conflict, while changes are staged but not committed, and
-      where there is no commit yet, so git ls-files lists exactly the last commit's files, in its order.
+      where there is no commit yet, so git ls-files lists the last commit's files, in its order (and a file git add -N
+      named, which the commit does not hold and which stops the copy if it must write it). What git hands in is what
+      the commit stores, never a stand-in git replace keeps beside it; and the copy is made only from the top of its
+      repository, where git ls-files and the commit name each file by the same path.
       A file the copy must write that it cannot read from the last commit, listed or written for the public copy (one
       git lists that the commit does not hold, or whose stored bytes git does not have), stops the copy and is never
       skipped, so the copy never says OK with an original standing where the public version that replaces it should be.
       So does one the commit keeps as a link, listed or written for the public copy: a link is never followed, so a file
       from outside the repository, or one the list does not name, never enters the copy as an ordinary file, even where
       git wrote the link out as a plain file holding the path it points at. So does another repository kept inside this
-      one (a submodule). The repository's own folder is only where git is asked, and may be reached through a link.
+      one (a submodule), and so does a file whose name says text but whose committed bytes read as a picture (UTF-32,
+      for one), since its words could not be cleaned. The repository's own folder is only where git is asked, and may be
+      reached through a link.
    4. READ-BACK: the whole copy is read again, code strings included, and every file name too. A mapped
       detail anywhere is a red, named by rule id and file:line and never by the term; in a name, so is a word of
       the list in any case and without its accents, whole or glued onto other letters or a digit (a file whose name
@@ -44,9 +51,9 @@
 
    Run:  node scripts/clean-copy.js --map <file outside the repo> --out <a new folder outside the repo>
                                     [--manifest <another allowed list>]      (default: scripts/public-manifest.txt)
-         The copy is made from the last commit: a change not committed is not in it, so commit first, and its OK line
-         names the commit. A merge left in conflict, or changes staged but not committed, are refused, and nothing is
-         written.
+         The copy is made from the last commit, and so is the allowed list when it is the repository's own: a change
+         not committed is not in it, so commit first, and its OK line names the commit. A merge left in conflict, or
+         changes staged but not committed, are refused, and nothing is written.
          The copy makes the output folder itself and empties nothing: whatever already stands at its name is
          refused, and the folder it goes in must already exist.
          That folder, and the one the map really stands in (its own name may be a shortcut), must be outside every
@@ -149,17 +156,31 @@ const FIND_HINT = 'A file named by its place and fingerprint: the place is its l
 const unreadable = (rel, tracked, e) => 'a file the copy must write could not be read (' + (e && e.code || 'an error') + '), so the copy stops rather than leave it out or keep another version in its place: line ' + (tracked.indexOf(rel) + 1) + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
 /* a link is never followed: it could carry a file from outside the repository, or one the list does not name, into the
    copy as an ordinary file. It names the file by place and fingerprint only, as unreadable() does */
+/* a file whose name says text but reads as a picture (UTF-32, or bytes no text holds) would be written as it is, never
+   cleaned, with whatever words it holds: it stops the copy */
+const TEXTNAME = /\.(md|markdown|js|mjs|cjs|json|html?|css|ya?ml|txt|sh|svg|xml|csv|tsv)$/i;
+const textNamedPicture = (rel, tracked) => 'a file the copy must write has a name that says text but reads as a picture (UTF-32, or bytes no text holds), so its words cannot be cleaned and the copy stops: line ' + (tracked.indexOf(rel) + 1) + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
 const throughLink = (rel, tracked) => 'a file the copy must write is a link, or is reached through one, so the copy stops rather than copy what it points at: line ' + (tracked.indexOf(rel) + 1) + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
 /* another repository kept inside this one (a submodule, which git keeps as a commit, mode 160000) is never copied: its
    files are not this repository's, and the list cannot name them. Named by place and fingerprint only */
 const submodule = (rel, tracked) => 'a file the copy must write is another repository kept inside this one (a submodule), so the copy stops: line ' + (tracked.indexOf(rel) + 1) + ' of git ls-files, fingerprint ' + fingerprint(rel) + '. ' + FIND_HINT;
 
+/* git is asked about the copy's root and nothing else: a GIT_DIR, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY or other GIT_
+   setting left in the environment (a git hook sets some) points it at another repository, index or store, and the copy
+   would be made from that one's last commit, its OK line naming it. So every git call here runs without them */
+const gitEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/.test(k)));
+/* git hands in what the commit stores, never a stand-in kept beside it: git replace keeps one under refs/replace,
+   which no commit holds and git status never shows, and git reads it in place of the commit, a tree or a file's bytes.
+   So each git call that reads what git stores (the last commit's name, its tree, its files, and the index compared with
+   it) starts with this. gitEnv() takes GIT_NO_REPLACE_OBJECTS away with every other GIT_ setting, so the flag is given
+   on the command line */
+const STORED = '--no-replace-objects';
 /* THE LAST COMMIT, the only thing the copy reads its files from: its tree, every file by its path from the top, with
    its mode, its kind (blob, or commit for a submodule) and the id of what git stores for it. NUL-separated, so any name
    is safe; a name that is not UTF-8 is left out, so it reads as a file the commit does not hold and stops the copy,
    rather than be read under the name another one decodes to */
 function readTree(root, commit) {
-  const tree = new Map(), out = execFileSync('git', ['ls-tree', '-r', '-z', '--full-tree', commit], { cwd: root, maxBuffer: 64 * 1024 * 1024 });
+  const tree = new Map(), out = execFileSync('git', [STORED, 'ls-tree', '-r', '-z', '--full-tree', commit], { cwd: root, env: gitEnv(), maxBuffer: 64 * 1024 * 1024 });
   for (let a = 0, i = out.indexOf(0); i >= 0; a = i + 1, i = out.indexOf(0, a)) {
     const rec = out.subarray(a, i), tab = rec.indexOf(9), raw = rec.subarray(tab + 1), name = raw.toString('utf8');
     const [mode, type, oid] = rec.subarray(0, tab).toString('latin1').split(' ');
@@ -172,7 +193,7 @@ function readTree(root, commit) {
 function readBlobs(root, oids) {
   const want = [...new Set(oids)], got = new Map();
   if (!want.length) return got;
-  const out = execFileSync('git', ['cat-file', '--batch'], { cwd: root, input: want.join('\n') + '\n', maxBuffer: 1024 * 1024 * 1024 });
+  const out = execFileSync('git', [STORED, 'cat-file', '--batch'], { cwd: root, env: gitEnv(), input: want.join('\n') + '\n', maxBuffer: 1024 * 1024 * 1024 });
   let at = 0;
   for (const oid of want) {
     const nl = out.indexOf(10, at);
@@ -280,8 +301,9 @@ function readMap(file) {
   return rules;
 }
 
-function readManifest(file) {
-  const lines = fs.readFileSync(file, 'utf8').split('\n').map(l => l.trim()).filter(l => l && l[0] !== '#');
+function readManifest(file) { return manifestLines(fs.readFileSync(file, 'utf8')); }
+function manifestLines(src) {
+  const lines = String(src).split('\n').map(l => l.trim()).filter(l => l && l[0] !== '#');
   if (!lines.length) throw new Error('the allowed list is empty: nothing would be published, which is a red, not a pass');
   return lines.map(l => new RegExp(l));
 }
@@ -721,7 +743,14 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   try { mapCheckout = checkoutAbove(path.dirname(standsAt(mapFile) ? fs.realpathSync.native(mapFile) : mapFile)); } catch (e) { throw new Error('whether the map is inside a git checkout cannot be read (' + (e.code || e.name) + '), so nothing was written: name a map you can read'); }
   if (mapCheckout) throw new Error('the map is inside a git checkout (' + shownPath(mapCheckout) + ', by its real path) — it must never be inside any repository, not even untracked');
   const rules = readMap(mapFile);
-  const allow = readManifest(manifestFile || path.join(root, 'scripts', 'public-manifest.txt'));
+  /* the allowed list: one --manifest names outside the repository is the person's own file, read as it stands, like the
+     map. The repository's own (scripts/public-manifest.txt, read when --manifest is left off), and any list inside the
+     repository, is read from the last commit below, like every file the copy writes: read from the working folder,
+     a line added there and hidden by skip-worktree published a file the committed list does not name, under an OK line
+     saying changes not committed are not in the copy, and a named pipe at its place made the copy wait without end */
+  const listFile = path.resolve(manifestFile || path.join(root, 'scripts', 'public-manifest.txt'));
+  const listAt = inside(listFile, root) ? path.relative(root, listFile).split(path.sep).join('/') : null;
+  let allow = listAt === null ? readManifest(listFile) : null;
   const C = compile(rules);
   const counts = {};
   const tally = (r, what) => { const k = '#' + r.id + ' ' + r.kind + ' ' + what; counts[k] = (counts[k] || 0) + 1; };
@@ -730,15 +759,34 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
      never cleaned, and printed OK). So every file is read from the last commit, and before anything is written the copy
      refuses a repository with no commit, a merge left in conflict, and changes staged but not committed: with none of
      those, git ls-files lists exactly the last commit's files in its order, so every sentence's place stays true */
-  const head = spawnSync('git', ['rev-parse', '--verify', '-q', 'HEAD^{commit}'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const head = spawnSync('git', [STORED, 'rev-parse', '--verify', '-q', 'HEAD^{commit}'], { cwd: root, env: gitEnv(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   if (head.error) throw new Error('git could not be run (' + (head.error.code || head.error.name) + '), so nothing was written');
   const commit = String(head.stdout || '').trim();
-  if (head.status !== 0 || !/^[0-9a-f]{40,64}$/.test(commit)) throw new Error('the repository has no commit yet, and the copy is made only from the last commit, so nothing was written: commit, then copy');
-  if (execFileSync('git', ['ls-files', '-u', '-z'], { cwd: root, maxBuffer: 64 * 1024 * 1024 }).length) throw new Error('a merge is left in conflict in the repository, so nothing was written: finish or abort it, then copy');
-  const staged = spawnSync('git', ['diff', '--cached', '--quiet', '--ignore-submodules=none', commit, '--'], { cwd: root, stdio: 'ignore' });
+  /* git rev-parse --verify -q exits 1 for a HEAD with no commit, and 128 where it reads no repository at all (not one, or
+     one git will not read: another account's, without safe.directory), which committing would not mend */
+  if (head.status === 1) throw new Error('the repository has no commit yet, and the copy is made only from the last commit, so nothing was written: commit, then copy');
+  if (head.status !== 0 || !/^[0-9a-f]{40,64}$/.test(commit)) throw new Error('git could not read the repository the copy is made from (git exit ' + head.status + '): it is not a git repository, or git will not read it, so nothing was written');
+  /* the folder the copy is made from is the top of its repository: git ls-files names a file from the folder it runs in,
+     and the last commit names it from the top, so in a folder of a larger repository a listed docs/a.md was read as the
+     larger repository's docs/a.md, a file the list does not name */
+  const prefix = spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: root, env: gitEnv(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  if (prefix.status !== 0 || String(prefix.stdout || '').trim() !== '') throw new Error('the folder the copy is made from is inside a repository, not at its top, where git ls-files and the last commit would name a file by different paths, so nothing was written: copy from the top of its own repository');
+  if (execFileSync('git', ['ls-files', '-u', '-z'], { cwd: root, env: gitEnv(), maxBuffer: 64 * 1024 * 1024 }).length) throw new Error('a merge is left in conflict in the repository, so nothing was written: finish or abort it, then copy');
+  const staged = spawnSync('git', [STORED, 'diff', '--cached', '--quiet', '--ignore-submodules=none', commit, '--'], { cwd: root, env: gitEnv(), stdio: 'ignore' });
   if (staged.status === 1) throw new Error('changes are staged but not committed, so nothing was written: commit them or unstage them, then copy');
   if (staged.status !== 0) throw new Error('whether changes are staged could not be read (' + (staged.error ? staged.error.code : 'git exit ' + staged.status) + '), so nothing was written');
-  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+  /* the last commit's tree, read before the folder is made. A link (mode 120000) is told by the commit, never by the
+     working folder: where links are not made (Windows without the right to make them, or core.symlinks false) git writes
+     one out as a plain file holding the path it points at */
+  const tree = readTree(root, commit);
+  if (allow === null) {
+    const e = tree.get(listAt), named = 'the allowed list (' + shownPath(listAt) + ')';
+    if (!e || e.type !== 'blob' || e.mode === '120000') throw new Error(named + ' is not a file in the last commit, and the copy reads it only from there, so nothing was written: commit it, then copy');
+    const b = readBlobs(root, [e.oid]).get(e.oid);
+    if (!b) throw new Error(named + ' could not be read from the last commit (MISSING), so nothing was written');
+    allow = manifestLines(b.toString('utf8'));
+  }
+  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, env: gitEnv(), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
   const overlay = tracked.filter(f => f.startsWith(OVERLAY + '/'));
   const list = tracked.filter(f => !f.startsWith(OVERLAY + '/') && allow.some(re => re.test(f)));
   const unused = allow.filter(re => !tracked.some(f => re.test(f))).map(re => re.source);
@@ -750,10 +798,7 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
   const dests = list.map(rel => [rel, renamePath(rel, rules)]).concat(overlay.map(rel => [rel, rel.slice(OVERLAY.length + 1)]));
   const astray = dests.find(([, dest]) => !plainDest(dest));
   if (astray) throw new Error('a file would be written outside the copy\'s folder (file ' + at.get(astray[0]) + ' in git ls-files order), so nothing was written');
-  /* the last commit's tree, and the bytes git stores for every file the copy writes, read before the folder is made. A
-     link (mode 120000) is told by the commit, never by the working folder: where links are not made (Windows without the
-     right to make them, or core.symlinks false) git writes one out as a plain file holding the path it points at */
-  const tree = readTree(root, commit);
+  /* the bytes git stores for every file the copy writes, read before the folder is made */
   const blobs = readBlobs(root, dests.map(([rel]) => tree.get(rel)).filter(e => e && e.type === 'blob' && e.mode !== '120000').map(e => e.oid));
   try { fs.mkdirSync(outDir); } catch (e) { throw new Error(e.code === 'EEXIST' ? 'something appeared at the output folder\'s name after it was looked at, so nothing was written: name a new folder' : 'the output folder could not be made (' + (e.code || e.name) + '), so nothing was written'); }
   const written = new Map();
@@ -774,6 +819,7 @@ function run(mapFile, outDir, manifestFile, root = ROOT) {
     const mode = e.mode === '100755' ? 0o755 : 0o644;
     /* a picture, and text in UTF-16, are copied byte for byte and never rewritten; what the UTF-16 says is still read back */
     const src = textOf(buf);
+    if (src === null && TEXTNAME.test(rel)) throw new Error(textNamedPicture(rel, tracked));
     if (src === null || utf16(buf)) {
       fs.writeFileSync(path.join(outDir, dest), buf); try { fs.chmodSync(path.join(outDir, dest), mode); } catch (err) {}
       if (src === null) binaries++; written.set(dest, { from: rel, text: src, orig: buf }); return;
@@ -1435,6 +1481,18 @@ function selftest() {
     mark(cli44.status === 0 && said44.some(l => l.startsWith(OK_LINE)) && copied(at('unread-overlay-cli-copy'), original) === '# Plan\n\nThe public version.\n',
       'through the command line: C4.2\'s repository gives OK, exit 0, and the copy holds the public version (it gave FAIL, exit 1, while the copy read the working folder)',
       'exit ' + cli44.status + ' ' + JSON.stringify(said44.filter(l => /^(FAIL|OK|The copy|Copied|- )/.test(l)).map(firstLine)) + ' ' + JSON.stringify(copied(at('unread-overlay-cli-copy'), original)));
+    /* C4.4b: what C4.4 proved before the copy was made from the last commit, kept where it still applies: through the
+       command line, a file the copy must write that it cannot read (here one git lists and the last commit does not hold,
+       git add -N) gives FAIL, exit 1, its sentence on the line after FAIL, the "left" line, and no line starting "OK" */
+    const u4b = unreadRepo('unread-meant-cli', { 'docs/kept.md': '# Kept\n', 'scripts/clean-copy.js': fs.readFileSync(__filename) });
+    fs.writeFileSync(path.join(u4b.r, meant), '# Plans\n\nA line never committed.\n'); labGit(u4b.r, 'add', '-N', meant);
+    const n4b = gitOut(u4b.r, 'ls-files', '-z').split('\0').indexOf(meant) + 1;
+    const cli44b = require('child_process').spawnSync(process.execPath, [path.join(u4b.r, 'scripts', 'clean-copy.js'), '--map', labMap, '--out', at('unread-meant-cli-copy'), '--manifest', labAllowed],
+      { cwd: u4b.r, env: noGitEnv, encoding: 'utf8', timeout: 30000 });
+    const said44b = String(cli44b.stdout || '').split('\n'), f44b = said44b.indexOf('FAIL');
+    mark(n4b > 0 && cli44b.status === 1 && f44b > 0 && said44b[f44b - 1] === LEFT && said44b[f44b + 1] === '- ' + firstLine(cannotRead(n4b, meant, 'NOTINCOMMIT')) && !said44b.some(l => l.startsWith('OK')),
+      'through the command line, a file the copy must write that it cannot read (git add -N) gives FAIL, exit 1, its sentence after FAIL and the "left" line before it, and no line starting "OK"',
+      'exit ' + cli44b.status + ' ' + JSON.stringify(said44b.filter(l => /^(FAIL|OK|The copy|- )/.test(l)).map(l => firstLine(l).replace(new RegExp(lo, 'gi'), '<the made-up name>'))));
     /* C5: a file the copy must write that is a link, or is reached through one, stops the copy. A tracked link on the
        list was followed, and what it points at was copied as an ordinary file, from outside the repository too. Each
        case makes a throwaway repository of its own in the lab, committed. A link to a file is made before git add, so
@@ -1684,6 +1742,22 @@ function selftest() {
     mark(c86n.said === 'the repository has no commit yet, and the copy is made only from the last commit, so nothing was written: commit, then copy' && !fs.existsSync(at('s8-unborn-copy')),
       'a repository with no commit yet (its files only staged) is refused with its sentence, and no folder is made',
       (firstLine(c86n.said) || 'it copied') + (fs.existsSync(at('s8-unborn-copy')) ? ' [' + listOf(at('s8-unborn-copy')) + ']' : ''));
+    /* C8.6e: a folder that is no repository at all is not one with no commit yet: committing would not mend it */
+    const w6x = at('s8-no-repository'); fs.mkdirSync(path.join(w6x, 'docs'), { recursive: true }); fs.writeFileSync(path.join(w6x, 'docs', 'a.md'), '# A\n');
+    const outside6x = (() => { try { gitOut(w6x, 'rev-parse', '--git-dir'); return false; } catch (e) { return true; } })(), c86x = unreadRun(w6x, at('s8-no-repository-copy'));
+    if (!outside6x) console.log('  --   C8.6e not run: the temporary folder is inside a git repository');
+    else mark(c86x.said === 'git could not read the repository the copy is made from (git exit 128): it is not a git repository, or git will not read it, so nothing was written' && !fs.existsSync(at('s8-no-repository-copy')),
+      'a folder that is no git repository is refused with its own sentence (not "no commit yet"), and no folder is made',
+      (firstLine(c86x.said) || 'it copied') + (fs.existsSync(at('s8-no-repository-copy')) ? ' [' + listOf(at('s8-no-repository-copy')) + ']' : ''));
+    /* C8.6f: a GIT_DIR left in the environment (a git hook sets one) names another repository: the copy is made from the
+       root's last commit all the same */
+    const w6g = unreadRepo('s8-env-here', { 'docs/a.md': '# A\n\nThe root repository.\n' }), w6o = unreadRepo('s8-env-other', { 'docs/a.md': '# A\n\nAnother repository.\n' });
+    const hadGitDir = process.env.GIT_DIR;
+    process.env.GIT_DIR = path.join(w6o.r, '.git');
+    let c86g; try { c86g = unreadRun(w6g.r, at('s8-env-copy')); } finally { if (hadGitDir === undefined) delete process.env.GIT_DIR; else process.env.GIT_DIR = hadGitDir; }
+    mark(!c86g.said && copied(at('s8-env-copy'), 'docs/a.md') === '# A\n\nThe root repository.\n' && c86g.got.commit === gitOut(w6g.r, 'rev-parse', 'HEAD').trim(),
+      'a GIT_DIR in the environment naming another repository: the copy holds the root\'s last commit, and run() names that commit',
+      firstLine(c86g.said) || 'it copied ' + JSON.stringify(copied(at('s8-env-copy'), 'docs/a.md')));
     /* C8.6d: a submodule staged at a listed path, where git is set to leave submodules out of a diff (diff.ignoreSubmodules
        all): a staged change all the same, so it is refused, and git ls-files still lists only the last commit's files */
     const w6s = unreadRepo('s8-staged-sub', { 'docs/a.md': '# A\n' });
@@ -1746,6 +1820,119 @@ function selftest() {
     mark(nLatin > 0 && c810.said === cannotRead(nLatin, latinRel, 'NOTINCOMMIT') && c810.got === undefined && !holds(at('s8-latin-copy'), 'not UTF-8'),
       'a listed file whose name git keeps in Latin-1, not UTF-8, is never read under the name it decodes to: the copy stops (NOTINCOMMIT), named by line and fingerprint',
       (nLatin > 0 ? '' : '(git did not keep the name) ') + (c810.got ? 'it copied ' + c810.got.pairs.length + ' file(s) and returned' : firstLine(c810.said) || 'it said nothing') + (holds(at('s8-latin-copy'), 'not UTF-8') ? ', and its text is in the copy' : ''));
+    /* C8.11: with no --manifest the copy reads the repository's own allowed list, scripts/public-manifest.txt, and reads it
+       from the last commit too. It read it from the working folder: a line added there and hidden from git status by
+       skip-worktree published a file the committed list does not name, under an OK line saying changes not committed are
+       not in the copy; a named pipe at its place made the copy wait without end; and a list never committed was read */
+    const listed = (name, files) => unreadRepo(name, Object.assign({ 'docs/a.md': dinner, 'scripts/clean-copy.js': fs.readFileSync(__filename) }, files));
+    const byList = (r, out) => spawn(process.execPath, [path.join(r, 'scripts', 'clean-copy.js'), '--map', labMap, '--out', out], { cwd: r, env: noGitEnv, encoding: 'utf8', timeout: 30000 });
+    const ownList = path.join('scripts', 'public-manifest.txt'), unnamed = 'A page the committed list does not name.';
+    const w11 = listed('s8-list', { [ownList]: '^docs/\n', 'notes/private.md': '# Notes\n\n' + unnamed + '\n' });
+    fs.appendFileSync(path.join(w11.r, ownList), '^notes/\n'); labGit(w11.r, 'update-index', '--skip-worktree', 'scripts/public-manifest.txt');
+    const listClean = gitOut(w11.r, 'status', '--porcelain') === '', c811 = byList(w11.r, at('s8-list-copy'));
+    mark(listClean && c811.status === 0 && lastLine(c811).startsWith(OK_LINE) && copied(at('s8-list-copy'), 'docs/a.md') === cleaned && listOf(at('s8-list-copy')) === 'docs' && !holds(at('s8-list-copy'), unnamed),
+      'with no --manifest, the repository\'s own allowed list is read from the last commit: a line added in the working folder and hidden by skip-worktree publishes nothing the committed list does not name',
+      (listClean ? '' : '(git status was not clean) ') + 'exit ' + c811.status + ' ' + JSON.stringify(lastLine(c811)) + ' [' + listOf(at('s8-list-copy')) + ']' + (holds(at('s8-list-copy'), unnamed) ? ', and the file the committed list does not name is in the copy' : ''));
+    const w11n = listed('s8-list-new', { 'notes/private.md': '# Notes\n\n' + unnamed + '\n' });
+    fs.writeFileSync(path.join(w11n.r, ownList), '^docs/\n^notes/\n');
+    const c811n = byList(w11n.r, at('s8-list-new-copy'));
+    mark(c811n.status === 1 && lastLine(c811n) === '- the allowed list (scripts/public-manifest.txt) is not a file in the last commit, and the copy reads it only from there, so nothing was written: commit it, then copy' && !fs.existsSync(at('s8-list-new-copy')),
+      'with no --manifest, an allowed list that stands in the working folder and was never committed is refused with its sentence, and no folder is made',
+      'exit ' + c811n.status + ' ' + JSON.stringify(lastLine(c811n)) + (fs.existsSync(at('s8-list-new-copy')) ? ' [' + listOf(at('s8-list-new-copy')) + ']' : '') + (holds(at('s8-list-new-copy'), unnamed) ? ', and the file the committed list does not name is in the copy' : ''));
+    if (process.platform === 'win32') console.log('  --   C8.11 (a pipe) not run: Windows makes no named pipe in a folder');
+    else {
+      const w11p = listed('s8-list-pipe', { [ownList]: '^docs/\n' });
+      fs.rmSync(path.join(w11p.r, ownList));
+      let listPiped = true; try { execFileSync('mkfifo', [path.join(w11p.r, ownList)], { stdio: 'ignore' }); } catch (e) { listPiped = false; }
+      if (!listPiped) console.log('  --   C8.11 (a pipe) not run: mkfifo made no named pipe');
+      else {
+        const c811p = byList(w11p.r, at('s8-list-pipe-copy'));
+        mark(c811p.status === 0 && lastLine(c811p).startsWith(OK_LINE) && copied(at('s8-list-pipe-copy'), 'docs/a.md') === cleaned,
+          'with no --manifest, a named pipe at the allowed list\'s place in the working folder: the copy ends, OK, by the committed list (stopped after 30 s)',
+          c811p.error && c811p.error.code === 'ETIMEDOUT' ? 'it waited without end, stopped after 30 s' : 'exit ' + c811p.status + ' ' + JSON.stringify(lastLine(c811p)));
+      }
+    }
+    /* C8.12: what git stores under a file's id is kept only when it is a file's bytes (a blob). A tree can name a commit's
+       id at a file's place, and a commit's text holds who made it, name and address: copied, it would be published under
+       OK. The copy stops instead, and that text is in nothing it wrote */
+    const w12 = unreadRepo('s8-not-blob', { 'docs/a.md': '# A\n', 'docs/b.md': '# B\n' });
+    labGit(w12.r, 'update-index', '--cacheinfo', '100644,' + gitOut(w12.r, 'rev-parse', 'HEAD').trim() + ',docs/b.md'); labGit(w12.r, 'commit', '-q', '-m', 'lab');
+    const madeBy = 'lab@example.com', named12 = gitOut(w12.r, 'cat-file', '-t', 'HEAD:docs/b.md').trim() === 'commit', c812 = unreadRun(w12.r, at('s8-not-blob-copy'));
+    mark(named12 && c812.said === cannotRead(w12.n('docs/b.md'), 'docs/b.md', 'MISSING') && c812.got === undefined && !holds(at('s8-not-blob-copy'), madeBy),
+      'a listed file whose id in the last commit names a commit, not a file\'s bytes → the copy stops with the could-not-be-read sentence (MISSING), and who made that commit is in nothing it wrote',
+      (named12 ? '' : '(git kept no commit id at the file\'s place) ') + (c812.got ? 'it copied ' + c812.got.pairs.length + ' file(s) and returned' : firstLine(c812.said) || 'it said nothing') + (holds(at('s8-not-blob-copy'), madeBy) ? ', and the commit\'s author line is in the copy' : ''));
+    /* C8.13: what git stores for a listed file stood in for, with git replace, by text never committed (a made-up key).
+       git status is clean and nothing is staged, and git hands in the stand-in wherever it is not told to leave it out */
+    const w13 = unreadRepo('s8-replaced', { 'docs/a.md': '# A\n', 'docs/b.md': plainB });
+    const oid13 = gitOut(w13.r, 'rev-parse', 'HEAD:docs/b.md').trim();
+    const stand13 = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: w13.r, env: noGitEnv, input: plainB + keyText, encoding: 'utf8' }).trim();
+    labGit(w13.r, 'replace', oid13, stand13);
+    const replaced13 = gitOut(w13.r, 'status', '--porcelain') === '' && gitOut(w13.r, 'replace', '-l').trim() === oid13;
+    const c813 = unreadRun(w13.r, at('s8-replaced-copy'));
+    mark(replaced13 && !c813.said && copied(at('s8-replaced-copy'), 'docs/b.md') === plainB && !holds(at('s8-replaced-copy'), 'LAB-ONLY-FAKE-'),
+      'a listed file\'s stored text stood in for by git replace with text never committed (a made-up key), git status clean: the copy holds the committed bytes, and the key is in no file it wrote',
+      (replaced13 ? '' : '(git made no stand-in) ') + (firstLine(c813.said) || 'it copied') + (holds(at('s8-replaced-copy'), 'LAB-ONLY-FAKE-') ? ', and the key is in the copy' : ''));
+    /* C8.13b: the last commit stood in for by another with git replace, the index left as the last commit has it. The OK
+       line would name the last commit while the copy held the stand-in's files: it holds the last commit's */
+    const w13b = unreadRepo('s8-replaced-commit', { 'docs/a.md': '# A\n', 'docs/b.md': plainB });
+    const first13b = gitOut(w13b.r, 'rev-parse', 'HEAD').trim();
+    labGit(w13b.r, 'checkout', '-q', '-b', 'side'); fs.writeFileSync(path.join(w13b.r, 'docs', 'b.md'), '# B\n\nA line of the stand-in commit.\n'); commitLab(w13b.r);
+    const stand13b = gitOut(w13b.r, 'rev-parse', 'HEAD').trim();
+    labGit(w13b.r, 'checkout', '-q', '-'); labGit(w13b.r, 'replace', '-f', first13b, stand13b);
+    const c813l = unreadRun(w13b.r, at('s8-replaced-left-copy'));
+    mark(!c813l.said && c813l.got && c813l.got.commit === first13b && copied(at('s8-replaced-left-copy'), 'docs/b.md') === plainB && !holds(at('s8-replaced-left-copy'), 'stand-in commit'),
+      'the last commit stood in for by another with git replace, the index left as the last commit has it: the copy holds the last commit\'s files, under its name, and the stand-in\'s text is in no file it wrote',
+      (firstLine(c813l.said) || 'it copied') + (holds(at('s8-replaced-left-copy'), 'stand-in commit') ? ', and the stand-in commit\'s text is in the copy' : ''));
+    /* C8.13c: the same, and the index made to match the stand-in (git read-tree HEAD): read without the stand-in, the index
+       differs from the last commit, so it is refused as a staged change */
+    labGit(w13b.r, 'read-tree', 'HEAD');
+    const c813b = unreadRun(w13b.r, at('s8-replaced-commit-copy'));
+    mark(c813b.said === STAGED && !fs.existsSync(at('s8-replaced-commit-copy')),
+      'the last commit stood in for by another with git replace, and the index made to match the stand-in: refused as a staged change, and no folder is made',
+      (firstLine(c813b.said) || 'it copied') + (holds(at('s8-replaced-commit-copy'), 'stand-in commit') ? ', and the stand-in commit\'s text is in the copy' : ''));
+    /* C8.13d: the last commit stood in for, with git replace -f, by a tag naming an earlier commit with the same files.
+       Peeled through the stand-in, HEAD names the earlier commit, and the OK line would name a commit that is not the last
+       one: it names the last commit */
+    const w13d = unreadRepo('s8-replaced-head', { 'docs/a.md': '# A\n' });
+    const first13d = gitOut(w13d.r, 'rev-parse', 'HEAD').trim();
+    labGit(w13d.r, 'commit', '-q', '--allow-empty', '-m', 'lab'); labGit(w13d.r, 'tag', '-a', '-m', 'lab', 'lab-earlier', first13d);
+    const last13d = gitOut(w13d.r, 'rev-parse', 'HEAD').trim();
+    labGit(w13d.r, 'replace', '-f', last13d, gitOut(w13d.r, 'rev-parse', 'lab-earlier').trim());
+    const c813d = unreadRun(w13d.r, at('s8-replaced-head-copy'));
+    mark(!c813d.said && c813d.got && c813d.got.commit === last13d,
+      'the last commit stood in for by a tag naming an earlier commit with the same files (git replace -f): run() names the last commit, not the earlier one',
+      firstLine(c813d.said) || (c813d.got && c813d.got.commit === first13d ? 'it named the earlier commit' : 'it named ' + (c813d.got ? c813d.got.commit.slice(0, 12) : 'nothing')));
+    /* C8.8b: the mode of a file the copy writes as it is, without cleaning (a picture), comes from the commit too */
+    if (process.platform === 'win32') console.log('  --   C8.8b not run: Windows keeps no executable bit on a file');
+    else {
+      const w8b = unreadRepo('s8-mode-bytes', { 'docs/a.md': '# A\n', 'docs/tool.bin': Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0, 1, 2, 0xff]) });
+      labGit(w8b.r, 'update-index', '--chmod=+x', 'docs/tool.bin'); labGit(w8b.r, 'commit', '-q', '-m', 'lab');
+      fs.chmodSync(path.join(w8b.r, 'docs', 'tool.bin'), 0o644);
+      const c88b = unreadRun(w8b.r, at('s8-mode-bytes-copy'));
+      let m88b = 'no file'; try { m88b = (fs.statSync(path.join(at('s8-mode-bytes-copy'), 'docs', 'tool.bin')).mode & 0o777).toString(8); } catch (e) { /* nothing was written */ }
+      mark(!c88b.said && m88b === '755',
+        'a file committed 100755 that the copy writes as it is (a picture) is executable in the copy (755), whatever its mode in the working folder (644)',
+        firstLine(c88b.said) || 'docs/tool.bin ' + m88b);
+    }
+    /* C8.14: the folder the copy is made from is a folder of a larger repository, not its top. git ls-files names files from
+       the folder it runs in and the last commit names them from the top, so a listed docs/a.md was read as the larger
+       repository's docs/a.md, a file the list does not name: refused, and no folder is made */
+    const w14 = at('s8-nested'), topText14 = 'A line of the larger repository, outside the folder the copy is made from.';
+    fs.mkdirSync(path.join(w14, 'proj', 'docs'), { recursive: true }); fs.mkdirSync(path.join(w14, 'docs'));
+    fs.writeFileSync(path.join(w14, 'docs', 'a.md'), '# Top\n\n' + topText14 + '\n'); fs.writeFileSync(path.join(w14, 'proj', 'docs', 'a.md'), dinner);
+    commitLab(w14);
+    const c814 = unreadRun(path.join(w14, 'proj'), at('s8-nested-copy'));
+    mark(c814.said === 'the folder the copy is made from is inside a repository, not at its top, where git ls-files and the last commit would name a file by different paths, so nothing was written: copy from the top of its own repository' && !fs.existsSync(at('s8-nested-copy')),
+      'the copy made from a folder of a larger repository, not its top: refused with its sentence, no folder made, and the larger repository\'s file of the same name is in nothing it wrote',
+      (firstLine(c814.said) || 'it copied ' + JSON.stringify(copied(at('s8-nested-copy'), 'docs/a.md'))) + (holds(at('s8-nested-copy'), topText14) ? ' (the larger repository\'s file, under the listed name)' : ''));
+    /* C8.15: a listed file whose name says text, committed in UTF-32 (no .gitattributes line: these are the commit's own
+       bytes). It reads as a picture, so the copy wrote it as it was, never cleaned, and said OK with the mapped word inside */
+    const w15 = unreadRepo('s8-wide-commit', { 'docs/a.md': u32(dinner), 'docs/b.md': plainB });
+    const c815 = unreadRun(w15.r, at('s8-wide-commit-copy'));
+    let wide15 = null; try { wide15 = fs.readFileSync(path.join(at('s8-wide-commit-copy'), 'docs', 'a.md')); } catch (e) { /* not written */ }
+    mark(c815.said === textNamedPicture('docs/a.md', ['docs/a.md', 'docs/b.md']) && !(wide15 && wide15.includes(u32(T.who))),
+      'an allowed .md committed in UTF-32 holding a mapped word: it reads as a picture, so the copy stops with its own sentence, named by place and fingerprint, and the word is in no file it wrote',
+      (firstLine(c815.said) || (c815.got ? 'it said OK' : 'it said nothing')) + (wide15 && wide15.includes(u32(T.who)) ? ', and the copy holds the made-up name in UTF-32, never cleaned' : ''));
     /* C1.7c: run()'s own refusal is reached past ruleFault by a tracked name holding \..\, which git keeps on Linux and on
        a Mac as one plain name and Windows reads as a step out of its folder. Last, because it adds a file to the lab */
     if (process.platform === 'win32') console.log('  --   C1.7c and C1.7e not run: on Windows \\ is a step between folders, so git keeps no name holding it');
