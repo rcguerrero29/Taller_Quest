@@ -1450,6 +1450,21 @@ function t3Bike(grp){const P=typeof BIKEPARK==="object"&&BIKEPARK?BIKEPARK.at:nu
   m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);
   m.position.set(P.x+0.5,0,P.y+0.5);
   grp.add(m);}
+const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvis, in squares */
+/* ═══ SEATED (ride step 7b) ═══ While the motorbike is ridden (bikeRidden() answers its parked place, engine/engine.js; null
+   when it is not ridden), his body B is set on it: on its square, at the seat the shape library gives (SHAPES.motorbike.points.seat,
+   in the bike's own frame, turned as t3Bike turns the bike, from its `.front` onto DIRS[BIKETURN[turn]]), turned the way the
+   bike faces, and its hips raised to the seat's height plus SITLIFT by a crouch below 0 (t3BodyPose lets his hips down by
+   `crouch`, his feet kept on the ground, so a crouch below 0 lifts them and his legs hang, bent only where his own legs are
+   longer than the seat is high). The bike stands on the ground at height 0, as t3Bike sets it, and so does its seat. Returns
+   {crouch} when he is seated and null otherwise (then B is left as it was). ASSUMED: his hands stay at his sides until a
+   later step reaches them to the grips. */
+function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
+  if(!P||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return null;
+  const lib=SHAPES.motorbike,st=lib.points&&lib.points.seat,f=lib.front,d=DIRS[BIKETURN[P.turn]];if(!st||!f||!d)return null;
+  const a=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]),c=Math.cos(a),s=Math.sin(a),S=B.userData.skel,sc=B.scale.y||1;
+  B.position.set(P.x+0.5+st[0]*c+st[2]*s,0,P.y+0.5-st[0]*s+st[2]*c);B.rotation.set(0,a,0);
+  return {crouch:S.joints.hips[2]-(st[1]+SITLIFT)/sc};}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
   if(Q.length<3)return Q;
@@ -3614,10 +3629,14 @@ function t3Body(dt){
   if(moving&&go>0&&go<1&&dt>0){const n=Math.min(BODYSTEPS[1],Math.max(BODYSTEPS[0],go/dt/(2*S.stride*sc)));
     B.userData.phase=(B.userData.phase||0)+Math.PI*n*dt;}
   B.visible=true;B.position.set(fx+0.5,lift,fy+0.5);B.rotation.set(0,B.userData.turn?lightTurn(B,Math.atan2(dx,dy),dt):Math.atan2(dx,dy),0);B.scale.setScalar(sc);
+  /* ON THE MOTORBIKE (ride step 7b): while it is ridden (bikeRidden, engine/engine.js) he sits on it, wherever he stands
+     (t3BikeSeat): on its seat, turned the way it faces, still, and not walking */
+  const seat=t3BikeSeat(B);
   t3BodyLight(B);
   /* his stance, and over it the petal moment (mq-v286): from the moment the engine says it began, until he moves on */
-  const pm=typeof petalMoment!=="undefined"&&petalMoment&&!moving;if(pm){if(!B.userData.petalT)B.userData.petalT=Date.now();}else B.userData.petalT=0;
-  bodyPetal(B,pm?Date.now()-B.userData.petalT:-1,()=>t3BodyPose(B,B.userData.phase||0,moving,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z))));
+  const pm=!seat&&typeof petalMoment!=="undefined"&&petalMoment&&!moving;if(pm){if(!B.userData.petalT)B.userData.petalT=Date.now();}else B.userData.petalT=0;
+  bodyPetal(B,pm?Date.now()-B.userData.petalT:-1,()=>{if(seat)B.userData.crouch=seat.crouch;
+    t3BodyPose(B,B.userData.phase||0,moving&&!seat,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z)));});
   /* the card's rule, the body's too: a wall never hides the person you steer, unless he is down a hole or the drone is
      the one steered (t3Actors) — so draw3d draws him again over the street (t3BodyThrough) */
   B.userData.through=!DRONE.on&&lift>=0;

@@ -952,6 +952,15 @@ const isSolid=(x,y)=>{const w=CW();return x<0||y<0||x>=w.W||y>=w.H||shutToPeople
    loading onto its square, or the camera turning to 3D while you stand there, leaves you there, free to step off. */
 function bikeInWay(x,y){const P=BIKEPARK.at;
   return !!(P&&P.world===world&&P.x===x&&P.y===y&&camMode==="3d"&&window.THREE&&typeof T3!=="undefined"&&T3&&!T3.fail);}
+/* ═══════════ THE MOTORBIKE RIDDEN (ride step 7a, mq-v368) ═══════════
+   Whether you are on the motorbike. BIKERIDE is this block's own: on or off, written here and nowhere else (bike-seam,
+   sentence 8), and read elsewhere only through bikeRidden(). bikeRidden() answers the place the motorbike is parked in this
+   world (BIKEPARK.at, the boot's frozen copy, read and never written) while it is on, and null otherwise, so a world with
+   no motorbike can never be ridden, and the 3D body sits on it without naming either (ride step 7b). Nothing
+   turns it on yet: getting on and off is ride step 8. ASSUMED: changing world while on leaves it on, and bikeRidden()
+   answers false there until a world that parks the motorbike; step 8 decides what getting off at a door does. */
+let BIKERIDE=false;
+function bikeRidden(){const P=BIKEPARK.at;return BIKERIDE&&P&&P.world===world?P:null;}
 /* the same question about a world you are not standing in — used by the discoverability audit */
 const isSolidAt=(id,x,y)=>{const w=WORLDS[id];return !w||x<0||y<0||x>=w.W||y>=w.H||SOLID.has(w.grid[y][x])||w.grid[y][x]==="N";};
 const glyphAt=(id,x,y)=>{const w=WORLDS[id];return (w&&w.rows[y]&&w.rows[y][x])||null;}; /* the glyph a tile is made of — what its art and its TILES row are looked up by. Decor that is painted ON a wall needs it (a mural has to know the wall has windows in it). */

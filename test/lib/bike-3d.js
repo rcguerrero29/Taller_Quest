@@ -129,6 +129,9 @@ const SPOT = { bk: [9, 6], bm: [7, 4] };
 /* the way the front faces at each turn, map x and map y, by hand (engine/engine.js, "THE MOTORBIKE PARKED IN A WORLD": 0 faces
    +y, down the rows; 1 -x; 2 -y; 3 +x); in 3D map x is x and map y is z */
 const FACE = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+/* seated (sentence 13): the heights asked, the body's least, its middle and its most (the body's "height" choice), and how far his hips may sit
+   above the seat (his pelvis, and a little more) and from it across the ground, in squares */
+const SEATH = [0.75, 1, 1.25], SEATUP = 0.08, SEATOFF = 0.02;
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -260,6 +263,33 @@ function walkOf([d, tries]) {
     if (!free) return { free }; return { in3: ask('3d'), top: ask('top'), free }; }
   finally { w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); Object.keys(n).forEach(k => delete n[k]); Object.assign(n, JSON.parse(n0));
     world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
+}
+
+/* in a page (sentence 13, ride step 7): him on the square west of the motorbike parked at d, built in 3D at noon; for each height
+   of his body, the motorbike ridden (BIKERIDE set on by hand: nothing turns it on until step 8) and the frame drawn: where his
+   hips are, against the seat the library gives, turned as the bike is; then set off again and drawn: his body back where he
+   stands, and the frame the same as before it was ridden */
+function seatOf([d, heights]) {
+  const H = window.__B3; H.prep(); const keep = { world, px, py, fx, fy, cam: camMode, moving, held, yaw: T3.yaw, body: look.body, ride: BIKERIDE };
+  /* worked out here from the way it faces, not by the engine's turn: the seat `st[2]` along that way, `st[0]` to its left (the
+     bike's +x is its left, as a person's is), and he faces that way (a body faces +z at no turn, as the bike's front does) */
+  const st = SHAPES.motorbike.points.seat, v = DIRS[BIKETURN[d.turn]], a = Math.atan2(v[0], v[1]);
+  const want = [d.x + 0.5 + st[2] * v[0] + st[0] * v[1], st[1], d.y + 0.5 + st[2] * v[1] - st[0] * v[0]];
+  const frame = () => { T3.renderer.render(T3.scene, T3.cam); const px = H.read3(); return px ? H.hash(px) : null; };
+  const hips = () => { const B = T3.body; if (!B || !B.visible) return null; const p = B.userData.joints.hips.getWorldPosition(new THREE.Vector3());
+    return { x: p.x, y: p.y, z: p.z, turn: B.rotation.y, bx: B.position.x, bz: B.position.z }; };
+  if (!BODYON) return { nobody: true };   /* a world that takes no body for him (BODYTAKE) draws his card: there is nothing to seat */
+  try { const out = [];
+    for (const h of heights) { look.body = Object.assign({}, keep.body || {}, { height: h }); BIKERIDE = false;
+      if (!H.build3(d.world, d.x - 1, d.y, 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
+      const off0 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
+      BIKERIDE = true; const on = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), ridden: !!bikeRidden() }; });
+      BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
+      out.push({ h, off0, on, off1 }); }
+    /* set on, and asked in every other world: ridden in none, since the motorbike is parked in this one alone */
+    BIKERIDE = true; const elsewhere = Object.keys(WORLDS).filter(id => { world = id; return id !== d.world && !!bikeRidden(); }); BIKERIDE = false;
+    return { want, turn: a, out, stand: [d.x - 1 + 0.5, d.y + 0.5], elsewhere };
+  } finally { BIKERIDE = keep.ride; look.body = keep.body; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
 }
 
 /* in a page: every world of the pack as it ships, built in 3D with him on its first tile a person may stand on, at noon and at
@@ -612,6 +642,25 @@ async function bike3dCheck({ browser, file, boot, alone }) {
     else { if (r.in3.on) F.push(nm + ': in 3D a person who wanders stepped onto its square ' + r.in3.on + ' time(s) in ' + r.in3.moved + ' steps, and they walk round it');
       if (!r.top.on) F.push(nm + ': in the top camera a person who wanders never stepped onto its square in ' + r.top.moved + ' steps, and nothing is drawn there, so they may');
       if (!F.length || r.in3.on === 0) said.push(nm + ': in 3D 0 of ' + r.in3.moved + ' steps onto it; in the top camera ' + r.top.on + ' of ' + r.top.moved); }
+    await P.pp.close(); }
+  /* ── 13 · SEATED (ride step 7): ridden, his hips sit on the seat at every height, turned as the bike is; set off, he stands as before ── */
+  for (const p of PARKS(NAMES).slice(0, 2)) { const nm = 'seated, ' + p.name, P = await open({ street: true, bike: p.d, viewport: { width: 720, height: 900 } });   /* a screen the body is drawn on (BODYSCREEN); turns 0 and 1 */ errs(nm, P);
+    const r = await P.pp.evaluate(seatOf, [p.d, SEATH]).catch(e => ({ err: e.message })), ang = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x)));
+    if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+    else if (r.nobody) said.push(nm + ': this world takes no body for him (BODYTAKE), so his card stands and nothing was seated');
+    else { const got = [];
+      r.out.forEach(o => { const at = 'at height ' + o.h;
+        if (!o.off0.at || !o.on.at || !o.off1.at) { F.push(nm + ': ' + at + ' his body was not drawn, so nothing was measured'); return; }
+        if (!o.off0.f || o.off0.f !== o.off1.f) F.push(nm + ': ' + at + ' the frame after riding and getting off differs from the frame before, and nothing of his is left on it');
+        if (Math.abs(o.off1.at.bx - r.stand[0]) > 1e-6 || Math.abs(o.off1.at.bz - r.stand[1]) > 1e-6) F.push(nm + ': ' + at + ' set off, he stands at ' + o.off1.at.bx.toFixed(3) + ',' + o.off1.at.bz.toFixed(3) + ', and he stands where he is, ' + r.stand.join(','));
+        if (!o.on.ridden) { F.push(nm + ': ' + at + ' set on, bikeRidden() says it is not ridden'); return; }
+        const up = o.on.at.y - r.want[1], off = Math.hypot(o.on.at.x - r.want[0], o.on.at.z - r.want[2]);
+        if (!(up >= 0 && up <= SEATUP)) F.push(nm + ': ' + at + ' ridden, his hips are ' + up.toFixed(3) + ' above the seat, and they sit from 0 to ' + SEATUP + ' above it');
+        if (off > SEATOFF) F.push(nm + ': ' + at + ' ridden, his hips are ' + off.toFixed(3) + ' from the seat across the ground, and they sit within ' + SEATOFF + ' of it');
+        if (ang(o.on.at.turn - r.turn) > 1e-6) F.push(nm + ': ' + at + ' ridden, he faces ' + o.on.at.turn.toFixed(3) + ', and the bike faces ' + r.turn.toFixed(3));
+        got.push(o.h + ': ' + up.toFixed(3) + ' up, ' + off.toFixed(3) + ' off'); });
+      if (r.elsewhere.length) F.push(nm + ': set on, it is ridden in ' + r.elsewhere.join(', ') + ', and it is parked in ' + p.d.world + ' alone');
+      if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before'); }
     await P.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */

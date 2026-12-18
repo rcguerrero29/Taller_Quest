@@ -1939,3 +1939,31 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   the game's loop off, and the loop is what turns the figure; the check reads the way he faces from the game itself.
 - **Not done.** Nobody who wanders walks round it (step 5); a walker who wanders into its square in 3D still stands in it.
   The front and iso cameras draw nothing of it, so it is never in the way there. No phone measured.
+
+### 2026-12-17 · seated on the motorbike in 3D (mq-v368, mq-v369)
+- **Asked** (the motorbike ride's steps, confirmed by the owner on 2026-12-14, step 7 of 17): while the motorbike is ridden, his
+  3D body sits on it, turned the way it faces, at every height of his body. Nothing turns riding on yet: getting on and off is
+  step 8, so nothing changes in play.
+- **Built.** `engine/engine.js`, grep `THE MOTORBIKE RIDDEN`: `BIKERIDE` (on or off), written in its block alone, and
+  `bikeRidden()`, which answers the place the motorbike is parked in this world while it is on, and null otherwise.
+  `engine/engine3d.js`, grep `SEATED`: `t3BikeSeat(B)` sets his body on the bike's square at the seat the shape library gives
+  (`SHAPES.motorbike.points.seat`, turned as the bike is turned), facing the bike's way, its hips raised to the seat's height
+  plus `SITLIFT` (0.03) by a crouch below 0; his feet stay on the ground, so his legs hang, bent only where they are longer than
+  the seat is high. `t3Body` asks it each frame; while seated he does not walk and the petal moment waits. ASSUMED, said in
+  the code: his hands stay at his sides until a later step reaches them to the grips; changing world while on leaves it on,
+  and it answers null until a world that parks it. `GAMEV` and `CACHE` mq-v368 (the state), then mq-v369 (the seat).
+- **Checked.** `test/lib/bike-seam.js` reads two more blocks: the ridden state (its own `BIKERIDE` written there and nowhere
+  else, read elsewhere through `bikeRidden()` alone, `BIKEPARK` only read) and the seat (it reads `BIKETURN` and nothing else);
+  red with the block missing and on four plants. `test/lib/bike-3d.js` sentence 13, on the test street, turns 0 and 1, heights
+  0.75, 1 and 1.25: ridden, his hips sit 0 to 0.08 above the seat (0.030 measured) and within 0.02 of it across the ground
+  (0.000), facing the bike's way, worked out from the way it faces rather than by the engine's own turn; set off, he stands
+  where he was and the frame is the one drawn before; ridden in no other world. Red on the old engine and on six plants (not
+  seated, too high, the seat on the wrong end, facing backward, left raised after getting off, ridden in every world). A world
+  that takes no body for him (the gauge's) says so and seats none.
+- **Cost**: none drawn; one question a frame while his body stands.
+- **Looked at** (`docs/mocks/2026-12-17-ride-step-7/`, a tablet-size page at noon, red and cream, turn 1, side on). At all
+  three heights he sits on the seat facing the bike's front, his feet down on the ground beside it, as a rider stopped does.
+  At 1.25 he is large against the bike: the bike's size against a tall body is a question for the owner, not changed here.
+- **Not done.** On a screen under 480 pixels on its short side (`BODYSCREEN`, a phone held upright) his card is drawn, not a
+  body, so nothing sits there yet: the card when ridden is a question for step 8 or 9. Hands to the grips, feet to the pegs,
+  and getting on and off (step 8). No phone measured.
