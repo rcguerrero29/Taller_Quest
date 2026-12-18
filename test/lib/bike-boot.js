@@ -527,8 +527,8 @@ const DICE0 = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;
 /* the game's own loop never runs on these pages (nothing walks, nothing moves between two pages); a frame is drawn by hand */
 const LOOPOFF = 'window.requestAnimationFrame=function(){return 0;};';
 
-async function bikeBootCheck({ browser, file, boot, alone }) {
-  const F = recordFaults(), said = [];
+async function bikeBootCheck({ browser, file, boot, alone, records = true }) {   /* records: false only from --records-elsewhere (test/engine.smoke.js) */
+  const F = records ? recordFaults() : [], said = [];
   const shapesSrc = fs.existsSync(path.join(ROOT, 'engine/shapes.js')) ? fs.readFileSync(path.join(ROOT, 'engine/shapes.js'), 'utf8') : null;
   if (shapesSrc === null) { F.push('this tree has no engine/shapes.js, so the motorbike\'s colourways cannot be read and nothing was asked'); return F; }
   let NAMES;
