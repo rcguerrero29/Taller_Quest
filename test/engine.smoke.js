@@ -37,6 +37,12 @@ function findChromium() {
 (async () => {
   const args = process.argv.slice(2);
   const idx = args[args.indexOf('--index') + 1];
+  /* THE RECORDS KEPT ELSEWHERE (2026-12-18). The motorbike's checks also read that this repository's documents record it (the
+     tags, the new-world list, the 3D log, the register, the check picker). A copy of the engine kept in another repository, which
+     does not keep those documents, says so with `--records-elsewhere`: those record sentences are not asked there, and a line says
+     so. It is refused, as a failure, in a tree whose own tags document does keep the motorbike's row, so it can never be used to
+     skip records that are here. */
+  const recordsElsewhere = args.includes('--records-elsewhere');
   if (!args.includes('--index') || !idx) { console.error('usage: node test/engine.smoke.js --index <path to an index.html> [--part map|body|rest]'); process.exit(2); }
   /* ONE PART OF THIS FILE, WHEN ASKED (2026-11-14). A run of every check against a world with a 3D camera took 386 to 476 s
      of the 480 s the gauge and the oven world allow it (test/gauge.js, test/horno.js), and a limit raised each time the
@@ -4714,9 +4720,14 @@ function findChromium() {
      does; a test street of its own, on pages of its own (never any pack's content), parks a good declaration and nothing
      more, refuses each fault with one warning, refuses a game without the 3D camera, and stays closed when the declaration
      or the rules throw. The check is test/lib/bike-boot.js, a file of its own so a fault can be planted against it alone. */
+  /* the motorbike's records: read here unless --records-elsewhere is given in a tree that does not keep them (see the top) */
+  const tagsHere = (() => { try { return require('fs').readFileSync(require('path').join(__dirname, '..', 'docs', 'TAGS.md'), 'utf8'); } catch (e) { return ''; } })();
+  if (recordsElsewhere && /BIKEAT/.test(tagsHere)) fails.push('--records-elsewhere was given, and this tree\'s docs/TAGS.md records the motorbike (BIKEAT), so its records are here and are read');
+  else if (recordsElsewhere) console.log('  COUNT-ONLY: the motorbike\'s records were not read: --records-elsewhere, and this tree\'s docs/TAGS.md does not record it');
+  const records = !(recordsElsewhere && !/BIKEAT/.test(tagsHere));
   {
     const bikeBoot = require('./lib/bike-boot.js');
-    const BB = await bikeBoot({ browser, file, page, boot });
+    const BB = await bikeBoot({ browser, file, page, boot, records });
     fails.push(...BB.map(m => 'the motorbike at boot: ' + m));
   }
 
@@ -4727,7 +4738,7 @@ function findChromium() {
      test/lib/bike-3d.js, a file of its own so a fault can be planted against it alone. */
   {
     const bike3d = require('./lib/bike-3d.js');
-    const B3 = await bike3d({ browser, file, page, boot });
+    const B3 = await bike3d({ browser, file, page, boot, records });
     fails.push(...B3.map(m => 'the motorbike parked in 3D: ' + m));
   }
 

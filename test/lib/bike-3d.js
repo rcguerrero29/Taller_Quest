@@ -499,8 +499,8 @@ async function openPage(browser, file, boot, alone, { street, bike, base, viewpo
   return { pp, err, hit, s };
 }
 
-async function bike3dCheck({ browser, file, boot, alone }) {
-  const F = callFaults().concat(recordFaults()), said = [], json = v => JSON.stringify(v);
+async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /* records: false only from --records-elsewhere (test/engine.smoke.js) */
+  const F = callFaults().concat(records ? recordFaults() : []), said = [], json = v => JSON.stringify(v);
   const shapesSrc = fs.existsSync(path.join(ROOT, 'engine/shapes.js')) ? fs.readFileSync(path.join(ROOT, 'engine/shapes.js'), 'utf8') : null;
   if (shapesSrc === null) { F.push('this tree has no engine/shapes.js, so the motorbike\'s colourways cannot be read and nothing was asked'); return F; }
   let NAMES;
