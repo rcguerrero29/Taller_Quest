@@ -120,7 +120,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
-const { STREET, PREFIX } = require('./bike-boot.js');   /* the test street and the boot's first lines that stand it, never copied */
+const { STREET, PREFIX, packOwnOut } = require('./bike-boot.js');   /* the test street and the boot's first lines that stand it, never copied */
 
 /* ── WHERE IT STANDS ON THE STREET, written here by hand ── */
 /* the hero's spots, one in each street world, each beside where a motorbike is parked below (the camera's default stop, south
@@ -490,6 +490,7 @@ async function openPage(browser, file, boot, alone, { street, bike, base, viewpo
     if ((street || bike) && p.endsWith('/engine/boot.js')) { hit.push('boot');
       return r.fulfill({ status: 200, contentType: 'text/javascript', body: (street ? PREFIX : '') + (bike ? 'const BIKEAT=' + JSON.stringify(bike) + ';\n' : '') + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
     for (const f of ['engine/engine.js', 'engine/engine3d.js']) if (base && p.endsWith('/' + f)) { hit.push(f); return r.fulfill({ status: 200, contentType: 'text/javascript', body: base[f] }); }
+    if (street || bike) { const out = packOwnOut(p, hit); if (out !== null) return r.fulfill({ status: 200, contentType: 'text/javascript', body: out }); }
     return r.continue(); });
   await pp.goto('file://' + file); await boot(pp);
   const s = await pp.evaluate(() => ({ engine: typeof t3Build === 'function' && typeof BIKEPARK === 'object' && !!window.__B3, t3Bike: typeof t3Bike === 'function',
