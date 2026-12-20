@@ -1967,3 +1967,29 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** On a screen under 480 pixels on its short side (`BODYSCREEN`, a phone held upright) his card is drawn, not a
   body, so nothing sits there yet: the card when ridden is a question for step 8 or 9. Hands to the grips, feet to the pegs,
   and getting on and off (step 8). No phone measured.
+
+### 2026-12-20 · getting on and off the motorbike in 3D (mq-v370, mq-v371, mq-v372)
+- **Asked** (the motorbike ride's steps, confirmed by the owner on 2026-12-14, step 8 of 17; how he gets on and off, his choice
+  of 2026-12-20): beside the parked motorbike in the 3D camera a button gets him on, and on it the same button gets him off;
+  Enter, Space or a tap presses it, and Escape gets him off. He never gets on by walking into it. Riding is step 9.
+- **Built.** `engine/engine.js`, grep `THE MOTORBIKE, GETTING ON AND OFF`: `bikeSwap(go)` answers `"on"`, `"off"`, `"noroom"`
+  or null, and moves him only when `go`. On: from a side square, onto the bike's square, facing its way. Off: onto its left,
+  then its right, then behind, then ahead, the first square that is free and not a door; none free answers `"noroom"` and he
+  stays on. grep `THE MOTORBIKE'S BUTTON`: the read button says Get on the motorbike / Subir a la moto beside it and Get off /
+  Bajar de la moto on it (a pack may say its own words: `bikeOn`, `bikeOff`, `bikeNoRoom`); boxed in, pressing it says
+  No room to get off here. / Aquí no hay espacio para bajar. Escape gets off when no panel or paper is open. Since 8c, on the
+  motorbike the step keys move him nowhere (until step 9), and `bikeRidden()` gets him off where he stands in any camera but
+  3D or in any world but its own. ASSUMED, said in the code: the motorbike stays where it is parked; getting off at a door is
+  never chosen.
+- **Checked.** `test/lib/bike-seam.js` reads one more block (getting on and off: reads `BIKEPARK` and `BIKETURN`, writes
+  `BIKERIDE`), red before the code. `test/lib/bike-3d.js` sentence 14 (on from every free side, off onto the first free side
+  in order, boxed in stays on, nothing two squares off, at a corner, while stepping, in the top camera or another world; where
+  it is parked does not move), red on the engine before step 8; sentence 15 (the button in both languages, a tap on, Escape
+  off, boxed in the words of no room and he stays on, none in the top camera), red on the engine without the button and on its
+  Escape lines alone with Escape unhooked; sentence 16 (the four step keys move him nowhere; the top camera and another world
+  get him off and he stays off), red on all four keys with the keys left live and on its camera and world lines with the
+  getting off taken out.
+- **Cost**: none drawn; one question each time the read button is placed.
+- **Not done.** Riding (step 9: the same keys as walking, about twice walking speed, on its own street; a door or the district
+  only after getting off, the owner's choice of 2026-12-20). Hands to the grips and feet to the pegs. The card on a phone held
+  upright when ridden. No phone measured.
