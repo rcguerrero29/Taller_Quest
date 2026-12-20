@@ -627,12 +627,14 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       said.push(nm + ': in 3D a step into it turned him where he stood; in the top camera he walked onto its square'); }
     await P.pp.close(); }
   { const A = await open({}); errs('in your way, the pack as it ships', A);
-    const r = await A.pp.evaluate(() => { const keep = { world, cam: camMode }; let n = 0, t = 0;
-      try { window.__B3.prep(); camSet('3d'); Object.keys(WORLDS).forEach(id => { const w = WORLDS[id]; world = id; for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) { t++; if (bikeInWay(x, y)) n++; } }); return { n, t }; }
+    /* a pack that parks its own motorbike has it in the way on its own square and nowhere else; a pack that parks none, nowhere */
+    const r = await A.pp.evaluate(() => { const keep = { world, cam: camMode }, way = [], P = BIKEPARK.at; let t = 0;
+      try { window.__B3.prep(); camSet('3d'); Object.keys(WORLDS).forEach(id => { const w = WORLDS[id]; world = id; for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) { t++; if (bikeInWay(x, y)) way.push(id + ' ' + x + ',' + y); } });
+        return { way, t, own: P ? P.world + ' ' + P.x + ',' + P.y : null }; }
       finally { world = keep.world; camSet(keep.cam); } }).catch(e => ({ err: e.message }));
     if (r.err) F.push('in your way, the pack as it ships: ' + r.err + ', so nothing was asked');
-    else if (r.n) F.push('in your way, the pack as it ships: the motorbike is in the way on ' + r.n + ' square(s) with the camera in 3D, and the pack parks nothing');
-    else said.push('in your way, the pack as it ships: in the way on none of its ' + r.t + ' squares in 3D');
+    else if (r.own ? r.way.join('|') !== r.own : r.way.length) F.push('in your way, the pack as it ships: the motorbike is in the way on ' + (r.way.join(', ') || 'no square') + ' with the camera in 3D, and the pack parks ' + (r.own ? 'it on ' + r.own + ' alone' : 'nothing'));
+    else said.push('in your way, the pack as it ships: in the way on ' + (r.own ? 'its own square, ' + r.own + ', alone' : 'none') + ' of its ' + r.t + ' squares in 3D');
     await A.pp.close(); }
   /* ── 12 · WALKED ROUND (ride step 5): a person who wanders never steps onto it in 3D; in the top camera one may ── */
   { const p = PARKS(NAMES)[0], nm = 'walked round, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
