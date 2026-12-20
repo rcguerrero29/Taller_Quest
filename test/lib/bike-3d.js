@@ -321,6 +321,25 @@ function buttonOf(d) {
   } finally { window.toast = toast0; w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); BIKERIDE = keep.ride; lang = keep.lang; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; camSet(keep.cam); }
 }
 
+/* in a page (sentence 16, ride step 8c): on the motorbike parked at d, a held step key moves him nowhere; the top camera gets
+   him off where he stands, and so does another world, and coming back to 3D or to its world does not put him back on */
+function idleOf(d) {
+  const H = window.__B3; H.prep(); const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, ride: BIKERIDE };
+  const side = ['left', 'right', 'up', 'down'].map(k => [d.x + DIRS[k][0], d.y + DIRS[k][1]]).find(([x, y]) => H.free(d.world, x, y) && !portalAt(d.world, x, y));
+  const still = () => { moving = false; fx = px; fy = py; held = null; }, on = () => { BIKERIDE = false; H.stand(d.world, side[0], side[1]); camSet('3d'); still(); const r = bikeSwap(true); still(); return r; };
+  const out = {};
+  try {
+    if (!side) return { err: 'no side of it is free on the test street' };
+    if (!H.build3(d.world, side[0], side[1], 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
+    out.got = on(); out.keys = {};
+    for (const k of ['up', 'down', 'left', 'right']) { held = k; tryStep(); out.keys[k] = { at: [px, py], moving, ridden: !!bikeRidden() }; still(); }
+    on(); camSet('top'); out.top = { ridden: !!bikeRidden(), at: [px, py] }; camSet('3d'); out.back3d = !!bikeRidden();
+    const o = Object.keys(WORLDS).find(id => id !== d.world); out.other = o || null;
+    if (o) { on(); world = o; out.away = !!bikeRidden(); world = d.world; out.home = !!bikeRidden(); }
+    return out;
+  } finally { BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; camSet(keep.cam); }
+}
+
 /* in a page (sentence 13, ride step 7): him on the square west of the motorbike parked at d, built in 3D at noon; for each height
    of his body, the motorbike ridden (BIKERIDE set on by hand: nothing turns it on until step 8) and the frame drawn: where his
    hips are, against the seat the library gives, turned as the bike is; then set off again and drawn: his body back where he
@@ -752,6 +771,19 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (r.flat.bike) F.push(nm + ': in the top camera the button is the motorbike\'s (' + r.flat.text + '), and that camera draws nothing of it');
         said.push(nm + ': Get on and Get off in English and Spanish, a tap on, Escape off, boxed in it says so and he stays on, none in the top camera'); }
       await P.pp.close(); } }
+  /* ── 16 · WHILE ON (ride step 8c): the step keys move him nowhere; the top camera or another world gets him off ── */
+  for (const p of PARKS(NAMES).slice(0, 1)) { const nm = 'while on, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
+    const r = await P.pp.evaluate(idleOf, p.d).catch(e => ({ err: e.message })), d = p.d;
+    if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+    else {
+      if (r.got !== 'on') F.push(nm + ': getting on answered ' + r.got + ', so the keys were not asked');
+      Object.keys(r.keys).forEach(k => { const o = r.keys[k]; if (o.moving || o.at[0] !== d.x || o.at[1] !== d.y || !o.ridden) F.push(nm + ': the ' + k + ' key ' + (o.moving ? 'set him stepping' : 'left him') + ' at ' + o.at + (o.ridden ? ', on' : ', off') + '; on it the step keys do nothing until riding is built'); });
+      if (r.top.ridden) F.push(nm + ': in the top camera he is still on, and that camera gets him off');
+      else if (r.back3d) F.push(nm + ': back in 3D after the top camera he is on again, and he stays off');
+      if (r.other && r.away) F.push(nm + ': in ' + r.other + ' he is still on, and another world gets him off');
+      else if (r.other && r.home) F.push(nm + ': back in its world after ' + r.other + ' he is on again, and he stays off');
+      said.push(nm + ': the four step keys moved him nowhere; the top camera and ' + (r.other || 'no other world') + ' got him off, and he stayed off'); }
+    await P.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
   if (costs.length) console.log('  COUNT-ONLY: the motorbike parked in 3D costs ' + costs.map(c => c.name + ': ' + c.tris + ' triangles, ' + c.with + ' draw calls with it and ' + c.without + ' without').join('; '));

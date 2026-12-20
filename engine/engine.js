@@ -956,11 +956,11 @@ function bikeInWay(x,y){const P=BIKEPARK.at;
    Whether you are on the motorbike. BIKERIDE is this block's own: on or off, written here and nowhere else (bike-seam,
    sentence 8), and read elsewhere only through bikeRidden(). bikeRidden() answers the place the motorbike is parked in this
    world (BIKEPARK.at, the boot's frozen copy, read and never written) while it is on, and null otherwise, so a world with
-   no motorbike can never be ridden, and the 3D body sits on it without naming either (ride step 7b). Nothing
-   turns it on yet: getting on and off is ride step 8. ASSUMED: changing world while on leaves it on, and bikeRidden()
-   answers false there until a world that parks the motorbike; step 8 decides what getting off at a door does. */
+   no motorbike can never be ridden, and the 3D body sits on it without naming either (ride step 7b). bikeSwap gets you
+   on and off (ride step 8). Since step 8c, being anywhere but its world, or in any camera but 3D, gets you off where you
+   stand: asked here, so whoever asks next finds you off, and nothing else has to remember to. */
 let BIKERIDE=false;
-function bikeRidden(){const P=BIKEPARK.at;return BIKERIDE&&P&&P.world===world?P:null;}
+function bikeRidden(){const P=BIKEPARK.at;if(BIKERIDE&&(!P||P.world!==world||camMode!=="3d"))BIKERIDE=false;return BIKERIDE?P:null;}
 /* ═══════════ THE MOTORBIKE, GETTING ON AND OFF (ride step 8a, mq-v370) ═══════════
    bikeSwap(go) answers what can be done with the motorbike parked in this world, standing still: "on" (he stands on one of
    the four squares beside it, on foot, in the 3D camera, the only one that draws it), "off" (he is on it), or null (nothing:
@@ -974,7 +974,7 @@ function bikeRidden(){const P=BIKEPARK.at;return BIKERIDE&&P&&P.world===world?P:
 function bikeSwap(go){const P=BIKEPARK.at;
   if(!P||P.world!==world||moving||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
   const nm=(dx,dy)=>Object.keys(DIRS).find(k=>DIRS[k][0]===dx&&DIRS[k][1]===dy),way=BIKETURN[P.turn],f=DIRS[way];
-  if(BIKERIDE){const s=[[f[1],-f[0]],[-f[1],f[0]],[-f[0],-f[1]],[f[0],f[1]]].find(([dx,dy])=>!isSolid(P.x+dx,P.y+dy)&&!portalAt(world,P.x+dx,P.y+dy));
+  if(bikeRidden()){const s=[[f[1],-f[0]],[-f[1],f[0]],[-f[0],-f[1]],[f[0],f[1]]].find(([dx,dy])=>!isSolid(P.x+dx,P.y+dy)&&!portalAt(world,P.x+dx,P.y+dy));
     if(!s)return "noroom";if(!go)return "off";
     BIKERIDE=false;held=null;dir=nm(s[0],s[1]);px=P.x+s[0];py=P.y+s[1];moving=true;mt=0;return "off";}
   if(camMode!=="3d"||!window.THREE||typeof T3==="undefined"||!T3||T3.fail||Math.abs(px-P.x)+Math.abs(py-P.y)!==1)return null;
@@ -7115,6 +7115,7 @@ function worldDir(d){
 }
 function tryStep(){
   if(moving||!held||RIDE.on||DRONE.on||DRONE.want)return;   /* you cannot walk off a moving tram — nor while the keys are flying the drone (#271) */
+  if(bikeRidden())return;   /* on the motorbike the step keys do nothing until riding is built (ride step 9); Get off or Escape first */
   if(performance.now()<warpT)return;
   if(worldCovered())return;           /* nor behind a panel: a direction held when it opened waits for it to close (#274) */
   /* `dir` becomes the WORLD direction, so sprite facing and the move interpolation
