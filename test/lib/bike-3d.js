@@ -265,6 +265,35 @@ function walkOf([d, tries]) {
     world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
 }
 
+/* in a page (sentence 14, ride step 8a): getting on and off, asked of bikeSwap with the motorbike parked at d. The side he gets
+   off onto is worked out here from a table of each way's left (the plan's own: down's left is right, up's is left, left's is
+   down, right's is up), then its right, behind and ahead, never from the engine's vectors */
+function swapOf(d) {
+  const H = window.__B3; H.prep(); const w = WORLDS[d.world], grid0 = w.grid.map(r => r.slice()),
+    keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, ride: BIKERIDE };
+  const LEFT = { down: 'right', up: 'left', left: 'down', right: 'up' }, BACK = { down: 'up', up: 'down', left: 'right', right: 'left' };
+  const way = BIKETURN[d.turn], order = [LEFT[way], BACK[LEFT[way]], BACK[way], way], at = k => [d.x + DIRS[k][0], d.y + DIRS[k][1]];
+  const still = () => { moving = false; fx = px; fy = py; held = null; };
+  const out = { sides: [], far: null, diag: null, flat: null, other: null, walking: null, park0: JSON.stringify(BIKEPARK.at) };
+  try {
+    if (!H.build3(d.world, d.x - 1, d.y, 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
+    for (const k of ['up', 'down', 'left', 'right']) { const [x, y] = at(k); if (!H.free(d.world, x, y)) continue;
+      BIKERIDE = false; H.stand(d.world, x, y); camSet('3d'); const can = bikeSwap(false), did = bikeSwap(true);
+      out.sides.push({ k, can, did, at: [px, py], ridden: !!bikeRidden(), dir }); still(); BIKERIDE = false; }
+    const free = order.filter(k => { const [x, y] = at(k); return H.free(d.world, x, y) && !portalAt(d.world, x, y); });
+    BIKERIDE = true; H.stand(d.world, d.x, d.y); const offCan = bikeSwap(false), off = bikeSwap(true);
+    out.off = { can: offCan, did: off, at: [px, py], ridden: !!bikeRidden(), want: free.length ? at(free[0]) : null, park: JSON.stringify(BIKEPARK.at) };
+    still(); BIKERIDE = true; H.stand(d.world, d.x, d.y); order.forEach(k => { const [x, y] = at(k); if (y >= 0 && x >= 0 && y < w.H && x < w.W) w.grid[y][x] = 'N'; });
+    out.boxed = { did: bikeSwap(true), at: [px, py], ridden: !!bikeRidden() };
+    w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); BIKERIDE = false;
+    H.stand(d.world, d.x - 2, d.y); out.far = bikeSwap(false); H.stand(d.world, d.x - 1, d.y - 1); out.diag = bikeSwap(false);
+    H.stand(d.world, d.x - 1, d.y); moving = true; out.walking = bikeSwap(false); moving = false;
+    camSet('top'); out.flat = bikeSwap(false); camSet('3d');
+    const o = Object.keys(WORLDS).find(id => id !== d.world); if (o) { world = o; out.other = bikeSwap(false); world = d.world; }
+    return out;
+  } finally { w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; camSet(keep.cam); }
+}
+
 /* in a page (sentence 13, ride step 7): him on the square west of the motorbike parked at d, built in 3D at noon; for each height
    of his body, the motorbike ridden (BIKERIDE set on by hand: nothing turns it on until step 8) and the frame drawn: where his
    hips are, against the seat the library gives, turned as the bike is; then set off again and drawn: his body back where he
@@ -661,6 +690,21 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         got.push(o.h + ': ' + up.toFixed(3) + ' up, ' + off.toFixed(3) + ' off'); });
       if (r.elsewhere.length) F.push(nm + ': set on, it is ridden in ' + r.elsewhere.join(', ') + ', and it is parked in ' + p.d.world + ' alone');
       if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before'); }
+    await P.pp.close(); }
+  /* ── 14 · ON AND OFF (ride step 8a): beside it in 3D he gets on from every side; on it he gets off onto its left first; boxed in, he stays ── */
+  for (const p of PARKS(NAMES).slice(0, 2)) { const nm = 'on and off, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
+    const r = await P.pp.evaluate(swapOf, p.d).catch(e => ({ err: e.message })), d = p.d, way = ['down', 'left', 'up', 'right'][d.turn];
+    if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+    else {
+      if (r.sides.length < 2) F.push(nm + ': only ' + r.sides.length + ' side(s) of it are free on the test street, so getting on measures little');
+      r.sides.forEach(o => { if (o.can !== 'on' || o.did !== 'on' || o.at[0] !== d.x || o.at[1] !== d.y || !o.ridden || o.dir !== way)
+        F.push(nm + ': from its ' + o.k + ' side it answered ' + o.can + ' then ' + o.did + ', left him at ' + o.at + ' facing ' + o.dir + (o.ridden ? ', riding' : ', on foot') + '; he gets on onto ' + d.x + ',' + d.y + ' facing ' + way + ', riding'); });
+      if (!r.off.want) F.push(nm + ': no side of it is free, so getting off measures nothing');
+      else if (r.off.can !== 'off' || r.off.did !== 'off' || r.off.ridden || r.off.at[0] !== r.off.want[0] || r.off.at[1] !== r.off.want[1]) F.push(nm + ': getting off answered ' + r.off.can + ' then ' + r.off.did + ' and left him at ' + r.off.at + (r.off.ridden ? ' riding' : ' on foot') + '; he gets off onto ' + r.off.want + ' (its left first, then its right, behind, ahead), on foot');
+      if (r.off.park !== r.park0) F.push(nm + ': getting on and off moved where it is parked, from ' + r.park0 + ' to ' + r.off.park + ', and it stays where it is parked');
+      if (r.boxed.did !== 'noroom' || !r.boxed.ridden || r.boxed.at[0] !== d.x || r.boxed.at[1] !== d.y) F.push(nm + ': boxed in on every side it answered ' + r.boxed.did + ' and left him at ' + r.boxed.at + (r.boxed.ridden ? ' riding' : ' on foot') + '; it answers noroom and he stays on');
+      [['two squares off', r.far], ['a corner off', r.diag], ['while stepping', r.walking], ['in the top camera, which draws nothing of it', r.flat], ['in another world', r.other]].forEach(([w, v]) => { if (v !== null) F.push(nm + ': ' + w + ' it answered ' + v + ', and there is nothing to do'); });
+      if (r.sides.length >= 2 && r.off.want) said.push(nm + ': on from ' + r.sides.map(o => o.k).join(', ') + '; off onto ' + r.off.want + '; boxed in, he stayed on'); }
     await P.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */

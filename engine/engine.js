@@ -961,6 +961,25 @@ function bikeInWay(x,y){const P=BIKEPARK.at;
    answers false there until a world that parks the motorbike; step 8 decides what getting off at a door does. */
 let BIKERIDE=false;
 function bikeRidden(){const P=BIKEPARK.at;return BIKERIDE&&P&&P.world===world?P:null;}
+/* ═══════════ THE MOTORBIKE, GETTING ON AND OFF (ride step 8a, mq-v370) ═══════════
+   bikeSwap(go) answers what can be done with the motorbike parked in this world, standing still: "on" (he stands on one of
+   the four squares beside it, on foot, in the 3D camera, the only one that draws it), "off" (he is on it), or null (nothing:
+   no motorbike here, or he is stepping, on the tram, flying the drone, going through a door, or the world is covered). With
+   go true it does it. Getting on: a step onto its square, facing its way, and it is ridden (BIKERIDE, written here and in the
+   ridden block alone, bike-seam sentence 8). Getting off: a step onto the first free square of its left, its right, behind it
+   and ahead of it, read from the way it faces (its left is +x when it faces down, as a person's is); a free square is one he
+   may step onto that is no door. With none free it answers "noroom" and he stays on. It reads BIKEPARK and BIKETURN and
+   never writes them. Nothing asks it yet: the button and the keys are ride step 8b. ASSUMED: getting off leaves the motorbike
+   where it is parked (it moves only when ridden, step 9). */
+function bikeSwap(go){const P=BIKEPARK.at;
+  if(!P||P.world!==world||moving||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
+  const nm=(dx,dy)=>Object.keys(DIRS).find(k=>DIRS[k][0]===dx&&DIRS[k][1]===dy),way=BIKETURN[P.turn],f=DIRS[way];
+  if(BIKERIDE){const s=[[f[1],-f[0]],[-f[1],f[0]],[-f[0],-f[1]],[f[0],f[1]]].find(([dx,dy])=>!isSolid(P.x+dx,P.y+dy)&&!portalAt(world,P.x+dx,P.y+dy));
+    if(!s)return "noroom";if(!go)return "off";
+    BIKERIDE=false;held=null;dir=nm(s[0],s[1]);px=P.x+s[0];py=P.y+s[1];moving=true;mt=0;return "off";}
+  if(camMode!=="3d"||!window.THREE||typeof T3==="undefined"||!T3||T3.fail||Math.abs(px-P.x)+Math.abs(py-P.y)!==1)return null;
+  if(!go)return "on";
+  held=null;dir=way;px=P.x;py=P.y;moving=true;mt=0;BIKERIDE=true;return "on";}
 /* the same question about a world you are not standing in — used by the discoverability audit */
 const isSolidAt=(id,x,y)=>{const w=WORLDS[id];return !w||x<0||y<0||x>=w.W||y>=w.H||SOLID.has(w.grid[y][x])||w.grid[y][x]==="N";};
 const glyphAt=(id,x,y)=>{const w=WORLDS[id];return (w&&w.rows[y]&&w.rows[y][x])||null;}; /* the glyph a tile is made of — what its art and its TILES row are looked up by. Decor that is painted ON a wall needs it (a mural has to know the wall has windows in it). */
