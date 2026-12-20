@@ -294,6 +294,33 @@ function swapOf(d) {
   } finally { w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; camSet(keep.cam); }
 }
 
+/* in a page (sentence 15, ride step 8b): the read button beside the motorbike parked at d and on it, in English and Spanish;
+   a tap on it gets him on and off, Escape gets him off, boxed in it says there is no room and he stays on, and in the top
+   camera it is never the motorbike's. toast is caught while it is asked, and put back. */
+function buttonOf(d) {
+  const H = window.__B3; H.prep(); const w = WORLDS[d.world], grid0 = w.grid.map(r => r.slice()), said = [], toast0 = window.toast,
+    keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, ride: BIKERIDE, lang };
+  const b = $('read'), still = () => { moving = false; fx = px; fy = py; held = null; },
+    see = () => { checkRead(); return { hidden: !!b.hidden, text: b.textContent, bike: b.dataset.bike || null, ridden: !!bikeRidden() }; };
+  const side = ['left', 'right', 'up', 'down'].map(k => [d.x + DIRS[k][0], d.y + DIRS[k][1]]).find(([x, y]) => H.free(d.world, x, y) && !portalAt(d.world, x, y));
+  const out = {};
+  try {
+    window.toast = m => { said.push(String(m)); };
+    if (!side) return { err: 'no side of it is free on the test street' };
+    if (!H.build3(d.world, side[0], side[1], 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
+    for (const lg of ['en', 'es']) { lang = lg; BIKERIDE = false; H.stand(d.world, side[0], side[1]); camSet('3d'); still();
+      const r = { beside: see() }; b.click(); still(); r.tapped = see();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); still(); r.escaped = see();
+      out[lg] = r; }
+    lang = 'en'; BIKERIDE = true; H.stand(d.world, d.x, d.y); camSet('3d'); still();
+    ['up', 'down', 'left', 'right'].forEach(k => { const x = d.x + DIRS[k][0], y = d.y + DIRS[k][1]; if (y >= 0 && x >= 0 && y < w.H && x < w.W) w.grid[y][x] = 'N'; });
+    const n0 = said.length; out.boxed = see(); b.click(); still(); out.boxed.after = see(); out.boxed.toast = said.slice(n0);
+    w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); BIKERIDE = false;
+    H.stand(d.world, side[0], side[1]); camSet('top'); still(); out.flat = see();
+    return out;
+  } finally { window.toast = toast0; w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); BIKERIDE = keep.ride; lang = keep.lang; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; camSet(keep.cam); }
+}
+
 /* in a page (sentence 13, ride step 7): him on the square west of the motorbike parked at d, built in 3D at noon; for each height
    of his body, the motorbike ridden (BIKERIDE set on by hand: nothing turns it on until step 8) and the frame drawn: where his
    hips are, against the seat the library gives, turned as the bike is; then set off again and drawn: his body back where he
@@ -709,6 +736,22 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       [['two squares off', r.far], ['a corner off', r.diag], ['while stepping', r.walking], ['in the top camera, which draws nothing of it', r.flat], ['in another world', r.other]].forEach(([w, v]) => { if (v !== null) F.push(nm + ': ' + w + ' it answered ' + v + ', and there is nothing to do'); });
       if (r.sides.length >= 2 && r.off.want) said.push(nm + ': on from ' + r.sides.map(o => o.k).join(', ') + '; off onto ' + r.off.want + '; boxed in, he stayed on'); }
     await P.pp.close(); }
+  /* ── 15 · THE BUTTON (ride step 8b): Get on beside it, Get off on it, in both languages; a tap on and off, Escape off;
+     boxed in, the words of no room and he stays on; nothing of it in the top camera ── */
+  { const WORD = { en: ['Get on the motorbike', 'Get off', 'No room to get off here.'], es: ['Subir a la moto', 'Bajar de la moto', 'Aquí no hay espacio para bajar.'] };
+    for (const p of PARKS(NAMES).slice(0, 1)) { const nm = 'the button, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
+      const r = await P.pp.evaluate(buttonOf, p.d).catch(e => ({ err: e.message }));
+      if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+      else {
+        for (const lg of ['en', 'es']) { const o = r[lg], W = WORD[lg];
+          if (o.beside.hidden || o.beside.bike !== 'on' || o.beside.text !== W[0]) F.push(nm + ', in ' + lg + ': beside it the button is ' + JSON.stringify(o.beside) + ', and it shows "' + W[0] + '"');
+          if (!o.tapped.ridden || o.tapped.hidden || o.tapped.bike !== 'off' || o.tapped.text !== W[1]) F.push(nm + ', in ' + lg + ': a tap on it left ' + JSON.stringify(o.tapped) + ', and he is on with the button showing "' + W[1] + '"');
+          if (o.escaped.ridden || o.escaped.bike !== 'on') F.push(nm + ', in ' + lg + ': Escape on it left ' + JSON.stringify(o.escaped) + ', and he is off, beside it, the button showing "' + W[0] + '"'); }
+        const x = r.boxed;
+        if (x.bike !== 'noroom' || x.text !== WORD.en[1] || !x.after.ridden || x.toast.join('|') !== WORD.en[2]) F.push(nm + ': boxed in, the button was ' + JSON.stringify({ bike: x.bike, text: x.text }) + ', a tap left him ' + (x.after.ridden ? 'on' : 'off') + ' and said ' + JSON.stringify(x.toast) + '; it shows "' + WORD.en[1] + '", he stays on, and it says "' + WORD.en[2] + '" once');
+        if (r.flat.bike) F.push(nm + ': in the top camera the button is the motorbike\'s (' + r.flat.text + '), and that camera draws nothing of it');
+        said.push(nm + ': Get on and Get off in English and Spanish, a tap on, Escape off, boxed in it says so and he stays on, none in the top camera'); }
+      await P.pp.close(); } }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
   if (costs.length) console.log('  COUNT-ONLY: the motorbike parked in 3D costs ' + costs.map(c => c.name + ': ' + c.tris + ' triangles, ' + c.with + ' draw calls with it and ' + c.without + ' without').join('; '));
