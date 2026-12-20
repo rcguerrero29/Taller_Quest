@@ -386,6 +386,17 @@ if(typeof STRUCTURES==="undefined")window.STRUCTURES={};STRUCTURES.bk=[T.arcade]
 const OWNFILE = '__bike-own-const.js';
 const OWNCONST = ';(function(){var me=(document.currentScript&&document.currentScript.src)||"";if(me)document.write(\'<script src="\'+me.replace(/boot\\.js(\\?.*)?$/,' + JSON.stringify(OWNFILE) + ')+\'"><\\/script>\');})();\n';
 
+/* a pack that declares a BIKEAT of its own: on a page of this check's own (its street, its declaration), the pack's
+   declaration is taken out, so the page asks this check's BIKEAT alone. Without it, two `const BIKEAT=` collide ("has
+   already been declared") or the pack's own parks instead. Only a declaration at the start of a line in one of the pack's
+   own scripts under content/ is renamed (a const, let or var); the page says it was, by `hit` ('pack-own'). */
+const PACKOWN = /^([ \t]*)(?:const|let|var)[ \t]+BIKEAT[ \t]*=/gm;
+const packOwnOut = (u, hit) => { if (!/\/content\/[^?]*\.js$/.test(u)) return null;
+  let src; try { src = fs.readFileSync(decodeURIComponent(u.replace(/^file:\/\//, '')), 'utf8'); } catch (e) { return null; }
+  PACKOWN.lastIndex = 0; if (!PACKOWN.test(src)) return null;
+  hit.push('pack-own'); PACKOWN.lastIndex = 0; return src.replace(PACKOWN, '$1const BIKEAT_OF_THE_PACK=');
+};
+
 /* ── WHAT THE BOOT MUST SAY, written here by hand (the step-1 rules' words, engine/engine.js grep "THE MOTORBIKE PARKED") ── */
 const at = (w, x, y) => w + ' (' + x + ',' + y + ')';
 const D = (world, x, y, more) => Object.assign({ world, x, y, turn: 0 }, more || {});
@@ -551,6 +562,7 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
       if (ownConst && p.endsWith('/engine/' + OWNFILE)) { hit.push('own'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: (ownLet ? 'let' : 'const') + ' BIKEAT=' + ownConst + ';\n' }); }
       if (engine && p.endsWith('/engine/engine.js')) { hit.push('engine'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: engine }); }
       if (shapesTail && p.endsWith('/engine/shapes.js')) { hit.push('shapes'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: shapesSrc + '\n;' + shapesTail }); }
+      if (bike !== undefined || street || cams || constBike || ownConst) { const out = packOwnOut(p, hit); if (out !== null) return r.fulfill({ status: 200, contentType: 'text/javascript', body: out }); }
       return r.continue(); });
     await pp.goto('file://' + file); await boot(pp);
     return { pp, err, warns, hit };
@@ -783,7 +795,8 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
 }
 module.exports = bikeBootCheck;
 module.exports.STREET = STREET;
-module.exports.PREFIX = PREFIX;   /* the boot's first lines that stand the street, for the motorbike parked in 3D (test/lib/bike-3d.js) */
+module.exports.PREFIX = PREFIX;
+module.exports.packOwnOut = packOwnOut;   /* the pack's own BIKEAT taken out of a page of a check's own, for test/lib/bike-3d.js too */   /* the boot's first lines that stand the street, for the motorbike parked in 3D (test/lib/bike-3d.js) */
 
 /* ── run alone: node test/lib/bike-boot.js --index index.html [--base <ref>] ── */
 if (require.main === module) (async () => {
