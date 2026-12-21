@@ -828,6 +828,27 @@ function bikeShow(v){if(typeof v==="string")return JSON.stringify(bikeCut(v,20))
 const bikeList=(L,last)=>L.length<2?L.join(""):L.slice(0,-1).join(", ")+" "+last+" "+L[L.length-1];
 /* one refusal: what is wrong and how to fix it, one sentence in two halves */
 const bikeSay=(wrong,fix)=>wrong+"; "+fix;
+/* THE SQUARE ITSELF: the rules a whole tile must meet for the motorbike to stand on it, bounds, floor, place, rails and reach, in
+   that order, the first that refuses it answered as [rule, what is wrong, how to fix it], or null where it may stand. `rows` the
+   world's rows, `wid` its id, (x, y) a whole tile, and `doors`, `lines` and `places` as bikeFaults is handed them; PURE, as
+   bikeFaults is. Asked by bikeFaults for BIKEAT, and since mq-v377 by the motorbike across a world's edge for the square a way
+   marked to be ridden lands on (grep "THE MOTORBIKE ACROSS A WORLD'S EDGE"), handed no places there: a landing is a place by
+   being one, and the rest are the same squares a parked motorbike may stand on */
+function bikeTile(rows,wid,x,y,doors,lines,places){const own=(o,k)=>!!o&&(typeof o==="object"||typeof o==="function")&&Object.prototype.hasOwnProperty.call(o,k);
+  const W=String(rows[0]).length,H=rows.length,at=bikeCut(wid,20)+" ("+x+","+y+")";
+  if(x<0||y<0||x>=W||y>=H)return ["bounds",at+" is outside the world, "+W+" by "+H,"park it at x 0 to "+(W-1)+" and y 0 to "+(H-1)];
+  const ch=String(rows[y])[x],dw=own(doors,wid)?doors[wid]:null,L=(Array.isArray(lines)?lines:[]).find(r=>r&&r.world===wid)||null,
+    pl=(Array.isArray(places)?places:[]).find(p=>p&&p.world===wid&&p.x===x&&p.y===y);
+  if(ch===OUTLINEG)return ["floor",at+" is inside a building","park it on plain floor outside the building"];
+  if(ch===STRUCTG)return ["floor",at+" is shut by a structure's post or pier","park it on plain floor clear of the structure"];
+  if(ch!=="."&&own(dw,ch))return ["floor",at+" is a door, "+bikeShow(ch),"park it on plain floor, out of the doorway"];
+  if(ch!==".")return ["floor",at+" is "+bikeShow(ch)+", not plain floor","park it on plain floor, \".\""];
+  if(pl)return ["place",at+" is "+bikeCut(String(pl.why),60),"park it a tile away"];
+  if(L&&y===L.row&&x>=Math.min(L.from,L.to)&&x<=Math.max(L.from,L.to))return ["rails",at+" is on the tram's rails","park it off row "+L.row+", where the tram never runs"];
+  if(L&&troStops(L).some(s=>s.x===x&&s.y===y))return ["rails",at+" is a tram stop","park it off the stop, where people wait for the tram"];
+  if(![[0,-1],[0,1],[-1,0],[1,0]].some(([dx,dy])=>{const r=rows[y+dy];return r!==undefined&&String(r)[x+dx]===".";}))
+    return ["reach",at+" has no plain floor beside it","park it where a person can walk up to it from one side or more"];
+  return null;}
 /* EVERY FAULT IN A DECLARATION, as {rule, msg}, by the rules above; [] for a pack that declares none */
 function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong,fix)=>F.push({rule,msg:bikeSay(wrong,fix)});
   const own=(o,k)=>!!o&&(typeof o==="object"||typeof o==="function")&&Object.prototype.hasOwnProperty.call(o,k);
@@ -839,19 +860,7 @@ function bikeFaults(decl,defs,places,lib,lines,doors){const F=[],say=(rule,wrong
   if(!rows)say("world","BIKEAT world is "+bikeShow(wid)+", which is no world this pack lays","name one of its worlds by its id");
   let whole=true;
   ["x","y"].forEach(k=>{if(!Number.isInteger(v[k])){say("grid","BIKEAT "+k+" is "+bikeShow(v[k])+", not a whole number","park it on a whole tile");whole=false;}});
-  if(rows&&whole){const x=v.x,y=v.y,W=String(rows[0]).length,H=rows.length,at=bikeCut(wid,20)+" ("+x+","+y+")";
-    if(x<0||y<0||x>=W||y>=H)say("bounds",at+" is outside the world, "+W+" by "+H,"park it at x 0 to "+(W-1)+" and y 0 to "+(H-1));
-    else{const ch=String(rows[y])[x],dw=own(doors,wid)?doors[wid]:null,L=(Array.isArray(lines)?lines:[]).find(r=>r&&r.world===wid)||null,
-        pl=(Array.isArray(places)?places:[]).find(p=>p&&p.world===wid&&p.x===x&&p.y===y);
-      if(ch===OUTLINEG)say("floor",at+" is inside a building","park it on plain floor outside the building");
-      else if(ch===STRUCTG)say("floor",at+" is shut by a structure's post or pier","park it on plain floor clear of the structure");
-      else if(ch!=="."&&own(dw,ch))say("floor",at+" is a door, "+bikeShow(ch),"park it on plain floor, out of the doorway");
-      else if(ch!==".")say("floor",at+" is "+bikeShow(ch)+", not plain floor","park it on plain floor, \".\"");
-      else if(pl)say("place",at+" is "+bikeCut(String(pl.why),60),"park it a tile away");
-      else if(L&&y===L.row&&x>=Math.min(L.from,L.to)&&x<=Math.max(L.from,L.to))say("rails",at+" is on the tram's rails","park it off row "+L.row+", where the tram never runs");
-      else if(L&&troStops(L).some(s=>s.x===x&&s.y===y))say("rails",at+" is a tram stop","park it off the stop, where people wait for the tram");
-      else if(![[0,-1],[0,1],[-1,0],[1,0]].some(([dx,dy])=>{const r=rows[y+dy];return r!==undefined&&String(r)[x+dx]===".";}))
-        say("reach",at+" has no plain floor beside it","park it where a person can walk up to it from one side or more");}}
+  if(rows&&whole){const t=bikeTile(rows,wid,v.x,v.y,doors,lines,places);if(t)say(t[0],t[1],t[2]);}
   if(!(Number.isInteger(v.turn)&&v.turn>=0&&v.turn<BIKETURN.length))
     say("turn","BIKEAT turn is "+bikeShow(v.turn)+", not "+bikeList(BIKETURN.map((d,k)=>String(k)),"or"),"say "+bikeList(BIKETURN.map((d,k)=>k+" to face "+d),"or"));
   const fn=own(lib,"motorbike")&&typeof lib.motorbike==="function"?lib.motorbike:null,
@@ -947,14 +956,16 @@ const isSolid=(x,y)=>{const w=CW();return x<0||y<0||x>=w.W||y>=w.H||shutToPeople
 /* ═══════════ THE MOTORBIKE'S PLACE (ride step 9a, mq-v373) ═══════════
    Where the motorbike stands now: {world, x, y, turn, way}, frozen, or null where no world parks one. It starts where the
    world parks it (BIKEPARK.at, the boot's frozen copy, read and never written), and riding moves it (ride step 9b) by
-   bikeAt({x, y, dir}), `dir` the way it now faces in DIRS' own words (BIKETURN turns it into a turn here), always within
-   its own world: a new frozen place replaces the old, so nobody who holds the place can
-   change it. BIKEHERE is this block's own, written here and nowhere else (bike-seam, sentence 8). Nothing saves it: closing
+   bikeAt({x, y, dir}), `dir` the way it now faces in DIRS' own words (BIKETURN turns it into a turn here), within its own
+   world; and since mq-v377 bikeAt({world, x, y, dir}) carries it into the next world, ridden through a way out marked to be
+   ridden (grep "THE MOTORBIKE ACROSS A WORLD'S EDGE"; a world that is none the game lays keeps it where it was): a new frozen
+   place replaces the old, so nobody who holds the place can change it. BIKEHERE is this block's own, written here and nowhere else (bike-seam, sentence 8). Nothing saves it: closing
    and opening the game puts it back where the world parks it (his confirmed rows of 2026-12-13). Everything that asks where
    the motorbike is asks bikeAt(), never BIKEPARK. */
 let BIKEHERE;
 function bikeAt(go){if(BIKEHERE===undefined){const P=BIKEPARK.at;BIKEHERE=P?Object.freeze({world:P.world,x:P.x,y:P.y,turn:P.turn,way:P.way}):null;}
-  if(go&&BIKEHERE){const t=BIKETURN.indexOf(go.dir);BIKEHERE=Object.freeze({world:BIKEHERE.world,x:go.x,y:go.y,turn:t<0?BIKEHERE.turn:t,way:BIKEHERE.way});}
+  if(go&&BIKEHERE){const t=BIKETURN.indexOf(go.dir),w=go.world!==undefined&&typeof WORLDS==="object"&&Object.prototype.hasOwnProperty.call(WORLDS,go.world)?go.world:BIKEHERE.world;
+    BIKEHERE=Object.freeze({world:w,x:go.x,y:go.y,turn:t<0?BIKEHERE.turn:t,way:BIKEHERE.way});}
   return BIKEHERE;}
 /* ═══════════ THE MOTORBIKE IN YOUR WAY (ride step 4, mq-v363) ═══════════
    True only on the square where the motorbike parked in this world stands, and only while the 3D camera is really drawing
@@ -1029,6 +1040,73 @@ function bikeMount(a){
     fx=M.from[0]+(M.to[0]-M.from[0])*u;fy=M.from[1]+(M.to[1]-M.from[1])*u;
     if(u>=1){BIKEMOUNT=null;px=fx=M.to[0];py=fy=M.to[1];if(M.kind==="on")bikeSwap("seated");save();checkTalk();destCheck();return null;}}
   return Object.freeze({kind:M.kind,side:M.side,t:M.t,ms:M.ms,u:Math.min(1,M.t/M.ms),from:M.from.slice(),to:M.to.slice(),bike:M.bike.slice(),face:M.face.slice()});}
+/* ═══════════ THE MOTORBIKE ACROSS A WORLD'S EDGE (mq-v377) ═══════════
+   A way out a world marks to be ridden through takes him and the motorbike through together, still seated, and they arrive on
+   its landing, the motorbike's place (bikeAt) that world and square; ridden back through the next world's marked way out, both
+   come back. There it rides as in the first world: the same keys, the same pace, a wall or a person stops it, and a door or a
+   stair turns him with a line to get off first. Every other way out (a door, a stair, the map's travel, the tram, a way out
+   that says nothing) gets him off first, as before, and wherever he gets off it stays, in either world, until the game is
+   closed (bikeAt keeps no save). THE SEAM: `ride:true` on a way out the pack lays by its letter, PORTALS[world][letter]:
+     PORTALS.yard["2"]={to:"lane",x:1,y:3,dir:"right",ride:true};
+   CLOSED BY DEFAULT: a way out that says nothing is not ridden through, and neither is one laid by where it stands (PORTALSAT,
+   a room's door). Read ONCE, at boot (bikeWaysBoot, called after bikeBoot), and only where a motorbike is parked; a pack that
+   parks none reads nothing here and says nothing. Each way out that says `ride` is asked, in this order, the first fault
+   refusing it with ONE warning, `CRIT bike: <rule>: <sentence>` (one sentence, what is wrong and how to fix it, bikeSay), and
+   it is not ridden through:
+     ride   its `ride` is anything but exactly true
+     edge   it is no spot on the world's edge: a door (DOORS, or a letter whose TILES kind is a door), a stair (kind stair), a letter
+            nobody walks on (SOLID), plain floor, or a letter with a square of it off the world's outer rows and columns
+     land   its landing is no square a parked motorbike may stand on: its world is none the pack lays, its x or y is no whole
+            number, or the square itself fails the parking rules (bikeTile: bounds, floor, rails, reach; a landing is a place
+            by being one, so place is not asked)
+   And in play, each time (bikeWay), the square stepped onto is on its world's edge and still that letter, the way out there
+   is still the pack's own entry marked at boot with the same landing, and the landing is still plain floor and no way out, or
+   it is not ridden through. The rider steps onto the marked square as onto any (tryStep asks bikeWay), and the door that
+   shuts on him (tryPortal) carries the motorbike through with him when he is still on it as it swaps the world: its place
+   is set on the landing, facing the way he arrives, and the 3D camera's scenes are built again (t3Invalidate), since a world
+   built before held it, or did not. BIKEWAYS is this block's own: each marked way out that passed, by world and letter, its
+   landing frozen, or null before the boot; named nowhere else (test/lib/bike-seam.js, sentence 8). ASSUMED (the session's):
+   the rules read the rows as the boot stands them (WORLD_DEFS), as bikeBoot's do; a way out the city lays later by growth
+   is asked again in play by bikeWay, never trusted. bikeWay(id, x, y) answers, for the way out on (x, y) of world `id` when it
+   is ridden through, its landing as the boot read it, {to, x, y}, frozen, or null; the door carries the motorbike only onto
+   that landing, so a way out whose words change after the boot (a getter) never carries it anywhere else; bikeWaysBoot() is the boot's reading, BIKEWAYS set and frozen and one warning
+   for each refusal. (No comment stands between this one and bikeWaysBoot: test/lib/bike-seam.js reads this block from here to
+   the end of bikeWaysBoot as one, and only this opening comment opens it.) */
+let BIKEWAYS=null;
+function bikeWay(id,x,y){const A=BIKEWAYS&&Object.prototype.hasOwnProperty.call(BIKEWAYS,id)?BIKEWAYS[id]:null,w=WORLDS[id];if(!A||!w)return null;
+  if(!(x===0||y===0||x===w.W-1||y===w.H-1)||!w.rows[y])return null;
+  const ch=w.rows[y][x];if(!ch||!Object.prototype.hasOwnProperty.call(A,ch))return null;
+  const L=A[ch],p=portalAt(id,x,y),P=PORTALS[id];if(!p||!P||p!==P[ch]||p.to!==L.to||p.x!==L.x||p.y!==L.y)return null;
+  const t=WORLDS[L.to];if(!t||!t.rows[L.y]||t.rows[L.y][L.x]!=="."||portalAt(L.to,L.x,L.y))return null;
+  return L;}
+function bikeWaysBoot(){const ok={};
+  const done=()=>{Object.keys(ok).forEach(k=>Object.freeze(ok[k]));BIKEWAYS=Object.freeze(ok);};
+  if(!BIKEPARK.at){done();return;}   /* nothing parked: nothing to ride through, and nothing said */
+  const no=(rule,wrong,fix)=>mqwarn("bike",rule+": "+bikeSay(wrong,fix),true);
+  try{const D=typeof PORTALS==="object"&&PORTALS?PORTALS:{},lines=typeof TROLLEYAT!=="undefined"&&Array.isArray(TROLLEYAT)?TROLLEYAT:[];
+    Object.keys(D).forEach(id=>{const G=D[id];if(!G||typeof G!=="object")return;
+      Object.keys(G).forEach(ch=>{const p=G[ch];if(!p||typeof p!=="object"||!Object.prototype.hasOwnProperty.call(p,"ride"))return;
+        const v=p.ride,me=bikeCut(id,12)+"'s way out "+bikeShow(ch);
+        if(v!==true){no("ride",me+" says ride: "+bikeShow(v)+", not true","say ride:true to ride through it, or take ride off");return;}
+        const rows=WORLD_DEFS[id],K=TILES[ch]||{};let why=null;
+        if(!Array.isArray(rows)||!rows.length)why="in no world this pack lays";
+        else if(DOORSET.has(ch)||K.kind==="door")why="a door";
+        else if(K.kind==="stair")why="a stair";
+        else if(SOLID.has(ch))why="a letter nobody walks on";
+        else if(ch===".")why="plain floor";
+        else{const W=String(rows[0]).length,H=rows.length;
+          for(let y=0;y<H&&!why;y++)for(let x=0;x<W&&!why;x++)if(String(rows[y])[x]===ch&&!(x===0||y===0||x===W-1||y===H-1))why="inside the world at "+bikeCut(id,12)+" ("+x+","+y+")";}
+        if(why){no("edge",me+" is "+why+", not a spot on the world's edge","only an edge spot is ridden through, so take ride off");return;}
+        const to=p.to,x=p.x,y=p.y,tr=typeof to==="string"&&Object.prototype.hasOwnProperty.call(WORLD_DEFS,to)&&Array.isArray(WORLD_DEFS[to])&&WORLD_DEFS[to].length?WORLD_DEFS[to]:null,
+          fix="land it where a motorbike may park, or take ride off";
+        if(!tr){no("land",me+" lands in "+bikeShow(to)+", no world this pack lays",fix);return;}
+        if(!Number.isInteger(x)||!Number.isInteger(y)){no("land",me+" lands at "+bikeShow(Number.isInteger(x)?y:x)+", not a whole square",fix);return;}
+        const t=bikeTile(tr,to,x,y,D,lines,[]);
+        if(t){no("land",me+" lands where "+t[1],fix);return;}
+        (ok[id]=ok[id]||{})[ch]=Object.freeze({to,x,y});});});}
+  catch(err){let m;try{m=String(err&&err.message||err);}catch(e){m="it threw something with no words";}
+    Object.keys(ok).forEach(k=>delete ok[k]);no("read","the ways out marked ride could not be read: "+bikeCut(m,40),"declare each way out as one plain object");}
+  done();}
 /* ═══════════ THE MOTORBIKE'S BUTTON (ride step 8b, mq-v371) ═══════════
    Beside the parked motorbike in the 3D camera the read button says Get on; while ridden it says Get off. Enter, Space
    or a tap presses it (as every read button), and Escape gets off when no panel or paper is open. Where all four sides
@@ -7173,8 +7251,10 @@ function tryStep(){
   gearBarTouch(world,nx,ny);   /* a fallen bar you walk into, or press toward from beside it, is set back in its cups (mq-v292); nothing where no world takes the bar */
   /* RIDING (ride step 9b, his confirmed rows of 2026-12-13 and 2026-12-20): on the motorbike the same keys ride it, the
      motorbike under him; what stops a walk stops a ride, and a door, any way into another place, or a stair turns him with
-     a line to get off first, so riding stays on its own street. The step itself runs at twice walking speed (loop) */
-  const B=bikeRidden(),door=!!(B&&portalAt(world,nx,ny));
+     a line to get off first, so riding stays on its own street, but for a way out on a world's edge marked to be ridden
+     through (mq-v377, grep "THE MOTORBIKE ACROSS A WORLD'S EDGE"), stepped onto as any square. The step itself runs at
+     twice walking speed (loop) */
+  const B=bikeRidden(),door=!!(B&&portalAt(world,nx,ny)&&!bikeWay(world,nx,ny));
   if(B)bikeAt({x:px,y:py,dir});
   if(isSolid(nx,ny)||bikeInWay(nx,ny)||door){   /* the parked motorbike, where the 3D camera draws it, is in the way like a wall (ride step 4) */
     /* a key toward somebody (or a wall) turns you without a step, and turning changes who Talk offers
@@ -7260,7 +7340,9 @@ function tryPortal(ts){
   if(warpPend){                                  /* the swap waits for the door, and for nothing else */
     if(ts<warpPend.at)return true;
     const q=warpPend;warpPend=null;
+    const rode=!!q.bike&&!!bikeRidden();   /* still on the motorbike as the world swaps, through a way out marked to be ridden (grep "THE MOTORBIKE ACROSS A WORLD'S EDGE") */
     world=q.p.to;px=fx=q.p.x;py=fy=q.p.y;held=null;dir=q.p.dir||"down";
+    if(rode&&world===q.bike.to&&px===q.bike.x&&py===q.bike.y){bikeAt({world,x:px,y:py,dir});if(typeof t3Invalidate==="function")t3Invalidate();}   /* it comes through with him, seated, and every scene is built again */
     worldArrived(q.fromW,q.fromX,q.fromY);roomInvite();
     if(q.fromW===PL.park&&world!==PL.park)parkExit(); /* crossing back over the rainbow: the recap */
     /* BUILD THE NEW PLACE WHILE THE DOOR IS STILL SHUT. There is exactly one 3D scene (T3.builtKey)
@@ -7285,7 +7367,7 @@ function tryPortal(ts){
   if(portalHold||ts<=portalT||!pp)return false;
   const p=pp,fromW=world,fromX=px,fromY=py;
   warpT=ts+DOORMS.shut+DOORMS.hold;              /* you cannot walk while the door is closing on you */
-  warpPend={p,fromW,fromX,fromY,kind:doorKind(fromW,fromX,fromY),at:ts+DOORMS.shut+DOORMS.hold};
+  warpPend={p,fromW,fromX,fromY,kind:doorKind(fromW,fromX,fromY),at:ts+DOORMS.shut+DOORMS.hold,bike:bikeRidden()?bikeWay(fromW,fromX,fromY):null};
   doorShut();
   return true;
 }
@@ -12410,6 +12492,7 @@ outfitAudit().forEach(function(m){mqwarn("outfit",m,true);});
 outlineAudit().forEach(function(m){mqwarn("outline",m,true);});   /* a building no door may land in (grep "BUILDINGS FROM OUTLINES") */
 structureAudit().forEach(function(m){mqwarn("structure",m,true);});   /* a pier no door may land on (grep "STRUCTURES STOOD IN A WORLD") */
 bikeBoot();   /* the motorbike parked, or one warning why not (grep "THE MOTORBIKE AT BOOT") */
+bikeWaysBoot();   /* the ways out ridden through, or one warning each why not (grep "THE MOTORBIKE ACROSS A WORLD'S EDGE") */
 panelAudit().forEach(function(m){mqwarn("panel",m,true);});panelInit();   /* the customizing panel a world takes (grep "THE CUSTOMIZING PANEL A WORLD TAKES") */
 if(buildOK())droneRow();
 const SV=loadSave();

@@ -247,6 +247,16 @@
    · (ride step 3, the same) the 3D block writes to BIKEPARK through Reflect.set, which the write read cannot see:
        FAIL: engine/engine3d.js:1451 reaches for Reflect in the motorbike parked in 3D, a road to a name this check cannot read, and it names BIKEPARK and BIKETURN alone and only reads them
 
+   ACROSS A WORLD'S EDGE (mq-v377). The parking rules' square (the bounds, floor, place, rails and reach rules) is one function
+   of the rules' own block, bikeTile, which bikeFaults asks for BIKEAT and the motorbike across a world's edge asks for the landing
+   of each way out marked ride; it is cut and run here with the rest of the block, so all of the above holds it. bikeTile joins the
+   rules' names (NEW), and a sixth reading block is set aside the same way: its opening comment ("THE MOTORBIKE ACROSS A WORLD'S
+   EDGE") and its code to the end of `function bikeWaysBoot(`; it reads BIKEPARK and the rules' bikeTile, bikeSay, bikeShow and
+   bikeCut, and only reads them, and BIKEWAYS is its own, named nowhere else (WAYSNEW). Planted 2026-12-21, alone in a copy
+   outside the repository, red, exit 1 (test/lib/bike-3d.js, sentence 21, holds the rest):
+   · the door that swaps the world reading BIKEWAYS by name:
+       FAIL: the motorbike's rules or its boot are named outside their own blocks, and only the boot calls bikeBoot, once: engine/engine.js:7343 (BIKEWAYS)
+
    NOT COVERED, each planted and still green, and why it is left:
    · outlinePlaces giving a door's landing one tile off: the expected places are outlinePlaces' own, so a fault there
      moves the expectation with it. outlinePlaces is older than this step; the step that reads the places at boot pins
@@ -296,7 +306,7 @@ function cut(src, head, what) {
   if (j < 0) throw new Error('engine/engine.js\'s ' + JSON.stringify(head) + ' never ends where this check can find its end, so ' + what);
   return src.slice(i, j);
 }
-const NEW = ['BIKEKEYS', 'BIKERULES', 'BIKETURN', 'BIKESAYN', 'bikeCut', 'bikeShow', 'bikeList', 'bikeSay', 'bikeFaults'];
+const NEW = ['BIKEKEYS', 'BIKERULES', 'BIKETURN', 'BIKESAYN', 'bikeCut', 'bikeShow', 'bikeList', 'bikeSay', 'bikeTile', 'bikeFaults'];
 const TABLES = ['BIKEKEYS', 'BIKERULES', 'BIKETURN', 'BIKESAYN'];
 const MARK = 'THE MOTORBIKE PARKED IN A WORLD', BOOTMARK = 'THE MOTORBIKE AT BOOT';
 /* the motorbike parked in 3D (ride step 3): the one block outside the boot's that may name the boot's copy and the turns, to read them */
@@ -305,6 +315,8 @@ const MARKWAY = 'THE MOTORBIKE IN YOUR WAY', READWAY = ['BIKEPARK'];
 const MARKRIDE = 'THE MOTORBIKE RIDDEN', RIDENEW = ['BIKERIDE'];
 /* getting on and off as a movement (ride step 19): BIKEMOUNT is its block's own, named nowhere else */
 const MARKMOUNT = 'THE MOTORBIKE, THE MOVEMENT ON AND OFF', MOUNTNEW = ['BIKEMOUNT'];
+/* across a world's edge (mq-v377): BIKEWAYS, the ways out ridden through, is its block's own, named nowhere else */
+const MARKWAYS = 'THE MOTORBIKE ACROSS A WORLD\'S EDGE', WAYSNEW = ['BIKEWAYS'];
 const MARKPLACE = 'THE MOTORBIKE\'S PLACE', PLACENEW = ['BIKEHERE'];   /* its place (ride step 9a): BIKEHERE is its block's own, named nowhere else */   /* ridden (ride step 7): BIKERIDE is its block's own, named nowhere else */
 /* the boot's own names (ride step 2): read only inside its block, and bikeBoot called once from the boot */
 const BOOTNEW = ['bikeBoot', 'BIKEPARK', 'bikeSnap', 'bikePlaces', 'BIKECAM', 'bikeRead'];
@@ -709,6 +721,9 @@ function nodeCheck() {
     /* the movement on and off (ride step 19): writes its own movement and never the ridden state (at the end of getting on it asks
        bikeSwap, one of the ridden state's two writers, to seat him), and reads the turns to say which way the motorbike faces */
     { file: 'engine/engine.js', name: 'bikeMount', mark: MARKMOUNT, reads: ['BIKETURN'], owns: MOUNTNEW, what: 'getting on and off as a movement' },
+    /* across a world's edge (mq-v377): reads whether a motorbike is parked, and asks the parking rules' square (bikeTile) of each
+       marked way out's landing, saying its refusals in their words (bikeSay, bikeShow, bikeCut); writes its own BIKEWAYS alone */
+    { file: 'engine/engine.js', name: 'bikeWaysBoot', mark: MARKWAYS, reads: ['BIKEPARK', 'bikeTile', 'bikeSay', 'bikeShow', 'bikeCut'], owns: WAYSNEW, what: 'the motorbike across a world\'s edge' },
     /* seated (ride step 7b): the 3D body sits on the ridden bike, turned as the bike is, so it reads the turns and nothing else */
     { file: 'engine/engine3d.js', name: 't3BikeSeat', mark: 'SEATED', reads: ['BIKETURN'], what: 'seated on the motorbike' },
     /* it follows (ride step 9c): the 3D motorbike set where it stands now, turned as it faces, so it reads the turns alone */
@@ -722,7 +737,7 @@ function nodeCheck() {
     /* the whole block is read, from the end of its opening comment to the end of its function: code set between the two is
        read too, not passed over (ride step 7) */
     const b0 = t.indexOf('*/', c) + 2, own = R.owns || [];
-    readers.push({ file: R.file, from: c, to: e }); const bare = blank(t.slice(b0, e)), re = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW, RIDENEW, PLACENEW, MOUNTNEW).join('|') + ')\\b', 'g'); let m;
+    readers.push({ file: R.file, from: c, to: e }); const bare = blank(t.slice(b0, e)), re = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW, RIDENEW, PLACENEW, MOUNTNEW, WAYSNEW).join('|') + ')\\b', 'g'); let m;
     while ((m = re.exec(bare))) { const nm = m[1], ln = t.slice(0, b0 + m.index).split('\n').length;
       if (own.indexOf(nm) >= 0) continue;   /* its own state: written here, and only here */
       if (R.reads.indexOf(nm) < 0) { F.push(R.file + ':' + ln + ' names ' + nm + ' in ' + R.what + ', and it reads ' + says + ' alone' + (own.length ? ' and its own ' + own.join(' and ') : '')); continue; }
@@ -734,7 +749,7 @@ function nodeCheck() {
      called ONCE, on a line of its own that opens with the call, in the boot section after structureAudit */
   const callers = [], bootCalls = [], BOOTSEC = '/* ---------- boot ---------- */';
   files('engine').concat(fs.existsSync(path.join(ROOT, 'index.html')) ? ['index.html'] : []).forEach(f => { const t = read(f);
-    NEW.concat(['BIKEAT'], BOOTNEW, RIDENEW, PLACENEW, MOUNTNEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
+    NEW.concat(['BIKEAT'], BOOTNEW, RIDENEW, PLACENEW, MOUNTNEW, WAYSNEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
       while ((m = re.exec(t))) { if (f === 'engine/engine.js' && ((blockFrom >= 0 && m.index >= blockFrom && m.index < src.indexOf('*/', blockFrom) + 2) || (m.index >= region.from && m.index < region.to) ||
           (boot && m.index >= boot.from && m.index < boot.to))) continue;
         if (readers.some(k => k.file === f && m.index >= k.from && m.index < k.to)) continue;   /* a block that reads the parked motorbike, read above */
