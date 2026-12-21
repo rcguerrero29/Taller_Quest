@@ -247,7 +247,11 @@ function t3Dispose(obj){
    rooms anyone crosses in a minute and less than every world at once. The active group is never
    evicted, whatever the order says. */
 const T3CACHE=new Map(), T3CACHE_MAX=8;
-function t3Park(e){if(e.grp===T3.group)return;T3.scene.remove(e.grp);t3Dispose(e.grp);}
+/* t3Dispose reaches what hangs in the group; the motorbike's spare mesh (t3Bike's parked one while he rides, or the folded one
+   once he is off) is held in grp.userData.bikeMeshes and not in the group, so it is disposed here with it */
+function t3Park(e){if(e.grp===T3.group)return;T3.scene.remove(e.grp);
+  const M=e.grp.userData&&e.grp.userData.bikeMeshes;if(M)[M.down,M.up].forEach(m=>{if(m&&m.parent!==e.grp)t3Dispose(m);});
+  t3Dispose(e.grp);}
 function t3Trim(){
   const now=String(T3.dirty),stale=[];
   T3CACHE.forEach((e,k)=>{if(k.slice(k.lastIndexOf("|")+1)!==now)stale.push(k);});
@@ -1447,18 +1451,29 @@ function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L
 function t3Bike(grp){const P=typeof bikeAt==="function"?bikeAt():null;
   if(!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;   /* nothing parked here: nothing (1) */
   const lib=SHAPES.motorbike,way=(Array.isArray(lib.colourways)?lib.colourways:[]).find(c=>c&&c.name===P.way);if(!way)return;
-  const m=t3MeshOf(lib(way),{bike:true,way:way.name},{world,x:P.x,y:P.y});   /* one mesh, the library's, its glass a child (2) */
   const f=lib.front,d=DIRS[BIKETURN[P.turn]];   /* its front turned onto the way its turn names, from those two vectors (3) */
-  m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);
-  m.position.set(P.x+0.5,0,P.y+0.5);
-  grp.userData.bikeMesh=m;grp.add(m);}
+  const build=o=>{const m=t3MeshOf(lib(o),{bike:true,way:way.name},{world,x:P.x,y:P.y});   /* one mesh, the library's, its glass a child (2) */
+    m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(P.x+0.5,0,P.y+0.5);return m;};
+  /* its stand down, as parked, built here with the world; folded up, as ridden (his yes of 2026-12-21), built once, the first frame
+     he rides it (t3BikeFollow, through `fold`), so a world where it is only parked holds nothing more than before */
+  const down=build(way),meshes={down,up:null,fold:()=>meshes.up||(meshes.up=t3BikeFolded(down,build({...way,stand:"up"})))};
+  grp.userData.bikeMeshes=meshes;grp.userData.bikeMesh=down;grp.add(down);}
+/* the folded motorbike takes the hour's colour the parked one carries now (t3Light washes every material on the list each hour,
+   and this one joins the list between two washes), its body and each pane of its glass */
+function t3BikeFolded(down,up){up.material.color.copy(down.material.color);
+  up.children.forEach(k=>{const w=down.children.find(q=>q.userData.a===k.userData.a);if(w)k.material.color.copy(w.material.color);});return up;}
 /* ═══ THE MOTORBIKE FOLLOWS (ride step 9c, mq-v373) ═══ Every frame the 3D camera draws, the motorbike t3Bike built for this
    world (grp.userData.bikeMesh) is set where it stands now and turned the way it faces (bikeAt, engine/engine.js): while he
    rides it, on his own square as it slides toward the next (fx, fy), so it carries him rather than jumping a square at a
    time (t3BikeSlide); parked, on the square where he left it. Turned as t3Bike turns it, from the library's `.front` onto
-   DIRS[BIKETURN[turn]]. Nothing in a world that parks none, and nothing is built here: the mesh is t3Bike's. ASSUMED: its
+   DIRS[BIKETURN[turn]]. Nothing in a world that parks none; the meshes are t3Bike's, the folded one built through it the first
+   time he rides (ride step 18, 2026-12-21). ASSUMED: its
    wheels stay still while it rolls; turning them is the 3D finish's. */
-function t3BikeFollow(){const g=T3.group,m=g&&g.userData.bikeMesh,P=typeof bikeAt==="function"?bikeAt():null;
+function t3BikeFollow(){const g=T3.group,P=typeof bikeAt==="function"?bikeAt():null;
+  /* its side stand folded up while he rides it and down once he is off: the group swaps the two meshes t3Bike built, keeping one */
+  const M=g&&g.userData.bikeMeshes;if(M&&g.userData.bikeMesh){const want=typeof bikeRidden==="function"&&bikeRidden()?M.fold():M.down;
+    if(want!==g.userData.bikeMesh){g.remove(g.userData.bikeMesh);g.add(want);g.userData.bikeMesh=want;}}
+  const m=g&&g.userData.bikeMesh;
   if(!m||!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;
   const f=SHAPES.motorbike.front,d=DIRS[BIKETURN[P.turn]];if(!f||!d)return;const [X,Y]=t3BikeSlide(P);
   m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(X+0.5,0,Y+0.5);}
@@ -1473,14 +1488,77 @@ const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvi
    bike faces, and its hips raised to the seat's height plus SITLIFT by a crouch below 0 (t3BodyPose lets his hips down by
    `crouch`, his feet kept on the ground, so a crouch below 0 lifts them and his legs hang, bent only where his own legs are
    longer than the seat is high). The bike stands on the ground at height 0, as t3Bike sets it, and so does its seat. Returns
-   {crouch} when he is seated and null otherwise (then B is left as it was). ASSUMED: his hands stay at his sides until a
-   later step reaches them to the grips. */
+   {crouch, place} when he is seated and null otherwise (then B is left as it was): `place` sets a point of the bike's own frame
+   in the world this frame, and both his feet (t3BikeFeet, mq-v374) and his hands (t3BikeHands, mq-v375) find the bike through
+   it, after his stance, so the two read one motorbike the same way. His hands were left at his sides here until ride step 18. */
 function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
   if(!P||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return null;
   const lib=SHAPES.motorbike,st=lib.points&&lib.points.seat,f=lib.front,d=DIRS[BIKETURN[P.turn]];if(!st||!f||!d)return null;
   const a=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]),c=Math.cos(a),s=Math.sin(a),S=B.userData.skel,sc=B.scale.y||1;
   const [X,Y]=t3BikeSlide(P);B.position.set(X+0.5+st[0]*c+st[2]*s,0,Y+0.5-st[0]*s+st[2]*c);B.rotation.set(0,a,0);   /* where the motorbike stands this frame, sliding under him as he rides (ride step 9c) */
-  return {crouch:S.joints.hips[2]-(st[1]+SITLIFT)/sc};}
+  const place=q=>[X+0.5+q[0]*c+q[2]*s,q[1],Y+0.5-q[0]*s+q[2]*c];   /* a point of the bike's own frame, where it stands in the world this frame (ride step 18) */
+  return {crouch:S.joints.hips[2]-(st[1]+SITLIFT)/sc,place};}
+/* ═══ FEET ON THE FOOTPEGS (ride step 18) ═══ While he is seated (t3BikeSeat answered), after his stance is set (t3BodyPose, which
+   lets his legs hang), each leg is reached to its footpeg: the footpegs the shape library gives (SHAPES.motorbike.points.peg_l and
+   peg_r, in the bike's own frame, set in the world by the seat's `place`), his left foot on the bike's left peg (the bike's +x is
+   its left, as his is). His ankle goes over the peg, at its height when he stands plus PEGSOLE, so the sole of his shoe rests on
+   the peg's rubber; the leg is solved as two bones (legReach), the knee forward and a little out, and the foot kept flat to his
+   body. Nothing changes while he is not seated: this is called only when t3BikeSeat answered a seat. SETTLED (the answer confirmed
+   on 2026-12-21): the ankle stands over the peg, the sole on its top, not the ball of the foot; the pegs stay where they are. */
+const PEGSOLE=0.009;   /* how far the sole rests above the peg's middle: about the radius of its rubber, in squares */
+function t3BikeFeet(B,seat){const S=B.userData.skel,J=B.userData.joints,pts=SHAPES.motorbike.points,sc=B.scale.y||1;
+  if(!seat||!seat.place||!pts)return;
+  B.updateMatrixWorld(true);
+  ["l","r"].forEach(s=>{const p=pts["peg_"+s],hp="upleg_"+s,kn="knee_"+s,an="ankle_"+s;if(!p||!J[hp]||!J[kn]||!J[an])return;
+    const rest=S.joints.hips[2]+S.joints[hp][2]+S.joints[kn][2]+legDrop(S,kn,an);   /* his ankle's height when he stands, as t3BodyPose works it */
+    const at=new THREE.Vector3(...seat.place(p));at.y+=rest*sc+PEGSOLE;legReach(B,s,at);});
+  B.updateWorldMatrix(true,true);}
+/* a leg reaching its ankle to a point (world): two bones, hip to knee and knee to ankle, the knee bent forward and a little out
+   (as armReach bends an elbow out and down), and the foot turned back so it lies as it does when he stands */
+function legReach(B,s,at){const J=B.userData.joints,hp=J["upleg_"+s],kn=J["knee_"+s],an=J["ankle_"+s],sd=s==="l"?1:-1,X=new THREE.Vector3(1,0,0);
+  const L1=kn.position.length(),L2=an.position.length(),T=hp.parent.worldToLocal(at.clone()).sub(hp.position);
+  const d=Math.max(Math.abs(L1-L2)+1e-4,Math.min(L1+L2-1e-4,T.length())),be=Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2)))),bend=Math.PI-be;
+  const w0=kn.position.clone().add(an.position.clone().applyAxisAngle(X,bend)),dir=T.clone().normalize();
+  const q=new THREE.Quaternion().setFromUnitVectors(w0.clone().normalize(),dir);
+  const e1=kn.position.clone().applyQuaternion(q),pole=new THREE.Vector3(sd*0.25,0,1),perp=v=>v.clone().addScaledVector(dir,-v.dot(dir));
+  const a=perp(e1),b=perp(pole);if(a.lengthSq()>1e-12&&b.lengthSq()>1e-12){a.normalize();b.normalize();
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(dir,Math.atan2(new THREE.Vector3().crossVectors(a,b).dot(dir),a.dot(b))));}
+  hp.quaternion.copy(q);kn.rotation.set(bend,0,0);
+  an.quaternion.copy(q.clone().multiply(kn.quaternion)).invert();}
+/* ═══ HIS HANDS ON THE GRIPS (ride step 18, mq-v375) ═══ Seated (t3BikeSeat), after his stance, he leans his upper body forward
+   and takes the grips: each wrist reaches its grip (SHAPES.motorbike.points.grip_l and grip_r, set in the world by the seat's
+   `place`, as his feet find their footpegs, so hands and feet read the bike one way) by armReach at its
+   whole weight, his elbows out and down as they are when he reaches for anything. The rider's arms are short for his body, so
+   the bar was brought back toward him (THE BAR BROUGHT BACK TO HIM, engine/shapes.js) and he leans to meet it: by the angle,
+   between GRIPLEAN's two ends, at which each shoulder is as far from its grip as his arm spans with its elbow bent to GRIPELBOW
+   (t3BikeLean). A rider of the middle height comes out at about 15 degrees; a shorter one leans further, about 31 at the least
+   height, and a taller one less, about 12 at the most, so every rider's hands reach. Off the motorbike nothing here runs, and his
+   back and arms are his stance's. ASSUMED: his head leans with his back (it is not turned up to look ahead), and the bar does
+   not turn with a turn of the motorbike; both are the 3D finish's */
+const GRIPELBOW=126*Math.PI/180,GRIPLEAN=[0,40*Math.PI/180];   /* the bend at his elbows as he holds the grips (180 is straight), and the least and most he leans */
+function t3BikeHands(B,seat){const J=B.userData.joints,lib=typeof SHAPES==="object"&&SHAPES?SHAPES.motorbike:null,P=lib&&lib.points;
+  if(!seat||!seat.place||!J||!J.spine||!J.wrist_l||!J.wrist_r||!P||!P.grip_l||!P.grip_r)return;   /* not seated, or no grips: his arms as his stance left them */
+  B.updateWorldMatrix(true,true);
+  const G={l:new THREE.Vector3(...seat.place(P.grip_l)),r:new THREE.Vector3(...seat.place(P.grip_r))};
+  J.spine.rotation.x=t3BikeLean(B,G);B.updateWorldMatrix(true,true);
+  armReach(B,"l",G.l,1);armReach(B,"r",G.r,1);B.updateWorldMatrix(true,true);}
+/* how far forward he leans to hold grips G (world points, by side), in radians: for each arm, the lean at which his shoulder is
+   as far from its grip as the arm spans bent to GRIPELBOW, found by halving (leaning brings his shoulders toward the bar), held
+   between GRIPLEAN's ends; the larger of the two, so both hands reach. Worked out in his own frame once for a body and a place of
+   the grips in it, and kept on the body (B.userData.lean): his proportions are the body's own (a body is made again when they
+   change, t3Body), and the grips sit in the same place in his frame wherever the motorbike stands and whichever way it faces */
+function t3BikeLean(B,G){const J=B.userData.joints,sp=J.spine,keep=sp.rotation.x;
+  const g={l:B.worldToLocal(G.l.clone()),r:B.worldToLocal(G.r.clone())},key=[g.l,g.r].map(v=>v.toArray().map(n=>n.toFixed(4)).join(",")).join("|")+"|"+J.hips.position.y.toFixed(4);
+  const C=B.userData.lean;if(C&&C.key===key)return C.a;
+  const far=(s,a)=>{sp.rotation.x=a;sp.updateMatrixWorld(true);return B.worldToLocal(J["shoulder_"+s].getWorldPosition(new THREE.Vector3())).distanceTo(g[s]);};
+  let a=GRIPLEAN[0];
+  ["l","r"].forEach(s=>{const L1=J["elbow_"+s].position.length(),L2=J["wrist_"+s].position.length(),span=Math.sqrt(L1*L1+L2*L2-2*L1*L2*Math.cos(GRIPELBOW));
+    let lo=GRIPLEAN[0],hi=GRIPLEAN[1];
+    if(far(s,lo)<=span)hi=lo;else if(far(s,hi)>span)lo=hi;
+    else for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(far(s,mid)>span)lo=mid;else hi=mid;}
+    a=Math.max(a,(lo+hi)/2);});
+  sp.rotation.x=keep;sp.updateMatrixWorld(true);
+  B.userData.lean={key,a};return a;}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
   if(Q.length<3)return Q;
@@ -3652,7 +3730,9 @@ function t3Body(dt){
   /* his stance, and over it the petal moment (mq-v286): from the moment the engine says it began, until he moves on */
   const pm=!seat&&typeof petalMoment!=="undefined"&&petalMoment&&!moving;if(pm){if(!B.userData.petalT)B.userData.petalT=Date.now();}else B.userData.petalT=0;
   bodyPetal(B,pm?Date.now()-B.userData.petalT:-1,()=>{if(seat)B.userData.crouch=seat.crouch;
-    t3BodyPose(B,B.userData.phase||0,moving&&!seat,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z)));});
+    t3BodyPose(B,B.userData.phase||0,moving&&!seat,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z)));
+    if(seat)t3BikeFeet(B,seat);});   /* on the motorbike, his feet on its footpegs (ride step 18) */
+  if(seat)t3BikeHands(B,seat);   /* on it, he leans to the bar and holds its grips (ride step 18), after bodyPetal has set his back */
   /* the card's rule, the body's too: a wall never hides the person you steer, unless he is down a hole or the drone is
      the one steered (t3Actors) — so draw3d draws him again over the street (t3BodyThrough) */
   B.userData.through=!DRONE.on&&lift>=0;

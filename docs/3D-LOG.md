@@ -1994,6 +1994,36 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   only after getting off, the owner's choice of 2026-12-20). Hands to the grips and feet to the pegs. The card on a phone held
   upright when ridden. No phone measured.
 
+### 2026-12-21 · his feet on the footpegs (mq-v374)
+- **Asked** (the motorbike ride's step 18, the first of hands and feet): while he rides, his feet rest on the motorbike's
+  footpegs instead of hanging. The motorbike's size and seat stay as they are; its footpegs rise 0.026 (below).
+- **Built.** `engine/engine3d.js`, grep `FEET ON THE FOOTPEGS`: while he is seated, after his stance is set, each leg is
+  solved as two bones (`legReach`) so his ankle stands over its footpeg and the sole of his shoe rests on the peg's rubber
+  (`PEGSOLE`). The knee bends forward and a little out, and the foot is kept flat. `t3BikeSeat` now also hands back `place`,
+  which sets a point of the bike's own frame in the world. Nothing changes while he is not riding.
+- **Checked.** `test/lib/bike-3d.js` sentence 18: ridden, at every height, each ankle over its peg and each sole on it;
+  set off, each sole back on the street and each knee straight. Red first: every ankle was 0.022 to 0.033 off its peg. Three
+  plants went red: no leg reach, the left leg only, and the legs reached when he is not riding. The last was green on its
+  first run, which is why the set-off half of the sentence exists.
+- **The footpegs raised.** With the pegs where they stood, the knee bent to 125° at height 0.75, 74° at 1 and 52° at 1.25 (180
+  is straight). The pose confirmed on 2026-12-20 raises the footpegs 0.026 in the bike's drawing, and the motorbike's size is
+  unchanged: now 92°, 57° and 40°. The check holds the middle height within 10° of 60°, and the shortest rider folded no more
+  than the middle one; the pegs where they stood were red on it. The pegs' tops now stand 0.0002 under a standing person's
+  knee, the bound the engine's smoke test holds, so they cannot go higher without that rule being revisited.
+- **The side stand folded** (his yes of 2026-12-21). While he rides, the motorbike's side stand is folded up, swung back
+  along the frame under the left footpeg's hanger, 0.087 above the floor at its lowest; parked, it is down as before. The
+  shape library's `motorbike({..., stand: "up"})` draws it folded, and with nothing said it draws it exactly as before.
+  `t3Bike` builds the parked motorbike with the world as before. The folded one is built once, the first frame he rides
+  (`t3BikeFollow`), lit with the hour's colour the parked one carries (`t3BikeFolded`). The group swaps the two and always
+  holds one. A world where it is only parked holds nothing more than before, so every parked frame is unchanged.
+  `test/lib/bike-3d.js` sentence 19 asks it. It was red first, and three plants went red: the stand never folds, it stays
+  folded once he is off, and two motorbikes in the scene.
+- **Settled** (the answer confirmed on 2026-12-21): the ankle stays over the footpeg with the sole resting on its top, not
+  the ball of the foot, and the footpegs stay where they are (raised 0.026). A check that asked for the ball of the foot was
+  written and reverted the same day.
+- **Not done.** Hands on the grips and leaning forward (built beside this one, the next entry). The short rider's toes held
+  near the ground when stopped, and the left foot put down, are later.
+
 ### 2026-12-21 · riding the motorbike in 3D (mq-v373)
 - **Asked** (the motorbike ride's step 9; the owner's choices of 2026-12-13 and 2026-12-20): on the motorbike the same keys
   and taps as walking ride it, about twice walking speed, on its own street. Walls and people stop it, and nothing else is
@@ -2022,3 +2052,45 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** Turning the wheels while it rolls, hands to the grips and feet to the pegs, and riding stairs, each a later
   slice. The tram stop's no-menu rule is in the code; the checks do not ask it, since their street has no stop. No phone
   measured.
+
+### 2026-12-21 · hands on the grips (mq-v375)
+- **Asked** (the motorbike ride's step 18; the confirmed decisions of 2026-12-20 and 2026-12-21): the rider's arms are short
+  for his body, so the handlebar comes back toward him about 0.06 of a square in all. The motorbike keeps its size and only
+  the bar's place changes. A rider of the middle height (1) holds the grips leaning forward about 15 degrees with his elbows
+  at about 126. A shorter rider leans further (about 30 at 0.75) and a taller one less, so every rider's hands reach.
+- **Built.** `engine/shapes.js`, grep `THE BAR BROUGHT BACK TO HIM`: `GRIP` moves from (0.093, 0.31, 0.092) to (0.093, 0.35,
+  0.062) in the bike's own drawing, 0.03 back and 0.04 up. Once sized up (1.2) that is 0.036 back and 0.048 up, 0.06 in all,
+  along the way from the grips to his shoulders. The handlebar, the grips, the mirrors and their stalks are drawn from it;
+  the mirrors were at a place of their own and now stand over their grips wherever the bar is. `engine/engine3d.js`, grep
+  `HIS HANDS ON THE GRIPS`: while he rides, after his stance, `t3BikeHands` leans his spine forward and reaches each wrist to
+  its grip on the drawn motorbike with `armReach` at its whole weight. `t3BikeLean` works out the lean by halving between 0
+  and 40 degrees: the angle at which each shoulder is as far from its grip as his arm spans with its elbow bent to 126. It is
+  kept on the body, keyed by where the grips sit in his frame and how high his hips are. Off the motorbike nothing runs.
+- **Measured** (the bar's place chosen by measuring in the page, not by guess). Back 0.036 and up 0.048 gave 31.4, 15.5 and
+  12.1 degrees at heights 0.75, 1 and 1.25, the elbows at 126.0, each wrist 0.000 from its grip. Other moves of about 0.06
+  were tried: 0.048 back and 0.036 up gave 26.3, 14.0 and 12.4; 0.042 back and up gave 28.7, 14.6 and 12.1; 0.06 straight
+  back gave 32.0, 24.0 and 24.8. On the bar as it was, the medium rider would need more than 40 degrees.
+- **Checked.** `test/lib/bike-3d.js` sentence 17 (in its skeleton): each wrist within 0.01 of its grip at every height; the
+  medium rider's lean 15 within 4 and his elbows 126 within 12; a shorter rider leans at least as far as a taller one; off
+  the motorbike, before riding and after, his back straight and his arms hanging. Red first on the engine before the step,
+  18 FAIL lines. Five plants, each alone in a copy outside the repository, all red: no hand reaches, one arm only, the reach
+  made off the motorbike too, no lean, and the grips left where they were. A reader then found an elbow folded up and in
+  toward his middle green (the angle at the elbow the same), so the sentence also asks, at every height, that each elbow
+  is bent out and down from the line between his shoulder and his wrist; three more plants on the arm's pole (up and in,
+  in only, up only) are red.
+- **Seen from three-quarter.** At heights 1 and 1.25 his hands sit in front of his chest and the bar is hidden behind them
+  and his body, so nothing shows that they hold it; side-on, his sleeves reach forward to the bar. That follows from the
+  bar brought back and up to his short arms at the lean asked for, not from a fault in the pose, and is left as it is.
+- **Pictures**: him seated at heights 0.75, 1 and 1.25, side-on and three-quarter, by day, at phone size (390 by 844, a device
+  scale of 2), kept outside the repository. Meridian draws cards, not bodies, on a phone (`BODYSCREEN` 480), so those were
+  taken with that number set aside in the page.
+- **Cost**: no new mesh. Per frame while he rides, one lean and two arm reaches; the lean itself is worked out once a body.
+- **With his feet on the footpegs** (the entry above, mq-v374, built beside this one and joined to it after). Both steps' bike
+  numbers stand on one line of `engine/shapes.js`: the footpegs raised 0.026, the grips brought back. The hands now find
+  their grips through `t3BikeSeat`'s `place`, the same way his feet find their pegs, instead of through the drawn motorbike's
+  mesh: the two agree (both turn a point of the bike's own frame by its turn and set it on its square as it slides), and one
+  way leaves no second reading to drift. Per frame: his stance, then his feet reached to the pegs, then his back set straight
+  by the stance's last step, then the lean and the hands. The feet move only his legs and the lean and the hands only his
+  back and arms, so neither undoes the other; sentences 17, 18 and 19 of the check are all asked on the joined engine.
+- **Not done.** His feet to the pegs is the entry above. The bar turning with the front wheel,
+  and the wheels turning, both later. His head leans with his back; turning it up to look ahead is not asked.

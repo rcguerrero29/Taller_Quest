@@ -49,6 +49,35 @@
    12. WALKED ROUND (ride step 5, mq-v365). A person who wanders, beside it, never steps onto its square in 3D, in 120 asks of
       their first step; in the top camera, where nothing is drawn, they do step onto it.
 
+   17. HANDS ON THE GRIPS (ride step 18, mq-v375). Ridden, at every height of his body (0.75, 1 and 1.25), each wrist is within
+      HANDOFF of its grip, the library's grip_l and grip_r carried through the drawn motorbike's own place and turn; he leans his
+      upper body forward (the way from his spine's joint up to his neck's, turned toward the way he faces), the medium rider (1)
+      LEAN degrees and a shorter rider at least as far as a taller one; and the medium rider's elbows are bent to ELBOW degrees
+      between his upper arm and his forearm. Off it, before riding and after, his back is straight and each arm hangs at his
+      side. Asked at turns 0 and 1, the numbers printed in the said line. Red first on the engine before the step (18 FAIL lines:
+      the hands 0.19 to 0.21 from the grips, no lean, the elbows at 171.4). PLANTED 2026-12-21, five faults, each alone in a cp -a
+      copy outside the repository, all red, exit 1, each with the first FAIL line it printed, word for word:
+      · no hand reaches (t3BikeHands never called):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left hand is 0.174 from its grip (his arm reaches 0.131, the grip is 0.164 from his shoulder), and it holds the grip within 0.01
+      · one arm only (the left reaches, the right does not):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his right hand is 0.194 from its grip (his arm reaches 0.131, the grip is 0.117 from his shoulder), and it holds the grip within 0.01
+      · the reach made when he is not riding as well (t3BikeHands called whether he is seated or not):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 before riding, he leans 40.0 degrees, and off the motorbike his back is straight (within 0.5)
+      · no lean (the lean worked out and never put on his spine):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left hand is 0.033 from its grip (his arm reaches 0.131, the grip is 0.164 from his shoulder), and it holds the grip within 0.01
+      · the grips left where they were (GRIP back at 0.31 high and 0.092 forward, engine/shapes.js):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left hand is 0.024 from its grip (his arm reaches 0.131, the grip is 0.155 from his shoulder), and it holds the grip within 0.01
+      A reader then found an elbow folded up and in toward his middle green (armReach's pole turned over: the angle at the elbow
+      the same, the wrists still on the grips), so the sentence also asks, at every height, that each elbow is bent out and down:
+      from the middle of the line from his shoulder to his wrist, in his own frame, out from his middle and below. PLANTED
+      2026-12-21, three faults on armReach's pole, each alone in a cp -a copy outside the repository, all red, exit 1, 12 FAIL lines:
+      · the elbow up and in (the pole's out and down both turned over):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left elbow is -0.013 out from his middle and -0.025 below the line from his shoulder to his wrist, and it is bent out and down (both above 0)
+      · the elbow in only (its out turned over):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left elbow is -0.015 out from his middle and 0.026 below the line from his shoulder to his wrist, and it is bent out and down (both above 0)
+      · the elbow up only (its down turned over):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left elbow is 0.013 out from his middle and -0.025 below the line from his shoulder to his wrist, and it is bent out and down (both above 0)
+
    PLANTED (2026-12-16, 30 faults, each alone in a cp -a copy of the tree outside the repository, run there as
    `node test/lib/bike-3d.js --index content/gauge/index-3d.html` (the gauge in 3D) or, for the three marked (bike-seam),
    `node test/lib/bike-seam.js`; the three marked (reader) were found green by a fresh reader the same day and made red by
@@ -114,7 +143,60 @@
        FAIL: engine/engine3d.js:1443 names BIKEAT in the motorbike parked in 3D, and it reads BIKEPARK and BIKETURN alone
    · 10: another function of engine/engine3d.js reads BIKEPARK (bike-seam):
        FAIL: the motorbike's rules or its boot are named outside their own blocks, and only the boot calls bikeBoot, once: engine/engine3d.js:1451 (BIKEPARK)
-   NOT COVERED: the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
+   18. FEET ON THE FOOTPEGS (ride step 18, mq-v374), asked in seatOf beside sentence 13. Ridden, at every height, each ankle stands
+      over its footpeg (peg_l, peg_r, carried through the drawn motorbike) within FOOTOFF across the ground, and the sole of that
+      shoe rests on the peg's top (PEGR over its middle) within FOOTUP; each knee's bend is said, count-only (measured 2026-12-21: 125° at
+      height 0.75, 74° at 1, 52° at 1.25, 180 being straight). Set off, each sole is back on the street within STANDSOLE and each
+      knee straight (STANDKNEE or more). Red first: before the leg reach, every ankle was 0.022 to 0.033 off its peg. And the pose
+      confirmed on 2026-12-20: at the middle height the knee is within KNEEMID of 60°, and the shortest rider's knee is folded no
+      more than the middle one's. Red first against the footpegs where they stood (74° at the middle height); with the footpegs
+      raised 0.026 in the bike's drawing (engine/shapes.js, PEG), 92° at 0.75, 57° at 1 and 40° at 1.25.
+      PLANTED 2026-12-21, three faults, each alone in a cp -a copy outside the repository, all red, exit 1:
+   · no leg reach (the call taken out):
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left ankle is 0.033 from its footpeg across the ground (his leg reaches 0.184, the peg is 0.198 from his hip), and it stands over the peg within 0.02
+   · the left leg only:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his right ankle is 0.033 from its footpeg across the ground (his leg reaches 0.184, the peg is 0.198 from his hip), and it stands over the peg within 0.02
+   · the footpegs left where they stood before the confirmed pose raised them:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 1 ridden, his knee is at 74°, and the pose for the middle height is 60° within 10°
+   · the legs reached when he is not riding (green on its first run, which found that nothing asked his legs once he got off; the
+     set-off half of this sentence was written for it, and then it went red):
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 set off, the sole of his left shoe is 0.129 above the street and that knee is at 83°, and standing it is on the street (within 0.003) with the knee straight (175° or more)
+      PLANTED 2026-12-21 again, for the sole on the peg's top (his answer of that day: the ankle over the peg, the sole on its top),
+      one fault in a cp -a copy outside the repository, red, exit 1:
+   · his feet lowered 0.02 below where the leg reach puts them:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, the sole of his left shoe is -0.020 from the top of its footpeg (his leg reaches 0.184, the peg is 0.167 from his hip), and it rests on the top within 0.01
+   19. THE SIDE STAND FOLDED (his yes of 2026-12-21, mq-v374), asked in seatOf beside sentence 13. Ridden, at every height, the
+      scene holds one motorbike and it is the library's with its stand folded up (motorbike({..., stand: "up"}), built by t3MeshOf
+      as sentence 2 builds it); folded, the stand's lowest point clears the floor by STANDCLEAR (measured: 0.087). Set off, one
+      motorbike, its stand down as parked, and sentence 13's frame the same as before riding. Red first, with no folded stand:
+      its lowest point 0.000 above the floor, and the ridden motorbike not the folded one.
+      PLANTED 2026-12-21, three faults, each alone in a cp -a copy outside the repository, all red, exit 1:
+   · the stand never folds:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, the scene holds 1 motorbike(s), its stand not folded up, and while he rides it holds one, its stand folded up
+   · it folds and stays folded once he is off:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 set off, the scene holds 1 motorbike(s), its stand not down, and parked it holds one, its stand down as it was
+   · two motorbikes, the parked one left in the group when the folded one is added:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, the scene holds 2 motorbike(s), its stand not folded up, and while he rides it holds one, its stand folded up
+      (the last two also turn sentence 13's frame red: the frame after riding and getting off differs from the frame before.)
+      A reader found that the mesh held aside (the parked one while he rides, the folded one once he is off) was never disposed
+      when its scene was let go (t3Park disposed only what hangs in the group), so the sentence also asks it: the scene built again
+      while he rides and again once he is off, the mesh held aside hears `dispose` once each time. Red first on the engine before
+      t3Park disposed it (4 FAIL lines); PLANTED 2026-12-21, one more fault in a cp -a copy outside the repository, red, exit 1:
+   · only the parked one disposed, the folded one left:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): the scene built again once he is off, the folded one, held aside, heard dispose 0 time(s), and it is disposed once with the scene it belongs to
+   17 AND 18 AFTER A RIDDEN STEP (2026-12-21). Sentences 17 and 18 seat him where the motorbike is parked, so a mesh that stops
+      moving once he rides it stood in the right place there; a reader found the hands taking their grips off the parked mesh
+      (t3Bike's, which t3BikeFollow stops moving once it swaps in the folded one) green, 0.259 off in play after one step. So
+      sentence 16, on a screen the body is drawn on (720 by 900), also asks after one ridden step and halfway through the next:
+      each wrist within HANDOFF of its grip, each ankle within FOOTOFF of over its footpeg and the sole on its top within FOOTUP,
+      the grips and footpegs carried through the motorbike drawn that frame. PLANTED 2026-12-21, two faults, each alone in a
+      cp -a copy outside the repository, both red, exit 1, 4 FAIL lines each:
+   · the hands' grips taken off the parked mesh:
+       FAIL: riding, in bk, turn 0, no colourway said (the first): after one ridden step, his left hand is 0.259 from its grip on the motorbike drawn there, and it holds the grip within 0.01
+   · the feet's footpegs taken off the parked mesh:
+       FAIL: riding, in bk, turn 0, no colourway said (the first): after one ridden step, his left ankle is 0.222 from its footpeg on the motorbike drawn there, across the ground, and it stands over the peg within 0.02
+   NOT COVERED: the folded motorbike's colour at night, asked only through t3BikeFolded copying the parked one's;
+   the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
    it (step 15, the 3D finish); its wheels turning (step 9). GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
    the skeleton moved them to mq-v362 and the builder left them there. */
 'use strict';
@@ -132,6 +214,22 @@ const FACE = [[0, 1], [-1, 0], [0, -1], [1, 0]];
 /* seated (sentence 13): the heights asked, the body's least, its middle and its most (the body's "height" choice), and how far his hips may sit
    above the seat (his pelvis, and a little more) and from it across the ground, in squares */
 const SEATH = [0.75, 1, 1.25], SEATUP = 0.08, SEATOFF = 0.02;
+/* his feet on the footpegs (sentence 18, ride step 18), in squares: how far his ankle may stand from over its peg across the ground,
+   how far the sole of his shoe may be from the peg's top, and the peg's top over its middle (its rubber's radius, about 0.009) */
+const FOOTOFF = 0.02, FOOTUP = 0.01, PEGR = 0.009;
+/* standing again once he is off: how far a sole may be from the street, and how straight a knee stands (180 is straight) */
+const STANDSOLE = 0.003, STANDKNEE = 175;
+/* the knee at the middle height (1), in degrees, 180 being straight: the pose confirmed on 2026-12-20, and how far from it it may be */
+const KNEEMID = [60, 10];
+/* the side stand folded up while he rides (sentence 19): how far its lowest point clears the floor, in squares */
+const STANDCLEAR = 0.05;
+/* his hands on the grips (sentence 17, ride step 18): how far a wrist may be from its grip, in squares (a hand's width is about 0.03) */
+const HANDOFF = 0.01;
+/* how he holds them (sentence 17): the medium rider (height 1) leans his upper body forward LEAN[0] degrees, within LEAN[1], and
+   each elbow is bent to ELBOW[0] degrees between his upper arm and his forearm, within ELBOW[1]; a shorter rider leans further
+   and a taller one less. Off it his back is straight (within UPRIGHT degrees) and each arm hangs, his wrist within HANG degrees
+   of straight under his shoulder (at rest an arm hangs a little out and its elbow a little bent: about 7) */
+const LEAN = [15, 4], ELBOW = [126, 12], UPRIGHT = 0.5, HANG = 15;
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -335,7 +433,7 @@ function rideOf(d) {
   const still = () => { moving = false; fx = px; fy = py; held = null; }, on = () => { BIKEHERE = undefined; BIKERIDE = false; world = d.world; H.stand(d.world, side[0], side[1]); camSet('3d'); still(); const r = bikeSwap(true); still(); return r; };
   const at = () => { const b = bikeAt(); return { at: [px, py], moving, ridden: !!bikeRidden(), bike: b && [b.x, b.y], face: b && BIKETURN[b.turn] }; };
   const rate = ride => { on(); if (!ride) { BIKERIDE = false; } dir = 'down'; moving = true; mt = 0; last = 1000; loop(1016); const r = mt / 16; still(); return r; };
-  const out = {};
+  const out = { body: !!BODYON };
   try {
     if (!side) return { err: 'no side of it is free on the test street' };
     if (!H.build3(d.world, side[0], side[1], 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
@@ -349,7 +447,17 @@ function rideOf(d) {
       on(); held = fk; tryStep(); still(); out.rode = at();
       /* the motorbike drawn (ride step 9c): where it stands after the step, and halfway through the next, under him */
       const mesh = () => { H.hold(12, () => draw3d()); const m = T3.group && T3.group.userData.bikeMesh; return m ? [+(m.position.x - 0.5).toFixed(3), +(m.position.z - 0.5).toFixed(3)] : null; };
-      out.drawn = mesh(); { const [ddx, ddy] = DIRS[fk]; dir = fk; moving = true; mt = 0.5; fx = px - ddx * 0.5; fy = py - ddy * 0.5; out.half = { mesh: mesh(), at: [fx, fy] }; still(); }
+      /* his hands and feet against the motorbike drawn there (sentences 17 and 18 once it has moved): each wrist to its grip, each
+         ankle across the ground from its footpeg and the sole of that shoe over the peg's middle, the grips and the footpegs carried
+         through the mesh drawn this frame (T3.group.userData.bikeMesh), at the same moments the mesh is asked; null with no body drawn */
+      const limbs = () => H.hold(12, () => { draw3d(); const B = T3.body, m = T3.group && T3.group.userData.bikeMesh; if (!B || !B.visible || !m) return null;
+        const J = B.userData.joints, w = j => j.getWorldPosition(new THREE.Vector3()), pt = n => m.localToWorld(new THREE.Vector3(...SHAPES.motorbike.points[n])), o = {};
+        m.updateMatrixWorld(true); B.updateMatrixWorld(true);
+        ['l', 'r'].forEach(s => { const g = pt('grip_' + s), p = pt('peg_' + s), an = w(J['ankle_' + s]); let sole = Infinity;
+          J['ankle_' + s].traverse(q => { if (q.isMesh && q.userData && q.userData.wears === 'shoe') sole = Math.min(sole, new THREE.Box3().setFromObject(q).min.y); });
+          o[s] = { hand: w(J['wrist_' + s]).distanceTo(g), across: Math.hypot(an.x - p.x, an.z - p.z), up: sole - p.y }; });
+        return o; });
+      out.drawn = mesh(); out.held = limbs(); { const [ddx, ddy] = DIRS[fk]; dir = fk; moving = true; mt = 0.5; fx = px - ddx * 0.5; fy = py - ddy * 0.5; out.half = { mesh: mesh(), held: limbs(), at: [fx, fy] }; still(); }
       camSet('top'); out.top = at(); camSet('3d'); out.back3d = !!bikeRidden();
       const o = Object.keys(WORLDS).find(id => id !== d.world); out.other = o || null;
       if (o) { on(); world = o; out.away = !!bikeRidden(); world = d.world; out.home = !!bikeRidden(); } }
@@ -373,17 +481,66 @@ function seatOf([d, heights]) {
   const frame = () => { T3.renderer.render(T3.scene, T3.cam); const px = H.read3(); return px ? H.hash(px) : null; };
   const hips = () => { const B = T3.body; if (!B || !B.visible) return null; const p = B.userData.joints.hips.getWorldPosition(new THREE.Vector3());
     return { x: p.x, y: p.y, z: p.z, turn: B.rotation.y, bx: B.position.x, bz: B.position.z }; };
+  /* his feet against the footpegs (sentence 18, ride step 18): each peg the library gives, carried through the drawn motorbike's
+     own place and turn (T3.group.userData.bikeMesh), in world space; his ankle over it, the lowest point of his shoe on that
+     side (the parts he wears as `shoe`, hung on that ankle), how far his leg reaches at all, and how far his hip is from the peg;
+     and his knee's bend, read off the three joints (180 is straight) */
+  const feet = () => { const B = T3.body, m = T3.group && T3.group.userData.bikeMesh; if (!B || !B.visible || !m) return null; const J = B.userData.joints, o = {};
+    m.updateMatrixWorld(true); B.updateMatrixWorld(true);
+    ['l', 'r'].forEach(s => { const g = m.localToWorld(new THREE.Vector3(...SHAPES.motorbike.points['peg_' + s])), w = v => v.getWorldPosition(new THREE.Vector3());
+      const an = w(J['ankle_' + s]), kn = w(J['knee_' + s]), hp = w(J['upleg_' + s]), sc = B.scale.y || 1; let sole = Infinity;
+      J['ankle_' + s].traverse(q => { if (q.isMesh && q.userData && q.userData.wears === 'shoe') sole = Math.min(sole, new THREE.Box3().setFromObject(q).min.y); });
+      const a = kn.clone().sub(hp), b = an.clone().sub(kn);
+      o[s] = { sole, across: Math.hypot(an.x - g.x, an.z - g.z), up: sole - g.y, reach: (J['knee_' + s].position.length() + J['ankle_' + s].position.length()) * sc, need: hp.distanceTo(g),
+        knee: 180 - a.angleTo(b) * 180 / Math.PI }; });
+    return o; };
+  /* the side stand (sentence 19, his yes of 2026-12-21): the motorbike in the scene, how many there are, and whether it is the
+     library's motorbike with its stand folded up (motorbike({..., stand: "up"})) or down (as parked), each built here by t3MeshOf
+     as sentence 2 builds it, its materials taken off the hour's list again; and how far the folded stand's lowest point is above
+     the floor, its parts (tagged "stand") baked alone */
+  const cw = SHAPES.motorbike.colourways.find(c => c && c.name === bikeAt().way), refOf = o => { const n0 = T3.tintables.length;
+    const m = t3MeshOf(SHAPES.motorbike(o), { bike: true, way: cw.name }, { world: d.world, x: d.x, y: d.y }); T3.tintables.splice(n0); return m.geometry.attributes.position.array; };
+  const refUp = refOf({ ...cw, stand: 'up' }), refDown = refOf(cw), eq = (a, b) => !!a && a.length === b.length && a.every((v, i) => v === b[i]);
+  const sp = t3BakeParts(SHAPES.motorbike({ ...cw, stand: 'up' }).filter(q => q.part === 'stand'), h => h).pos; let standLow = Infinity; for (let i = 1; i < sp.length; i += 3) standLow = Math.min(standLow, sp[i]);
+  const stand = () => { const M = H.tagged(T3.scene), g = M[0] && M[0].geometry && M[0].geometry.attributes.position.array; return { n: M.length, up: eq(g, refUp), down: eq(g, refDown) }; };
+  /* his hands against the grips (sentence 17, ride step 18): each wrist, and each grip the library gives carried through the drawn
+     motorbike's own place and turn (T3.group.userData.bikeMesh), in world space; and how far each arm can reach at all. And which
+     way each elbow is bent: from the middle of the line from his shoulder to his wrist to his elbow, in his own frame (his +x is
+     his left, +y up, +z the way he faces), how far it lies out from his middle (`out`, toward his left for the left arm and his
+     right for the right) and how far below that middle (`down`); an elbow out and down has both above 0 */
+  const hands = () => { const B = T3.body, m = T3.group && T3.group.userData.bikeMesh; if (!B || !B.visible || !m) return null; const J = B.userData.joints, o = arms();
+    m.updateMatrixWorld(true); B.updateMatrixWorld(true);
+    ['l', 'r'].forEach(s => { const w = J['wrist_' + s].getWorldPosition(new THREE.Vector3()), g = m.localToWorld(new THREE.Vector3(...SHAPES.motorbike.points['grip_' + s]));
+      const sh = J['shoulder_' + s].getWorldPosition(new THREE.Vector3()), sc = B.scale.y || 1, sd = s === 'l' ? 1 : -1;
+      const el = B.worldToLocal(J['elbow_' + s].getWorldPosition(new THREE.Vector3())).sub(B.worldToLocal(sh.clone().add(w).multiplyScalar(0.5))).multiplyScalar(sc);
+      Object.assign(o[s], { off: w.distanceTo(g), reach: (J['elbow_' + s].position.length() + J['wrist_' + s].position.length()) * sc, need: sh.distanceTo(g), out: el.x * sd, down: -el.y }); });
+    return o; };
+  /* how he holds himself, read off his joints in world space (sentence 17): his lean, the way from his spine's joint up to his neck's
+     turned forward from upright, in degrees, toward the way he faces (backward below 0); and for each arm, the angle at the elbow
+     between his upper arm and his forearm (180 straight), and how far his wrist is from straight under his shoulder */
+  const arms = () => { const B = T3.body; if (!B || !B.visible) return null; const J = B.userData.joints, deg = r => r * 180 / Math.PI, P = n => J[n].getWorldPosition(new THREE.Vector3());
+    B.updateMatrixWorld(true); const up = P('neck').sub(P('spine')), fw = new THREE.Vector3(Math.sin(B.rotation.y), 0, Math.cos(B.rotation.y)), o = { lean: deg(Math.atan2(up.dot(fw), up.y)) };
+    ['l', 'r'].forEach(s => { const sh = P('shoulder_' + s), el = P('elbow_' + s), w = P('wrist_' + s);
+      o[s] = { elbow: deg(sh.clone().sub(el).angleTo(w.clone().sub(el))), hang: deg(w.clone().sub(sh).angleTo(new THREE.Vector3(0, -1, 0))) }; });
+    return o; };
   if (!BODYON) return { nobody: true };   /* a world that takes no body for him (BODYTAKE) draws his card: there is nothing to seat */
   try { const out = [];
     for (const h of heights) { look.body = Object.assign({}, keep.body || {}, { height: h }); BIKERIDE = false;
       if (!H.build3(d.world, d.x - 1, d.y, 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
-      const off0 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
-      BIKERIDE = true; const on = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), ridden: !!bikeRidden() }; });
-      BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
+      const off0 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), arms: arms() }; });
+      BIKERIDE = true; const on = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), ridden: !!bikeRidden(), feet: feet(), stand: stand(), hands: hands() }; });
+      BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), feet: feet(), stand: stand(), arms: arms() }; });
       out.push({ h, off0, on, off1 }); }
+    /* the spare motorbike disposed with its scene (sentence 19): the scene built again (t3Invalidate, then a frame) while he rides,
+       and the parked mesh held aside (grp.userData.bikeMeshes) is disposed as the old scene is let go; built again once he is off,
+       and so is the folded one. How many times each one's geometry heard `dispose`, or null when there was no spare to watch */
+    const spare = () => { const M = T3.group && T3.group.userData.bikeMeshes, s = M && (M.down.parent === T3.group ? M.up : M.down); if (!s) return null;
+      let n = 0; s.geometry.addEventListener('dispose', () => { n++; }); t3Invalidate(); H.hold(12, () => draw3d()); return n; };
+    BIKERIDE = true; H.hold(12, () => draw3d()); const spareOn = spare();
+    H.hold(12, () => draw3d()); BIKERIDE = false; H.hold(12, () => draw3d()); const spareOff = spare();
     /* set on, and asked in every other world: ridden in none, since the motorbike is parked in this one alone */
     BIKERIDE = true; const elsewhere = Object.keys(WORLDS).filter(id => { world = id; return id !== d.world && !!bikeRidden(); }); BIKERIDE = false;
-    return { want, turn: a, out, stand: [d.x - 1 + 0.5, d.y + 0.5], elsewhere };
+    return { want, turn: a, out, stand: [d.x - 1 + 0.5, d.y + 0.5], elsewhere, standLow, spare: { on: spareOn, off: spareOff } };
   } finally { BIKERIDE = keep.ride; look.body = keep.body; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
 }
 
@@ -746,7 +903,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
     const r = await P.pp.evaluate(seatOf, [p.d, SEATH]).catch(e => ({ err: e.message })), ang = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x)));
     if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
     else if (r.nobody) said.push(nm + ': this world takes no body for him (BODYTAKE), so his card stands and nothing was seated');
-    else { const got = [];
+    else { const got = [], foot = [], grip = [], held = [], bent = [];
       r.out.forEach(o => { const at = 'at height ' + o.h;
         if (!o.off0.at || !o.on.at || !o.off1.at) { F.push(nm + ': ' + at + ' his body was not drawn, so nothing was measured'); return; }
         if (!o.off0.f || o.off0.f !== o.off1.f) F.push(nm + ': ' + at + ' the frame after riding and getting off differs from the frame before, and nothing of his is left on it');
@@ -756,9 +913,51 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (!(up >= 0 && up <= SEATUP)) F.push(nm + ': ' + at + ' ridden, his hips are ' + up.toFixed(3) + ' above the seat, and they sit from 0 to ' + SEATUP + ' above it');
         if (off > SEATOFF) F.push(nm + ': ' + at + ' ridden, his hips are ' + off.toFixed(3) + ' from the seat across the ground, and they sit within ' + SEATOFF + ' of it');
         if (ang(o.on.at.turn - r.turn) > 1e-6) F.push(nm + ': ' + at + ' ridden, he faces ' + o.on.at.turn.toFixed(3) + ', and the bike faces ' + r.turn.toFixed(3));
-        got.push(o.h + ': ' + up.toFixed(3) + ' up, ' + off.toFixed(3) + ' off'); });
+        got.push(o.h + ': ' + up.toFixed(3) + ' up, ' + off.toFixed(3) + ' off');
+        const hd = o.on.hands; if (!hd) F.push(nm + ': ' + at + ' ridden, his hands or the motorbike were not drawn, so his grip was not measured');
+        else { ['l', 'r'].forEach(s => { const q = hd[s], side = s === 'l' ? 'left' : 'right';
+          if (q.off > HANDOFF) F.push(nm + ': ' + at + ' ridden, his ' + side + ' hand is ' + q.off.toFixed(3) + ' from its grip (his arm reaches ' + q.reach.toFixed(3) + ', the grip is ' + q.need.toFixed(3) + ' from his shoulder), and it holds the grip within ' + HANDOFF);
+          else grip.push(o.h + ' ' + side + ' ' + q.off.toFixed(3));
+          /* his elbow bent out and down, as he bends it to reach for anything (armReach): not folded up or in toward his middle */
+          if (!(q.out > 0 && q.down > 0)) F.push(nm + ': ' + at + ' ridden, his ' + side + ' elbow is ' + q.out.toFixed(3) + ' out from his middle and ' + q.down.toFixed(3) + ' below the line from his shoulder to his wrist, and it is bent out and down (both above 0)');
+          else bent.push(o.h + ' ' + side + ' ' + q.out.toFixed(3) + ' out, ' + q.down.toFixed(3) + ' down');
+          if (o.h === 1 && !(Math.abs(q.elbow - ELBOW[0]) <= ELBOW[1])) F.push(nm + ': ' + at + ' ridden, his ' + side + ' elbow is bent to ' + q.elbow.toFixed(1) + ' degrees, and the medium rider holds the grips with his elbows at ' + ELBOW[0] + ' within ' + ELBOW[1]); });
+          if (o.h === 1 && !(Math.abs(hd.lean - LEAN[0]) <= LEAN[1])) F.push(nm + ': ' + at + ' ridden, he leans ' + hd.lean.toFixed(1) + ' degrees forward, and the medium rider leans ' + LEAN[0] + ' within ' + LEAN[1]);
+          held.push({ h: o.h, lean: hd.lean, el: [hd.l.elbow, hd.r.elbow] }); }
+        /* off it, before riding and after: his back straight and his arms hanging at his sides, as he stood */
+        [['before riding', o.off0.arms], ['set off again', o.off1.arms]].forEach(([when, a]) => { if (!a) return;
+          if (Math.abs(a.lean) > UPRIGHT) F.push(nm + ': ' + at + ' ' + when + ', he leans ' + a.lean.toFixed(1) + ' degrees, and off the motorbike his back is straight (within ' + UPRIGHT + ')');
+          ['l', 'r'].forEach(s => { if (a[s].hang > HANG) F.push(nm + ': ' + at + ' ' + when + ', his ' + (s === 'l' ? 'left' : 'right') + ' wrist is ' + a[s].hang.toFixed(1) + ' degrees from straight under his shoulder, and off the motorbike his arms hang at his sides (within ' + HANG + ')'); }); });
+        const ft = o.on.feet; if (!ft) F.push(nm + ': ' + at + ' ridden, his feet or the motorbike were not drawn, so his feet were not measured');
+        else ['l', 'r'].forEach(s => { const q = ft[s], side = s === 'l' ? 'left' : 'right', why = ' (his leg reaches ' + q.reach.toFixed(3) + ', the peg is ' + q.need.toFixed(3) + ' from his hip)';
+          if (q.across > FOOTOFF) F.push(nm + ': ' + at + ' ridden, his ' + side + ' ankle is ' + q.across.toFixed(3) + ' from its footpeg across the ground' + why + ', and it stands over the peg within ' + FOOTOFF);
+          else if (!(Math.abs(q.up - PEGR) <= FOOTUP)) F.push(nm + ': ' + at + ' ridden, the sole of his ' + side + ' shoe is ' + (q.up - PEGR).toFixed(3) + ' from the top of its footpeg' + why + ', and it rests on the top within ' + FOOTUP);
+          else foot.push(o.h + ' ' + side + ' knee ' + q.knee.toFixed(0) + '°'); });
+        /* set off, he stands on the street again: each sole on the ground and each knee straight, so nothing of the pegs is left in his legs */
+        const sf = o.off1.feet; if (!sf) F.push(nm + ': ' + at + ' set off, his feet were not drawn, so where they stand was not measured');
+        else ['l', 'r'].forEach(s => { const q = sf[s], side = s === 'l' ? 'left' : 'right';
+          if (Math.abs(q.sole) > STANDSOLE || q.knee < STANDKNEE) F.push(nm + ': ' + at + ' set off, the sole of his ' + side + ' shoe is ' + q.sole.toFixed(3) + ' above the street and that knee is at ' + q.knee.toFixed(0) + '°, and standing it is on the street (within ' + STANDSOLE + ') with the knee straight (' + STANDKNEE + '° or more)'); }); });
+      /* a shorter rider leans further to reach the same grips, and a taller one less */
+      if (held.length === SEATH.length) for (let i = 1; i < held.length; i++) if (!(held[i - 1].lean >= held[i].lean)) F.push(nm + ': ridden, he leans ' + held[i - 1].lean.toFixed(1) + ' degrees at height ' + held[i - 1].h + ' and ' + held[i].lean.toFixed(1) + ' at height ' + held[i].h + ', and a shorter rider leans at least as far as a taller one');
       if (r.elsewhere.length) F.push(nm + ': set on, it is ridden in ' + r.elsewhere.join(', ') + ', and it is parked in ' + p.d.world + ' alone');
-      if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before'); }
+      if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before');
+      /* 19 · the side stand: folded up while he rides, clear of the floor; down again once he is off, one motorbike throughout */
+      if (!(r.standLow >= STANDCLEAR)) F.push(nm + ': folded, the side stand\'s lowest point is ' + r.standLow.toFixed(3) + ' above the floor, and folded it clears the floor by ' + STANDCLEAR);
+      r.out.forEach(o => { const at = 'at height ' + o.h;
+        if (o.on.stand.n !== 1 || !o.on.stand.up || o.on.stand.down) F.push(nm + ': ' + at + ' ridden, the scene holds ' + o.on.stand.n + ' motorbike(s), ' + (o.on.stand.up && !o.on.stand.down ? 'its stand folded up' : 'its stand not folded up') + ', and while he rides it holds one, its stand folded up');
+        if (o.off1.stand.n !== 1 || !o.off1.stand.down || o.off1.stand.up) F.push(nm + ': ' + at + ' set off, the scene holds ' + o.off1.stand.n + ' motorbike(s), ' + (o.off1.stand.down && !o.off1.stand.up ? 'its stand down' : 'its stand not down') + ', and parked it holds one, its stand down as it was'); });
+      [['while he rides', 'the parked one', r.spare.on], ['once he is off', 'the folded one', r.spare.off]].forEach(([when, which, n]) => {
+        if (n !== 1) F.push(nm + ': the scene built again ' + when + ', ' + which + ', held aside, ' + (n === null ? 'was not there to watch' : 'heard dispose ' + n + ' time(s)') + ', and it is disposed once with the scene it belongs to'); });
+      if (r.out.every(o => o.on.stand.n === 1 && o.on.stand.up && o.off1.stand.n === 1 && o.off1.stand.down) && r.standLow >= STANDCLEAR) said.push(nm + ': the side stand folded up while he rides, ' + r.standLow.toFixed(3) + ' above the floor at its lowest, and down again once he is off' + (r.spare.on === 1 && r.spare.off === 1 ? '; the mesh held aside disposed with its scene, riding and off' : ''));
+      if (foot.length === 2 * SEATH.length) said.push(nm + ': feet on the footpegs, each knee bent to (180 is straight): ' + foot.join('; '));
+      if (grip.length === 2 * SEATH.length) said.push(nm + ': hands on the grips, each this far from its grip: ' + grip.join('; ') + '; leaning ' + held.map(q => q.lean.toFixed(1) + ' degrees at ' + q.h).join(', ') +
+        '; elbows (left, right) ' + held.map(q => q.el.map(e => e.toFixed(1)).join(' and ') + ' at ' + q.h).join(', ') +
+        (bent.length === 2 * SEATH.length ? '; each elbow out and below the line from shoulder to wrist: ' + bent.join('; ') : ''));
+      /* the pose he confirmed for the middle height, and a shorter rider never more folded than the middle one (his shorter legs reach
+         the same pegs straighter): read off the left knee, both knees being measured alike above */
+      const kneeAt = h => { const o = r.out.find(x => x.h === h); return o && o.on.feet ? o.on.feet.l.knee : null; }, mid = kneeAt(1), low = kneeAt(SEATH[0]);
+      if (mid !== null && Math.abs(mid - KNEEMID[0]) > KNEEMID[1]) F.push(nm + ': at height 1 ridden, his knee is at ' + mid.toFixed(0) + '°, and the pose for the middle height is ' + KNEEMID[0] + '° within ' + KNEEMID[1] + '°');
+      if (mid !== null && low !== null && low < mid) F.push(nm + ': at height ' + SEATH[0] + ' ridden, his knee is at ' + low.toFixed(0) + '°, more folded than the middle height\'s ' + mid.toFixed(0) + '°, and a shorter rider is folded no more than the middle one'); }
     await P.pp.close(); }
   /* ── 14 · ON AND OFF (ride step 8a): beside it in 3D he gets on from every side; on it he gets off onto its left first; boxed in, he stays ── */
   for (const p of PARKS(NAMES).slice(0, 2)) { const nm = 'on and off, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
@@ -793,7 +992,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       await P.pp.close(); } }
   /* ── 16 · RIDING (ride steps 8c and 9b): the keys ride it, a shut square turns it, a door says get off first, twice walking
      speed, the top camera or another world gets him off where he rode to, and a reload parks it again ── */
-  for (const p of PARKS(NAMES).slice(0, 1)) { const nm = 'riding, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
+  for (const p of PARKS(NAMES).slice(0, 1)) { const nm = 'riding, ' + p.name, P = await open({ street: true, bike: p.d, viewport: { width: 720, height: 900 } });   /* a screen the body is drawn on (BODYSCREEN) */ errs(nm, P);
     const r = await P.pp.evaluate(rideOf, p.d).catch(e => ({ err: e.message })), d = p.d, OFF = 'Get off the motorbike first.';
     const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
@@ -808,6 +1007,13 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (!eq(r.rode.at, r.rode.bike) || eq(r.rode.at, [d.x, d.y])) F.push(nm + ': after one ridden step he is at ' + r.rode.at + ' and the motorbike at ' + r.rode.bike + ', and it moves under him');
       if (!eq(r.drawn, r.rode.bike)) F.push(nm + ': after one ridden step the 3D motorbike is drawn at ' + r.drawn + ', and it is drawn where it stands, ' + r.rode.bike);
       if (!r.half.mesh || !eq(r.half.mesh, r.half.at.map(v => +v.toFixed(3)))) F.push(nm + ': halfway through a ridden step the 3D motorbike is drawn at ' + r.half.mesh + ', and it is drawn under him, at ' + r.half.at);
+      /* his hands on the grips and his feet on the footpegs of the motorbike drawn where it has gone, not where it was parked */
+      if (r.body) [['after one ridden step', r.held], ['halfway through a ridden step', r.half.held]].forEach(([when, q]) => {
+        if (!q) { F.push(nm + ': ' + when + ' his body or the motorbike was not drawn, so his hands and feet were not measured'); return; }
+        ['l', 'r'].forEach(s => { const o = q[s], side = s === 'l' ? 'left' : 'right';
+          if (o.hand > HANDOFF) F.push(nm + ': ' + when + ', his ' + side + ' hand is ' + o.hand.toFixed(3) + ' from its grip on the motorbike drawn there, and it holds the grip within ' + HANDOFF);
+          if (o.across > FOOTOFF) F.push(nm + ': ' + when + ', his ' + side + ' ankle is ' + o.across.toFixed(3) + ' from its footpeg on the motorbike drawn there, across the ground, and it stands over the peg within ' + FOOTOFF);
+          else if (!(Math.abs(o.up - PEGR) <= FOOTUP)) F.push(nm + ': ' + when + ', the sole of his ' + side + ' shoe is ' + (o.up - PEGR).toFixed(3) + ' from the top of its footpeg on the motorbike drawn there, and it rests on the top within ' + FOOTUP); }); });
         if (r.top.ridden || !eq(r.top.bike, r.rode.bike)) F.push(nm + ': in the top camera he is ' + (r.top.ridden ? 'still on' : 'off') + ' and the motorbike at ' + r.top.bike + '; it gets him off and leaves it where he rode it, ' + r.rode.bike);
         else if (r.back3d) F.push(nm + ': back in 3D after the top camera he is on again, and he stays off');
         if (r.other && r.away) F.push(nm + ': in ' + r.other + ' he is still on, and another world gets him off');
@@ -815,7 +1021,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       const k = r.walk > 0 ? r.ride / r.walk : 0;
       if (!(k > 1.9 && k < 2.1)) F.push(nm + ': a ridden step ran ' + k.toFixed(2) + ' times as fast as a walked one, over one 16 ms frame each, and it runs twice as fast');
       if (!eq(r.reset, [d.x, d.y, d.turn])) F.push(nm + ': with its place forgotten, as opening the game again forgets it, the motorbike stands at ' + r.reset + ', and it goes back where the world parks it, ' + [d.x, d.y, d.turn]);
-      said.push(nm + ': the four keys rode it or turned it, the 3D motorbike drawn under him after a step and halfway through one, a door said to get off first once, a ridden step ran ' + k.toFixed(2) + ' times a walked one, the top camera and ' + (r.other || 'no other world') + ' got him off where he rode to, and a reload parked it again'); }
+      said.push(nm + ': the four keys rode it or turned it, the 3D motorbike drawn under him after a step and halfway through one' + (r.body && r.held && r.half.held ? ' with his hands on its grips (' + [r.held, r.half.held].map(q => Math.max(q.l.hand, q.r.hand).toFixed(3)).join(', ') + ') and his ankles over its footpegs (' + [r.held, r.half.held].map(q => Math.max(q.l.across, q.r.across).toFixed(3)).join(', ') + ')' : '') + ', a door said to get off first once, a ridden step ran ' + k.toFixed(2) + ' times a walked one, the top camera and ' + (r.other || 'no other world') + ' got him off where he rode to, and a reload parked it again'); }
     await P.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
