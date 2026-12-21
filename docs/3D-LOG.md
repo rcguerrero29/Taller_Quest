@@ -2094,3 +2094,52 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   back and arms, so neither undoes the other; sentences 17, 18 and 19 of the check are all asked on the joined engine.
 - **Not done.** His feet to the pegs is the entry above. The bar turning with the front wheel,
   and the wheels turning, both later. His head leans with his back; turning it up to look ahead is not asked.
+
+### 2026-12-21 · getting on and off as a movement (mq-v376)
+- **Asked** (the motorbike ride's step 19; the confirmed goal of 2026-12-21): getting on and off the parked motorbike in the
+  3D camera is a short movement instead of a jump, and the motorbike stays upright the whole time. Getting on takes about
+  1.3 s: he stands beside it, swings his right leg over the back, sits, feet on the footpegs, hands on the grips. Getting off
+  takes about 1.2 s: the left foot goes down first, the right leg swings back over, and he stands beside it. Both timings are
+  named numbers. While it runs, keys and taps wait. From in front or behind he gets on from its left side, with a short step
+  round inside the same 1.3 s; from its right the movement is mirrored (left leg over); getting off keeps bikeSwap's choice of
+  side (left first if free) and mirrors onto the right. He counts as riding only once seated at the end of getting on, and
+  stops counting at the start of getting off. On a narrow screen, where his card is drawn, only the timing applies.
+- **Built.** `engine/engine.js`, grep `THE MOVEMENT ON AND OFF`: `BIKEONMS` (1300) and `BIKEOFFMS` (1200), and `bikeMount`,
+  which holds the movement (`BIKEMOUNT`: which way, from where to where, which side of the motorbike, its clock). bikeSwap
+  starts it instead of moving him at once; the game's loop hands it each frame's time; he slides from his square to the
+  motorbike's (or back) over its length. At the end of getting on the movement asks `bikeSwap("seated")` to set `BIKERIDE`,
+  so the ridden state keeps the two writers it had (the ridden block and bikeSwap); getting off clears it as it starts. While it runs the world's keys, the read button, talk and the
+  direction pad answer nothing. A flat camera, another world or a 3D failure ends it where it was meant to end, at once.
+  `engine/engine3d.js`, grep `GETTING ON AND OFF, AS A MOVEMENT`: key poses on the movement's clock (`MOUNTON`, `MOUNTOFF`),
+  each a track of where his middle stands, how high his hips are (standing, risen on the near footpeg, on the seat), where
+  each ankle is, how far he leans and how much each hand holds its grip, eased between keys. Getting on: a step to the
+  motorbike's side (and round it first, from in front or behind), the near foot up on its footpeg, rising on it, the far leg
+  over the back, down onto the seat, the far foot onto its peg. Getting off: the near foot down to the street while he rises
+  off the seat, the far leg back over the back, onto the street beside it, standing. The legs reach with the same leg reach
+  the seated pose uses and the arms with the same arm reach, so the last frame of getting on is the seated pose of step 18.
+- **The stand** folds as he is seated at the end of getting on and is down from the first frame of getting off. That needed
+  no code of its own: t3BikeFollow folds it only while he counts as riding.
+- **Measured against the reference poses** (the art reference's getting-on and getting-off sheets at 25, 50 and 75 percent;
+  the game's body first, the reference's angles as targets). Spine lean matches each reference within a degree: on 21, 26,
+  18; off 14, 26, 15. Hips and knees are close where his legs allow (on at 50%: hips 145 and 74, knees 148 and 121 against
+  145 and 55, 143 and 98) and further off where they do not: his hips stand as high as the seat, so he rises on the near
+  footpeg to clear the tail, and the knee of the standing leg is straighter than the reference's (off at 25%: 177 against 174
+  and 104 against 68 on the bent one).
+- **Checked.** `test/lib/bike-3d.js` sentence 20, on a screen the body is drawn on and on a narrow one (timing only). Red first
+  on the engine before the step, 81 FAIL lines. Six plants, each alone in a copy outside the repository, all red: seated at
+  once, keys moving him during it, the right foot down first getting off, ridden from the start, the motorbike rolling, the
+  stand folded as getting on starts. `test/lib/bike-seam.js` extended (added to, not loosened) with the movement's block and
+  its state name, `BIKEMOUNT`, and the movement's block given no right to write `BIKERIDE`; one plant reading `BIKEMOUNT`
+  outside its block is red, and one writing `BIKERIDE` in the movement's block is red. Sentences 14, 15 and 16 let the movement finish
+  where they press the button.
+- **Pictures**: getting on and off from the left at 0, 25, 50, 75 and 100 percent, a low side view, from behind and from the
+  game's own camera; from the right, from in front, at heights 0.75 and 1.25 and turned; kept outside the repository, taken
+  with `BODYSCREEN` set aside in a copy. Low and behind they read well: the near foot on the peg and the lean, the right leg
+  over the tail at half way, seated at the end; off, the left foot on the street, the right leg over the tail, standing
+  beside it. From the game's own camera at phone size the figure is small, and the movement reads mostly as a slide with a
+  bob; the leg over the back is hard to see.
+- **Cost**: no new mesh. Per frame while it runs, one track lookup per key, two leg reaches and two arm reaches.
+- **Not done.** Early in getting off the right leg passes through the seat and tail on its way to the far side (some
+  clipping); while he stands beside it the far hand cannot quite reach its grip and the arm stretches toward it; there is a
+  small pop from the walk pose into the first key; his facing at the end of getting off is close to, but not blended into,
+  the way he walks off. The card on a narrow screen slides with the timing and draws nothing more.
