@@ -956,11 +956,39 @@ function bikeInWay(x,y){const P=BIKEPARK.at;
    Whether you are on the motorbike. BIKERIDE is this block's own: on or off, written here and nowhere else (bike-seam,
    sentence 8), and read elsewhere only through bikeRidden(). bikeRidden() answers the place the motorbike is parked in this
    world (BIKEPARK.at, the boot's frozen copy, read and never written) while it is on, and null otherwise, so a world with
-   no motorbike can never be ridden, and the 3D body sits on it without naming either (ride step 7b). Nothing
-   turns it on yet: getting on and off is ride step 8. ASSUMED: changing world while on leaves it on, and bikeRidden()
-   answers false there until a world that parks the motorbike; step 8 decides what getting off at a door does. */
+   no motorbike can never be ridden, and the 3D body sits on it without naming either (ride step 7b). bikeSwap gets you
+   on and off (ride step 8). Since step 8c, being anywhere but its world, or in any camera but 3D, gets you off where you
+   stand: asked here, so whoever asks next finds you off, and nothing else has to remember to. */
 let BIKERIDE=false;
-function bikeRidden(){const P=BIKEPARK.at;return BIKERIDE&&P&&P.world===world?P:null;}
+function bikeRidden(){const P=BIKEPARK.at;if(BIKERIDE&&(!P||P.world!==world||camMode!=="3d"))BIKERIDE=false;return BIKERIDE?P:null;}
+/* ═══════════ THE MOTORBIKE, GETTING ON AND OFF (ride step 8a, mq-v370) ═══════════
+   bikeSwap(go) answers what can be done with the motorbike parked in this world, standing still: "on" (he stands on one of
+   the four squares beside it, on foot, in the 3D camera, the only one that draws it), "off" (he is on it), or null (nothing:
+   no motorbike here, or he is stepping, on the tram, flying the drone, going through a door, or the world is covered). With
+   go true it does it. Getting on: a step onto its square, facing its way, and it is ridden (BIKERIDE, written here and in the
+   ridden block alone, bike-seam sentence 8). Getting off: a step onto the first free square of its left, its right, behind it
+   and ahead of it, read from the way it faces (its left is +x when it faces down, as a person's is); a free square is one he
+   may step onto that is no door. With none free it answers "noroom" and he stays on. It reads BIKEPARK and BIKETURN and
+   never writes them. Nothing asks it yet: the button and the keys are ride step 8b. ASSUMED: getting off leaves the motorbike
+   where it is parked (it moves only when ridden, step 9). */
+function bikeSwap(go){const P=BIKEPARK.at;
+  if(!P||P.world!==world||moving||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
+  const nm=(dx,dy)=>Object.keys(DIRS).find(k=>DIRS[k][0]===dx&&DIRS[k][1]===dy),way=BIKETURN[P.turn],f=DIRS[way];
+  if(bikeRidden()){const s=[[f[1],-f[0]],[-f[1],f[0]],[-f[0],-f[1]],[f[0],f[1]]].find(([dx,dy])=>!isSolid(P.x+dx,P.y+dy)&&!portalAt(world,P.x+dx,P.y+dy));
+    if(!s)return "noroom";if(!go)return "off";
+    BIKERIDE=false;held=null;dir=nm(s[0],s[1]);px=P.x+s[0];py=P.y+s[1];moving=true;mt=0;return "off";}
+  if(camMode!=="3d"||!window.THREE||typeof T3==="undefined"||!T3||T3.fail||Math.abs(px-P.x)+Math.abs(py-P.y)!==1)return null;
+  if(!go)return "on";
+  held=null;dir=way;px=P.x;py=P.y;moving=true;mt=0;BIKERIDE=true;return "on";}
+/* ═══════════ THE MOTORBIKE'S BUTTON (ride step 8b, mq-v371) ═══════════
+   Beside the parked motorbike in the 3D camera the read button says Get on; while ridden it says Get off. Enter, Space
+   or a tap presses it (as every read button), and Escape gets off when no panel or paper is open. Where all four sides
+   are shut or a door, Get off stays and pressing it says there is no room, and he stays on. A pack may say its own words
+   (bikeOn, bikeOff, bikeNoRoom in its UI); these are the engine's. */
+const BIKEW={en:{bikeOn:"Get on the motorbike",bikeOff:"Get off",bikeNoRoom:"No room to get off here."},
+  es:{bikeOn:"Subir a la moto",bikeOff:"Bajar de la moto",bikeNoRoom:"Aquí no hay espacio para bajar."}};
+function bikeWord(k){const u=T()||{};return u[k]||(BIKEW[lang]||BIKEW.en)[k];}
+function bikePress(){const r=bikeSwap(true);if(r==="noroom")toast(bikeWord("bikeNoRoom"));return r;}
 /* the same question about a world you are not standing in — used by the discoverability audit */
 const isSolidAt=(id,x,y)=>{const w=WORLDS[id];return !w||x<0||y<0||x>=w.W||y>=w.H||SOLID.has(w.grid[y][x])||w.grid[y][x]==="N";};
 const glyphAt=(id,x,y)=>{const w=WORLDS[id];return (w&&w.rows[y]&&w.rows[y][x])||null;}; /* the glyph a tile is made of — what its art and its TILES row are looked up by. Decor that is painted ON a wall needs it (a mural has to know the wall has windows in it). */
@@ -7087,6 +7115,7 @@ function worldDir(d){
 }
 function tryStep(){
   if(moving||!held||RIDE.on||DRONE.on||DRONE.want)return;   /* you cannot walk off a moving tram — nor while the keys are flying the drone (#271) */
+  if(bikeRidden())return;   /* on the motorbike the step keys do nothing until riding is built (ride step 9); Get off or Escape first */
   if(performance.now()<warpT)return;
   if(worldCovered())return;           /* nor behind a panel: a direction held when it opened waits for it to close (#274) */
   /* `dir` becomes the WORLD direction, so sprite facing and the move interpolation
@@ -8207,7 +8236,9 @@ function checkRead(){
   const b=$("read");if(!b)return;
   if(DRONE.on){b.hidden=true;return;}
   let hit=null;
-  delete b.dataset.kit;delete b.dataset.closet;
+  delete b.dataset.kit;delete b.dataset.closet;delete b.dataset.bike;
+  /* beside the parked motorbike, or on it, the slot is the motorbike's (grep "THE MOTORBIKE'S BUTTON") */
+  {const sw=bikeSwap(false);if(sw){b.hidden=false;b.dataset.bike=sw;b.textContent=bikeWord(sw==="on"?"bikeOn":"bikeOff");return;}}
   /* THE SLOT (2026-10-30, grep "THE KITCHEN LAYOUT"): in front of a kitchen column it is Open, beside a closet it is the
      closet, and otherwise it is Read as it always was. Both answer nothing in a world that lays neither. */
   if(typeof kitFaceTrack==="function")kitFaceTrack();   /* the piece faced at a corner is framed in gold (grep "AT A CORNER" in engine/kitchen-room.js) */
@@ -8268,7 +8299,9 @@ window.addEventListener("keydown",e=>{
   /* Rosa 4: and it leaves a panel, the way it does in every other program. Only a panel that
      ALREADY has a way out — a chooser you are meant to answer (the language at first boot) has
      none on purpose, and keeps you in it. */
-  if(e.key==="Escape"){const w=panelWayOut(topPanel());if(w){e.preventDefault();w.click();}}});
+  if(e.key==="Escape"){const w=panelWayOut(topPanel());if(w){e.preventDefault();w.click();return;}}
+  /* and with nothing open, Escape gets off the motorbike (grep "THE MOTORBIKE'S BUTTON") */
+  if(e.key==="Escape"&&mine&&bikeRidden()&&!topPanel()){e.preventDefault();bikePress();checkRead();}});
 /* B and Escape for the builder's drone (#271) — its own listener, AFTER the one above, so a panel keeps
    its Escape: a panel that listener closed arrives here with defaultPrevented set, and the drone stays
    up. Whose key it is otherwise is keyForWorld's one rule (#266): a box you type in keeps its B, a
@@ -8290,6 +8323,7 @@ document.addEventListener("click",e=>{const p=topPanel();
   if(!p||e.target!==p)return;const w=panelWayOut(p);if(w)w.click();});
 window.addEventListener("keyup",e=>{if(keyDir(e)&&held===keyDir(e))held=null;});
 $("read").addEventListener("click",()=>{const rb=$("read");
+  if(rb.dataset.bike){bikePress();checkRead();return;}   /* the motorbike's Get on or Get off (grep "THE MOTORBIKE'S BUTTON") */
   if(rb.dataset.kit){kitPress();return;}            /* the slot is Open (grep "THE KITCHEN LAYOUT") */
   if(rb.dataset.closet){closetOpen();return;}       /* or the closet's */
   const id=rb.dataset.doc;if(id)docOpen(id);});
