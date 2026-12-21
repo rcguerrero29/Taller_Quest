@@ -302,7 +302,8 @@ const MARK = 'THE MOTORBIKE PARKED IN A WORLD', BOOTMARK = 'THE MOTORBIKE AT BOO
 /* the motorbike parked in 3D (ride step 3): the one block outside the boot's that may name the boot's copy and the turns, to read them */
 const MARK3D = 'THE MOTORBIKE PARKED IN 3D', READ3D = ['BIKEPARK', 'BIKETURN'];
 const MARKWAY = 'THE MOTORBIKE IN YOUR WAY', READWAY = ['BIKEPARK'];
-const MARKRIDE = 'THE MOTORBIKE RIDDEN', RIDENEW = ['BIKERIDE'];   /* ridden (ride step 7): BIKERIDE is its block's own, named nowhere else */
+const MARKRIDE = 'THE MOTORBIKE RIDDEN', RIDENEW = ['BIKERIDE'];
+const MARKPLACE = 'THE MOTORBIKE\'S PLACE', PLACENEW = ['BIKEHERE'];   /* its place (ride step 9a): BIKEHERE is its block's own, named nowhere else */   /* ridden (ride step 7): BIKERIDE is its block's own, named nowhere else */
 /* the boot's own names (ride step 2): read only inside its block, and bikeBoot called once from the boot */
 const BOOTNEW = ['bikeBoot', 'BIKEPARK', 'bikeSnap', 'bikePlaces', 'BIKECAM', 'bikeRead'];
 /* what this check stands the engine's globals on: anything the rules reach for that they were not handed */
@@ -698,6 +699,8 @@ function nodeCheck() {
   const READERS = [
     { file: 'engine/engine3d.js', name: 't3Bike', mark: MARK3D, reads: READ3D, what: 'the motorbike parked in 3D' },
     { file: 'engine/engine.js', name: 'bikeInWay', mark: MARKWAY, reads: READWAY, what: 'the motorbike in your way' },
+    /* where it stands now (ride step 9a): starts from the parking, read; its place is its own, written here alone */
+    { file: 'engine/engine.js', name: 'bikeAt', mark: MARKPLACE, reads: ['BIKEPARK'], owns: PLACENEW, what: 'the motorbike\'s place' },
     { file: 'engine/engine.js', name: 'bikeRidden', mark: MARKRIDE, reads: ['BIKEPARK'], owns: RIDENEW, what: 'the motorbike ridden' },
     /* getting on and off (ride step 8a): writes the ridden state, its own as the ridden block's is, and reads the parking and the turns */
     { file: 'engine/engine.js', name: 'bikeSwap', mark: 'THE MOTORBIKE, GETTING ON AND OFF', reads: ['BIKEPARK', 'BIKETURN'], owns: RIDENEW, what: 'getting on and off the motorbike' },
@@ -712,7 +715,7 @@ function nodeCheck() {
     /* the whole block is read, from the end of its opening comment to the end of its function: code set between the two is
        read too, not passed over (ride step 7) */
     const b0 = t.indexOf('*/', c) + 2, own = R.owns || [];
-    readers.push({ file: R.file, from: c, to: e }); const bare = blank(t.slice(b0, e)), re = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW, RIDENEW).join('|') + ')\\b', 'g'); let m;
+    readers.push({ file: R.file, from: c, to: e }); const bare = blank(t.slice(b0, e)), re = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW, RIDENEW, PLACENEW).join('|') + ')\\b', 'g'); let m;
     while ((m = re.exec(bare))) { const nm = m[1], ln = t.slice(0, b0 + m.index).split('\n').length;
       if (own.indexOf(nm) >= 0) continue;   /* its own state: written here, and only here */
       if (R.reads.indexOf(nm) < 0) { F.push(R.file + ':' + ln + ' names ' + nm + ' in ' + R.what + ', and it reads ' + says + ' alone' + (own.length ? ' and its own ' + own.join(' and ') : '')); continue; }
@@ -724,7 +727,7 @@ function nodeCheck() {
      called ONCE, on a line of its own that opens with the call, in the boot section after structureAudit */
   const callers = [], bootCalls = [], BOOTSEC = '/* ---------- boot ---------- */';
   files('engine').concat(fs.existsSync(path.join(ROOT, 'index.html')) ? ['index.html'] : []).forEach(f => { const t = read(f);
-    NEW.concat(['BIKEAT'], BOOTNEW, RIDENEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
+    NEW.concat(['BIKEAT'], BOOTNEW, RIDENEW, PLACENEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
       while ((m = re.exec(t))) { if (f === 'engine/engine.js' && ((blockFrom >= 0 && m.index >= blockFrom && m.index < src.indexOf('*/', blockFrom) + 2) || (m.index >= region.from && m.index < region.to) ||
           (boot && m.index >= boot.from && m.index < boot.to))) continue;
         if (readers.some(k => k.file === f && m.index >= k.from && m.index < k.to)) continue;   /* a block that reads the parked motorbike, read above */

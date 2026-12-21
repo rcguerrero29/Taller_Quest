@@ -1440,9 +1440,11 @@ function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L
    8. COST. One mesh, and one glass child if any part is glass: its triangles and draw calls counted by the check, printed, and
       written into docs/3D-LOG.md. Measured: 3320 triangles in three colourways and 3296 in black and silver (no stripes), and
       two draw calls, the body and the screen.
+   Since ride step 9a (mq-v373) it asks where the motorbike stands now, bikeAt() (engine/engine.js, grep "THE MOTORBIKE'S
+   PLACE"), which starts where the world parks it, so it names BIKEPARK no more.
    9. READ, NEVER WRITTEN. BIKEPARK is read outside the boot's block in this block alone (test/lib/bike-seam.js, sentence 8,
       changes to say so), and only read: nothing here changes it, its copy, or what the boot said. */
-function t3Bike(grp){const P=typeof BIKEPARK==="object"&&BIKEPARK?BIKEPARK.at:null;
+function t3Bike(grp){const P=typeof bikeAt==="function"?bikeAt():null;
   if(!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;   /* nothing parked here: nothing (1) */
   const lib=SHAPES.motorbike,way=(Array.isArray(lib.colourways)?lib.colourways:[]).find(c=>c&&c.name===P.way);if(!way)return;
   const m=t3MeshOf(lib(way),{bike:true,way:way.name},{world,x:P.x,y:P.y});   /* one mesh, the library's, its glass a child (2) */
