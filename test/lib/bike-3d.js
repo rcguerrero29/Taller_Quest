@@ -150,6 +150,8 @@ const SEATH = [0.75, 1, 1.25], SEATUP = 0.08, SEATOFF = 0.02;
 const FOOTOFF = 0.02, FOOTUP = 0.02;
 /* standing again once he is off: how far a sole may be from the street, and how straight a knee stands (180 is straight) */
 const STANDSOLE = 0.003, STANDKNEE = 175;
+/* the knee at the middle height (1), in degrees, 180 being straight: the pose confirmed on 2026-12-20, and how far from it it may be */
+const KNEEMID = [60, 10];
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -799,7 +801,12 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
           if (Math.abs(q.sole) > STANDSOLE || q.knee < STANDKNEE) F.push(nm + ': ' + at + ' set off, the sole of his ' + side + ' shoe is ' + q.sole.toFixed(3) + ' above the street and that knee is at ' + q.knee.toFixed(0) + '°, and standing it is on the street (within ' + STANDSOLE + ') with the knee straight (' + STANDKNEE + '° or more)'); }); });
       if (r.elsewhere.length) F.push(nm + ': set on, it is ridden in ' + r.elsewhere.join(', ') + ', and it is parked in ' + p.d.world + ' alone');
       if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before');
-      if (foot.length === 2 * SEATH.length) said.push(nm + ': feet on the footpegs, each knee bent to (180 is straight): ' + foot.join('; ')); }
+      if (foot.length === 2 * SEATH.length) said.push(nm + ': feet on the footpegs, each knee bent to (180 is straight): ' + foot.join('; '));
+      /* the pose he confirmed for the middle height, and a shorter rider never more folded than the middle one (his shorter legs reach
+         the same pegs straighter): read off the left knee, both knees being measured alike above */
+      const kneeAt = h => { const o = r.out.find(x => x.h === h); return o && o.on.feet ? o.on.feet.l.knee : null; }, mid = kneeAt(1), low = kneeAt(SEATH[0]);
+      if (mid !== null && Math.abs(mid - KNEEMID[0]) > KNEEMID[1]) F.push(nm + ': at height 1 ridden, his knee is at ' + mid.toFixed(0) + '°, and the pose for the middle height is ' + KNEEMID[0] + '° within ' + KNEEMID[1] + '°');
+      if (mid !== null && low !== null && low < mid) F.push(nm + ': at height ' + SEATH[0] + ' ridden, his knee is at ' + low.toFixed(0) + '°, more folded than the middle height\'s ' + mid.toFixed(0) + '°, and a shorter rider is folded no more than the middle one'); }
     await P.pp.close(); }
   /* ── 14 · ON AND OFF (ride step 8a): beside it in 3D he gets on from every side; on it he gets off onto its left first; boxed in, he stays ── */
   for (const p of PARKS(NAMES).slice(0, 2)) { const nm = 'on and off, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
