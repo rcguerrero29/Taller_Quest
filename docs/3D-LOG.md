@@ -2071,7 +2071,13 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   medium rider's lean 15 within 4 and his elbows 126 within 12; a shorter rider leans at least as far as a taller one; off
   the motorbike, before riding and after, his back straight and his arms hanging. Red first on the engine before the step,
   18 FAIL lines. Five plants, each alone in a copy outside the repository, all red: no hand reaches, one arm only, the reach
-  made off the motorbike too, no lean, and the grips left where they were.
+  made off the motorbike too, no lean, and the grips left where they were. A reader then found an elbow folded up and in
+  toward his middle green (the angle at the elbow the same), so the sentence also asks, at every height, that each elbow
+  is bent out and down from the line between his shoulder and his wrist; three more plants on the arm's pole (up and in,
+  in only, up only) are red.
+- **Seen from three-quarter.** At heights 1 and 1.25 his hands sit in front of his chest and the bar is hidden behind them
+  and his body, so nothing shows that they hold it; side-on, his sleeves reach forward to the bar. That follows from the
+  bar brought back and up to his short arms at the lean asked for, not from a fault in the pose, and is left as it is.
 - **Pictures**: him seated at heights 0.75, 1 and 1.25, side-on and three-quarter, by day, at phone size (390 by 844, a device
   scale of 2), kept outside the repository. Meridian draws cards, not bodies, on a phone (`BODYSCREEN` 480), so those were
   taken with that number set aside in the page.
