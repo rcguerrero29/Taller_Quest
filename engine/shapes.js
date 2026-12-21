@@ -1033,7 +1033,9 @@ const SHAPES=(function(){
     const WR=0.098,TR=0.076,TT=0.022,AY=WR,ZF=0.1925,ZR=-0.1925,RAKE=0.42;   /* the wheel: its tyre's ring and tube; the axles; the fork's lean */
     const up=L=>[0,AY+L*Math.cos(RAKE),ZF-L*Math.sin(RAKE)];                 /* a point up the fork's line from the front axle */
     const HEAD=up(0.185),CLAMP=up(0.205),PIVOT=[0,0.118,-0.048];
-    const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.31,0.092],PEG=[0.074,0.1,-0.088];
+    /* PEG raised 0.026 on 2026-12-21 (the rider's pose confirmed on 2026-12-20): the middle rider's knee comes to about 60°, measured
+       in the bike check's sentence 18; the pegs' tops stay under a standing person's knee (test/engine.smoke.js) */
+    const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.31,0.092],PEG=[0.074,0.126,-0.088];
     /* the owner's choice of 2026-12-11: every number in this bike is drawn at the size his legs ask, and the built bike and its
        points are SIZE times that, together, so nothing in it moves against anything else */
     const SIZE=1.2,at=v=>Object.freeze(v.map(n=>Math.round(n*SIZE*1e4)/1e4));

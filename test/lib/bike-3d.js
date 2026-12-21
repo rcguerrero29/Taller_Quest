@@ -118,12 +118,17 @@
       over its footpeg (peg_l, peg_r, carried through the drawn motorbike) within FOOTOFF across the ground, and the sole of that
       shoe rests from 0 to FOOTUP above the peg's middle; each knee's bend is said, count-only (measured 2026-12-21: 125° at
       height 0.75, 74° at 1, 52° at 1.25, 180 being straight). Set off, each sole is back on the street within STANDSOLE and each
-      knee straight (STANDKNEE or more). Red first: before the leg reach, every ankle was 0.022 to 0.033 off its peg.
+      knee straight (STANDKNEE or more). Red first: before the leg reach, every ankle was 0.022 to 0.033 off its peg. And the pose
+      confirmed on 2026-12-20: at the middle height the knee is within KNEEMID of 60°, and the shortest rider's knee is folded no
+      more than the middle one's. Red first against the footpegs where they stood (74° at the middle height); with the footpegs
+      raised 0.026 in the bike's drawing (engine/shapes.js, PEG), 92° at 0.75, 57° at 1 and 40° at 1.25.
       PLANTED 2026-12-21, three faults, each alone in a cp -a copy outside the repository, all red, exit 1:
    · no leg reach (the call taken out):
        FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left ankle is 0.033 from its footpeg across the ground (his leg reaches 0.184, the peg is 0.198 from his hip), and it stands over the peg within 0.02
    · the left leg only:
        FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his right ankle is 0.033 from its footpeg across the ground (his leg reaches 0.184, the peg is 0.198 from his hip), and it stands over the peg within 0.02
+   · the footpegs left where they stood before the confirmed pose raised them:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 1 ridden, his knee is at 74°, and the pose for the middle height is 60° within 10°
    · the legs reached when he is not riding (green on its first run, which found that nothing asked his legs once he got off; the
      set-off half of this sentence was written for it, and then it went red):
        FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 set off, the sole of his left shoe is 0.129 above the street and that knee is at 83°, and standing it is on the street (within 0.003) with the knee straight (175° or more)

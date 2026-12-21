@@ -1996,7 +1996,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 
 ### 2026-12-21 · his feet on the footpegs (mq-v374)
 - **Asked** (the motorbike ride's step 18, the first of hands and feet): while he rides, his feet rest on the motorbike's
-  footpegs instead of hanging. The motorbike's size, seat and footpegs stay as they are.
+  footpegs instead of hanging. The motorbike's size and seat stay as they are; its footpegs rise 0.026 (below).
 - **Built.** `engine/engine3d.js`, grep `FEET ON THE FOOTPEGS`: while he is seated, after his stance is set, each leg is
   solved as two bones (`legReach`) so his ankle stands over its footpeg and the sole of his shoe rests on the peg's rubber
   (`PEGSOLE`). The knee bends forward and a little out, and the foot is kept flat. `t3BikeSeat` now also hands back `place`,
@@ -2005,8 +2005,11 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   set off, each sole back on the street and each knee straight. Red first: every ankle was 0.022 to 0.033 off its peg. Three
   plants went red: no leg reach, the left leg only, and the legs reached when he is not riding. The last was green on its
   first run, which is why the set-off half of the sentence exists.
-- **Measured** (count-only): the knee bends to 125° at height 0.75, 74° at 1 and 52° at 1.25 (180 is straight). The confirmed
-  pose aims at about 60° for the middle height; 74° is near it without moving the footpegs.
+- **The footpegs raised.** With the pegs where they stood, the knee bent to 125° at height 0.75, 74° at 1 and 52° at 1.25 (180
+  is straight). The pose confirmed on 2026-12-20 raises the footpegs 0.026 in the bike's drawing, and the motorbike's size is
+  unchanged: now 92°, 57° and 40°. The check holds the middle height within 10° of 60°, and the shortest rider folded no more
+  than the middle one; the pegs where they stood were red on it. The pegs' tops now stand 0.0002 under a standing person's
+  knee, the bound the engine's smoke test holds, so they cannot go higher without that rule being revisited.
 - **Not done.** Hands on the grips and leaning forward (the next steps, built beside this one). The ball of the foot rather
   than the ankle over the peg, the short rider's toes held near the ground when stopped, and the left foot put down are later.
 
