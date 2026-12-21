@@ -1993,3 +1993,32 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** Riding (step 9: the same keys as walking, about twice walking speed, on its own street; a door or the district
   only after getting off, the owner's choice of 2026-12-20). Hands to the grips and feet to the pegs. The card on a phone held
   upright when ridden. No phone measured.
+
+### 2026-12-21 · riding the motorbike in 3D (mq-v373)
+- **Asked** (the motorbike ride's step 9; the owner's choices of 2026-12-13 and 2026-12-20): on the motorbike the same keys
+  and taps as walking ride it, about twice walking speed, on its own street. Walls and people stop it, and nothing else is
+  added. A door, any other way into another place, or a stair turns him, with a line to get off first. A tram stop is ridden
+  over with no menu. Closing and opening the game puts the motorbike back where the world parks it.
+- **Built.** `engine/engine.js`, grep `THE MOTORBIKE'S PLACE`: `bikeAt()` answers where the motorbike stands now, frozen,
+  starting where the world parks it. `bikeAt({x, y, dir})` moves it within its world, a new frozen place replacing the old.
+  Every reader asks `bikeAt()` now, never the parking. In `tryStep`, while ridden the step moves him and the motorbike
+  together, facing the key's way. A shut square turns them both where they stand. A door turns them and says "Get off the
+  motorbike first." / "Bájate de la moto primero." once for a held key. The loop runs a ridden step at twice a walked one,
+  and a tram stop opens no menu while ridden. `engine/engine3d.js`, grep `THE MOTORBIKE FOLLOWS`: every 3D frame sets the
+  motorbike where it stands now, turned as it faces. While he rides a step it slides under him as far as his step has gone
+  (`t3BikeSlide`), and the seat reads the same slide. ASSUMED, said in the code: its wheels stay still while it rolls.
+- **Checked.** `test/lib/bike-seam.js` reads two more blocks: the place reads the parking and the turns and writes only its
+  own state, and the follower reads the turns. Four plants went red on the place and one on the follower's reads.
+  `test/lib/bike-3d.js` sentence 16, now about riding, checks five things:
+  - each key rides it one square or turns it, the motorbike under him and facing the key's way;
+  - a door planted beside it turns him and says the line once;
+  - the 3D motorbike is drawn where it stands after a step, and halfway through one under him;
+  - a ridden step runs 2.00 times a walked one, over one 16 ms frame each driven through the game's loop;
+  - the top camera and another world get him off where he rode it, and forgetting its place parks it again.
+
+  Each was red on its own plant: the engine before step 9 (the keys wait), walking speed, the door left open, the motorbike
+  left behind, the frame's follow taken out, and the slide ignoring the step.
+- **Cost**: no new mesh. Per frame, one position and one turn set, only in a world that parks one.
+- **Not done.** Turning the wheels while it rolls, hands to the grips and feet to the pegs, and riding stairs, each a later
+  slice. The tram stop's no-menu rule is in the code; the checks do not ask it, since their street has no stop. No phone
+  measured.
