@@ -247,7 +247,11 @@ function t3Dispose(obj){
    rooms anyone crosses in a minute and less than every world at once. The active group is never
    evicted, whatever the order says. */
 const T3CACHE=new Map(), T3CACHE_MAX=8;
-function t3Park(e){if(e.grp===T3.group)return;T3.scene.remove(e.grp);t3Dispose(e.grp);}
+/* t3Dispose reaches what hangs in the group; the motorbike's spare mesh (t3Bike's parked one while he rides, or the folded one
+   once he is off) is held in grp.userData.bikeMeshes and not in the group, so it is disposed here with it */
+function t3Park(e){if(e.grp===T3.group)return;T3.scene.remove(e.grp);
+  const M=e.grp.userData&&e.grp.userData.bikeMeshes;if(M)[M.down,M.up].forEach(m=>{if(m&&m.parent!==e.grp)t3Dispose(m);});
+  t3Dispose(e.grp);}
 function t3Trim(){
   const now=String(T3.dirty),stale=[];
   T3CACHE.forEach((e,k)=>{if(k.slice(k.lastIndexOf("|")+1)!==now)stale.push(k);});
@@ -1499,8 +1503,8 @@ function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
    peg_r, in the bike's own frame, set in the world by the seat's `place`), his left foot on the bike's left peg (the bike's +x is
    its left, as his is). His ankle goes over the peg, at its height when he stands plus PEGSOLE, so the sole of his shoe rests on
    the peg's rubber; the leg is solved as two bones (legReach), the knee forward and a little out, and the foot kept flat to his
-   body. Nothing changes while he is not seated: this is called only when t3BikeSeat answered a seat. ASSUMED: the ankle, not the
-   ball of the foot, stands over the peg; the 3D finish may move the foot back. */
+   body. Nothing changes while he is not seated: this is called only when t3BikeSeat answered a seat. SETTLED (the answer confirmed
+   on 2026-12-21): the ankle stands over the peg, the sole on its top, not the ball of the foot; the pegs stay where they are. */
 const PEGSOLE=0.009;   /* how far the sole rests above the peg's middle: about the radius of its rubber, in squares */
 function t3BikeFeet(B,seat){const S=B.userData.skel,J=B.userData.joints,pts=SHAPES.motorbike.points,sc=B.scale.y||1;
   if(!seat||!seat.place||!pts)return;

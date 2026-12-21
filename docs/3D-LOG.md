@@ -2018,8 +2018,11 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   holds one. A world where it is only parked holds nothing more than before, so every parked frame is unchanged.
   `test/lib/bike-3d.js` sentence 19 asks it. It was red first, and three plants went red: the stand never folds, it stays
   folded once he is off, and two motorbikes in the scene.
-- **Not done.** Hands on the grips and leaning forward (built beside this one, the next entry). The ball of the foot rather
-  than the ankle over the peg, the short rider's toes held near the ground when stopped, and the left foot put down are later.
+- **Settled** (the answer confirmed on 2026-12-21): the ankle stays over the footpeg with the sole resting on its top, not
+  the ball of the foot, and the footpegs stay where they are (raised 0.026). A check that asked for the ball of the foot was
+  written and reverted the same day.
+- **Not done.** Hands on the grips and leaning forward (built beside this one, the next entry). The short rider's toes held
+  near the ground when stopped, and the left foot put down, are later.
 
 ### 2026-12-21 · riding the motorbike in 3D (mq-v373)
 - **Asked** (the motorbike ride's step 9; the owner's choices of 2026-12-13 and 2026-12-20): on the motorbike the same keys
