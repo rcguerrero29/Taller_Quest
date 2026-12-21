@@ -195,6 +195,27 @@
        FAIL: riding, in bk, turn 0, no colourway said (the first): after one ridden step, his left hand is 0.259 from its grip on the motorbike drawn there, and it holds the grip within 0.01
    · the feet's footpegs taken off the parked mesh:
        FAIL: riding, in bk, turn 0, no colourway said (the first): after one ridden step, his left ankle is 0.222 from its footpeg on the motorbike drawn there, across the ground, and it stands over the peg within 0.02
+   20. GETTING ON AND OFF AS A MOVEMENT (ride step 19, mq-v376; his confirmed goal of 2026-12-21). Asked in mountOf on a screen the
+      body is drawn on (720 by 900), and again on a narrow one (360 by 640, under BODYSCREEN) where his card stands and only the
+      timing is asked; the game's own loop is handed one 16 ms frame at a time, the clock held at noon. The button pressed beside the
+      motorbike from its left, its right and in front of it: before BIKEONMS (about 1300 ms, within 100) he does not count as riding,
+      and before half of it his hips are not on the seat; at the first frame from BIKEONMS on he rides, his hips on the seat (SEATUP,
+      SEATOFF), each hand within HANDOFF of its grip, each ankle over its footpeg (FOOTOFF) and its sole on the peg's top (FOOTUP).
+      From its left the right leg goes over the back (its ankle within OVERBACK of the motorbike's middle, above the seat and behind
+      it) and the left stays on the left; from its right the mirror; from in front he is on its left side halfway. On it, pressed
+      again: from the press he does not count as riding; the left foot reaches the street (its sole within STANDSOLE) before the
+      right and the right leg goes over the back; at the first frame from BIKEOFFMS (about 1200 ms, within 100) he stands on its
+      left square, both soles on the street and both knees straight (STANDKNEE); its left shut, the mirror, onto its right. In
+      every movement the step keys, the button and Escape (and a direction pad where the shell has one) pressed at three frames
+      leave him where he was, facing as he was, not stepping; bikeSwap answers nothing as it starts; six frames after its end he
+      is where it put him, still; the motorbike stands where it is parked, upright, turned as it was, one in the scene; its stand
+      is down until the end of getting on and down from the start of getting off. The timings are read from the engine's named
+      numbers, BIKEONMS and BIKEOFFMS: a page without them is red and measured against 1300 and 1200.
+      Red first on the engine before the step: 81 FAIL lines, the first
+          FAIL: getting on and off, in bk, turn 0, no colourway said (the first): the engine names no BIKEONMS or BIKEOFFMS, so the movement's timings are not named numbers (measured here against 1300 and 1200 ms)
+      and then, for each way on, ridden 16 ms after the press, the hips on the seat at 16 ms, the keys riding him away, the
+      motorbike carried off under him and its stand folded at once, no leg over the back; and getting off onto its right, on his
+      own square 240 ms after the press with his left foot never on the street.
    NOT COVERED: the folded motorbike's colour at night, asked only through t3BikeFolded copying the parked one's;
    the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
    it (step 15, the 3D finish); its wheels turning (step 9). GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
@@ -230,6 +251,10 @@ const HANDOFF = 0.01;
    and a taller one less. Off it his back is straight (within UPRIGHT degrees) and each arm hangs, his wrist within HANG degrees
    of straight under his shoulder (at rest an arm hangs a little out and its elbow a little bent: about 7) */
 const LEAN = [15, 4], ELBOW = [126, 12], UPRIGHT = 0.5, HANG = 15;
+/* getting on and off as a movement (sentence 20, ride step 19): about how long each takes, in ms, and how far the engine's named
+   numbers (BIKEONMS, BIKEOFFMS) may be from it; and how near the middle of the motorbike, across it, an ankle passes when its leg
+   goes over the back */
+const MOUNTMS = { on: [1300, 100], off: [1200, 100] }, OVERBACK = 0.04;
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -466,6 +491,64 @@ function rideOf(d) {
     return out;
   } finally { window.toast = keep.toast; if (keep.pa === undefined) delete PORTALSAT[d.world]; else PORTALSAT[d.world] = keep.pa; BIKEHERE = undefined;
     BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; mt = keep.mt; camSet(keep.cam); }
+}
+
+/* in a page (sentence 20, ride step 19): getting on and off the motorbike parked at d as a movement, driven through the game's
+   own loop one 16 ms frame at a time (the page holds the loop still, so the check hands it each frame, the clock held at noon):
+   the button pressed beside it from its left, its right and in front of it, and on it to get off onto its left, and, its left
+   shut for the check, onto its right. During each movement the step keys, the read button pressed again and Escape are tried
+   at three frames, and a direction pad pressed where the shell has one. Each frame says how long since the press, whether it
+   is ridden, where he stands, his hips, ankles, soles and wrists and the grips and footpegs of the motorbike drawn that frame,
+   in the motorbike's own frame (its +x its left, +z its front), and the motorbike's own place, turn and roll and which of its
+   two stands is drawn. The timings are read from the engine's named numbers, BIKEONMS and BIKEOFFMS */
+function mountOf(d) {
+  const H = window.__B3; H.prep(); const w = WORLDS[d.world], grid0 = w.grid.map(r => r.slice()), said = [], toast0 = window.toast;
+  const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, mt, ride: BIKERIDE, last };
+  const way = BIKETURN[d.turn], f = DIRS[way], sq = { left: [d.x + f[1], d.y - f[0]], right: [d.x - f[1], d.y + f[0]], front: [d.x + f[0], d.y + f[1]], behind: [d.x - f[0], d.y - f[1]] };
+  const ON = typeof BIKEONMS === 'number' ? BIKEONMS : null, OFF = typeof BIKEOFFMS === 'number' ? BIKEOFFMS : null;
+  const still = () => { moving = false; fx = px; fy = py; held = null; }, b = $('read');
+  const v3 = o => o.getWorldPosition(new THREE.Vector3()), r4 = v => +v.toFixed(4);
+  /* one sample of the frame just drawn */
+  const look = el => { const B = T3.body, M = T3.group && T3.group.userData.bikeMeshes, m = T3.group && T3.group.userData.bikeMesh, o = { el, ridden: !!bikeRidden(), at: [px, py], dir, moving, held };
+    if (!m) return o; m.updateMatrixWorld(true); const loc = v => m.worldToLocal(v.clone()).toArray().map(r4);
+    o.bike = { x: r4(m.position.x), y: r4(m.position.y), z: r4(m.position.z), rx: m.rotation.x, ry: r4(m.rotation.y), rz: m.rotation.z, folded: !!(M && m === M.up), n: H.tagged(T3.scene).length };
+    if (!B || !B.visible) return o; B.updateMatrixWorld(true); const J = B.userData.joints;
+    o.body = { at: [r4(B.position.x - 0.5), r4(B.position.z - 0.5)], hips: loc(v3(J.hips)) };
+    ['l', 'r'].forEach(s => { let sole = Infinity; J['ankle_' + s].traverse(q => { if (q.isMesh && q.userData && q.userData.wears === 'shoe') sole = Math.min(sole, new THREE.Box3().setFromObject(q).min.y); });
+      const kn = v3(J['knee_' + s]), hp = v3(J['upleg_' + s]), an = v3(J['ankle_' + s]), a = kn.clone().sub(hp), c = an.clone().sub(kn);
+      o.body[s] = { ankle: loc(an), sole: r4(sole), knee: r4(180 - a.angleTo(c) * 180 / Math.PI), wrist: loc(v3(J['wrist_' + s])) }; });
+    return o; };
+  const P = SHAPES.motorbike.points;
+  let T = 1000;
+  const frame = () => { T += 16; H.hold(12, () => loop(T)); };
+  const press = () => { checkRead(); const was = b.dataset.bike || null; b.click(); return was; };
+  /* the keys and taps tried while it moves: each must leave him as he was */
+  const tries = () => { const o = { at: [px, py], dir, moving }, k0 = said.length;
+    ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'Escape'].forEach(key => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })));
+    const pad = document.querySelector('.dpad button[data-d]'); if (pad) pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    b.click(); frame(); frame();
+    return { before: o, after: { at: [px, py], dir, moving }, said: said.slice(k0) }; };
+  /* one movement from the press: frames until `ms` and four past it, the keys tried at three of them */
+  const run = (ms, tryAt) => { const out = { frames: [], tried: [] }; const t0 = T; let n = 0;
+    out.first = look(0); out.can = bikeSwap(false);
+    while (T - t0 < (ms || 1300) + 64 && n++ < 200) { if (tryAt.indexOf(n) >= 0) out.tried.push(Object.assign(tries(), { el: T - t0 })); frame(); out.frames.push(look(T - t0)); }
+    for (let k = 0; k < 6; k++) frame(); out.after = look(T - t0); return out; };
+  const out = { ON, OFF, sq, way, seat: P.seat, pegs: [P.peg_l, P.peg_r], grips: [P.grip_l, P.grip_r], body: !!BODYON, runs: {} };
+  try {
+    window.toast = m => { said.push(String(m)); };
+    if (!H.build3(d.world, sq.left[0], sq.left[1], 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
+    const tryAt = [8, 30, 60];
+    for (const from of ['left', 'right', 'front']) { const [x, y] = sq[from];
+      if (!H.free(d.world, x, y) || portalAt(d.world, x, y)) { out.runs['on from ' + from] = { err: 'its ' + from + ' side is not free on the test street' }; continue; }
+      BIKEHERE = undefined; BIKERIDE = false; H.stand(d.world, x, y); dir = 'down'; camSet('3d'); still(); last = T; H.hold(12, () => draw3d());
+      const pr = press(), r = run(ON, tryAt); r.pressed = pr; r.side = from; out.runs['on from ' + from] = r;
+      if (from === 'left') { still(); const pr2 = press(), r2 = run(OFF, tryAt); r2.pressed = pr2; r2.side = 'left'; out.runs['off to the left'] = r2; } }
+    /* its left shut (a person stood there, for the check): off onto its right */
+    { BIKEHERE = undefined; BIKERIDE = true; H.stand(d.world, d.x, d.y); dir = way; camSet('3d'); still(); w.grid[sq.left[1]][sq.left[0]] = 'N'; H.hold(12, () => draw3d());
+      const pr = press(), r = run(OFF, tryAt); r.pressed = pr; r.side = 'right'; out.runs['off to the right'] = r; w.grid.forEach((row, yy) => row.forEach((_, xx) => { row[xx] = grid0[yy][xx]; })); }
+    return out;
+  } finally { window.toast = toast0; w.grid.forEach((row, yy) => row.forEach((_, xx) => { row[xx] = grid0[yy][xx]; })); BIKEHERE = undefined;
+    BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; mt = keep.mt; last = keep.last; camSet(keep.cam); }
 }
 
 /* in a page (sentence 13, ride step 7): him on the square west of the motorbike parked at d, built in 3D at noon; for each height
@@ -1022,6 +1105,66 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       if (!(k > 1.9 && k < 2.1)) F.push(nm + ': a ridden step ran ' + k.toFixed(2) + ' times as fast as a walked one, over one 16 ms frame each, and it runs twice as fast');
       if (!eq(r.reset, [d.x, d.y, d.turn])) F.push(nm + ': with its place forgotten, as opening the game again forgets it, the motorbike stands at ' + r.reset + ', and it goes back where the world parks it, ' + [d.x, d.y, d.turn]);
       said.push(nm + ': the four keys rode it or turned it, the 3D motorbike drawn under him after a step and halfway through one' + (r.body && r.held && r.half.held ? ' with his hands on its grips (' + [r.held, r.half.held].map(q => Math.max(q.l.hand, q.r.hand).toFixed(3)).join(', ') + ') and his ankles over its footpegs (' + [r.held, r.half.held].map(q => Math.max(q.l.across, q.r.across).toFixed(3)).join(', ') + ')' : '') + ', a door said to get off first once, a ridden step ran ' + k.toFixed(2) + ' times a walked one, the top camera and ' + (r.other || 'no other world') + ' got him off where he rode to, and a reload parked it again'); }
+    await P.pp.close(); }
+  /* ── 20 · GETTING ON AND OFF AS A MOVEMENT (ride step 19): a short movement, not a jump; ridden only once seated; the keys wait ── */
+  for (const [vw, card] of [[{ width: 720, height: 900 }, false], [{ width: 360, height: 640 }, true]]) {
+    const p = PARKS(NAMES)[0], nm = 'getting on and off, ' + (card ? 'his card (a narrow screen), ' : '') + p.name, P = await open({ street: true, bike: p.d, viewport: vw }); errs(nm, P);
+    const r = await P.pp.evaluate(mountOf, p.d).catch(e => ({ err: e.message })), d = p.d;
+    if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+    else if (!card && !r.body) said.push(nm + ': this world takes no body for him (BODYTAKE), so only the timing was asked');
+    else {
+      const ON = r.ON === null ? MOUNTMS.on[0] : r.ON, OFF = r.OFF === null ? MOUNTMS.off[0] : r.OFF, eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      if (r.ON === null || r.OFF === null) F.push(nm + ': the engine names no ' + [r.ON === null ? 'BIKEONMS' : '', r.OFF === null ? 'BIKEOFFMS' : ''].filter(Boolean).join(' or ') + ', so the movement\'s timings are not named numbers (measured here against ' + MOUNTMS.on[0] + ' and ' + MOUNTMS.off[0] + ' ms)');
+      else { if (!(Math.abs(r.ON - MOUNTMS.on[0]) <= MOUNTMS.on[1])) F.push(nm + ': BIKEONMS is ' + r.ON + ', and getting on takes about ' + MOUNTMS.on[0] + ' ms (within ' + MOUNTMS.on[1] + ')');
+        if (!(Math.abs(r.OFF - MOUNTMS.off[0]) <= MOUNTMS.off[1])) F.push(nm + ': BIKEOFFMS is ' + r.OFF + ', and getting off takes about ' + MOUNTMS.off[0] + ' ms (within ' + MOUNTMS.off[1] + ')'); }
+      const seatAt = o => o.body && o.body.hips[1] - r.seat[1] >= 0 && o.body.hips[1] - r.seat[1] <= SEATUP && Math.hypot(o.body.hips[0] - r.seat[0], o.body.hips[2] - r.seat[2]) <= SEATOFF;
+      const over = (o, s) => o.body && Math.abs(o.body[s].ankle[0]) < OVERBACK && o.body[s].ankle[1] > r.seat[1] && o.body[s].ankle[2] < r.seat[2];
+      const ms = t => t + ' ms', side = s => (s === 'l' ? 'left' : 'right');
+      Object.keys(r.runs).forEach(k => { const q = r.runs[k], at = nm + ', ' + k;
+        if (q.err) { F.push(at + ': ' + q.err + ', so nothing was asked'); return; }
+        const on = /^on/.test(k), dur = on ? ON : OFF, S = q.side === 'right' ? -1 : 1, near = S > 0 ? 'l' : 'r', far = S > 0 ? 'r' : 'l', want = on ? [d.x, d.y] : r.sq[q.side];
+        const during = q.frames.filter(o => o.el < dur), end = q.frames.find(o => o.el >= dur);
+        if (q.pressed !== (on ? 'on' : 'off')) { F.push(at + ': the button was ' + JSON.stringify(q.pressed) + ' when pressed, and it is Get ' + (on ? 'on' : 'off') + ' there, so nothing was asked'); return; }
+        if (!end) { F.push(at + ': no frame was drawn ' + ms(dur) + ' after the press, so its end was not asked'); return; }
+        /* not ridden while it moves: getting on, until he is seated at its end; getting off, from its start */
+        { const rid = (on ? during : [q.first].concat(q.frames)).find(o => o.ridden);
+          if (rid) F.push(at + ': ' + ms(rid.el) + ' after the press he counts as riding (bikeRidden answers), and ' + (on ? 'he rides only from the moment he is seated, at its end, ' + ms(dur) : 'getting off he stops counting as riding at its start')); }
+        if (on) { const sat = during.find(o => o.el < dur / 2 && seatAt(o));
+          if (sat) F.push(at + ': ' + ms(sat.el) + ' after the press his hips are on the seat already, and getting on is a movement of ' + ms(dur) + ', not a jump'); }
+        else if (!card) { const there = during.find(o => o.el < dur / 2 && o.body && Math.hypot(o.body.at[0] - want[0], o.body.at[1] - want[1]) < 0.05);
+          if (there) F.push(at + ': ' + ms(there.el) + ' after the press he stands on ' + want + ' already, and getting off is a movement of ' + ms(dur) + ', not a jump'); }
+        /* the keys and taps tried while it moves leave him as he was, and nothing is left over for after it */
+        if (q.can !== null) F.push(at + ': pressed again as it starts, bikeSwap answers ' + JSON.stringify(q.can) + ', and nothing can be pressed until it ends');
+        q.tried.forEach(t => { if (!eq(t.before.at, t.after.at) || t.before.dir !== t.after.dir || t.after.moving) F.push(at + ': the keys and the button pressed ' + ms(t.el) + ' in left him at ' + t.after.at + ' facing ' + t.after.dir + (t.after.moving ? ', stepping' : '') + ', from ' + t.before.at + ' facing ' + t.before.dir + ', and keys and taps wait until it ends'); });
+        { const a = q.after; if (!eq(a.at, want) || a.moving || a.ridden !== on || (on && a.dir !== r.way)) F.push(at + ': ' + ms(a.el) + ' after the press he is at ' + a.at + (a.ridden ? ', riding' : ', on foot') + (a.moving ? ', stepping' : '') + ', facing ' + a.dir + ', and once it ends he ' + (on ? 'sits on it at ' + want + ' facing ' + r.way + ', riding' : 'stands on ' + want + ', on foot') + ', still: nothing pressed during it is done after'); }
+        /* the motorbike stands as it was parked, upright, its turn the same, throughout */
+        { const b0 = q.first.bike, moved = [q.first].concat(q.frames).find(o => !o.bike || o.bike.rx || o.bike.rz || o.bike.ry !== b0.ry || o.bike.x !== b0.x || o.bike.y !== b0.y || o.bike.z !== b0.z || o.bike.n !== 1);
+          if (!b0) F.push(at + ': the motorbike was not drawn, so its turn and roll were not asked');
+          else if (moved) F.push(at + ': ' + ms(moved.el) + ' after the press the motorbike ' + (moved.bike ? 'stands at ' + [moved.bike.x, moved.bike.y, moved.bike.z] + ' turned ' + moved.bike.ry + ', rolled ' + moved.bike.rz + ' and tipped ' + moved.bike.rx + ', ' + moved.bike.n + ' in the scene' : 'is not drawn') + ', and it stands upright where it is parked, turned as it was (' + [b0.x, b0.y, b0.z] + ', ' + b0.ry + ')'); }
+        /* its stand: down until he is seated at the end of getting on, and down from the start of getting off */
+        { const wrong = on ? (during.find(o => o.bike && o.bike.folded) || (end.bike && !end.bike.folded ? end : null)) : q.frames.find(o => o.bike && o.bike.folded);   /* each frame drawn since the press (the sample taken at the press itself shows the frame before it) */
+          if (wrong) F.push(at + ': ' + ms(wrong.el) + ' after the press the side stand is ' + (wrong.bike.folded ? 'folded up' : 'down') + ', and it ' + (on ? 'folds as he is seated at the end, ' + ms(dur) : 'is down from the start of getting off')); }
+        if (!card) {
+          if (!end.body) { F.push(at + ': his body was not drawn ' + ms(end.el) + ' after the press, so where he ends was not measured'); return; }
+          /* the leg that goes over: the right getting on from the left (the left from the right), over the back, behind the seat and above it; the other stays on its own side */
+          if (!q.frames.some(o => over(o, far))) F.push(at + ': his ' + side(far, S) + ' ankle never passes over the back of the motorbike (within ' + OVERBACK + ' of its middle, above the seat and behind it), and it is the ' + side(far, S) + ' leg that swings over');
+          { const cross = q.frames.find(o => o.body && o.body[near].ankle[0] * S < 0.02); if (cross) F.push(at + ': ' + ms(cross.el) + ' after the press his ' + side(near, S) + ' ankle is at ' + cross.body[near].ankle[0].toFixed(3) + ' across the motorbike, and that leg stays on its ' + (S > 0 ? 'left' : 'right') + ' side'); }
+          if (q.side === 'front') { const mid = during.find(o => o.el >= dur / 2); if (mid && mid.body && !(mid.body.hips[0] > 0.05)) F.push(at + ': halfway, his hips are ' + mid.body.hips[0].toFixed(3) + ' to the motorbike\'s left of its middle, and from in front he gets on from its left side'); }
+          if (on) { const e = end.body;
+            if (!seatAt(end)) F.push(at + ': ' + ms(end.el) + ' after the press his hips are ' + (e.hips[1] - r.seat[1]).toFixed(3) + ' above the seat and ' + Math.hypot(e.hips[0] - r.seat[0], e.hips[2] - r.seat[2]).toFixed(3) + ' from it across the ground, and at its end he is seated');
+            ['l', 'r'].forEach((s, i) => { const g = r.grips[i], pg = r.pegs[i], nmS = s === 'l' ? 'left' : 'right', hand = Math.hypot(e[s].wrist[0] - g[0], e[s].wrist[1] - g[1], e[s].wrist[2] - g[2]), acr = Math.hypot(e[s].ankle[0] - pg[0], e[s].ankle[2] - pg[2]);
+              if (hand > HANDOFF) F.push(at + ': ' + ms(end.el) + ' after the press his ' + nmS + ' hand is ' + hand.toFixed(3) + ' from its grip, and at its end he holds the grips within ' + HANDOFF);
+              if (acr > FOOTOFF) F.push(at + ': ' + ms(end.el) + ' after the press his ' + nmS + ' ankle is ' + acr.toFixed(3) + ' from its footpeg across the ground, and at its end it stands over the peg within ' + FOOTOFF);
+              else if (!(Math.abs(e[s].sole - pg[1] - PEGR) <= FOOTUP)) F.push(at + ': ' + ms(end.el) + ' after the press the sole of his ' + nmS + ' shoe is ' + (e[s].sole - pg[1] - PEGR).toFixed(3) + ' from the top of its footpeg, and at its end it rests on the top within ' + FOOTUP); }); }
+          else { const down = s => q.frames.findIndex(o => o.body && o.body[s].sole <= STANDSOLE), dn = down(near), df = down(far);
+            if (dn < 0 || df < 0) F.push(at + ': his ' + (dn < 0 ? side(near, S) : side(far, S)) + ' foot never reaches the street, and both are down at its end');
+            else if (!(dn < df)) F.push(at + ': his ' + side(far, S) + ' foot reaches the street ' + ms(q.frames[df].el) + ' after the press and his ' + side(near, S) + ' ' + ms(q.frames[dn].el) + ', and the ' + side(near, S) + ' foot goes down first');
+            const e = end.body;
+            if (Math.hypot(e.at[0] - want[0], e.at[1] - want[1]) > 1e-3) F.push(at + ': ' + ms(end.el) + ' after the press he stands at ' + e.at + ', and at its end he stands on ' + want);
+            ['l', 'r'].forEach(s => { if (Math.abs(e[s].sole) > STANDSOLE || e[s].knee < STANDKNEE) F.push(at + ': ' + ms(end.el) + ' after the press the sole of his ' + (s === 'l' ? 'left' : 'right') + ' shoe is ' + e[s].sole.toFixed(3) + ' above the street and that knee is at ' + e[s].knee.toFixed(0) + '°, and at its end he stands (within ' + STANDSOLE + ', the knee ' + STANDKNEE + '° or more)'); }); } }
+      });
+      said.push(nm + ': getting on took ' + ON + ' ms and getting off ' + OFF + ' ms, ' + Object.keys(r.runs).join(', ') + (card ? ', timed only' : ', each with the leg over the back, the keys waiting, the motorbike upright'));
+    }
     await P.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
