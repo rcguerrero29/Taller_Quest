@@ -239,18 +239,18 @@
    21. ACROSS A WORLD'S EDGE (mq-v377). A way out on a world's edge marked ride (PORTALS[world][letter].ride, exactly true; engine/
       engine.js, grep "THE MOTORBIKE ACROSS A WORLD'S EDGE") takes him and the motorbike through together, seated. Asked in crossOf
       on a page of its own (720 by 900), the test street laid again by EDGEPFX after the street's first lines: bk's east wall holds
-      "u" twice (unmarked) and "2" (marked, to bn (1,3)); bn, a third world of this check's own, holds "2" in its west wall (marked,
-      to bk (18,5)), a door "E", "v" (ride:"yes") and "w" (marked, landing on bm's door); bk's door "E" is marked ride too. Driven
+      "⇝" twice (unmarked) and "⇛" (marked, to bn (1,3)); bn, a third world of this check's own, holds "⇛" in its west wall (marked,
+      to bk (18,5)), a door "E", "⇜" (ride:"yes") and "⇞" (marked, landing on bm's door); bk's door "E" is marked ride too. Driven
       through the game's own loop, 16 ms a frame, the page's clock moved on with each, so the door shuts, swaps and opens as in
-      play. On it at bk (17,5) facing right, the right key: a square before the edge he is in bk on it; through "2" he is in bn at
+      play. On it at bk (17,5) facing right, the right key: a square before the edge he is in bk on it; through "⇛" he is in bn at
       (1,3), riding, still, the motorbike's place bn (1,3) facing right, bn's 3D scene holding one motorbike there with his body on
       it. In bn one frame of a ridden step goes 16/120 of a square (as in bk), the right key rides it a square, a wall and a person
-      turn him, and its door, "v" and "w" turn him and say to get off first, once. Back through bn's "2" both are in bk at (18,5),
-      drawn there; through bk's "2" again, a step, and off: it stays at bn (2,3); on foot through the "2" to bk, bk's scene holds no
+      turn him, and its door, "⇜" and "⇞" turn him and say to get off first, once. Back through bn's "⇛" both are in bk at (18,5),
+      drawn there; through bk's "⇛" again, a step, and off: it stays at bn (2,3); on foot through the "⇛" to bk, bk's scene holds no
       motorbike and it is still in bn; back in bn it is drawn where he left it. Its place forgotten (as opening the game) it is back
-      where bk parks it. In bk again on it, "u" and bk's door turn him and say to get off first; off, and on foot through "u", he is
+      where bk parks it. In bk again on it, "⇝" and bk's door turn him and say to get off first; off, and on foot through "⇝", he is
       in bn (1,5) and it stays at bk (18,2). The boot says three warnings, each once, word for word (EDGEWARN), and nothing else of
-      the motorbike; bikeWay answers bk's and bn's "2" and none of the other five.
+      the motorbike; bikeWay answers bk's and bn's "⇛" and none of the other five.
       Red first on the engine before the step (engine/engine.js as at mq-v376, in a copy outside the repository): 16 FAIL lines, exit
       1, the first
           FAIL: across a world's edge: ridden through bk's "2", marked ride: he is in bk 18,5, riding, facing right, the motorbike in bk at 18,5 facing right, and he is in bn 1,3, riding, still, the motorbike in bn at 1,3 facing right
@@ -274,6 +274,12 @@
        FAIL: across a world's edge: in bn, ridden into its door "E": he is in bn 11,4, riding, stepping, facing right, the motorbike in bn at 11,4 facing right and it said [], and it turns him where he is, on it, facing right, and says "Get off the motorbike first." once
    · and for test/lib/bike-seam.js, which keeps BIKEWAYS inside its own block: the door reading BIKEWAYS by name (1 FAIL line):
        FAIL: the motorbike's rules or its boot are named outside their own blocks, and only the boot calls bikeBoot, once: engine/engine.js:7343 (BIKEWAYS)
+      The FAIL lines above were taken while this sentence's ways out were "2", "u", "v" and "w". In review the same day a second
+      world showed "2" is a letter a game may lay as a door of its own, and there every line after it asked the wrong thing: the
+      four are now "⇛", "⇝", "⇜" and "⇞", which no game lays, and the sentence first asks that the game uses none of them (a
+      door, a solid, or in a world or a way out of its own) and stops with a sentence if it does. PLANTED the same day: "2" put back
+      as the marked way out, in a copy outside the repository, against that second world (1 FAIL line, exit 1):
+          FAIL: across a world's edge: this game already uses "2" (a door, a solid, or in a world or a way out of its own), the letters this sentence lays for its ways out; give the sentence letters no game lays, so nothing was asked
       Its pictures: node test/lib/bike-3d.js --cross-shots <folder> (by hand, never in CI), three at 720 by 900: seated a square
       before bk's edge, just through into bn, and parked in bn once he is off; the door's leaves are put at rest and hidden for each.
       NOT ASKED HERE: a stair, the map's travel, the tram and a warp, each of which got him off before this step and is not changed
@@ -318,33 +324,33 @@ const LEAN = [15, 4], ELBOW = [126, 12], UPRIGHT = 0.5, HANG = 15;
    numbers (BIKEONMS, BIKEOFFMS) may be from it; and how near the middle of the motorbike, across it, an ankle passes when its leg
    goes over the back */
 const MOUNTMS = { on: [1300, 100], off: [1200, 100] }, OVERBACK = 0.04;
-/* across a world's edge (sentence 21): the test street with three edge spots in bk's east wall ("u" twice, unmarked, and "2",
-   marked ride) and a third world of this check's own, bn, 12 by 7, joined to bk by its own "2" in its west wall, marked ride; in bn
-   a door "E" on its east edge, "v" on its west edge marked ride:"yes" (no true), and "w" in its north wall marked ride whose landing
+/* across a world's edge (sentence 21): the test street with three edge spots in bk's east wall ("⇝" twice, unmarked, and "⇛",
+   marked ride) and a third world of this check's own, bn, 12 by 7, joined to bk by its own "⇛" in its west wall, marked ride; in bn
+   a door "E" on its east edge, "⇜" on its west edge marked ride:"yes" (no true), and "⇞" in its north wall marked ride whose landing
    is bm's door; bk's door "E" marked ride as well (a door, no edge spot). The motorbike parked at bk (17,5), facing right. Laid by
    the boot's first lines after the street's (EDGEPFX), on this sentence's pages alone, so every other sentence's street is as it was */
 const EDGE = (() => {
-  const bk = STREET.bk.map((r, y) => y === 2 || y === 3 ? r.slice(0, 19) + 'u' : y === 5 ? r.slice(0, 19) + '2' : r);
+  const bk = STREET.bk.map((r, y) => y === 2 || y === 3 ? r.slice(0, 19) + '⇝' : y === 5 ? r.slice(0, 19) + '⇛' : r);
   const bn = [
-    '###w########',
+    '###⇞########',
     '#..........#',
     '#..........#',
-    '2..........#',
+    '⇛..........#',
     '#..........E',
-    'v..........#',
+    '⇜..........#',
     '############',
   ];
   return { bk, bn,
-    doors: { bk: { '2': { to: 'bn', x: 1, y: 3, dir: 'right', ride: true }, u: { to: 'bn', x: 1, y: 5, dir: 'right' }, E: Object.assign({}, STREET.doors.bk.E, { ride: true }) },
-      bn: { '2': { to: 'bk', x: 18, y: 5, dir: 'left', ride: true }, E: { to: 'bm', x: 3, y: 3, dir: 'down' }, v: { to: 'bk', x: 5, y: 5, dir: 'down', ride: 'yes' }, w: { to: 'bm', x: 6, y: 0, dir: 'down', ride: true } } },
+    doors: { bk: { '⇛': { to: 'bn', x: 1, y: 3, dir: 'right', ride: true }, '⇝': { to: 'bn', x: 1, y: 5, dir: 'right' }, E: Object.assign({}, STREET.doors.bk.E, { ride: true }) },
+      bn: { '⇛': { to: 'bk', x: 18, y: 5, dir: 'left', ride: true }, E: { to: 'bm', x: 3, y: 3, dir: 'down' }, '⇜': { to: 'bk', x: 5, y: 5, dir: 'down', ride: 'yes' }, '⇞': { to: 'bm', x: 6, y: 0, dir: 'down', ride: true } } },
     park: { world: 'bk', x: 17, y: 5, turn: 3 } };
 })();
 const EDGEPFX = ';(function(E){WORLD_DEFS.bk=E.bk.slice();WORLD_DEFS.bn=E.bn.slice();Object.keys(E.doors.bk).forEach(function(k){PORTALS.bk[k]=E.doors.bk[k];});PORTALS.bn=E.doors.bn;})(' + JSON.stringify(EDGE) + ');\n';
 /* the refusals the boot must say, one warning each, written here by hand */
 const EDGEWARN = [
   'edge: bk\'s way out "E" is a door, not a spot on the world\'s edge; only an edge spot is ridden through, so take ride off',
-  'ride: bn\'s way out "v" says ride: "yes", not true; say ride:true to ride through it, or take ride off',
-  'land: bn\'s way out "w" lands where bm (6,0) is a door, "E"; land it where a motorbike may park, or take ride off',
+  'ride: bn\'s way out "⇜" says ride: "yes", not true; say ride:true to ride through it, or take ride off',
+  'land: bn\'s way out "⇞" lands where bm (6,0) is a door, "E"; land it where a motorbike may park, or take ride off',
 ];
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
@@ -647,11 +653,11 @@ function mountOf(d) {
 
 /* in a page (sentence 21, mq-v377): across a world's edge on the motorbike parked at d (EDGE.park), driven through the game's own
    loop one 16 ms frame at a time, the page's clock (performance.now) held and moved on with each frame, so the door's shut, its
-   swap and its open run as they do in play. On it, the right key rides it to bk's marked "2" and through into bn; there a ridden
-   step's pace, a wall, a person, the door "E", "v" (ride said wrong) and "w" (its landing a door) are tried; it is ridden back
-   through bn's "2" into bk and across again, and he gets off in bn; on foot he walks back to bk through the same "2" and into bn
-   again; its place forgotten as opening the game forgets it; and back in bk, ridden into bk's unmarked "u" and its door "E" (marked
-   ride, a door), then off and on foot through "u". `stop` ends it early with the page as it stands, for a picture: "edge" (seated a
+   swap and its open run as they do in play. On it, the right key rides it to bk's marked "⇛" and through into bn; there a ridden
+   step's pace, a wall, a person, the door "E", "⇜" (ride said wrong) and "⇞" (its landing a door) are tried; it is ridden back
+   through bn's "⇛" into bk and across again, and he gets off in bn; on foot he walks back to bk through the same "⇛" and into bn
+   again; its place forgotten as opening the game forgets it; and back in bk, ridden into bk's unmarked "⇝" and its door "E" (marked
+   ride, a door), then off and on foot through "⇝". `stop` ends it early with the page as it stands, for a picture: "edge" (seated a
    square before bk's edge), "arrived" (just through, in bn), "parked" (got off in bn) */
 function crossOf([d, stop]) {
   const H = window.__B3; H.prep();
@@ -680,6 +686,13 @@ function crossOf([d, stop]) {
   const tryKey = k => { lastBump = 0; const s0 = said.length; held = k; tryStep(); const o = Object.assign(at(), { said: said.slice(s0) }); still(); return o; };
   const out = { ways: typeof bikeWay === 'function', body: !!BODYON };
   try {
+    /* this sentence's four ways out are letters no game lays: one a game already uses (a door, a solid, or in a world or a way
+       out of its own) would ask that game's thing and not this sentence's, so the sentence stops and says which. Until mq-v377's
+       review its marked way out was "2", which a second world lays as a gate door: every line after it asked the wrong thing. */
+    const mine = ['bk', 'bn', 'bm'], clash = ['⇛', '⇝', '⇜', '⇞'].filter(c => DOORSET.has(c) || SOLID.has(c)
+      || Object.keys(WORLD_DEFS).some(w => mine.indexOf(w) < 0 && (WORLD_DEFS[w] || []).some(r => String(r).indexOf(c) >= 0))
+      || Object.keys(PORTALS).some(w => mine.indexOf(w) < 0 && PORTALS[w] && Object.prototype.hasOwnProperty.call(PORTALS[w], c)));
+    if (clash.length) return { err: 'this game already uses ' + clash.map(c => JSON.stringify(c)).join(', ') + ' (a door, a solid, or in a world or a way out of its own), the letters this sentence lays for its ways out; give the sentence letters no game lays' };
     if (!side(d.world)) return { err: 'no side of the motorbike parked at ' + d.world + ' (' + d.x + ',' + d.y + ') is free' };
     if (!H.build3(d.world, side(d.world)[0], side(d.world)[1], 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
     out.got = on(); out.on = at();
@@ -696,21 +709,21 @@ function crossOf([d, stop]) {
     put(10, 4, 'right'); out.door = tryKey('right');
     put(1, 5, 'left'); out.v = tryKey('left');
     put(3, 1, 'up'); out.w = tryKey('up');
-    /* back through bn's "2" into bk, and across once more */
+    /* back through bn's "⇛" into bk, and across once more */
     put(1, 3, 'left'); clock += 2000; run('left', () => world !== 'bn', 80); settle(40); clock += 1000; out.back = at(); out.backScene = scene();
     run('right', () => world === 'bn', 80); settle(40); clock += 1000; out.again = at();
     /* off in bn, a step in from its edge */
     run('right', () => px === 2, 40); out.offGot = bikeSwap(true); H.finish(); still(); out.off = at(); out.offScene = scene();
     if (stop === 'parked') { stopped = true; return out; }
-    /* on foot back through the "2" into bk, and into bn again */
+    /* on foot back through the "⇛" into bk, and into bn again */
     H.stand('bn', 1, 3); still(); clock += 2000; run('left', () => world === 'bk', 80); settle(40); clock += 1000; out.away = at(); out.awayScene = scene();
     run('right', () => world === 'bn', 80); settle(40); clock += 1000; out.home = at(); out.homeScene = scene();
     /* its place forgotten, as opening the game again forgets it */
     BIKEHERE = undefined; out.reset = at().bike;
-    /* back in bk on it: the unmarked "u", and the door marked ride */
+    /* back in bk on it: the unmarked "⇝", and the door marked ride */
     out.got2 = on(); put(18, 2, 'right'); out.u = tryKey('right');
     put(10, 8, 'down'); out.doorE = tryKey('down');
-    /* off, and on foot through "u": the motorbike stays where he left it */
+    /* off, and on foot through "⇝": the motorbike stays where he left it */
     put(18, 2, 'right'); out.offGot2 = bikeSwap(true); H.finish(); still(); H.stand('bk', 18, 3); still(); clock += 2000;
     run('right', () => world !== 'bk', 80); settle(40); out.through = at();
     out.warn = (typeof mqLog !== 'undefined' ? mqLog : []).filter(e => e && e.kind === 'bike').map(e => e.msg);
@@ -1356,35 +1369,35 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
     else {
       if (r.got !== 'on' || !want('on it where bk parks it', r.on, 'bk', [d.x, d.y], true, 'bk', [d.x, d.y], 'right')) F.push(nm + ': getting on answered ' + r.got + ', so riding across was not asked');
       else {
-        want('ridden to the square before bk\'s marked "2"', r.edge, 'bk', [18, 5], true, 'bk', [18, 5], 'right');
+        want('ridden to the square before bk\'s marked "⇛"', r.edge, 'bk', [18, 5], true, 'bk', [18, 5], 'right');
         /* 1 · through the marked way out: both in bn, seated, at its landing, and the motorbike's place is there */
-        if (want('ridden through bk\'s "2", marked ride', r.arrived, 'bn', [1, 3], true, 'bn', [1, 3], 'right')) drawn('just through into bn', r.arrivedScene, 'bn', [1, 3], true);
+        if (want('ridden through bk\'s "⇛", marked ride', r.arrived, 'bn', [1, 3], true, 'bn', [1, 3], 'right')) drawn('just through into bn', r.arrivedScene, 'bn', [1, 3], true);
         /* 2 · in bn it rides as in bk */
         if (!(Math.abs(r.pace - 16 / 120) < 1e-9)) F.push(nm + ': in bn one 16 ms frame of a ridden step goes ' + r.pace + ' of a square, and a ridden step takes 120 ms there as in bk (16/120), twice walking pace');
         want('in bn, the right key', r.step, 'bn', [2, 3], true, 'bn', [2, 3], 'right');
         turned('in bn, ridden up into its north wall', r.wall, [2, 1], 'up', false);
         turned('in bn, ridden into a person', r.person, [2, 1], 'right', false);
         turned('in bn, ridden into its door "E"', r.door, [10, 4], 'right', true);
-        turned('in bn, ridden into "v", whose ride is said wrong', r.v, [1, 5], 'left', true);
-        turned('in bn, ridden into "w", whose landing is a door', r.w, [3, 1], 'up', true);
-        /* 1 · back through bn's marked "2": both in bk at its landing */
-        if (want('ridden back through bn\'s "2", marked ride', r.back, 'bk', [18, 5], true, 'bk', [18, 5], 'left')) drawn('back in bk', r.backScene, 'bk', [18, 5], true);
-        want('ridden through bk\'s "2" once more', r.again, 'bn', [1, 3], true, 'bn', [1, 3], 'right');
+        turned('in bn, ridden into "⇜", whose ride is said wrong', r.v, [1, 5], 'left', true);
+        turned('in bn, ridden into "⇞", whose landing is a door', r.w, [3, 1], 'up', true);
+        /* 1 · back through bn's marked "⇛": both in bk at its landing */
+        if (want('ridden back through bn\'s "⇛", marked ride', r.back, 'bk', [18, 5], true, 'bk', [18, 5], 'left')) drawn('back in bk', r.backScene, 'bk', [18, 5], true);
+        want('ridden through bk\'s "⇛" once more', r.again, 'bn', [1, 3], true, 'bn', [1, 3], 'right');
         /* 3 · off in bn, it stays there; on foot away to bk and back, it is where he left it */
         if (r.offGot !== 'off') F.push(nm + ': getting off in bn answered ' + r.offGot + ', and on it there he gets off as in bk');
         else if (r.off && (r.off.ridden || r.off.world !== 'bn' || !r.off.bike || r.off.bike.world !== 'bn' || !eq(r.off.bike.at, [2, 3]))) F.push(nm + ': got off in bn: he is in ' + where(r.off) + ', and he stands beside it, on foot, the motorbike left in bn at 2,3');
         else drawn('got off in bn', r.offScene, 'bn', [2, 3], false);
-        if (want('on foot through bn\'s "2" into bk', r.away, 'bk', [18, 5], false, 'bn', [2, 3], 'right') && r.awayScene && (r.awayScene.n || r.awayScene.all))
+        if (want('on foot through bn\'s "⇛" into bk', r.away, 'bk', [18, 5], false, 'bn', [2, 3], 'right') && r.awayScene && (r.awayScene.n || r.awayScene.all))
           F.push(nm + ': on foot in bk, its motorbike left in bn: bk\'s 3D scene holds ' + r.awayScene.n + ' motorbike(s) (' + r.awayScene.all + ' in the whole scene), and it holds none');
-        if (want('on foot back through bk\'s "2" into bn', r.home, 'bn', [1, 3], false, 'bn', [2, 3], 'right')) drawn('on foot back in bn', r.homeScene, 'bn', [2, 3], false);
+        if (want('on foot back through bk\'s "⇛" into bn', r.home, 'bn', [1, 3], false, 'bn', [2, 3], 'right')) drawn('on foot back in bn', r.homeScene, 'bn', [2, 3], false);
         if (!r.reset || r.reset.world !== d.world || !eq(r.reset.at, [d.x, d.y]) || r.reset.face !== 'right') F.push(nm + ': with its place forgotten, as opening the game again forgets it, the motorbike stands ' + (r.reset ? 'in ' + r.reset.world + ' at ' + r.reset.at + ' facing ' + r.reset.face : 'nowhere') + ', and it goes back where the world parks it, bk ' + [d.x, d.y] + ' facing right');
-        /* 4 · an unmarked way out and a door (marked ride, and a door) still get him off first; off, on foot through "u", it stays behind */
+        /* 4 · an unmarked way out and a door (marked ride, and a door) still get him off first; off, on foot through "⇝", it stays behind */
         if (r.got2 !== 'on') F.push(nm + ': getting on again in bk answered ' + r.got2 + ', so the unmarked way out was not asked');
         else {
-          turned('in bk, ridden into "u", which says nothing of riding', r.u, [18, 2], 'right', true);
+          turned('in bk, ridden into "⇝", which says nothing of riding', r.u, [18, 2], 'right', true);
           turned('in bk, ridden into its door "E", marked ride', r.doorE, [10, 8], 'down', true);
-          if (r.offGot2 !== 'off') F.push(nm + ': getting off before "u" answered ' + r.offGot2 + ', so walking through it was not asked');
-          else want('off before "u", and on foot through it', r.through, 'bn', [1, 5], false, 'bk', [18, 2], 'right'); }
+          if (r.offGot2 !== 'off') F.push(nm + ': getting off before "⇝" answered ' + r.offGot2 + ', so walking through it was not asked');
+          else want('off before "⇝", and on foot through it', r.through, 'bn', [1, 5], false, 'bk', [18, 2], 'right'); }
       }
       /* 5 · each mark said wrong refused at boot, one warning each, in its own words, and none of the three ridden through */
       { const got = r.warn || [];
@@ -1394,7 +1407,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       else { const W = r.way, yes = ['bk2', 'bn2'], no = ['bku', 'bkE', 'bnv', 'bnw', 'bnE'];
         yes.forEach(k => { if (!W[k]) F.push(nm + ': bikeWay says ' + k + ' is not ridden through, and it is marked ride on a world\'s edge'); });
         no.forEach(k => { if (W[k]) F.push(nm + ': bikeWay says ' + k + ' is ridden through, and it is not'); }); }
-      said.push(nm + ': ridden through bk\'s "2" into bn and back, seated at each landing, the motorbike drawn there' + (r.body ? ' under him' : '') + '; in bn its pace, a wall, a person, a door and two ways refused stop it as in bk; got off in bn it stayed there while he walked to bk and back; "u" and bk\'s door got him off first and on foot it stayed behind; three marks refused at boot, one warning each');
+      said.push(nm + ': ridden through bk\'s "⇛" into bn and back, seated at each landing, the motorbike drawn there' + (r.body ? ' under him' : '') + '; in bn its pace, a wall, a person, a door and two ways refused stop it as in bk; got off in bn it stayed there while he walked to bk and back; "⇝" and bk\'s door got him off first and on foot it stayed behind; three marks refused at boot, one warning each');
     }
     await P.pp.close(); }
   await S0.pp.close();
@@ -1422,7 +1435,7 @@ async function shots(browser, file, boot, dir, way) {
   return out;
 }
 const json3 = v => JSON.stringify(v);
-/* ── 21 · ITS PICTURES (by hand, never in CI): three at 720 by 900, across a world's edge: seated a square before bk's marked "2",
+/* ── 21 · ITS PICTURES (by hand, never in CI): three at 720 by 900, across a world's edge: seated a square before bk's marked "⇛",
    just through into bn, and parked in bn once he is off; noon ── */
 async function crossShots(browser, file, boot, dir) {
   fs.mkdirSync(dir, { recursive: true }); const out = [];
