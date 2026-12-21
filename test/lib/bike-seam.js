@@ -706,9 +706,9 @@ function nodeCheck() {
     { file: 'engine/engine.js', name: 'bikeRidden', mark: MARKRIDE, reads: ['BIKEPARK'], owns: RIDENEW, what: 'the motorbike ridden' },
     /* getting on and off (ride step 8a): writes the ridden state, its own as the ridden block's is, and reads the parking and the turns */
     { file: 'engine/engine.js', name: 'bikeSwap', mark: 'THE MOTORBIKE, GETTING ON AND OFF', reads: ['BIKEPARK', 'BIKETURN'], owns: RIDENEW, what: 'getting on and off the motorbike' },
-    /* the movement on and off (ride step 19): writes the ridden state at the end of getting on, its own as bikeSwap's is, and its
-       own movement, and reads the turns to say which way the motorbike faces */
-    { file: 'engine/engine.js', name: 'bikeMount', mark: MARKMOUNT, reads: ['BIKETURN'], owns: RIDENEW.concat(MOUNTNEW), what: 'getting on and off as a movement' },
+    /* the movement on and off (ride step 19): writes its own movement and never the ridden state (at the end of getting on it asks
+       bikeSwap, one of the ridden state's two writers, to seat him), and reads the turns to say which way the motorbike faces */
+    { file: 'engine/engine.js', name: 'bikeMount', mark: MARKMOUNT, reads: ['BIKETURN'], owns: MOUNTNEW, what: 'getting on and off as a movement' },
     /* seated (ride step 7b): the 3D body sits on the ridden bike, turned as the bike is, so it reads the turns and nothing else */
     { file: 'engine/engine3d.js', name: 't3BikeSeat', mark: 'SEATED', reads: ['BIKETURN'], what: 'seated on the motorbike' },
     /* it follows (ride step 9c): the 3D motorbike set where it stands now, turned as it faces, so it reads the turns alone */

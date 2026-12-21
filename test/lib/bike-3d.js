@@ -229,9 +229,12 @@
        FAIL: getting on and off, in bk, turn 0, no colourway said (the first), on from left: 208 ms after the press the motorbike stands at 10.5,0,6.5 turned 0, rolled 0.057810440892205835 and tipped 0, 1 in the scene, and it stands upright where it is parked, turned as it was (10.5,0,6.5, 0)
    · the stand folded as getting on starts (6 FAIL lines):
        FAIL: getting on and off, in bk, turn 0, no colourway said (the first), on from left: 16 ms after the press the side stand is folded up, and it folds as he is seated at the end, 1300 ms
-      And one for test/lib/bike-seam.js, which keeps BIKEMOUNT inside its own block: the 3D pose reading BIKEMOUNT by name, red,
-      exit 1:
+      And two for test/lib/bike-seam.js, which keeps BIKEMOUNT inside its own block and BIKERIDE out of it (the movement's end asks
+      bikeSwap("seated") to set it, so it keeps the two writers it had), each alone, red, exit 1:
+   · the 3D pose reading BIKEMOUNT by name:
        FAIL: the motorbike's rules or its boot are named outside their own blocks, and only the boot calls bikeBoot, once: engine/engine3d.js:1601 (BIKEMOUNT)
+   · BIKERIDE set in the movement's block as getting on starts (the fourth fault above, read by the seam):
+       FAIL: engine/engine.js:1025 names BIKERIDE in getting on and off as a movement, and it reads BIKETURN alone and its own BIKEMOUNT
    NOT COVERED: the folded motorbike's colour at night, asked only through t3BikeFolded copying the parked one's;
    the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
    it (step 15, the 3D finish); its wheels turning (step 9). GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:

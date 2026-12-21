@@ -980,12 +980,15 @@ function bikeRidden(){const P=bikeAt();if(BIKERIDE&&(!P||P.world!==world||camMod
    go true it does it. Getting on: he turns the way it faces and the movement onto it begins (ride step 19, grep "THE MOTORBIKE,
    THE MOVEMENT ON AND OFF"), at whose end he is on its square and it is ridden. Getting off: the first free square of its left,
    its right, behind it and ahead of it, read from the way it faces (its left is +x when it faces down, as a person's is), is
-   his from the press, it is no longer ridden (BIKERIDE, written here and in the ridden block and the movement's alone,
-   bike-seam sentence 8), and the movement off it begins; a free square is one he may step onto that is no door. With none free
+   his from the press, it is no longer ridden (BIKERIDE, written here and in the ridden block alone, bike-seam sentence 8),
+   and the movement off it begins; a free square is one he may step onto that is no door. With none free
    it answers "noroom" and he stays on. While a movement runs it answers nothing, so nothing can be pressed twice. It reads
-   BIKEPARK and BIKETURN and never writes them. ASSUMED: getting off leaves the motorbike where it is parked (it moves only
-   when ridden, step 9). */
+   BIKEPARK and BIKETURN and never writes them. bikeSwap("seated") is the movement's end asking for its last part: he is on the
+   motorbike's square, seated, and from now it is ridden; it is written here so that the ridden state keeps the two writers it
+   had before the movement (bike-seam keeps it so), and it answers null and changes nothing anywhere else, or once he rides.
+   ASSUMED: getting off leaves the motorbike where it is parked (it moves only when ridden, step 9). */
 function bikeSwap(go){const P=bikeAt();
+  if(go==="seated"){if(!P||P.world!==world||px!==P.x||py!==P.y||BIKERIDE||bikeMount())return null;BIKERIDE=true;return "seated";}
   if(!P||P.world!==world||moving||bikeMount()||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
   const nm=(dx,dy)=>Object.keys(DIRS).find(k=>DIRS[k][0]===dx&&DIRS[k][1]===dy),way=BIKETURN[P.turn],f=DIRS[way];
   if(bikeRidden()){const s=[[f[1],-f[0]],[-f[1],f[0]],[-f[0],-f[1]],[f[0],f[1]]].find(([dx,dy])=>!isSolid(P.x+dx,P.y+dy)&&!portalAt(world,P.x+dx,P.y+dy));
@@ -1009,8 +1012,8 @@ function bikeSwap(go){const P=bikeAt();
    squares are bikeSwap's: getting on, his square is the one he started from until the end; getting off, the one he goes to,
    from the press, so nobody else steps onto it. Where his card is drawn it slides from one square to the other over the same
    time (fx, fy); the 3D body is posed from the clock (engine/engine3d.js, grep "GETTING ON AND OFF, AS A MOVEMENT"). At its end
-   he stands on `to`, getting on he rides (BIKERIDE, written here, in the ridden block and in bikeSwap alone, bike-seam sentence
-   8), and the game is saved and asks who is beside him, as after a step. Leaving the 3D camera or the world while it runs ends
+   he stands on `to`, getting on he rides (bikeSwap("seated") sets it: BIKERIDE is written in the ridden block and in bikeSwap
+   alone, never here, bike-seam sentence 8), and the game is saved and asks who is beside him, as after a step. Leaving the 3D camera or the world while it runs ends
    it where he is: getting on, still on foot on his own square; getting off, on the square he was going to. BIKEMOUNT is this
    block's own, named nowhere else. Nothing here runs where no world parks a motorbike: bikeSwap never begins one there */
 const BIKEONMS=1300,BIKEOFFMS=1200;
@@ -1024,7 +1027,7 @@ function bikeMount(a){
   if(M.world!==world||camMode!=="3d"||!window.THREE||typeof T3==="undefined"||!T3||T3.fail){BIKEMOUNT=null;fx=px;fy=py;return null;}   /* out of the 3D camera or the world: it ends where he is */
   if(typeof a==="number"){M.t+=a;held=null;const u=Math.min(1,M.t/M.ms);
     fx=M.from[0]+(M.to[0]-M.from[0])*u;fy=M.from[1]+(M.to[1]-M.from[1])*u;
-    if(u>=1){BIKEMOUNT=null;px=fx=M.to[0];py=fy=M.to[1];if(M.kind==="on")BIKERIDE=true;save();checkTalk();destCheck();return null;}}
+    if(u>=1){BIKEMOUNT=null;px=fx=M.to[0];py=fy=M.to[1];if(M.kind==="on")bikeSwap("seated");save();checkTalk();destCheck();return null;}}
   return Object.freeze({kind:M.kind,side:M.side,t:M.t,ms:M.ms,u:Math.min(1,M.t/M.ms),from:M.from.slice(),to:M.to.slice(),bike:M.bike.slice(),face:M.face.slice()});}
 /* ═══════════ THE MOTORBIKE'S BUTTON (ride step 8b, mq-v371) ═══════════
    Beside the parked motorbike in the 3D camera the read button says Get on; while ridden it says Get off. Enter, Space
