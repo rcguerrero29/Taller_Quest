@@ -157,6 +157,8 @@ const FOOTOFF = 0.02, FOOTUP = 0.02;
 const STANDSOLE = 0.003, STANDKNEE = 175;
 /* the knee at the middle height (1), in degrees, 180 being straight: the pose confirmed on 2026-12-20, and how far from it it may be */
 const KNEEMID = [60, 10];
+/* the side stand folded up while he rides (sentence 19): how far its lowest point clears the floor, in squares */
+const STANDCLEAR = 0.05;
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -411,17 +413,26 @@ function seatOf([d, heights]) {
       o[s] = { sole, across: Math.hypot(an.x - g.x, an.z - g.z), up: sole - g.y, reach: (J['knee_' + s].position.length() + J['ankle_' + s].position.length()) * sc, need: hp.distanceTo(g),
         knee: 180 - a.angleTo(b) * 180 / Math.PI }; });
     return o; };
+  /* the side stand (sentence 19, his yes of 2026-12-21): the motorbike in the scene, how many there are, and whether it is the
+     library's motorbike with its stand folded up (motorbike({..., stand: "up"})) or down (as parked), each built here by t3MeshOf
+     as sentence 2 builds it, its materials taken off the hour's list again; and how far the folded stand's lowest point is above
+     the floor, its parts (tagged "stand") baked alone */
+  const cw = SHAPES.motorbike.colourways.find(c => c && c.name === bikeAt().way), refOf = o => { const n0 = T3.tintables.length;
+    const m = t3MeshOf(SHAPES.motorbike(o), { bike: true, way: cw.name }, { world: d.world, x: d.x, y: d.y }); T3.tintables.splice(n0); return m.geometry.attributes.position.array; };
+  const refUp = refOf({ ...cw, stand: 'up' }), refDown = refOf(cw), eq = (a, b) => !!a && a.length === b.length && a.every((v, i) => v === b[i]);
+  const sp = t3BakeParts(SHAPES.motorbike({ ...cw, stand: 'up' }).filter(q => q.part === 'stand'), h => h).pos; let standLow = Infinity; for (let i = 1; i < sp.length; i += 3) standLow = Math.min(standLow, sp[i]);
+  const stand = () => { const M = H.tagged(T3.scene), g = M[0] && M[0].geometry && M[0].geometry.attributes.position.array; return { n: M.length, up: eq(g, refUp), down: eq(g, refDown) }; };
   if (!BODYON) return { nobody: true };   /* a world that takes no body for him (BODYTAKE) draws his card: there is nothing to seat */
   try { const out = [];
     for (const h of heights) { look.body = Object.assign({}, keep.body || {}, { height: h }); BIKERIDE = false;
       if (!H.build3(d.world, d.x - 1, d.y, 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
       const off0 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
-      BIKERIDE = true; const on = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), ridden: !!bikeRidden(), feet: feet() }; });
-      BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), feet: feet() }; });
+      BIKERIDE = true; const on = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), ridden: !!bikeRidden(), feet: feet(), stand: stand() }; });
+      BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), feet: feet(), stand: stand() }; });
       out.push({ h, off0, on, off1 }); }
     /* set on, and asked in every other world: ridden in none, since the motorbike is parked in this one alone */
     BIKERIDE = true; const elsewhere = Object.keys(WORLDS).filter(id => { world = id; return id !== d.world && !!bikeRidden(); }); BIKERIDE = false;
-    return { want, turn: a, out, stand: [d.x - 1 + 0.5, d.y + 0.5], elsewhere };
+    return { want, turn: a, out, stand: [d.x - 1 + 0.5, d.y + 0.5], elsewhere, standLow };
   } finally { BIKERIDE = keep.ride; look.body = keep.body; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
 }
 
@@ -806,6 +817,12 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
           if (Math.abs(q.sole) > STANDSOLE || q.knee < STANDKNEE) F.push(nm + ': ' + at + ' set off, the sole of his ' + side + ' shoe is ' + q.sole.toFixed(3) + ' above the street and that knee is at ' + q.knee.toFixed(0) + '°, and standing it is on the street (within ' + STANDSOLE + ') with the knee straight (' + STANDKNEE + '° or more)'); }); });
       if (r.elsewhere.length) F.push(nm + ': set on, it is ridden in ' + r.elsewhere.join(', ') + ', and it is parked in ' + p.d.world + ' alone');
       if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before');
+      /* 19 · the side stand: folded up while he rides, clear of the floor; down again once he is off, one motorbike throughout */
+      if (!(r.standLow >= STANDCLEAR)) F.push(nm + ': folded, the side stand\'s lowest point is ' + r.standLow.toFixed(3) + ' above the floor, and folded it clears the floor by ' + STANDCLEAR);
+      r.out.forEach(o => { const at = 'at height ' + o.h;
+        if (o.on.stand.n !== 1 || !o.on.stand.up || o.on.stand.down) F.push(nm + ': ' + at + ' ridden, the scene holds ' + o.on.stand.n + ' motorbike(s), ' + (o.on.stand.up && !o.on.stand.down ? 'its stand folded up' : 'its stand not folded up') + ', and while he rides it holds one, its stand folded up');
+        if (o.off1.stand.n !== 1 || !o.off1.stand.down || o.off1.stand.up) F.push(nm + ': ' + at + ' set off, the scene holds ' + o.off1.stand.n + ' motorbike(s), ' + (o.off1.stand.down && !o.off1.stand.up ? 'its stand down' : 'its stand not down') + ', and parked it holds one, its stand down as it was'); });
+      if (r.out.every(o => o.on.stand.n === 1 && o.on.stand.up && o.off1.stand.n === 1 && o.off1.stand.down) && r.standLow >= STANDCLEAR) said.push(nm + ': the side stand folded up while he rides, ' + r.standLow.toFixed(3) + ' above the floor at its lowest, and down again once he is off');
       if (foot.length === 2 * SEATH.length) said.push(nm + ': feet on the footpegs, each knee bent to (180 is straight): ' + foot.join('; '));
       /* the pose he confirmed for the middle height, and a shorter rider never more folded than the middle one (his shorter legs reach
          the same pegs straighter): read off the left knee, both knees being measured alike above */
