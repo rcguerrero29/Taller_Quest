@@ -324,18 +324,17 @@ function buttonOf(d) {
 /* in a page (sentence 16, ride steps 8c and 9b): on the motorbike at d, each step key rides him and it one square that way
    when that square is free and no door, the motorbike under him and facing that way; a shut square turns them without a
    step; a door planted beside it for the check turns them and says to get off first, once for a held key; a ridden step runs
-   at twice a walked one, read off two real frames each; the top camera gets him off where he rode to, the motorbike left
+   at twice a walked one, read off one frame of 16 ms each, driven through the game's own loop (the page holds
+   the loop still, so the check hands it the frame); the top camera gets him off where he rode to, the motorbike left
    there, and so does another world, and coming back does not put him on; forgetting its place, as opening the game again
    does, puts it back where the world parks it */
-async function rideOf(d) {
+function rideOf(d) {
   const H = window.__B3; H.prep(); const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, mt, ride: BIKERIDE, toast: window.toast, pa: PORTALSAT[d.world] };
   const said = []; window.toast = m => { said.push(String(m)); };
   const side = ['left', 'right', 'up', 'down'].map(k => [d.x + DIRS[k][0], d.y + DIRS[k][1]]).find(([x, y]) => H.free(d.world, x, y) && !portalAt(d.world, x, y));
   const still = () => { moving = false; fx = px; fy = py; held = null; }, on = () => { BIKEHERE = undefined; BIKERIDE = false; world = d.world; H.stand(d.world, side[0], side[1]); camSet('3d'); still(); const r = bikeSwap(true); still(); return r; };
   const at = () => { const b = bikeAt(); return { at: [px, py], moving, ridden: !!bikeRidden(), bike: b && [b.x, b.y], face: b && BIKETURN[b.turn] }; };
-  const frame = () => new Promise(r => requestAnimationFrame(r));
-  const rate = async ride => { on(); if (!ride) { BIKERIDE = false; } dir = 'down'; moving = true; mt = 0;
-    const t0 = await frame(); const m0 = mt, t1 = await frame(); const r = (mt - m0) / (t1 - t0); still(); return r; };
+  const rate = ride => { on(); if (!ride) { BIKERIDE = false; } dir = 'down'; moving = true; mt = 0; last = 1000; loop(1016); const r = mt / 16; still(); return r; };
   const out = {};
   try {
     if (!side) return { err: 'no side of it is free on the test street' };
@@ -350,7 +349,7 @@ async function rideOf(d) {
       on(); held = fk; tryStep(); still(); out.rode = at(); camSet('top'); out.top = at(); camSet('3d'); out.back3d = !!bikeRidden();
       const o = Object.keys(WORLDS).find(id => id !== d.world); out.other = o || null;
       if (o) { on(); world = o; out.away = !!bikeRidden(); world = d.world; out.home = !!bikeRidden(); } }
-    out.ride = await rate(true); out.walk = await rate(false);
+    out.ride = rate(true); out.walk = rate(false);
     BIKEHERE = undefined; const b = bikeAt(); out.reset = b && [b.x, b.y, b.turn];
     return out;
   } finally { window.toast = keep.toast; if (keep.pa === undefined) delete PORTALSAT[d.world]; else PORTALSAT[d.world] = keep.pa; BIKEHERE = undefined;
@@ -808,7 +807,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (r.other && r.away) F.push(nm + ': in ' + r.other + ' he is still on, and another world gets him off');
         else if (r.other && r.home) F.push(nm + ': back in its world after ' + r.other + ' he is on again, and he stays off'); }
       const k = r.walk > 0 ? r.ride / r.walk : 0;
-      if (!(k > 1.9 && k < 2.1)) F.push(nm + ': a ridden step ran ' + k.toFixed(2) + ' times as fast as a walked one, over two real frames each, and it runs twice as fast');
+      if (!(k > 1.9 && k < 2.1)) F.push(nm + ': a ridden step ran ' + k.toFixed(2) + ' times as fast as a walked one, over one 16 ms frame each, and it runs twice as fast');
       if (!eq(r.reset, [d.x, d.y, d.turn])) F.push(nm + ': with its place forgotten, as opening the game again forgets it, the motorbike stands at ' + r.reset + ', and it goes back where the world parks it, ' + [d.x, d.y, d.turn]);
       said.push(nm + ': the four keys rode it or turned it, a door said to get off first once, a ridden step ran ' + k.toFixed(2) + ' times a walked one, the top camera and ' + (r.other || 'no other world') + ' got him off where he rode to, and a reload parked it again'); }
     await P.pp.close(); }
