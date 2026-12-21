@@ -2022,3 +2022,32 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** Turning the wheels while it rolls, hands to the grips and feet to the pegs, and riding stairs, each a later
   slice. The tram stop's no-menu rule is in the code; the checks do not ask it, since their street has no stop. No phone
   measured.
+
+### 2026-12-21 · hands on the grips (mq-v375)
+- **Asked** (the motorbike ride's step 18; the confirmed decisions of 2026-12-20 and 2026-12-21): the rider's arms are short
+  for his body, so the handlebar comes back toward him about 0.06 of a square in all. The motorbike keeps its size and only
+  the bar's place changes. A rider of the middle height (1) holds the grips leaning forward about 15 degrees with his elbows
+  at about 126. A shorter rider leans further (about 30 at 0.75) and a taller one less, so every rider's hands reach.
+- **Built.** `engine/shapes.js`, grep `THE BAR BROUGHT BACK TO HIM`: `GRIP` moves from (0.093, 0.31, 0.092) to (0.093, 0.35,
+  0.062) in the bike's own drawing, 0.03 back and 0.04 up. Once sized up (1.2) that is 0.036 back and 0.048 up, 0.06 in all,
+  along the way from the grips to his shoulders. The handlebar, the grips, the mirrors and their stalks are drawn from it;
+  the mirrors were at a place of their own and now stand over their grips wherever the bar is. `engine/engine3d.js`, grep
+  `HIS HANDS ON THE GRIPS`: while he rides, after his stance, `t3BikeHands` leans his spine forward and reaches each wrist to
+  its grip on the drawn motorbike with `armReach` at its whole weight. `t3BikeLean` works out the lean by halving between 0
+  and 40 degrees: the angle at which each shoulder is as far from its grip as his arm spans with its elbow bent to 126. It is
+  kept on the body, keyed by where the grips sit in his frame and how high his hips are. Off the motorbike nothing runs.
+- **Measured** (the bar's place chosen by measuring in the page, not by guess). Back 0.036 and up 0.048 gave 31.4, 15.5 and
+  12.1 degrees at heights 0.75, 1 and 1.25, the elbows at 126.0, each wrist 0.000 from its grip. Other moves of about 0.06
+  were tried: 0.048 back and 0.036 up gave 26.3, 14.0 and 12.4; 0.042 back and up gave 28.7, 14.6 and 12.1; 0.06 straight
+  back gave 32.0, 24.0 and 24.8. On the bar as it was, the medium rider would need more than 40 degrees.
+- **Checked.** `test/lib/bike-3d.js` sentence 17 (in its skeleton): each wrist within 0.01 of its grip at every height; the
+  medium rider's lean 15 within 4 and his elbows 126 within 12; a shorter rider leans at least as far as a taller one; off
+  the motorbike, before riding and after, his back straight and his arms hanging. Red first on the engine before the step,
+  18 FAIL lines. Five plants, each alone in a copy outside the repository, all red: no hand reaches, one arm only, the reach
+  made off the motorbike too, no lean, and the grips left where they were.
+- **Pictures**: him seated at heights 0.75, 1 and 1.25, side-on and three-quarter, by day, at phone size (390 by 844, a device
+  scale of 2), kept outside the repository. Meridian draws cards, not bodies, on a phone (`BODYSCREEN` 480), so those were
+  taken with that number set aside in the page.
+- **Cost**: no new mesh. Per frame while he rides, one lean and two arm reaches; the lean itself is worked out once a body.
+- **Not done.** His feet to the pegs (the other half of this step, built separately). The bar turning with the front wheel,
+  and the wheels turning, both later. His head leans with his back; turning it up to look ahead is not asked.
