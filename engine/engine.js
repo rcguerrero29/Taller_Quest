@@ -7135,7 +7135,7 @@ function tryStep(){
   dir=worldDir(held);const[dx,dy]=DIRS[dir],nx=px+dx,ny=py+dy;
   gearBarTouch(world,nx,ny);   /* a fallen bar you walk into, or press toward from beside it, is set back in its cups (mq-v292); nothing where no world takes the bar */
   /* RIDING (ride step 9b, his confirmed rows of 2026-12-13 and 2026-12-20): on the motorbike the same keys ride it, the
-     motorbike under him; what stops a walk stops a ride, and a door, the way into the district or a stair turns him with
+     motorbike under him; what stops a walk stops a ride, and a door, any way into another place, or a stair turns him with
      a line to get off first, so riding stays on its own street. The step itself runs at twice walking speed (loop) */
   const B=bikeRidden(),door=!!(B&&portalAt(world,nx,ny));
   if(B)bikeAt({x:px,y:py,dir});
