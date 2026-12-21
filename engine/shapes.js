@@ -1041,6 +1041,13 @@ const SHAPES=(function(){
        elbows at about 126 (t3BikeHands, engine/engine3d.js). The bike keeps its size; only the bar's place moves, and with it
        everything drawn from GRIP: the handlebar, the grips, the mirrors and their stalks */
     const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.35,0.062],PEG=[0.074,0.126,-0.088];   /* PEG raised (mq-v374), GRIP brought back (mq-v375) */
+    /* THE BAR'S WIDTH AND GRIPS, IN ONE PLACE (mq-v375): how far out from the bike's middle the bar runs (`half`), where each
+       grip's rubber starts and ends (`gripIn`, `gripOut`), how thick it is (`gripR`), its colour (`gripC`; null is the rubber's
+       black), and where each mirror (`mirror`) and its stalk (`stalk`) stand. A wider bar with brighter grips, wanted later,
+       is a change of these numbers alone: GRIP[0], the point the hands hold, sits at about the middle of each grip and moves
+       with them, and the hands follow it (t3BikeHands, engine/engine3d.js). Drawn today exactly as before: test/prims.js
+       holds every part byte for byte against the engine it replaces */
+    const BAR=Object.freeze({half:0.074,gripIn:0.072,gripOut:0.112,gripR:0.0105,gripC:null,mirror:0.09,stalk:0.063});
     /* the owner's choice of 2026-12-11: every number in this bike is drawn at the size his legs ask, and the built bike and its
        points are SIZE times that, together, so nothing in it moves against anything else */
     const SIZE=1.2,at=v=>Object.freeze(v.map(n=>Math.round(n*SIZE*1e4)/1e4));
@@ -1053,7 +1060,7 @@ const SHAPES=(function(){
        grep "THE ONE LIST OF WHAT A PART MAY SAY"), copied here because this file can load without the builder; a place or size
        key added there is added here too, and test/prims.js fails when the two lists differ */
     const grow=p=>{const q={...p};["x","y","z","w","h","d","r","rt","rb","t"].forEach(k=>{if(typeof q[k]==="number")q[k]*=SIZE;});return q;};
-    return {WR,TR,TT,AY,ZF,ZR,RAKE,up,HEAD,CLAMP,PIVOT,SEAT,GRIP,PEG,SIZE,grow,points};})();
+    return {WR,TR,TT,AY,ZF,ZR,RAKE,up,HEAD,CLAMP,PIVOT,SEAT,GRIP,PEG,BAR,SIZE,grow,points};})();
   const motorbike=(o)=>{const B=BIKE,p=[];
     const hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v)?v:null;
     const BODY=hex(o&&o.body)||"#C63A2C",TRIM=hex(o&&o.trim)||"#EDE6D6",METAL=hex(o&&o.metal),STRIPES=!(o&&o.stripes===false);
@@ -1129,8 +1136,8 @@ const SHAPES=(function(){
     /* 5 · WHAT A RIDER TOUCHES, and what it rests on: the handlebar across the clamp with its grips, the foot pegs on their
        hangers, and the side stand on its left, down to the floor */
     p.push(rod([0,B.CLAMP[1],B.CLAMP[2]],[0,B.GRIP[1],B.GRIP[2]+0.004],0.007,BARC,"handlebar"),
-      rod([-0.074,B.GRIP[1],B.GRIP[2]+0.004],[0.074,B.GRIP[1],B.GRIP[2]+0.004],0.006,BARC,"handlebar"));
-    [-1,1].forEach(s=>{p.push(rod(X([0.072,B.GRIP[1],B.GRIP[2]+0.003],s),X([0.112,B.GRIP[1],B.GRIP[2]-0.002],s),0.0105,RUBBER,"grip"),
+      rod([-B.BAR.half,B.GRIP[1],B.GRIP[2]+0.004],[B.BAR.half,B.GRIP[1],B.GRIP[2]+0.004],0.006,BARC,"handlebar"));
+    [-1,1].forEach(s=>{p.push(rod(X([B.BAR.gripIn,B.GRIP[1],B.GRIP[2]+0.003],s),X([B.BAR.gripOut,B.GRIP[1],B.GRIP[2]-0.002],s),B.BAR.gripR,B.BAR.gripC||RUBBER,"grip"),
       bar(X([0.05,0.118,-0.07],s),X([0.06,B.PEG[1],B.PEG[2]],s),0.006,0.012,FRAME2,"peg"),
       rod(X([0.054,B.PEG[1],B.PEG[2]],s),X([0.094,B.PEG[1],B.PEG[2]],s),0.0075,RUBBER,"peg"));});
     /* the side stand: down to the floor as it is parked; folded up while it is ridden (o.stand==="up", 2026-12-21), swung back
@@ -1144,10 +1151,10 @@ const SHAPES=(function(){
        up): a shallow cup in the frame's grey (or the world's metal), domed at the front, with a pale glass face on its back,
        turned back toward the rider, tipped up toward his eyes (TIP) and toed in toward him (TOE) */
     const TIP=0.3,TOE=0.15,MR=0.0175;
-    [-1,1].forEach(s=>{const side=s>0?"l":"r",M=X([0.09,B.GRIP[1]+0.062,B.GRIP[2]-0.005],s),ry=s*TOE;   /* over its grip, wherever the bar is */
+    [-1,1].forEach(s=>{const side=s>0?"l":"r",M=X([B.BAR.mirror,B.GRIP[1]+0.062,B.GRIP[2]-0.005],s),ry=s*TOE;   /* over its grip, wherever the bar is */
       const n=[Math.cos(TIP)*Math.sin(ry),-Math.sin(TIP),Math.cos(TIP)*Math.cos(ry)],along=k=>[M[0]+n[0]*k,M[1]+n[1]*k,M[2]+n[2]*k];
       const F=along(0.0035),G=along(-0.0042);
-      p.push(rod(X([0.063,B.GRIP[1]+0.004,B.GRIP[2]+0.004],s),[M[0]-s*0.003,M[1]-MR+0.003,M[2]+0.002],0.0036,BARC,"mirror_stalk_"+side),
+      p.push(rod(X([B.BAR.stalk,B.GRIP[1]+0.004,B.GRIP[2]+0.004],s),[M[0]-s*0.003,M[1]-MR+0.003,M[2]+0.002],0.0036,BARC,"mirror_stalk_"+side),
         {s:"cyl",x:M[0],y:M[1],z:M[2],r:MR,h:0.007,rx:TIP+Math.PI/2,ry,c:BARC,part:"mirror_"+side},
         {s:"sph",x:F[0],y:F[1],z:F[2],r:MR,sz:0.45,rx:TIP,ry,c:BARC,part:"mirror_"+side},
         {s:"cyl",x:G[0],y:G[1],z:G[2],r:MR-0.0025,h:0.0016,rx:TIP+Math.PI/2,ry,c:MIRRORC,part:"mirror_"+side});});
