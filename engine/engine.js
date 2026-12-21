@@ -977,21 +977,55 @@ function bikeRidden(){const P=bikeAt();if(BIKERIDE&&(!P||P.world!==world||camMod
    bikeSwap(go) answers what can be done with the motorbike parked in this world, standing still: "on" (he stands on one of
    the four squares beside it, on foot, in the 3D camera, the only one that draws it), "off" (he is on it), or null (nothing:
    no motorbike here, or he is stepping, on the tram, flying the drone, going through a door, or the world is covered). With
-   go true it does it. Getting on: a step onto its square, facing its way, and it is ridden (BIKERIDE, written here and in the
-   ridden block alone, bike-seam sentence 8). Getting off: a step onto the first free square of its left, its right, behind it
-   and ahead of it, read from the way it faces (its left is +x when it faces down, as a person's is); a free square is one he
-   may step onto that is no door. With none free it answers "noroom" and he stays on. It reads BIKEPARK and BIKETURN and
-   never writes them. Nothing asks it yet: the button and the keys are ride step 8b. ASSUMED: getting off leaves the motorbike
-   where it is parked (it moves only when ridden, step 9). */
+   go true it does it. Getting on: he turns the way it faces and the movement onto it begins (ride step 19, grep "THE MOTORBIKE,
+   THE MOVEMENT ON AND OFF"), at whose end he is on its square and it is ridden. Getting off: the first free square of its left,
+   its right, behind it and ahead of it, read from the way it faces (its left is +x when it faces down, as a person's is), is
+   his from the press, it is no longer ridden (BIKERIDE, written here and in the ridden block and the movement's alone,
+   bike-seam sentence 8), and the movement off it begins; a free square is one he may step onto that is no door. With none free
+   it answers "noroom" and he stays on. While a movement runs it answers nothing, so nothing can be pressed twice. It reads
+   BIKEPARK and BIKETURN and never writes them. ASSUMED: getting off leaves the motorbike where it is parked (it moves only
+   when ridden, step 9). */
 function bikeSwap(go){const P=bikeAt();
-  if(!P||P.world!==world||moving||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
+  if(!P||P.world!==world||moving||bikeMount()||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
   const nm=(dx,dy)=>Object.keys(DIRS).find(k=>DIRS[k][0]===dx&&DIRS[k][1]===dy),way=BIKETURN[P.turn],f=DIRS[way];
   if(bikeRidden()){const s=[[f[1],-f[0]],[-f[1],f[0]],[-f[0],-f[1]],[f[0],f[1]]].find(([dx,dy])=>!isSolid(P.x+dx,P.y+dy)&&!portalAt(world,P.x+dx,P.y+dy));
     if(!s)return "noroom";if(!go)return "off";
-    BIKERIDE=false;held=null;dir=nm(s[0],s[1]);px=P.x+s[0];py=P.y+s[1];moving=true;mt=0;return "off";}
+    BIKERIDE=false;held=null;dir=nm(s[0],s[1]);px=P.x+s[0];py=P.y+s[1];bikeMount({kind:"off",from:[P.x,P.y],to:[px,py]});return "off";}
   if(camMode!=="3d"||!window.THREE||typeof T3==="undefined"||!T3||T3.fail||Math.abs(px-P.x)+Math.abs(py-P.y)!==1)return null;
   if(!go)return "on";
-  held=null;dir=way;px=P.x;py=P.y;moving=true;mt=0;BIKERIDE=true;return "on";}
+  held=null;dir=way;bikeMount({kind:"on",from:[px,py],to:[P.x,P.y]});return "on";}
+/* ═══════════ THE MOTORBIKE, THE MOVEMENT ON AND OFF (ride step 19, mq-v376) ═══════════
+   Getting on and off the parked motorbike is a short movement, not a jump (his confirmed goal of 2026-12-21). Getting on takes
+   BIKEONMS: he stands beside it, swings a leg over the back, sits, his feet on the footpegs and his hands on the grips; getting
+   off takes BIKEOFFMS: a foot goes down first, the other leg swings back over, and he stands on the square bikeSwap chose. Each
+   is one named number, in ms, to be changed here alone. bikeMount(a) is the movement's own: with a {kind:"on"|"off", from, to}
+   (bikeSwap's, the squares he goes from and to) it begins one; with a number it moves the one running on by that many ms (the
+   game's loop, each frame, in place of a step); with nothing it answers the one running, frozen, or null. What it answers:
+   `kind`; `side`, 1 when he gets on or off on its left and -1 on its right (from in front of it or behind it, its left, with a
+   short step round inside the same time); `t` and `ms`, the time gone and the whole; `u`, the share gone, 0 to 1; `from`,
+   `to`, the motorbike's square `bike` and the way it faces `face` (DIRS' words, read from BIKETURN here, so the 3D body need
+   not). While it runs he does not ride (getting on, he rides from its end; getting off, bikeSwap has already got him off), the
+   keys and taps wait (held is let go each frame, and the keys, the button and Talk answer nothing: grep bikeMount), and the
+   squares are bikeSwap's: getting on, his square is the one he started from until the end; getting off, the one he goes to,
+   from the press, so nobody else steps onto it. Where his card is drawn it slides from one square to the other over the same
+   time (fx, fy); the 3D body is posed from the clock (engine/engine3d.js, grep "GETTING ON AND OFF, AS A MOVEMENT"). At its end
+   he stands on `to`, getting on he rides (BIKERIDE, written here, in the ridden block and in bikeSwap alone, bike-seam sentence
+   8), and the game is saved and asks who is beside him, as after a step. Leaving the 3D camera or the world while it runs ends
+   it where he is: getting on, still on foot on his own square; getting off, on the square he was going to. BIKEMOUNT is this
+   block's own, named nowhere else. Nothing here runs where no world parks a motorbike: bikeSwap never begins one there */
+const BIKEONMS=1300,BIKEOFFMS=1200;
+let BIKEMOUNT=null;
+function bikeMount(a){
+  if(a&&typeof a==="object"){const P=bikeAt();if(!P)return null;const f=DIRS[BIKETURN[P.turn]],o=a.kind==="on"?a.from:a.to,
+      l=(o[0]-P.x)*f[1]-(o[1]-P.y)*f[0];   /* how far the square he gets on from (or off onto) lies to its left */
+    BIKEMOUNT={kind:a.kind,from:a.from.slice(),to:a.to.slice(),side:l<-0.5?-1:1,t:0,ms:a.kind==="on"?BIKEONMS:BIKEOFFMS,world,bike:[P.x,P.y],face:f.slice()};
+    held=null;checkTalk();return bikeMount();}
+  const M=BIKEMOUNT;if(!M)return null;
+  if(M.world!==world||camMode!=="3d"||!window.THREE||typeof T3==="undefined"||!T3||T3.fail){BIKEMOUNT=null;fx=px;fy=py;return null;}   /* out of the 3D camera or the world: it ends where he is */
+  if(typeof a==="number"){M.t+=a;held=null;const u=Math.min(1,M.t/M.ms);
+    fx=M.from[0]+(M.to[0]-M.from[0])*u;fy=M.from[1]+(M.to[1]-M.from[1])*u;
+    if(u>=1){BIKEMOUNT=null;px=fx=M.to[0];py=fy=M.to[1];if(M.kind==="on")BIKERIDE=true;save();checkTalk();destCheck();return null;}}
+  return Object.freeze({kind:M.kind,side:M.side,t:M.t,ms:M.ms,u:Math.min(1,M.t/M.ms),from:M.from.slice(),to:M.to.slice(),bike:M.bike.slice(),face:M.face.slice()});}
 /* ═══════════ THE MOTORBIKE'S BUTTON (ride step 8b, mq-v371) ═══════════
    Beside the parked motorbike in the 3D camera the read button says Get on; while ridden it says Get off. Enter, Space
    or a tap presses it (as every read button), and Escape gets off when no panel or paper is open. Where all four sides
@@ -7602,6 +7636,7 @@ function loop(ts){
     }
     else{const[dx,dy]=DIRS[dir];fx=px-dx*(1-mt);fy=py-dy*(1-mt);}
   }else if(DRONE.on||DRONE.want)droneTick(dt);   /* the keys fly the drone: no door and no step for the hero while they do (#271) */
+  else if(bikeMount())bikeMount(dt);   /* getting on or off the motorbike: its movement in place of a step (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
   else if(!tryPortal(ts))tryStep(); /* standing on a door whose cooldown just ran out: go through */
   if(!still){
   petalMomentTick(dt);
@@ -8216,6 +8251,7 @@ function checkTalk(){
   if(kitBuildReady)kitBuildShow();   /* the kitchen builder's bar follows the room (grep "THE KITCHEN BUILDER"); nothing, in a world without one */
   if(KITHAND||$("kitHand"))kitHandShow();   /* the thing in hand follows the room, and is put back on leaving it (grep "THE HAND"); nothing, in a world with no hand */
   if(typeof kitToolsShow==="function")kitToolsShow();   /* the Kitchen button follows the room (grep "THE KITCHEN'S TOOLS" in engine/kitchen-room.js); nothing, in a world with no tools */
+  if(bikeMount()){["talk","serve","read"].forEach(id=>{const b=$(id);if(b)b.hidden=true;});return;}   /* while he gets on or off the motorbike, nobody beside him is offered and nothing is there to press (ride step 19) */
   if(DRONE.on){["talk","serve","read"].forEach(id=>{const b=$(id);if(b)b.hidden=true;});return;}   /* while you fly, nobody beside the hero is offered (#271) */
   portalNudge();
   checkRead();
@@ -8255,6 +8291,7 @@ function checkRead(){
   if(DRONE.on){b.hidden=true;return;}
   let hit=null;
   delete b.dataset.kit;delete b.dataset.closet;delete b.dataset.bike;
+  if(bikeMount()){b.hidden=true;return;}   /* while he gets on or off the motorbike, nothing to press (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
   /* beside the parked motorbike, or on it, the slot is the motorbike's (grep "THE MOTORBIKE'S BUTTON") */
   {const sw=bikeSwap(false);if(sw){b.hidden=false;b.dataset.bike=sw;b.textContent=bikeWord(sw==="on"?"bikeOn":"bikeOff");return;}}
   /* THE SLOT (2026-10-30, grep "THE KITCHEN LAYOUT"): in front of a kitchen column it is Open, beside a closet it is the
@@ -8307,6 +8344,7 @@ window.addEventListener("keydown",e=>{
   if(kitHandKey(e))return;   /* Escape puts back the thing in hand, while one is (grep "THE HAND") */
   if(typeof kitToolsKey==="function"&&kitToolsKey(e))return;   /* K opens the kitchen panel, Escape shuts it (grep "THE KITCHEN'S TOOLS"); nothing, in a world with no tools */
   const mine=keyForWorld(e);
+  if(mine&&bikeMount()){e.preventDefault();return;}   /* getting on or off the motorbike, the world's keys wait until it ends (ride step 19) */
   if(mine&&keyDir(e)){held=keyDir(e);e.preventDefault();}
   /* Enter beside a person talks; Enter or Space beside a readable thing reads it, as its button does —
      before this a keyboard reached Read only by Tabbing to it */

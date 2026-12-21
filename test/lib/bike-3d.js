@@ -276,6 +276,9 @@ function B3() {
   H.prep = () => { enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
     const rd = document.getElementById('reader'); if (rd) rd.hidden = true; };
   H.stand = (id, x, y) => { world = id; px = fx = x; py = fy = y; moving = false; held = null; };
+  /* getting on or off is a movement since ride step 19 (sentence 20): the one begun is run to its end, as the game's loop runs it
+     frame by frame, for the sentences that ask only where it leaves him; nothing, on an engine with no movement */
+  H.finish = () => { let n = 0; while (typeof bikeMount === 'function' && bikeMount() && n++ < 400) bikeMount(16); };
   /* everything that says it is the motorbike (a `bike` key in its tag), and everything under it */
   H.tagged = root => { const out = []; if (root) root.traverse(o => { if (o.userData && Object.prototype.hasOwnProperty.call(o.userData, 'bike')) out.push(o); }); return out; };
   H.under = root => { const s = new Set(); H.tagged(root).forEach(b => b.traverse(o => s.add(o))); return s; };
@@ -401,11 +404,11 @@ function swapOf(d) {
   try {
     if (!H.build3(d.world, d.x - 1, d.y, 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
     for (const k of ['up', 'down', 'left', 'right']) { const [x, y] = at(k); if (!H.free(d.world, x, y)) continue;
-      BIKERIDE = false; H.stand(d.world, x, y); camSet('3d'); const can = bikeSwap(false), did = bikeSwap(true);
+      BIKERIDE = false; H.stand(d.world, x, y); camSet('3d'); const can = bikeSwap(false), did = bikeSwap(true); H.finish();
       out.sides.push({ k, can, did, at: [px, py], ridden: !!bikeRidden(), dir }); still(); BIKERIDE = false; }
     const free = order.filter(k => { const [x, y] = at(k); return H.free(d.world, x, y) && !portalAt(d.world, x, y); });
-    BIKERIDE = true; H.stand(d.world, d.x, d.y); const offCan = bikeSwap(false), off = bikeSwap(true);
-    out.off = { can: offCan, did: off, at: [px, py], ridden: !!bikeRidden(), want: free.length ? at(free[0]) : null, park: JSON.stringify(BIKEPARK.at) };
+    BIKERIDE = true; H.stand(d.world, d.x, d.y); const offCan = bikeSwap(false), off = bikeSwap(true), offRidden = !!bikeRidden(); H.finish();
+    out.off = { can: offCan, did: off, at: [px, py], ridden: offRidden || !!bikeRidden(), want: free.length ? at(free[0]) : null, park: JSON.stringify(BIKEPARK.at) };
     still(); BIKERIDE = true; H.stand(d.world, d.x, d.y); order.forEach(k => { const [x, y] = at(k); if (y >= 0 && x >= 0 && y < w.H && x < w.W) w.grid[y][x] = 'N'; });
     out.boxed = { did: bikeSwap(true), at: [px, py], ridden: !!bikeRidden() };
     w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); BIKERIDE = false;
@@ -432,8 +435,8 @@ function buttonOf(d) {
     if (!side) return { err: 'no side of it is free on the test street' };
     if (!H.build3(d.world, side[0], side[1], 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
     for (const lg of ['en', 'es']) { lang = lg; BIKERIDE = false; H.stand(d.world, side[0], side[1]); camSet('3d'); still();
-      const r = { beside: see() }; b.click(); still(); r.tapped = see();
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); still(); r.escaped = see();
+      const r = { beside: see() }; b.click(); H.finish(); still(); r.tapped = see();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); H.finish(); still(); r.escaped = see();
       out[lg] = r; }
     lang = 'en'; BIKERIDE = true; H.stand(d.world, d.x, d.y); camSet('3d'); still();
     ['up', 'down', 'left', 'right'].forEach(k => { const x = d.x + DIRS[k][0], y = d.y + DIRS[k][1]; if (y >= 0 && x >= 0 && y < w.H && x < w.W) w.grid[y][x] = 'N'; });
@@ -455,7 +458,7 @@ function rideOf(d) {
   const H = window.__B3; H.prep(); const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, mt, ride: BIKERIDE, toast: window.toast, pa: PORTALSAT[d.world] };
   const said = []; window.toast = m => { said.push(String(m)); };
   const side = ['left', 'right', 'up', 'down'].map(k => [d.x + DIRS[k][0], d.y + DIRS[k][1]]).find(([x, y]) => H.free(d.world, x, y) && !portalAt(d.world, x, y));
-  const still = () => { moving = false; fx = px; fy = py; held = null; }, on = () => { BIKEHERE = undefined; BIKERIDE = false; world = d.world; H.stand(d.world, side[0], side[1]); camSet('3d'); still(); const r = bikeSwap(true); still(); return r; };
+  const still = () => { moving = false; fx = px; fy = py; held = null; }, on = () => { BIKEHERE = undefined; BIKERIDE = false; world = d.world; H.stand(d.world, side[0], side[1]); camSet('3d'); still(); const r = bikeSwap(true); H.finish(); still(); return r; };
   const at = () => { const b = bikeAt(); return { at: [px, py], moving, ridden: !!bikeRidden(), bike: b && [b.x, b.y], face: b && BIKETURN[b.turn] }; };
   const rate = ride => { on(); if (!ride) { BIKERIDE = false; } dir = 'down'; moving = true; mt = 0; last = 1000; loop(1016); const r = mt / 16; still(); return r; };
   const out = { body: !!BODYON };
