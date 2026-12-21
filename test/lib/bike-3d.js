@@ -132,6 +132,8 @@ const FACE = [[0, 1], [-1, 0], [0, -1], [1, 0]];
 /* seated (sentence 13): the heights asked, the body's least, its middle and its most (the body's "height" choice), and how far his hips may sit
    above the seat (his pelvis, and a little more) and from it across the ground, in squares */
 const SEATH = [0.75, 1, 1.25], SEATUP = 0.08, SEATOFF = 0.02;
+/* his hands on the grips (sentence 17, ride step 18): how far a wrist may be from its grip, in squares (a hand's width is about 0.03) */
+const HANDOFF = 0.01;
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -373,12 +375,20 @@ function seatOf([d, heights]) {
   const frame = () => { T3.renderer.render(T3.scene, T3.cam); const px = H.read3(); return px ? H.hash(px) : null; };
   const hips = () => { const B = T3.body; if (!B || !B.visible) return null; const p = B.userData.joints.hips.getWorldPosition(new THREE.Vector3());
     return { x: p.x, y: p.y, z: p.z, turn: B.rotation.y, bx: B.position.x, bz: B.position.z }; };
+  /* his hands against the grips (sentence 17, ride step 18): each wrist, and each grip the library gives carried through the drawn
+     motorbike's own place and turn (T3.group.userData.bikeMesh), in world space; and how far each arm can reach at all */
+  const hands = () => { const B = T3.body, m = T3.group && T3.group.userData.bikeMesh; if (!B || !B.visible || !m) return null; const J = B.userData.joints, o = {};
+    m.updateMatrixWorld(true); B.updateMatrixWorld(true);
+    ['l', 'r'].forEach(s => { const w = J['wrist_' + s].getWorldPosition(new THREE.Vector3()), g = m.localToWorld(new THREE.Vector3(...SHAPES.motorbike.points['grip_' + s]));
+      const sh = J['shoulder_' + s].getWorldPosition(new THREE.Vector3()), sc = B.scale.y || 1;
+      o[s] = { off: w.distanceTo(g), reach: (J['elbow_' + s].position.length() + J['wrist_' + s].position.length()) * sc, need: sh.distanceTo(g) }; });
+    return o; };
   if (!BODYON) return { nobody: true };   /* a world that takes no body for him (BODYTAKE) draws his card: there is nothing to seat */
   try { const out = [];
     for (const h of heights) { look.body = Object.assign({}, keep.body || {}, { height: h }); BIKERIDE = false;
       if (!H.build3(d.world, d.x - 1, d.y, 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
       const off0 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
-      BIKERIDE = true; const on = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), ridden: !!bikeRidden() }; });
+      BIKERIDE = true; const on = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), ridden: !!bikeRidden(), hands: hands() }; });
       BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
       out.push({ h, off0, on, off1 }); }
     /* set on, and asked in every other world: ridden in none, since the motorbike is parked in this one alone */
@@ -746,7 +756,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
     const r = await P.pp.evaluate(seatOf, [p.d, SEATH]).catch(e => ({ err: e.message })), ang = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x)));
     if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
     else if (r.nobody) said.push(nm + ': this world takes no body for him (BODYTAKE), so his card stands and nothing was seated');
-    else { const got = [];
+    else { const got = [], grip = [];
       r.out.forEach(o => { const at = 'at height ' + o.h;
         if (!o.off0.at || !o.on.at || !o.off1.at) { F.push(nm + ': ' + at + ' his body was not drawn, so nothing was measured'); return; }
         if (!o.off0.f || o.off0.f !== o.off1.f) F.push(nm + ': ' + at + ' the frame after riding and getting off differs from the frame before, and nothing of his is left on it');
@@ -756,9 +766,14 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (!(up >= 0 && up <= SEATUP)) F.push(nm + ': ' + at + ' ridden, his hips are ' + up.toFixed(3) + ' above the seat, and they sit from 0 to ' + SEATUP + ' above it');
         if (off > SEATOFF) F.push(nm + ': ' + at + ' ridden, his hips are ' + off.toFixed(3) + ' from the seat across the ground, and they sit within ' + SEATOFF + ' of it');
         if (ang(o.on.at.turn - r.turn) > 1e-6) F.push(nm + ': ' + at + ' ridden, he faces ' + o.on.at.turn.toFixed(3) + ', and the bike faces ' + r.turn.toFixed(3));
-        got.push(o.h + ': ' + up.toFixed(3) + ' up, ' + off.toFixed(3) + ' off'); });
+        got.push(o.h + ': ' + up.toFixed(3) + ' up, ' + off.toFixed(3) + ' off');
+        const hd = o.on.hands; if (!hd) F.push(nm + ': ' + at + ' ridden, his hands or the motorbike were not drawn, so his grip was not measured');
+        else ['l', 'r'].forEach(s => { const q = hd[s], side = s === 'l' ? 'left' : 'right';
+          if (q.off > HANDOFF) F.push(nm + ': ' + at + ' ridden, his ' + side + ' hand is ' + q.off.toFixed(3) + ' from its grip (his arm reaches ' + q.reach.toFixed(3) + ', the grip is ' + q.need.toFixed(3) + ' from his shoulder), and it holds the grip within ' + HANDOFF);
+          else grip.push(o.h + ' ' + side + ' ' + q.off.toFixed(3)); }); });
       if (r.elsewhere.length) F.push(nm + ': set on, it is ridden in ' + r.elsewhere.join(', ') + ', and it is parked in ' + p.d.world + ' alone');
-      if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before'); }
+      if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before');
+      if (grip.length === 2 * SEATH.length) said.push(nm + ': hands on the grips, each this far from its grip: ' + grip.join('; ')); }
     await P.pp.close(); }
   /* ── 14 · ON AND OFF (ride step 8a): beside it in 3D he gets on from every side; on it he gets off onto its left first; boxed in, he stays ── */
   for (const p of PARKS(NAMES).slice(0, 2)) { const nm = 'on and off, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
