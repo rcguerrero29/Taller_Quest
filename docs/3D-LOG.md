@@ -2018,7 +2018,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   holds one. A world where it is only parked holds nothing more than before, so every parked frame is unchanged.
   `test/lib/bike-3d.js` sentence 19 asks it. It was red first, and three plants went red: the stand never folds, it stays
   folded once he is off, and two motorbikes in the scene.
-- **Not done.** Hands on the grips and leaning forward (the next steps, built beside this one). The ball of the foot rather
+- **Not done.** Hands on the grips and leaning forward (built beside this one, the next entry). The ball of the foot rather
   than the ankle over the peg, the short rider's toes held near the ground when stopped, and the left foot put down are later.
 
 ### 2026-12-21 · riding the motorbike in 3D (mq-v373)
@@ -2082,5 +2082,12 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   scale of 2), kept outside the repository. Meridian draws cards, not bodies, on a phone (`BODYSCREEN` 480), so those were
   taken with that number set aside in the page.
 - **Cost**: no new mesh. Per frame while he rides, one lean and two arm reaches; the lean itself is worked out once a body.
-- **Not done.** His feet to the pegs (the other half of this step, built separately). The bar turning with the front wheel,
+- **With his feet on the footpegs** (the entry above, mq-v374, built beside this one and joined to it after). Both steps' bike
+  numbers stand on one line of `engine/shapes.js`: the footpegs raised 0.026, the grips brought back. The hands now find
+  their grips through `t3BikeSeat`'s `place`, the same way his feet find their pegs, instead of through the drawn motorbike's
+  mesh: the two agree (both turn a point of the bike's own frame by its turn and set it on its square as it slides), and one
+  way leaves no second reading to drift. Per frame: his stance, then his feet reached to the pegs, then his back set straight
+  by the stance's last step, then the lean and the hands. The feet move only his legs and the lean and the hands only his
+  back and arms, so neither undoes the other; sentences 17, 18 and 19 of the check are all asked on the joined engine.
+- **Not done.** His feet to the pegs is the entry above. The bar turning with the front wheel,
   and the wheels turning, both later. His head leans with his back; turning it up to look ahead is not asked.
