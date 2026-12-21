@@ -179,6 +179,11 @@ const KNEEMID = [60, 10];
 const STANDCLEAR = 0.05;
 /* his hands on the grips (sentence 17, ride step 18): how far a wrist may be from its grip, in squares (a hand's width is about 0.03) */
 const HANDOFF = 0.01;
+/* how he holds them (sentence 17): the medium rider (height 1) leans his upper body forward LEAN[0] degrees, within LEAN[1], and
+   each elbow is bent to ELBOW[0] degrees between his upper arm and his forearm, within ELBOW[1]; a shorter rider leans further
+   and a taller one less. Off it his back is straight (within UPRIGHT degrees) and each arm hangs, his wrist within HANG degrees
+   of straight under his shoulder (at rest an arm hangs a little out and its elbow a little bent: about 7) */
+const LEAN = [15, 4], ELBOW = [126, 12], UPRIGHT = 0.5, HANG = 15;
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -444,19 +449,27 @@ function seatOf([d, heights]) {
   const stand = () => { const M = H.tagged(T3.scene), g = M[0] && M[0].geometry && M[0].geometry.attributes.position.array; return { n: M.length, up: eq(g, refUp), down: eq(g, refDown) }; };
   /* his hands against the grips (sentence 17, ride step 18): each wrist, and each grip the library gives carried through the drawn
      motorbike's own place and turn (T3.group.userData.bikeMesh), in world space; and how far each arm can reach at all */
-  const hands = () => { const B = T3.body, m = T3.group && T3.group.userData.bikeMesh; if (!B || !B.visible || !m) return null; const J = B.userData.joints, o = {};
+  const hands = () => { const B = T3.body, m = T3.group && T3.group.userData.bikeMesh; if (!B || !B.visible || !m) return null; const J = B.userData.joints, o = arms();
     m.updateMatrixWorld(true); B.updateMatrixWorld(true);
     ['l', 'r'].forEach(s => { const w = J['wrist_' + s].getWorldPosition(new THREE.Vector3()), g = m.localToWorld(new THREE.Vector3(...SHAPES.motorbike.points['grip_' + s]));
       const sh = J['shoulder_' + s].getWorldPosition(new THREE.Vector3()), sc = B.scale.y || 1;
-      o[s] = { off: w.distanceTo(g), reach: (J['elbow_' + s].position.length() + J['wrist_' + s].position.length()) * sc, need: sh.distanceTo(g) }; });
+      Object.assign(o[s], { off: w.distanceTo(g), reach: (J['elbow_' + s].position.length() + J['wrist_' + s].position.length()) * sc, need: sh.distanceTo(g) }); });
+    return o; };
+  /* how he holds himself, read off his joints in world space (sentence 17): his lean, the way from his spine's joint up to his neck's
+     turned forward from upright, in degrees, toward the way he faces (backward below 0); and for each arm, the angle at the elbow
+     between his upper arm and his forearm (180 straight), and how far his wrist is from straight under his shoulder */
+  const arms = () => { const B = T3.body; if (!B || !B.visible) return null; const J = B.userData.joints, deg = r => r * 180 / Math.PI, P = n => J[n].getWorldPosition(new THREE.Vector3());
+    B.updateMatrixWorld(true); const up = P('neck').sub(P('spine')), fw = new THREE.Vector3(Math.sin(B.rotation.y), 0, Math.cos(B.rotation.y)), o = { lean: deg(Math.atan2(up.dot(fw), up.y)) };
+    ['l', 'r'].forEach(s => { const sh = P('shoulder_' + s), el = P('elbow_' + s), w = P('wrist_' + s);
+      o[s] = { elbow: deg(sh.clone().sub(el).angleTo(w.clone().sub(el))), hang: deg(w.clone().sub(sh).angleTo(new THREE.Vector3(0, -1, 0))) }; });
     return o; };
   if (!BODYON) return { nobody: true };   /* a world that takes no body for him (BODYTAKE) draws his card: there is nothing to seat */
   try { const out = [];
     for (const h of heights) { look.body = Object.assign({}, keep.body || {}, { height: h }); BIKERIDE = false;
       if (!H.build3(d.world, d.x - 1, d.y, 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
-      const off0 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
+      const off0 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), arms: arms() }; });
       BIKERIDE = true; const on = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), ridden: !!bikeRidden(), feet: feet(), stand: stand(), hands: hands() }; });
-      BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), feet: feet(), stand: stand() }; });
+      BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), feet: feet(), stand: stand(), arms: arms() }; });
       out.push({ h, off0, on, off1 }); }
     /* set on, and asked in every other world: ridden in none, since the motorbike is parked in this one alone */
     BIKERIDE = true; const elsewhere = Object.keys(WORLDS).filter(id => { world = id; return id !== d.world && !!bikeRidden(); }); BIKERIDE = false;
@@ -823,7 +836,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
     const r = await P.pp.evaluate(seatOf, [p.d, SEATH]).catch(e => ({ err: e.message })), ang = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x)));
     if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
     else if (r.nobody) said.push(nm + ': this world takes no body for him (BODYTAKE), so his card stands and nothing was seated');
-    else { const got = [], foot = [], grip = [];
+    else { const got = [], foot = [], grip = [], held = [];
       r.out.forEach(o => { const at = 'at height ' + o.h;
         if (!o.off0.at || !o.on.at || !o.off1.at) { F.push(nm + ': ' + at + ' his body was not drawn, so nothing was measured'); return; }
         if (!o.off0.f || o.off0.f !== o.off1.f) F.push(nm + ': ' + at + ' the frame after riding and getting off differs from the frame before, and nothing of his is left on it');
@@ -835,9 +848,16 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (ang(o.on.at.turn - r.turn) > 1e-6) F.push(nm + ': ' + at + ' ridden, he faces ' + o.on.at.turn.toFixed(3) + ', and the bike faces ' + r.turn.toFixed(3));
         got.push(o.h + ': ' + up.toFixed(3) + ' up, ' + off.toFixed(3) + ' off');
         const hd = o.on.hands; if (!hd) F.push(nm + ': ' + at + ' ridden, his hands or the motorbike were not drawn, so his grip was not measured');
-        else ['l', 'r'].forEach(s => { const q = hd[s], side = s === 'l' ? 'left' : 'right';
+        else { ['l', 'r'].forEach(s => { const q = hd[s], side = s === 'l' ? 'left' : 'right';
           if (q.off > HANDOFF) F.push(nm + ': ' + at + ' ridden, his ' + side + ' hand is ' + q.off.toFixed(3) + ' from its grip (his arm reaches ' + q.reach.toFixed(3) + ', the grip is ' + q.need.toFixed(3) + ' from his shoulder), and it holds the grip within ' + HANDOFF);
-          else grip.push(o.h + ' ' + side + ' ' + q.off.toFixed(3)); });
+          else grip.push(o.h + ' ' + side + ' ' + q.off.toFixed(3));
+          if (o.h === 1 && !(Math.abs(q.elbow - ELBOW[0]) <= ELBOW[1])) F.push(nm + ': ' + at + ' ridden, his ' + side + ' elbow is bent to ' + q.elbow.toFixed(1) + ' degrees, and the medium rider holds the grips with his elbows at ' + ELBOW[0] + ' within ' + ELBOW[1]); });
+          if (o.h === 1 && !(Math.abs(hd.lean - LEAN[0]) <= LEAN[1])) F.push(nm + ': ' + at + ' ridden, he leans ' + hd.lean.toFixed(1) + ' degrees forward, and the medium rider leans ' + LEAN[0] + ' within ' + LEAN[1]);
+          held.push({ h: o.h, lean: hd.lean, el: [hd.l.elbow, hd.r.elbow] }); }
+        /* off it, before riding and after: his back straight and his arms hanging at his sides, as he stood */
+        [['before riding', o.off0.arms], ['set off again', o.off1.arms]].forEach(([when, a]) => { if (!a) return;
+          if (Math.abs(a.lean) > UPRIGHT) F.push(nm + ': ' + at + ' ' + when + ', he leans ' + a.lean.toFixed(1) + ' degrees, and off the motorbike his back is straight (within ' + UPRIGHT + ')');
+          ['l', 'r'].forEach(s => { if (a[s].hang > HANG) F.push(nm + ': ' + at + ' ' + when + ', his ' + (s === 'l' ? 'left' : 'right') + ' wrist is ' + a[s].hang.toFixed(1) + ' degrees from straight under his shoulder, and off the motorbike his arms hang at his sides (within ' + HANG + ')'); }); });
         const ft = o.on.feet; if (!ft) F.push(nm + ': ' + at + ' ridden, his feet or the motorbike were not drawn, so his feet were not measured');
         else ['l', 'r'].forEach(s => { const q = ft[s], side = s === 'l' ? 'left' : 'right', why = ' (his leg reaches ' + q.reach.toFixed(3) + ', the peg is ' + q.need.toFixed(3) + ' from his hip)';
           if (q.across > FOOTOFF) F.push(nm + ': ' + at + ' ridden, his ' + side + ' ankle is ' + q.across.toFixed(3) + ' from its footpeg across the ground' + why + ', and it stands over the peg within ' + FOOTOFF);
@@ -847,6 +867,8 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         const sf = o.off1.feet; if (!sf) F.push(nm + ': ' + at + ' set off, his feet were not drawn, so where they stand was not measured');
         else ['l', 'r'].forEach(s => { const q = sf[s], side = s === 'l' ? 'left' : 'right';
           if (Math.abs(q.sole) > STANDSOLE || q.knee < STANDKNEE) F.push(nm + ': ' + at + ' set off, the sole of his ' + side + ' shoe is ' + q.sole.toFixed(3) + ' above the street and that knee is at ' + q.knee.toFixed(0) + '°, and standing it is on the street (within ' + STANDSOLE + ') with the knee straight (' + STANDKNEE + '° or more)'); }); });
+      /* a shorter rider leans further to reach the same grips, and a taller one less */
+      if (held.length === SEATH.length) for (let i = 1; i < held.length; i++) if (!(held[i - 1].lean >= held[i].lean)) F.push(nm + ': ridden, he leans ' + held[i - 1].lean.toFixed(1) + ' degrees at height ' + held[i - 1].h + ' and ' + held[i].lean.toFixed(1) + ' at height ' + held[i].h + ', and a shorter rider leans at least as far as a taller one');
       if (r.elsewhere.length) F.push(nm + ': set on, it is ridden in ' + r.elsewhere.join(', ') + ', and it is parked in ' + p.d.world + ' alone');
       if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before');
       /* 19 · the side stand: folded up while he rides, clear of the floor; down again once he is off, one motorbike throughout */
@@ -856,7 +878,8 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (o.off1.stand.n !== 1 || !o.off1.stand.down || o.off1.stand.up) F.push(nm + ': ' + at + ' set off, the scene holds ' + o.off1.stand.n + ' motorbike(s), ' + (o.off1.stand.down && !o.off1.stand.up ? 'its stand down' : 'its stand not down') + ', and parked it holds one, its stand down as it was'); });
       if (r.out.every(o => o.on.stand.n === 1 && o.on.stand.up && o.off1.stand.n === 1 && o.off1.stand.down) && r.standLow >= STANDCLEAR) said.push(nm + ': the side stand folded up while he rides, ' + r.standLow.toFixed(3) + ' above the floor at its lowest, and down again once he is off');
       if (foot.length === 2 * SEATH.length) said.push(nm + ': feet on the footpegs, each knee bent to (180 is straight): ' + foot.join('; '));
-      if (grip.length === 2 * SEATH.length) said.push(nm + ': hands on the grips, each this far from its grip: ' + grip.join('; '));
+      if (grip.length === 2 * SEATH.length) said.push(nm + ': hands on the grips, each this far from its grip: ' + grip.join('; ') + '; leaning ' + held.map(q => q.lean.toFixed(1) + ' degrees at ' + q.h).join(', ') +
+        '; elbows (left, right) ' + held.map(q => q.el.map(e => e.toFixed(1)).join(' and ') + ' at ' + q.h).join(', '));
       /* the pose he confirmed for the middle height, and a shorter rider never more folded than the middle one (his shorter legs reach
          the same pegs straighter): read off the left knee, both knees being measured alike above */
       const kneeAt = h => { const o = r.out.find(x => x.h === h); return o && o.on.feet ? o.on.feet.l.knee : null; }, mid = kneeAt(1), low = kneeAt(SEATH[0]);
