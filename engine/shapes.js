@@ -1128,7 +1128,11 @@ const SHAPES=(function(){
     [-1,1].forEach(s=>{p.push(rod(X([0.072,B.GRIP[1],B.GRIP[2]+0.003],s),X([0.112,B.GRIP[1],B.GRIP[2]-0.002],s),0.0105,RUBBER,"grip"),
       bar(X([0.05,0.118,-0.07],s),X([0.06,B.PEG[1],B.PEG[2]],s),0.006,0.012,FRAME2,"peg"),
       rod(X([0.054,B.PEG[1],B.PEG[2]],s),X([0.094,B.PEG[1],B.PEG[2]],s),0.0075,RUBBER,"peg"));});
-    p.push(rod([0.044,0.078,-0.02],[0.096,0.006,-0.052],0.0055,FRAME2,"stand"),
+    /* the side stand: down to the floor as it is parked; folded up while it is ridden (o.stand==="up", 2026-12-21), swung back
+       about its pivot along the frame, its foot tucked under the left footpeg's hanger and clear of the floor */
+    if(o&&o.stand==="up")p.push(rod([0.044,0.078,-0.02],[0.062,0.1,-0.124],0.0055,FRAME2,"stand"),
+      {s:"box",x:0.063,y:0.1,z:-0.128,w:0.012,h:0.006,d:0.018,c:FRAME2,part:"stand"});
+    else p.push(rod([0.044,0.078,-0.02],[0.096,0.006,-0.052],0.0055,FRAME2,"stand"),
       {s:"box",x:0.097,y:0.003,z:-0.053,w:0.018,h:0.006,d:0.012,c:FRAME2,part:"stand"});
     /* the two mirrors, bolted on last with the handlebar as a motorbike's are: from each side of the bar, just inside its grip,
        a thin stalk rises and leans out, and on its top sits a small round mirror (about 0.04 across once the bike is sized

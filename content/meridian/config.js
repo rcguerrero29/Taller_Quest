@@ -1,7 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
 const GAMEV="mq-v374";
-/* mq-v374 (2026-12-21): riding the motorbike in 3D, his feet rest on its footpegs */
+/* mq-v374 (2026-12-21): riding the motorbike in 3D, his feet rest on its footpegs and its side stand is folded up */
 /* mq-v373 (2026-12-21): the motorbike has a place of its own, starting where it is parked; riding will move it */
 /* mq-v372 (2026-12-20): on the motorbike the step keys wait for riding, and a flat camera or another world gets you off */
 /* mq-v371 (2026-12-20): a button gets you on and off the parked motorbike in 3D, and Escape gets you off */

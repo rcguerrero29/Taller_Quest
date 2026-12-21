@@ -132,7 +132,21 @@
    · the legs reached when he is not riding (green on its first run, which found that nothing asked his legs once he got off; the
      set-off half of this sentence was written for it, and then it went red):
        FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 set off, the sole of his left shoe is 0.129 above the street and that knee is at 83°, and standing it is on the street (within 0.003) with the knee straight (175° or more)
-   NOT COVERED: the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
+   19. THE SIDE STAND FOLDED (his yes of 2026-12-21, mq-v374), asked in seatOf beside sentence 13. Ridden, at every height, the
+      scene holds one motorbike and it is the library's with its stand folded up (motorbike({..., stand: "up"}), built by t3MeshOf
+      as sentence 2 builds it); folded, the stand's lowest point clears the floor by STANDCLEAR (measured: 0.087). Set off, one
+      motorbike, its stand down as parked, and sentence 13's frame the same as before riding. Red first, with no folded stand:
+      its lowest point 0.000 above the floor, and the ridden motorbike not the folded one.
+      PLANTED 2026-12-21, three faults, each alone in a cp -a copy outside the repository, all red, exit 1:
+   · the stand never folds:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, the scene holds 1 motorbike(s), its stand not folded up, and while he rides it holds one, its stand folded up
+   · it folds and stays folded once he is off:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 set off, the scene holds 1 motorbike(s), its stand not down, and parked it holds one, its stand down as it was
+   · two motorbikes, the parked one left in the group when the folded one is added:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, the scene holds 2 motorbike(s), its stand not folded up, and while he rides it holds one, its stand folded up
+      (the last two also turn sentence 13's frame red: the frame after riding and getting off differs from the frame before.)
+   NOT COVERED: the folded motorbike's colour at night, asked only through t3BikeFolded copying the parked one's;
+   the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
    it (step 15, the 3D finish); its wheels turning (step 9). GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
    the skeleton moved them to mq-v362 and the builder left them there. */
 'use strict';

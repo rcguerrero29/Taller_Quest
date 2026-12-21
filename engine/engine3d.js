@@ -1447,18 +1447,29 @@ function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L
 function t3Bike(grp){const P=typeof bikeAt==="function"?bikeAt():null;
   if(!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;   /* nothing parked here: nothing (1) */
   const lib=SHAPES.motorbike,way=(Array.isArray(lib.colourways)?lib.colourways:[]).find(c=>c&&c.name===P.way);if(!way)return;
-  const m=t3MeshOf(lib(way),{bike:true,way:way.name},{world,x:P.x,y:P.y});   /* one mesh, the library's, its glass a child (2) */
   const f=lib.front,d=DIRS[BIKETURN[P.turn]];   /* its front turned onto the way its turn names, from those two vectors (3) */
-  m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);
-  m.position.set(P.x+0.5,0,P.y+0.5);
-  grp.userData.bikeMesh=m;grp.add(m);}
+  const build=o=>{const m=t3MeshOf(lib(o),{bike:true,way:way.name},{world,x:P.x,y:P.y});   /* one mesh, the library's, its glass a child (2) */
+    m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(P.x+0.5,0,P.y+0.5);return m;};
+  /* its stand down, as parked, built here with the world; folded up, as ridden (his yes of 2026-12-21), built once, the first frame
+     he rides it (t3BikeFollow, through `fold`), so a world where it is only parked holds nothing more than before */
+  const down=build(way),meshes={down,up:null,fold:()=>meshes.up||(meshes.up=t3BikeFolded(down,build({...way,stand:"up"})))};
+  grp.userData.bikeMeshes=meshes;grp.userData.bikeMesh=down;grp.add(down);}
+/* the folded motorbike takes the hour's colour the parked one carries now (t3Light washes every material on the list each hour,
+   and this one joins the list between two washes), its body and each pane of its glass */
+function t3BikeFolded(down,up){up.material.color.copy(down.material.color);
+  up.children.forEach(k=>{const w=down.children.find(q=>q.userData.a===k.userData.a);if(w)k.material.color.copy(w.material.color);});return up;}
 /* ═══ THE MOTORBIKE FOLLOWS (ride step 9c, mq-v373) ═══ Every frame the 3D camera draws, the motorbike t3Bike built for this
    world (grp.userData.bikeMesh) is set where it stands now and turned the way it faces (bikeAt, engine/engine.js): while he
    rides it, on his own square as it slides toward the next (fx, fy), so it carries him rather than jumping a square at a
    time (t3BikeSlide); parked, on the square where he left it. Turned as t3Bike turns it, from the library's `.front` onto
-   DIRS[BIKETURN[turn]]. Nothing in a world that parks none, and nothing is built here: the mesh is t3Bike's. ASSUMED: its
+   DIRS[BIKETURN[turn]]. Nothing in a world that parks none; the meshes are t3Bike's, the folded one built through it the first
+   time he rides (ride step 18, 2026-12-21). ASSUMED: its
    wheels stay still while it rolls; turning them is the 3D finish's. */
-function t3BikeFollow(){const g=T3.group,m=g&&g.userData.bikeMesh,P=typeof bikeAt==="function"?bikeAt():null;
+function t3BikeFollow(){const g=T3.group,P=typeof bikeAt==="function"?bikeAt():null;
+  /* its side stand folded up while he rides it and down once he is off: the group swaps the two meshes t3Bike built, keeping one */
+  const M=g&&g.userData.bikeMeshes;if(M&&g.userData.bikeMesh){const want=typeof bikeRidden==="function"&&bikeRidden()?M.fold():M.down;
+    if(want!==g.userData.bikeMesh){g.remove(g.userData.bikeMesh);g.add(want);g.userData.bikeMesh=want;}}
+  const m=g&&g.userData.bikeMesh;
   if(!m||!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;
   const f=SHAPES.motorbike.front,d=DIRS[BIKETURN[P.turn]];if(!f||!d)return;const [X,Y]=t3BikeSlide(P);
   m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(X+0.5,0,Y+0.5);}

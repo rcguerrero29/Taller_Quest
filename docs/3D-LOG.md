@@ -2010,6 +2010,14 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   unchanged: now 92°, 57° and 40°. The check holds the middle height within 10° of 60°, and the shortest rider folded no more
   than the middle one; the pegs where they stood were red on it. The pegs' tops now stand 0.0002 under a standing person's
   knee, the bound the engine's smoke test holds, so they cannot go higher without that rule being revisited.
+- **The side stand folded** (his yes of 2026-12-21). While he rides, the motorbike's side stand is folded up, swung back
+  along the frame under the left footpeg's hanger, 0.087 above the floor at its lowest; parked, it is down as before. The
+  shape library's `motorbike({..., stand: "up"})` draws it folded, and with nothing said it draws it exactly as before.
+  `t3Bike` builds the parked motorbike with the world as before. The folded one is built once, the first frame he rides
+  (`t3BikeFollow`), lit with the hour's colour the parked one carries (`t3BikeFolded`). The group swaps the two and always
+  holds one. A world where it is only parked holds nothing more than before, so every parked frame is unchanged.
+  `test/lib/bike-3d.js` sentence 19 asks it. It was red first, and three plants went red: the stand never folds, it stays
+  folded once he is off, and two motorbikes in the scene.
 - **Not done.** Hands on the grips and leaning forward (the next steps, built beside this one). The ball of the foot rather
   than the ankle over the peg, the short rider's toes held near the ground when stopped, and the left foot put down are later.
 
