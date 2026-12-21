@@ -166,7 +166,9 @@ const FACE = [[0, 1], [-1, 0], [0, -1], [1, 0]];
 const SEATH = [0.75, 1, 1.25], SEATUP = 0.08, SEATOFF = 0.02;
 /* his feet on the footpegs (sentence 18, ride step 18), in squares: how far his ankle may stand from over its peg across the ground,
    and how far the sole of his shoe may rest above the peg's middle (the peg's rubber is about 0.009 thick each way of its middle) */
-const FOOTOFF = 0.02, FOOTUP = 0.02;
+const FOOTOFF = 0.02, FOOTUP = 0.01, PEGR = 0.009, ANKLEBACK = 0.1;   /* the ball of the foot over the peg; the sole on the peg's top
+   (its rubber's radius, PEGR, over its middle); the ankle behind the peg, no further than ANKLEBACK (since 2026-12-21, the ankle no
+   longer over the peg) */
 /* standing again once he is off: how far a sole may be from the street, and how straight a knee stands (180 is straight) */
 const STANDSOLE = 0.003, STANDKNEE = 175;
 /* the knee at the middle height (1), in degrees, 180 being straight: the pose confirmed on 2026-12-20, and how far from it it may be */
@@ -421,10 +423,11 @@ function seatOf([d, heights]) {
   const feet = () => { const B = T3.body, m = T3.group && T3.group.userData.bikeMesh; if (!B || !B.visible || !m) return null; const J = B.userData.joints, o = {};
     m.updateMatrixWorld(true); B.updateMatrixWorld(true);
     ['l', 'r'].forEach(s => { const g = m.localToWorld(new THREE.Vector3(...SHAPES.motorbike.points['peg_' + s])), w = v => v.getWorldPosition(new THREE.Vector3());
-      const an = w(J['ankle_' + s]), kn = w(J['knee_' + s]), hp = w(J['upleg_' + s]), sc = B.scale.y || 1; let sole = Infinity;
+      const an = w(J['ankle_' + s]), kn = w(J['knee_' + s]), hp = w(J['upleg_' + s]), ball = w(J['toe_' + s]), sc = B.scale.y || 1; let sole = Infinity;
+      const fwd = m.localToWorld(new THREE.Vector3(...SHAPES.motorbike.points['peg_' + s]).add(new THREE.Vector3(...SHAPES.motorbike.front))).sub(g);   /* the bike's front, in the world */
       J['ankle_' + s].traverse(q => { if (q.isMesh && q.userData && q.userData.wears === 'shoe') sole = Math.min(sole, new THREE.Box3().setFromObject(q).min.y); });
       const a = kn.clone().sub(hp), b = an.clone().sub(kn);
-      o[s] = { sole, across: Math.hypot(an.x - g.x, an.z - g.z), up: sole - g.y, reach: (J['knee_' + s].position.length() + J['ankle_' + s].position.length()) * sc, need: hp.distanceTo(g),
+      o[s] = { sole, across: Math.hypot(ball.x - g.x, ball.z - g.z), up: sole - g.y, back: -(an.x - g.x) * fwd.x - (an.z - g.z) * fwd.z, reach: (J['knee_' + s].position.length() + J['ankle_' + s].position.length()) * sc, need: hp.distanceTo(g),
         knee: 180 - a.angleTo(b) * 180 / Math.PI }; });
     return o; };
   /* the side stand (sentence 19, his yes of 2026-12-21): the motorbike in the scene, how many there are, and whether it is the
@@ -821,9 +824,10 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (ang(o.on.at.turn - r.turn) > 1e-6) F.push(nm + ': ' + at + ' ridden, he faces ' + o.on.at.turn.toFixed(3) + ', and the bike faces ' + r.turn.toFixed(3));
         got.push(o.h + ': ' + up.toFixed(3) + ' up, ' + off.toFixed(3) + ' off');
         const ft = o.on.feet; if (!ft) F.push(nm + ': ' + at + ' ridden, his feet or the motorbike were not drawn, so his feet were not measured');
-        else ['l', 'r'].forEach(s => { const q = ft[s], side = s === 'l' ? 'left' : 'right', why = ' (his leg reaches ' + q.reach.toFixed(3) + ', the peg is ' + q.need.toFixed(3) + ' from his hip)';
-          if (q.across > FOOTOFF) F.push(nm + ': ' + at + ' ridden, his ' + side + ' ankle is ' + q.across.toFixed(3) + ' from its footpeg across the ground' + why + ', and it stands over the peg within ' + FOOTOFF);
-          else if (!(q.up >= 0 && q.up <= FOOTUP)) F.push(nm + ': ' + at + ' ridden, the sole of his ' + side + ' shoe is ' + q.up.toFixed(3) + ' above the middle of its footpeg' + why + ', and it rests from 0 to ' + FOOTUP + ' above it');
+        else ['l', 'r'].forEach(s => { const q = { ...ft[s], up: ft[s].up - PEGR }, side = s === 'l' ? 'left' : 'right', why = ' (his leg reaches ' + q.reach.toFixed(3) + ', the peg is ' + q.need.toFixed(3) + ' from his hip)';
+          if (q.across > FOOTOFF) F.push(nm + ': ' + at + ' ridden, the ball of his ' + side + ' foot is ' + q.across.toFixed(3) + ' from its footpeg across the ground' + why + ', and it stands over the peg within ' + FOOTOFF);
+          else if (Math.abs(q.up) > FOOTUP) F.push(nm + ': ' + at + ' ridden, the sole of his ' + side + ' shoe is ' + q.up.toFixed(3) + ' from the top of its footpeg' + why + ', and it rests on the top within ' + FOOTUP);
+          else if (!(q.back > 0 && q.back <= ANKLEBACK)) F.push(nm + ': ' + at + ' ridden, his ' + side + ' ankle is ' + q.back.toFixed(3) + ' behind its footpeg, and it stands behind it by more than 0 and no more than ' + ANKLEBACK);
           else foot.push(o.h + ' ' + side + ' knee ' + q.knee.toFixed(0) + '°'); });
         /* set off, he stands on the street again: each sole on the ground and each knee straight, so nothing of the pegs is left in his legs */
         const sf = o.off1.feet; if (!sf) F.push(nm + ': ' + at + ' set off, his feet were not drawn, so where they stand was not measured');
