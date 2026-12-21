@@ -947,13 +947,14 @@ const isSolid=(x,y)=>{const w=CW();return x<0||y<0||x>=w.W||y>=w.H||shutToPeople
 /* ═══════════ THE MOTORBIKE'S PLACE (ride step 9a, mq-v373) ═══════════
    Where the motorbike stands now: {world, x, y, turn, way}, frozen, or null where no world parks one. It starts where the
    world parks it (BIKEPARK.at, the boot's frozen copy, read and never written), and riding moves it (ride step 9b) by
-   bikeAt({x, y, turn}), always within its own world: a new frozen place replaces the old, so nobody who holds the place can
+   bikeAt({x, y, dir}), `dir` the way it now faces in DIRS' own words (BIKETURN turns it into a turn here), always within
+   its own world: a new frozen place replaces the old, so nobody who holds the place can
    change it. BIKEHERE is this block's own, written here and nowhere else (bike-seam, sentence 8). Nothing saves it: closing
    and opening the game puts it back where the world parks it (his confirmed rows of 2026-12-13). Everything that asks where
    the motorbike is asks bikeAt(), never BIKEPARK. */
 let BIKEHERE;
 function bikeAt(go){if(BIKEHERE===undefined){const P=BIKEPARK.at;BIKEHERE=P?Object.freeze({world:P.world,x:P.x,y:P.y,turn:P.turn,way:P.way}):null;}
-  if(go&&BIKEHERE)BIKEHERE=Object.freeze({world:BIKEHERE.world,x:go.x,y:go.y,turn:go.turn,way:BIKEHERE.way});
+  if(go&&BIKEHERE){const t=BIKETURN.indexOf(go.dir);BIKEHERE=Object.freeze({world:BIKEHERE.world,x:go.x,y:go.y,turn:t<0?BIKEHERE.turn:t,way:BIKEHERE.way});}
   return BIKEHERE;}
 /* ═══════════ THE MOTORBIKE IN YOUR WAY (ride step 4, mq-v363) ═══════════
    True only on the square where the motorbike parked in this world stands, and only while the 3D camera is really drawing
@@ -996,8 +997,8 @@ function bikeSwap(go){const P=bikeAt();
    or a tap presses it (as every read button), and Escape gets off when no panel or paper is open. Where all four sides
    are shut or a door, Get off stays and pressing it says there is no room, and he stays on. A pack may say its own words
    (bikeOn, bikeOff, bikeNoRoom in its UI); these are the engine's. */
-const BIKEW={en:{bikeOn:"Get on the motorbike",bikeOff:"Get off",bikeNoRoom:"No room to get off here."},
-  es:{bikeOn:"Subir a la moto",bikeOff:"Bajar de la moto",bikeNoRoom:"Aquí no hay espacio para bajar."}};
+const BIKEW={en:{bikeOn:"Get on the motorbike",bikeOff:"Get off",bikeNoRoom:"No room to get off here.",bikeOffFirst:"Get off the motorbike first."},
+  es:{bikeOn:"Subir a la moto",bikeOff:"Bajar de la moto",bikeNoRoom:"Aquí no hay espacio para bajar.",bikeOffFirst:"Bájate de la moto primero."}};
 function bikeWord(k){const u=T()||{};return u[k]||(BIKEW[lang]||BIKEW.en)[k];}
 function bikePress(){const r=bikeSwap(true);if(r==="noroom")toast(bikeWord("bikeNoRoom"));return r;}
 /* the same question about a world you are not standing in — used by the discoverability audit */
@@ -7126,7 +7127,6 @@ function worldDir(d){
 }
 function tryStep(){
   if(moving||!held||RIDE.on||DRONE.on||DRONE.want)return;   /* you cannot walk off a moving tram — nor while the keys are flying the drone (#271) */
-  if(bikeRidden())return;   /* on the motorbike the step keys do nothing until riding is built (ride step 9); Get off or Escape first */
   if(performance.now()<warpT)return;
   if(worldCovered())return;           /* nor behind a panel: a direction held when it opened waits for it to close (#274) */
   /* `dir` becomes the WORLD direction, so sprite facing and the move interpolation
@@ -7134,10 +7134,16 @@ function tryStep(){
   const was=dir;
   dir=worldDir(held);const[dx,dy]=DIRS[dir],nx=px+dx,ny=py+dy;
   gearBarTouch(world,nx,ny);   /* a fallen bar you walk into, or press toward from beside it, is set back in its cups (mq-v292); nothing where no world takes the bar */
-  if(isSolid(nx,ny)||bikeInWay(nx,ny)){   /* the parked motorbike, where the 3D camera draws it, is in the way like a wall (ride step 4) */
+  /* RIDING (ride step 9b, his confirmed rows of 2026-12-13 and 2026-12-20): on the motorbike the same keys ride it, the
+     motorbike under him; what stops a walk stops a ride, and a door, the way into the district or a stair turns him with
+     a line to get off first, so riding stays on its own street. The step itself runs at twice walking speed (loop) */
+  const B=bikeRidden(),door=!!(B&&portalAt(world,nx,ny));
+  if(B)bikeAt({x:px,y:py,dir});
+  if(isSolid(nx,ny)||bikeInWay(nx,ny)||door){   /* the parked motorbike, where the 3D camera draws it, is in the way like a wall (ride step 4) */
     /* a key toward somebody (or a wall) turns you without a step, and turning changes who Talk offers
        (#285) — asked again once per turn, never once a frame for as long as the key is held */
     if(dir!==was)checkTalk();
+    if(door){if(wDate()-lastBump>1800){lastBump=wDate();toast(bikeWord("bikeOffFirst"),2000);}return;}
     const w=CW();
     const ch=(ny>=0&&ny<w.H&&nx>=0&&nx<w.W)?w.rows[ny][nx]:"#";
     const F=T().flavor;
@@ -7146,6 +7152,7 @@ function tryStep(){
     return;
   }
   kickProp(nx,ny,dx,dy); /* a cone is a thing you nudge with a foot, not a wall to go around */
+  if(B)bikeAt({x:nx,y:ny,dir});
   moving=true;mt=0;px=nx;py=ny;
 }
 /* A door is checked whenever you are STANDING on it, not only on the frame a step ends.
@@ -7587,10 +7594,10 @@ function loop(ts){
   const wts=ts-wStill;   /* the world's own clock, above */
   if(still){}
   else if(moving){
-    mt+=dt/240;bob+=dt/70;
+    mt+=dt/(bikeRidden()?120:240);bob+=dt/70;   /* ridden, twice walking speed (ride step 9b) */
     if(mt>=1){moving=false;fx=px;fy=py;petalDrop(world,px,py,HEROFEET);
       if(tryPortal(ts)){}
-      else if(troIsStop(world,px,py)&&ts>portalT){portalT=performance.now()+900;held=null;openTravel();}
+      else if(troIsStop(world,px,py)&&ts>portalT&&!bikeRidden()){   /* a tram stop is ridden over, with no menu (his row of 2026-12-13) */portalT=performance.now()+900;held=null;openTravel();}
       else{save();checkTalk();destCheck();tryStep();}
     }
     else{const[dx,dy]=DIRS[dir];fx=px-dx*(1-mt);fy=py-dy*(1-mt);}

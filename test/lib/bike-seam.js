@@ -700,7 +700,7 @@ function nodeCheck() {
     { file: 'engine/engine3d.js', name: 't3Bike', mark: MARK3D, reads: READ3D, what: 'the motorbike parked in 3D' },
     { file: 'engine/engine.js', name: 'bikeInWay', mark: MARKWAY, reads: READWAY, what: 'the motorbike in your way' },
     /* where it stands now (ride step 9a): starts from the parking, read; its place is its own, written here alone */
-    { file: 'engine/engine.js', name: 'bikeAt', mark: MARKPLACE, reads: ['BIKEPARK'], owns: PLACENEW, what: 'the motorbike\'s place' },
+    { file: 'engine/engine.js', name: 'bikeAt', mark: MARKPLACE, reads: ['BIKEPARK', 'BIKETURN'], owns: PLACENEW, what: 'the motorbike\'s place' },
     { file: 'engine/engine.js', name: 'bikeRidden', mark: MARKRIDE, reads: ['BIKEPARK'], owns: RIDENEW, what: 'the motorbike ridden' },
     /* getting on and off (ride step 8a): writes the ridden state, its own as the ridden block's is, and reads the parking and the turns */
     { file: 'engine/engine.js', name: 'bikeSwap', mark: 'THE MOTORBIKE, GETTING ON AND OFF', reads: ['BIKEPARK', 'BIKETURN'], owns: RIDENEW, what: 'getting on and off the motorbike' },

@@ -321,23 +321,40 @@ function buttonOf(d) {
   } finally { window.toast = toast0; w.grid.forEach((r, y) => r.forEach((_, x) => { r[x] = grid0[y][x]; })); BIKERIDE = keep.ride; lang = keep.lang; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; camSet(keep.cam); }
 }
 
-/* in a page (sentence 16, ride step 8c): on the motorbike parked at d, a held step key moves him nowhere; the top camera gets
-   him off where he stands, and so does another world, and coming back to 3D or to its world does not put him back on */
-function idleOf(d) {
-  const H = window.__B3; H.prep(); const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, ride: BIKERIDE };
+/* in a page (sentence 16, ride steps 8c and 9b): on the motorbike at d, each step key rides him and it one square that way
+   when that square is free and no door, the motorbike under him and facing that way; a shut square turns them without a
+   step; a door planted beside it for the check turns them and says to get off first, once for a held key; a ridden step runs
+   at twice a walked one, read off two real frames each; the top camera gets him off where he rode to, the motorbike left
+   there, and so does another world, and coming back does not put him on; forgetting its place, as opening the game again
+   does, puts it back where the world parks it */
+async function rideOf(d) {
+  const H = window.__B3; H.prep(); const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, mt, ride: BIKERIDE, toast: window.toast, pa: PORTALSAT[d.world] };
+  const said = []; window.toast = m => { said.push(String(m)); };
   const side = ['left', 'right', 'up', 'down'].map(k => [d.x + DIRS[k][0], d.y + DIRS[k][1]]).find(([x, y]) => H.free(d.world, x, y) && !portalAt(d.world, x, y));
-  const still = () => { moving = false; fx = px; fy = py; held = null; }, on = () => { BIKERIDE = false; H.stand(d.world, side[0], side[1]); camSet('3d'); still(); const r = bikeSwap(true); still(); return r; };
+  const still = () => { moving = false; fx = px; fy = py; held = null; }, on = () => { BIKEHERE = undefined; BIKERIDE = false; world = d.world; H.stand(d.world, side[0], side[1]); camSet('3d'); still(); const r = bikeSwap(true); still(); return r; };
+  const at = () => { const b = bikeAt(); return { at: [px, py], moving, ridden: !!bikeRidden(), bike: b && [b.x, b.y], face: b && BIKETURN[b.turn] }; };
+  const frame = () => new Promise(r => requestAnimationFrame(r));
+  const rate = async ride => { on(); if (!ride) { BIKERIDE = false; } dir = 'down'; moving = true; mt = 0;
+    const t0 = await frame(); const m0 = mt, t1 = await frame(); const r = (mt - m0) / (t1 - t0); still(); return r; };
   const out = {};
   try {
     if (!side) return { err: 'no side of it is free on the test street' };
     if (!H.build3(d.world, side[0], side[1], 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
     out.got = on(); out.keys = {};
-    for (const k of ['up', 'down', 'left', 'right']) { held = k; tryStep(); out.keys[k] = { at: [px, py], moving, ridden: !!bikeRidden() }; still(); }
-    on(); camSet('top'); out.top = { ridden: !!bikeRidden(), at: [px, py] }; camSet('3d'); out.back3d = !!bikeRidden();
-    const o = Object.keys(WORLDS).find(id => id !== d.world); out.other = o || null;
-    if (o) { on(); world = o; out.away = !!bikeRidden(); world = d.world; out.home = !!bikeRidden(); }
+    for (const k of ['up', 'down', 'left', 'right']) { on(); const n = [d.x + DIRS[k][0], d.y + DIRS[k][1]];
+      held = k; tryStep(); out.keys[k] = Object.assign(at(), { free: H.free(d.world, n[0], n[1]) && !portalAt(d.world, n[0], n[1]), n }); still(); }
+    const fk = Object.keys(out.keys).find(k => out.keys[k].free);
+    if (fk) { on(); const n = out.keys[fk].n, key = n[0] + ',' + n[1]; PORTALSAT[d.world] = Object.assign({}, keep.pa || {}, { [key]: { to: d.world, x: d.x, y: d.y } });
+      lastBump = 0; const s0 = said.length; held = fk; tryStep(); const first = at(); tryStep(); out.door = Object.assign(first, { said: said.slice(s0), key: fk });
+      PORTALSAT[d.world] = keep.pa; if (keep.pa === undefined) delete PORTALSAT[d.world]; still();
+      on(); held = fk; tryStep(); still(); out.rode = at(); camSet('top'); out.top = at(); camSet('3d'); out.back3d = !!bikeRidden();
+      const o = Object.keys(WORLDS).find(id => id !== d.world); out.other = o || null;
+      if (o) { on(); world = o; out.away = !!bikeRidden(); world = d.world; out.home = !!bikeRidden(); } }
+    out.ride = await rate(true); out.walk = await rate(false);
+    BIKEHERE = undefined; const b = bikeAt(); out.reset = b && [b.x, b.y, b.turn];
     return out;
-  } finally { BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; camSet(keep.cam); }
+  } finally { window.toast = keep.toast; if (keep.pa === undefined) delete PORTALSAT[d.world]; else PORTALSAT[d.world] = keep.pa; BIKEHERE = undefined;
+    BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; mt = keep.mt; camSet(keep.cam); }
 }
 
 /* in a page (sentence 13, ride step 7): him on the square west of the motorbike parked at d, built in 3D at noon; for each height
@@ -771,18 +788,29 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (r.flat.bike) F.push(nm + ': in the top camera the button is the motorbike\'s (' + r.flat.text + '), and that camera draws nothing of it');
         said.push(nm + ': Get on and Get off in English and Spanish, a tap on, Escape off, boxed in it says so and he stays on, none in the top camera'); }
       await P.pp.close(); } }
-  /* ── 16 · WHILE ON (ride step 8c): the step keys move him nowhere; the top camera or another world gets him off ── */
-  for (const p of PARKS(NAMES).slice(0, 1)) { const nm = 'while on, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
-    const r = await P.pp.evaluate(idleOf, p.d).catch(e => ({ err: e.message })), d = p.d;
+  /* ── 16 · RIDING (ride steps 8c and 9b): the keys ride it, a shut square turns it, a door says get off first, twice walking
+     speed, the top camera or another world gets him off where he rode to, and a reload parks it again ── */
+  for (const p of PARKS(NAMES).slice(0, 1)) { const nm = 'riding, ' + p.name, P = await open({ street: true, bike: p.d }); errs(nm, P);
+    const r = await P.pp.evaluate(rideOf, p.d).catch(e => ({ err: e.message })), d = p.d, OFF = 'Get off the motorbike first.';
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
     else {
       if (r.got !== 'on') F.push(nm + ': getting on answered ' + r.got + ', so the keys were not asked');
-      Object.keys(r.keys).forEach(k => { const o = r.keys[k]; if (o.moving || o.at[0] !== d.x || o.at[1] !== d.y || !o.ridden) F.push(nm + ': the ' + k + ' key ' + (o.moving ? 'set him stepping' : 'left him') + ' at ' + o.at + (o.ridden ? ', on' : ', off') + '; on it the step keys do nothing until riding is built'); });
-      if (r.top.ridden) F.push(nm + ': in the top camera he is still on, and that camera gets him off');
-      else if (r.back3d) F.push(nm + ': back in 3D after the top camera he is on again, and he stays off');
-      if (r.other && r.away) F.push(nm + ': in ' + r.other + ' he is still on, and another world gets him off');
-      else if (r.other && r.home) F.push(nm + ': back in its world after ' + r.other + ' he is on again, and he stays off');
-      said.push(nm + ': the four step keys moved him nowhere; the top camera and ' + (r.other || 'no other world') + ' got him off, and he stayed off'); }
+      Object.keys(r.keys).forEach(k => { const o = r.keys[k], to = o.free ? o.n : [d.x, d.y];
+        if (!o.ridden || o.moving !== o.free || !eq(o.at, to) || !eq(o.bike, to) || o.face !== k)
+          F.push(nm + ': the ' + k + ' key left him at ' + o.at + (o.ridden ? ', on' : ', off') + (o.moving ? ', stepping' : '') + ', the motorbike at ' + o.bike + ' facing ' + o.face + '; toward a ' + (o.free ? 'free square it rides him and it there' : 'shut square it turns them where they are') + ', facing ' + k); });
+      if (!r.door) F.push(nm + ': no side of it was free, so a door was not asked');
+      else { const o = r.door;
+        if (o.moving || !eq(o.at, [d.x, d.y]) || o.face !== o.key || !o.ridden || !eq(o.said, [OFF])) F.push(nm + ': toward a door he was left at ' + o.at + (o.moving ? ', stepping' : '') + ', facing ' + o.face + ', and it said ' + JSON.stringify(o.said) + '; a door turns him where he is and says "' + OFF + '" once');
+        if (!eq(r.rode.at, r.rode.bike) || eq(r.rode.at, [d.x, d.y])) F.push(nm + ': after one ridden step he is at ' + r.rode.at + ' and the motorbike at ' + r.rode.bike + ', and it moves under him');
+        if (r.top.ridden || !eq(r.top.bike, r.rode.bike)) F.push(nm + ': in the top camera he is ' + (r.top.ridden ? 'still on' : 'off') + ' and the motorbike at ' + r.top.bike + '; it gets him off and leaves it where he rode it, ' + r.rode.bike);
+        else if (r.back3d) F.push(nm + ': back in 3D after the top camera he is on again, and he stays off');
+        if (r.other && r.away) F.push(nm + ': in ' + r.other + ' he is still on, and another world gets him off');
+        else if (r.other && r.home) F.push(nm + ': back in its world after ' + r.other + ' he is on again, and he stays off'); }
+      const k = r.walk > 0 ? r.ride / r.walk : 0;
+      if (!(k > 1.9 && k < 2.1)) F.push(nm + ': a ridden step ran ' + k.toFixed(2) + ' times as fast as a walked one, over two real frames each, and it runs twice as fast');
+      if (!eq(r.reset, [d.x, d.y, d.turn])) F.push(nm + ': with its place forgotten, as opening the game again forgets it, the motorbike stands at ' + r.reset + ', and it goes back where the world parks it, ' + [d.x, d.y, d.turn]);
+      said.push(nm + ': the four keys rode it or turned it, a door said to get off first once, a ridden step ran ' + k.toFixed(2) + ' times a walked one, the top camera and ' + (r.other || 'no other world') + ' got him off where he rode to, and a reload parked it again'); }
     await P.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
