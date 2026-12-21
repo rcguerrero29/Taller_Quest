@@ -1480,7 +1480,35 @@ function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
   const lib=SHAPES.motorbike,st=lib.points&&lib.points.seat,f=lib.front,d=DIRS[BIKETURN[P.turn]];if(!st||!f||!d)return null;
   const a=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]),c=Math.cos(a),s=Math.sin(a),S=B.userData.skel,sc=B.scale.y||1;
   const [X,Y]=t3BikeSlide(P);B.position.set(X+0.5+st[0]*c+st[2]*s,0,Y+0.5-st[0]*s+st[2]*c);B.rotation.set(0,a,0);   /* where the motorbike stands this frame, sliding under him as he rides (ride step 9c) */
-  return {crouch:S.joints.hips[2]-(st[1]+SITLIFT)/sc};}
+  const place=q=>[X+0.5+q[0]*c+q[2]*s,q[1],Y+0.5-q[0]*s+q[2]*c];   /* a point of the bike's own frame, where it stands in the world this frame (ride step 18) */
+  return {crouch:S.joints.hips[2]-(st[1]+SITLIFT)/sc,place};}
+/* ═══ FEET ON THE FOOTPEGS (ride step 18) ═══ While he is seated (t3BikeSeat answered), after his stance is set (t3BodyPose, which
+   lets his legs hang), each leg is reached to its footpeg: the footpegs the shape library gives (SHAPES.motorbike.points.peg_l and
+   peg_r, in the bike's own frame, set in the world by the seat's `place`), his left foot on the bike's left peg (the bike's +x is
+   its left, as his is). His ankle goes over the peg, at its height when he stands plus PEGSOLE, so the sole of his shoe rests on
+   the peg's rubber; the leg is solved as two bones (legReach), the knee forward and a little out, and the foot kept flat to his
+   body. Nothing changes while he is not seated: this is called only when t3BikeSeat answered a seat. ASSUMED: the ankle, not the
+   ball of the foot, stands over the peg; the 3D finish may move the foot back. */
+const PEGSOLE=0.009;   /* how far the sole rests above the peg's middle: about the radius of its rubber, in squares */
+function t3BikeFeet(B,seat){const S=B.userData.skel,J=B.userData.joints,pts=SHAPES.motorbike.points,sc=B.scale.y||1;
+  if(!seat||!seat.place||!pts)return;
+  B.updateMatrixWorld(true);
+  ["l","r"].forEach(s=>{const p=pts["peg_"+s],hp="upleg_"+s,kn="knee_"+s,an="ankle_"+s;if(!p||!J[hp]||!J[kn]||!J[an])return;
+    const rest=S.joints.hips[2]+S.joints[hp][2]+S.joints[kn][2]+legDrop(S,kn,an);   /* his ankle's height when he stands, as t3BodyPose works it */
+    const at=new THREE.Vector3(...seat.place(p));at.y+=rest*sc+PEGSOLE;legReach(B,s,at);});
+  B.updateWorldMatrix(true,true);}
+/* a leg reaching its ankle to a point (world): two bones, hip to knee and knee to ankle, the knee bent forward and a little out
+   (as armReach bends an elbow out and down), and the foot turned back so it lies as it does when he stands */
+function legReach(B,s,at){const J=B.userData.joints,hp=J["upleg_"+s],kn=J["knee_"+s],an=J["ankle_"+s],sd=s==="l"?1:-1,X=new THREE.Vector3(1,0,0);
+  const L1=kn.position.length(),L2=an.position.length(),T=hp.parent.worldToLocal(at.clone()).sub(hp.position);
+  const d=Math.max(Math.abs(L1-L2)+1e-4,Math.min(L1+L2-1e-4,T.length())),be=Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2)))),bend=Math.PI-be;
+  const w0=kn.position.clone().add(an.position.clone().applyAxisAngle(X,bend)),dir=T.clone().normalize();
+  const q=new THREE.Quaternion().setFromUnitVectors(w0.clone().normalize(),dir);
+  const e1=kn.position.clone().applyQuaternion(q),pole=new THREE.Vector3(sd*0.25,0,1),perp=v=>v.clone().addScaledVector(dir,-v.dot(dir));
+  const a=perp(e1),b=perp(pole);if(a.lengthSq()>1e-12&&b.lengthSq()>1e-12){a.normalize();b.normalize();
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(dir,Math.atan2(new THREE.Vector3().crossVectors(a,b).dot(dir),a.dot(b))));}
+  hp.quaternion.copy(q);kn.rotation.set(bend,0,0);
+  an.quaternion.copy(q.clone().multiply(kn.quaternion)).invert();}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
   if(Q.length<3)return Q;
@@ -3652,7 +3680,8 @@ function t3Body(dt){
   /* his stance, and over it the petal moment (mq-v286): from the moment the engine says it began, until he moves on */
   const pm=!seat&&typeof petalMoment!=="undefined"&&petalMoment&&!moving;if(pm){if(!B.userData.petalT)B.userData.petalT=Date.now();}else B.userData.petalT=0;
   bodyPetal(B,pm?Date.now()-B.userData.petalT:-1,()=>{if(seat)B.userData.crouch=seat.crouch;
-    t3BodyPose(B,B.userData.phase||0,moving&&!seat,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z)));});
+    t3BodyPose(B,B.userData.phase||0,moving&&!seat,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z)));
+    if(seat)t3BikeFeet(B,seat);});   /* on the motorbike, his feet on its footpegs (ride step 18) */
   /* the card's rule, the body's too: a wall never hides the person you steer, unless he is down a hole or the drone is
      the one steered (t3Actors) — so draw3d draws him again over the street (t3BodyThrough) */
   B.userData.through=!DRONE.on&&lift>=0;
