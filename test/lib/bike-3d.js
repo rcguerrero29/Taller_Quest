@@ -114,6 +114,19 @@
        FAIL: engine/engine3d.js:1443 names BIKEAT in the motorbike parked in 3D, and it reads BIKEPARK and BIKETURN alone
    · 10: another function of engine/engine3d.js reads BIKEPARK (bike-seam):
        FAIL: the motorbike's rules or its boot are named outside their own blocks, and only the boot calls bikeBoot, once: engine/engine3d.js:1451 (BIKEPARK)
+   18. FEET ON THE FOOTPEGS (ride step 18, mq-v374), asked in seatOf beside sentence 13. Ridden, at every height, each ankle stands
+      over its footpeg (peg_l, peg_r, carried through the drawn motorbike) within FOOTOFF across the ground, and the sole of that
+      shoe rests from 0 to FOOTUP above the peg's middle; each knee's bend is said, count-only (measured 2026-12-21: 125° at
+      height 0.75, 74° at 1, 52° at 1.25, 180 being straight). Set off, each sole is back on the street within STANDSOLE and each
+      knee straight (STANDKNEE or more). Red first: before the leg reach, every ankle was 0.022 to 0.033 off its peg.
+      PLANTED 2026-12-21, three faults, each alone in a cp -a copy outside the repository, all red, exit 1:
+   · no leg reach (the call taken out):
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left ankle is 0.033 from its footpeg across the ground (his leg reaches 0.184, the peg is 0.198 from his hip), and it stands over the peg within 0.02
+   · the left leg only:
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his right ankle is 0.033 from its footpeg across the ground (his leg reaches 0.184, the peg is 0.198 from his hip), and it stands over the peg within 0.02
+   · the legs reached when he is not riding (green on its first run, which found that nothing asked his legs once he got off; the
+     set-off half of this sentence was written for it, and then it went red):
+       FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 set off, the sole of his left shoe is 0.129 above the street and that knee is at 83°, and standing it is on the street (within 0.003) with the knee straight (175° or more)
    NOT COVERED: the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
    it (step 15, the 3D finish); its wheels turning (step 9). GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
    the skeleton moved them to mq-v362 and the builder left them there. */
@@ -135,6 +148,8 @@ const SEATH = [0.75, 1, 1.25], SEATUP = 0.08, SEATOFF = 0.02;
 /* his feet on the footpegs (sentence 18, ride step 18), in squares: how far his ankle may stand from over its peg across the ground,
    and how far the sole of his shoe may rest above the peg's middle (the peg's rubber is about 0.009 thick each way of its middle) */
 const FOOTOFF = 0.02, FOOTUP = 0.02;
+/* standing again once he is off: how far a sole may be from the street, and how straight a knee stands (180 is straight) */
+const STANDSOLE = 0.003, STANDKNEE = 175;
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -386,7 +401,7 @@ function seatOf([d, heights]) {
       const an = w(J['ankle_' + s]), kn = w(J['knee_' + s]), hp = w(J['upleg_' + s]), sc = B.scale.y || 1; let sole = Infinity;
       J['ankle_' + s].traverse(q => { if (q.isMesh && q.userData && q.userData.wears === 'shoe') sole = Math.min(sole, new THREE.Box3().setFromObject(q).min.y); });
       const a = kn.clone().sub(hp), b = an.clone().sub(kn);
-      o[s] = { across: Math.hypot(an.x - g.x, an.z - g.z), up: sole - g.y, reach: (J['knee_' + s].position.length() + J['ankle_' + s].position.length()) * sc, need: hp.distanceTo(g),
+      o[s] = { sole, across: Math.hypot(an.x - g.x, an.z - g.z), up: sole - g.y, reach: (J['knee_' + s].position.length() + J['ankle_' + s].position.length()) * sc, need: hp.distanceTo(g),
         knee: 180 - a.angleTo(b) * 180 / Math.PI }; });
     return o; };
   if (!BODYON) return { nobody: true };   /* a world that takes no body for him (BODYTAKE) draws his card: there is nothing to seat */
@@ -395,7 +410,7 @@ function seatOf([d, heights]) {
       if (!H.build3(d.world, d.x - 1, d.y, 0, 12)) return { err: 'the 3D camera did not draw ' + d.world };
       const off0 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
       BIKERIDE = true; const on = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), ridden: !!bikeRidden(), feet: feet() }; });
-      BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame() }; });
+      BIKERIDE = false; const off1 = H.hold(12, () => { draw3d(); return { at: hips(), f: frame(), feet: feet() }; });
       out.push({ h, off0, on, off1 }); }
     /* set on, and asked in every other world: ridden in none, since the motorbike is parked in this one alone */
     BIKERIDE = true; const elsewhere = Object.keys(WORLDS).filter(id => { world = id; return id !== d.world && !!bikeRidden(); }); BIKERIDE = false;
@@ -777,7 +792,11 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         else ['l', 'r'].forEach(s => { const q = ft[s], side = s === 'l' ? 'left' : 'right', why = ' (his leg reaches ' + q.reach.toFixed(3) + ', the peg is ' + q.need.toFixed(3) + ' from his hip)';
           if (q.across > FOOTOFF) F.push(nm + ': ' + at + ' ridden, his ' + side + ' ankle is ' + q.across.toFixed(3) + ' from its footpeg across the ground' + why + ', and it stands over the peg within ' + FOOTOFF);
           else if (!(q.up >= 0 && q.up <= FOOTUP)) F.push(nm + ': ' + at + ' ridden, the sole of his ' + side + ' shoe is ' + q.up.toFixed(3) + ' above the middle of its footpeg' + why + ', and it rests from 0 to ' + FOOTUP + ' above it');
-          else foot.push(o.h + ' ' + side + ' knee ' + q.knee.toFixed(0) + '°'); }); });
+          else foot.push(o.h + ' ' + side + ' knee ' + q.knee.toFixed(0) + '°'); });
+        /* set off, he stands on the street again: each sole on the ground and each knee straight, so nothing of the pegs is left in his legs */
+        const sf = o.off1.feet; if (!sf) F.push(nm + ': ' + at + ' set off, his feet were not drawn, so where they stand was not measured');
+        else ['l', 'r'].forEach(s => { const q = sf[s], side = s === 'l' ? 'left' : 'right';
+          if (Math.abs(q.sole) > STANDSOLE || q.knee < STANDKNEE) F.push(nm + ': ' + at + ' set off, the sole of his ' + side + ' shoe is ' + q.sole.toFixed(3) + ' above the street and that knee is at ' + q.knee.toFixed(0) + '°, and standing it is on the street (within ' + STANDSOLE + ') with the knee straight (' + STANDKNEE + '° or more)'); }); });
       if (r.elsewhere.length) F.push(nm + ': set on, it is ridden in ' + r.elsewhere.join(', ') + ', and it is parked in ' + p.d.world + ' alone');
       if (got.length === SEATH.length && !r.elsewhere.length) said.push(nm + ': hips over the seat at heights ' + got.join('; ') + '; set off, he stood as before');
       if (foot.length === 2 * SEATH.length) said.push(nm + ': feet on the footpegs, each knee bent to (180 is straight): ' + foot.join('; ')); }

@@ -1994,6 +1994,22 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   only after getting off, the owner's choice of 2026-12-20). Hands to the grips and feet to the pegs. The card on a phone held
   upright when ridden. No phone measured.
 
+### 2026-12-21 · his feet on the footpegs (mq-v374)
+- **Asked** (the motorbike ride's step 18, the first of hands and feet): while he rides, his feet rest on the motorbike's
+  footpegs instead of hanging. The motorbike's size, seat and footpegs stay as they are.
+- **Built.** `engine/engine3d.js`, grep `FEET ON THE FOOTPEGS`: while he is seated, after his stance is set, each leg is
+  solved as two bones (`legReach`) so his ankle stands over its footpeg and the sole of his shoe rests on the peg's rubber
+  (`PEGSOLE`). The knee bends forward and a little out, and the foot is kept flat. `t3BikeSeat` now also hands back `place`,
+  which sets a point of the bike's own frame in the world. Nothing changes while he is not riding.
+- **Checked.** `test/lib/bike-3d.js` sentence 18: ridden, at every height, each ankle over its peg and each sole on it;
+  set off, each sole back on the street and each knee straight. Red first: every ankle was 0.022 to 0.033 off its peg. Three
+  plants went red: no leg reach, the left leg only, and the legs reached when he is not riding. The last was green on its
+  first run, which is why the set-off half of the sentence exists.
+- **Measured** (count-only): the knee bends to 125° at height 0.75, 74° at 1 and 52° at 1.25 (180 is straight). The confirmed
+  pose aims at about 60° for the middle height; 74° is near it without moving the footpegs.
+- **Not done.** Hands on the grips and leaning forward (the next steps, built beside this one). The ball of the foot rather
+  than the ankle over the peg, the short rider's toes held near the ground when stopped, and the left foot put down are later.
+
 ### 2026-12-21 · riding the motorbike in 3D (mq-v373)
 - **Asked** (the motorbike ride's step 9; the owner's choices of 2026-12-13 and 2026-12-20): on the motorbike the same keys
   and taps as walking ride it, about twice walking speed, on its own street. Walls and people stop it, and nothing else is
