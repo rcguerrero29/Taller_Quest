@@ -216,6 +216,22 @@
       and then, for each way on, ridden 16 ms after the press, the hips on the seat at 16 ms, the keys riding him away, the
       motorbike carried off under him and its stand folded at once, no leg over the back; and getting off onto its right, on his
       own square 240 ms after the press with his left foot never on the street.
+      PLANTED 2026-12-21, six faults, each alone in a cp -a copy outside the repository, all red, exit 1:
+   · seated at once, no movement (bikeSwap puts him on the motorbike's square riding, as before the step; 52 FAIL lines):
+       FAIL: getting on and off, in bk, turn 0, no colourway said (the first), on from left: 16 ms after the press he counts as riding (bikeRidden answers), and he rides only from the moment he is seated, at its end, 1300 ms
+   · the keys move him during it (the key held off taken out, and the loop stepping him as the movement runs; 46 FAIL lines):
+       FAIL: getting on and off, in bk, turn 0, no colourway said (the first), on from left: the keys and the button pressed 144 ms in left him at 11,5 facing up, stepping, from 11,6 facing down, and keys and taps wait until it ends
+   · the right foot down first getting off, the left reaching the street only at the end (2 FAIL lines):
+       FAIL: getting on and off, in bk, turn 0, no colourway said (the first), off to the left: his right foot reaches the street 944 ms after the press and his left 976 ms, and the left foot goes down first
+   · ridden from the start of getting on (BIKERIDE set as the movement starts; 19 FAIL lines):
+       FAIL: getting on and off, in bk, turn 0, no colourway said (the first), on from left: 16 ms after the press he counts as riding (bikeRidden answers), and he rides only from the moment he is seated, at its end, 1300 ms
+   · the motorbike rolls as he gets on and off (tipped about its length, up to 0.12, through the movement; 5 FAIL lines):
+       FAIL: getting on and off, in bk, turn 0, no colourway said (the first), on from left: 208 ms after the press the motorbike stands at 10.5,0,6.5 turned 0, rolled 0.057810440892205835 and tipped 0, 1 in the scene, and it stands upright where it is parked, turned as it was (10.5,0,6.5, 0)
+   · the stand folded as getting on starts (6 FAIL lines):
+       FAIL: getting on and off, in bk, turn 0, no colourway said (the first), on from left: 16 ms after the press the side stand is folded up, and it folds as he is seated at the end, 1300 ms
+      And one for test/lib/bike-seam.js, which keeps BIKEMOUNT inside its own block: the 3D pose reading BIKEMOUNT by name, red,
+      exit 1:
+       FAIL: the motorbike's rules or its boot are named outside their own blocks, and only the boot calls bikeBoot, once: engine/engine3d.js:1601 (BIKEMOUNT)
    NOT COVERED: the folded motorbike's colour at night, asked only through t3BikeFolded copying the parked one's;
    the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
    it (step 15, the 3D finish); its wheels turning (step 9). GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
