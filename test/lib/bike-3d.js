@@ -49,6 +49,25 @@
    12. WALKED ROUND (ride step 5, mq-v365). A person who wanders, beside it, never steps onto its square in 3D, in 120 asks of
       their first step; in the top camera, where nothing is drawn, they do step onto it.
 
+   17. HANDS ON THE GRIPS (ride step 18, mq-v375). Ridden, at every height of his body (0.75, 1 and 1.25), each wrist is within
+      HANDOFF of its grip, the library's grip_l and grip_r carried through the drawn motorbike's own place and turn; he leans his
+      upper body forward (the way from his spine's joint up to his neck's, turned toward the way he faces), the medium rider (1)
+      LEAN degrees and a shorter rider at least as far as a taller one; and the medium rider's elbows are bent to ELBOW degrees
+      between his upper arm and his forearm. Off it, before riding and after, his back is straight and each arm hangs at his
+      side. Asked at turns 0 and 1, the numbers printed in the said line. Red first on the engine before the step (18 FAIL lines:
+      the hands 0.19 to 0.21 from the grips, no lean, the elbows at 171.4). PLANTED 2026-12-21, five faults, each alone in a cp -a
+      copy outside the repository, all red, exit 1, each with the first FAIL line it printed, word for word:
+      · no hand reaches (t3BikeHands never called):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left hand is 0.174 from its grip (his arm reaches 0.131, the grip is 0.164 from his shoulder), and it holds the grip within 0.01
+      · one arm only (the left reaches, the right does not):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his right hand is 0.194 from its grip (his arm reaches 0.131, the grip is 0.117 from his shoulder), and it holds the grip within 0.01
+      · the reach made when he is not riding as well (t3BikeHands called whether he is seated or not):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 before riding, he leans 40.0 degrees, and off the motorbike his back is straight (within 0.5)
+      · no lean (the lean worked out and never put on his spine):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left hand is 0.033 from its grip (his arm reaches 0.131, the grip is 0.164 from his shoulder), and it holds the grip within 0.01
+      · the grips left where they were (GRIP back at 0.31 high and 0.092 forward, engine/shapes.js):
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left hand is 0.024 from its grip (his arm reaches 0.131, the grip is 0.155 from his shoulder), and it holds the grip within 0.01
+
    PLANTED (2026-12-16, 30 faults, each alone in a cp -a copy of the tree outside the repository, run there as
    `node test/lib/bike-3d.js --index content/gauge/index-3d.html` (the gauge in 3D) or, for the three marked (bike-seam),
    `node test/lib/bike-seam.js`; the three marked (reader) were found green by a fresh reader the same day and made red by
