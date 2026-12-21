@@ -1451,7 +1451,21 @@ function t3Bike(grp){const P=typeof bikeAt==="function"?bikeAt():null;
   const f=lib.front,d=DIRS[BIKETURN[P.turn]];   /* its front turned onto the way its turn names, from those two vectors (3) */
   m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);
   m.position.set(P.x+0.5,0,P.y+0.5);
-  grp.add(m);}
+  grp.userData.bikeMesh=m;grp.add(m);}
+/* ═══ THE MOTORBIKE FOLLOWS (ride step 9c, mq-v373) ═══ Every frame the 3D camera draws, the motorbike t3Bike built for this
+   world (grp.userData.bikeMesh) is set where it stands now and turned the way it faces (bikeAt, engine/engine.js): while he
+   rides it, on his own square as it slides toward the next (fx, fy), so it carries him rather than jumping a square at a
+   time (t3BikeSlide); parked, on the square where he left it. Turned as t3Bike turns it, from the library's `.front` onto
+   DIRS[BIKETURN[turn]]. Nothing in a world that parks none, and nothing is built here: the mesh is t3Bike's. ASSUMED: its
+   wheels stay still while it rolls; turning them is the 3D finish's. */
+function t3BikeFollow(){const g=T3.group,m=g&&g.userData.bikeMesh,P=typeof bikeAt==="function"?bikeAt():null;
+  if(!m||!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;
+  const f=SHAPES.motorbike.front,d=DIRS[BIKETURN[P.turn]];if(!f||!d)return;const [X,Y]=t3BikeSlide(P);
+  m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(X+0.5,0,Y+0.5);}
+/* where the motorbike stands this frame: its square, or, while he rides a step on it, partway from the last square to it,
+   as far as his own step has gone (mt along DIRS[dir]: the same slide that sets his fx and fy in play) */
+function t3BikeSlide(P){const R=typeof bikeRidden==="function"&&!!bikeRidden(),v=R&&moving?DIRS[dir]:null;
+  return v?[P.x-v[0]*(1-mt),P.y-v[1]*(1-mt)]:[P.x,P.y];}
 const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvis, in squares */
 /* ═══ SEATED (ride step 7b) ═══ While the motorbike is ridden (bikeRidden() answers its parked place, engine/engine.js; null
    when it is not ridden), his body B is set on it: on its square, at the seat the shape library gives (SHAPES.motorbike.points.seat,
@@ -1465,7 +1479,7 @@ function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
   if(!P||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return null;
   const lib=SHAPES.motorbike,st=lib.points&&lib.points.seat,f=lib.front,d=DIRS[BIKETURN[P.turn]];if(!st||!f||!d)return null;
   const a=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]),c=Math.cos(a),s=Math.sin(a),S=B.userData.skel,sc=B.scale.y||1;
-  B.position.set(P.x+0.5+st[0]*c+st[2]*s,0,P.y+0.5-st[0]*s+st[2]*c);B.rotation.set(0,a,0);
+  const [X,Y]=t3BikeSlide(P);B.position.set(X+0.5+st[0]*c+st[2]*s,0,Y+0.5-st[0]*s+st[2]*c);B.rotation.set(0,a,0);   /* where the motorbike stands this frame, sliding under him as he rides (ride step 9c) */
   return {crouch:S.joints.hips[2]-(st[1]+SITLIFT)/sc};}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
@@ -5715,6 +5729,7 @@ function draw3d(){ /* returns true when it rendered; false → caller falls back
     t3CheckK();
     const key=world+"|"+themeName+"|"+T3.dirty;
     if(T3.builtKey!==key)t3Build(key);
+    t3BikeFollow();   /* the motorbike set where it stands now, every frame, whoever is drawn (ride step 9c) */
     t3TurnTick();
     const[qx,qy]=focusXY(),hx=qx+0.5,hz=qy+0.5;   /* what you steer: the hero, or the drone (#271) */
     t3GroundNear(T3.group,hx,hz,false);   /* a world baked in blocks: the floor near the camera (THE GROUND IN BLOCKS); nothing elsewhere */

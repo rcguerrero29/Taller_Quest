@@ -705,7 +705,9 @@ function nodeCheck() {
     /* getting on and off (ride step 8a): writes the ridden state, its own as the ridden block's is, and reads the parking and the turns */
     { file: 'engine/engine.js', name: 'bikeSwap', mark: 'THE MOTORBIKE, GETTING ON AND OFF', reads: ['BIKEPARK', 'BIKETURN'], owns: RIDENEW, what: 'getting on and off the motorbike' },
     /* seated (ride step 7b): the 3D body sits on the ridden bike, turned as the bike is, so it reads the turns and nothing else */
-    { file: 'engine/engine3d.js', name: 't3BikeSeat', mark: 'SEATED', reads: ['BIKETURN'], what: 'seated on the motorbike' }];
+    { file: 'engine/engine3d.js', name: 't3BikeSeat', mark: 'SEATED', reads: ['BIKETURN'], what: 'seated on the motorbike' },
+    /* it follows (ride step 9c): the 3D motorbike set where it stands now, turned as it faces, so it reads the turns alone */
+    { file: 'engine/engine3d.js', name: 't3BikeFollow', mark: 'THE MOTORBIKE FOLLOWS', reads: ['BIKETURN'], what: 'the motorbike following him' }];
   const readers = [];
   READERS.forEach(R => { const t = read(R.file), says = R.reads.join(' and ');
     if (t === null) { F.push('this tree has no ' + R.file + ', so where ' + R.what + ' reads BIKEPARK was not read'); return; }

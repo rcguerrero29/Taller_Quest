@@ -346,7 +346,11 @@ function rideOf(d) {
     if (fk) { on(); const n = out.keys[fk].n, key = n[0] + ',' + n[1]; PORTALSAT[d.world] = Object.assign({}, keep.pa || {}, { [key]: { to: d.world, x: d.x, y: d.y } });
       lastBump = 0; const s0 = said.length; held = fk; tryStep(); const first = at(); tryStep(); out.door = Object.assign(first, { said: said.slice(s0), key: fk });
       PORTALSAT[d.world] = keep.pa; if (keep.pa === undefined) delete PORTALSAT[d.world]; still();
-      on(); held = fk; tryStep(); still(); out.rode = at(); camSet('top'); out.top = at(); camSet('3d'); out.back3d = !!bikeRidden();
+      on(); held = fk; tryStep(); still(); out.rode = at();
+      /* the motorbike drawn (ride step 9c): where it stands after the step, and halfway through the next, under him */
+      const mesh = () => { H.hold(12, () => draw3d()); const m = T3.group && T3.group.userData.bikeMesh; return m ? [+(m.position.x - 0.5).toFixed(3), +(m.position.z - 0.5).toFixed(3)] : null; };
+      out.drawn = mesh(); { const [ddx, ddy] = DIRS[fk]; dir = fk; moving = true; mt = 0.5; fx = px - ddx * 0.5; fy = py - ddy * 0.5; out.half = { mesh: mesh(), at: [fx, fy] }; still(); }
+      camSet('top'); out.top = at(); camSet('3d'); out.back3d = !!bikeRidden();
       const o = Object.keys(WORLDS).find(id => id !== d.world); out.other = o || null;
       if (o) { on(); world = o; out.away = !!bikeRidden(); world = d.world; out.home = !!bikeRidden(); } }
     out.ride = rate(true); out.walk = rate(false);
@@ -802,6 +806,8 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       else { const o = r.door;
         if (o.moving || !eq(o.at, [d.x, d.y]) || o.face !== o.key || !o.ridden || o.said.filter(m => m === OFF).length !== 1) F.push(nm + ': toward a door he was left at ' + o.at + (o.moving ? ', stepping' : '') + ', facing ' + o.face + ', and it said ' + JSON.stringify(o.said) + '; a door turns him where he is and says "' + OFF + '" once, whatever else the game says then');
         if (!eq(r.rode.at, r.rode.bike) || eq(r.rode.at, [d.x, d.y])) F.push(nm + ': after one ridden step he is at ' + r.rode.at + ' and the motorbike at ' + r.rode.bike + ', and it moves under him');
+      if (!eq(r.drawn, r.rode.bike)) F.push(nm + ': after one ridden step the 3D motorbike is drawn at ' + r.drawn + ', and it is drawn where it stands, ' + r.rode.bike);
+      if (!r.half.mesh || !eq(r.half.mesh, r.half.at.map(v => +v.toFixed(3)))) F.push(nm + ': halfway through a ridden step the 3D motorbike is drawn at ' + r.half.mesh + ', and it is drawn under him, at ' + r.half.at);
         if (r.top.ridden || !eq(r.top.bike, r.rode.bike)) F.push(nm + ': in the top camera he is ' + (r.top.ridden ? 'still on' : 'off') + ' and the motorbike at ' + r.top.bike + '; it gets him off and leaves it where he rode it, ' + r.rode.bike);
         else if (r.back3d) F.push(nm + ': back in 3D after the top camera he is on again, and he stays off');
         if (r.other && r.away) F.push(nm + ': in ' + r.other + ' he is still on, and another world gets him off');
@@ -809,7 +815,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       const k = r.walk > 0 ? r.ride / r.walk : 0;
       if (!(k > 1.9 && k < 2.1)) F.push(nm + ': a ridden step ran ' + k.toFixed(2) + ' times as fast as a walked one, over one 16 ms frame each, and it runs twice as fast');
       if (!eq(r.reset, [d.x, d.y, d.turn])) F.push(nm + ': with its place forgotten, as opening the game again forgets it, the motorbike stands at ' + r.reset + ', and it goes back where the world parks it, ' + [d.x, d.y, d.turn]);
-      said.push(nm + ': the four keys rode it or turned it, a door said to get off first once, a ridden step ran ' + k.toFixed(2) + ' times a walked one, the top camera and ' + (r.other || 'no other world') + ' got him off where he rode to, and a reload parked it again'); }
+      said.push(nm + ': the four keys rode it or turned it, the 3D motorbike drawn under him after a step and halfway through one, a door said to get off first once, a ridden step ran ' + k.toFixed(2) + ' times a walked one, the top camera and ' + (r.other || 'no other world') + ' got him off where he rode to, and a reload parked it again'); }
     await P.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
