@@ -1035,7 +1035,12 @@ const SHAPES=(function(){
     const HEAD=up(0.185),CLAMP=up(0.205),PIVOT=[0,0.118,-0.048];
     /* PEG raised 0.026 on 2026-12-21 (the rider's pose confirmed on 2026-12-20): the middle rider's knee comes to about 60°, measured
        in the bike check's sentence 18; the pegs' tops stay under a standing person's knee (test/engine.smoke.js) */
-    const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.31,0.092],PEG=[0.074,0.126,-0.088];
+    /* THE BAR BROUGHT BACK TO HIM (ride step 18, mq-v375): the rider's arms are short for his body, so the grips come back toward
+       him, 0.03 back and 0.04 up (from 0.31 high and 0.092 forward), 0.05 in all here and 0.06 of a square once sized up: along the
+       way from the grips to his shoulders, so a rider of the middle height holds them leaning about 15 degrees forward with his
+       elbows at about 126 (t3BikeHands, engine/engine3d.js). The bike keeps its size; only the bar's place moves, and with it
+       everything drawn from GRIP: the handlebar, the grips, the mirrors and their stalks */
+    const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.35,0.062],PEG=[0.074,0.126,-0.088];   /* PEG raised (mq-v374), GRIP brought back (mq-v375) */
     /* the owner's choice of 2026-12-11: every number in this bike is drawn at the size his legs ask, and the built bike and its
        points are SIZE times that, together, so nothing in it moves against anything else */
     const SIZE=1.2,at=v=>Object.freeze(v.map(n=>Math.round(n*SIZE*1e4)/1e4));
@@ -1139,7 +1144,7 @@ const SHAPES=(function(){
        up): a shallow cup in the frame's grey (or the world's metal), domed at the front, with a pale glass face on its back,
        turned back toward the rider, tipped up toward his eyes (TIP) and toed in toward him (TOE) */
     const TIP=0.3,TOE=0.15,MR=0.0175;
-    [-1,1].forEach(s=>{const side=s>0?"l":"r",M=X([0.09,0.372,0.087],s),ry=s*TOE;
+    [-1,1].forEach(s=>{const side=s>0?"l":"r",M=X([0.09,B.GRIP[1]+0.062,B.GRIP[2]-0.005],s),ry=s*TOE;   /* over its grip, wherever the bar is */
       const n=[Math.cos(TIP)*Math.sin(ry),-Math.sin(TIP),Math.cos(TIP)*Math.cos(ry)],along=k=>[M[0]+n[0]*k,M[1]+n[1]*k,M[2]+n[2]*k];
       const F=along(0.0035),G=along(-0.0042);
       p.push(rod(X([0.063,B.GRIP[1]+0.004,B.GRIP[2]+0.004],s),[M[0]-s*0.003,M[1]-MR+0.003,M[2]+0.002],0.0036,BARC,"mirror_stalk_"+side),
