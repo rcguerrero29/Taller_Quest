@@ -10112,8 +10112,13 @@ function planPlace(id,_,pure){ /* pure: the doors ONLY, with the pack's own decl
       ring=next;}};
   spread(ids.filter(k=>at[k]));
   if(at[id]||pure)return at[id]||null;
-  const M=(typeof MAPDOT!=="undefined"?MAPDOT:{}),seeds=[];
+  const M=(typeof MAPDOT!=="undefined"?MAPDOT:{}),seeds=[],pg=planPageNow();
   ids.forEach(k=>{if(at[k]||!M[k])return;
+    if(pg){   /* the spot is on the ordinary plan's paper: from a page, it is the way to the world whose paper that is */
+      const D=planDrawn(),on=D.find(q=>M[k][0]>=q.ox&&M[k][1]>=q.oy&&M[k][0]<q.ox+WORLDS[q.world].W&&M[k][1]<q.oy+WORLDS[q.world].H)||D[0],home=at[on.world];
+      if(home){const X=M[k][0]-on.ox,Y=M[k][1]-on.oy;
+        at[k]=home.panel?{gx:X,gy:Y,x:X,y:Y,via:"declared",panel:false}:{gx:home.gx,gy:home.gy,x:home.x,y:home.y,via:on.world+" (behind it)",panel:false};seeds.push(k);}
+      return;}
     at[k]={gx:M[k][0],gy:M[k][1],x:M[k][0],y:M[k][1],via:"declared",panel:false};seeds.push(k);});
   spread(seeds);
   return at[id]||null;}
@@ -10194,25 +10199,38 @@ let mapDest=null; /* {w,x,y} — ONE at a time, and never saved. A destination i
    disc's radius, and which way its flag flies (U=1 above its door; U=-1 below a door on the paper's top row, which has
    no room above it, so where you are going is never off the map). drawPlanMarks draws it from here and a tap is held
    against it here (destTapped), so the spot a finger clears is the spot the eye sees. */
+/* the tile of the plan now shown where it is drawn (grep "A PAGE OF ITS OWN ON THE MAP"): as it was chosen on the plan it was
+   chosen on; on another plan, its own spot where its world is drawn, else the door that leads to it; null where none does */
+const destPut=d=>{const pg=planPageNow();if(pg)d.page=pg.id;return d;};      /* chosen on a page: which */
+const destMoved=()=>{const pg=planPageNow();return (mapDest.page||"")!==(pg?pg.id:"");};
+function destOwn(){   /* where it is in its own world */
+  const d=mapDest;if(d.who||d.gx===undefined||!destMoved())return [d.x,d.y];
+  const n=(WORLDS[d.w].npcs||[]).find(q=>markOf(q)),p=n||portalsOf(d.w)[0];return p?[p.x,p.y]:[d.x,d.y];}
+function destXY(){
+  const d=mapDest;if(!d)return null;
+  if(!destMoved())return [d.gx===undefined?d.x:d.gx,d.gy===undefined?d.y:d.gy];
+  const pn=planPanelOf(d.w);if(pn){const [x,y]=destOwn();return [x+pn.ox,y+pn.oy];}
+  const at=planPlace(d.w);return at?[at.gx,at.gy]:null;}
 function destSpot(s){
-  const cx=(mapDest.gx===undefined?mapDest.x:mapDest.gx)*s+s/2,cy=(mapDest.gy===undefined?mapDest.y:mapDest.gy)*s+s/2,R=s*0.86;
+  const at=destXY();if(!at)return null;
+  const cx=at[0]*s+s/2,cy=at[1]*s+s/2,R=s*0.86;
   return {cx,cy,R,U:(cy+PLANTOP-R*2.1<0)?-1:1};}
 /* the destination where the zoom draws it: its place moved by Z, its size as at zoom 1, its flag below it where above would
    leave the frame; with no Z, destSpot itself */
 function destSpotZ(s,Z){
-  const d=destSpot(s);if(!Z)return d;
+  const d=destSpot(s);if(!Z||!d)return d;
   const [cx,cy]=Z(d.cx,d.cy);return {cx,cy,R:d.R,U:(cy-d.R*2.1<0)?-1:1};}
 function drawPlanMarks(g2,s,Z){   /* Z: where the zoom puts a place on the plan (grep "A WORLD'S OWN DRAWING OF ITS MAP"); none, where it is */
   /* while one mark is chosen the others step back, because "this one" is only visible against
      "not those" — the half of legibility that is always left out (owner, 2026-09-16) */
-  const chosen=mapDest?(mapDest.gx+","+mapDest.gy):null;
+  const to=destXY(),chosen=to?(destMoved()?to[0]+","+to[1]:mapDest.gx+","+mapDest.gy):null;
   planMarks().forEach(m=>{const here=chosen===(m.gx+","+m.gy);
     if(here)return;                                     /* the chosen one is drawn last, on its flag */
     g2.save();if(chosen)g2.globalAlpha=0.38;
     const [mx,my]=Z?Z(m.gx*s+s/2,m.gy*s+s/2):[m.gx*s+s/2,m.gy*s+s/2];
     drawMark(g2,mx,my,m.k,s*0.56);                      /* gx,gy: this is paper */
     g2.restore();});
-  if(!mapDest)return;
+  if(!to)return;
   /* the ring is the destination HE chose. Nothing here nominates a "next" — that was the one call
      the plan left open and his hybrid answered it (el-mapa §7.3). */
   /* ---- AND YOU CAN SEE THAT YOU TAPPED IT (owner, 2026-09-16) ----
@@ -10243,7 +10261,7 @@ function drawPlanMarks(g2,s,Z){   /* Z: where the zoom puts a place on the plan 
   g2.lineWidth=Math.max(2,s*0.22);g2.strokeStyle=DESTMARK.c;
   g2.beginPath();g2.arc(cx,cy,R,0,7);g2.stroke();
   g2.restore();
-  drawMark(g2,cx,cy,mapDest.k||((planMarks().find(m=>m.gx===mapDest.gx&&m.gy===mapDest.gy)||{}).k),s*0.56);}
+  drawMark(g2,cx,cy,mapDest.k||((planMarks().find(m=>m.gx===to[0]&&m.gy===to[1])||{}).k),s*0.56);}
 /* The legend is REAL TEXT under the plan, built here rather than in the shell so a pack gets it
    without touching its own index.html. The line it stands beside is drawn at 8 canvas pixels —
    about 7.5 CSS px on a phone — the size at which a key is too hard to read. */
@@ -10308,8 +10326,9 @@ function mapLegend(){
    them), now clears it first; a second tap there then chooses whatever mark is under it. A tap anywhere else is read
    as it always was. X,Y: the point on the paper, in canvas pixels at 10 a tile. */
 function destTapped(X,Y){
-  const Z=planView.on?(x,y)=>[planView.tx+planView.z*x,planView.ty+planView.z*y]:null;if(Z)[X,Y]=Z(X,Y);   /* zoomed: where it is drawn */
-  const s=10,{cx,cy,R,U}=destSpotZ(s,Z),k=1.5,yA=cy-U*R*2.1,yB=cy-U*R*1.34;
+  const Z=planAt();if(Z)[X,Y]=Z(X,Y);   /* zoomed, or a page: where it is drawn */
+  const s=10,at=destSpotZ(s,Z);if(!at)return false;
+  const {cx,cy,R,U}=at,k=1.5,yA=cy-U*R*2.1,yB=cy-U*R*1.34;
   if(Math.hypot(X-cx,Y-cy)<=R+Math.max(2,s*0.22)/2+k)return true;                                /* the disc, and its edge */
   if(Math.abs(X-cx)<=Math.max(1.4,s*0.16)/2+1+k&&Y>=Math.min(cy,yA)-k&&Y<=Math.max(cy,yA)+k)return true;   /* the pole */
   return X>=cx-k&&X<=cx+R*1.5+k&&Y>=Math.min(yA,yB)-k&&Y<=Math.max(yA,yB)+k;}                   /* the flag */
@@ -10319,9 +10338,11 @@ function mapPick(tx,ty){ /* tile coords, fractional — it is a finger, not a cu
   /* the finger is on PAPER, so the hit test is against gx,gy — and what gets STORED is the
      world position, because that is what the street arrow will be pointed at */
   planMarks().forEach(m=>{const dx=m.gx+0.5-tx,dy=m.gy+0.5-ty,d=dx*dx+dy*dy;if(d<bd){bd=d;best=m;}});
-  if(!best||bd>9)return false;  /* three tiles ≈ 30 canvas px ≈ a fingertip; a miss changes nothing */
-  mapDest=(mapDest&&mapDest.w===best.w&&mapDest.x===best.x&&mapDest.y===best.y)
-    ?null:{w:best.w,x:best.x,y:best.y,gx:best.gx,gy:best.gy,who:best.who||null};
+  const far=3*Math.max(1,planView.u/planView.z);   /* and on a page wider than an ordinary plan, the same fingertip */
+  if(!best||bd>far*far)return false;  /* three tiles ≈ 30 canvas px ≈ a fingertip; a miss changes nothing */
+  const to=mapDest&&destMoved()?destXY():null;     /* chosen on another plan: it is this mark where it is drawn on it */
+  mapDest=(mapDest&&(to?best.ws.includes(mapDest.w)&&best.gx===to[0]&&best.gy===to[1]:mapDest.w===best.w&&mapDest.x===best.x&&mapDest.y===best.y))
+    ?null:destPut({w:best.w,x:best.x,y:best.y,gx:best.gx,gy:best.gy,who:best.who||null});
   drawTown();setWorldTag();
   const t=(T().plan||{});
   mapNoteSet();
@@ -10341,9 +10362,9 @@ function destName(){
    other does not, and the whole value of a bearing is that it does not lie. */
 function destAim(){
   if(!mapDest)return null;
-  if(mapDest.w===world){
-    if(Math.abs(mapDest.x-px)<=1&&Math.abs(mapDest.y-py)<=1)return {mode:"here"};
-    return {mode:"go",tx:mapDest.x,ty:mapDest.y};}
+  if(mapDest.w===world){const [x,y]=destOwn();
+    if(Math.abs(x-px)<=1&&Math.abs(y-py)<=1)return {mode:"here"};
+    return {mode:"go",tx:x,ty:y};}
   let bd=1e9,tx=null,ty=null;
   portalsOf(world).forEach(p=>{if(!p.p||p.p.to!==mapDest.w)return;
     const dx=p.x-px,dy=p.y-py,d=dx*dx+dy*dy;if(d<bd){bd=d;tx=p.x;ty=p.y;}});
@@ -10653,7 +10674,7 @@ function bearingUI(){
   bearLast=key;bearPos=pos;
   el.style.left=Lp.toFixed(1)+"px";el.style.top=Tq.toFixed(1)+"px";}
 function destCheck(){ /* you arrived: the destination is spent, and nothing remembers it */
-  if(mapDest&&mapDest.w===world&&Math.abs(px-mapDest.x)<=1&&Math.abs(py-mapDest.y)<=1)mapDest=null;
+  if(mapDest&&mapDest.w===world){const [x,y]=destOwn();if(Math.abs(px-x)<=1&&Math.abs(py-y)<=1)mapDest=null;}
   setWorldTag();bearingUI();}
 /* ═══════════ TOWNPLAN — the plan draws every street, not one (el-mapa §3, run-8 §2.5) ═══════════
    Reported from play, 2026-09-16: on Calle Dos he was shown the other street's map. He was standing on
@@ -10766,7 +10787,55 @@ function planTile(g2,ww,x,y,sx,sy,s,col){
   g2.fillStyle="rgba(255,255,255,.26)";g2.fillRect(sx+s*0.24,sy+s*0.28,s*0.52,Math.max(0.8,s*0.1));
   ink(.40);g2.fillRect(sx+s*0.24,sy+s*0.72,s*0.52,Math.max(0.8,s*0.09));
 }
-function planPanels(){
+/* ═══════════ A PAGE OF ITS OWN ON THE MAP (2026-12-22, engine mq-v380) ═══════════
+   One optional key, off until a pack declares it (his confirmed goal of 2026-12-21):
+     const PLANPAGE={<world id>:{zoom?:<1.5..6>}};
+   A world the plan draws no panel of was shown as a room is: the streets, with the ◉ on the door that leads to it. For a
+   place as large as a street that is no map at all. While the player stands in a world PLANPAGE names, the map is that
+   world alone, at 0,0 (planPanels). Everywhere else it is the panels it always was, and a page is added to no other plan.
+   · Its marks are the people standing in it, and its doors for whoever waits beyond them (planPlace, from the page). A spot
+     a pack wrote down (MAPDOT) is a spot on the ordinary plan's paper, so on a page it stands at the door that leads toward
+     the world whose paper it is on. A label (TOWNLBL) naming no world still belongs to the ordinary plan's first world.
+   · `zoom` puts the map's − and + under that page and no other, up to that number, stepped as PLANZOOM steps; no `zoom`, no
+     buttons. PLANZOOM keeps its meaning on the ordinary plan and has none on a page. How near a page was left is its own.
+   · THE SIZE OF WHAT IS DRAWN AT ITS SIZE. The plan is shown as wide as its box, so on a page 200 tiles wide the ◉ would
+     be a pixel on a phone. A page wider than an ordinary plan (PLANWIDE tiles) draws the ◉, its ring, the marks, where you
+     are going and its flag, the words and the line under the plan planView.u times larger, one number for all of them
+     (the context is scaled by it once and every place divided by it, planAt), so each keeps the size on the screen it has
+     on an ordinary plan. The finger's reach is that many times farther on the paper too (destTapped, mapPick). A page's
+     canvas is always the finer, smoothed one (planViewSet).
+   · WHERE YOU ARE GOING, SEEN ON ANOTHER PLAN THAN THE ONE IT WAS CHOSEN ON, is drawn where the plan now shown puts it
+     (destXY): its own spot where its world is drawn, else the door that leads to it. A door chosen as a place (nobody's
+     name on it) has no spot of its own in that place: there it is the first person waiting, else the way out (destOwn). A
+     place no door leads to from here is not drawn, and nothing can be tapped.
+   · A world's own drawing (PLANDRAW) may start from the engine's: `m.directory()` draws the directory look of its panel
+     where the context stands, during the call and never after it, and the panel's labels are then in that look's hand, risen
+     with its roofs; `m.mark` is how many times larger the marks are drawn on this page, 1 where it is not a page.
+   Validated at boot as PLANDRAW is, and closed: a value that is no object of worlds, a name that is no world of this game's
+   own, a page that is not {} or {zoom}, and a zoom that is no number from 1.5 to 6, are each told once in red and make no
+   page. A pack that declares no PLANPAGE gets the map it always did, pixel for pixel (test/lib/mapseam.js). */
+const PLANZSTEP=1.5,PLANWIDE=38;
+function planZSteps(hi){const levels=[1];
+  while(levels[levels.length-1]*PLANZSTEP<hi-1e-9)levels.push(levels[levels.length-1]*PLANZSTEP);
+  levels.push(hi);return levels;}
+const PLANPAGES=(()=>{const D=typeof PLANPAGE!=="undefined"?PLANPAGE:undefined,out=Object.create(null);
+  const obj=v=>!!v&&typeof v==="object"&&!Array.isArray(v),has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  const say=v=>{let t;try{t=JSON.stringify(v);}catch(e){}return String(t===undefined?typeof v:t).slice(0,40);};
+  if(D===undefined)return out;
+  if(!obj(D)){mqwarn("plan","PLANPAGE is not an object of worlds, so no world has a page of its own on the map",true);return out;}
+  Object.keys(D).forEach(id=>{
+    if(!has(WORLDS,id)){mqwarn("plan","PLANPAGE names "+say(id)+", which is not a world, so it makes no page",true);return;}
+    const v=D[id];
+    if(!obj(v)||Object.keys(v).some(k=>k!=="zoom")){mqwarn("plan","PLANPAGE."+id+" is "+say(v)+", and it is {} or {zoom}, so "+id+" has no page",true);return;}
+    const z=has(v,"zoom")?v.zoom:null;
+    if(z!==null&&!(typeof z==="number"&&z>=1.5&&z<=6)||has(v,"zoom")&&z===null){
+      mqwarn("plan","PLANPAGE."+id+".zoom is "+say(v.zoom)+", and it is a number from 1.5 to 6, so "+id+" has no page",true);return;}
+    out[id]={id,levels:z===null?[1]:planZSteps(z),at:0};});
+  return out;})();
+const planPageNow=()=>PLANPAGES[world]||null;   /* the page the map is now: the world you stand in, where it has one */
+function planPanels(){const pg=planPageNow();return pg?[{world:pg.id,ox:0,oy:0}]:planDrawn();}
+/* the ordinary plan's panels, whatever page is shown */
+function planDrawn(){
   const one=[{world:PL.street,ox:0,oy:0}];
   const T2=(typeof TOWNPLAN!=="undefined"&&Array.isArray(TOWNPLAN))?TOWNPLAN:null;
   if(!T2||!T2.length)return one;
@@ -10797,8 +10866,7 @@ function planHere(){
    Returns the ring's inner radius, or 0 for the disc. */
 function youRing(dot){
   if(!dot)return 0;
-  if(mapDest){const gx=mapDest.gx===undefined?mapDest.x:mapDest.gx,gy=mapDest.gy===undefined?mapDest.y:mapDest.gy;
-    if(gx===dot[0]&&gy===dot[1])return 10.8;}
+  if(mapDest){const to=destXY();if(to&&to[0]===dot[0]&&to[1]===dot[1])return 10.8;}
   return planMarks().some(m=>m.gx===dot[0]&&m.gy===dot[1])?8.4:0;}
 /* ---- AND THE RING IS SEE-THROUGH WHERE IT CROSSES A WORD ON THE MAP (2026-11-07) ----
    A building's name is written over its door, and the ring stands round your own: the office's name runs through it,
@@ -11056,7 +11124,7 @@ function planDirLabel(g2,l,pn,s,es,Z,words){
   if(g2.fontVariantCaps!==undefined)g2.fontVariantCaps="small-caps";
   if(g2.letterSpacing!==undefined)g2.letterSpacing="0.5px";
   const lift=planDirLift(pn.world,l.x,l.y)*s,base=(l.y+pn.oy)*s;
-  let lx=(l.x+pn.ox)*s,ly=Math.min(base,Math.max(base-lift,pn.oy*s+sz*0.8));if(Z)[lx,ly]=Z(lx,ly);lx+=(l.dx||0);
+  let lx=(l.x+pn.ox)*s,ly=Math.min(base,Math.max(base-lift,pn.oy*s+sz*0.8*planView.u));if(Z)[lx,ly]=Z(lx,ly);lx+=(l.dx||0);
   g2.lineJoin="round";g2.lineWidth=3;g2.strokeStyle=PLANDIR.halo;g2.strokeText(t,lx,ly);
   g2.fillStyle=c;g2.fillText(t,lx,ly);words.push(planWord(g2,t,lx,ly));
   if(g2.fontVariantCaps!==undefined)g2.fontVariantCaps="normal";
@@ -11067,40 +11135,47 @@ function planDirLabel(g2,l,pn,s,es,Z,words){
 function planOwn(g2,p2,ww,s,z){
   const own=Object.prototype.hasOwnProperty.call(PLANDRAWS,p2.world)?PLANDRAWS[p2.world]:null;
   const f=own||(planDirWants(p2.world)?planDirectory:null);if(!f)return false;
-  const m={world:p2.world,rows:Object.freeze(ww.rows.slice()),W:ww.W,H:ww.H,
-    outlines:JSON.parse(JSON.stringify(OUTL[p2.world]||[])),s,zoom:z,you:world===p2.world?{x:fx,y:fy}:null,lang};
-  let ok=true;
+  const made=()=>({world:p2.world,rows:Object.freeze(ww.rows.slice()),W:ww.W,H:ww.H,
+    outlines:JSON.parse(JSON.stringify(OUTL[p2.world]||[])),s,zoom:z,you:world===p2.world?{x:fx,y:fy}:null,lang,mark:planView.u});
+  let ok=true,open=true,dir=!own;   /* directory(): the engine's own look of this panel, from a copy of its own, only while the drawing runs */
+  const m={...made(),directory:()=>{if(!open)return;dir=true;g2.save();try{planDirectory(g2,made());}finally{g2.restore();}}};
   g2.save();g2.beginPath();g2.rect(p2.ox*s,p2.oy*s,ww.W*s,ww.H*s);g2.clip();g2.translate(p2.ox*s,p2.oy*s);
   try{f(g2,m);}catch(e){ok=false;
     if(!PLANDRAWTOLD.has(p2.world)){PLANDRAWTOLD.add(p2.world);mqwarn("plan",(own?"PLANDRAW."+p2.world:"the directory look of "+p2.world)+" threw ("+String(e&&e.message||e).slice(0,80)+"), so its map is the engine's own",true);}}
-  g2.restore();
-  if(ok&&!own)PLANDIRDREW.add(p2.world);
+  open=false;g2.restore();
+  if(ok&&dir)PLANDIRDREW.add(p2.world);
   return ok?(own?"own":"dir"):false;}
-const PLANZSTEP=1.5,PLANMAXPX=4096;
+const PLANMAXPX=4096;
 /* PLANZOOM unset, and the directory look asked for: zoom, to 3 (grep "THE DIRECTORY LOOK OF THE MAP") */
 const PLANZ=(()=>{const Z=typeof PLANZOOM!=="undefined"?PLANZOOM:(PLANDIRS.size?true:undefined);
   if(Z!==true&&!(Z&&typeof Z==="object"&&!Array.isArray(Z)))return {on:false,levels:[1]};
-  const m=Z===true?undefined:Z.max,hi=typeof m==="number"&&isFinite(m)?Math.max(1.5,Math.min(6,m)):3,levels=[1];
-  while(levels[levels.length-1]*PLANZSTEP<hi-1e-9)levels.push(levels[levels.length-1]*PLANZSTEP);
-  levels.push(hi);return {on:true,levels};})();
+  const m=Z===true?undefined:Z.max,hi=typeof m==="number"&&isFinite(m)?Math.max(1.5,Math.min(6,m)):3;
+  return {on:true,levels:planZSteps(hi)};})();
 let planZoomAt=0;   /* which of PLANZ.levels the map is at: 0 is the whole plan */
-let planView={on:false,k:1,z:1,tx:0,ty:0};   /* how the plan was last drawn: k canvas px a px of the plan, zoom z, moved by tx,ty */
+let planView={on:false,k:1,z:1,tx:0,ty:0,u:1};   /* how the plan was last drawn: k canvas px a px of the plan, zoom z, moved by tx,ty; u: how many times larger what keeps its size is drawn (a page's, else 1) */
+/* where the plan's px x,y is drawn, in the px what keeps its size is drawn in; null where the plan is drawn as it is */
+const planAt=()=>{const {on,z,tx,ty,u}=planView;return on?(x,y)=>[(tx+z*x)/u,(ty+z*y)/u]:null;};
+const planZoomNow=()=>{const pg=planPageNow();return pg||{levels:PLANZ.levels,at:planZoomAt};};
+const planCapH=u=>Math.round(18*u);   /* the line under the plan, in px of the plan */
 /* how many canvas px a px of the plan (PLANRES), at the zoom chosen, centred on where you are and held inside the paper.
    W,H: the plan at 10 a tile, without the line under it */
 function planViewSet(W,H,s){
-  if(!PLANZ.on)return planView={on:false,k:1,z:1,tx:0,ty:0};
-  const z=PLANZ.levels[planZoomAt]||1,dot=planHere(),cx=dot?dot[0]*s+s/2:W/2,cy=dot?dot[1]*s+s/2:H/2;
-  const dpr=Math.max(1,Math.min(4,+window.devicePixelRatio||1)),fit=Math.max(1,Math.floor(PLANMAXPX/Math.max(W,H+18+PLANTOP)));
+  const pg=planPageNow(),Q=planZoomNow(),u=pg?Math.max(1,W/s/PLANWIDE):1;
+  if(!PLANZ.on&&!pg)return planView={on:false,k:1,z:1,tx:0,ty:0,u};
+  const z=Q.levels[Q.at]||1,dot=planHere(),cx=dot?dot[0]*s+s/2:W/2,cy=dot?dot[1]*s+s/2:H/2;
+  const dpr=Math.max(1,Math.min(4,+window.devicePixelRatio||1)),fit=Math.max(1,Math.floor(PLANMAXPX/Math.max(W,H+planCapH(u)+PLANTOP)));
   const k=Math.max(1,Math.min(fit,Math.ceil((innerWidth||W)*dpr/W)));   /* PLANRES */
   const tx=Math.min(0,Math.max(W-W*z,W/2-cx*z)),ty=Math.min(0,Math.max(H-H*z,H/2-cy*z));
-  return planView={on:true,k,z,tx,ty};}
+  return planView={on:true,k,z,tx,ty,u};}
 function planZoomBy(d){
-  if(!PLANZ.on)return;const i=Math.max(0,Math.min(PLANZ.levels.length-1,planZoomAt+d));
-  if(i===planZoomAt)return;planZoomAt=i;drawTown();planZoomBtns();}
+  const Q=planZoomNow(),i=Math.max(0,Math.min(Q.levels.length-1,Q.at+d));
+  if(i===Q.at)return;if(planPageNow())Q.at=i;else planZoomAt=i;drawTown();planZoomBtns();}
 /* the two buttons, under the plan, only where the world asks for zoom */
 function planZoomBtns(){
-  if(!PLANZ.on)return;const cv=$("mapcv");if(!cv)return;
+  const Q=planZoomNow(),cv=$("mapcv");if(!cv)return;
   let row=$("mapZoom");
+  if(Q.levels.length<2){if(row)row.style.display="none";return;}   /* this plan has no zoom: the row another plan put there is put away */
+  if(row)row.style.display="flex";
   if(!row){row=document.createElement("div");row.id="mapZoom";row.setAttribute("role","group");
     row.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin:6px 0 0;";
     [["mapZoomOut","−",-1],["mapZoomIn","+",1]].forEach(([id,txt,d])=>{const b=document.createElement("button");b.id=id;b.type="button";b.textContent=txt;
@@ -11108,8 +11183,8 @@ function planZoomBtns(){
         "color:inherit;font:700 1.3rem/1 sans-serif;cursor:pointer;";
       b.addEventListener("click",e=>{e.preventDefault();planZoomBy(d);});row.appendChild(b);});
     cv.parentNode.insertBefore(row,cv.nextSibling);}
-  const t=T()||{},last=PLANZ.levels.length-1;
-  [["mapZoomIn",t.zoomIn||uiDef("zoomIn"),planZoomAt>=last],["mapZoomOut",t.zoomOut||uiDef("zoomOut"),planZoomAt<=0]].forEach(([id,name,end])=>{
+  const t=T()||{},last=Q.levels.length-1;
+  [["mapZoomIn",t.zoomIn||uiDef("zoomIn"),Q.at>=last],["mapZoomOut",t.zoomOut||uiDef("zoomOut"),Q.at<=0]].forEach(([id,name,end])=>{
     const b=$(id);if(!b)return;b.setAttribute("aria-label",name);b.title=name;
     b.setAttribute("aria-disabled",end?"true":"false");b.style.opacity=end?"0.45":"1";});
   row.setAttribute("aria-label",(t.zoomIn||uiDef("zoomIn"))+" / "+(t.zoomOut||uiDef("zoomOut")));}
@@ -11118,9 +11193,10 @@ function drawTown(){
   const PW=Math.max(...panels.map(p2=>p2.ox+WORLDS[p2.world].W));
   const PH=Math.max(...panels.map(p2=>p2.oy+WORLDS[p2.world].H));
   const w={W:PW,H:PH};
-  const V=planViewSet(PW*s,PH*s,s),CW=PW*s,CH=PH*s+18+PLANTOP;   /* CW,CH: the canvas in px of the plan; the canvas itself is V.k times that */
+  const V=planViewSet(PW*s,PH*s,s),CW=PW*s,capH=planCapH(V.u),CH=PH*s+capH+PLANTOP;   /* CW,CH: the canvas in px of the plan; the canvas itself is V.k times that */
   mc.width=CW*V.k;mc.height=CH*V.k;
   if(V.on){mc.style.imageRendering="auto";if(V.k!==1)g2.scale(V.k,V.k);}
+  else if(mc.style.imageRendering)mc.style.imageRendering="";   /* a page left: the plan is shown as it always was */
   /* ---- THE PLAN IS A PIECE OF PAPER (2026-09-15) ----
      It was one flat #EFE9DA fill with flat squares on it, which is a data visualisation of a
      street and not a map of one — the same fault as every mock that day: the drawing was fine and
@@ -11158,9 +11234,9 @@ function drawTown(){
   g2.fillStyle=vg;g2.fillRect(0,-PLANTOP,CW,w.H*s+PLANTOP);
   /* zoomed, only the GROUND is drawn larger (the tiles or the world's own drawing, the folds, the shade): every word, mark and
      the ◉ from here on stands where the zoom puts its place (Z), at the size it has at zoom 1, inside the plan */
-  const pinned=()=>{g2.save();g2.beginPath();g2.rect(0,0,CW,w.H*s);g2.clip();};
+  const pinned=()=>{g2.save();g2.beginPath();g2.rect(0,0,CW,w.H*s);g2.clip();if(V.u!==1)g2.scale(V.u,V.u);};   /* a page: at its size on the screen */
   if(V.on){g2.restore();pinned();}
-  const Z=V.on?(x,y)=>[V.tx+V.z*x,V.ty+V.z*y]:null;
+  const Z=planAt();
   const es=lang==="es";
   const flags=worldFlags();   /* the same facts the mural reads */
   g2.textAlign="center";
@@ -11169,7 +11245,7 @@ function drawTown(){
     if(l.when&&!l.when(flags))return;
     /* a label with no `world` belongs to the first panel, which is what every row meant before
        there was more than one — so an existing pack's labels do not move */
-    const pn=l.world?planPanelOf(l.world):panels[0];if(!pn)return;
+    const pn=l.world?planPanelOf(l.world):planPageNow()?planPanelOf(planDrawn()[0].world):panels[0];if(!pn)return;
     if(PLANDIRDREW.has(pn.world)){planDirLabel(g2,l,pn,s,es,Z,words);return;}   /* in the directory look's own hand (grep "THE DIRECTORY LOOK OF THE MAP") */
     g2.font="700 "+(l.s||10)+"px sans-serif";g2.fillStyle=l.c||"#3A2F17";
     const t=es?l.es:l.en;let lx=(l.x+pn.ox)*s,ly=(l.y+pn.oy)*s;if(Z)[lx,ly]=Z(lx,ly);lx+=(l.dx||0);
@@ -11180,12 +11256,14 @@ function drawTown(){
      the paper cannot disagree. Where a ◉ is drawn the line is the same, letter for letter, as before. */
   const dot=planHere();
   if(V.on)g2.restore();                                 /* the line under the plan is not zoomed: it is the paper's own */
-  g2.fillStyle="rgba(58,44,20,.10)";g2.fillRect(0,w.H*s,CW,18);
+  g2.fillStyle="rgba(58,44,20,.10)";g2.fillRect(0,w.H*s,CW,capH);
+  if(V.u!==1){g2.save();g2.translate(CW/2,w.H*s);g2.scale(V.u,V.u);g2.translate(-CW/2,-w.H*s);}   /* a page: its words at their size, about their own middle */
   g2.fillStyle="#7B7361";g2.font="600 9px ui-monospace,monospace";
   if(g2.letterSpacing!==undefined)g2.letterSpacing="0.4px";
   const cap=own?(dot?(es?"◉ estás aquí":"◉ you are here"):""):(es?"puertas y escaleras en dorado":"doors & stairs in gold")+(dot?(es?" · ◉ estás aquí":" · ◉ you are here"):"");
   g2.fillText(cap,CW/2,w.H*s+12);if(!V.on)words.push(planWord(g2,cap,CW/2,w.H*s+12));   /* zoomed, the ring is held inside the plan, clear of it */
   if(g2.letterSpacing!==undefined)g2.letterSpacing="0px";
+  if(V.u!==1)g2.restore();
   if(V.on)pinned();
   const ring=youRing(dot),[dx2,dy2]=!dot?[0,0]:Z?Z(dot[0]*s+s/2,dot[1]*s+s/2):[dot[0]*s+s/2,dot[1]*s+s/2];   /* where the ◉ is drawn */
   if(ring){                                                     /* a ring: your glow and shadow go UNDER the marker */
@@ -11286,7 +11364,7 @@ function mapRandomDest(){
   const away=pool.filter(q=>!q.inside),from=away.length?away:pool;   /* the building you are in, only when nobody else can be reached */
   if(!from.length)return false;
   const p2=from[(DICE.roll("world")*from.length)|0];
-  mapDest={w:p2.w,x:p2.x,y:p2.y,gx:p2.gx,gy:p2.gy,who:p2.who};
+  mapDest=destPut({w:p2.w,x:p2.x,y:p2.y,gx:p2.gx,gy:p2.gy,who:p2.who});
   drawTown();setWorldTag();mapNoteSet();
   return true;
 }
