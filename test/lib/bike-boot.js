@@ -361,7 +361,9 @@ const STREET = {
   arcade: { shape: 'arcade', x: 5.5, y: 7.5, turn: 0 },
 };
 /* the boot's first lines on a page of this check's own: engine/boot.js is handed to the page with these before it, so they
-   run after the pack's content and before the engine. S.cams sets the cameras; S.street stands the street */
+   run after the pack's content and before the engine. S.cams sets the cameras; S.street stands the street, with the pack's own
+   structures set aside: a page on an older engine, which may not know a setting they use, would refuse them, and one fault keeps
+   every structure down, the street's own arcade too (2026-12-22: "bk's 3D group holds 65 things … and 64 on" the older engine) */
 const PREFIX = `;(function(S){if(!S)return;
 if(S.cams){if(typeof CAMERAS==="undefined")window.CAMERAS=S.cams.slice();else CAMERAS.splice.apply(CAMERAS,[0,CAMERAS.length].concat(S.cams));}
 else if(S.street&&typeof CAMERAS!=="undefined"&&CAMERAS.indexOf("3d")<0)CAMERAS.push("3d");
@@ -375,7 +377,7 @@ if(typeof GROWTH==="undefined")window.GROWTH={};if(Array.isArray(GROWTH.ribbons)
 if(typeof INTERVIEW==="undefined")window.INTERVIEW={title:{en:"Test",es:"Test"},place:{en:"Test",es:"Test"},invite:{en:"Test",es:"Test"},ui:{en:{},es:{}},hosts:[T.host]};else INTERVIEW.hosts.push(T.host);
 if(typeof CHILL==="undefined")window.CHILL=[];CHILL.push(T.walker);
 if(typeof OUTLINES==="undefined")window.OUTLINES={};OUTLINES.bk=[T.outline];
-if(typeof STRUCTURES==="undefined")window.STRUCTURES={};STRUCTURES.bk=[T.arcade];
+if(typeof STRUCTURES==="undefined")window.STRUCTURES={};else Object.keys(STRUCTURES).forEach(function(k){delete STRUCTURES[k];});STRUCTURES.bk=[T.arcade];
 })(window.__BIKEST);
 `;
 
