@@ -33,8 +33,8 @@
        the page chosen there is drawn on the street at the door in, and on the page again where he stands; the place itself,
        chosen by its door on the street, is on the page the person waiting there, and the bearing and arriving read the same
        spot. A click by the mouse on the disc clears each one. From a place no door leads out of, it is not drawn. And so with
-       "Somewhere to go", pressed: somebody of the street and somebody behind a door of it, picked on the page, are drawn on the
-       street where the street puts them; somebody of the page and somebody of the street, picked on the street, on the page.
+       "Somewhere to go", pressed: somebody of the street and somebody of the room inside pgw, picked on the page, are drawn on
+       the street where the street puts them; somebody of the page and somebody of the street, picked on the street, on the page.
        Where the shell shows the ordinary plan in a window of its own and not on #mapcv, the click there is made on the paper
        (mapPick) instead of the screen, and the check says so.
    6 · A SPOT A PACK WROTE DOWN (MAPDOT) for a place no door leads to stands, on the page, at the door toward the street.
@@ -307,7 +307,7 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
         await at(what + ', chosen by "Somewhere to go" and carried across,', L, spot || ['no', 'spot']); };
       const ST = [S.st, mid[0], mid[1]], PG = ['pgw', 60, 30];
       await any(PG, ST, 'd.w===__pg.st', 'somebody of the street');
-      await any(PG, ST, '!planDrawn().some(q=>q.world===d.w)&&d.w!=="pgw"&&d.w!=="pgr"', 'somebody behind a door of the street');
+      await any(PG, ST, 'd.w==="pgr"', 'somebody of the room behind pgw\'s door');
       await any(ST, PG, 'd.w==="pgw"', 'somebody of pgw');
       await any(ST, PG, 'd.w===__pg.st', 'somebody of the street, chosen there,');
       await none();
