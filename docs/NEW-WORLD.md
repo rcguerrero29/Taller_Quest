@@ -605,7 +605,8 @@ const PLANDRAW={yard:(g,m)=>{
 `zoom`, a number from 1.5 to 6, puts − and + under that page and no other, stepped as `PLANZOOM`'s are; `PLANZOOM` keeps its
 meaning on the other maps and has none on a page. On a page wider than an ordinary map (38 tiles) the ◉, the marks, where
 the player is going, your `TOWNLBL` labels and the line under the map are drawn larger on the paper by one number (`m.mark`),
-so each keeps the size **on the screen** it has on an ordinary map; a word you draw yourself is steady at its size times
+so each keeps the size **on the screen** it has on an ordinary map, and what stands at a door on the page's edge is drawn a
+little in from it, whole; a word you draw yourself is steady at its size times
 `m.mark` divided by `m.zoom`. A label for the page names its `world`; one that names none stays on the street's map. Whoever
 waits in another place is marked on the page at the door that leads there, and so is a place written down in `MAPDOT`, at the
 door toward the street. A destination chosen on one map is drawn on another where that map puts it, and a tap there clears it.

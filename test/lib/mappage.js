@@ -11,7 +11,8 @@
 
    1 · THE STREET'S MAP IS THE MAP IT WAS. Two pages, one with PLANPAGE for pgw and one without, everything else the same:
        standing in every world but pgw, at the start and with everything built, in each language, the plan is the same
-       pixel for pixel, the whole canvas, though pgw's page is drawn in between; and the canvas's own style is the same.
+       pixel for pixel, the whole canvas, though pgw's page is drawn in between; and the canvas's own style is the same,
+       whatever the shell itself wrote there: nothing, or either word for its image-rendering.
    2 · STANDING IN IT, THE MAP IS THAT PLACE ALONE: one panel, pgw at 0,0, the canvas its shape and the line under it; the
        world's own drawing called for it and for no other world; no word on it but its own label and the line under the plan;
        and the pack's list of panels as it was. In the room inside it the map is the ordinary plan again, the ◉ on the
@@ -19,7 +20,11 @@
    3 · THE SIZE ON THE SCREEN, at 390 px and at 1280 px wide: the ◉'s violet reaches as far as it does on a plan 38 tiles wide
        shown as wide as the page is (measured on the street by the same page, tile for tile), within 15 in the hundred; a mark, a
        label, the words of the line under the plan and the strip they stand on are the size they are there, within a tenth, and
-       that line is written in the middle; and it stays so at the highest zoom.
+       that line is written in the middle; and it stays so at the highest zoom. So are where he is going, its disc and its
+       flag, and the ring he is on a marked door: how wide and how high their colour is.
+   3b · WHOLE AT THE PAPER'S EDGE: at a door on each edge of the page and in two of its corners, the whole page shown and at
+       zoom 4, the ◉, his ring, where he is going with its flag, and a mark are each all on the paper: as much of the colour as
+       in the middle of the page. A click on that disc and on its flag clears it, and a mark is reached from where it is drawn.
    4 · ZOOM ON THE PAGE ONLY: with zoom 4 on pgw and no PLANZOOM, no button on the street, two on the page stepping through
        1, 1.5, 2.25, 3.375 and 4 and no further, none once the page is left, and the page as near as it was left when he is
        back; a tap on a mark at the nearest zoom chooses it, and the finger reaches as far as on an ordinary plan. With
@@ -27,7 +32,11 @@
    5 · A DESTINATION CARRIED ACROSS: a person of the street chosen on the street is drawn on the page at the door out, one of
        the page chosen there is drawn on the street at the door in, and on the page again where he stands; the place itself,
        chosen by its door on the street, is on the page the person waiting there, and the bearing and arriving read the same
-       spot. A click by the mouse on the disc clears each one. From a place no door leads out of, it is not drawn.
+       spot. A click by the mouse on the disc clears each one. From a place no door leads out of, it is not drawn. And so with
+       "Somewhere to go", pressed: somebody of the street and somebody behind a door of it, picked on the page, are drawn on the
+       street where the street puts them; somebody of the page and somebody of the street, picked on the street, on the page.
+       Where the shell shows the ordinary plan in a window of its own and not on #mapcv, the click there is made on the paper
+       (mapPick) instead of the screen, and the check says so.
    6 · A SPOT A PACK WROTE DOWN (MAPDOT) for a place no door leads to stands, on the page, at the door toward the street.
    7 · THE DRAWING MAY START FROM THE ENGINE'S: a drawing that only calls m.directory() draws, to the pixel, what the directory
        look draws there; it leaves the drawing's own style as it was; called after the drawing is over it draws nothing; and
@@ -61,6 +70,24 @@
      is toward the person waiting there at 160,30";
    · the line under the page written from its middle on: "is not written in its middle (it runs on from there)";
    · PLANZOOM taken on a page that says no zoom: "a page that says no zoom has zoom buttons, PLANZOOM's".
+   PLANTED AGAIN, the same day, for what a second reading asked. Red first on the engine as it was at c3dd4ea, 42 red; then each
+   fault alone, in the same way:
+   · what is at the paper's edge not held inside it: "on pgw's page at its east edge (199,30), the ◉ is cut: 57 in the hundred of
+     what it is in the middle of the page", and the ring 65, and where he is going 63;
+   · the flag always to the right: "at its east edge (199,30), where he is going, its disc and flag is cut: 19.6 px wide and 26.0
+     high, and in the middle of the page 22.2 and 26.0";
+   · the ring and what stands in it held apart: "the ring he is on a marked door is cut: 94 in the hundred";
+   · the finger reading a mark at its tile and not where it is drawn: "a tap a fingertip from where the mark at its east edge is
+     drawn chose null";
+   · a tap looking for the flag on the right: "a click on the flag of where he is going does not clear it";
+   · the shell's own image-rendering wiped: "a shell that writes image-rendering "crisp-edges" on its map canvas has "" there on
+     the street's map";
+   · a random pick that forgets the page it was made on: "somebody of the street, chosen by "Somewhere to go" and carried across,
+     is drawn at 100,58, and it is at 28,14";
+   · where he is going at half size on a page: "its disc and flag, is 5.9 px of an ordinary plan wide on a page 200 tiles wide,
+     and on the street 20.0";
+   · the ring at a quarter of its size on a page: "the ring he is on a marked door, is 8.4 px of an ordinary plan wide on a page
+     200 tiles wide, and on the street 20.0".
 */
 'use strict';
 const path = require('path'), fs = require('fs');
@@ -116,6 +143,13 @@ function look() {
   const box = cv.getBoundingClientRect(), css = Math.min(box.width / cv.width, box.height / cv.height), V = planView, dot = planHere(), PWT = Math.max(...planPanels().map(q => q.ox + WORLDS[q.world].W));
   const page = typeof planPageNow === 'function' ? !!planPageNow() : planPanels()[0].world === 'pgw';
   const at = (gx, gy) => [V.k * (V.tx + V.z * (gx * 10 + 5)), V.k * (PLANTOP + V.ty + V.z * (gy * 10 + 5))];
+  /* one px of an ordinary plan, in the canvas's own px, and all there is of a colour on the canvas: how much of it, in those px
+     squared, and the box it fills, in those px, from the canvas's corner */
+  const one = cv.width / ((page ? 38 : PWT) * 10);
+  const all = (c, tol) => { const d = g.getImageData(0, 0, cv.width, cv.height).data; let n = 0, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) { const i = (y * cv.width + x) * 4;
+      if (Math.abs(d[i] - c[0]) < tol && Math.abs(d[i + 1] - c[1]) < tol && Math.abs(d[i + 2] - c[2]) < tol) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    return n ? { n: n / one / one, w: (x1 - x0 + 1) / one, h: (y1 - y0 + 1) / one, box: [x0, y0, x1 + 1, y1 + 1] } : { n: 0, w: 0, h: 0 }; };
   const near = (c, tol) => (gx, gy, R) => { const [x0, y0] = at(gx, gy), X = Math.max(0, Math.floor(x0 - R)), Y = Math.max(0, Math.floor(y0 - R)), W = Math.min(cv.width - X, Math.ceil(2 * R)), H = Math.min(cv.height - Y, Math.ceil(2 * R));
     if (W < 1 || H < 1) return null;
     const d = g.getImageData(X, Y, W, H).data; let far = null, n = 0;
@@ -127,9 +161,10 @@ function look() {
   const v = dot ? near([122, 63, 224], 28)(dot[0], dot[1], reach) : null;
   const to = typeof destXY === 'function' ? destXY() : null, b = to ? near([85, 174, 242], 20)(to[0], to[1], reach * 1.2) : null;
   const btn = ['mapZoomOut', 'mapZoomIn'].map(id => { const e = document.getElementById(id); return !!(e && e.getClientRects().length); });
-  return { panels: planPanels(), w: cv.width, h: cv.height, k: V.k, z: V.z, css, unit, ring: v && v.far !== null ? v.far * css : null, dot, to, blue: b ? b.n : 0,
+  return { shown: box.width > 0 && box.height > 0, one, you: all([122, 63, 224], 28), going: all([85, 174, 242], 20), left: box.left + (box.width - cv.width * css) / 2, top: box.top + (box.height - cv.height * css) / 2,
+    far: v && v.far !== null ? v.far / one : null, panels: planPanels(), w: cv.width, h: cv.height, k: V.k, z: V.z, css, unit, ring: v && v.far !== null ? v.far * css : null, dot, to, blue: b ? b.n : 0,
     dest: to ? (([x, y]) => ({ x: box.left + (box.width - cv.width * css) / 2 + x * css, y: box.top + (box.height - cv.height * css) / 2 + y * css }))(at(to[0], to[1])) : null,
-    texts: texts.map(q => ({ t: q.t, px: q.px * css, mid: q.mid })), marks: marks.map(m => ({ k: m.k, r: m.r * css })), btn, style: cv.getAttribute('style') || '', note: document.getElementById('mapNote').textContent,
+    texts: texts.map(q => ({ t: q.t, px: q.px * css, mid: q.mid })), marks: marks.map(m => ({ k: m.k, r: m.r * css, x: m.x, y: m.y, R: m.r })), btn, style: cv.getAttribute('style') || '', note: document.getElementById('mapNote').textContent,
     mapDest: mapDest && { ...mapDest }, aim: mapDest ? destAim() : null, strip: (cv.height / V.k - PLANTOP - Math.max(...planPanels().map(q => q.oy + WORLDS[q.world].H)) * 10) * V.k * css };
 }
 
@@ -169,7 +204,15 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
       if (off.length) F.push('a page of its own changes the map elsewhere: ' + off.length + ' of ' + keys.length + ' plans drawn standing outside it differ from the same with no PLANPAGE, the first ' + off[0]);
       const eq = mine.filter(k => same(a.pics[k], b.pics[k]));
       if (eq.length) F.push('standing in the place PLANPAGE names, the map is the one it is with no PLANPAGE: ' + eq[0]);
-      if (a.style !== b.style) F.push('with a page left, the plan\'s canvas has style "' + a.style + '", and with no PLANPAGE "' + b.style + '"');
+      const said1 = t => t.replace(/\s*([:;])\s*/g, '$1').replace(/;$/, '');   /* the browser writes a style it changed out again with its own spaces */
+      if (said1(a.style) !== said1(b.style)) F.push('with a page left, the plan\'s canvas has style "' + a.style + '", and with no PLANPAGE "' + b.style + '"');
+      /* whatever the shell wrote on its canvas: kept on the street, put back once a page is left, and never touched with no page */
+      const words = async (pp, st, page) => pp.evaluate(([st, page]) => { const cv = document.getElementById('mapcv'), keep = cv.style.imageRendering, o = [];
+        for (const w of ['crisp-edges', 'pixelated', '']) { cv.style.imageRendering = w; __go(st, 3, 3); drawTown(); const before = cv.style.imageRendering; let on = null; if (page) { __go('pgw', 100, 30); drawTown(); on = cv.style.imageRendering; __go(st, 3, 3); drawTown(); } o.push([w, before, on, cv.style.imageRendering]); }
+        cv.style.imageRendering = keep; document.getElementById('mapov').hidden = true; return o; }, [st, page]);
+      for (const [pp, page] of [[p, true], [q, false]]) for (const [w, before, on, after] of await words(pp, S.st, page)) {
+        if (before !== w || after !== w) F.push('a shell that writes image-rendering "' + w + '" on its map canvas has "' + (before !== w ? before : after) + '" there on the street\'s map' + (before !== w ? '' : ' once a page is left') + (page ? '' : ', with no PLANPAGE'));
+        if (page && on !== 'auto') F.push('over a shell\'s own image-rendering "' + w + '" pgw\'s page is shown with "' + on + '", and a page is shown smoothed'); }
       if (a.zoomBtn && await p.evaluate(() => !!document.getElementById('mapZoomIn').getClientRects().length)) F.push('a page\'s zoom put buttons on the street\'s map');
       if (!off.length) said.push(keys.length + ' plans drawn standing outside a page of its own, each the same pixel for pixel as with no PLANPAGE');
     } finally { await c2.close(); }
@@ -188,7 +231,14 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
       if (st.ring === null || pg.ring === null) F.push('at ' + at + ', the ◉ was not found on the ' + (st.ring === null ? 'street' : 'page') + ', so its size was not asked — that is not a pass');
       const hold = (what, got, want, by = 0.1) => { if (!(Math.abs(got - want) <= want * by)) F.push('at ' + at + ', ' + what + ' is ' + (got || 0).toFixed(1) + ' px on the screen on a page 200 tiles wide, and on a plan 38 tiles wide it is ' + want.toFixed(1)); };
       /* the street's canvas is a px a px of the plan, so the round edge of its ◉ is read up to half a px short of 4 */
-      if (st.ring && pg.ring) hold('the ◉\'s reach', pg.ring, st.ring / st.unit * pg.unit, 0.15);
+      if (st.far && pg.far) hold('the ◉\'s reach', pg.ring, st.far * pg.unit, 0.15);
+      /* where he is going, its disc and flag, on the person of each plan; and the ring he is, standing on that person's own tile */
+      /* (the street's canvas is a px a px, so the flag's point and each round edge there are read up to a px short) */
+      const like = (what, a, b) => [['w', 'wide'], ['h', 'high']].forEach(([k, n]) => { if (!(b[k] > 0) || !(Math.abs(a[k] - b[k]) <= b[k] * 0.15)) F.push('at ' + at + ', ' + what + ' is ' + a[k].toFixed(1) + ' px of an ordinary plan ' + n + ' on a page 200 tiles wide, and on the street ' + b[k].toFixed(1)); });
+      const go = async (id, x, y, px, py) => { await see(id, px, py); await p.evaluate(([x, y]) => { mapDest = null; mapPick(x + 0.5, y + 0.5); }, [x, y]); const L = await p.evaluate(look); await none(); return L; };
+      const from = [mid[0], mid[1]], gS = await go(S.st, S.person[0], S.person[1], ...from), gP = await go('pgw', 160, 30, 100, 30);
+      like('where he is going, its disc and flag,', gP.going, gS.going);
+      like('the ring he is on a marked door,', (await see('pgw', 160, 30)).you, (await see(S.st, S.person[0], S.person[1])).you);
       const L0 = pg.texts.find(t => /◉/.test(t.t)); if (L0 && !(Math.abs(L0.mid - 0.5) < 0.002)) F.push('at ' + at + ', the line under pgw\'s page is not written in its middle (' + (L0.mid === null ? 'it runs on from there' : 'it stands at ' + L0.mid.toFixed(2)) + ')');
       const lab = pg.texts.find(t => t.t === 'PLANTED LABEL'), cap = pg.texts.find(t => /◉/.test(t.t)), mk = pg.marks[0];
       if (S.labels) hold('a label', lab ? lab.px : 0, 10 * pg.unit); hold('the line under the plan', cap ? cap.px : 0, 9 * pg.unit); hold('the strip it stands on', pg.strip, 18 * pg.unit); hold('a mark', mk ? mk.r : 0, 5.6 * pg.unit);
@@ -227,9 +277,11 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
       if (out !== null) F.push('on pgw\'s page a tap 17.5 tiles from a mark, more than a fingertip on the screen, chose ' + out);
       /* ---- 5 · a destination carried across ---- */
       const choose = async (x, y) => p.evaluate(([x, y]) => { mapDest = null; mapPick(x + 0.5, y + 0.5); return mapDest && { ...mapDest }; }, [x, y]);
+      let onPaper = 0;
       const at = async (what, L, spot) => { if (!L.to || L.to[0] !== spot[0] || L.to[1] !== spot[1]) { F.push(what + ' is drawn at ' + (L.to ? L.to.join(',') : 'no spot') + ', and it is at ' + spot.join(',')); return; }
         if (!L.blue) { F.push(what + ' is not on the paper at ' + spot.join(',') + ': none of its colour is there'); return; }
-        await p.mouse.click(L.dest.x, L.dest.y);
+        if (L.shown) await p.mouse.click(L.dest.x, L.dest.y);
+        else { onPaper++; await p.evaluate(([x, y]) => mapPick(x + 0.5, y + 0.5), spot); }   /* the shell shows this plan in a window of its own: the finger is put on the paper instead */
         const still = await p.evaluate(() => mapDest && [mapDest.w, mapDest.who, mapDest.gx, mapDest.gy]); if (still) F.push('a tap on ' + what + ' left ' + still.join(' ') + ' chosen, and it clears it'); };
       await see(S.st, mid[0], mid[1]); let d = await choose(...S.person);
       if (!d || d.who !== 'pga') F.push('the planted person of the street could not be chosen on the street (' + JSON.stringify(d) + ')');
@@ -243,6 +295,60 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
       if (!d || d.w !== 'pgw' || d.who) F.push('pgw\'s door on the street chose ' + JSON.stringify(d) + ', and it is the place itself');
       else { const L = await see('pgw', 100, 30); if (!L.aim || L.aim.mode !== 'go' || L.aim.tx !== 160 || L.aim.ty !== 30) F.push('inside pgw, chosen as a place, the bearing says ' + JSON.stringify(L.aim) + ', and it is toward the person waiting there at 160,30');
         await at('pgw, chosen as a place on the street, seen on its own page,', L, [160, 30]); }
+      /* "Somewhere to go", pressed, with the dice turned until it falls on somebody of the kind asked: `ask` is what kind, read off
+         the destination it chose. Where the other plan puts him is worked out here, from his panel or the door that leads to him */
+      const any = async (from, to, ask, what) => {
+        await see(...from);
+        const d = await p.evaluate(ask => { const ok = new Function('d', 'return ' + ask), real = DICE.roll; mapDest = null;
+          try { for (let i = 0; i < 300; i++) { DICE.roll = () => (i + 0.5) / 300; document.getElementById('mapAny').click(); if (mapDest && ok(mapDest)) return { ...mapDest }; } } finally { DICE.roll = real; }
+          return null; }, ask);
+        if (!d) { F.push('"Somewhere to go" never chose ' + what + ', so carrying him across was not asked — that is not a pass'); return; }
+        const L = await see(...to), spot = await p.evaluate(d => { const q = planPanels().find(q => q.world === d.w); if (q) return [d.x + q.ox, d.y + q.oy]; const a = planPlace(d.w); return a && [a.gx, a.gy]; }, d);
+        await at(what + ', chosen by "Somewhere to go" and carried across,', L, spot || ['no', 'spot']); };
+      const ST = [S.st, mid[0], mid[1]], PG = ['pgw', 60, 30];
+      await any(PG, ST, 'd.w===__pg.st', 'somebody of the street');
+      await any(PG, ST, '!planDrawn().some(q=>q.world===d.w)&&d.w!=="pgw"&&d.w!=="pgr"', 'somebody behind a door of the street');
+      await any(ST, PG, 'd.w==="pgw"', 'somebody of pgw');
+      await any(ST, PG, 'd.w===__pg.st', 'somebody of the street, chosen there,');
+      await none();
+      if (onPaper) said.push('the street\'s plan is not shown on #mapcv by this shell, so ' + onPaper + ' of the clicks on where he is going were made on the paper, not on the screen');
+      /* ---- 3b · whole at the paper's edge ---- */
+      if (pg.btn[0] && pg.btn[1]) {
+        const zoomTo = n => p.evaluate(n => { for (let i = 0; i < 9; i++) planZoomBy(-1); for (let i = 0; i < n; i++) planZoomBy(1); }, n);
+        /* one person moved to each spot, nobody else on the page: [the spot, where he stands to choose it] */
+        const move = q => p.evaluate(q => { const n = WORLDS.pgw.npcs; if (!__pg.keep) __pg.keep = n; WORLDS.pgw.npcs = q ? [{ ...__pg.keep.find(e => e.npc === 'pgb'), x: q[0], y: q[1], fx: q[0], fy: q[1] }] : []; }, q);
+        const ports = await p.evaluate(() => { const k = PORTALSAT.pgw; PORTALSAT.pgw = {}; return k; });
+        for (const [steps, off] of [[0, 30], [4, 14]]) {
+          await see('pgw', 100, 30); await zoomTo(steps);
+          const three = async (x, y, fx, fy) => { await move(null); await p.evaluate(() => { mapDest = null; }); const you = (await see('pgw', x, y)).you;
+            await move([x, y]); const ring = (await see('pgw', x, y)).you, M = await see('pgw', fx, fy); await p.evaluate(([x, y]) => { mapDest = null; mapPick(x + 0.5, y + 0.5); }, [x, y]); const G = await p.evaluate(look); return { you, ring, going: G.going, M, G }; };
+          const mid2 = await three(100, 25, 100 - off, 25), when = steps ? ', at zoom 4' : '';
+          for (const [x, y, fx, fy, side] of [[199, 30, 199 - off, 30, 'east edge'], [0, 30, off, 30, 'west edge'], [40, 0, 40 + off, 0, 'north edge'], [40, 59, 40 + off, 59, 'south edge'], [199, 0, 199 - off, 0, 'north-east corner'], [0, 59, off, 59, 'south-west corner']]) {
+            const e = await three(x, y, fx, fy), where = 'on pgw\'s page at its ' + side + ' (' + x + ',' + y + ')' + when;
+            [['you', 'the ◉'], ['ring', 'the ring he is on a marked door'], ['going', 'where he is going, its disc and flag']].forEach(([k, n]) => { if (!(mid2[k].n > 20)) F.push('in the middle of pgw\'s page' + when + ' ' + n + ' was not found, so its edges were not asked — that is not a pass'); else if (!(e[k].n > mid2[k].n * 0.95)) F.push(where + ', ' + n + ' is cut: ' + (100 * e[k].n / mid2[k].n).toFixed(0) + ' in the hundred of what it is in the middle of the page');
+              /* and as wide and as high: a flag's point is little of its colour */
+              else if (e[k].w < mid2[k].w - 0.6 || e[k].h < mid2[k].h - 0.6) F.push(where + ', ' + n + ' is cut: ' + e[k].w.toFixed(1) + ' px wide and ' + e[k].h.toFixed(1) + ' high, and in the middle of the page ' + mid2[k].w.toFixed(1) + ' and ' + mid2[k].h.toFixed(1)); });
+            const m = e.M.marks[0], r = m ? m.R * 1.2 : 0; if (!m || m.x - r < 0 || m.y - r < 0 || m.x + r > e.M.w || m.y + r > e.M.h) F.push(where + ', a mark is not whole on the paper: its middle is at ' + (m ? m.x.toFixed(0) + ',' + m.y.toFixed(0) + ' of ' + e.M.w + ' by ' + e.M.h + ' and it reaches ' + r.toFixed(0) : 'nowhere'));
+            /* the disc is the tall part of the blue: its middle is the box's far side from the flag */
+            if (e.going.n && e.G.shown) { const [x0, y0, x1, y1] = e.going.box, R = 9.7 * e.G.one;
+              const g = await p.evaluate(([b, half]) => { const cv = document.getElementById('mapcv'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, blue = (x, y) => { const i = (y * cv.width + x) * 4; return Math.abs(d[i] - 85) < 20 && Math.abs(d[i + 1] - 174) < 20 && Math.abs(d[i + 2] - 242) < 20; };
+                /* the flag flies to the side of the box farther from the disc's middle; more than half its length out, past what the pole answers for */
+                const row = y => { let a = 1e9, z = -1; for (let x = b[0]; x < b[2]; x++) if (blue(x, y)) { a = Math.min(a, x); z = Math.max(z, x); } return [a, z]; };
+                const wide = q => q[1] - q[0];
+                const discLow = wide(row(Math.round(b[3] - half))) > wide(row(Math.round(b[1] + half))), cy = discLow ? b[3] - half : b[1] + half, dq = row(Math.round(cy)), mx = (dq[0] + dq[1]) / 2, end = b[2] - mx > mx - b[0] ? b[2] : b[0];
+                return { disc: [mx, cy], flag: [mx + (end - mx) * 0.6, discLow ? b[1] + half * 0.38 : b[3] - half * 0.38] }; }, [[x0, y0, x1, y1], R]);
+              for (const [n, q] of [['disc', g.disc], ['flag', g.flag]]) {
+                /* chosen, and then nobody waits there: a mark under the finger would clear it by itself, and what is asked is the disc and the flag */
+                await move([x, y]); await p.evaluate(([x, y]) => { mapDest = null; mapPick(x + 0.5, y + 0.5); }, [x, y]); await move(null);
+                await p.mouse.click(e.G.left + q[0] * e.G.css, e.G.top + q[1] * e.G.css);
+                if (await p.evaluate(() => !!mapDest)) F.push(where + ', a click on the ' + n + ' of where he is going does not clear it'); } }
+          }
+          /* the finger, from where the mark is drawn: at the whole page it stands four tiles in from the last column */
+          if (!steps) { await move([199, 30]); await see('pgw', 100, 30); const got = await p.evaluate(() => { mapDest = null; mapPick(199.5 - 19, 30.5); const w = mapDest && mapDest.who; mapDest = null; return w; });
+            if (got !== 'pgb') F.push('on pgw\'s page a tap a fingertip from where the mark at its east edge is drawn chose ' + got); }
+        }
+        await p.evaluate(k => { PORTALSAT.pgw = k; WORLDS.pgw.npcs = __pg.keep; mapDest = null; }, ports); await see('pgw', 100, 30); await zoomTo(0);
+      }
       /* a place no door leads out of: nothing of the street is on its map, and nothing breaks */
       await see(S.st, mid[0], mid[1]); await choose(...S.person);
       const shut = await p.evaluate(() => { const keep = PORTALSAT.pgw; PORTALSAT.pgw = {}; try { __go('pgw', 60, 30); return { to: typeof destXY === 'function' ? destXY() : 'where it was chosen', took: mapPick(5, 50), dest: !!mapDest }; } finally { PORTALSAT.pgw = keep; } });
@@ -270,7 +376,7 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
         if (Math.abs(dir.mark - 200 / 38) > 1e-9) F.push('m.mark on a page 200 tiles wide is ' + dir.mark + ', and it is ' + (200 / 38));
         if (dir.stMark !== 1) F.push('m.mark on the street\'s panel is ' + dir.stMark + ', and it is 1'); }
       await p.setViewportSize({ width: 1280, height: 800 }); await rafs(p); const s1280 = await size('1280 px'); await p.setViewportSize(phone.viewport);
-      if (!F.length && s1280) said.push('a page of its own shows its place alone; the ◉ reaches ' + pg.ring.toFixed(1) + ' px on the screen at 390 px wide (' + st.ring.toFixed(1) + ' on the street) and ' + s1280.pg.ring.toFixed(1) + ' at 1280 (' + s1280.st.ring.toFixed(1) + '); its zoom is its own, to 4, and gone with it; a destination is carried across both ways; a drawing starts from the directory look to the pixel');
+      if (!F.length && s1280) said.push('a page of its own shows its place alone; the ◉ reaches ' + pg.ring.toFixed(1) + ' px on the screen at 390 px wide and ' + s1280.pg.ring.toFixed(1) + ' at 1280, ' + pg.far.toFixed(1) + ' px of an ordinary plan, and ' + st.far.toFixed(1) + ' on the street; at the paper\'s edge it, its ring, a mark and where he is going are whole; its zoom is its own, to 4, and gone with it; a destination is carried across both ways; a drawing starts from the directory look to the pixel');
     }
     if (errs.length) F.push('the page with a page of its own on the map threw: ' + errs[0]);
   } finally { await ctx.close(); }

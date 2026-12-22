@@ -10196,7 +10196,8 @@ function drawMark(g,cx,cy,k,r){ /* ONE painter, two surfaces: the plan and its o
 let mapDest=null; /* {w,x,y} — ONE at a time, and never saved. A destination is what you are doing
                      right now; a saved one is the list A3 bans, wearing a compass. */
 /* WHERE YOU ARE GOING IS DRAWN, on the paper, in canvas pixels at s a tile: the centre of the disc it stands in, the
-   disc's radius, and which way its flag flies (U=1 above its door; U=-1 below a door on the paper's top row, which has
+   disc's radius, which side of its pole the flag flies (F: 1 to the right; -1 to the left, only on a page, where the paper
+   ends before a flag's length, planKeep), and which way its flag flies (U=1 above its door; U=-1 below a door on the paper's top row, which has
    no room above it, so where you are going is never off the map). drawPlanMarks draws it from here and a tap is held
    against it here (destTapped), so the spot a finger clears is the spot the eye sees. */
 /* the tile of the plan now shown where it is drawn (grep "A PAGE OF ITS OWN ON THE MAP"): as it was chosen on the plan it was
@@ -10213,13 +10214,13 @@ function destXY(){
   const at=planPlace(d.w);return at?[at.gx,at.gy]:null;}
 function destSpot(s){
   const at=destXY();if(!at)return null;
-  const cx=at[0]*s+s/2,cy=at[1]*s+s/2,R=s*0.86;
-  return {cx,cy,R,U:(cy+PLANTOP-R*2.1<0)?-1:1};}
+  const R=s*0.86,[cx,cy]=planKeep(at[0],at[1],s,R+1.4);
+  return {cx,cy,R,U:(cy+PLANTOP-R*2.1<0)?-1:1,F:1};}
 /* the destination where the zoom draws it: its place moved by Z, its size as at zoom 1, its flag below it where above would
    leave the frame; with no Z, destSpot itself */
 function destSpotZ(s,Z){
   const d=destSpot(s);if(!Z||!d)return d;
-  const [cx,cy]=Z(d.cx,d.cy);return {cx,cy,R:d.R,U:(cy-d.R*2.1<0)?-1:1};}
+  const [cx,cy]=Z(d.cx,d.cy);return {cx,cy,R:d.R,U:(cy-d.R*2.1<0)?-1:1,F:planView.page&&cx+d.R*1.5>Z(planView.W,0)[0]?-1:1};}
 function drawPlanMarks(g2,s,Z){   /* Z: where the zoom puts a place on the plan (grep "A WORLD'S OWN DRAWING OF ITS MAP"); none, where it is */
   /* while one mark is chosen the others step back, because "this one" is only visible against
      "not those" — the half of legibility that is always left out (owner, 2026-09-16) */
@@ -10227,7 +10228,7 @@ function drawPlanMarks(g2,s,Z){   /* Z: where the zoom puts a place on the plan 
   planMarks().forEach(m=>{const here=chosen===(m.gx+","+m.gy);
     if(here)return;                                     /* the chosen one is drawn last, on its flag */
     g2.save();if(chosen)g2.globalAlpha=0.38;
-    const [mx,my]=Z?Z(m.gx*s+s/2,m.gy*s+s/2):[m.gx*s+s/2,m.gy*s+s/2];
+    const at=planKeep(m.gx,m.gy,s,PLANMARKR),[mx,my]=Z?Z(at[0],at[1]):at;
     drawMark(g2,mx,my,m.k,s*0.56);                      /* gx,gy: this is paper */
     g2.restore();});
   if(!to)return;
@@ -10243,7 +10244,7 @@ function drawPlanMarks(g2,s,Z){   /* Z: where the zoom puts a place on the plan 
      the paper whatever is behind it, and every other mark on the plan is dimmed. The last one is
      the cheap half of legibility and the half that is always forgotten — "this one" is only ever
      visible against "not those". */
-  const {cx,cy,R,U}=destSpotZ(s,Z);    /* on the top row its flag hangs below the door; everywhere else it flies above, as it did */
+  const {cx,cy,R,U,F}=destSpotZ(s,Z);    /* on the top row its flag hangs below the door; everywhere else it flies above, as it did */
   g2.save();
   g2.fillStyle=DESTMARK.field;                               /* a soft field, so the eye lands here first */
   g2.beginPath();g2.arc(cx,cy,R*1.5,0,7);g2.fill();
@@ -10252,10 +10253,10 @@ function drawPlanMarks(g2,s,Z){   /* Z: where the zoom puts a place on the plan 
   g2.strokeStyle=DESTMARK.pole;g2.lineWidth=Math.max(1.4,s*0.16);
   g2.beginPath();g2.moveTo(cx,cy);g2.lineTo(cx,cy-U*R*2.1);g2.stroke();
   g2.fillStyle=DESTMARK.c;                                    /* the flag itself */
-  g2.beginPath();g2.moveTo(cx,cy-U*R*2.1);g2.lineTo(cx+R*1.5,cy-U*R*1.72);
+  g2.beginPath();g2.moveTo(cx,cy-U*R*2.1);g2.lineTo(cx+F*R*1.5,cy-U*R*1.72);
   g2.lineTo(cx,cy-U*R*1.34);g2.closePath();g2.fill();
   g2.fillStyle="rgba(255,255,255,.34)";
-  g2.beginPath();g2.moveTo(cx,cy-U*R*2.1);g2.lineTo(cx+R*1.5,cy-U*R*1.72);g2.lineTo(cx,cy-U*R*1.9);g2.closePath();g2.fill();
+  g2.beginPath();g2.moveTo(cx,cy-U*R*2.1);g2.lineTo(cx+F*R*1.5,cy-U*R*1.72);g2.lineTo(cx,cy-U*R*1.9);g2.closePath();g2.fill();
   g2.fillStyle="#F4F1EA";                                     /* the disc the mark stands in */
   g2.beginPath();g2.arc(cx,cy,R,0,7);g2.fill();
   g2.lineWidth=Math.max(2,s*0.22);g2.strokeStyle=DESTMARK.c;
@@ -10328,16 +10329,17 @@ function mapLegend(){
 function destTapped(X,Y){
   const Z=planAt();if(Z)[X,Y]=Z(X,Y);   /* zoomed, or a page: where it is drawn */
   const s=10,at=destSpotZ(s,Z);if(!at)return false;
-  const {cx,cy,R,U}=at,k=1.5,yA=cy-U*R*2.1,yB=cy-U*R*1.34;
+  const {cx,cy,R,U,F}=at,k=1.5,yA=cy-U*R*2.1,yB=cy-U*R*1.34;
   if(Math.hypot(X-cx,Y-cy)<=R+Math.max(2,s*0.22)/2+k)return true;                                /* the disc, and its edge */
   if(Math.abs(X-cx)<=Math.max(1.4,s*0.16)/2+1+k&&Y>=Math.min(cy,yA)-k&&Y<=Math.max(cy,yA)+k)return true;   /* the pole */
-  return X>=cx-k&&X<=cx+R*1.5+k&&Y>=Math.min(yA,yB)-k&&Y<=Math.max(yA,yB)+k;}                   /* the flag */
+  return (X-cx)*F>=-k&&(X-cx)*F<=R*1.5+k&&Y>=Math.min(yA,yB)-k&&Y<=Math.max(yA,yB)+k;}                   /* the flag */
 function mapPick(tx,ty){ /* tile coords, fractional — it is a finger, not a cursor */
   if(mapDest&&destTapped(tx*10,ty*10)){mapDest=null;drawTown();setWorldTag();mapNoteSet();return true;}
   let best=null,bd=1e9;
   /* the finger is on PAPER, so the hit test is against gx,gy — and what gets STORED is the
      world position, because that is what the street arrow will be pointed at */
-  planMarks().forEach(m=>{const dx=m.gx+0.5-tx,dy=m.gy+0.5-ty,d=dx*dx+dy*dy;if(d<bd){bd=d;best=m;}});
+  planMarks().forEach(m=>{let mx=m.gx+0.5,my=m.gy+0.5;if(planView.page){const at=planKeep(m.gx,m.gy,10,PLANMARKR);mx=at[0]/10;my=at[1]/10;}   /* where it is drawn */
+    const dx=mx-tx,dy=my-ty,d=dx*dx+dy*dy;if(d<bd){bd=d;best=m;}});
   const far=3*Math.max(1,planView.u/planView.z);   /* and on a page wider than an ordinary plan, the same fingertip */
   if(!best||bd>far*far)return false;  /* three tiles ≈ 30 canvas px ≈ a fingertip; a miss changes nothing */
   const to=mapDest&&destMoved()?destXY():null;     /* chosen on another plan: it is this mark where it is drawn on it */
@@ -10804,6 +10806,11 @@ function planTile(g2,ww,x,y,sx,sy,s,col){
      (the context is scaled by it once and every place divided by it, planAt), so each keeps the size on the screen it has
      on an ordinary plan. The finger's reach is that many times farther on the paper too (destTapped, mapPick). A page's
      canvas is always the finer, smoothed one (planViewSet).
+   · AND WHOLE ON THE PAPER. Drawn that much larger, what stands on a door at a page's edge would hang over the edge and be
+     cut there, and the way out is where every visit begins. So on a page the ◉, its ring, a mark and where you are going
+     are drawn no nearer the paper's edge than they reach (planKeep: a few px on the screen, less the nearer the zoom, and
+     what stands on one door stays together), and a flag with no room to its right flies to the left. The finger reads the
+     same places. The edge is the paper's, never the frame's: what the zoom has moved out of view stays out of view.
    · WHERE YOU ARE GOING, SEEN ON ANOTHER PLAN THAN THE ONE IT WAS CHOSEN ON, is drawn where the plan now shown puts it
      (destXY): its own spot where its world is drawn, else the door that leads to it. A door chosen as a place (nobody's
      name on it) has no spot of its own in that place: there it is the first person waiting, else the way out (destOwn). A
@@ -11153,21 +11160,29 @@ const PLANZ=(()=>{const Z=typeof PLANZOOM!=="undefined"?PLANZOOM:(PLANDIRS.size?
   const m=Z===true?undefined:Z.max,hi=typeof m==="number"&&isFinite(m)?Math.max(1.5,Math.min(6,m)):3;
   return {on:true,levels:planZSteps(hi)};})();
 let planZoomAt=0;   /* which of PLANZ.levels the map is at: 0 is the whole plan */
-let planView={on:false,k:1,z:1,tx:0,ty:0,u:1};   /* how the plan was last drawn: k canvas px a px of the plan, zoom z, moved by tx,ty; u: how many times larger what keeps its size is drawn (a page's, else 1) */
+let planView={on:false,k:1,z:1,tx:0,ty:0,u:1,page:false};   /* how the plan was last drawn: k canvas px a px of the plan, zoom z, moved by tx,ty; u: how many times larger what keeps its size is drawn (a page's, else 1); page: whether it was a page, and then W,H its paper in px of the plan, with the line under it while the whole plan is shown */
 /* where the plan's px x,y is drawn, in the px what keeps its size is drawn in; null where the plan is drawn as it is */
 const planAt=()=>{const {on,z,tx,ty,u}=planView;return on?(x,y)=>[(tx+z*x)/u,(ty+z*y)/u]:null;};
+/* where what stands on the tile gx,gy is drawn, in px of the plan at s a tile: its middle; and on a page (grep "AND WHOLE ON
+   THE PAPER") held inside the paper by its reach, r px at the size it is drawn. On the tile you stand on, where you are a
+   ring round it, that is the ring's reach for the ring and for what is inside it, so the two keep one middle */
+const PLANMARKR=9,PLANYOUR=7;   /* how far a mark reaches with its halo, and the ◉ with its edge */
+function planKeep(gx,gy,s,r){
+  const V=planView,x=gx*s+s/2,y=gy*s+s/2;if(!V.page)return [x,y];
+  const dot=planHere(),ring=dot&&dot[0]===gx&&dot[1]===gy?youRing(dot):0,q=(ring?ring+4:r)*V.u/V.z;
+  return [Math.max(q,Math.min(V.W-q,x)),Math.max(q,Math.min(V.H-q,y))];}
 const planZoomNow=()=>{const pg=planPageNow();return pg||{levels:PLANZ.levels,at:planZoomAt};};
 const planCapH=u=>Math.round(18*u);   /* the line under the plan, in px of the plan */
 /* how many canvas px a px of the plan (PLANRES), at the zoom chosen, centred on where you are and held inside the paper.
    W,H: the plan at 10 a tile, without the line under it */
 function planViewSet(W,H,s){
   const pg=planPageNow(),Q=planZoomNow(),u=pg?Math.max(1,W/s/PLANWIDE):1;
-  if(!PLANZ.on&&!pg)return planView={on:false,k:1,z:1,tx:0,ty:0,u};
+  if(!PLANZ.on&&!pg)return planView={on:false,k:1,z:1,tx:0,ty:0,u,page:false};
   const z=Q.levels[Q.at]||1,dot=planHere(),cx=dot?dot[0]*s+s/2:W/2,cy=dot?dot[1]*s+s/2:H/2;
   const dpr=Math.max(1,Math.min(4,+window.devicePixelRatio||1)),fit=Math.max(1,Math.floor(PLANMAXPX/Math.max(W,H+planCapH(u)+PLANTOP)));
   const k=Math.max(1,Math.min(fit,Math.ceil((innerWidth||W)*dpr/W)));   /* PLANRES */
   const tx=Math.min(0,Math.max(W-W*z,W/2-cx*z)),ty=Math.min(0,Math.max(H-H*z,H/2-cy*z));
-  return planView={on:true,k,z,tx,ty,u};}
+  return planView={on:true,k,z,tx,ty,u,page:!!pg,W,H:H+(pg&&z===1?planCapH(u):0)};}
 function planZoomBy(d){
   const Q=planZoomNow(),i=Math.max(0,Math.min(Q.levels.length-1,Q.at+d));
   if(i===Q.at)return;if(planPageNow())Q.at=i;else planZoomAt=i;drawTown();planZoomBtns();}
@@ -11189,6 +11204,7 @@ function planZoomBtns(){
     const b=$(id);if(!b)return;b.setAttribute("aria-label",name);b.title=name;
     b.setAttribute("aria-disabled",end?"true":"false");b.style.opacity=end?"0.45":"1";});
   row.setAttribute("aria-label",(t.zoomIn||uiDef("zoomIn"))+" / "+(t.zoomOut||uiDef("zoomOut")));}
+let mapOwnIR=null;   /* what the shell itself says of the map canvas's image-rendering, kept while a smoothed plan is shown; null: not touched */
 function drawTown(){
   const mc=$("mapcv"),g2=mc.getContext("2d"),s=10,panels=planPanels();
   const PW=Math.max(...panels.map(p2=>p2.ox+WORLDS[p2.world].W));
@@ -11196,8 +11212,8 @@ function drawTown(){
   const w={W:PW,H:PH};
   const V=planViewSet(PW*s,PH*s,s),CW=PW*s,capH=planCapH(V.u),CH=PH*s+capH+PLANTOP;   /* CW,CH: the canvas in px of the plan; the canvas itself is V.k times that */
   mc.width=CW*V.k;mc.height=CH*V.k;
-  if(V.on){mc.style.imageRendering="auto";if(V.k!==1)g2.scale(V.k,V.k);}
-  else if(mc.style.imageRendering)mc.style.imageRendering="";   /* a page left: the plan is shown as it always was */
+  if(V.on){if(mapOwnIR===null)mapOwnIR=mc.style.imageRendering;mc.style.imageRendering="auto";if(V.k!==1)g2.scale(V.k,V.k);}
+  else if(mapOwnIR!==null){mc.style.imageRendering=mapOwnIR;mapOwnIR=null;}   /* a page left: the canvas has the shell's own word again; and where no page was shown it is never touched */
   /* ---- THE PLAN IS A PIECE OF PAPER (2026-09-15) ----
      It was one flat #EFE9DA fill with flat squares on it, which is a data visualisation of a
      street and not a map of one — the same fault as every mock that day: the drawing was fine and
@@ -11270,7 +11286,7 @@ function drawTown(){
   if(g2.letterSpacing!==undefined)g2.letterSpacing="0px";
   if(pg)g2.restore();
   if(V.on)pinned();
-  const ring=youRing(dot),[dx2,dy2]=!dot?[0,0]:Z?Z(dot[0]*s+s/2,dot[1]*s+s/2):[dot[0]*s+s/2,dot[1]*s+s/2];   /* where the ◉ is drawn */
+  const ring=youRing(dot),at2=dot?planKeep(dot[0],dot[1],s,PLANYOUR):[0,0],[dx2,dy2]=dot&&Z?Z(at2[0],at2[1]):at2;   /* where the ◉ is drawn */
   if(ring){                                                     /* a ring: your glow and shadow go UNDER the marker */
     const hal=g2.createRadialGradient(dx2,dy2,1,dx2,dy2,15);
     hal.addColorStop(0,"rgba(122,63,224,.34)");hal.addColorStop(1,"rgba(122,63,224,0)");

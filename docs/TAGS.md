@@ -521,7 +521,8 @@ helper, and the person who hits it will be reading their content files, not `san
   each `{}` or `{zoom}` (`1.5`–`6`): while the player stands in that world the map is that world alone, at 0,0; everywhere
   else it is what `TOWNPLAN` says, and a page joins no other map. `zoom` is that page's alone, and `PLANZOOM` has no say on it.
   On a page wider than 38 tiles everything drawn at its size is drawn larger by one number, handed to the world's own drawing
-  as `m.mark` (1 on every other map); `m.directory()` draws the engine's directory look of the panel, during the call only.
+  as `m.mark` (1 on every other map), and held whole inside the paper; `m.directory()` draws the engine's directory look of
+  the panel, during the call only.
   Rule 1: the name says what it is, a page of the plan. Rule 2 passes: any world large enough to need a map has one. No
   collision: `TOWNPLAN` lays panels on one sheet, this turns the sheet. Faults make no page and are told once at boot in red.
   **Leaving it out is today's map, pixel for pixel** (`test/lib/mapseam.js`, `test/lib/mappage.js`). **Not** decided: a page
