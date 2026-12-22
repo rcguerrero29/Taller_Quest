@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v379";
+const GAMEV="mq-v380";
+/* mq-v380 (2026-12-22): a world may be a page of its own on the map (PLANPAGE), with a zoom of its own; no world here is one, so this map is the one it was */
 /* mq-v379 (2026-12-22): getting off where the motorbike would shut a door or the only way through, he and it roll back first, seated */
 /* mq-v378 (2026-12-21): the motorbike's wheels turn about their axles as he rides, as fast as it goes, still when parked */
 /* mq-v377 (2026-12-21): a way out on a world's edge marked ride takes him and the motorbike through together, seated */

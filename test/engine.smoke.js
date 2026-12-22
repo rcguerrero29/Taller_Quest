@@ -12013,9 +12013,16 @@ function findChromium() {
     /* THE WORDS THE MAP WRITES UNDER ITSELF, read as its canvas is asked to write them: the plan is drawn again with the
        canvas's own fillText listened to, and what lands in the strip under the plan is the caption */
     const captionNow = () => { const src = document.getElementById('mapcv'), g = src.getContext('2d'), said = [], real = g.fillText;
-      g.fillText = function (t, x, y, ...r) { said.push([String(t), y]); return real.call(this, t, x, y, ...r); };
+      /* the strip is 18 px at the size the words are drawn: on a page of its own (PLANPAGE) both are larger, so each word is
+         read where the canvas puts it, by its own transform */
+      g.fillText = function (t, x, y, ...r) { const m = this.getTransform(); said.push([String(t), m.b * x + m.d * y + m.f, m.d]); return real.call(this, t, x, y, ...r); };
       try { drawTown(); } finally { delete g.fillText; if (g.fillText !== real) g.fillText = real; }
-      return said.filter(([, y]) => y > src.height - 18.5).map(([t]) => t).join(' ').replace(/\s+/g, ' ').trim(); };
+      return said.filter(([, y, k]) => y > src.height - 18.5 * k).map(([t]) => t).join(' ').replace(/\s+/g, ' ').trim(); };
+    /* A PAGE OF ITS OWN ON THE MAP (PLANPAGE, mq-v380): standing in a world the pack names there, the map is that place alone.
+       So what "the streets the plan draws" are is asked standing outside every page, and in a page the plan is asked to be
+       that place and nothing else. The names are the pack's own, never the engine's answer */
+    const PAGEHELP = `window.__mqPages = () => typeof PLANPAGE === 'object' && PLANPAGE ? Object.keys(PLANPAGE) : [];
+      window.__mqStreets = () => { const was = world, pages = __mqPages(), out = Object.keys(WORLDS).find(id => !pages.includes(id)); if (out) world = out; try { return planPanels(); } finally { world = was; } };`;
     /* THE ◉ IS A DISC, OR A RING ROUND A MARKER (2026-11-07). Where the ◉ would cover a marker at your own door, or the
        destination chosen there, you are drawn as a violet ring round that door with the marker whole inside it. So the ◉
        is found as a shape, not an average: a circle is fitted to its violet pixels (least squares, Kasa's fit, on
@@ -12046,7 +12053,9 @@ function findChromium() {
       const shown = [...ov.querySelectorAll('canvas')].filter(c => c.width && c.height && c.getClientRects().length && c.getBoundingClientRect().width > 40)
         .sort((a, b) => area(b) - area(a))[0] || null;
       const sheet = __mqYou(src), seen = shown ? __mqYou(shown) : { n: 0 };
-      const out = { shown: !!shown, sheet: sheet.n, seen: seen.n, tile: sheet.n ? [Math.floor(sheet.cx / 10), Math.floor(sheet.cy / 10)] : null, ring: !!sheet.n && !sheet.disc, alone: false, cover: [], under: [] };
+      /* a tile is 10 px of the canvas; on a page of its own a small place is drawn larger (a whole number of canvas px a px) */
+      const only = planPanels(), tpx = only.length === 1 && only[0].world === world ? src.width / WORLDS[world].W : 10;
+      const out = { shown: !!shown, sheet: sheet.n, seen: seen.n, tile: sheet.n ? [Math.floor(sheet.cx / tpx), Math.floor(sheet.cy / tpx)] : null, ring: !!sheet.n && !sheet.disc, alone: false, cover: [], under: [] };
       const ring = rad => [[0, 0]].concat([0, 1, 2, 3, 4, 5, 6, 7].map(q => [Math.cos(q * Math.PI / 4) * rad, Math.sin(q * Math.PI / 4) * rad]));
       if (shown && seen.n) {   /* where a finger lands: the box may letterbox the canvas (object-fit: contain) */
         const r = shown.getBoundingClientRect(), k = Math.min(r.width / shown.width, r.height / shown.height);
@@ -12084,6 +12093,7 @@ function findChromium() {
           out.alone = !planMarks().some(m => m.gx === tx && m.gy === ty) && !(mapDest && mapDest.gx === tx && mapDest.gy === ty); } }
       const panels = planPanels(), mine = panels.find(q => q.world === world), drawnW = new Set(panels.map(q => q.world));
       out.mine = mine ? [Math.round(fx) + mine.ox, Math.round(fy) + mine.oy] : null;
+      out.plan = panels.map(q => q.world); out.size = [WORLDS[world].W, WORLDS[world].H]; out.reach = (sheet.ro || 0) / tpx;
       if (out.tile && !mine) { const [tx, ty] = out.tile;
         const pn = panels.find(q => tx >= q.ox && ty >= q.oy && tx < q.ox + WORLDS[q.world].W && ty < q.oy + WORLDS[q.world].H);
         const d = pn ? portalsOf(pn.world).find(q => q.x === tx - pn.ox && q.y === ty - pn.oy) : null;
@@ -12122,13 +12132,14 @@ function findChromium() {
       else {
         await p.evaluate(() => { if (typeof CAMS !== 'undefined' && CAMS.includes('top')) camSet('top'); });
         const promise = await p.evaluate(() => lang === 'es' ? '◉ estás aquí' : '◉ you are here');   /* in the language the game is in */
+        await p.evaluate(PAGEHELP);
         for (const grown of [false, true]) {
           const when = grown ? 'with every district open' : 'at the start of a game';
           const spots = await p.evaluate(grown => {
             if (grown && typeof CHAPTERS !== 'undefined' && typeof applyGrowth === 'function') {
               CHAPTERS.forEach(c => (c.quests || []).forEach(i => done.add(i))); chSeen = CHAPTERS.length; applyGrowth(); }
             if (typeof planPanels !== 'function' || typeof portalsOf !== 'function') return null;
-            const drawn = new Set(planPanels().map(q => q.world)), M = typeof MAPDOT !== 'undefined' ? MAPDOT : {};
+            const pages = __mqPages(), drawn = new Set(__mqStreets().map(q => q.world)), M = typeof MAPDOT !== 'undefined' ? MAPDOT : {};
             /* the doors, followed from the streets the plan draws: a door from a placed world places the world it opens */
             const follow = seed => { const s = new Set(seed);
               for (let more = true; more;) { more = false;
@@ -12142,11 +12153,15 @@ function findChromium() {
             const free = id => { const w = WORLDS[id]; for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) if (!SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N') return [x, y]; return [0, 0]; };
             return [PL.home].concat(Object.keys(WORLDS).filter(id => id !== PL.home)).filter(id => WORLDS[id]).map(id => ({
               id, name: (T().locs || {})[id] || id, drawn: drawn.has(id), byDoor: byDoor.has(id), spot: !byDoor.has(id) && M[id] ? M[id].slice(0, 2) : null,
-              placed: byDoor.has(id) || declared.has(id), at: land[id] || free(id) })); }, grown);
+              placed: byDoor.has(id) || declared.has(id), at: land[id] || free(id), page: pages.includes(id) }))
+              /* a page is asked twice: where you arrive, and on the free square nearest its middle, where nothing holds the ◉ in from the paper's edge */
+              .flatMap(q => { if (!q.page) return [q]; const w = WORLDS[q.id]; let best = null, d = 1e9;
+                for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) { const e = Math.hypot(x - w.W / 2, y - w.H / 2); if (e < d && !SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N') { d = e; best = [x, y]; } }
+                return best ? [q, { ...q, at: best, mid: true }] : [q]; }); }, grown);
           if (!spots) { MP.push('this engine has no plan panels or doors to ask, so where the map puts you was not measured'); break; }
-          const none = [], hidden = [], under = [], notHere = [], offDoor = [], notYours = [], unplaced = [], silent = [], promised = [], alone = [], rings = []; let opened = 0;
+          const none = [], hidden = [], under = [], notHere = [], offDoor = [], notYours = [], unplaced = [], silent = [], promised = [], alone = [], rings = [], notAlone = [], paged = []; let opened = 0;
           for (const s of spots) {
-            if (!s.placed) { unplaced.push(s.name); continue; }
+            if (!s.placed && !s.page) { unplaced.push(s.name); continue; }
             await p.evaluate(([w, x, y]) => { document.querySelectorAll('.settings').forEach(q => { q.hidden = true; });
               world = w; px = fx = x; py = fy = y; moving = false; held = null; mapDest = null; setWorldTag(); }, [s.id, s.at[0], s.at[1]]);
             await rafs(p);
@@ -12159,7 +12174,13 @@ function findChromium() {
             if (m.cover.length) hidden.push(s.name + ' (a finger on the ◉ lands on ' + m.cover.join(', ') + ')');
             if (m.under.length) under.push(s.name + ' (' + m.under.slice(0, 3).join(' · ') + ' where the ◉ should be' + (m.ring ? ', on the ring round its door' : '') + ')');
             if (m.ring) { rings.push(s.name); if (m.alone) alone.push(s.name + ' (a ring at ' + m.tile + ')'); }
-            if (s.drawn) { if (!m.mine || m.tile[0] !== m.mine[0] || m.tile[1] !== m.mine[1]) notHere.push(s.name + ' (drawn at ' + m.tile + ', standing at ' + m.mine + ')'); }
+            if (s.page) { paged.push(s.name + ' at ' + s.at);
+              if (m.plan.join() !== s.id) notAlone.push(s.name + ' (the plan draws ' + (m.plan.join(', ') || 'nothing') + ')');
+              /* the ◉ on your square; near the paper's edge drawn in from it, only as far as keeps it whole: its middle no farther
+                 in than half as far again as its own violet reaches, and only from an edge (in whole tiles, rounded up) */
+              else { const R = Math.ceil(1.5 * m.reach), off = [0, 1].map(i => m.tile ? m.tile[i] - s.at[i] : 99), in1 = (i, n) => off[i] === 0 || (off[i] > 0 && s.at[i] < R && m.tile[i] <= R) || (off[i] < 0 && s.at[i] >= n - R && m.tile[i] >= n - 1 - R);
+                if (!in1(0, m.size[0]) || !in1(1, m.size[1]) || (s.mid && (off[0] || off[1]))) notHere.push(s.name + ' (drawn at ' + m.tile + ', standing at ' + s.at + ', on a page of its own)'); } }
+            else if (s.drawn) { if (!m.mine || m.tile[0] !== m.mine[0] || m.tile[1] !== m.mine[1]) notHere.push(s.name + ' (drawn at ' + m.tile + ', standing at ' + m.mine + ')'); }
             else if (s.byDoor) { if (!m.door) offDoor.push(s.name + ' (drawn at ' + m.tile + (m.on ? ' on ' + m.on : ', on no street the plan draws') + ')');
               else if (!m.yours) notYours.push(s.name + ' (drawn on ' + m.doorOf + '\'s door at ' + m.tile + ')'); }
             else if (s.spot && (m.tile[0] !== s.spot[0] || m.tile[1] !== s.spot[1])) offDoor.push(s.name + ' (drawn at ' + m.tile + ', and its own spot on the plan is ' + s.spot + ')');
@@ -12167,6 +12188,10 @@ function findChromium() {
           if (none.length) MP.push('I opened the map in ' + none[0] + ' and it doesn\'t show where I am' + (none.length > 1 ? ' — nor in ' + none.slice(1).join(', ') : '') +
             ' (' + none.length + ' of ' + opened + ' places, ' + when + '; the paper has no ◉)');
           if (promised.length) MP.push('Where the map can\'t show me, it still promises the ◉ under itself: in ' + promised.join('; ') + ' (' + when + ')');
+          if (notAlone.length) MP.push('In ' + notAlone.join('; ') + ', a place with a page of its own on the map, the map is not that place alone (' + when + ')');
+          const lost = (await p.evaluate(() => __mqPages().filter(id => !WORLDS[id])));
+          if (lost.length) MP.push('PLANPAGE gives a page of its own to ' + lost.join(', ') + ', and this game has no such place, so nothing was asked of it (' + when + ')');
+          if (paged.length) MN.push('COUNT-ONLY: ' + when + ', the map was opened on ' + paged.length + ' square(s) of a place with a page of its own: ' + paged.join(', '));
           if (silent.length) MP.push('The map shows where I am and the line under it does not say so: in ' + silent.join('; ') + ' (' + when + ')');
           if (hidden.length) MP.push('I opened the map and can\'t see where I am: the ◉ is drawn, and in ' + hidden.join('; ') + ' (' + when + ')');
           if (under.length) MP.push('I opened the map and the ◉ is under something else drawn on the plan, in ' + under.join('; ') + ' (' + when + ') — you can always see yourself, so the ◉ is drawn last');
@@ -12182,21 +12207,23 @@ function findChromium() {
                where the ◉ is drawn, the words carry "◉ you are here" ("◉ estás aquí"); in a planted place with no door, no
                street and no spot of its own, where no ◉ is drawn, they carry no ◉ at all. */
         const cap = await p.evaluate(() => {
-          const out = { langs: [], silent: [], promised: [], dotted: 0, none: [] }, nowhere = '__mapNowhere';
+          const out = { langs: [], silent: [], promised: [], dotted: 0, none: [], pages: [] }, nowhere = '__mapNowhere';
           const src = document.getElementById('mapcv'), g = src.getContext('2d');
           const say = () => { const said = [], real = g.fillText;   /* the same reading as captionNow, in this page */
-            g.fillText = function (t, x, y, ...r) { said.push([String(t), y]); return real.call(this, t, x, y, ...r); };
+            g.fillText = function (t, x, y, ...r) { const m = this.getTransform(); said.push([String(t), m.b * x + m.d * y + m.f, m.d]); return real.call(this, t, x, y, ...r); };
             try { drawTown(); } finally { delete g.fillText; if (g.fillText !== real) g.fillText = real; }
-            return said.filter(([, y]) => y > src.height - 18.5).map(([t]) => t).join(' ').replace(/\s+/g, ' ').trim(); };
+            return said.filter(([, y, k]) => y > src.height - 18.5 * k).map(([t]) => t).join(' ').replace(/\s+/g, ' ').trim(); };
           const purple = () => { const d = g.getImageData(0, 0, src.width, src.height).data; let n = 0;
             for (let i = 0; i < d.length; i += 4) { const a = d[i] - 122, b = d[i + 1] - 63, e = d[i + 2] - 224; if (a * a + b * b + e * e < 900) n++; } return n; };
-          const was = { world, px, py, fx, fy, mapDest, lang }, pn = planPanels()[0];
+          const was = { world, px, py, fx, fy, mapDest, lang }, pn = __mqStreets()[0];
           try {
             mapDest = null;
             ['en', 'es'].filter(L => typeof UI !== 'undefined' && UI[L]).forEach(L => { lang = L; out.langs.push(L);
               world = pn.world; py = fy = 0; px = fx = 0; const a = say();
               if (!purple()) out.none.push(L);
               else if (!a.includes(L === 'es' ? '◉ estás aquí' : '◉ you are here')) out.silent.push([L, a]);
+              __mqPages().filter(id => WORLDS[id]).forEach(id => { world = id; py = fy = 0; px = fx = 0; const b = say(), nm = (T().locs || {})[id] || id;   /* and on a page of its own, the same words */
+                if (!purple()) out.pages.push([L, nm, null]); else if (!b.includes(L === 'es' ? '◉ estás aquí' : '◉ you are here')) out.pages.push([L, nm, b]); });
               WORLDS[nowhere] = { W: 5, H: 5, rows: ['.....', '.....', '.....', '.....', '.....'], grid: [0, 1, 2, 3, 4].map(() => '.....'.split('')), npcs: [] };
               world = nowhere; px = fx = 2; py = fy = 2;
               const c = say(), n = purple(); delete WORLDS[nowhere];
@@ -12206,6 +12233,7 @@ function findChromium() {
         if (!cap.langs.length) MP.push('this game declares no words in English or Spanish, so the caption under the map was not read');
         if (cap.none.length) MP.push('standing on a street the plan draws, the map drew no ◉ (' + cap.none.map(inLang).join(', ') + '), so what it says under itself where it shows me could not be read — nothing to measure is not a pass');
         cap.silent.forEach(([L, w]) => MP.push('The map shows where I am on the street and the line under it does not say so (' + inLang(L) + '): “' + w + '”'));
+        cap.pages.forEach(([L, nm, w]) => MP.push('Standing in ' + nm + ', a place with a page of its own, the map ' + (w === null ? 'draws no ◉' : 'shows where I am and the line under it does not say so') + ' (' + inLang(L) + ')' + (w === null ? '' : ': “' + w + '”')));
         if (cap.dotted) MP.push('a place with no door, no street and no spot of its own was given a ◉ anyway (' + cap.dotted + ' violet pixels) — the map shows you somewhere you are not');
         cap.promised.forEach(([L, w]) => MP.push('Where the map can\'t show me, it still says it does: a place with no door, no street and no spot of its own opens a map with no ◉ over the words “' + w + '” (' + inLang(L) + ')'));
       }
@@ -13451,7 +13479,10 @@ function findChromium() {
         const o = await oldPage(c2, oErr);
         if (!await begin(p) || !await begin(o)) MP.push('the game did not start on both engines, so every other map was not held against the engine before this change — nothing to measure is not a pass' + (oErr.length ? ' (the engine before it threw: ' + oErr[0] + ')' : ''));
         else {
-          await p.evaluate(MAPHELP());
+          await p.evaluate(MAPHELP()); await p.evaluate(PAGEHELP);
+          /* A PLACE WITH A PAGE OF ITS OWN is held to the engine before only where that engine draws pages too: before it did,
+             its map there was the street's, and the page is the change. What the page must be is asked in section 1 */
+          const oldPages = await o.evaluate(() => typeof planPageNow === 'function'), pageOff = new Set();
           /* the plan drawn now, kept in the page, with a fingerprint for each 10×10 block of it; where your own door is and
              whether a marker the engine paints stands on it; and where the destination is drawn, drawn alone */
           const snapNow = () => {
@@ -13496,8 +13527,9 @@ function findChromium() {
             const when = grown ? 'with every district open and every quest still to do' : 'at the start of a game';
             const grow = g2 => { if (g2 && typeof CHAPTERS !== 'undefined' && Array.isArray(CHAPTERS) && typeof applyGrowth === 'function') { done.clear(); chSeen = CHAPTERS.length; applyGrowth(); } return true; };
             await p.evaluate(grow, grown); await o.evaluate(grow, grown);
-            const places = await p.evaluate(() => __mqMap.placesNow()), bads = [];
+            const places = await p.evaluate(() => __mqMap.placesNow()), bads = [], own = oldPages ? [] : await p.evaluate(() => __mqPages());
             for (const pl of places) {
+              if (own.includes(pl.id)) { pageOff.add(pl.name); continue; }
               await p.evaluate(put, [pl.id, pl.at[0], pl.at[1]]); await o.evaluate(put, [pl.id, pl.at[0], pl.at[1]]);
               const a = await p.evaluate(snapNow), b = await o.evaluate(snapNow);
               if (!twice++) { const a2 = await p.evaluate(snapNow), b2 = await o.evaluate(snapNow);
@@ -13506,10 +13538,10 @@ function findChromium() {
               if (r.size || r.bad) bads.push(said(r, pl.name + (a.ring && !r.size ? ', more than 16 px from my door, where a marker stands' : ''))); }
             if (bads.length) MP.push('With nothing chosen, the map is not drawn as it was before this change (' + when + '): in ' + bads.slice(0, 3).join('; ') + (bads.length > 3 ? '; and in ' + (bads.length - 3) + ' more place(s)' : '') + ' — only the ring round a marker at my own door may differ');
             /* where you are going: each marker in turn, and "Somewhere to go", from home and from the first street */
-            const froms = await p.evaluate(() => { const pn = planPanels()[0]; return [PL.home, pn && pn.world].filter((w, i, all) => w && WORLDS[w] && all.indexOf(w) === i); });
+            const froms = await p.evaluate(() => { const pn = __mqStreets()[0]; return [PL.home, pn && pn.world].filter((w, i, all) => w && WORLDS[w] && all.indexOf(w) === i); });
             const dbad = [];
             for (const w of froms) {
-              const pl = places.find(q => q.id === w); if (!pl) continue;
+              const pl = places.find(q => q.id === w); if (!pl || own.includes(w)) continue;
               await p.evaluate(put, [pl.id, pl.at[0], pl.at[1]]); await o.evaluate(put, [pl.id, pl.at[0], pl.at[1]]);
               const marks = await p.evaluate(() => planMarks().map(m => ({ gx: m.gx, gy: m.gy, name: m.who ? (npcName(m.who) || m.who) : __mqMap.placeName(m.w) + '\'s door' })));
               const picks = marks.map(m => ({ name: m.name, how: [m.gx + 0.5, m.gy + 0.5] })).concat([{ name: 'where “Somewhere to go” sent me', how: 'any' }]);
@@ -13530,6 +13562,7 @@ function findChromium() {
             if (dbad.length) MP.push('With somewhere chosen, the map is not drawn as it was before this change beyond where I am going and the ring (' + when + '): ' + dbad.slice(0, 3).join('; ') + (dbad.length > 3 ? '; and ' + (dbad.length - 3) + ' more' : ''));
           }
           if (oErr.length) MP.push('the engine before this change threw while its maps were drawn for the comparison: ' + oErr[0]);
+          if (pageOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' draws no page of its own, so the map in ' + [...pageOff].join(', ') + ' was not held to it');
           MN.push('COUNT-ONLY: the map was held pixel for pixel against the engine at ' + before.base + ' in ' + placesHeld + ' place(s) with nothing chosen (' + ringsHeld + ' of them at a door where a marker stands, where 16 px round that door may differ) and with ' + destsHeld + ' destination(s) chosen' + (before.same ? ' — that engine is this one, byte for byte, so this is green by construction' : ''));
         }
         await c2.close(); await ctx.close();

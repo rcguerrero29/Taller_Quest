@@ -48,14 +48,16 @@
        no place is told in red and dropped, and the good names are not told; PLANZOOM false keeps zoom off; a place with a
        drawing of its own (PLANDRAW) keeps it; and the look that throws leaves the engine's tiles, pixel for pixel, told once.
    5 · THE CHECK'S OWN SETTINGS, EVEN IN A GAME THAT DECLARES ITS OWN (2026-12-15; test/lib/setaside.js, whose header says how).
-       On every page of 2, 3, 4 and 4b, PLANDRAW, PLANZOOM and PLANDIRECTORY are all three this check's own: the ones it plants,
+       On every page of 2, 3, 4, 4b and 6, PLANDRAW, PLANZOOM, PLANDIRECTORY and PLANPAGE are all four this check's own: the ones it plants,
        and the rest unset. A game that declares any of them in its own files has that one declaration set aside as the file is
        served, said aloud; once the page is up, each is read as the engine reads it and must be the check's own, or that page
        is a red naming it ("… so what this page asks of PLANZOOM was not asked"). Before any page, the renaming is asked of
        small files whose answer is known (setaside's selfCheck). The planting and the reading back go in pairs: a page given
        its settings by setaside's own() and opened without the words that say which page it is would be read back by no one,
-       so it is a red of its own. 1 still asks its question only of a world that declares none of the three, as before, and
+       so it is a red of its own. 1 still asks its question only of a world that declares none of the four, as before, and
        says so where one does.
+   6 · A PAGE OF ITS OWN ON THE MAP (PLANPAGE, mq-v380, engine/engine.js grep "A PAGE OF ITS OWN ON THE MAP"), in a file of its
+       own, test/lib/mappage.js, called here: its sentences and its plants are written there.
 
    PLANTED, each in a copy outside the repository, and each red; written here on 2026-12-12 from the pull requests that made
    this check (178 and 181, both merged 2026-12-09) and the two that mended it (200 and 201, both merged 2026-12-11), where
@@ -93,8 +95,8 @@
 'use strict';
 const path = require('path'), fs = require('fs');
 const SA = require('./setaside.js');
-/* the map's settings this check plants on its own pages: on each, all three are the check's own, planted or left unset (5) */
-const MAPSET = ['PLANDRAW', 'PLANZOOM', 'PLANDIRECTORY'];
+/* the map's settings this check plants on its own pages: on each, all four are the check's own, planted or left unset (5) */
+const MAPSET = ['PLANDRAW', 'PLANZOOM', 'PLANDIRECTORY', 'PLANPAGE'];
 
 /* the engine at the commit this branch grew from, as test/engine.smoke.js reads it; null where git or origin/main is missing */
 function baseEngine(root) {
@@ -396,7 +398,7 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
         if (u.startsWith(eng)) { const f = 'engine/' + decodeURIComponent(u.slice(eng.length).split(/[?#]/)[0]);
           return before.files[f] === undefined ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: before.files[f] }); }
         return u.startsWith('file://') ? r.continue() : r.abort(); });
-      const declared = await a.evaluate(() => [typeof PLANDRAW !== 'undefined' && 'PLANDRAW', typeof PLANZOOM !== 'undefined' && 'PLANZOOM', typeof PLANDIRECTORY !== 'undefined' && 'PLANDIRECTORY'].filter(Boolean));
+      const declared = await a.evaluate(() => [typeof PLANDRAW !== 'undefined' && 'PLANDRAW', typeof PLANZOOM !== 'undefined' && 'PLANZOOM', typeof PLANDIRECTORY !== 'undefined' && 'PLANDIRECTORY', typeof PLANPAGE !== 'undefined' && 'PLANPAGE'].filter(Boolean));
       if (declared.length) said.push('this world declares ' + declared.join(' and ') + ', so the map it draws is its own: the question of a world that says nothing is asked of every other shell');
       else if (!await begin(a) || !await begin(b)) F.push('the game did not start on both engines, so the map of a world that says nothing was not held against the engine before this change' + (eB.length ? ' (the engine before it threw: ' + eB[0] + ')' : ''));
       else {
@@ -462,7 +464,7 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
         else {
           const want = { world: first, W: r.W, H: r.H, s: 10, zoom: 1, lang: r.lang };
           Object.keys(want).forEach(k => { if (L[k] !== want[k]) F.push('the world\'s drawing was handed ' + k + ' ' + JSON.stringify(L[k]) + ', and it is ' + JSON.stringify(want[k])); });
-          if (L.keys !== 'H,W,lang,outlines,rows,s,world,you,zoom') F.push('the world\'s drawing was handed ' + L.keys + ', and it is handed H,W,lang,outlines,rows,s,world,you,zoom');
+          if (L.keys !== 'H,W,directory,lang,mark,outlines,rows,s,world,you,zoom') F.push('the world\'s drawing was handed ' + L.keys + ', and it is handed H,W,directory,lang,mark,outlines,rows,s,world,you,zoom');
           if (!L.rows) F.push('the world\'s drawing was not handed a copy of the world\'s rows as they stand');
           if (!L.frozen) F.push('the world\'s drawing was handed rows it can change');
           if (L.outlines !== L.olWant) F.push('the world\'s drawing was handed ' + L.outlines + ' outline(s), and the world has ' + L.olWant);
@@ -772,6 +774,8 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
   }
   if (!F.length) said.push('the directory look closed: "yes" told at boot in red and draws nothing, with no zoom; a name that is no place told in red and dropped; PLANZOOM false keeps zoom off; a place with its own drawing keeps it; a throw leaves the engine\'s tiles, told once');
   [...aside.values()].forEach(d => said.push('this game declares ' + d.name + ' itself (' + d.file + ', line ' + d.line + '): on this check\'s own pages it was set aside as the file was served, and the check\'s own ' + d.name + ' read in its place'));
+  /* ---- 6 · a page of its own on the map ---- */
+  F.push(...(await require('./mappage.js')({ browser, file, root, boot, rafs, MAPSET, drawEvery })).map(m => 'mappage: ' + m));
   said.forEach(m => console.log('  ' + (/^COUNT-ONLY/.test(m) ? '' : 'OK: mapseam: ') + m));
   return F;
 };
@@ -779,10 +783,10 @@ module.exports = async function mapSeamCheck({ browser, file, root, boot, rafs }
 module.exports.plant = plant;   /* the planted drawing, for a script that takes pictures of it */
 
 /* ALONE: node test/lib/mapseam.js --index <shell> */
-if (require.main === module) {
+function alone(check, name, ok) {
   (async () => {
     const args = process.argv.slice(2), idx = args[args.indexOf('--index') + 1];
-    if (!args.includes('--index') || !idx) { console.error('usage: node test/lib/mapseam.js --index <path to an index.html>'); process.exit(2); }
+    if (!args.includes('--index') || !idx) { console.error('usage: node test/lib/' + name + '.js --index <path to an index.html>'); process.exit(2); }
     const { chromium } = require('playwright-core');
     const exe = [process.env.CHROMIUM_PATH, '/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
       '/opt/pw-browsers/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'].find(p => { try { return p && fs.statSync(p).isFile(); } catch (e) { return false; } })
@@ -792,8 +796,10 @@ if (require.main === module) {
     const rafs = (p, n = 2) => p.evaluate(n => new Promise(r => { let k = 0; const t = setTimeout(r, 400); const f = () => { if (++k >= n) { clearTimeout(t); r(); } else requestAnimationFrame(f); }; requestAnimationFrame(f); }), n);
     const boot = async p => { await p.waitForFunction(() => document.readyState === 'complete' && document.fonts.status === 'loaded', null, { timeout: 30000 }); await rafs(p); };
     let F;
-    try { F = await module.exports({ browser, file, root, boot, rafs }); } finally { await browser.close(); }
-    if (F.length) { console.log('FAIL (' + idx + ')\n- ' + F.map(m => 'mapseam: ' + m).join('\n- ')); process.exit(1); }
-    console.log('OK — ' + idx + ': a world that says nothing gets today\'s map, a world that draws its own and zooms is called and held to its limits, and the directory look draws every panel, raised, and is closed');
+    try { F = await check({ browser, file, root, boot, rafs, MAPSET, drawEvery }); } finally { await browser.close(); }
+    if (F.length) { console.log('FAIL (' + idx + ')\n- ' + F.map(m => name + ': ' + m).join('\n- ')); process.exit(1); }
+    console.log('OK — ' + idx + ': ' + ok);
   })().catch(e => { console.error('FAIL', e); process.exit(1); });
 }
+module.exports.alone = alone;   /* for a check that shares this one's run alone (test/lib/mappage.js) */
+if (require.main === module) alone(module.exports, 'mapseam', 'a world that says nothing gets today\'s map, a world that draws its own and zooms is called and held to its limits, and the directory look draws every panel, raised, and is closed, and a world may be a page of its own');
