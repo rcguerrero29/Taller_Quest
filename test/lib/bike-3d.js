@@ -331,6 +331,84 @@
        FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): getting off, frame 180 (in bk): wheel_front turned -2.9751 while the motorbike went 0.0000 along its front, and it turns 0.0000 (that over its radius, 0.1176, forward as it goes forward); getting on or off it is still
       NOT PLANTED: a roll counted while he gets on or off, which the engine also refuses by name (bikeMount): the motorbike does not
       move then, so such a fault turns nothing and cannot be seen; the frames getting on and off are asked all the same.
+   23. IT SHUTS NOTHING (mq-v379; his confirmed goal of 2026-12-21). Asked in shutOf on a page of its own (720 by 900), in a world of
+      this check's own, bs (SHUT, laid by SHUTPFX after the street's first lines; its ways out "⇣", a letter no game lays, asked
+      first as sentence 21 asks its four), driven through the game's own loop one 16 ms frame at a time, the page's clock moved on
+      with each and the hour held at noon; the ridden motorbike is set on a square, him on it, as a ride there would leave them, and
+      the button pressed. Where it would shut something (SHUT.rolls, eight places, each with the squares it rolls over, the way it
+      faces and the square he then stands on worked out by hand from the map): in front of a door with one approach; in the mouth of
+      a one-wide passage, in one, and three squares into one; in one facing its door with a wall behind, where it turns its back to
+      the way out; on a way out itself; in a gap two wide with a person who never moves in the other half; in front of a window, the
+      one square to talk to the person at it from. Every frame of the roll,
+      read off what is drawn: one motorbike, where 120 ms a square puts it, facing as it should, never sideways; him seated on it,
+      its stand folded; each wheel turned by the way it went over its radius, backward, and over the whole roll its edge as far as it
+      rolled, within a hundredth; nothing said. Getting off then begins by itself and takes BIKEOFFMS, the motorbike and its wheels
+      still. In front of the door he then walks to the door by its one approach and through it. Where it would shut nothing
+      (SHUT.open, nine places: the open, each way it faces; a corner; one half of a way out two squares wide; a person beside it in
+      the open, one who wanders and one who never moves; a person who wanders in the other half of the gap) he gets off at the press, and every frame is the engine before's
+      (the base's). Nowhere within three squares: seated, nothing moved, bikeNoRoom said once. The button, Enter, Space, Escape, the
+      arrows and a held direction tried every third frame of a roll of three squares and on into getting off: frame for frame as left
+      alone. Stopped in its first square, by a panel, the camera, a person stepping in behind (keys held too) or another world: it
+      ends on the whole square, seated (out of 3D, standing), and in the other world he walks as he would.
+      Red first on the engine before the step (engine/engine.js and engine/engine3d.js as at mq-v378, in a copy outside the
+      repository): 16 FAIL lines, exit 1, the first
+          FAIL: it shuts nothing: in front of a door with one approach: pressed at 4,1 facing up, it ends with him at 3,1, on foot, the motorbike at 4,1 facing up; left there it shuts the door at 4,0, so they roll back to 4,2, facing up, and he gets off at 3,2
+      PLANTED 2026-12-22, twenty-four faults, each alone in a cp -a copy outside the repository, all red, exit 1 (the copy's check
+      asking this sentence alone, so each runs in under a minute; with none planted it is green there), each with the first FAIL
+      line it printed, word for word. Two were green on their first run and the sentence was made to see them: a held key was tried
+      only the way he could not go, and nobody walked on in the other world.
+   · the press never asks what it would shut (16 FAIL lines):
+       FAIL: it shuts nothing: in front of a door with one approach: pressed at 4,1 facing up, it ends with him at 3,1, on foot, the motorbike at 4,1 facing up; left there it shuts the door at 4,0, so they roll back to 4,2, facing up, and he gets off at 3,2
+   · a way out beside it not counted (3 FAIL lines):
+       FAIL: it shuts nothing: in front of a door with one approach: pressed at 4,1 facing up, it ends with him at 3,1, on foot, the motorbike at 4,1 facing up; left there it shuts the door at 4,0, so they roll back to 4,2, facing up, and he gets off at 3,2
+   · only a way out counted, never the only path between two sides (10 FAIL lines):
+       FAIL: it shuts nothing: in the mouth of a one-wide passage: pressed at 11,3 facing right, it ends with him at 11,2, on foot, the motorbike at 11,3 facing right; left there it shuts the way through at 12,3, so they roll back to 10,3, facing right, and he gets off at 10,2
+   · anybody at all a wall, one who wanders too (1 FAIL line):
+       FAIL: it shuts nothing: in a gap two wide, a person who wanders in the other half: pressed at 5,6 facing down he does not begin to get off at the press and ends at 6,4, on foot, getting off, the motorbike at 5,4 facing down after 16 ms, and there it shuts nothing, so he gets off at once, beside it, the motorbike left at 5,6, in 1200 ms
+   · nobody a wall, one who never moves neither (1 FAIL line):
+       FAIL: it shuts nothing: in a gap two wide, a person who never moves in the other half: pressed at 5,6 facing down, it ends with him at 5,5, on foot, the motorbike at 5,6 facing down; left there it shuts the gap at 5,6, so they roll back to 5,4, facing down, and he gets off at 6,4
+   · a way out walked through on the way to somewhere else (1 FAIL line):
+       FAIL: it shuts nothing: in a gap two wide, a person who never moves in the other half: pressed at 5,6 facing down, it ends with him at 5,5, on foot, the motorbike at 5,6 facing down; left there it shuts the gap at 5,6, so they roll back to 5,4, facing down, and he gets off at 6,4
+   · each half of a way out two squares wide counted as one (3 FAIL lines):
+       FAIL: it shuts nothing: in front of one half of a way out two squares wide: pressed at 9,1 facing up he does not begin to get off at the press and ends at 8,2, on foot, the motorbike at 9,2 facing up after 16 ms, and there it shuts nothing, so he gets off at once, beside it, the motorbike left at 9,1, in 1200 ms
+   · the slide going the way it faces (t3BikeSlide not asking bikeBack) (7 FAIL lines):
+       FAIL: it shuts nothing: in front of a door with one approach: frame 1 of the roll: the motorbike is drawn at 4,2.8667, and it rolls from 4,1 to 4,2, by then at 4,1.133
+   · the last of the roll, in the frame getting off begins, not put on the wheels (7 FAIL lines):
+       FAIL: it shuts nothing: in front of a door with one approach: frame 8 of the roll: wheel_front turned 0.0000 while the motorbike went -0.0667 along its front, and it turns -0.5672 (that over its radius, backward as it rolls back)
+   · the wheels turned forward as it rolls back (7 FAIL lines):
+       FAIL: it shuts nothing: in front of a door with one approach: frame 1 of the roll: wheel_front turned 1.1338 while the motorbike went -0.1333 along its front, and it turns -1.1335 (that over its radius, backward as it rolls back)
+   · the motorbike turned round to ride there (8 FAIL lines):
+       FAIL: it shuts nothing: in front of a door with one approach: pressed at 4,1 facing up, it ends with him at 5,2, on foot, the motorbike at 4,2 facing down; left there it shuts the door at 4,0, so they roll back to 4,2, facing up, and he gets off at 3,2
+   · a press and the keys heard as it rolls (the keys' wait taken out, and bikeSwap answering while it steps) (3 FAIL lines):
+       FAIL: it shuts nothing: the button, Escape and keys pressed while it rolls: 16 ms after the first press he is at 17,3, riding, stepping, the motorbike at 17,3 facing right, and left alone he is at 18,3, riding, stepping, the motorbike at 18,3 facing right; they wait until it ends
+   · a key held as it rolls kept, and riding him on when it is stopped (1 FAIL line):
+       FAIL: it shuts nothing: somebody stepping into the way behind, and keys pressed as it rolls to 18,3: he is at 20,3, riding, stepping, the motorbike at 20,3 facing right, drawn at 19.1333,3, and it ends there, on the whole square, him seated on it
+   · no limit of three (nine squares) (2 FAIL lines):
+       FAIL: it shuts nothing: nowhere within three squares to roll to: he is at 23,3, riding, stepping, the motorbike at 23,3 facing right, and he stays seated at 24,3, nothing moved
+   · nowhere to roll to, and he gets off there anyway (2 FAIL lines):
+       FAIL: it shuts nothing: nowhere within three squares to roll to: he is at 23,3, on foot, getting off, the motorbike at 24,3 facing right, and he stays seated at 24,3, nothing moved
+   · no roll, he and the motorbike set there at once (13 FAIL lines):
+       FAIL: it shuts nothing: in front of a door with one approach: getting off began 16 ms after the press, and 1 square(s) at a ridden step's 120 ms take 128 of its 16 ms frames
+   · a panel opened not stopping it (2 FAIL lines):
+       FAIL: it shuts nothing: a panel opened as it rolls to 18,3: he is at 16,3, riding, stepping, the motorbike at 16,3 facing right, drawn at 16.8667,3, and it ends there, on the whole square, him seated on it
+   · stopped on the first square a motorbike may be parked on, shutting something or not (4 FAIL lines):
+       FAIL: it shuts nothing: nowhere within three squares to roll to: he is at 23,3, riding, stepping, the motorbike at 23,3 facing right, and he stays seated at 24,3, nothing moved
+   · straight behind only, no other way back tried (1 FAIL line):
+       FAIL: it shuts nothing: in a one-wide passage, facing its door, a wall behind: pressed at 19,3 facing up, it ends with him at 19,3, riding, the motorbike at 19,3 facing up; left there it shuts the passage and the door at 19,2, so they roll back to 16,3, facing right, and he gets off at 16,2
+   · every open square counted as shut (16 FAIL lines):
+       FAIL: it shuts nothing: in front of a door with one approach: pressed at 4,1 facing up, it ends with him at 3,2, on foot, the motorbike at 3,1 facing right; left there it shuts the door at 4,0, so they roll back to 4,2, facing up, and he gets off at 3,2
+   · somebody in the way behind not asked, step by step (2 FAIL lines):
+       FAIL: it shuts nothing: somebody stepping into the way behind, and keys pressed as it rolls to 18,3: he is at 16,3, riding, stepping, the motorbike at 16,3 facing right, drawn at 16.8667,3, and it ends there, on the whole square, him seated on it
+   · a roll back ended by another world never forgotten (1 FAIL line):
+       FAIL: it shuts nothing: the world changed under him as it rolls, and then the right key: he is in bk 5 5, and he walks a square, to bk 6,5
+   · a person at a window, met from that one square, not counted (1 FAIL line; this one and the next with the whole check asked):
+       FAIL: it shuts nothing: in front of a window, the only place to talk to the person at it: pressed at 7,1 facing up, it ends with him at 6,1, on foot, the motorbike at 7,1 facing up; left there it shuts the window at 7,0, so they roll back to 7,2, facing up, and he gets off at 6,2
+   · any person who never moves counted, one with other free squares beside them too (2 FAIL lines, the second the
+     wheels left turned by the first's roll):
+       FAIL: it shuts nothing: in the open, a person who never moves beside it: pressed at 6,3 facing down he does not begin to get off at the press and ends at 7,2, on foot, the motorbike at 6,2 facing down after 16 ms, and there it shuts nothing, so he gets off at once, beside it, the motorbike left at 6,3, in 1200 ms
+      NOT ASKED HERE: how long the search takes (in a world of 230 by 77, 0.05 ms in the open and about 4 where it is cut in two halves,
+      timed by hand); leaving the 3D camera, which gets him off where he stands with no roll back, as before; getting off on a tram
+      stop, which is no way out here.
    NOT COVERED: the folded motorbike's colour at night, asked only through t3BikeFolded copying the parked one's;
    the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
    it (step 15, the 3D finish); its steering (the front wheel turned about the fork's line), not built. GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
@@ -402,6 +480,47 @@ const EDGEWARN = [
   'ride: bn\'s way out "⇜" says ride: "yes", not true; say ride:true to ride through it, or take ride off',
   'land: bn\'s way out "⇞" lands where bm (6,0) is a door, "E"; land it where a motorbike may park, or take ride off',
 ];
+/* it shuts nothing (sentence 23): a world of this check's own, bs, 32 by 10, laid by the boot's first lines after the street's
+   (SHUTPFX) on this sentence's pages alone; "⇣" its ways out, every one to bk (5,5): one square in the north wall at (4,0), its only
+   approach (4,1); one laid over two squares, (9,0) and (10,0), an approach each; one in a one-wide passage's north wall, (19,2); one
+   in the wall between two halls, (10,6), met from both sides. The halls are joined by one square at (12,3); by the one-wide passage
+   along row 3 from x 18 to 27; and by a gap two squares wide, (5,6) and (6,6). The motorbike parked in the open at (6,3), turn 0 */
+const SHUT = {
+  rows: [
+    '####⇣####⇣⇣#####################',
+    '#...........#.....##########...#',
+    '#...........#.....#⇣########...#',
+    '#..............................#',
+    '#...........#.....##########...#',
+    '#...........#.....##########...#',
+    '#####..###⇣#####################',
+    '#...........####################',
+    '#...........####################',
+    '################################',
+  ],
+  doors: { '⇣': { to: 'bk', x: 5, y: 5, dir: 'down' } },
+  park: { world: 'bs', x: 6, y: 3, turn: 0 },
+  /* where he presses to get off and the motorbike would shut something: his square, the way it faces, and, by hand from the map above,
+     the squares it rolls over to the nearest where it shuts nothing, the way it faces as it goes, and the square he then stands on */
+  rolls: {
+    'in front of a door with one approach': { at: [4, 1], face: 'up', over: [[4, 2]], faces: 'up', off: [3, 2], thing: 'the door at 4,0' },
+    'in the mouth of a one-wide passage': { at: [11, 3], face: 'right', over: [[10, 3]], faces: 'right', off: [10, 2], thing: 'the way through at 12,3' },
+    'in a one-wide passage': { at: [12, 3], face: 'right', over: [[11, 3], [10, 3]], faces: 'right', off: [10, 2], thing: 'the way through at 12,3' },
+    'three squares into a one-wide passage': { at: [19, 3], face: 'right', over: [[18, 3], [17, 3], [16, 3]], faces: 'right', off: [16, 2], thing: 'the passage and the door at 19,2' },
+    'in a one-wide passage, facing its door, a wall behind': { at: [19, 3], face: 'up', over: [[18, 3], [17, 3], [16, 3]], faces: 'right', off: [16, 2], thing: 'the passage and the door at 19,2' },
+    'on a way out itself': { at: [4, 0], face: 'up', over: [[4, 1], [4, 2]], faces: 'up', off: [3, 2], thing: 'the door at 4,0' },
+    'in a gap two wide, a person who never moves in the other half': { at: [5, 6], face: 'down', over: [[5, 5], [5, 4]], faces: 'down', off: [6, 4], still: [6, 6], thing: 'the gap at 5,6' },
+    'in front of a window, the only place to talk to the person at it': { at: [7, 1], face: 'up', over: [[7, 2]], faces: 'up', off: [6, 2], still: [7, 0], thing: 'the window at 7,0' },
+  },
+  /* where it would shut nothing: as on the engine before, frame for frame */
+  open: {
+    'in the open, facing down': { at: [6, 3], face: 'down' }, 'in the open, facing left': { at: [6, 3], face: 'left' }, 'in the open, facing up': { at: [6, 3], face: 'up' }, 'in the open, facing right': { at: [6, 3], face: 'right' },
+    'in a corner': { at: [1, 1], face: 'left' }, 'in front of one half of a way out two squares wide': { at: [9, 1], face: 'up' },
+    'in the open, a person beside it': { at: [6, 3], face: 'down', walker: [7, 3] }, 'in the open, a person who never moves beside it': { at: [6, 3], face: 'down', still: [7, 3] }, 'in a gap two wide, a person who wanders in the other half': { at: [5, 6], face: 'down', walker: [6, 6] },
+  },
+  nowhere: { at: [24, 3], face: 'right' },
+};
+const SHUTPFX = ';(function(E){WORLD_DEFS.bs=E.rows.slice();PORTALS.bs=E.doors;})(' + JSON.stringify(SHUT) + ');\n';
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -870,6 +989,78 @@ function wheelsOf([d, edge, stop]) {
     moving = keep.moving; held = keep.held; dir = keep.dir; mt = keep.mt; last = keep.last; camSet(keep.cam); } }
 }
 
+/* in a page (sentence 23, mq-v379): getting off where the motorbike would shut something, on the page's own world bs (SHUT), driven
+   through the game's own loop one 16 ms frame at a time, the page's clock moved on with each (as crossOf moves it) and the hour held at
+   noon. Each place: the ridden motorbike set there, him on it, as a ride there would leave them, and the button pressed; every frame
+   is sampled as drawn, his square, his slide (fx, fy), whether he rides or is getting off, the mesh drawn, his body, and each wheel's
+   turn (one corner of each wheel, its angle from where the library builds it about its axle), until he stands or `most` ms have gone.
+   In front of the door he then walks to it and through it, by its one approach. `only` "open" asks the open places alone (the engine
+   before, handed the page) */
+function shutOf([S, only]) {
+  const H = window.__B3; H.prep();
+  const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, mt, ride: BIKERIDE, last, toast: window.toast, now: performance.now };
+  const said = []; window.toast = m => { said.push(String(m)); };
+  let clock = keep.now.call(performance) + 100000, cover = false;
+  performance.now = () => clock;
+  const W = WORLDS.bs, grid0 = W ? W.grid.map(r => r.slice()) : null, npcs0 = W ? W.npcs.slice() : null, r4 = v => +v.toFixed(4), b = $('read');
+  const still = () => { moving = false; fx = px; fy = py; held = null; };
+  const uncover = () => { if (!cover) document.querySelectorAll('.settings').forEach(e => { e.hidden = true; }); };
+  const frame = () => { clock += 16; H.hold(12, () => { performance.now = () => clock; loop(clock); }); performance.now = () => clock; uncover(); };
+  const mounting = () => typeof bikeMount === 'function' && !!bikeMount();
+  /* a corner of each wheel, and the angle it stands turned about its axle on the mesh drawn (positive: rolled forward) */
+  const lib = SHAPES.motorbike, wheels = Object.keys(lib.wheels || {}), picks = {};
+  const pick = (way, up) => { const k = way + up; if (picks[k]) return picks[k]; const cw = lib.colourways.find(c => c && c.name === way), o = {}; let at = 0;
+    lib(up ? { ...cw, stand: 'up' } : cw).filter(p => !(p.a < 1)).forEach(p => { const q = t3BakeParts([p], h => h, null), ax = lib.points[lib.wheels[p.part]];
+      if (ax && !o[p.part]) for (let i = 0; i < q.pos.length; i += 3) { const y = q.pos[i + 1] - ax[1], z = q.pos[i + 2] - ax[2]; if (Math.hypot(y, z) > 0.05) { o[p.part] = { v: at + i / 3, y, z, ax }; break; } }
+      at += q.pos.length / 3; });
+    return picks[k] = o; };
+  const look = () => { const m = T3.group && T3.group.userData.bikeMesh, M = T3.group && T3.group.userData.bikeMeshes, B = T3.body && T3.body.visible ? T3.body : null, P = bikeAt();
+    const o = { world, at: [px, py], f: [r4(fx), r4(fy)], dir, moving, held, ridden: !!bikeRidden(), mount: mounting(), place: P && [P.x, P.y], face: P && BIKETURN[P.turn] };
+    if (m) { const c = pick(m.userData.way, m === M.up), p = m.geometry.attributes.position.array; o.mesh = [r4(m.position.x - 0.5), r4(m.position.z - 0.5)]; o.front = [r4(Math.sin(m.rotation.y)), r4(Math.cos(m.rotation.y))]; o.n = H.tagged(T3.scene).length; o.folded = m === M.up; o.wheels = {};
+      wheels.forEach(k => { const q = c[k], y = p[q.v * 3 + 1] - q.ax[1], z = p[q.v * 3 + 2] - q.ax[2]; o.wheels[k] = Math.atan2(q.y * z - q.z * y, q.y * y + q.z * z); });
+      if (B) o.seat = r4(Math.hypot(B.position.x - m.position.x, B.position.z - m.position.z)); }
+    return o; };
+  /* him on the motorbike on (x,y) facing k, and whoever stands about, the street as it was laid */
+  const put = p => { H.finish(); W.grid.forEach((row, y) => row.forEach((_, x) => { row[x] = grid0[y][x]; })); W.npcs.length = 0; npcs0.forEach(n => W.npcs.push(n)); cover = false; uncover(); warpPend = null; warpT = 0;
+    const who = p.still || p.walker; if (who) { W.npcs.push({ key: 'shut', npc: 'bkstill', q: [], x: who[0], y: who[1], fx: who[0], fy: who[1], hx: who[0], hy: who[1], still: !!p.still, wnext: Infinity, mv: null, mt: 0, face: 1 }); W.grid[who[1]][who[0]] = 'N'; }
+    world = 'bs'; px = p.at[0]; py = p.at[1]; dir = p.face; BIKEHERE = undefined; bikeAt({ world: 'bs', x: px, y: py, dir }); BIKERIDE = true; still(); camSet('3d'); T3.yaw = 0; T3.turn = null; portalHold = world + ':' + px + ',' + py; last = clock; said.length = 0; clock += 2000; last = clock; frame(); };
+  const press = () => { checkRead(); const o = { label: b.hidden ? null : b.dataset.bike || null, can: bikeSwap(false) }; b.click(); return o; };
+  /* the keys, the button, Escape and a direction held, tried while it rolls or he gets off */
+  const tries = () => { ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'Enter', ' ', 'Escape'].forEach(key => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))); b.click(); checkRead(); b.click(); held = 'right'; };
+  const run = (p, most, during) => { put(p); const o = { first: look() }, n0 = said.length; Object.assign(o, press()); o.frames = []; o.pressed = { said: said.slice(n0), moving, mount: mounting() };
+    for (let n = 1; n * 16 <= most; n++) { if (during) during(n, o); frame(); o.frames.push(look()); }
+    o.said = said.slice(n0); o.end = look(); return o; };
+  const step = (k, until) => { held = k; let n = 0; while (!until() && n++ < 80) { if (held === null) held = k; frame(); } held = null; for (let i = 0; moving && i < 40; i++) frame(); return until(); };
+  const out = { off: typeof BIKEOFFMS === 'number' ? BIKEOFFMS : null, body: !!BODYON, radius: {}, noroom: bikeWord('bikeNoRoom'), rolls: {}, open: {} };
+  wheels.forEach(k => { out.radius[k] = lib.points[lib.wheels[k]][1]; });
+  try {
+    const clash = ['⇣'].filter(c => DOORSET.has(c) || SOLID.has(c) || Object.keys(WORLD_DEFS).some(w => w !== 'bs' && (WORLD_DEFS[w] || []).some(r => String(r).indexOf(c) >= 0))
+      || Object.keys(PORTALS).some(w => w !== 'bs' && PORTALS[w] && Object.prototype.hasOwnProperty.call(PORTALS[w], c)));
+    if (clash.length) return { err: 'this game already uses ' + clash.map(c => JSON.stringify(c)).join(', ') + ' (a door, a solid, or in a world or a way out of its own), the letter this sentence lays for its ways out; give the sentence one no game lays' };
+    if (!W) return { err: 'the page stands no world bs' };
+    if (!H.build3('bs', 5, 3, 0, 12)) return { err: 'the 3D camera did not draw bs' };
+    const OFF = out.off || 1200;
+    Object.keys(S.open).forEach(k => { out.open[k] = run(S.open[k], OFF + 160); });
+    if (only === 'open') return out;
+    Object.keys(S.rolls).forEach(k => { const p = S.rolls[k], r = out.rolls[k] = run(p, OFF + 160 + 160 * p.over.length); r.at = p; });
+    /* walked: off in front of the door, he goes to it by its one approach and through it */
+    { const k = 'in front of a door with one approach'; run(S.rolls[k], OFF + 400); const w = out.walk = { from: [px, py] };
+      if (px === 3 && py === 2 && !bikeRidden()) { step('up', () => py === 1); step('right', () => px === 4); w.before = [px, py]; clock += 2000; step('up', () => world !== 'bs'); w.world = world; } }
+    /* nowhere within three squares */
+    out.nowhere = run(S.nowhere, 640);
+    /* pressed again, and keys held, on every third frame of a roll of three squares and on into getting off: the same as left alone */
+    const L = S.rolls['three squares into a one-wide passage'];
+    out.again = run(L, OFF + 640, n => { if (n % 3 === 1 && n * 16 < OFF + 300) tries(); });
+    /* stopped partway: a panel opened, the camera changed, the world changed, and somebody stepping into the way, all in the first square */
+    out.panel = run(L, 640, n => { if (n === 4) { cover = true; $('settings').hidden = false; } }); cover = false; uncover(); for (let i = 0; i < 20; i++) frame(); out.panel.later = look();
+    out.camera = run(L, 640, n => { if (n === 4) camSet('top'); });
+    out.person = run(L, 640, n => { if (n === 4) W.grid[3][17] = 'N'; if (n > 4 && n < 9) tries(); });   /* and the keys tried until it ends: none of them may ride him on */
+    out.moved = run(L, 480, n => { if (n === 4) { world = 'bk'; px = fx = 5; py = fy = 5; moving = false; held = null; } }); step('right', () => px === 6); out.moved.walked = [world].concat(px, py);
+    return out;
+  } finally { window.toast = keep.toast; performance.now = keep.now; if (W) { W.grid.forEach((row, y) => row.forEach((_, x) => { row[x] = grid0[y][x]; })); W.npcs.length = 0; npcs0.forEach(n => W.npcs.push(n)); } cover = false; uncover();
+    BIKEHERE = undefined; BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; mt = keep.mt; last = keep.last; camSet(keep.cam); }
+}
+
 /* in a page (sentence 13, ride step 7): him on the square west of the motorbike parked at d, built in 3D at noon; for each height
    of his body, the motorbike ridden (BIKERIDE set on by hand: nothing turns it on until step 8) and the frame drawn: where his
    hips are, against the seat the library gives, turned as the bike is; then set off again and drawn: his body back where he
@@ -1132,17 +1323,23 @@ function baseEngine() {
 const DICE0 = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;crypto.getRandomValues=a=>{if(first&&a instanceof Uint32Array&&a.length===1){first=false;a[0]=12345;return a;}return g(a);};})();';
 const LOOPOFF = 'window.requestAnimationFrame=function(){return 0;};';
 
+/* every page still open has finished drawing. A sentence that plays thousands of 3D frames hands them over faster than they are
+   drawn, and a page opened then waits behind them: 23 s after sentence 23's own page on a quiet machine, past the 30 s a page
+   is given on a slower one (2026-12-22, twice red at the same page). One pixel read back is there only when all before it is */
+const drawn = browser => Promise.all(browser.contexts().flatMap(c => c.pages()).map(p => p.evaluate(() => { if (typeof T3 !== 'object' || !T3 || !T3.renderer) return;
+  const g = T3.renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); }).catch(() => {})));
 /* a page of this check's own: the street stood by the boot's first lines (PREFIX) when `street`, a BIKEAT declared as a pack
    declares it (a const in a classic script ahead of the engine: the line before engine/boot.js's own) when `bike`, and the
    base's engine when `base` */
-async function openPage(browser, file, boot, alone, { street, bike, base, viewport, dpr, edge }) {
+async function openPage(browser, file, boot, alone, { street, bike, base, viewport, dpr, edge, shut }) {
+  await drawn(browser);
   const pp = await browser.newPage({ viewport: viewport || { width: 360, height: 640 }, deviceScaleFactor: dpr || 1 }), err = [], hit = [];
   pp.on('pageerror', e => err.push(e.message));
   if (alone) await pp.addInitScript({ content: DICE0 });
   await pp.addInitScript({ content: LOOPOFF + 'window.__B3=(' + B3.toString() + ')();window.__BIKEST=' + JSON.stringify(street ? { street: STREET, cams: null } : null) + ';' });
   await pp.route('**', async r => { const u = r.request().url(); if (!u.startsWith('file://')) return r.abort(); const p = u.split('?')[0];
     if ((street || bike) && p.endsWith('/engine/boot.js')) { hit.push('boot');
-      return r.fulfill({ status: 200, contentType: 'text/javascript', body: (street ? PREFIX : '') + (street && edge ? EDGEPFX : '') + (bike ? 'const BIKEAT=' + JSON.stringify(bike) + ';\n' : '') + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
+      return r.fulfill({ status: 200, contentType: 'text/javascript', body: (street ? PREFIX : '') + (street && edge ? EDGEPFX : '') + (street && shut ? SHUTPFX : '') + (bike ? 'const BIKEAT=' + JSON.stringify(bike) + ';\n' : '') + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
     for (const f of ['engine/engine.js', 'engine/engine3d.js']) if (base && p.endsWith('/' + f)) { hit.push(f); return r.fulfill({ status: 200, contentType: 'text/javascript', body: base[f] }); }
     if (street || bike) { const out = packOwnOut(p, hit); if (out !== null) return r.fulfill({ status: 200, contentType: 'text/javascript', body: out }); }
     return r.continue(); });
@@ -1586,6 +1783,76 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (!edge && (r.off !== 'off' || r.again !== 'on')) F.push(nm + ': getting off answered ' + r.off + ' and on again ' + r.again + ', so the wheels parked after riding were not asked');
         if (!bad.length) said.push(nm + ': ' + fr.length + ' frames; ridden ' + f3(rode.d) + ' squares, each wheel\'s edge went ' + r.names.map(k => f3(rode.a[k] * RAD[k])).join(' and ') + '; still while parked and getting on and off, nothing else of it turned' + (edge ? ', no jump through the world\'s edge' : ', no jump at the stop and the start'));
       }
+    }
+    await P.pp.close(); }
+  /* ── 23 · IT SHUTS NOTHING (mq-v379): where the motorbike would shut a door, a way out or the only path between two sides, he and
+     it roll back first, seated, and he gets off there; everywhere else as on the engine before; nowhere to go, he stays on ── */
+  { const nm = 'it shuts nothing', opts = { street: true, bike: SHUT.park, shut: true, viewport: { width: 720, height: 900 } }, P = await open(opts); errs(nm, P);
+    const r = P.s.engine ? await P.pp.evaluate(shutOf, [SHUT, null]).catch(e => ({ err: e.message })) : { err: 'the page has no engine' };
+    if (P.s.bad.length) F.push(nm + ': the boot refused the motorbike parked at ' + json(SHUT.park) + ': ' + P.s.bad[0]);
+    if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+    else {
+      const eq = (a, b) => json(a) === json(b), f3 = v => (+v).toFixed(4), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), OFF = r.off || 1200, before = F.length;
+      const where = o => o.at + (o.ridden ? ', riding' : ', on foot') + (o.moving ? ', stepping' : '') + (o.mount ? ', getting off' : '') + ', the motorbike at ' + o.place + ' facing ' + o.face;
+      const D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      const rolled = []; let most = 0;
+      Object.keys(r.rolls).forEach(k => { const o = r.rolls[k], p = SHUT.rolls[k], fr = o.frames, bad = [], push = m => { if (!bad.length) bad.push(m); }, n = p.over.length, way = [p.at].concat(p.over), stop = p.over[n - 1];
+        if (o.label !== 'off') push('the button there says ' + o.label + ', and it offers to get off');
+        /* where it all ends: him beside it, on foot, the motorbike where it shuts nothing */
+        const e = o.end;
+        if (e.world !== 'bs' || e.ridden || e.mount || e.moving || !eq(e.at, p.off) || !eq(e.place, stop) || e.face !== p.faces) push('pressed at ' + p.at + ' facing ' + p.face + ', it ends with him at ' + where(e) + '; left there it shuts ' + p.thing + ', so they roll back to ' + stop + ', facing ' + p.faces + ', and he gets off at ' + p.off);
+        /* the roll: every frame from the press to the first of getting off, him seated on it, along the squares, at a ridden step's pace */
+        const g = fr.findIndex(q => q.mount), roll = fr.slice(0, g < 0 ? fr.length : g + 1), ms = (g + 1) * 16;
+        if (g < 0) push('he never began to get off');
+        else {
+          if (ms < n * 120 - 16 || ms > n * 128 + 16) push('getting off began ' + ms + ' ms after the press, and ' + n + ' square(s) at a ridden step\'s 120 ms take ' + n * 128 + ' of its 16 ms frames');
+          let gone = 0; const turn = {}; Object.keys(r.radius).forEach(w => { turn[w] = 0; });
+          roll.forEach((q, i) => { const at = 'frame ' + (i + 1) + ' of the roll: ', was = i ? roll[i - 1] : o.first, i0 = Math.min(n - 1, Math.floor(i / 8)), a = way[i0], z = way[i0 + 1], t = Math.min(1, (i % 8 + 1) * 16 / 120), want = [a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t];
+            if (!q.mesh) { push(at + 'no motorbike is drawn'); return; }
+            if (q.n !== 1) push(at + q.n + ' motorbikes are in the scene, and there is one');
+            if (i < roll.length - 1 && (!q.ridden || !q.folded || (r.body && !(q.seat < 0.3)))) push(at + 'he is ' + (q.ridden ? 'riding' : 'not riding') + ', his body ' + q.seat + ' from it, its stand ' + (q.folded ? 'up' : 'down') + ', and he stays seated on it until it has rolled');
+            if (Math.hypot(q.mesh[0] - want[0], q.mesh[1] - want[1]) > 0.002) push(at + 'the motorbike is drawn at ' + q.mesh + ', and it rolls from ' + a + ' to ' + z + ', by then at ' + want.map(v => +v.toFixed(3)));
+            if (i < roll.length - 1 && !eq(q.f, q.mesh)) push(at + 'he is drawn sliding at ' + q.f + ', and the motorbike at ' + q.mesh);
+            if (Math.hypot(q.front[0] - D[p.faces][0], q.front[1] - D[p.faces][1]) > 0.002 || q.face !== p.faces) push(at + 'it faces ' + q.face + ' (drawn ' + q.front + '), and it rolls back facing ' + p.faces);
+            const ds = (q.mesh[0] - was.mesh[0]) * q.front[0] + (q.mesh[1] - was.mesh[1]) * q.front[1]; gone += ds;
+            if (Math.abs(Math.hypot(q.mesh[0] - was.mesh[0], q.mesh[1] - was.mesh[1]) - Math.abs(ds)) > 0.001) push(at + 'it slides sideways');
+            Object.keys(r.radius).forEach(w => { const da = wrap(q.wheels[w] - was.wheels[w]); turn[w] += da;
+              if (Math.abs(da - ds / r.radius[w]) > 0.02) push(at + w + ' turned ' + f3(da) + ' while the motorbike went ' + f3(ds) + ' along its front, and it turns ' + f3(ds / r.radius[w]) + ' (that over its radius, backward as it rolls back)'); }); });
+          Object.keys(turn).forEach(w => { const edge = turn[w] * r.radius[w]; if (Math.abs(edge + n) > 0.01 * n) push('over the roll ' + w + '\'s edge went ' + f3(edge) + ', and the motorbike rolled back ' + n + ' (' + f3(-n) + ')'); });
+          /* and then getting off is what it always was: the movement's own time, the wheels still */
+          const rest = fr.slice(g), done = rest.findIndex(q => !q.mount), t = done * 16;
+          if (done < 0 || Math.abs(t - OFF) > 32) push('getting off, once it has rolled, takes ' + (done < 0 ? 'for ever' : t + ' ms') + ', and it takes ' + OFF + ' as anywhere');
+          rest.forEach((q, i) => { if (i && (!eq(q.mesh, rest[0].mesh) || Object.keys(q.wheels).some(w => Math.abs(wrap(q.wheels[w] - rest[0].wheels[w])) > 1e-6))) push('the motorbike moves while he gets off'); });
+          rolled.push(k + ', ' + n + ' back in ' + ms + ' ms'); most = Math.max(most, n); }
+        if (o.said.length) push('it said ' + json(o.said) + ', and it says nothing');
+        bad.forEach(m => F.push(nm + ': ' + k + ': ' + m)); });
+      /* (a) the door is reached on foot, by its one approach, and gone through */
+      if (r.walk.world !== 'bk' || !eq(r.walk.before, [4, 1])) F.push(nm + ': got off in front of the door at 4,0, he walked from ' + r.walk.from + ' to ' + (r.walk.before || 'nowhere') + ' and is in ' + (r.walk.world || 'bs') + ', and he walks to 4,1, the door\'s one approach, and through it into bk');
+      /* (c, f) where it would shut nothing: his square, the motorbike's and every frame the engine before's */
+      { const Q = B0.src ? await open(Object.assign({ base: B0.src }, opts)) : null, b = Q ? await Q.pp.evaluate(shutOf, [SHUT, 'open']).catch(e => ({ err: e.message })) : null;
+        if (b && b.err) F.push(nm + ': on ' + B0.ref + '\'s engine: ' + b.err + ', so the open places were not held to it');
+        Object.keys(r.open).forEach(k => { const o = r.open[k], p = SHUT.open[k], e = o.end, m = o.frames.findIndex(q => !q.mount);
+          if (!o.pressed.mount || o.pressed.moving || !eq(e.place, p.at) || e.face !== p.face || e.ridden || Math.abs(e.at[0] - p.at[0]) + Math.abs(e.at[1] - p.at[1]) !== 1 || Math.abs((m + 1) * 16 - OFF) > 32)
+            F.push(nm + ': ' + k + ': pressed at ' + p.at + ' facing ' + p.face + ' he ' + (o.pressed.mount ? 'begins to get off' : 'does not begin to get off') + ' at the press and ends at ' + where(e) + ' after ' + (m + 1) * 16 + ' ms, and there it shuts nothing, so he gets off at once, beside it, the motorbike left at ' + p.at + ', in ' + OFF + ' ms');
+          else if (b && !b.err) { const i = o.frames.findIndex((q, j) => !eq(q, b.open[k].frames[j])); if (i >= 0 || !eq(o.said, b.open[k].said)) F.push(nm + ': ' + k + ': getting off differs from ' + B0.ref + '\'s engine at frame ' + (i + 1) + ': ' + (i < 0 ? json(o.said) : where(o.frames[i]) + ', and there ' + where(b.open[k].frames[i])) + ', and where it shuts nothing it is the same'); } });
+        if (Q) await Q.pp.close(); }
+      /* (d) nowhere within three squares: he stays on it, still, and is told */
+      { const o = r.nowhere, p = SHUT.nowhere, off = o.frames.find(q => !q.ridden || q.moving || q.mount || !eq(q.at, p.at) || !eq(q.place, p.at) || !eq(q.mesh, p.at) || q.face !== p.face);
+        if (off) F.push(nm + ': nowhere within three squares to roll to: he is at ' + where(off) + ', and he stays seated at ' + p.at + ', nothing moved');
+        if (!eq(o.said, [r.noroom])) F.push(nm + ': nowhere within three squares to roll to: it said ' + json(o.said) + ', and it says ' + json(r.noroom) + ' once'); }
+      /* (e) pressed again and keys held while it rolls and he gets off: frame for frame as left alone */
+      { const a = r.rolls['three squares into a one-wide passage'].frames, z = r.again.frames, bare = q => Object.assign({}, q, { held: null, wheels: null }), i = a.findIndex((q, j) => !eq(bare(q), bare(z[j])));
+        if (i >= 0) F.push(nm + ': the button, Escape and keys pressed while it rolls: ' + (i + 1) * 16 + ' ms after the first press he is at ' + where(z[i]) + ', and left alone he is at ' + where(a[i]) + '; they wait until it ends');
+        if (r.again.said.length) F.push(nm + ': the button and keys pressed while it rolls: it said ' + json(r.again.said) + ', and it says nothing'); }
+      /* stopped partway, it ends on the whole square it was rolling to */
+      const stays = (what, o, ridden, words) => { const e = o.end, late = o.frames.slice(16).find(q => !eq(q.at, [18, 3]) || q.moving || q.mount || q.ridden !== ridden || !eq(q.f, [18, 3]));
+        if (late || !eq(e.place, [18, 3])) F.push(nm + ': ' + what + ' as it rolls to 18,3: he is at ' + where(late || e) + ', drawn at ' + (late || e).f + ', and it ends there, on the whole square, ' + (ridden ? 'him seated on it' : 'him standing (out of the 3D camera nobody rides)'));
+        if (!eq(o.said, words)) F.push(nm + ': ' + what + ' as it rolls: it said ' + json(o.said) + ', and it says ' + json(words)); };
+      stays('a panel opened', r.panel, true, []); if (!r.panel.later.ridden || r.panel.later.mount || !eq(r.panel.later.at, [18, 3])) F.push(nm + ': the panel shut again, he is at ' + where(r.panel.later) + ', and he is still seated at 18,3');
+      stays('the camera changed', r.camera, false, []); stays('somebody stepping into the way behind, and keys pressed', r.person, true, [r.noroom]);
+      { const late = r.moved.frames.slice(4).find(q => q.world !== 'bk' || !eq(q.at, [5, 5]) || !eq(q.f, [5, 5]) || q.moving || q.mount); if (late) F.push(nm + ': the world changed under him as it rolls: he is in ' + late.world + ' at ' + where(late) + ', and the roll back ends there and then, him where he arrived, bk 5,5');
+        else if (!eq(r.moved.walked, ['bk', 6, 5])) F.push(nm + ': the world changed under him as it rolls, and then the right key: he is in ' + r.moved.walked.join(' ') + ', and he walks a square, to bk 6,5'); }
+      if (F.length === before) said.push(nm + ': ' + rolled.join('; ') + '; its wheels turned backward by as far as it went, him seated until it stopped; he walked round it to the door and through; ' + Object.keys(r.open).length + ' places where it shuts nothing the same as ' + (B0.src ? B0.ref + '\'s engine' : 'asked') + ', frame for frame; nowhere within three squares he stayed on and was told; keys, a panel, the camera, a person and another world as it rolled');
     }
     await P.pp.close(); }
   await S0.pp.close();

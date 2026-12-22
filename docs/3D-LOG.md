@@ -2221,3 +2221,35 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** Steering (the front wheel and the fork turned about the fork's line as he turns), a later step. The roll is
   not saved, so reopening the game starts the wheels as built. The shine painted on the black colourway's silver rims (`cb`,
   by height) is in the corners and turns with them.
+
+### 2026-12-22 · getting off, the motorbike shuts nothing (mq-v379)
+- **Asked** (his confirmed goal of 2026-12-21): where getting off would leave the motorbike shutting a door, a way out or the only
+  path between two sides, he and the motorbike first roll back, still seated, to the nearest square where it shuts nothing (one
+  square where that is enough), and he gets off there with the same movement. Everywhere else getting off is as it was: the same
+  square, movement and time. Where no such square is within 3 he stays seated and is told there is no room. A game that parks no
+  motorbike does not change.
+- **Built.** `engine/engine.js`, grep `THE MOTORBIKE SHUTS NOTHING`. `bikeShuts(x, y)` asks whether the free squares beside
+  the motorbike can still all be reached from one another on foot with its square shut, by a search that stops the moment they are
+  joined; a way out beside it must still be reached and is never walked through, and one laid over touching squares that lead to
+  one place is one way out, open while any square of it is. Nor may it stand on the only square a person who never moves can be
+  talked to from, one at a window, say. `bikeBackTo()` picks the square: straight behind first, one, two,
+  three, then the nearest by steps he could ride; plain floor off the rails and the stops (`bikeTile`, the parking rules' own), no
+  way out, floor beside it to get off onto. `bikeBack()` rolls there in ridden steps, 120 ms a square, the motorbike keeping the way
+  it faces: only the slide goes the other way (the loop, and `t3BikeSlide` in `engine/engine3d.js`), so the wheels turn backward by
+  the way it went. Where the way back bends it turns its back to the way it goes, never sliding sideways. When the last step ends
+  he gets off by himself. `bikeSwap` asks only on a press; the button says Get off either way, so its label costs no search.
+- **Two readings of the plan, each with its reason.** A person who wanders, and any animal, counts as free, since they move on;
+  a person who never moves (`wanders()` false) counts as the furniture they are, as the reach checks already have it, because beside
+  one the motorbike really does shut the path. And a way out two squares wide is not shut by a motorbike in front of one half.
+- **Checked.** `test/lib/bike-3d.js` sentence 23, in an invented world of its own, driven through the game's own loop: eight places
+  where it would shut something (a door with one approach, the mouth of a one-wide passage, in it, three squares into one, in one
+  with a wall behind, on a way out itself, in a gap beside a person who never moves, in front of a person's window), each frame of the roll read off the mesh drawn; he
+  walks round it to the door and through; nine places where it shuts nothing, frame for frame the engine before's; nowhere within
+  three; the button and keys pressed throughout; a panel, the camera, a person and another world in the middle of a roll. Red first
+  on the engine before the step, 16 FAIL lines; green after. The plants and what each printed are in the check's header. `BIKEBACK` is held to its own
+  block by `test/lib/bike-seam.js`.
+- **Cost**: nothing until he presses to get off. In the open the question takes about 0.05 ms here; in a 230 by 77 world cut in two
+  halves by one long passage, 4 ms, and a press that finds nowhere to go 14 ms. No mesh and no draw call more.
+- **Not done.** Leaving the 3D camera still gets him off where he stands, with no roll back (nothing is in the way in the flat
+  cameras, but the motorbike is there when the 3D camera is turned back on). A tram stop is not counted as a way out, so
+  getting off on one leaves the motorbike on it, as before. Where the way back bends, it turns a quarter in one frame, as riding does.

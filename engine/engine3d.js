@@ -1480,17 +1480,19 @@ function t3BikeFollow(){const g=T3.group,P=typeof bikeAt==="function"?bikeAt():n
   /* the way it rolled since the last frame drawn, along its front, while he rides it (not while he gets on or off), in the same
      world and no further than a frame can slide it: a jump across worlds, a place forgotten or a scene built again is no roll */
   const L=T3BIKEROLL.last,dx=L&&L.w===world?X-L.x:0,dy=L&&L.w===world?Y-L.y:0;
-  if(L&&L.w===world&&Math.hypot(dx,dy)<=T3BIKEJUMP&&typeof bikeRidden==="function"&&bikeRidden()&&!(typeof bikeMount==="function"&&bikeMount()))
+  const rides=typeof bikeRidden==="function"&&!!bikeRidden()&&!(typeof bikeMount==="function"&&bikeMount());
+  /* or while he rode it a frame ago: rolled back to get off (mq-v379), the last of the step ends in the frame getting off begins */
+  if(L&&L.w===world&&Math.hypot(dx,dy)<=T3BIKEJUMP&&(rides||L.rides))
     T3BIKEROLL.d+=dx*d[0]+dy*d[1];
-  T3BIKEROLL.last={w:world,x:X,y:Y};t3BikeRoll(m,T3BIKEROLL.d);}
+  T3BIKEROLL.last={w:world,x:X,y:Y,rides};t3BikeRoll(m,T3BIKEROLL.d);}
 /* ═══ THE WHEELS TURN (mq-v378; his confirmed goal of 2026-12-21) ═══ While he rides the motorbike both its wheels turn about
    their own axles, forward as he rides forward, as fast as it goes: in one turn of a wheel it goes as far as the wheel's edge
    travels, so the tyre never seems to skid. Each WHOLE wheel turns, every part the shape library names it by (SHAPES.motorbike
    .wheels: "wheel_front" and "wheel_rear", the tyre, the rim, the hub, the spokes and the brake disc), about the axle point it
    names (points.axle_front, points.axle_rear, an axle along x); the fork, the swingarm, the mudguards, the belt and everything
    else stay still. Parked, and while he gets on or off, they stay still, and they start again from where they stopped.
-   T3BIKEROLL.d is how far the motorbike has rolled since the game was opened, in squares, along its front: it is only ever added
-   to (t3BikeFollow, above), never set back, so a stop, a world crossed through a way out marked ride, or a scene built again
+   T3BIKEROLL.d is how far the motorbike has rolled since the game was opened, in squares, along its front: each frame's way is
+   added to it (t3BikeFollow, above; rolled backward, mq-v379, that way is below 0 and the wheels turn backward), never set back, so a stop, a world crossed through a way out marked ride, or a scene built again
    starts from where it was. T3BIKEJUMP is the most a frame may slide it: the loop's longest frame, 50 ms, at a ridden step's 120,
    is 0.42 of a square, so anything further between two frames drawn is a jump, not a roll.
    BUILT IN THE ONE MESH (t3Bike's, sentence 2 of THE MOTORBIKE PARKED IN 3D): each wheel's corners, found by its parts' place in
@@ -1522,8 +1524,9 @@ function t3BikeRoll(m,d){const K=m&&m.t3Wheels;if(!K||m.t3Roll===d)return;m.t3Ro
       p[i+1]=w.ay+c*y-s*z;p[i+2]=w.az+s*y+c*z;n[i+1]=c*ny-s*nz;n[i+2]=s*ny+c*nz;});});
   [P,N].forEach(B=>{B.updateRange.offset=K.lo*3;B.updateRange.count=(K.hi-K.lo+1)*3;B.needsUpdate=true;});}
 /* where the motorbike stands this frame: its square, or, while he rides a step on it, partway from the last square to it,
-   as far as his own step has gone (mt along DIRS[dir]: the same slide that sets his fx and fy in play) */
-function t3BikeSlide(P){const R=typeof bikeRidden==="function"&&!!bikeRidden(),v=R&&moving?DIRS[dir]:null;
+   as far as his own step has gone (mt along DIRS[dir]: the same slide that sets his fx and fy in play), or along the way it rolls
+   back before he gets off (bikeBack, mq-v379), which is not the way it faces */
+function t3BikeSlide(P){const R=typeof bikeRidden==="function"&&!!bikeRidden(),v=R&&moving?(typeof bikeBack==="function"&&bikeBack())||DIRS[dir]:null;
   return v?[P.x-v[0]*(1-mt),P.y-v[1]*(1-mt)]:[P.x,P.y];}
 const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvis, in squares */
 /* ═══ SEATED (ride step 7b) ═══ While the motorbike is ridden (bikeRidden() answers its parked place, engine/engine.js; null

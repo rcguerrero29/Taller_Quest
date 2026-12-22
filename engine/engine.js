@@ -997,17 +997,92 @@ function bikeRidden(){const P=bikeAt();if(BIKERIDE&&(!P||P.world!==world||camMod
    BIKEPARK and BIKETURN and never writes them. bikeSwap("seated") is the movement's end asking for its last part: he is on the
    motorbike's square, seated, and from now it is ridden; it is written here so that the ridden state keeps the two writers it
    had before the movement (bike-seam keeps it so), and it answers null and changes nothing anywhere else, or once he rides.
-   ASSUMED: getting off leaves the motorbike where it is parked (it moves only when ridden, step 9). */
+   ASSUMED: getting off leaves the motorbike where it is parked (it moves only when ridden, step 9). Since mq-v379, pressed where
+   the motorbike would be left shutting a door, a way out or the only path between two sides (bikeShuts, grep "THE MOTORBIKE SHUTS
+   NOTHING"), it answers "back": he and the motorbike roll back first, seated, and he gets off where they stop; with nowhere to
+   roll to it answers "noroom" and he stays on. That is asked only on a press: with go false it is "off" there as before, which
+   is what the button says either way, so the label costs no search. */
 function bikeSwap(go){const P=bikeAt();
   if(go==="seated"){if(!P||P.world!==world||px!==P.x||py!==P.y||BIKERIDE||bikeMount())return null;BIKERIDE=true;return "seated";}
   if(!P||P.world!==world||moving||bikeMount()||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
   const nm=(dx,dy)=>Object.keys(DIRS).find(k=>DIRS[k][0]===dx&&DIRS[k][1]===dy),way=BIKETURN[P.turn],f=DIRS[way];
   if(bikeRidden()){const s=[[f[1],-f[0]],[-f[1],f[0]],[-f[0],-f[1]],[f[0],f[1]]].find(([dx,dy])=>!isSolid(P.x+dx,P.y+dy)&&!portalAt(world,P.x+dx,P.y+dy));
     if(!s)return "noroom";if(!go)return "off";
+    if(bikeShuts(P.x,P.y)){const back=bikeBackTo();if(!back)return "noroom";bikeBack({way:back});return "back";}
     BIKERIDE=false;held=null;dir=nm(s[0],s[1]);px=P.x+s[0];py=P.y+s[1];bikeMount({kind:"off",from:[P.x,P.y],to:[px,py]});return "off";}
   if(camMode!=="3d"||!window.THREE||typeof T3==="undefined"||!T3||T3.fail||Math.abs(px-P.x)+Math.abs(py-P.y)!==1)return null;
   if(!go)return "on";
   held=null;dir=way;bikeMount({kind:"on",from:[px,py],to:[P.x,P.y]});return "on";}
+/* ═══════════ THE MOTORBIKE SHUTS NOTHING (mq-v379, 2026-12-22) ═══════════
+   A parked motorbike is in the way like a wall (bikeInWay), so where he gets off it could shut a door for good. His confirmed goal
+   of 2026-12-21: where getting off would leave it shutting a door, a way out or the only path between two sides, he and the
+   motorbike first roll back, still seated, to the nearest square where it shuts nothing, and he gets off there with the same
+   movement; everywhere else getting off is as it was; and with no such square within BIKEBACKMAX squares he stays seated and is
+   told there is no room.
+   bikeShuts(x, y): would the motorbike left on (x, y) of this world shut something? True on a way out itself (portalAt); beside a
+   person who never moves and can be reached from nowhere else, one at a window, say, so nobody is left out of talk; and where,
+   with that square shut, the free squares beside it can no longer all be reached from one another on foot. A way out beside it
+   must still be reached too, and is never walked through on the way to somewhere else (stepping onto it leaves the world); one laid
+   over squares that touch and lead to one place is one way out, open while any square of it is. Free is what the map says, not who
+   is about: a person who wanders, and any animal, moves on, so their square counts as free; a person who never moves (wanders()) is
+   furniture, as the reach checks have it, and does shut a path. The search spreads from one free neighbour, nearest first, and
+   stops the moment the last neighbour is met (a few squares in the open); at worst it walks the world once.
+   bikeBackTo(): the steps back, each [dx, dy], or null. Straight behind the way it faces first, one square, two, three; and where
+   none of those will do, the nearest square by steps he could ride (free, no door). Where it stops is a square a motorbike may be
+   parked on (bikeTile: plain floor, off the rails and the stops, floor beside it), no way out, with a free square beside it to get
+   off onto, where it shuts nothing.
+   bikeBack(a) is the roll back's own. With {way} it begins; with "next" the loop asks, as a step ends, for the next one: the last
+   one ended, he gets off by himself (bikePress); with nothing it answers the way the step under way goes, [dx, dy], frozen, or
+   null. Each step is a ridden one, at a ridden step's pace, the motorbike keeping the way it faces: only the slide goes the other
+   way (loop, and t3BikeSlide in engine/engine3d.js), so its wheels turn backward by as far as it goes. Where the way back bends, it
+   turns its back to the way it goes and backs on, so it never slides sideways; with nothing but the way ahead, it rolls ahead.
+   While it runs the keys and taps wait and nobody is offered, as while he gets on or off (grep bikeBack), and no door is asked.
+   Stopped by somebody stepping into the way, a panel opened, the camera or the world changed, it ends on the whole square it is
+   on: he is still seated there (out of the 3D camera nobody rides, so there he stands on it, as ever). BIKEBACK is this block's
+   own, named nowhere else. Nothing here runs where no motorbike is ridden */
+const BIKEBACKMAX=3;
+let BIKEBACK=null;
+function bikeShuts(x,y){if(portalAt(world,x,y))return true;
+  const w=CW(),D=[[1,0],[-1,0],[0,1],[0,-1]],id=(a,b)=>b*w.W+a;
+  const free=(a,b)=>{if(a<0||b<0||a>=w.W||b>=w.H)return false;const g=w.grid[b][a];if(g!=="N")return !shutToPeople(g);
+    const n=whoAt(world,a,b);return (!n||wanders(n))&&!shutToPeople(w.rows[b][a]);};
+  if(D.some(d=>{const a=x+d[0],b=y+d[1],n=whoAt(world,a,b);return !!n&&!wanders(n)&&!D.some(e=>{const c=a+e[0],k=b+e[1];return !(c===x&&k===y)&&free(c,k);});}))return true;
+  const by=D.map(d=>[x+d[0],y+d[1]]).filter(q=>free(q[0],q[1])),from=by.find(q=>!portalAt(world,q[0],q[1]));
+  if(by.length<2||!from)return false;
+  const seen=new Uint8Array(w.W*w.H),want=new Set(by.map(q=>id(q[0],q[1]))),Q=[from];
+  seen[id(x,y)]=1;seen[id(from[0],from[1])]=1;want.delete(id(from[0],from[1]));
+  for(let i=0;i<Q.length;i++){const [a,b]=Q[i],p=portalAt(world,a,b);
+    for(const d of D){const c=a+d[0],e=b+d[1],k=id(c,e);if(!free(c,e)||seen[k])continue;
+      if(p){const q=portalAt(world,c,e);if(!q||q.to!==p.to)continue;}
+      seen[k]=1;if(want.delete(k)&&!want.size)return false;Q.push([c,e]);}}
+  return true;}
+function bikeBackTo(){const P=bikeAt(),w=CW(),D=[[1,0],[-1,0],[0,1],[0,-1]],f=DIRS[BIKETURN[P.turn]],known={};
+  const ride=(x,y)=>!isSolid(x,y)&&!portalAt(world,x,y);
+  const good=(x,y)=>{const k=x+","+y;if(known[k]===undefined)known[k]=!bikeTile(w.rows,world,x,y,typeof PORTALS==="object"&&PORTALS?PORTALS:{},typeof TROLLEYAT!=="undefined"&&Array.isArray(TROLLEYAT)?TROLLEYAT:[],[])
+    &&D.some(d=>ride(x+d[0],y+d[1]))&&!bikeShuts(x,y);return known[k];};
+  for(let n=1,way=[];n<=BIKEBACKMAX;n++){const x=P.x-f[0]*n,y=P.y-f[1]*n;if(!ride(x,y))break;way.push([-f[0],-f[1]]);if(good(x,y))return way;}
+  const seen=new Set([P.x+","+P.y]);let at=[{x:P.x,y:P.y,f,way:[]}];
+  for(let n=1;n<=BIKEBACKMAX;n++){const next=[];
+    for(const q of at)for(const v of [[-q.f[0],-q.f[1]],[q.f[1],-q.f[0]],[-q.f[1],q.f[0]],q.f]){const x=q.x+v[0],y=q.y+v[1],k=x+","+y;
+      if(seen.has(k)||!ride(x,y))continue;seen.add(k);const way=q.way.concat([[v[0],v[1]]]);if(good(x,y))return way;
+      next.push({x,y,way,f:v===q.f?q.f:[-v[0],-v[1]]});}
+    at=next;}
+  return null;}
+function bikeBack(a){
+  const step=B=>{const P=bikeAt(),v=B.way[0],x=P.x+v[0],y=P.y+v[1],f=DIRS[BIKETURN[P.turn]];if(isSolid(x,y)||portalAt(world,x,y))return false;
+    const face=v[0]===f[0]&&v[1]===f[1]?BIKETURN[P.turn]:Object.keys(DIRS).find(k=>DIRS[k][0]===-v[0]&&DIRS[k][1]===-v[1]);
+    B.way.shift();B.v=Object.freeze([v[0],v[1]]);B.at=[x,y];kickProp(x,y,v[0],v[1]);
+    dir=face;bikeAt({x,y,dir});held=null;moving=true;mt=0;px=x;py=y;return true;};
+  if(a&&typeof a==="object"){BIKEBACK={world,way:a.way.slice(),v:null,at:null};if(!step(BIKEBACK))BIKEBACK=null;checkTalk();return bikeBack();}
+  const B=BIKEBACK;if(!B)return a==="next"?false:null;
+  const here=B.world===world&&B.at[0]===px&&B.at[1]===py;
+  if(a==="next"){held=null;const on=here&&!!bikeRidden()&&!worldCovered();
+    if(on&&B.way.length&&step(B))return true;
+    BIKEBACK=null;if(!on)return false;
+    if(B.way.length){toast(bikeWord("bikeNoRoom"));return false;}   /* somebody stepped into the way: he stops here, seated */
+    const r=bikePress();return r==="off"||r==="back";}
+  if(!here||!moving){BIKEBACK=null;return null;}   /* the step was ended from elsewhere (another world, a jump): so is the roll back */
+  return B.v;}
 /* ═══════════ THE MOTORBIKE, THE MOVEMENT ON AND OFF (ride step 19, mq-v376) ═══════════
    Getting on and off the parked motorbike is a short movement, not a jump (his confirmed goal of 2026-12-21). Getting on takes
    BIKEONMS: he stands beside it, swings a leg over the back, sits, his feet on the footpegs and his hands on the grips; getting
@@ -7715,12 +7790,14 @@ function loop(ts){
   else if(moving){
     mt+=dt/(bikeRidden()?120:240);bob+=dt/70;   /* ridden, twice walking speed (ride step 9b) */
     if(mt>=1){moving=false;fx=px;fy=py;petalDrop(world,px,py,HEROFEET);
-      if(tryPortal(ts)){}
+      if(bikeBack("next")){}   /* rolling back on the motorbike before he gets off: the next square, or getting off begins (mq-v379, grep "THE MOTORBIKE SHUTS NOTHING") */
+      else if(tryPortal(ts)){}
       else if(troIsStop(world,px,py)&&ts>portalT&&!bikeRidden()){   /* a tram stop is ridden over, with no menu (his row of 2026-12-13) */portalT=performance.now()+900;held=null;openTravel();}
       else{save();checkTalk();destCheck();tryStep();}
     }
-    else{const[dx,dy]=DIRS[dir];fx=px-dx*(1-mt);fy=py-dy*(1-mt);}
+    else{const back=bikeBack(),[dx,dy]=back||DIRS[dir];if(back)held=null;fx=px-dx*(1-mt);fy=py-dy*(1-mt);}
   }else if(DRONE.on||DRONE.want)droneTick(dt);   /* the keys fly the drone: no door and no step for the hero while they do (#271) */
+  else if(bikeBack()){}   /* never while he stands still: asked here so a roll back ended from elsewhere (another world) is forgotten before the next step (mq-v379) */
   else if(bikeMount())bikeMount(dt);   /* getting on or off the motorbike: its movement in place of a step (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
   else if(!tryPortal(ts))tryStep(); /* standing on a door whose cooldown just ran out: go through */
   if(!still){
@@ -8336,7 +8413,7 @@ function checkTalk(){
   if(kitBuildReady)kitBuildShow();   /* the kitchen builder's bar follows the room (grep "THE KITCHEN BUILDER"); nothing, in a world without one */
   if(KITHAND||$("kitHand"))kitHandShow();   /* the thing in hand follows the room, and is put back on leaving it (grep "THE HAND"); nothing, in a world with no hand */
   if(typeof kitToolsShow==="function")kitToolsShow();   /* the Kitchen button follows the room (grep "THE KITCHEN'S TOOLS" in engine/kitchen-room.js); nothing, in a world with no tools */
-  if(bikeMount()){["talk","serve","read"].forEach(id=>{const b=$(id);if(b)b.hidden=true;});return;}   /* while he gets on or off the motorbike, nobody beside him is offered and nothing is there to press (ride step 19) */
+  if(bikeMount()||bikeBack()){["talk","serve","read"].forEach(id=>{const b=$(id);if(b)b.hidden=true;});return;}   /* while he gets on or off the motorbike, or rolls back on it first (mq-v379), nobody beside him is offered and nothing is there to press (ride step 19) */
   if(DRONE.on){["talk","serve","read"].forEach(id=>{const b=$(id);if(b)b.hidden=true;});return;}   /* while you fly, nobody beside the hero is offered (#271) */
   portalNudge();
   checkRead();
@@ -8376,7 +8453,7 @@ function checkRead(){
   if(DRONE.on){b.hidden=true;return;}
   let hit=null;
   delete b.dataset.kit;delete b.dataset.closet;delete b.dataset.bike;
-  if(bikeMount()){b.hidden=true;return;}   /* while he gets on or off the motorbike, nothing to press (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
+  if(bikeMount()||bikeBack()){b.hidden=true;return;}   /* while he gets on or off the motorbike, or rolls back on it first (mq-v379), nothing to press (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
   /* beside the parked motorbike, or on it, the slot is the motorbike's (grep "THE MOTORBIKE'S BUTTON") */
   {const sw=bikeSwap(false);if(sw){b.hidden=false;b.dataset.bike=sw;b.textContent=bikeWord(sw==="on"?"bikeOn":"bikeOff");return;}}
   /* THE SLOT (2026-10-30, grep "THE KITCHEN LAYOUT"): in front of a kitchen column it is Open, beside a closet it is the
@@ -8429,7 +8506,7 @@ window.addEventListener("keydown",e=>{
   if(kitHandKey(e))return;   /* Escape puts back the thing in hand, while one is (grep "THE HAND") */
   if(typeof kitToolsKey==="function"&&kitToolsKey(e))return;   /* K opens the kitchen panel, Escape shuts it (grep "THE KITCHEN'S TOOLS"); nothing, in a world with no tools */
   const mine=keyForWorld(e);
-  if(mine&&bikeMount()){e.preventDefault();return;}   /* getting on or off the motorbike, the world's keys wait until it ends (ride step 19) */
+  if(mine&&(bikeMount()||bikeBack())){e.preventDefault();return;}   /* getting on or off the motorbike, or rolling back on it first (mq-v379), the world's keys wait until it ends (ride step 19) */
   if(mine&&keyDir(e)){held=keyDir(e);e.preventDefault();}
   /* Enter beside a person talks; Enter or Space beside a readable thing reads it, as its button does —
      before this a keyboard reached Read only by Tabbing to it */
