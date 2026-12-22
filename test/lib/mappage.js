@@ -10,7 +10,7 @@
    world. The four settings of the map (mapseam's MAPSET) are the check's own on every page (test/lib/setaside.js).
 
    1 · THE STREET'S MAP IS THE MAP IT WAS. Two pages, one with PLANPAGE for pgw and one without, everything else the same:
-       standing in every world but pgw, at the start and with every district open, in each language, the plan is the same
+       standing in every world but pgw, at the start and with everything built, in each language, the plan is the same
        pixel for pixel, the whole canvas, though pgw's page is drawn in between; and the canvas's own style is the same.
    2 · STANDING IN IT, THE MAP IS THAT PLACE ALONE: one panel, pgw at 0,0, the canvas its shape and the line under it; the
        world's own drawing called for it and for no other world; no word on it but its own label and the line under the plan;
@@ -37,7 +37,30 @@
        "plan"; none makes a page, and standing in a place named badly the map is the one it is with no PLANPAGE, pixel for
        pixel, with no button.
 
-   PLANTED: see the end of this comment.
+   PLANTED, 2026-12-22. Red first on the engine as it was at c38958e ("standing in the place PLANPAGE names, the map is the one it
+   is with no PLANPAGE", and 31 more), then green; then each fault alone in a copy outside the repository, with the first red
+   line it printed:
+   · the page set below the streets instead of alone: "at 390 px, standing in pgw the map draws [st, ex, pgw], and it is pgw
+     alone at 0,0";
+   · what keeps its size not scaled (planView.u 1): "the page's canvas is 2000×618 px of the plan, and it is 2000 by 600 and a
+     line under it of 95", with 13 more, the ◉'s, a mark's, a label's and the line's sizes at both widths among them;
+   · the buttons left when the page is: "once pgw's page is left the zoom buttons are still there";
+   · the finger reaching three tiles of the page: "a tap 14 tiles from a mark, less than a fingertip on the screen, chose null";
+   · a destination kept at the spot it was chosen at: "a person of the street, seen from pgw's page, is drawn at 28,14, and it
+     is at 100,58";
+   · a name every object has taken for a world (`in` for own-property): "PLANPAGE's name "__proto__" was told 0 time(s)";
+   · a zoom of 9 let through: "PLANPAGE's {zoom:9} was told 0 time(s) at boot, and it is told once, in red";
+   · the smoothing left on the street's canvas: "with a page left, the plan's canvas has style "image-rendering: auto;"";
+   · m.directory() still drawing once the drawing is over: "m.directory() called after the drawing was over drew on the map";
+   · m.directory() letting its style out: "left the drawing's style #e0b45c,0.8999999761581421, and it was #123456,7";
+   · m.mark always 1: "m.mark on a page 200 tiles wide is 1, and it is 5.2631578947368425";
+   · a label naming no world written on the page: "pgw's page is written with … "NO WORLD NAMED", which is not its own";
+   · a written-down spot put on the page at the street's numbers: "from a page with no way out, a person of the street is
+     {"to":[22,10], …}, and he is not drawn, and stays chosen";
+   · a place chosen by its door left at the street's numbers inside it: "the bearing says {"mode":"go","tx":2,"ty":1}, and it
+     is toward the person waiting there at 160,30";
+   · the line under the page written from its middle on: "is not written in its middle (it runs on from there)";
+   · PLANZOOM taken on a page that says no zoom: "a page that says no zoom has zoom buttons, PLANZOOM's".
 */
 'use strict';
 const path = require('path'), fs = require('fs');
