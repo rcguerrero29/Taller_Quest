@@ -411,7 +411,13 @@ one of `porch`, `arcade`, `canopy`, `pergola` or `planterBed`; `x` `y` the middl
 `turn` 0 to 3, quarter turns of its front clockwise seen from above, 0 facing down the rows (an arcade stands across a
 half tile: on a whole tile its piers shut every way through it, and it is refused); `set` only the settings its shape
 lists (a porch its `side`, `wall` and `finials`; an arcade its `depth` and its `join`; a canopy its `name`, written on its board in the 3D camera from mq-v381, its `rise` and its `join`; a planter bed its `plant`; a
-pergola none). Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` says
+pergola none). A
+`join` carries an arcade or a canopy on to the buildings beside it, `join:[left,right]`, each `null` or how far: an arcade's wall
+`{out, back}` (`out` up to 3 tiles past its end, `back` up to 1.5 turned back to a building behind its line), a canopy's beams
+`{out, rest}` (`rest` how far its short posts come down to the roof, up to 2, half a tile unsaid), and `rise` lifts a canopy up to
+2 tiles. Each end has to be inside a building from an outline, a canopy's three posts each; its posts may not end in the air over
+that roof, nor its beams run into the low wall round it; and a join may not cross another structure or leave the world. Only
+that much is asked: the slope of a pitched roof and a taller building on the way are yours to look at. Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` says
 otherwise, a canopy 4 by 4, a pergola 2.3 by 1.5, a planter bed 2 by 0.9) and where it stands: `front`, with a building from
 an outline (`OUTLINES`, the next paragraph) right behind the middle of its back edge (the porch and the pergola); `walkway`, over the paving (the arcade and
 the canopy); `ground` (the planter bed). Only a post or a pier stops a person: the tiles it shuts alone are stamped with the

@@ -104,7 +104,8 @@
    · The joins (2026-12-22, mq-v383), each red as the rule that did not go red on its own plant in the list below: short posts
      in the air over a roof let through; beams through a taller building, or through the low wall round a roof, let through; only
      the middle of the three posts asked; a join over another structure, across the last way through one, or out of the world let
-     through; a join's end that only inherits its reach taken. And boot shutting no tile of a joined structure: "does not shut
+     through (the last asked at the south edge alone, and a join over another's join, too; and the ways asked of the pair one way
+     round only, or with every turn taken as odd); a join's end that only inherits its reach taken. And boot shutting no tile of a joined structure: "does not shut
      its wall and its piers and leave its middle arch open".
    · For whoever plants next: a plant that writes the seam's end marker (the text that starts building the worlds) inside the
      seam cuts the seam short, and goes red for that ("0 of the 15 declared structures stand"), not for its own fault.
@@ -245,6 +246,9 @@ function reds(lib) {
     ['bounds', 'a canopy whose join reaches out of the world', { t: [{ shape: 'canopy', x: 10, y: 17, turn: 1, set: { join: [null, { out: 1.5, rest: 1.2 }] } }] }, { outl: { t: [BOX(5, 19.2, 15, 20.4)] } }],
     ['overlap', 'an arcade whose join runs through a planter bed', { t: [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 3 }, null] } }, { shape: 'planterBed', x: 7, y: 12.5, turn: 1 }] }, { outl: { t: [BOX(5.2, 11, 5.8, 14)] } }],
     ['shut', 'an arcade whose join walls up the only way through another', { t: [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 3 }, null] } }, { shape: 'arcade', x: 4.5, y: 12.5, turn: 1 }] }, { outl: { t: [BOX(5.2, 11, 5.8, 14)] } }],
+    ['shut', 'an arcade walled up by the join of one listed after it, both across the rows', { t: [{ shape: 'arcade', x: 9.5, y: 10.5, turn: 0 }, { shape: 'arcade', x: 14.5, y: 11.5, turn: 2, set: { join: [null, { out: 3, back: 0.8 }] } }] }, { outl: { t: [BOX(6, 12, 11, 14)] } }],
+    ['bounds', 'a canopy whose join reaches out past the first column', { t: [{ shape: 'canopy', x: 3, y: 13, turn: 0, set: { join: [{ out: 1.5, rest: 1.2 }, null] } }] }, { outl: { t: [BOX(-0.6, 10, 0.05, 16)] } }],
+    ['overlap', 'two arcades whose joins run into each other', { t: [{ shape: 'arcade', x: 5.5, y: 12.5, turn: 0, set: { join: [null, { out: 3 }] } }, { shape: 'arcade', x: 14.5, y: 12.5, turn: 0, set: { join: [{ out: 3 }, null] } }] }, { outl: { t: [BOX(9.4, 11, 10.6, 14)] } }],
     ['set', 'an arcade whose join is a list with an empty place', { t: [g1(A, 'set', { join: [, null] })] }],
     ['set', 'an arcade whose join end only inherits how far it runs', { t: [g1(A, 'set', { join: [Object.create({ out: 1 }), null] })] }],
     ['join', 'an arcade whose end turns back short of the building behind it', { t: [Object.assign({}, BACK, { set: { join: [{ out: 0.5, back: 1.1 }, null] } })] }],
