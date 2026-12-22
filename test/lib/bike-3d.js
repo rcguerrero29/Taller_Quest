@@ -1323,10 +1323,16 @@ function baseEngine() {
 const DICE0 = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;crypto.getRandomValues=a=>{if(first&&a instanceof Uint32Array&&a.length===1){first=false;a[0]=12345;return a;}return g(a);};})();';
 const LOOPOFF = 'window.requestAnimationFrame=function(){return 0;};';
 
+/* every page still open has finished drawing. A sentence that plays thousands of 3D frames hands them over faster than they are
+   drawn, and a page opened then waits behind them: 23 s after sentence 23's own page on a quiet machine, past the 30 s a page
+   is given on a slower one (2026-12-22, twice red at the same page). One pixel read back is there only when all before it is */
+const drawn = browser => Promise.all(browser.contexts().flatMap(c => c.pages()).map(p => p.evaluate(() => { if (typeof T3 !== 'object' || !T3 || !T3.renderer) return;
+  const g = T3.renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); }).catch(() => {})));
 /* a page of this check's own: the street stood by the boot's first lines (PREFIX) when `street`, a BIKEAT declared as a pack
    declares it (a const in a classic script ahead of the engine: the line before engine/boot.js's own) when `bike`, and the
    base's engine when `base` */
 async function openPage(browser, file, boot, alone, { street, bike, base, viewport, dpr, edge, shut }) {
+  await drawn(browser);
   const pp = await browser.newPage({ viewport: viewport || { width: 360, height: 640 }, deviceScaleFactor: dpr || 1 }), err = [], hit = [];
   pp.on('pageerror', e => err.push(e.message));
   if (alone) await pp.addInitScript({ content: DICE0 });
