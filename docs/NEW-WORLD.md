@@ -388,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -528,7 +528,9 @@ needs: `world`, `rows` (your rows as they stand now, a copy you cannot change), 
 `OUTLINES` buildings, a copy, `[]` where there are none), `s`, `zoom` (1 to the most you allow: use it to choose how much
 detail to draw, never to scale; what you draw grows with the ground, so a word you want steady is drawn at its size
 divided by `zoom`), `you` (where the player stands in this world, `{x, y}` in tiles, fractional while walking,
-or `null` when he is elsewhere) and `lang`. Set any style you like; balance your own `save`/`restore`. A drawing for a world
+or `null` when he is elsewhere), `lang`, `mark` (how many times larger the marks are drawn on this map: 1, except on a wide
+page of its own, `PLANPAGE` below) and `directory()`, which draws the engine's own directory look of your panel (`PLANDIRECTORY`,
+below) where the context stands, so your drawing may start from it and add to it. Set any style you like; balance your own `save`/`restore`. A drawing for a world
 the map shows no panel of is never called.
 
 ```js
@@ -586,6 +588,30 @@ name that is no place, draw nothing and are told at boot in red (`CRIT plan: …
 panel is the engine's tiles and it is told once. **Leave it out and the map is the engine's, pixel for pixel** —
 `test/lib/mapseam.js` holds that, and plants the look with buildings of two heights on a page of its own: every panel drawn,
 each building raised, a room a floor plan, every mark tapped at the nearest zoom and the farthest.
+
+**`PLANPAGE`** (maps.js or config.js, mq-v380) — a place with a map of its own. A world the map draws no panel of is shown
+as a room is: the streets, with the ◉ on the door that leads to it. For a place as large as a street, name it here and the
+map opened inside it shows **that place alone**; everywhere else the map is the one it was, and the place is added to no
+other map.
+
+```js
+const PLANPAGE={yard:{zoom:4}};        /* {} for a page with no zoom buttons */
+const PLANDRAW={yard:(g,m)=>{
+  m.directory();                       /* the engine's directory look: buildings raised, walls, doors in gold */
+  g.fillStyle="#C0392B";g.fillRect(12*m.s,19.8*m.s,6*m.s,1.6*m.s);       /* and an awning along a front */
+}};
+```
+
+`zoom`, a number from 1.5 to 6, puts − and + under that page and no other, stepped as `PLANZOOM`'s are; `PLANZOOM` keeps its
+meaning on the other maps and has none on a page. On a page wider than an ordinary map (38 tiles) the ◉, the marks, where
+the player is going, your `TOWNLBL` labels and the line under the map are drawn larger on the paper by one number (`m.mark`),
+so each keeps the size **on the screen** it has on an ordinary map; a word you draw yourself is steady at its size times
+`m.mark` divided by `m.zoom`. A label for the page names its `world`; one that names none stays on the street's map. Whoever
+waits in another place is marked on the page at the door that leads there, and so is a place written down in `MAPDOT`, at the
+door toward the street. A destination chosen on one map is drawn on another where that map puts it, and a tap there clears it.
+A value that is no object of worlds, a name that is no world, a page that is not `{}` or `{zoom}` and a zoom out of range each
+make no page and are told once at boot in red (`CRIT plan: …`). **Leave it out and the map is the one it was, pixel for
+pixel** — `test/lib/mapseam.js` holds that, and `test/lib/mappage.js` (called by it) holds the page.
 
 **`TROLLEYAT` — an optional seam with a boot audit of its own (as `OUTFITTAKE` is, §7), so it is worth its own paragraph.**
 One entry per line: `{world, row, from, to, stops}`. `stops` is a **list of platform tiles — the tile

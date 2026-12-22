@@ -1,5 +1,5 @@
 /* A CHECK'S OWN SETTING ON A PAGE OF ITS OWN, EVEN IN A GAME THAT DECLARES THE SAME ONE — for every check that plants one of
-   the engine's settings on a page of its own: test/lib/mapseam.js (the map's PLANDRAW, PLANZOOM and PLANDIRECTORY) and the
+   the engine's settings on a page of its own: test/lib/mapseam.js (the map's PLANDRAW, PLANZOOM, PLANDIRECTORY and PLANPAGE) and the
    map's PLANSCALE in test/engine.smoke.js (grep "setaside").
 
    A check plants its value on `window` before the game loads. A game that declares the same name at the top of one of its own

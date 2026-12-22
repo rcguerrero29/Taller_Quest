@@ -10820,7 +10820,7 @@ function planZSteps(hi){const levels=[1];
   levels.push(hi);return levels;}
 const PLANPAGES=(()=>{const D=typeof PLANPAGE!=="undefined"?PLANPAGE:undefined,out=Object.create(null);
   const obj=v=>!!v&&typeof v==="object"&&!Array.isArray(v),has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-  const say=v=>{let t;try{t=JSON.stringify(v);}catch(e){}return String(t===undefined?typeof v:t).slice(0,40);};
+  const say=v=>{let t;if(typeof v==="number")t=v;else try{t=JSON.stringify(v);}catch(e){}return String(t===undefined?typeof v:t).slice(0,40);};
   if(D===undefined)return out;
   if(!obj(D)){mqwarn("plan","PLANPAGE is not an object of worlds, so no world has a page of its own on the map",true);return out;}
   Object.keys(D).forEach(id=>{
@@ -10913,8 +10913,9 @@ function ringClear(g2,words,cx,cy,rc,bw){   /* called just before the ring (radi
    `m.zoom` is there to choose how much detail to draw. `m` holds what a drawing needs and nothing it can change the game
    with: `world` its id, `rows` the world's rows as they stand now (a copy), `W` `H` its size in tiles, `outlines` its
    buildings from outlines (a copy, [] where it has none, grep "BUILDINGS FROM OUTLINES"), `s` the scale (10), `zoom`,
-   `you` where the player stands in it in tiles ({x,y}, fractional while walking; null when the player is elsewhere) and
-   `lang`. The context is saved before the call and restored after it, so the drawing may set any style; it must balance
+   `you` where the player stands in it in tiles ({x,y}, fractional while walking; null when the player is elsewhere),
+   `lang`, `mark` how many times larger the marks are drawn here and `directory()`, the engine's own directory look of this
+   panel drawn where the context stands (both mq-v380, grep "A PAGE OF ITS OWN ON THE MAP"). The context is saved before the call and restored after it, so the drawing may set any style; it must balance
    its own save and restore. Everything the engine draws over the tiles still comes after it: the folds, the labels
    (TOWNLBL), the marks, where you are going and the ◉. The line under the plan leaves out "doors & stairs in gold" once a
    world's own drawing drew a panel, since the engine no longer knows what that drawing paints gold. A function that throws
@@ -11234,7 +11235,10 @@ function drawTown(){
   g2.fillStyle=vg;g2.fillRect(0,-PLANTOP,CW,w.H*s+PLANTOP);
   /* zoomed, only the GROUND is drawn larger (the tiles or the world's own drawing, the folds, the shade): every word, mark and
      the ◉ from here on stands where the zoom puts its place (Z), at the size it has at zoom 1, inside the plan */
-  const pinned=()=>{g2.save();g2.beginPath();g2.rect(0,0,CW,w.H*s);g2.clip();if(V.u!==1)g2.scale(V.u,V.u);};   /* a page: at its size on the screen */
+  /* a page: at its size on the screen; and its whole plan shown, a mark by its south edge reaches over the line under it, as on
+     an ordinary plan, instead of being cut there */
+  const pg=planPageNow(),whole=!!pg&&V.z===1;
+  const pinned=()=>{g2.save();g2.beginPath();g2.rect(0,0,CW,w.H*s+(whole?capH:0));g2.clip();if(V.u!==1)g2.scale(V.u,V.u);};
   if(V.on){g2.restore();pinned();}
   const Z=planAt();
   const es=lang==="es";
@@ -11245,7 +11249,7 @@ function drawTown(){
     if(l.when&&!l.when(flags))return;
     /* a label with no `world` belongs to the first panel, which is what every row meant before
        there was more than one — so an existing pack's labels do not move */
-    const pn=l.world?planPanelOf(l.world):planPageNow()?planPanelOf(planDrawn()[0].world):panels[0];if(!pn)return;
+    const pn=l.world?planPanelOf(l.world):pg?planPanelOf(planDrawn()[0].world):panels[0];if(!pn)return;
     if(PLANDIRDREW.has(pn.world)){planDirLabel(g2,l,pn,s,es,Z,words);return;}   /* in the directory look's own hand (grep "THE DIRECTORY LOOK OF THE MAP") */
     g2.font="700 "+(l.s||10)+"px sans-serif";g2.fillStyle=l.c||"#3A2F17";
     const t=es?l.es:l.en;let lx=(l.x+pn.ox)*s,ly=(l.y+pn.oy)*s;if(Z)[lx,ly]=Z(lx,ly);lx+=(l.dx||0);
@@ -11257,13 +11261,14 @@ function drawTown(){
   const dot=planHere();
   if(V.on)g2.restore();                                 /* the line under the plan is not zoomed: it is the paper's own */
   g2.fillStyle="rgba(58,44,20,.10)";g2.fillRect(0,w.H*s,CW,capH);
-  if(V.u!==1){g2.save();g2.translate(CW/2,w.H*s);g2.scale(V.u,V.u);g2.translate(-CW/2,-w.H*s);}   /* a page: its words at their size, about their own middle */
+  const capX=CW/2/V.u,capY=w.H*s/V.u+12;
+  if(pg){g2.save();g2.scale(V.u,V.u);g2.textAlign="center";}   /* a page: its words at their size, in the middle of the line */
   g2.fillStyle="#7B7361";g2.font="600 9px ui-monospace,monospace";
   if(g2.letterSpacing!==undefined)g2.letterSpacing="0.4px";
   const cap=own?(dot?(es?"◉ estás aquí":"◉ you are here"):""):(es?"puertas y escaleras en dorado":"doors & stairs in gold")+(dot?(es?" · ◉ estás aquí":" · ◉ you are here"):"");
-  g2.fillText(cap,CW/2,w.H*s+12);if(!V.on)words.push(planWord(g2,cap,CW/2,w.H*s+12));   /* zoomed, the ring is held inside the plan, clear of it */
+  g2.fillText(cap,capX,capY);if(!V.on||whole)words.push(planWord(g2,cap,capX,capY));   /* zoomed, the ring is held inside the plan, clear of it */
   if(g2.letterSpacing!==undefined)g2.letterSpacing="0px";
-  if(V.u!==1)g2.restore();
+  if(pg)g2.restore();
   if(V.on)pinned();
   const ring=youRing(dot),[dx2,dy2]=!dot?[0,0]:Z?Z(dot[0]*s+s/2,dot[1]*s+s/2):[dot[0]*s+s/2,dot[1]*s+s/2];   /* where the ◉ is drawn */
   if(ring){                                                     /* a ring: your glow and shadow go UNDER the marker */
