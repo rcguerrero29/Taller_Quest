@@ -2182,3 +2182,42 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   is not ridden through); getting off while standing on a marked spot, inside the moment after an arrival before its door
   will open again, leaves the motorbike on that spot, where it stands in the way of that way out until he rides it off; the
   flat cameras still get him off, as before; nothing is saved, so reopening the game puts it back where the world parks it.
+
+### 2026-12-21 · the motorbike's wheels turn as he rides (mq-v378)
+- **Asked** (the confirmed goal of 2026-12-21): while he rides the motorbike both its wheels turn about their own axles, forward
+  as he rides forward, at the speed it moves: in one turn of a wheel it goes as far as the wheel's edge travels, so the tyre does
+  not seem to skid. When he stops they stop; when he rides on they start from where they stopped, with no jump. Each whole wheel
+  turns (tyre, rim, spokes, brake disc); the fork, the mudguards and the rest stay still. Parked, and while he gets on or off,
+  they stay still. The same in every world the motorbike is in, and through a way out marked ride. Steering is not built; room is
+  left for it.
+- **Built.** `engine/engine3d.js`, grep `THE WHEELS TURN`. The shape library already names each wheel's parts
+  (`SHAPES.motorbike.wheels`: `wheel_front` and `wheel_rear`, each the tyre, the rim, the hub, the five spokes and the brake disc)
+  and the axle point each turns about. `t3BikeWheels`, called by `t3Bike` on each mesh it builds (parked and folded), finds each
+  wheel's corners in the one mesh by its parts' place in the bake, keeps a copy of their positions and normals as built, and
+  measures each wheel's radius from the shape: the furthest of its corners from its axle, the tyre's edge (0.1176 of a square,
+  the axle's height above the floor). `t3BikeFollow` adds, each frame drawn, the way the motorbike went along its front to
+  `T3BIKEROLL.d` while he rides it (not while he gets on or off), in the same world and no further than a frame can slide it
+  (`T3BIKEJUMP`, half a square: the loop's longest frame at a ridden step's pace is 0.42), so a world crossed, a place forgotten
+  or a scene built again counts nothing; it is never set back. `t3BikeRoll` sets the mesh drawn to that roll, each wheel turned
+  by it over its own radius about its axle, from the copy, so nothing drifts; both meshes carry the roll, so getting off onto the
+  parked mesh jumps nothing. Built in the one mesh rather than as child meshes, so the motorbike parked is the library's corner
+  for corner until it rolls (sentences 2 and 19) and it still costs one mesh and its glass (sentence 8). The fork, swingarm,
+  mudguards, belt and its pulley at the rear axle, and the axle rods stay still. The front wheel turns about its own axle point,
+  so a later steering turn about the fork's line can be put on the same corners after the roll.
+- **Checked.** `test/lib/bike-3d.js` sentence 22, on the street and across a world's edge, driven through the game's own loop:
+  every frame each wheel turned whole about its axle and nothing else moved; between frames each wheel turned the way the
+  motorbike went over its radius, within 0.005 radians, forward as it goes forward, and nothing parked, getting on or off,
+  stopped, across the edge or at a jump in the same world; over each ride, 7 squares and 3, each wheel's edge went as far.
+  Red first on the engine before the step, 16 FAIL lines; green after. Nine plants, each alone in a copy outside the
+  repository, all red: the wheels never turned, half speed (radius doubled), backward, set back at each stop, the fork turned
+  with the wheel, the normals left, every jump counted, a jump in the same world counted, the parked mesh left unrolled.
+  Meridian, the gauge and the oven world: `test/smoke.js`, `test/engine.smoke.js` and sentence 1 of `test/lib/bike-3d.js`.
+- **Pictures**: two at 720 by 900 (`--wheel-shots`, kept outside the repository), ridden left, a fifth and three fifths of the
+  way through the same step: the rims' spokes and the disc stand at another angle (about 195 degrees on), the fork and the body
+  where they were. At phone size the wheel is a few pixels across, so the turn reads as a flicker of the rim more than as spokes.
+- **Cost**: nothing where no motorbike is parked, and nothing parked or stopped (the mesh is not touched while the roll stands).
+  While it rolls, the wheels' 2,856 corners of the mesh's 9,924 are turned in place each frame and their positions and normals
+  sent again (the wheels' parts lie together in the bake, so that run alone); no mesh and no draw call more.
+- **Not done.** Steering (the front wheel and the fork turned about the fork's line as he turns), a later step. The roll is
+  not saved, so reopening the game starts the wheels as built. The shine painted on the black colourway's silver rims (`cb`,
+  by height) is in the corners and turns with them.

@@ -6,6 +6,7 @@
      node test/lib/bike-3d.js --index <shell> [--base <ref>]        the check
      node test/lib/bike-3d.js --shots <folder>                       the pictures (by hand, never in CI; sentence 9)
      node test/lib/bike-3d.js --cross-shots <folder>                 sentence 21's three pictures (by hand, never in CI)
+     node test/lib/bike-3d.js --wheel-shots <folder>                 sentence 22's two pictures (by hand, never in CI)
    Its pages stand bike-boot's test street (STREET, PREFIX: required from test/lib/bike-boot.js, never copied) and a BIKEAT
    declared as a pack declares it, a const before the engine.
 
@@ -285,9 +286,54 @@
       NOT ASKED HERE: a stair, the map's travel, the tram and a warp, each of which got him off before this step and is not changed
       by it (sentence 16 asks the top camera and another world); a way out the city lays later by growth (bikeWay asks it again in
       play, unplanted); a ride mark on a stair or on a letter nobody walks on (the edge rule's other words, unplanted).
+   22. THE WHEELS TURN (mq-v378; his confirmed goal of 2026-12-21). Asked in wheelsOf on a screen the body is drawn on (720 by 900),
+      driven through the game's own loop one 16 ms frame at a time, the page's clock moved on with each, the hour held at noon; every
+      frame is read off the motorbike drawn that frame, against the library's motorbike baked as it is drawn (its stand down, or
+      folded while he rides), one part at a time, so each part's corners are known. On the street, parked at bk (10,6): beside it,
+      parked; getting on; ridden up a square and left three, a stop, left two more and down one, a stop after each; set three squares
+      off in the same world while he rides it (a jump, as a way out to the same world would make); getting off; parked; on again.
+      Across a world's edge (EDGEPFX, the motorbike parked at bk (17,5)): on it, ridden to bk's "⇛", through it into bn and a step on
+      there. Every frame: each wheel the library names (SHAPES.motorbike.wheels) has turned whole about its own axle (every corner by
+      one angle within WHEELEPS, none along the axle, its normals with it), and no corner or normal of any other part has moved at
+      all; between two frames each wheel turned the way the motorbike went along its front over the wheel's radius, within WHEELEPS
+      radians, positive (the top of its tyre toward the front) when it goes forward. The radius is the axle's height above the floor
+      (points.axle_front and axle_rear: the library builds the wheels touching the floor, and sentence 3 holds its lowest point to
+      it). The way gone counts nothing for a world crossed or for the jump, so there, as parked, while getting on and off and stopped,
+      each wheel must not turn: a stop, a start, a getting off onto the parked mesh, a world crossed or a jump shows as a turn with
+      no way gone. Parked before he ever rode it, each wheel stands as the library builds it. Over the whole ride each wheel's edge
+      went as far as the motorbike, within WHEELTOTAL; it is ridden 7 squares on the street and 3 across the edge, or the sentence
+      says it was barely asked. Its pictures: node test/lib/bike-3d.js --wheel-shots <folder> (by hand, never in CI), two at 720 by
+      900, ridden left a fifth and three fifths of the way through the same step, each also cut to the 64 by 64 round the motorbike.
+      Red first on the engine before the step (engine/engine3d.js as at mq-v377, in a copy outside the repository): 16 FAIL lines,
+      exit 1, the first
+          FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): ridden, frame 90 (in bk): wheel_front turned 0.0000 while the motorbike went 0.1333 along its front, and it turns 1.1338 (that over its radius, 0.1176, forward as it goes forward)
+      and the same on the page across the edge, and over each whole ride each wheel's edge went 0.0000 against 7 and 3 squares.
+      PLANTED 2026-12-21, nine faults, each alone in a cp -a copy outside the repository, all red, exit 1, each with the first FAIL
+      line it printed, word for word (the first six and the seventh on the edge's page run before the jump on the street was added
+      to the sentence; their first lines come before it):
+   · the wheels never turned (the roll never put on the mesh; 16 FAIL lines):
+       FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): ridden, frame 90 (in bk): wheel_front turned 0.0000 while the motorbike went 0.1333 along its front, and it turns 1.1338 (that over its radius, 0.1176, forward as it goes forward)
+   · the wheels at half speed (each wheel's radius doubled; 16 FAIL lines):
+       FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): ridden, frame 90 (in bk): wheel_front turned 0.5669 while the motorbike went 0.1333 along its front, and it turns 1.1338 (that over its radius, 0.1176, forward as it goes forward)
+   · the wheels rolling backward as it goes forward (16 FAIL lines):
+       FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): ridden, frame 90 (in bk): wheel_front turned -1.1338 while the motorbike went 0.1333 along its front, and it turns 1.1338 (that over its radius, 0.1176, forward as it goes forward)
+   · the roll set back to nothing whenever he stops (16 FAIL lines):
+       FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): ridden, frame 97 (in bk): wheel_front turned -1.6533 while the motorbike went 0.0667 along its front, and it turns 0.5669 (that over its radius, 0.1176, forward as it goes forward)
+   · the fork turned with the front wheel (14 FAIL lines):
+       FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): ridden, frame 90 (in bk): a part that is not a wheel moved 0.5186 in the motorbike's own frame, and only the wheels turn
+   · the wheels' corners turned and their normals left (12 FAIL lines):
+       FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): ridden, frame 90 (in bk): wheel_front's corners spread 0.0000 about its angle, moved 0.0000 along its axle and its normals 1.1338 off it, and it turns whole, about its axle
+   · every jump counted as a roll, a world crossed included (both guards taken out; 4 FAIL lines):
+       FAIL: the wheels turn, across a world's edge: ridden, frame 116 (in bn): wheel_front turned -2.2648 while the motorbike went 0.0000 (a world crossed, which is no roll) along its front, and it turns 0.0000 (that over its radius, 0.1176, forward as it goes forward)
+   · a jump in the same world counted as a roll (T3BIKEJUMP taken out, the world's own guard kept; 4 FAIL lines):
+       FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): set off by a jump, frame 173 (in bk): wheel_front turned -2.2202 while the motorbike went 0.0000 (set off by a jump, which is no roll) along its front, and it turns 0.0000 (that over its radius, 0.1176, forward as it goes forward); set off by a jump it is still
+   · only the ridden mesh rolled, the parked one left as built, so getting off jumps the wheels back (4 FAIL lines):
+       FAIL: the wheels turn, in bk, turn 0, no colourway said (the first): getting off, frame 180 (in bk): wheel_front turned -2.9751 while the motorbike went 0.0000 along its front, and it turns 0.0000 (that over its radius, 0.1176, forward as it goes forward); getting on or off it is still
+      NOT PLANTED: a roll counted while he gets on or off, which the engine also refuses by name (bikeMount): the motorbike does not
+      move then, so such a fault turns nothing and cannot be seen; the frames getting on and off are asked all the same.
    NOT COVERED: the folded motorbike's colour at night, asked only through t3BikeFolded copying the parked one's;
    the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
-   it (step 15, the 3D finish); its wheels turning (step 9). GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
+   it (step 15, the 3D finish); its steering (the front wheel turned about the fork's line), not built. GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
    the skeleton moved them to mq-v362 and the builder left them there. */
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -324,6 +370,10 @@ const LEAN = [15, 4], ELBOW = [126, 12], UPRIGHT = 0.5, HANG = 15;
    numbers (BIKEONMS, BIKEOFFMS) may be from it; and how near the middle of the motorbike, across it, an ankle passes when its leg
    goes over the back */
 const MOUNTMS = { on: [1300, 100], off: [1200, 100] }, OVERBACK = 0.04;
+/* the wheels turning (sentence 22): how far, in radians, a wheel's turn in one frame may be from the way the motorbike went that
+   frame over the wheel's radius (and how far its corners may spread about one angle); and how far, as a share of the way ridden,
+   its edge's travel over the whole ride may be from it */
+const WHEELEPS = 0.005, WHEELTOTAL = 0.01;
 /* across a world's edge (sentence 21): the test street with three edge spots in bk's east wall ("⇝" twice, unmarked, and "⇛",
    marked ride) and a third world of this check's own, bn, 12 by 7, joined to bk by its own "⇛" in its west wall, marked ride; in bn
    a door "E" on its east edge, "⇜" on its west edge marked ride:"yes" (no true), and "⇞" in its north wall marked ride whose landing
@@ -728,6 +778,93 @@ function crossOf([d, stop]) {
     run('right', () => world !== 'bk', 80); settle(40); out.through = at();
     out.warn = (typeof mqLog !== 'undefined' ? mqLog : []).filter(e => e && e.kind === 'bike').map(e => e.msg);
     if (out.ways) out.way = { bk2: !!bikeWay('bk', 19, 5), bku: !!bikeWay('bk', 19, 2), bkE: !!bikeWay('bk', 10, 9), bn2: !!bikeWay('bn', 0, 3), bnv: !!bikeWay('bn', 0, 5), bnw: !!bikeWay('bn', 3, 0), bnE: !!bikeWay('bn', 11, 4) };
+    return out;
+  } finally { if (!stopped) { window.toast = keep.toast; performance.now = keep.now; BIKEHERE = undefined; BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy;
+    moving = keep.moving; held = keep.held; dir = keep.dir; mt = keep.mt; last = keep.last; camSet(keep.cam); } }
+}
+
+/* in a page (sentence 22, mq-v378): the motorbike's wheels as he rides it, driven through the game's own loop one 16 ms frame at a
+   time, the page's clock moved on with each (as crossOf moves it) and the hour held at noon. Each frame drawn is read off the mesh
+   drawn that frame (T3.group.userData.bikeMesh), against the library's motorbike baked here as it is drawn (its stand down, or
+   folded up while he rides: motorbike({..., stand: "up"})), part by part (t3BakeParts, one part at a time, in the order the
+   library hands them, so each part's corners are known): for each wheel the library names (SHAPES.motorbike.wheels), how far it
+   has turned about its axle (the angle from each corner as the library builds it to the corner drawn, in the motorbike's own
+   y-z, positive when the top of the tyre goes toward its front, +z), how far its corners spread about that angle, how far any
+   moved along the axle, and how far its normals' angle is from its corners'; and how far any corner or normal of every other
+   part moved at all. With where the mesh stands, which way it faces, the world, and whether he rides or is getting on or off.
+   On the street (edge false): beside it, parked; getting on; ridden up and then left, a stop, on again, a turn; getting off;
+   parked; on again. Across a world's edge (edge true, the street laid by EDGEPFX): on it at bk (17,5), ridden through bk's "⇛"
+   into bn, and a step on in bn. `stop` ("a" or "b") ends it with the page as it stands, for a picture: partway through two
+   frames of a ridden step */
+function wheelsOf([d, edge, stop]) {
+  const H = window.__B3; H.prep();
+  const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, mt, ride: BIKERIDE, last, toast: window.toast, now: performance.now };
+  window.toast = () => {};
+  let clock = keep.now.call(performance) + 100000, stopped = false;
+  performance.now = () => clock;
+  const lib = SHAPES.motorbike, W = lib.wheels || {}, names = Object.keys(W), still = () => { moving = false; fx = px; fy = py; held = null; };
+  const frames = [];
+  /* the library's motorbike baked as it is drawn, part by part: each part's first corner and how many it has */
+  const rests = {};
+  const restOf = (way, up) => { const k = way + (up ? '|up' : ''); if (rests[k]) return rests[k];
+    const cw = lib.colourways.find(c => c && c.name === way), parts = lib(up ? { ...cw, stand: 'up' } : cw).filter(p => !(p.a < 1));
+    const pos = [], nor = [], at = []; parts.forEach(p => { const b = t3BakeParts([p], h => h, null); at.push([pos.length / 3, b.pos.length / 3, p.part]); pos.push(...b.pos); nor.push(...b.nor); });
+    return rests[k] = { pos, nor, at }; };
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  /* one sample of the frame just drawn */
+  const look = phase => { const M = T3.group && T3.group.userData.bikeMeshes, m = T3.group && T3.group.userData.bikeMesh, o = { phase, world, ridden: !!bikeRidden(), mount: !!(typeof bikeMount === 'function' && bikeMount()), at: [px, py] };
+    if (!m || !m.geometry) return o; const g = m.geometry.attributes, p = g.position.array, n = g.normal.array, R = restOf(m.userData.way, !!(M && m === M.up));
+    o.bike = { x: m.position.x, z: m.position.z, ry: m.rotation.y, folded: !!(M && m === M.up), n: H.tagged(T3.scene).length };
+    if (p.length !== R.pos.length) { o.corners = [p.length / 3, R.pos.length / 3]; return o; }
+    o.wheels = {}; let other = 0, otherN = 0;
+    R.at.forEach(([a, c, part]) => { const ax = W[part] && lib.points[W[part]];
+      if (!ax) { for (let i = a * 3; i < (a + c) * 3; i++) { other = Math.max(other, Math.abs(p[i] - R.pos[i])); otherN = Math.max(otherN, Math.abs(n[i] - R.nor[i])); } return; }
+      const w = o.wheels[part] = o.wheels[part] || { ref: null, angle: null, spread: 0, along: 0, normals: 0, corners: 0 };
+      for (let v = a; v < a + c; v++) { const i = v * 3, y0 = R.pos[i + 1] - ax[1], z0 = R.pos[i + 2] - ax[2], y = p[i + 1] - ax[1], z = p[i + 2] - ax[2];
+        w.along = Math.max(w.along, Math.abs(p[i] - R.pos[i])); w.corners++;
+        if (Math.hypot(y0, z0) < 0.01) continue;
+        const t = Math.atan2(y0 * z - z0 * y, y0 * y + z0 * z);
+        if (w.angle === null) w.angle = t; else w.spread = Math.max(w.spread, Math.abs(wrap(t - w.angle)));
+        const ny0 = R.nor[i + 1], nz0 = R.nor[i + 2], ny = n[i + 1], nz = n[i + 2];
+        if (Math.hypot(ny0, nz0) > 0.2) w.normals = Math.max(w.normals, Math.abs(wrap(Math.atan2(ny0 * nz - nz0 * ny, ny0 * ny + nz0 * nz) - w.angle))); } });
+    o.other = other; o.otherN = otherN; return o; };
+  const frame = phase => { clock += 16; H.hold(12, () => { performance.now = () => clock; loop(clock); }); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; }); frames.push(look(phase)); };
+  /* the key held, frame by frame, until `until` (or `max` frames); then let go, and the step under way run to its end */
+  const run = (phase, k, until, max) => { held = k; let n = 0; while (!until() && n++ < max) { if (held === null && k) held = k; frame(phase); } held = null;
+    for (let i = 0; moving && i < 40; i++) frame(phase); return until(); };
+  const wait = (phase, n) => { held = null; for (let i = 0; i < n; i++) frame(phase); };
+  /* the button's work: getting on or off begun, and its movement run frame by frame to its end */
+  const swap = phase => { const r = bikeSwap(true); let n = 0; frame(phase); while (typeof bikeMount === 'function' && bikeMount() && n++ < 200) frame(phase); still(); return r; };
+  const free = (x, y) => H.free(world, x, y) && !portalAt(world, x, y);
+  const out = { names, radius: {}, frames };
+  names.forEach(k => { out.radius[k] = lib.points[W[k]] ? lib.points[W[k]][1] : null; });
+  try {
+    if (!names.length) return Object.assign(out, { err: 'the library\'s motorbike names no wheels (SHAPES.motorbike.wheels)' });
+    const way = BIKETURN[d.turn], f = DIRS[way], left = [d.x + f[1], d.y - f[0]];
+    world = d.world; if (!free(left[0], left[1])) return Object.assign(out, { err: 'its left side is not free on the test street' });
+    BIKEHERE = undefined; BIKERIDE = false; H.stand(d.world, left[0], left[1]); camSet('3d'); T3.yaw = 0; T3.turn = null; still(); last = clock;
+    wait('parked', 6); out.on = swap('getting on');
+    if (!bikeRidden()) return Object.assign(out, { err: 'getting on answered ' + out.on + ' and he does not ride it' });
+    if (!edge) {
+      /* up a square, then left three, a stop, left two more, then down a square: ridden as play rides it */
+      const x0 = d.x, y0 = d.y;
+      if (!free(x0, y0 - 1) || !free(x0 - 1, y0 - 1) || !free(x0 - 3, y0 - 1) || !free(x0 - 5, y0 - 1) || !free(x0 - 5, y0)) return Object.assign(out, { err: 'the squares it is ridden over are not free on the test street' });
+      run('ridden', 'up', () => py === y0 - 1, 40);
+      if (stop === 'a' || stop === 'b') { held = 'left'; let n = 0; while (!(moving && mt > (stop === 'a' ? 0.2 : 0.6)) && n++ < 20) frame('ridden'); stopped = true; return out; }
+      run('ridden', 'left', () => px === x0 - 3, 60); wait('stopped', 12);
+      run('ridden', 'left', () => px === x0 - 5, 60); wait('stopped', 6);
+      run('ridden', 'down', () => py === y0, 40); wait('stopped', 6);
+      /* set three squares off in this world while he rides it, as a way out to the same world would set it: a jump, not a roll */
+      if (!free(x0 - 2, y0 - 1)) return Object.assign(out, { err: 'the square it is set on is not free on the test street' });
+      bikeAt({ x: x0 - 2, y: y0 - 1, dir: 'down' }); px = x0 - 2; py = y0 - 1; dir = 'down'; still(); frame('set off by a jump'); wait('stopped', 6);
+      out.off = swap('getting off'); wait('parked', 8);
+      out.again = swap('getting on'); wait('stopped', 6);
+    } else {
+      /* to the square before bk's edge, through its marked "⇛" into bn, and a step on there */
+      run('ridden', 'right', () => px === 18 && py === 5, 60);
+      run('ridden', 'right', () => world !== d.world, 80); wait('stopped', 40); clock += 1000; out.crossed = world;
+      run('ridden', 'right', () => px === 2, 40); wait('stopped', 6);
+    }
     return out;
   } finally { if (!stopped) { window.toast = keep.toast; performance.now = keep.now; BIKEHERE = undefined; BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy;
     moving = keep.moving; held = keep.held; dir = keep.dir; mt = keep.mt; last = keep.last; camSet(keep.cam); } }
@@ -1410,6 +1547,47 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       said.push(nm + ': ridden through bk\'s "⇛" into bn and back, seated at each landing, the motorbike drawn there' + (r.body ? ' under him' : '') + '; in bn its pace, a wall, a person, a door and two ways refused stop it as in bk; got off in bn it stayed there while he walked to bk and back; "⇝" and bk\'s door got him off first and on foot it stayed behind; three marks refused at boot, one warning each');
     }
     await P.pp.close(); }
+  /* ── 22 · THE WHEELS TURN (mq-v378): ridden, each wheel turns about its axle as far as the motorbike goes over its radius;
+     parked and while he gets on or off they are still; a stop and a start, or a world crossed, jump nothing; nothing else turns ── */
+  for (const [edge, d] of [[false, PARKS(NAMES)[0].d], [true, EDGE.park]]) {
+    const nm = 'the wheels turn, ' + (edge ? 'across a world\'s edge' : PARKS(NAMES)[0].name), P = await open({ street: true, bike: d, edge, viewport: { width: 720, height: 900 } }); errs(nm, P);
+    const r = P.s.engine ? await P.pp.evaluate(wheelsOf, [d, edge, null]).catch(e => ({ err: e.message })) : { err: 'the page has no engine' };
+    if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+    else {
+      const fr = r.frames, bad = [], push = m => { if (bad.length < 6) bad.push(m); }, f3 = v => (+v).toFixed(4), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+      const RAD = r.radius, rode = { d: 0, a: {} }; r.names.forEach(k => { rode.a[k] = 0; });
+      if (r.names.length !== 2 || r.names.some(k => !(RAD[k] > 0))) F.push(nm + ': the library names the wheels ' + JSON.stringify(r.names) + ' with axles ' + JSON.stringify(RAD) + ', and it names two, each turning about an axle above the floor');
+      const unread = fr.find(o => !o.bike || !o.wheels);
+      if (unread) F.push(nm + ': ' + (unread.bike ? 'the motorbike drawn while ' + unread.phase + ' has ' + unread.corners[0] + ' corners, and the library\'s ' + unread.corners[1] : 'no motorbike was drawn while ' + unread.phase) + ', so its wheels were not read');
+      else {
+        fr.forEach((o, i) => { const at = o.phase + ', frame ' + (i + 1) + ' (in ' + o.world + ')';
+          /* nothing but the wheels moves in the mesh, and each wheel turns whole: one angle for every corner, none along its axle, its normals with it */
+          if (o.other > 1e-6 || o.otherN > 1e-6) push(at + ': a part that is not a wheel moved ' + f3(Math.max(o.other, o.otherN)) + ' in the motorbike\'s own frame, and only the wheels turn');
+          r.names.forEach(k => { const w = o.wheels[k];
+            if (!w || !w.corners) { push(at + ': the mesh has no corners of ' + k); return; }
+            if (w.spread > WHEELEPS || w.along > 1e-6 || w.normals > WHEELEPS) push(at + ': ' + k + '\'s corners spread ' + f3(w.spread) + ' about its angle, moved ' + f3(w.along) + ' along its axle and its normals ' + f3(w.normals) + ' off it, and it turns whole, about its axle'); });
+          if (o.phase === 'parked' && i === 0) r.names.forEach(k => { if (Math.abs(o.wheels[k].angle) > WHEELEPS) push(at + ': parked before he ever rode it, ' + k + ' is turned ' + f3(o.wheels[k].angle) + ', and it stands as the library builds it'); });
+          if (!i) return;
+          const q = fr[i - 1], same = q.world === o.world;
+          /* how far it went along its front this frame: nothing when the world changed under it (a jump, not a roll) */
+          const jump = !same || o.phase === 'set off by a jump', ds = jump ? 0 : (o.bike.x - q.bike.x) * Math.sin(o.bike.ry) + (o.bike.z - q.bike.z) * Math.cos(o.bike.ry);
+          rode.d += Math.abs(ds);
+          if (o.phase === 'set off by a jump' && Math.hypot(o.bike.x - q.bike.x, o.bike.z - q.bike.z) < 1) push(at + ': the motorbike was set ' + f3(Math.hypot(o.bike.x - q.bike.x, o.bike.z - q.bike.z)) + ' off, and the jump sets it a square or more off, so a jump was not asked');
+          if ((o.phase !== 'ridden' || o.mount || q.mount) && !jump && Math.abs(ds) > 1e-6) push(at + ': the motorbike moved ' + f3(ds) + ' while ' + o.phase + (o.mount ? ' (getting on or off)' : '') + ', and it stands still then');
+          r.names.forEach(k => { const da = wrap(o.wheels[k].angle - q.wheels[k].angle), want = ds / RAD[k]; rode.a[k] += da;
+            if (Math.abs(da - want) > WHEELEPS) push(at + ': ' + k + ' turned ' + f3(da) + ' while the motorbike went ' + f3(ds) + (!jump ? '' : same ? ' (set off by a jump, which is no roll)' : ' (a world crossed, which is no roll)') + ' along its front, and it turns ' + f3(want) + ' (that over its radius, ' + RAD[k] + ', forward as it goes forward)' + (o.phase === 'ridden' ? '' : '; ' + (o.mount || q.mount ? 'getting on or off' : o.phase) + ' it is still')); }); });
+        bad.forEach(m => F.push(nm + ': ' + m));
+        /* it was ridden far enough to measure, and over the whole ride each wheel turned as far as it went over its radius */
+        const want = edge ? 3 : 7;
+        if (rode.d < want - 0.01) F.push(nm + ': the motorbike went ' + f3(rode.d) + ' squares, and it is ridden ' + want + ', so its wheels were barely asked');
+        r.names.forEach(k => { const turned = rode.a[k] * RAD[k];
+          if (Math.abs(turned - rode.d) > WHEELTOTAL * rode.d) F.push(nm + ': over the whole ride ' + k + '\'s edge went ' + f3(turned) + ' (its turn, ' + f3(rode.a[k]) + ', times its radius) while the motorbike went ' + f3(rode.d) + ', and they are the same within ' + (WHEELTOTAL * 100) + ' per cent'); });
+        if (edge && r.crossed !== 'bn') F.push(nm + ': ridden through bk\'s "⇛" he is in ' + r.crossed + ', and he is in bn, so the crossing was not asked');
+        if (!edge && (r.off !== 'off' || r.again !== 'on')) F.push(nm + ': getting off answered ' + r.off + ' and on again ' + r.again + ', so the wheels parked after riding were not asked');
+        if (!bad.length) said.push(nm + ': ' + fr.length + ' frames; ridden ' + f3(rode.d) + ' squares, each wheel\'s edge went ' + r.names.map(k => f3(rode.a[k] * RAD[k])).join(' and ') + '; still while parked and getting on and off, nothing else of it turned' + (edge ? ', no jump through the world\'s edge' : ', no jump at the stop and the start'));
+      }
+    }
+    await P.pp.close(); }
   await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
   if (costs.length) console.log('  COUNT-ONLY: the motorbike parked in 3D costs ' + costs.map(c => c.name + ': ' + c.tris + ' triangles, ' + c.with + ' draw calls with it and ' + c.without + ' without').join('; '));
@@ -1456,6 +1634,26 @@ async function crossShots(browser, file, boot, dir) {
   return out;
 }
 
+/* ── 22 · ITS PICTURES (by hand, never in CI): two at 720 by 900 (at a device scale of 4, the motorbike being small), ridden left on the street, a fifth and three fifths of the way
+   through the same step, so a spoke stands at another angle in each; noon. Each is also cut to the 64 by 64 round the motorbike ── */
+async function wheelShots(browser, file, boot, dir) {
+  fs.mkdirSync(dir, { recursive: true }); const out = [], d = { world: 'bk', x: 10, y: 6, turn: 0 };
+  for (const stop of ['a', 'b']) {
+    const P = await openPage(browser, file, boot, true, { street: true, bike: d, viewport: { width: 720, height: 900 }, dpr: 4 });
+    const r = await P.pp.evaluate(wheelsOf, [d, false, stop]).catch(e => ({ err: e.message }));
+    if (r.err) { out.push('FAIL: the picture "' + stop + '": ' + r.err); await P.pp.close(); continue; }
+    const q = await P.pp.evaluate(() => { document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
+      try { const t = T(); if (t && t.locs && t.locs.bk === undefined) t.locs.bk = 'A test street'; setWorldTag(); } catch (e) {}
+      return window.__B3.hold(12, () => { draw(); const m = T3.group.userData.bikeMesh, c = T3.renderer.domElement.getBoundingClientRect(), v = m.position.clone().setY(0.15).project(T3.cam);
+        return { n: window.__B3.tagged(T3.group).length, mt: +mt.toFixed(3), x: c.left + (v.x + 1) / 2 * c.width, y: c.top + (1 - v.y) / 2 * c.height }; }); });
+    const f = path.join(dir, 'wheels-' + stop + '.png'), c = path.join(dir, 'wheels-' + stop + '-near.png');
+    await P.pp.screenshot({ path: f }); await P.pp.screenshot({ path: c, clip: { x: Math.max(0, q.x - 32), y: Math.max(0, q.y - 32), width: 64, height: 64 } });
+    out.push(f + ' and ' + c + ' (ridden left, ' + q.mt + ' of the way through a step, ' + q.n + ' motorbike in the scene)');
+    if (P.err.length) out.push('FAIL: the picture "' + stop + '" threw: ' + P.err[0]);
+    await P.pp.close(); }
+  return out;
+}
+
 /* ── run alone: node test/lib/bike-3d.js --index <shell> [--base <ref>], or --shots <folder> ── */
 if (require.main === module) (async () => {
   const args = process.argv.slice(2), idx = args.includes('--index') ? args[args.indexOf('--index') + 1] : 'index.html';
@@ -1468,6 +1666,9 @@ if (require.main === module) (async () => {
   const boot = async p => { await p.waitForFunction(() => document.readyState === 'complete' && document.fonts.status === 'loaded', null, { timeout: 30000 }); await p.waitForTimeout(400); };
   if (args.includes('--cross-shots')) { const dir = path.resolve(args[args.indexOf('--cross-shots') + 1] || 'shots.tmp');
     const said = await crossShots(browser, file, boot, dir); await browser.close(); said.forEach(l => console.log(l));
+    process.exitCode = said.some(l => /^FAIL/.test(l)) ? 1 : 0; return; }
+  if (args.includes('--wheel-shots')) { const dir = path.resolve(args[args.indexOf('--wheel-shots') + 1] || 'shots.tmp');
+    const said = await wheelShots(browser, file, boot, dir); await browser.close(); said.forEach(l => console.log(l));
     process.exitCode = said.some(l => /^FAIL/.test(l)) ? 1 : 0; return; }
   if (args.includes('--shots')) { const dir = path.resolve(ROOT, args[args.indexOf('--shots') + 1] || 'shots.tmp');
     const said = await shots(browser, file, boot, dir, 'red and cream'); await browser.close(); said.forEach(l => console.log(l));
