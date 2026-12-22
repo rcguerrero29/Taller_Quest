@@ -410,7 +410,7 @@ than a tile and bound to no letter, stood by name: `const STRUCTURES={yard:[{sha
 one of `porch`, `arcade`, `canopy`, `pergola` or `planterBed`; `x` `y` the middle of its footprint, on a whole or a half tile;
 `turn` 0 to 3, quarter turns of its front clockwise seen from above, 0 facing down the rows (an arcade stands across a
 half tile: on a whole tile its piers shut every way through it, and it is refused); `set` only the settings its shape
-lists (a porch its `side`, `wall` and `finials`; an arcade its `depth`; a canopy its `name`, written on its board in the 3D camera from mq-v381; a planter bed its `plant`; a
+lists (a porch its `side`, `wall` and `finials`; an arcade its `depth` and its `join`; a canopy its `name`, written on its board in the 3D camera from mq-v381, its `rise` and its `join`; a planter bed its `plant`; a
 pergola none). Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` says
 otherwise, a canopy 4 by 4, a pergola 2.3 by 1.5, a planter bed 2 by 0.9) and where it stands: `front`, with a building from
 an outline (`OUTLINES`, the next paragraph) right behind the middle of its back edge (the porch and the pergola); `walkway`, over the paving (the arcade and

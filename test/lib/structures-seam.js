@@ -101,6 +101,11 @@
      this plant is untested.
    · 8, red: the library not loading with flat cameras; three.js loading too; every flat shell loading the library; the
      library loading after engine.js.
+   · The joins (2026-12-22, mq-v383), each red as the rule that did not go red on its own plant in the list below: short posts
+     in the air over a roof let through; beams through a taller building, or through the low wall round a roof, let through; only
+     the middle of the three posts asked; a join over another structure, across the last way through one, or out of the world let
+     through; a join's end that only inherits its reach taken. And boot shutting no tile of a joined structure: "does not shut
+     its wall and its piers and leave its middle arch open".
    · For whoever plants next: a plant that writes the seam's end marker (the text that starts building the worlds) inside the
      seam cuts the seam short, and goes red for that ("0 of the 15 declared structures stand"), not for its own fault.
 
@@ -164,6 +169,7 @@ const BLD = { pts: [[2, 0], [28, 0], [28, 4], [2, 4]], wall: '#B5653A', cap: '#6
 const GOOD = [{ shape: 'porch', x: 6, y: 5, turn: 0 }, { shape: 'arcade', x: 10.5, y: 7.5, turn: 0 }, { shape: 'canopy', x: 15, y: 10, turn: 0 }];
 /* a canopy a tile off the building's street wall, its left end toward it, and an arcade that stands in front of it (mq-v382) */
 const NEAR = { shape: 'canopy', x: 15, y: 7, turn: 1 }, BACK = { shape: 'arcade', x: 10.5, y: 5.5, turn: 0 };
+const BOX = (x0, y0, x1, y1) => Object.assign({}, BLD, { pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
 const PLACES = [PLACE(1, 18)];
 const g1 = (e, k, v) => Object.assign({}, e, { [k]: v });
 /* a library a plant may hand in place of the real one: the real shapes, and one planted shape over them */
@@ -232,6 +238,15 @@ function reds(lib) {
     ['set', 'a canopy raised higher than it may be', { t: [g1(Cn, 'set', { rise: 3 })] }],
     ['join', 'a canopy joined at the end where there is no building', { t: [Object.assign({}, NEAR, { set: { join: [null, { out: 1.5 }] } })] }],
     ['join', 'a canopy whose join stops short of the building', { t: [Object.assign({}, NEAR, { set: { join: [{ out: 0.8 }, null] } })] }],
+    ['join', 'a canopy joined at a corner, one of its three posts over the street', { t: [Object.assign({}, NEAR, { x: 3.5, set: { join: [{ out: 1.5, rest: 1.2 }, null] } })] }],
+    ['join', 'a canopy whose short posts end in the air over the roof', { t: [Object.assign({}, NEAR, { set: { join: [{ out: 1.5 }, null] } })] }],
+    ['join', 'a canopy whose beams run into a tall building\'s wall', { t: [Object.assign({}, NEAR, { set: { join: [{ out: 1.5, rest: 1.2 }, null] } })] }, { outl: { t: [Object.assign({}, BLD, { h: 3.4 })] } }],
+    ['join', 'a canopy whose beams run through the low wall round a roof', { t: [Object.assign({}, NEAR, { set: { join: [{ out: 1.5, rest: 1.2 }, null] } })] }, { outl: { t: [Object.assign({}, BLD, { h: 3, roof: { kind: 'flat', wall: 0.3 } })] } }],
+    ['bounds', 'a canopy whose join reaches out of the world', { t: [{ shape: 'canopy', x: 10, y: 17, turn: 1, set: { join: [null, { out: 1.5, rest: 1.2 }] } }] }, { outl: { t: [BOX(5, 19.2, 15, 20.4)] } }],
+    ['overlap', 'an arcade whose join runs through a planter bed', { t: [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 3 }, null] } }, { shape: 'planterBed', x: 7, y: 12.5, turn: 1 }] }, { outl: { t: [BOX(5.2, 11, 5.8, 14)] } }],
+    ['shut', 'an arcade whose join walls up the only way through another', { t: [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 3 }, null] } }, { shape: 'arcade', x: 4.5, y: 12.5, turn: 1 }] }, { outl: { t: [BOX(5.2, 11, 5.8, 14)] } }],
+    ['set', 'an arcade whose join is a list with an empty place', { t: [g1(A, 'set', { join: [, null] })] }],
+    ['set', 'an arcade whose join end only inherits how far it runs', { t: [g1(A, 'set', { join: [Object.create({ out: 1 }), null] })] }],
     ['join', 'an arcade whose end turns back short of the building behind it', { t: [Object.assign({}, BACK, { set: { join: [{ out: 0.5, back: 1.1 }, null] } })] }],
     ['letter', 'a world that lays the letter itself', { t: [Cn] }, { defs: 'letter' }],
     ['shut', 'a post at the edge shuts the place a person is stood, which is not under it', { t: [{ shape: 'edgePost', x: 5.5, y: 10, turn: 0 }] }, { lib: edgePost, places: [PLACE(5, 10)] }],
@@ -281,18 +296,19 @@ function nodeCheck(argv) {
     good.forEach(f => F.push('the good declaration (a porch, an arcade and a canopy on one plain floor) is refused: ' + f.rule + ': ' + f.msg));
     /* joined to the building they stand by, both are taken; and no tile of the building is counted among those they shut, so
        the letter of the building stays the letter it was (mq-v382) */
-    const J = [Object.assign({}, NEAR, { set: { rise: 0.5, join: [{ out: 1.5 }, null] } }), Object.assign({}, BACK, { set: { depth: 1, join: [{ out: 0.5, back: 1.4 }, null] } })];
+    const J = [Object.assign({}, NEAR, { set: { join: [{ out: 1.5, rest: 1.2 }, null] } }), Object.assign({}, BACK, { set: { depth: 1, join: [{ out: 0.5, back: 1.4 }, null] } })];
     E.structFaults({ t: J }, w.defs, PLACES, w.outl, lib).forEach(f => F.push('a canopy and an arcade joined to the building beside them are refused: ' + f.rule + ': ' + f.msg));
     { const rows = plain(30, 20), S = new Set(['#']), defs = { t: rows };
       const Q = runSeam(E0.code, E0.label, { WORLD_DEFS: defs, SOLID: S, SHAPES: lib, mqwarn: () => {}, PL: {}, OUTLINES: { t: [BLD] }, STRUCTURES: { t: J } });
       const lost = []; for (let y = 0; y < 4; y++) for (let x = 2; x < 28; x++) if (defs.t[y][x] !== Q.OUTLINEG) lost.push(x + ',' + y);
       if (!Q.STRUCT.t) F.push('a canopy and an arcade joined to the building beside them do not stand');
+      else if (![[8, 5], [9, 5], [11, 5]].every(([x, y]) => defs.t[y][x] === Q.STRUCTG) || defs.t[5][10] !== '.') F.push('an arcade joined to a building does not shut its wall and its piers and leave its middle arch open: its row reads ' + defs.t[5].slice(6, 15));
       else if (lost.length) F.push('a structure joined to a building takes ' + lost.length + ' of the building\'s own tiles (' + lost[0] + ')');
       else if (Q.STRUCT.t.some(s => s.shut.some(([x, y]) => y < 4 && x >= 2 && x < 28))) F.push('a structure joined to a building says it shuts a tile of the building'); }
     const ruleSet = new Set();
     R.forEach(([rule, why, decl, o]) => { o = o || {};
       const W1 = o.defs === 'letter' ? wl : w;
-      const got = E.structFaults(decl, W1.defs, o.places || PLACES, W1.outl, o.lib || lib);
+      const got = E.structFaults(decl, W1.defs, o.places || PLACES, o.outl || W1.outl, o.lib || lib);
       const named = got.filter(f => f.rule === rule), other = got.filter(f => f.rule !== rule);
       if (!named.length) F.push('the rule "' + rule + '" did not go red on its plant (' + why + '): it named ' + (got.map(f => f.rule + ' (' + f.msg + ')').join(', ') || 'nothing'));
       else if (other.length) F.push('the plant for "' + rule + '" (' + why + ') named another rule as well: ' + other.map(f => f.rule + ' (' + f.msg + ')').join(', '));

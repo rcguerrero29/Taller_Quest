@@ -586,9 +586,11 @@ function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
              person is stood on (the spawn, a door's landing, a stop)
      front   a structure that stands at "front" has no building from an outline right behind the middle of its back edge
      overlap two structures' footprints overlap
-     join    a structure is carried on to a building at one end or both (its setting `join`, mq-v382), and the point where it
-             ends is not inside a building from an outline. The joins reach past the footprint and into the building they
-             meet: a tile of that building one covers is shut already, and is left as it is
+     join    a structure is carried on to a building at one end or both (its setting `join`, mq-v382), and a point where it
+             ends (a canopy's three short posts, each) is not inside a building from an outline; or a canopy's short posts end
+             in the air over that building's roof, or its beams do not clear the low wall round it (mq-v383). The joins reach
+             past the footprint and into the building they meet: a tile of that building one covers is shut already, and is
+             left as it is. They count for bounds, for overlap and for the ways through every other structure
      letter  a world already lays the reserved letter itself
      shut    a tile the structure would shut is a tile a person is stood on, or the structure shuts every way through it that
              its footprint had (a structure that blocks the walk it was built across); a structure at "ground" is exempt */
@@ -704,10 +706,11 @@ function structWays(e,foot,rows,shut){const odd=e.turn===1||e.turn===3,[x0,y0,x1
   return out;}
 /* whether a person may stand on a tile of a world's rows, as the outlines stamped them: not a building, nothing solid */
 const structStand=rows=>(x,y)=>{const g=rows[y][x];return g!==OUTLINEG&&g!=="N"&&!SOLID.has(g);};
-/* where the joins of an entry end, in world tiles: [left,right], each [x,y] or null (engine/shapes.js, grep "THE JOINS"),
+/* the joins of an entry, in world tiles: [left,right], each null or {at,boxes,foot?,beam?} (engine/shapes.js, grep "THE JOINS"),
    placed as structParts places a part; to a thousandth, so a red reads as a place */
-function structJoins(e,fn){const k=e.turn|0,c=[1,0,-1,0][k],s=[0,1,0,-1][k],at=v=>Math.round(v*1000)/1000;
-  return (typeof fn.joinEnds==="function"&&e.set?fn.joinEnds(e.set):[]).map(p=>p&&[at(e.x+p[0]*c-p[1]*s),at(e.y+p[0]*s+p[1]*c)]);}
+function structJoins(e,fn){const k=e.turn|0,c=[1,0,-1,0][k],s=[0,1,0,-1][k],r=v=>Math.round(v*1000)/1000,at=(x,z)=>[r(e.x+x*c-z*s),r(e.y+x*s+z*c)];
+  return (typeof fn.joinEnds==="function"&&e.set?fn.joinEnds(e.set):[]).map(q=>q&&Object.assign({},q,{at:q.at.map(p=>at(p[0],p[1])),
+    boxes:q.boxes.map(b=>{const p=at(b[0],b[1]),t=at(b[2],b[3]);return [Math.min(p[0],t[0]),Math.min(p[1],t[1]),Math.max(p[0],t[0]),Math.max(p[1],t[1])];})}));}
 /* EVERY FAULT IN A DECLARATION, as {rule, msg}, by the rules above: `decl` the STRUCTURES a pack wrote, `defs` the worlds'
    rows as stamped by the outlines, `places` as outlinePlaces gives them, `outl` the outlines that stand (OUTL), `lib` the shape
    library (SHAPES). Pure: it reads nothing else, so a check can hand it any declaration. */
@@ -750,18 +753,27 @@ function structFaults(decl,defs,places,outl,lib){const F=[],say=(rule,at,msg)=>F
         if(!((outl&&outl[id])||[]).some(o=>o&&Array.isArray(o.pts)&&outlineIn(o.pts,bx,by)))
           say("front",at,"stands at a building's front, and no building from an outline is right behind the middle of its back edge, at ("+bx+","+by+")");}
       const ends=structJoins(e,fn),joined=ends.some(Boolean);
-      ends.forEach((p,k)=>{if(p&&!((outl&&outl[id])||[]).some(o=>o&&Array.isArray(o.pts)&&outlineIn(o.pts,p[0],p[1])))
-        say("join",at,"is joined at its "+(k?"right":"left")+" end, and no building from an outline is there, at ("+p[0]+","+p[1]+")");});
+      ends.forEach((q,k)=>{if(!q)return;const end="is joined at its "+(k?"right":"left")+" end, and ",told=new Set();
+        q.boxes.forEach(b=>{if(b[0]<0||b[1]<0||b[2]>W||b[3]>H)say("bounds",at,end+"its join reaches outside the world: it runs "+b[0]+".."+b[2]+" by "+b[1]+".."+b[3]);});
+        q.at.forEach(p=>{const o=((outl&&outl[id])||[]).find(o=>o&&Array.isArray(o.pts)&&outlineIn(o.pts,p[0],p[1])),tell=m=>{if(!told.has(m)){told.add(m);say("join",at,end+m);}};
+          if(!o){tell("no building from an outline is there, at ("+p[0]+","+p[1]+")");return;}
+          if(q.foot===undefined)return;const low=o.h+(o.roof&&typeof o.roof.wall==="number"?o.roof.wall:0),n=v=>Math.round(v*100)/100;
+          if(q.foot>o.h+1e-6)tell("its short posts end in the air, at "+n(q.foot)+", over a roof at "+n(o.h));
+          if(q.beam<low-1e-6)tell("its beams, at "+n(q.beam)+", do not clear the roof there, whose top is at "+n(low));});});
       const shut=structShut(parts,W,H,structStand(rows)).filter(([x,y])=>!(joined&&rows[y][x]===OUTLINEG));
       shut.forEach(([x,y])=>{const pl=isPlace(x,y),ch=rows[y][x];
         if(pl)say("shut",at,"would shut "+pl.why+" at ("+x+","+y+")");
         if(floorOk&&ch!==".")say("floor",at,"would shut ("+x+","+y+"), which is "+JSON.stringify(ch)+", not plain floor");});
       if(fn.at!=="ground"){const wy=structWays(e,foot,rows,shut);
         if(wy.had&&!wy.open)say("shut",at,"shuts every way through it: "+wy.had+" line(s) of tiles crossed it from its front to its back, and it leaves none of them open");}
-      good.push({i,foot});});
-    for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a].foot,B=good[b].foot;
-      if(Math.min(A[2],B[2])-Math.max(A[0],B[0])>1e-9&&Math.min(A[3],B[3])-Math.max(A[1],B[1])>1e-9)
-        say("overlap",id+"["+good[a].i+"] and "+id+"["+good[b].i+"]","overlap: two structures' footprints cover the same ground");}});
+      good.push({i,e,fn,foot,shut,joined,over:[foot].concat(...ends.map(q=>q?q.boxes:[]))});});
+    const cross=(A,B)=>Math.min(A[2],B[2])-Math.max(A[0],B[0])>1e-9&&Math.min(A[3],B[3])-Math.max(A[1],B[1])>1e-9;
+    for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a],B=good[b],at=id+"["+A.i+"] and "+id+"["+B.i+"]";
+      if(cross(A.foot,B.foot))say("overlap",at,"overlap: two structures' footprints cover the same ground");
+      else if(A.over.some(p=>B.over.some(q=>cross(p,q))))say("overlap",at,"overlap: the join of one runs over the ground of the other");
+      else [[A,B],[B,A]].forEach(([p,q])=>{if(!q.joined||p.fn.at==="ground")return;const t=p.e.turn%2,f=[p.foot[0]-t,p.foot[1]-1+t,p.foot[2]+t,p.foot[3]+1-t],   /* a join may not wall up another's only way: its lines, and a tile before and behind */
+          alone=structWays(p.e,f,rows,p.shut),both=structWays(p.e,f,rows,p.shut.concat(q.shut));
+        if(alone.open&&!both.open)say("shut",id+"["+q.i+"]","is joined across the last way through "+id+"["+p.i+"]");});}});
   return F;}
 /* the structures that stand, by world: {shape,x,y,turn,set,foot,parts,shut,tops}; which stamped each shut tile, by world and
    "x,y"; and the faults that kept a declaration from standing at all */

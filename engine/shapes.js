@@ -1348,22 +1348,25 @@ const SHAPES=(function(){
      piers where the lines between tiles cross, would open every arch with no change to the rule. */
   /* THE JOINS (mq-v382): an arcade or a canopy that stands between two buildings may be carried on until it meets them, with
      nothing to walk through there. `join:[a,b]`, a at its -x end and b at its +x end (seen with its front toward you, left and
-     right), each null for no join or {out, back?}: `out` how far past the span it runs, in tiles, up to JOINMAX; `back`, the
-     arcade's only, how far its end turns back toward a building that stands behind the line of the wall, up to JOINBACK. The
+     right), each null for no join or {out, back?} for an arcade, {out, rest?} for a canopy: `out` how far past the span it runs, in
+     tiles, up to JOINMAX; `back` how far the wall's end turns back toward a building that stands behind its line, up to
+     JOINBACK; `rest` how far under the beams the canopy's short posts come down to stand on the roof, up to JOINREST. The
      joins are outside `span`, which stays the ground the structure itself covers; whoever stands it says each end meets a
-     building (engine/engine.js, rule "join"), and `joinEnds(o)` gives the point, [x,z], that has to be inside one. A setting
+     building (engine/engine.js, rule "join"). `joinEnds(o)` gives that end's `at`, the points [x,z] that have to be inside one,
+     its `boxes`, the ground it is over, [x0,z0,x1,z1], and the canopy's `foot` and `beam`, how high its short posts stand and
+     its beams run: the roof is between the two. A setting
      that is not so is said by `refused`, and is built as if it were not there. With no `join` the parts are the ones it gave. */
-  const JOINMAX=3,JOINBACK=1.5,JOINW=0.5;
+  const JOINMAX=3,JOINBACK=1.5,JOINREST=2,JOINW=0.5;
   const ownSet=(o,k)=>o!==null&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
-  const joinSet=(o,turns)=>{const v=ownSet(o,"join"),R=[],num=(n,hi)=>typeof n==="number"&&isFinite(n)&&n>0&&n<=hi;
+  const joinSet=(o,own)=>{const v=ownSet(o,"join"),R=[],top={out:JOINMAX,back:JOINBACK,rest:JOINREST};
     if(v===undefined)return {J:[null,null],R};
     if(!Array.isArray(v)||v.length!==2)return {J:[null,null],R:["join is a list of two, its left end and its right"]};
-    const J=v.map((q,i)=>{if(q===null)return null;const at="join's "+(i?"right":"left")+" end";
+    const J=[0,1].map(i=>{const at="join's "+(i?"right":"left")+" end",q=v[i];if(q===null)return null;
       if(!q||typeof q!=="object"||Array.isArray(q)){R.push(at+" is null or an object");return null;}
-      const odd=Object.keys(q).find(k=>k!=="out"&&!(turns&&k==="back"));if(odd!==undefined){R.push(at+" says "+JSON.stringify(odd)+", which it does not have");return null;}
-      if(!num(q.out,JOINMAX)){R.push(at+" runs out over 0 and up to "+JOINMAX+" tiles");return null;}
-      if(q.back!==undefined&&!num(q.back,JOINBACK)){R.push(at+" turns back over 0 and up to "+JOINBACK+" tiles");return null;}
-      return {out:q.out,back:q.back||0};});
+      const odd=Object.keys(q).find(k=>k!=="out"&&k!==own);if(odd!==undefined){R.push(at+" says "+JSON.stringify(odd)+", which it does not have");return null;}
+      const e={};for(const k of ["out",own]){const n=ownSet(q,k);if(n===undefined&&k!=="out")continue;   /* each read once */
+        if(!(typeof n==="number"&&isFinite(n)&&n>0&&n<=top[k])){R.push(at+"'s "+k+" is over 0 and up to "+top[k]+" tiles");return null;}e[k]=n;}
+      return e;});
     return {J,R};};
   const STUCCO="#DB7A41",STUCCO2="#B95F2E",RINGO="#E89159",SOCLE="#A9552B",CAPC="#F2E7CE",CAPC2="#DCCDAF";
   const ARCADE_DEPTH=[0.25,1.5];
@@ -1383,7 +1386,7 @@ const SHAPES=(function(){
     p.push({s:"box",x:0,y:YT+0.05,z:0,w:W,h:0.1,d:DP+0.12,c:CAPC,cb:CAPC2,part:"cap"},
            {s:"box",x:0,y:YT+0.14,z:0,w:W,h:0.08,d:DP+0.2,c:CAPC,part:"cap",top:1});
     /* the joins: the same wall, plinth, impost and cap carried on to the building, and turned back to it where it stands behind */
-    joinSet(o,true).J.forEach((q,i)=>{if(!q)return;const sd=i?1:-1;
+    joinSet(o,"back").J.forEach((q,i)=>{if(!q)return;const sd=i?1:-1;
       const run=(x,z,w,d,ww,dd)=>p.push({s:"box",x,y:0.14,z,w:w+ww*0.06,h:0.28,d:d+dd*0.06,c:SOCLE,cb:"#8E4522",part:"join"},
         {s:"box",x,y:(0.28+YT)/2,z,w,h:YT-0.28,d,c:STUCCO,cb:STUCCO2,part:"join"},
         {s:"box",x,y:YS-0.04,z,w:w+ww*0.08,h:0.08,d:d+dd*0.08,c:CAPC,part:"join"},
@@ -1392,8 +1395,10 @@ const SHAPES=(function(){
       run(sd*(W/2+q.out/2),0,q.out,DP,0,1);
       if(q.back){const w=Math.min(q.out,JOINW);run(sd*(W/2+q.out-w/2),-(DP/2+q.back/2),w,q.back,1,0);}});
     return p;};
-  arcade.refused=o=>joinSet(o,true).R.slice();
-  arcade.joinEnds=o=>joinSet(o,true).J.map((q,i)=>q&&[(i?1:-1)*(2+q.out-0.05),-(arcadeDepth(o)/2+q.back-0.05)]);
+  arcade.refused=o=>joinSet(o,"back").R.slice();
+  arcade.joinEnds=o=>joinSet(o,"back").J.map((q,i)=>{if(!q)return null;const sd=i?1:-1,D=arcadeDepth(o)/2,b=q.back||0,w=Math.min(q.out,JOINW),
+    X=(a,c,z0,z1)=>[Math.min(sd*a,sd*c),z0,Math.max(sd*a,sd*c),z1];
+    return {at:[[sd*(2+q.out-0.05),-(D+b-0.05)]],boxes:[X(2,2+q.out,-D,D)].concat(b?[X(2+q.out-w,2+q.out,-D-b,-D)]:[])};});
   arcade.span=[4,0.7];arcade.at="walkway";arcade.spanOf=o=>[4,arcadeDepth(o)+0.2];arcade.settings=Object.freeze(["depth","join"]);
   /* THE CANOPY (2026-12-10): a tall open timber canopy over a walkway's mouth, as a carpenter raises one. Footings set, four
      tall posts stood on them at the corners only, braced to a ring of beams; four hip rafters from the corners to a king
@@ -1406,10 +1411,11 @@ const SHAPES=(function(){
      down below the sign, so the walkway under it stays open.
      RAISED AND JOINED (mq-v382): `rise`, in tiles, up to CANOPYRISE, lifts everything over the footings on longer posts, so its
      beams clear the roofs beside it; and `join` (above) runs its beams out over those roofs, slatted, on short posts of their
-     own that come down half a tile to rest there. Nothing of a join comes down to the ground. */
+     own that come down `rest` tiles, half a tile when it does not say, to stand there. Nothing of a join comes down to the
+     ground. */
   const TIMBER="#7B5536",TIMBER2="#5A3B23",BEAM="#5C3D25",BEAM2="#4A311D",RAFTER="#6E4C2F",SLATW="#A47C52",SLATW2="#8A6542",
         FOOTING="#C4B8A2",FOOTING2="#A3967F",BOARD="#2A2421",BOARD2="#1E1A18",BRASS="#B08A4A",HOOP="#2A2B2F",GLOW="#FFE6A3";
-  const CANOPYRISE=2,canopySet=o=>{const v=ownSet(o,"rise"),ok=typeof v==="number"&&isFinite(v)&&v>=0&&v<=CANOPYRISE,j=joinSet(o,false);
+  const CANOPYRISE=2,CANOPYREST=0.5,canopySet=o=>{const v=ownSet(o,"rise"),ok=typeof v==="number"&&isFinite(v)&&v>=0&&v<=CANOPYRISE,j=joinSet(o,"rest");
     return {rise:ok?v:0,J:j.J,R:(v===undefined||ok?[]:["rise is a number of tiles from 0 to "+CANOPYRISE]).concat(j.R)};};
   const canopy=(o)=>{const p=[],name=o&&typeof o.name==="string"?o.name:"",{rise:UP,J}=canopySet(o);
     const PC=1.72,YB=3.18+UP,YP=3.42+UP,YK=5.08+UP,HP=1.86,EV=1.94,k=(YK-YP)/HP,roofY=t=>YK-k*t;   /* posts' centres, beam foot, plate, peak; the slope */
@@ -1446,13 +1452,14 @@ const SHAPES=(function(){
            {s:"box",x:0,y:SY-SH/2+0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign"},
            {s:"box",x:0,y:SY,z:SZ+0.034,w:SW-0.3,h:SH-0.12,d:0.01,c:BOARD,part:"sign",slot:"name",text:name});
     /* the joins: three beams run out over the roof beside it, the short posts they rest on there, and slats across them */
-    J.forEach((q,i)=>{if(!q)return;const sd=i?1:-1,x0=PC+0.21,x1=2+q.out;
+    J.forEach((q,i)=>{if(!q)return;const sd=i?1:-1,x0=PC+0.21,x1=2+q.out,ds=q.rest||CANOPYREST;
       [-PC,0,PC].forEach(z=>p.push({s:"box",x:sd*(x0+x1)/2,y:YB+0.12,z,w:x1-x0,h:0.24,d:0.17,c:BEAM,cb:BEAM2,part:"join",top:1},
-        {s:"box",x:sd*(x1-0.2),y:YB-0.25,z,w:0.2,h:0.5,d:0.2,c:TIMBER,cb:TIMBER2,part:"join"}));
+        {s:"box",x:sd*(x1-0.2),y:YB-ds/2,z,w:0.2,h:ds,d:0.2,c:TIMBER,cb:TIMBER2,part:"join"}));
       for(let x=x0+0.12;x<x1;x+=0.2)p.push({s:"box",x:sd*x,y:YB+0.2575,z:0,w:0.1,h:0.035,d:2*PC+0.42,c:SLATW,cb:SLATW2,part:"join",top:1});});
     return p;};
   canopy.refused=o=>canopySet(o).R.slice();
-  canopy.joinEnds=o=>joinSet(o,false).J.map((q,i)=>q&&[(i?1:-1)*(2+q.out-0.2),0]);
+  canopy.joinEnds=o=>{const {rise,J}=canopySet(o),beam=3.18+rise;return J.map((q,i)=>{if(!q)return null;const sd=i?1:-1,x=sd*(2+q.out-0.2);
+    return {at:[-1.72,0,1.72].map(z=>[x,z]),boxes:[[Math.min(2*sd,sd*(2+q.out)),-1.93,Math.max(2*sd,sd*(2+q.out)),1.93]],foot:beam-(q.rest||CANOPYREST),beam};});};
   canopy.span=[4,4];canopy.at="walkway";canopy.settings=Object.freeze(["name","rise","join"]);
   /* THE PERGOLA (2026-12-10): a timber pergola over a shop's door, as a carpenter puts one up against a front. Two round
      cream columns stood at its front corners (a base, a shaft, a capital), a ledger fixed to the shop's wall behind on two
