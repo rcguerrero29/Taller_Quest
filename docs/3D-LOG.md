@@ -2143,3 +2143,42 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   clipping); while he stands beside it the far hand cannot quite reach its grip and the arm stretches toward it; there is a
   small pop from the walk pose into the first key; his facing at the end of getting off is close to, but not blended into,
   the way he walks off. The card on a narrow screen slides with the timing and draws nothing more.
+
+### 2026-12-21 · riding the motorbike across a world's edge (mq-v377)
+- **Asked** (the confirmed goal of 2026-12-21): a world may mark a way out on its edge, the arrow spot a player walks off the
+  edge through (not a door, not a stair), as ridden through. Riding through it takes the rider and the motorbike into the next
+  world together, still seated, on that way out's landing, the motorbike's place becoming that world and square; riding back
+  through the next world's marked way out brings both back. There it rides exactly as in the first world: the same keys and
+  taps, the same pace (about twice walking), walls and people stop it, and it goes through no door and up no stair (he gets off
+  first, as today). Wherever he gets off, it stays, in either world, until the game is closed; reopened, it is back where the
+  world parks it. Every other way out (a door, a stair, the map's travel, the tram, a warp, a way out that says nothing) still
+  gets him off first. Closed by default: a way out that says nothing is not ridden through, and a mark said wrong is refused at
+  boot with one warning. A world that parks no motorbike behaves as before, and no world here marks one.
+- **Built.** `engine/engine.js`, grep `THE MOTORBIKE ACROSS A WORLD'S EDGE`: the seam is `ride:true` on a way out laid by its
+  letter, `PORTALS[world][letter]`. `bikeWaysBoot`, called once at boot after `bikeBoot` and only where a motorbike is parked,
+  asks each way out that says `ride` three rules in order and keeps those that pass in `BIKEWAYS` (frozen, its block's own):
+  `ride` (exactly `true`), `edge` (a letter you walk onto, every square of it on the world's outer rows and columns, no door,
+  no stair) and `land` (its landing in a world the pack lays, on a whole square a parked motorbike may stand on). The parking
+  rules' square (bounds, floor, place, rails, reach) moved out of `bikeFaults` into `bikeTile`, inside the rules' own block, so
+  the landing is held to the very rules BIKEAT is; a landing is a place by being one, so `place` is not asked of it. In play,
+  `bikeWay(world, x, y)` answers the landing of a way out ridden through, asked again each time (still on the edge, still the
+  pack's own entry with the same landing, the landing still plain floor). The step lets the rider onto a marked square as onto
+  any; the door that swaps the world, when he is still on the motorbike as it swaps, carries it onto the landing read at boot
+  (`bikeAt` now takes a world), and the 3D camera's scenes are built again, because a world built before held the motorbike or
+  did not. Each refusal is one sentence of two halves, `CRIT bike: ride: …`, `edge: …` or `land: …`.
+- **Checked.** `test/lib/bike-3d.js` sentence 21, on a page of its own (the test street laid again with edge spots, a third
+  invented world, and marks right and wrong), driven through the game's own loop with the page's clock moved on each frame so
+  the door shuts, swaps and opens as in play. Red first on the engine before the step, 16 FAIL lines; green after. Nine plants,
+  each alone in a copy outside the repository, all red: the step not asking `bikeWay`, the door not carrying the motorbike,
+  the scenes not built again, any `ride` taken as true, the edge rule not refusing a door, the landing not held to the parking
+  rules, `bikeAt` ignoring the world, `bikeWay` answering every edge way out, and (for `test/lib/bike-seam.js`, extended with
+  `bikeTile` among the rules' names and the new block among the readers, `BIKEWAYS` its own) the door naming `BIKEWAYS`.
+  Meridian, the gauge and the oven world: `test/smoke.js`, `test/engine.smoke.js` and sentence 1 of `test/lib/bike-3d.js`.
+- **Pictures**: three at 720 by 900 (`--cross-shots`, kept outside the repository): seated a square before the edge, just
+  through into the next world, seated at its landing, and parked there once he is off. The edge spot reads as a gap in the
+  wall with the door arrow over it; the motorbike and rider arrive one square in from it.
+- **Cost**: nothing per frame where no way out is marked. Crossing on the motorbike rebuilds the 3D scenes once (as growth does).
+- **Not done.** A mark on a way out laid only later by the city's growth is not read at boot (bikeWay asks it in play and it
+  is not ridden through); getting off while standing on a marked spot, inside the moment after an arrival before its door
+  will open again, leaves the motorbike on that spot, where it stands in the way of that way out until he rides it off; the
+  flat cameras still get him off, as before; nothing is saved, so reopening the game puts it back where the world parks it.

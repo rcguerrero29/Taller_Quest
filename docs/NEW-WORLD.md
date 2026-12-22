@@ -431,6 +431,16 @@ nothing and says so, until the flat cameras' slice. Nothing is drawn and nothing
 Say nothing and nothing changes. `node test/lib/bike-seam.js` (no browser) holds every rule to a red on its own plant, and
 `node test/lib/bike-boot.js --index index.html` (a browser, also called from `test/engine.smoke.js`) the boot.
 
+**`ride:true`** on a way out in `PORTALS` (mq-v377) — a way out on a world's edge the motorbike is ridden through:
+`PORTALS.yard["2"]={to:"lane",x:1,y:3,dir:"right",ride:true};` — riding onto it takes the rider and the motorbike through
+together, seated, onto its landing; ridden back through the next world's way out marked the same way, both come back. Only an
+edge spot is ridden through: a letter you walk onto, every square of it on the world's outermost rows and columns, and no door
+and no stair. Its landing must be a square a parked motorbike may stand on (plain floor, inside the world, off the tram's
+rails and stops, with plain floor beside it). `ride` is exactly `true` or it is refused; a refused mark says one warning at boot
+(`CRIT bike: ride: …`, `edge: …` or `land: …`) and that way out is not ridden through. Every other way out (a door, a stair, a
+way out that says nothing, the map's travel, the tram) still gets him off first. Read only where a motorbike is parked; say
+nothing and nothing changes. Held by `node test/lib/bike-3d.js --index index.html`, sentence 21.
+
 **`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
 `const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a
 whole or a half tile and given once (the ring closes itself), `wall` its sides, `cap` its roof, `h` how tall in tiles. Every tile
