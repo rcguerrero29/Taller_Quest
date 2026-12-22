@@ -1854,8 +1854,8 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         else if (!eq(r.moved.walked, ['bk', 6, 5])) F.push(nm + ': the world changed under him as it rolls, and then the right key: he is in ' + r.moved.walked.join(' ') + ', and he walks a square, to bk 6,5'); }
       if (F.length === before) said.push(nm + ': ' + rolled.join('; ') + '; its wheels turned backward by as far as it went, him seated until it stopped; he walked round it to the door and through; ' + Object.keys(r.open).length + ' places where it shuts nothing the same as ' + (B0.src ? B0.ref + '\'s engine' : 'asked') + ', frame for frame; nowhere within three squares he stayed on and was told; keys, a panel, the camera, a person and another world as it rolled');
     }
-    await P.pp.close(); }
-  await S0.pp.close();
+    await drawn(browser); await P.pp.close(); }   /* the last page that plays frames: they are drawn before the next check opens a page of its own (2026-12-22, a build red: that page was not open in 30 s; here it took 8.2 s, and 0.3 s with this) */
+  await drawn(browser); await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
   if (costs.length) console.log('  COUNT-ONLY: the motorbike parked in 3D costs ' + costs.map(c => c.name + ': ' + c.tris + ' triangles, ' + c.with + ' draw calls with it and ' + c.without + ' without').join('; '));
   if (!F.length) console.log('  COUNT-ONLY: the motorbike parked in 3D: ' + said.join('; '));
