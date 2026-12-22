@@ -586,6 +586,9 @@ function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
              person is stood on (the spawn, a door's landing, a stop)
      front   a structure that stands at "front" has no building from an outline right behind the middle of its back edge
      overlap two structures' footprints overlap
+     join    a structure is carried on to a building at one end or both (its setting `join`, mq-v382), and the point where it
+             ends is not inside a building from an outline. The joins reach past the footprint and into the building they
+             meet: a tile of that building one covers is shut already, and is left as it is
      letter  a world already lays the reserved letter itself
      shut    a tile the structure would shut is a tile a person is stood on, or the structure shuts every way through it that
              its footprint had (a structure that blocks the walk it was built across); a structure at "ground" is exempt */
@@ -701,6 +704,10 @@ function structWays(e,foot,rows,shut){const odd=e.turn===1||e.turn===3,[x0,y0,x1
   return out;}
 /* whether a person may stand on a tile of a world's rows, as the outlines stamped them: not a building, nothing solid */
 const structStand=rows=>(x,y)=>{const g=rows[y][x];return g!==OUTLINEG&&g!=="N"&&!SOLID.has(g);};
+/* where the joins of an entry end, in world tiles: [left,right], each [x,y] or null (engine/shapes.js, grep "THE JOINS"),
+   placed as structParts places a part; to a thousandth, so a red reads as a place */
+function structJoins(e,fn){const k=e.turn|0,c=[1,0,-1,0][k],s=[0,1,0,-1][k],at=v=>Math.round(v*1000)/1000;
+  return (typeof fn.joinEnds==="function"&&e.set?fn.joinEnds(e.set):[]).map(p=>p&&[at(e.x+p[0]*c-p[1]*s),at(e.y+p[0]*s+p[1]*c)]);}
 /* EVERY FAULT IN A DECLARATION, as {rule, msg}, by the rules above: `decl` the STRUCTURES a pack wrote, `defs` the worlds'
    rows as stamped by the outlines, `places` as outlinePlaces gives them, `outl` the outlines that stand (OUTL), `lib` the shape
    library (SHAPES). Pure: it reads nothing else, so a check can hand it any declaration. */
@@ -742,7 +749,10 @@ function structFaults(decl,defs,places,outl,lib){const F=[],say=(rule,at,msg)=>F
       if(fn.at==="front"){const k=e.turn,bx=[e.x,foot[2]+STRUCTREACH,e.x,foot[0]-STRUCTREACH][k],by=[foot[1]-STRUCTREACH,e.y,foot[3]+STRUCTREACH,e.y][k];
         if(!((outl&&outl[id])||[]).some(o=>o&&Array.isArray(o.pts)&&outlineIn(o.pts,bx,by)))
           say("front",at,"stands at a building's front, and no building from an outline is right behind the middle of its back edge, at ("+bx+","+by+")");}
-      const shut=structShut(parts,W,H,structStand(rows));
+      const ends=structJoins(e,fn),joined=ends.some(Boolean);
+      ends.forEach((p,k)=>{if(p&&!((outl&&outl[id])||[]).some(o=>o&&Array.isArray(o.pts)&&outlineIn(o.pts,p[0],p[1])))
+        say("join",at,"is joined at its "+(k?"right":"left")+" end, and no building from an outline is there, at ("+p[0]+","+p[1]+")");});
+      const shut=structShut(parts,W,H,structStand(rows)).filter(([x,y])=>!(joined&&rows[y][x]===OUTLINEG));
       shut.forEach(([x,y])=>{const pl=isPlace(x,y),ch=rows[y][x];
         if(pl)say("shut",at,"would shut "+pl.why+" at ("+x+","+y+")");
         if(floorOk&&ch!==".")say("floor",at,"would shut ("+x+","+y+"), which is "+JSON.stringify(ch)+", not plain floor");});
@@ -760,7 +770,7 @@ if(typeof STRUCTURES!=="undefined"){const lib=typeof SHAPES==="object"&&SHAPES?S
   STRUCTBAD.push(...bad);
   if(bad.length)bad.slice(0,12).forEach(f=>mqwarn("structure",f.rule+": "+f.msg,true));
   else Object.keys(STRUCTURES).forEach(id=>{const rows=WORLD_DEFS[id],W=rows[0].length,H=rows.length,at=STRUCTAT[id]={},stand=structStand(rows.slice());
-    STRUCT[id]=STRUCTURES[id].map((e,i)=>{const parts=structParts(e,lib);return {e,i,parts,shut:structShut(parts,W,H,stand)};}).map(({e,i,parts,shut})=>{   /* every structure's tiles are found on the rows as they were, then stamped */
+    STRUCT[id]=STRUCTURES[id].map((e,i)=>{const parts=structParts(e,lib);return {e,i,parts,shut:structShut(parts,W,H,stand).filter(([x,y])=>rows[y][x]!==OUTLINEG)};}).map(({e,i,parts,shut})=>{   /* every structure's tiles are found on the rows as they were, then stamped */
       shut.forEach(([x,y])=>{at[x+","+y]=i;rows[y]=rows[y].slice(0,x)+STRUCTG+rows[y].slice(x+1);SOLID.add(STRUCTG);});
       const s={shape:e.shape,x:e.x,y:e.y,turn:e.turn,foot:structFoot(e,typeof lib[e.shape].spanOf==="function"?lib[e.shape].spanOf(e.set):lib[e.shape].span),parts,shut,tops:parts.filter(p=>p.top)};
       if(e.set!==undefined)s.set=Object.assign({},e.set);

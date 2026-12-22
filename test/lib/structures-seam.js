@@ -7,7 +7,7 @@
    shape library out of engine/shapes.js, as test/lib/outlines.js cuts the outlines' code).
 
    1 · THE RULES, EACH ON ITS OWN PLANT. structFaults is handed one bad declaration per rule (shape, key, world, name, grid,
-       turn, set, bounds, floor — each of its three ways —, front, overlap, letter, shut) and must name that rule and no other;
+       turn, set, bounds, floor — each of its three ways —, front, overlap, join, letter, shut) and must name that rule and no other;
        a good declaration of the porch, the arcade and the canopy on one plain floor must name nothing.
    2 · ONLY THE POST OR PIER SHUTS. On a plain floor, each of the five structures at each of the four turns: every tile it shuts
        is a tile a floor part's footprint overlaps within BODYR of its centre, or the end nearer it (both, when as near) of a step
@@ -51,6 +51,11 @@
      person may not step onto a shut tile and walks through its open arch from its front to its back; the 3D camera stands
      nothing on a shut tile (the structure itself is one mesh of its own, held by test/lib/structures-3d.js). And a declaration with a fault, on a page of its own, stands
      nothing and says so at boot.
+   PLANTED for the joins (mq-v382, 2026-12-22, four faults, each alone in a copy outside the repository, all red): the join rule
+   never asked ('the rule "join" did not go red on its plant (a canopy joined at the end where there is no building)'); where
+   an end meets its building read the wrong way round as it is turned ("no building from an outline is there, at (15,10.3)");
+   a building's own tile stamped by the wall that meets it ("takes 1 of the building's own tiles (8,3)"); and that tile told as
+   ground that is not plain floor ("would shut (8,3), which is "▓"").
    PLANTED (2026-12-12, 53 faults, each alone in a copy outside the repository and run there as
    `node test/lib/structures-seam.js --base HEAD`; 50 red, 3 green, each green written down as what it is):
    · 1, red, each making a rule miss its own plant (naming nothing, or another rule) or the good declaration name one:
@@ -157,6 +162,8 @@ const PLACE = (x, y, why) => ({ world: 't', x, y, why: why || 'a planted spawn' 
    canopy at (15,10) on whole tiles. */
 const BLD = { pts: [[2, 0], [28, 0], [28, 4], [2, 4]], wall: '#B5653A', cap: '#6B3A26', h: 2 };
 const GOOD = [{ shape: 'porch', x: 6, y: 5, turn: 0 }, { shape: 'arcade', x: 10.5, y: 7.5, turn: 0 }, { shape: 'canopy', x: 15, y: 10, turn: 0 }];
+/* a canopy a tile off the building's street wall, its left end toward it, and an arcade that stands in front of it (mq-v382) */
+const NEAR = { shape: 'canopy', x: 15, y: 7, turn: 1 }, BACK = { shape: 'arcade', x: 10.5, y: 5.5, turn: 0 };
 const PLACES = [PLACE(1, 18)];
 const g1 = (e, k, v) => Object.assign({}, e, { [k]: v });
 /* a library a plant may hand in place of the real one: the real shapes, and one planted shape over them */
@@ -219,6 +226,13 @@ function reds(lib) {
     ['overlap', 'two canopies over one patch', { t: [Cn, g1(Cn, 'x', 17)] }],
     ['overlap', 'an arcade under a canopy', { t: [Cn, { shape: 'arcade', x: 15.5, y: 10.5, turn: 0 }] }],
     ['overlap', 'two arcades a tile and a half deep, a tile apart, which only their depth makes meet', { t: [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { depth: 1.5 } }, { shape: 'arcade', x: 10.5, y: 13.5, turn: 0, set: { depth: 1.5 } }] }],
+    ['set', 'an arcade joined farther out than it may be', { t: [g1(A, 'set', { join: [{ out: 4 }, null] })] }],
+    ['set', 'an arcade whose join is one end, not a list of two', { t: [g1(A, 'set', { join: { out: 1 } })] }],
+    ['set', 'a canopy joined with an end that turns back, which only a wall does', { t: [Object.assign({}, NEAR, { set: { join: [{ out: 1.5, back: 0.5 }, null] } })] }],
+    ['set', 'a canopy raised higher than it may be', { t: [g1(Cn, 'set', { rise: 3 })] }],
+    ['join', 'a canopy joined at the end where there is no building', { t: [Object.assign({}, NEAR, { set: { join: [null, { out: 1.5 }] } })] }],
+    ['join', 'a canopy whose join stops short of the building', { t: [Object.assign({}, NEAR, { set: { join: [{ out: 0.8 }, null] } })] }],
+    ['join', 'an arcade whose end turns back short of the building behind it', { t: [Object.assign({}, BACK, { set: { join: [{ out: 0.5, back: 1.1 }, null] } })] }],
     ['letter', 'a world that lays the letter itself', { t: [Cn] }, { defs: 'letter' }],
     ['shut', 'a post at the edge shuts the place a person is stood, which is not under it', { t: [{ shape: 'edgePost', x: 5.5, y: 10, turn: 0 }] }, { lib: edgePost, places: [PLACE(5, 10)] }],
     ['shut', 'the arcade on a whole tile across and a half tile deep: its four piers shut all four ways through', { t: [{ shape: 'arcade', x: 10, y: 7.5, turn: 0 }] }],
@@ -265,6 +279,16 @@ function nodeCheck(argv) {
     const w = world1(E0, false), wl = world1(E0, true), R = reds(lib);
     const good = E.structFaults({ t: GOOD }, w.defs, PLACES, w.outl, lib);
     good.forEach(f => F.push('the good declaration (a porch, an arcade and a canopy on one plain floor) is refused: ' + f.rule + ': ' + f.msg));
+    /* joined to the building they stand by, both are taken; and no tile of the building is counted among those they shut, so
+       the letter of the building stays the letter it was (mq-v382) */
+    const J = [Object.assign({}, NEAR, { set: { rise: 0.5, join: [{ out: 1.5 }, null] } }), Object.assign({}, BACK, { set: { depth: 1, join: [{ out: 0.5, back: 1.4 }, null] } })];
+    E.structFaults({ t: J }, w.defs, PLACES, w.outl, lib).forEach(f => F.push('a canopy and an arcade joined to the building beside them are refused: ' + f.rule + ': ' + f.msg));
+    { const rows = plain(30, 20), S = new Set(['#']), defs = { t: rows };
+      const Q = runSeam(E0.code, E0.label, { WORLD_DEFS: defs, SOLID: S, SHAPES: lib, mqwarn: () => {}, PL: {}, OUTLINES: { t: [BLD] }, STRUCTURES: { t: J } });
+      const lost = []; for (let y = 0; y < 4; y++) for (let x = 2; x < 28; x++) if (defs.t[y][x] !== Q.OUTLINEG) lost.push(x + ',' + y);
+      if (!Q.STRUCT.t) F.push('a canopy and an arcade joined to the building beside them do not stand');
+      else if (lost.length) F.push('a structure joined to a building takes ' + lost.length + ' of the building\'s own tiles (' + lost[0] + ')');
+      else if (Q.STRUCT.t.some(s => s.shut.some(([x, y]) => y < 4 && x >= 2 && x < 28))) F.push('a structure joined to a building says it shuts a tile of the building'); }
     const ruleSet = new Set();
     R.forEach(([rule, why, decl, o]) => { o = o || {};
       const W1 = o.defs === 'letter' ? wl : w;
@@ -273,7 +297,7 @@ function nodeCheck(argv) {
       if (!named.length) F.push('the rule "' + rule + '" did not go red on its plant (' + why + '): it named ' + (got.map(f => f.rule + ' (' + f.msg + ')').join(', ') || 'nothing'));
       else if (other.length) F.push('the plant for "' + rule + '" (' + why + ') named another rule as well: ' + other.map(f => f.rule + ' (' + f.msg + ')').join(', '));
       else ruleSet.add(rule); });
-    const ALL = ['shape', 'key', 'world', 'name', 'grid', 'turn', 'set', 'bounds', 'floor', 'front', 'overlap', 'letter', 'shut'];
+    const ALL = ['shape', 'key', 'world', 'name', 'grid', 'turn', 'set', 'bounds', 'floor', 'front', 'overlap', 'join', 'letter', 'shut'];
     const missing = ALL.filter(r => !R.some(x => x[0] === r));
     if (missing.length) F.push('no plant asks the rule(s) ' + missing.join(', '));
     /* the floor rule's three ways, each its own plant, each saying which */
