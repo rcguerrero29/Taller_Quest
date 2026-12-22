@@ -2231,7 +2231,8 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Built.** `engine/engine.js`, grep `THE MOTORBIKE SHUTS NOTHING`. `bikeShuts(x, y)` asks whether the free squares beside
   the motorbike can still all be reached from one another on foot with its square shut, by a search that stops the moment they are
   joined; a way out beside it must still be reached and is never walked through, and one laid over touching squares that lead to
-  one place is one way out, open while any square of it is. `bikeBackTo()` picks the square: straight behind first, one, two,
+  one place is one way out, open while any square of it is. Nor may it stand on the only square a person who never moves can be
+  talked to from, one at a window, say. `bikeBackTo()` picks the square: straight behind first, one, two,
   three, then the nearest by steps he could ride; plain floor off the rails and the stops (`bikeTile`, the parking rules' own), no
   way out, floor beside it to get off onto. `bikeBack()` rolls there in ridden steps, 120 ms a square, the motorbike keeping the way
   it faces: only the slide goes the other way (the loop, and `t3BikeSlide` in `engine/engine3d.js`), so the wheels turn backward by
@@ -2240,10 +2241,10 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Two readings of the plan, each with its reason.** A person who wanders, and any animal, counts as free, since they move on;
   a person who never moves (`wanders()` false) counts as the furniture they are, as the reach checks already have it, because beside
   one the motorbike really does shut the path. And a way out two squares wide is not shut by a motorbike in front of one half.
-- **Checked.** `test/lib/bike-3d.js` sentence 23, in an invented world of its own, driven through the game's own loop: seven places
+- **Checked.** `test/lib/bike-3d.js` sentence 23, in an invented world of its own, driven through the game's own loop: eight places
   where it would shut something (a door with one approach, the mouth of a one-wide passage, in it, three squares into one, in one
-  with a wall behind, on a way out itself, beside a person who never moves), each frame of the roll read off the mesh drawn; he
-  walks round it to the door and through; eight places where it shuts nothing, frame for frame the engine before's; nowhere within
+  with a wall behind, on a way out itself, in a gap beside a person who never moves, in front of a person's window), each frame of the roll read off the mesh drawn; he
+  walks round it to the door and through; nine places where it shuts nothing, frame for frame the engine before's; nowhere within
   three; the button and keys pressed throughout; a panel, the camera, a person and another world in the middle of a roll. Red first
   on the engine before the step, 16 FAIL lines; green after. The plants and what each printed are in the check's header. `BIKEBACK` is held to its own
   block by `test/lib/bike-seam.js`.

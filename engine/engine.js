@@ -1019,7 +1019,8 @@ function bikeSwap(go){const P=bikeAt();
    motorbike first roll back, still seated, to the nearest square where it shuts nothing, and he gets off there with the same
    movement; everywhere else getting off is as it was; and with no such square within BIKEBACKMAX squares he stays seated and is
    told there is no room.
-   bikeShuts(x, y): would the motorbike left on (x, y) of this world shut something? True on a way out itself (portalAt), and where,
+   bikeShuts(x, y): would the motorbike left on (x, y) of this world shut something? True on a way out itself (portalAt); beside a
+   person who never moves and can be reached from nowhere else, one at a window, say, so nobody is left out of talk; and where,
    with that square shut, the free squares beside it can no longer all be reached from one another on foot. A way out beside it
    must still be reached too, and is never walked through on the way to somewhere else (stepping onto it leaves the world); one laid
    over squares that touch and lead to one place is one way out, open while any square of it is. Free is what the map says, not who
@@ -1045,6 +1046,7 @@ function bikeShuts(x,y){if(portalAt(world,x,y))return true;
   const w=CW(),D=[[1,0],[-1,0],[0,1],[0,-1]],id=(a,b)=>b*w.W+a;
   const free=(a,b)=>{if(a<0||b<0||a>=w.W||b>=w.H)return false;const g=w.grid[b][a];if(g!=="N")return !shutToPeople(g);
     const n=whoAt(world,a,b);return (!n||wanders(n))&&!shutToPeople(w.rows[b][a]);};
+  if(D.some(d=>{const a=x+d[0],b=y+d[1],n=whoAt(world,a,b);return !!n&&!wanders(n)&&!D.some(e=>{const c=a+e[0],k=b+e[1];return !(c===x&&k===y)&&free(c,k);});}))return true;
   const by=D.map(d=>[x+d[0],y+d[1]]).filter(q=>free(q[0],q[1])),from=by.find(q=>!portalAt(world,q[0],q[1]));
   if(by.length<2||!from)return false;
   const seen=new Uint8Array(w.W*w.H),want=new Set(by.map(q=>id(q[0],q[1]))),Q=[from];

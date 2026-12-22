@@ -335,16 +335,17 @@
       this check's own, bs (SHUT, laid by SHUTPFX after the street's first lines; its ways out "⇣", a letter no game lays, asked
       first as sentence 21 asks its four), driven through the game's own loop one 16 ms frame at a time, the page's clock moved on
       with each and the hour held at noon; the ridden motorbike is set on a square, him on it, as a ride there would leave them, and
-      the button pressed. Where it would shut something (SHUT.rolls, seven places, each with the squares it rolls over, the way it
+      the button pressed. Where it would shut something (SHUT.rolls, eight places, each with the squares it rolls over, the way it
       faces and the square he then stands on worked out by hand from the map): in front of a door with one approach; in the mouth of
       a one-wide passage, in one, and three squares into one; in one facing its door with a wall behind, where it turns its back to
-      the way out; on a way out itself; in a gap two wide with a person who never moves in the other half. Every frame of the roll,
+      the way out; on a way out itself; in a gap two wide with a person who never moves in the other half; in front of a window, the
+      one square to talk to the person at it from. Every frame of the roll,
       read off what is drawn: one motorbike, where 120 ms a square puts it, facing as it should, never sideways; him seated on it,
       its stand folded; each wheel turned by the way it went over its radius, backward, and over the whole roll its edge as far as it
       rolled, within a hundredth; nothing said. Getting off then begins by itself and takes BIKEOFFMS, the motorbike and its wheels
       still. In front of the door he then walks to the door by its one approach and through it. Where it would shut nothing
-      (SHUT.open, eight places: the open, each way it faces; a corner; one half of a way out two squares wide; a person beside it in
-      the open; a person who wanders in the other half of the gap) he gets off at the press, and every frame is the engine before's
+      (SHUT.open, nine places: the open, each way it faces; a corner; one half of a way out two squares wide; a person beside it in
+      the open, one who wanders and one who never moves; a person who wanders in the other half of the gap) he gets off at the press, and every frame is the engine before's
       (the base's). Nowhere within three squares: seated, nothing moved, bikeNoRoom said once. The button, Enter, Space, Escape, the
       arrows and a held direction tried every third frame of a roll of three squares and on into getting off: frame for frame as left
       alone. Stopped in its first square, by a panel, the camera, a person stepping in behind (keys held too) or another world: it
@@ -352,7 +353,7 @@
       Red first on the engine before the step (engine/engine.js and engine/engine3d.js as at mq-v378, in a copy outside the
       repository): 16 FAIL lines, exit 1, the first
           FAIL: it shuts nothing: in front of a door with one approach: pressed at 4,1 facing up, it ends with him at 3,1, on foot, the motorbike at 4,1 facing up; left there it shuts the door at 4,0, so they roll back to 4,2, facing up, and he gets off at 3,2
-      PLANTED 2026-12-22, twenty-two faults, each alone in a cp -a copy outside the repository, all red, exit 1 (the copy's check
+      PLANTED 2026-12-22, twenty-four faults, each alone in a cp -a copy outside the repository, all red, exit 1 (the copy's check
       asking this sentence alone, so each runs in under a minute; with none planted it is green there), each with the first FAIL
       line it printed, word for word. Two were green on their first run and the sentence was made to see them: a held key was tried
       only the way he could not go, and nobody walked on in the other world.
@@ -400,6 +401,11 @@
        FAIL: it shuts nothing: somebody stepping into the way behind, and keys pressed as it rolls to 18,3: he is at 16,3, riding, stepping, the motorbike at 16,3 facing right, drawn at 16.8667,3, and it ends there, on the whole square, him seated on it
    · a roll back ended by another world never forgotten (1 FAIL line):
        FAIL: it shuts nothing: the world changed under him as it rolls, and then the right key: he is in bk 5 5, and he walks a square, to bk 6,5
+   · a person at a window, met from that one square, not counted (1 FAIL line; this one and the next with the whole check asked):
+       FAIL: it shuts nothing: in front of a window, the only place to talk to the person at it: pressed at 7,1 facing up, it ends with him at 6,1, on foot, the motorbike at 7,1 facing up; left there it shuts the window at 7,0, so they roll back to 7,2, facing up, and he gets off at 6,2
+   · any person who never moves counted, one with other free squares beside them too (2 FAIL lines, the second the
+     wheels left turned by the first's roll):
+       FAIL: it shuts nothing: in the open, a person who never moves beside it: pressed at 6,3 facing down he does not begin to get off at the press and ends at 7,2, on foot, the motorbike at 6,2 facing down after 16 ms, and there it shuts nothing, so he gets off at once, beside it, the motorbike left at 6,3, in 1200 ms
       NOT ASKED HERE: how long the search takes (in a world of 230 by 77, 0.05 ms in the open and about 4 where it is cut in two halves,
       timed by hand); leaving the 3D camera, which gets him off where he stands with no roll back, as before; getting off on a tram
       stop, which is no way out here.
@@ -504,12 +510,13 @@ const SHUT = {
     'in a one-wide passage, facing its door, a wall behind': { at: [19, 3], face: 'up', over: [[18, 3], [17, 3], [16, 3]], faces: 'right', off: [16, 2], thing: 'the passage and the door at 19,2' },
     'on a way out itself': { at: [4, 0], face: 'up', over: [[4, 1], [4, 2]], faces: 'up', off: [3, 2], thing: 'the door at 4,0' },
     'in a gap two wide, a person who never moves in the other half': { at: [5, 6], face: 'down', over: [[5, 5], [5, 4]], faces: 'down', off: [6, 4], still: [6, 6], thing: 'the gap at 5,6' },
+    'in front of a window, the only place to talk to the person at it': { at: [7, 1], face: 'up', over: [[7, 2]], faces: 'up', off: [6, 2], still: [7, 0], thing: 'the window at 7,0' },
   },
   /* where it would shut nothing: as on the engine before, frame for frame */
   open: {
     'in the open, facing down': { at: [6, 3], face: 'down' }, 'in the open, facing left': { at: [6, 3], face: 'left' }, 'in the open, facing up': { at: [6, 3], face: 'up' }, 'in the open, facing right': { at: [6, 3], face: 'right' },
     'in a corner': { at: [1, 1], face: 'left' }, 'in front of one half of a way out two squares wide': { at: [9, 1], face: 'up' },
-    'in the open, a person beside it': { at: [6, 3], face: 'down', walker: [7, 3] }, 'in a gap two wide, a person who wanders in the other half': { at: [5, 6], face: 'down', walker: [6, 6] },
+    'in the open, a person beside it': { at: [6, 3], face: 'down', walker: [7, 3] }, 'in the open, a person who never moves beside it': { at: [6, 3], face: 'down', still: [7, 3] }, 'in a gap two wide, a person who wanders in the other half': { at: [5, 6], face: 'down', walker: [6, 6] },
   },
   nowhere: { at: [24, 3], face: 'right' },
 };
