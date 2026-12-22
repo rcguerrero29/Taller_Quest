@@ -23,7 +23,7 @@
    4 · THE TOPS ARE KEPT. Every part of every structure that says `top:1` is in its STRUCT entry's `tops` after placing, in
        world tiles, at the place and turn it was stood with; a planted copy that drops one is red.
    5 · TURNED THE RIGHT WAY. At turn 0 the porch's front faces +y; at 1, -x; at 2, -y; at 3, +x (read from its parts: the open
-       arch is on the front). The footprint of a structure with span [w,d] is w across and d deep at turns 0 and 2, and d across
+       arch is on the front); and so does the canopy's, read from the board its name goes on, which hangs flat across it. The footprint of a structure with span [w,d] is w across and d deep at turns 0 and 2, and d across
        and w deep at 1 and 3.
    6 · CLOSED BY DEFAULT, OFF BY DEFAULT. A declaration with one fault stamps no tile of any world. A pack with no STRUCTURES
        stamps nothing, lays no STRUCTG, and its rows, grid and SOLID set are the same, byte for byte, as on the engine it
@@ -85,6 +85,8 @@
      structure stands ("out by 6.0000 tiles").
    · 5, red: the quarter turn running the other way; turn 3 not swapping width and depth; each part's own turn reversed (red
      on sentence 4's lines only: a box turned half round has the same footprint, so sentence 5's own lines stay quiet).
+     The canopy's lines, planted 2026-12-22, red: its board hung at the back of it ("the canopy turned 0 has its name's
+     board -1.90 to -1.89 from its middle toward +y"); the canopy alone turned the other way round; and back to front.
    · 6, red: the structures standing despite a fault; a fault refused without a word; the letter solid with nothing declared;
      boot logging a line with nothing declared; the letter laid in each world's first row with nothing declared.
    · The check's own additions, in its block for 4 and 5, red: boot finding the tiles without the rows; stamping never making
@@ -507,6 +509,12 @@ function nodeCheck(argv) {
       if (ks.length !== 1) { F.push('the porch has ' + ks.length + ' keystone(s), and its front is read from the one over its front arch'); return; }
       const dx = ks[0].x - e.x, dy = ks[0].z - e.y, [wx, wy] = dirs[turn];
       if (!(dx * wx + dy * wy > 0.2 && Math.abs(dx * wy - dy * wx) < 1e-6)) F.push('the porch turned ' + turn + ' has its front arch toward (' + dx.toFixed(2) + ',' + dy.toFixed(2) + ') from its middle, and turned ' + turn + ' it faces ' + DN[turn]); });
+    /* and the canopy's, from its name's board: over a tile out from the middle that way, on the middle line, flat across the front */
+    [0, 1, 2, 3].forEach(turn => { const e = { shape: 'canopy', x: 10, y: 10, turn, set: { name: 'A' } }, bs = E.structParts(e, lib).filter(p => p.slot === 'name');
+      if (bs.length !== 1) { F.push('the canopy has ' + bs.length + ' board(s) for a name, and its front is read from the one it has'); return; }
+      const [wx, wy] = dirs[turn], pos = bakeOf(bs[0]).pos, o = [], a = []; for (let k = 0; k < pos.length; k += 3) { const x = pos[k] - e.x, y = pos[k + 2] - e.y; o.push(x * wx + y * wy); a.push(x * wy - y * wx); }
+      const o0 = Math.min(...o), o1 = Math.max(...o), a0 = Math.min(...a), a1 = Math.max(...a);
+      if (!(o0 > 1 && o1 - o0 < 0.1 && a1 - a0 > 1 && Math.abs(a0 + a1) < 1e-3)) F.push('the canopy turned ' + turn + ' has its name\'s board ' + o0.toFixed(2) + ' to ' + o1.toFixed(2) + ' from its middle toward ' + DN[turn] + ' and ' + a0.toFixed(2) + ' to ' + a1.toFixed(2) + ' across, and turned ' + turn + ' it hangs across the front, which faces ' + DN[turn]); });
     let fit = 0;
     const SETS = { arcade: [undefined, { depth: 1.5 }, { depth: 0.25 }] };
     NAMES5.forEach(nm => (SETS[nm] || [undefined]).forEach(set => [0, 1, 2, 3].forEach(turn => { const e = Object.assign({ shape: nm, x: 13, y: 10, turn }, set ? { set } : {}),
@@ -516,7 +524,7 @@ function nodeCheck(argv) {
         F.push('the ' + nm + ' turned ' + turn + ' has the footprint ' + JSON.stringify(f) + ', and it is ' + want[0] + ' across and ' + want[1] + ' deep round (13,10)');
       let out = 0; E.structParts(e, lib).forEach(p => { const b = bakeOf(p); if (b) for (let k = 0; k < b.pos.length; k += 3) if (b.pos[k] < f[0] - 1e-6 || b.pos[k] > f[2] + 1e-6 || b.pos[k + 2] < f[1] - 1e-6 || b.pos[k + 2] > f[3] + 1e-6) out++; });
       if (out) F.push('the ' + nm + (set ? ' with ' + JSON.stringify(set) : '') + ' turned ' + turn + ' reaches out of its footprint at ' + out + ' corner(s) of its parts: the footprint is not turned with it'); else fit++; })));
-    said.push('the porch faces +y, -x, -y and +x at turns 0 to 3, and ' + fit + ' placed structures stay inside their turned footprints');
+    said.push('the porch and the canopy face +y, -x, -y and +x at turns 0 to 3, and ' + fit + ' placed structures stay inside their turned footprints');
   }
 
   /* ---- 6 · closed by default, off by default ---- */

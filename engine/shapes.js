@@ -1370,7 +1370,8 @@ const SHAPES=(function(){
      post at the peak, jack rafters up each face to the hips, and open slats nailed across them, so the pyramid is a roof
      you see the sky through. Under the peak a large iron hoop hangs on four rods with its lamps, and across the front a
      dark sign board hangs from the beam, its face left for the name a world gives (`name`: carried on the board's face part,
-     `slot:"name"`, as `text`; the parts draw no letters, so whoever stands it writes the name there). Four tiles across,
+     `slot:"name"`, as `text`; the parts draw no letters, so whoever stands it writes the name there: the 3D camera does, from
+     mq-v381). Four tiles across,
      a walkway's width, its peak at 5.4 (about 9.7 m), over a one-storey row of shops; nothing but the four posts comes
      down below the sign, so the walkway under it stays open. */
   const TIMBER="#7B5536",TIMBER2="#5A3B23",BEAM="#5C3D25",BEAM2="#4A311D",RAFTER="#6E4C2F",SLATW="#A47C52",SLATW2="#8A6542",
