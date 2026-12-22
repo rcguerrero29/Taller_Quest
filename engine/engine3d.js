@@ -1559,6 +1559,85 @@ function t3BikeLean(B,G){const J=B.userData.joints,sp=J.spine,keep=sp.rotation.x
     a=Math.max(a,(lo+hi)/2);});
   sp.rotation.x=keep;sp.updateMatrixWorld(true);
   B.userData.lean={key,a};return a;}
+/* ═══ GETTING ON AND OFF, AS A MOVEMENT (ride step 19, mq-v376; his confirmed goal of 2026-12-21) ═══ While the engine runs the
+   movement on or off the parked motorbike (bikeMount, engine/engine.js, grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF"), his body
+   is posed from its clock, the motorbike upright and still under him: nothing here moves or turns it. Everything is said in the
+   motorbike's own frame (its +x its left, +z its front, up from the floor, in squares) for getting on or off on its left, and
+   mirrored across its middle for its right (`side` -1), where the other leg does what this one does. GETTING ON (BIKEONMS):
+   from his square he walks to beside it (from in front of it or behind it, round to its left first: MOUNTWALK), turned to face
+   the way it faces; then, through MOUNTON's keys, his left foot steps onto the left footpeg and he rises on it, holding the
+   grips, while his right leg swings up behind and over the back, above the tail, and comes down onto the right footpeg as he
+   sits; at its end he is exactly as seated (t3BikeSeat, t3BikeFeet, t3BikeHands), so nothing jumps when the engine says he
+   rides. GETTING OFF (BIKEOFFMS), through MOUNTOFF's keys: he slides off the seat to its left, his left foot down on the
+   street first, his right foot still on its peg; the right leg swings back over the back and down beside the left; he lets
+   go and steps out to the square bikeSwap chose (MOUNTWALK's share of the time). Each key is [share of the movement, value];
+   between keys a value eases along a curve that comes to rest wherever it is held (a foot planted stays planted). A foot is
+   "peg" (on its own footpeg, as t3BikeFeet sets it), [x, z] (on the street there) or [x, y, z] (its ankle there, in the air);
+   the hips "stand", "peg" (standing on a footpeg), "seat" (as seated) or a height; the lean is in degrees, "seat" the
+   seated one (t3BikeLean); a hand's weight goes from 0 (at his side) to 1 (on its grip, armReach). The poses were drawn from
+   the art helper's pictures of getting on and off at 0, 25, 50, 75 and 100% and set against this body's own proportions (its
+   legs are short for the motorbike: standing, his hips are as high as the seat, so he rises on the footpeg to swing over, as the
+   pictures show; his arms are short, so the far hand reaches its grip only once he is over the seat). */
+const MOUNTWALK={on:[0.15,0.3],off:[0.83,0.7],round:0.55};   /* the share of the time he walks, from beside it and from in front or behind; where he steps round */
+const MOUNTON={root:[[0,[0.215,-0.07]],[0.12,[0.15,-0.09]],[0.3,[0.07,-0.1]],[0.6,[0.04,-0.1]],[0.85,[0.01,-0.09]],[1,"seat"]],
+  hips:[[0,"stand"],[0.06,"stand"],[0.25,"peg"],[0.5,"peg"],[0.8,"seat"],[1,"seat"]],
+  near:[[0,[0.3,-0.07]],[0.03,[0.3,-0.07]],[0.08,[0.2,0.2,-0.1]],[0.14,"peg"],[1,"peg"]],
+  far:[[0,[0.13,-0.07]],[0.08,[0.13,-0.07]],[0.2,[0.1,0.3,-0.28]],[0.41,[0,0.46,-0.31]],[0.56,[-0.13,0.34,-0.22]],[0.72,"peg"],[1,"peg"]],
+  lean:[[0,0],[0.12,21],[0.41,26],[0.71,18],[1,"seat"]],hand:{near:[[0,0],[0.12,1],[1,1]],far:[[0,0],[0.12,0],[0.45,1],[1,1]]}};
+const MOUNTOFF={root:[[0,"seat"],[0.3,[0.17,-0.11]],[0.6,[0.15,-0.13]],[0.9,[0.17,-0.1]],[1,[0.17,-0.07]]],
+  hips:[[0,"seat"],[0.3,"stand"],[1,"stand"]],
+  near:[[0,"peg"],[0.15,[0.2,0.14,-0.1]],[0.3,[0.255,-0.11]],[1,[0.255,-0.11]]],
+  far:[[0,"peg"],[0.3,"peg"],[0.45,[-0.1,0.32,-0.24]],[0.6,[0,0.43,-0.29]],[0.78,[0.1,0.3,-0.22]],[0.96,[0.085,-0.07]],[1,[0.085,-0.07]]],
+  lean:[[0,"seat"],[0.3,14],[0.6,26],[0.9,15],[1,0]],hand:{near:[[0,1],[0.85,1],[1,0]],far:[[0,1],[0.2,1],[0.45,0],[1,0]]}};
+/* a value along keys K at share v: eased between two keys, coming to rest at a key where the value is held either side of it */
+function t3MountTrack(K,v){const n=K.length;if(v<=K[0][0])return K[0][1].slice();if(v>=K[n-1][0])return K[n-1][1].slice();
+  let i=0;while(i<n-2&&v>K[i+1][0])i++;
+  const t0=K[i][0],t1=K[i+1][0],p1=K[i][1],p2=K[i+1][1],p0=i>0?K[i-1][1]:p1,p3=i+2<n?K[i+2][1]:p2,t=(v-t0)/(t1-t0),same=(a,b)=>a.every((x,j)=>x===b[j]);
+  const m1=i>0&&!same(p0,p1)&&!same(p1,p2)?(t1-t0)/(t1-K[i-1][0]):0,m2=i+2<n&&!same(p2,p3)&&!same(p1,p2)?(t1-t0)/(K[i+2][0]-t0):0;
+  const h00=2*t*t*t-3*t*t+1,h10=t*t*t-2*t*t+t,h01=-2*t*t*t+3*t*t,h11=t*t*t-t*t;
+  return p1.map((a,j)=>h00*a+h10*m1*(p2[j]-p0[j])+h01*p2[j]+h11*m2*(p3[j]-p1[j]));}
+/* the movement's pose for body B this frame, or null when no movement runs: B set where he stands and turned, and what the legs
+   and arms are to do once his stance is set (t3BikeMountLegs, t3BikeMountArms) */
+function t3BikeMount(B){const m=typeof bikeMount==="function"?bikeMount():null;
+  if(!m||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return null;
+  const lib=SHAPES.motorbike,pts=lib.points,st=pts&&pts.seat,f=lib.front;if(!st||!f||!pts.peg_l||!pts.peg_r)return null;
+  const a=Math.atan2(m.face[0],m.face[1])-Math.atan2(f[0],f[2]),c=Math.cos(a),s=Math.sin(a),X=m.bike[0],Y=m.bike[1],S=m.side,on=m.kind==="on";
+  const place=q=>[X+0.5+q[0]*c+q[2]*s,q[1],Y+0.5-q[0]*s+q[2]*c],local=q=>{const dx=q[0]-X,dz=q[1]-Y;return [dx*c-dz*s,dx*s+dz*c];};
+  const Sk=B.userData.skel,sc=B.scale.y||1,near=S>0?"l":"r",far=S>0?"r":"l",K=on?MOUNTON:MOUNTOFF;
+  const rest=k=>(Sk.joints.hips[2]+Sk.joints["upleg_"+k][2]+Sk.joints["knee_"+k][2]+legDrop(Sk,"knee_"+k,"ankle_"+k))*sc;   /* an ankle's height when he stands, as t3BikeFeet works it */
+  const hy0=Sk.joints.hips[2]*sc,hySeat=st[1]+SITLIFT,hyPeg=hy0+pts["peg_"+near][1]+PEGSOLE-0.015;
+  /* where he walks, in the motorbike's frame: to beside it before getting on, from beside it after getting off, round its left when
+     the square is in front of it or behind it */
+  const beside=on?K.root[0][1]:K.root[K.root.length-1][1],B0=[S*beside[0],beside[1]],sq=local(on?m.from:m.to),round=Math.abs(sq[0])<0.5;
+  const path=round?[sq,[S*MOUNTWALK.round,Math.sign(sq[1])*MOUNTWALK.round],B0]:[sq,B0];if(!on)path.reverse();
+  const W=on?MOUNTWALK.on[round?1:0]:MOUNTWALK.off[round?1:0],walking=on?m.u<W:m.u>W;
+  const turnTo=(from,to,k)=>{let d=to-from;d=Math.atan2(Math.sin(d),Math.cos(d));return from+d*k;};
+  if(walking){const k=on?m.u/W:(m.u-W)/(1-W);let len=0;const seg=path.slice(1).map((q,i)=>{const p=path[i],l=Math.hypot(q[0]-p[0],q[1]-p[1]);len+=l;return [p,q,l];});
+    let d=k*len,at=seg[seg.length-1][1],hd=seg[seg.length-1];for(const g of seg){if(d<=g[2]){at=[g[0][0]+(g[1][0]-g[0][0])*d/(g[2]||1),g[0][1]+(g[1][1]-g[0][1])*d/(g[2]||1)];hd=g;break;}d-=g[2];}
+    const lx=hd[1][0]-hd[0][0],lz=hd[1][1]-hd[0][1],head=Math.atan2(lx*c+lz*s,-lx*s+lz*c),e=x=>x*x*(3-2*x);
+    const yaw=on?turnTo(head,a,e(Math.max(0,(k-0.65)/0.35))):turnTo(a,head,e(Math.min(1,k/0.35)));
+    const w=place([at[0],0,at[1]]);B.position.set(w[0],0,w[2]);B.rotation.set(0,yaw,0);
+    return {crouch:0,walk:2*Math.PI*k*len/(4*Sk.stride*sc),feet:null,hands:null,lean:0};}
+  const v=on?(m.u-W)/(1-W):m.u/W,num=x=>typeof x==="number"?x:x==="seat"?hySeat:x==="peg"?hyPeg:hy0;
+  const root=t3MountTrack(K.root.map(([t,q])=>[t,q==="seat"?[st[0],st[2]]:[S*q[0],q[1]]]),v),hy=t3MountTrack(K.hips.map(([t,q])=>[t,[num(q)]]),v)[0];
+  const w=place([root[0],0,root[1]]);B.position.set(w[0],0,w[2]);B.rotation.set(0,a,0);
+  const foot=(k,keys)=>{const g=t3MountTrack(keys.map(([t,q])=>[t,q==="peg"?[pts["peg_"+k][0],pts["peg_"+k][1]+rest(k)+PEGSOLE,pts["peg_"+k][2]]:q.length===2?[S*q[0],rest(k),q[1]]:[S*q[0],q[1],q[2]]]),v);
+    return new THREE.Vector3(...place(g));};
+  const leanK=K.lean.map(([t,q])=>[t,[q==="seat"?NaN:q]]),seatAt=K.lean.find(q=>q[1]==="seat")[0];
+  return {crouch:Sk.joints.hips[2]-hy/sc,walk:null,feet:{[near]:foot(near,K.near),[far]:foot(far,K.far)},
+    hands:{[near]:t3MountTrack(K.hand.near.map(([t,q])=>[t,[q]]),v)[0],[far]:t3MountTrack(K.hand.far.map(([t,q])=>[t,[q]]),v)[0]},
+    grips:{l:new THREE.Vector3(...place(pts.grip_l)),r:new THREE.Vector3(...place(pts.grip_r))},lean:{keys:leanK,at:seatAt,v}};}
+/* his legs, once his stance is set: each ankle reached to where the movement puts it (legReach); walking, the walk's own legs */
+function t3BikeMountLegs(B,mo){if(!mo||!mo.feet)return;B.updateMatrixWorld(true);["l","r"].forEach(s=>legReach(B,s,mo.feet[s]));B.updateWorldMatrix(true,true);}
+/* his back and arms, after the stance: he leans by the keys (the seated lean worked out by t3BikeLean where the keys say "seat",
+   eased to and from it) and each hand goes toward its grip by its weight (armReach) */
+function t3BikeMountArms(B,mo){const J=B.userData.joints;if(!mo||!mo.hands||!J||!J.spine)return;B.updateWorldMatrix(true,true);
+  const L=mo.lean,near=L.keys.filter(q=>q[0]!==L.at).reduce((b,q)=>Math.abs(q[0]-L.at)<Math.abs(b[0]-L.at)?q:b),
+    toSeat=Math.max(0,1-Math.abs(L.v-L.at)/Math.abs(near[0]-L.at)),e=x=>x*x*(3-2*x);
+  let deg=t3MountTrack(L.keys.map(([t,q])=>[t,[Number.isNaN(q[0])?near[1][0]:q[0]]]),L.v)[0]*Math.PI/180;
+  if(toSeat>0){const seat=t3BikeLean(B,mo.grips);deg=deg+(seat-near[1][0]*Math.PI/180)*e(toSeat);}
+  J.spine.rotation.x=deg;B.updateWorldMatrix(true,true);
+  ["l","r"].forEach(s=>{if(mo.hands[s]>0)armReach(B,s,mo.grips[s],Math.min(1,mo.hands[s]));});B.updateWorldMatrix(true,true);}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
   if(Q.length<3)return Q;
@@ -3725,14 +3804,16 @@ function t3Body(dt){
   B.visible=true;B.position.set(fx+0.5,lift,fy+0.5);B.rotation.set(0,B.userData.turn?lightTurn(B,Math.atan2(dx,dy),dt):Math.atan2(dx,dy),0);B.scale.setScalar(sc);
   /* ON THE MOTORBIKE (ride step 7b): while it is ridden (bikeRidden, engine/engine.js) he sits on it, wherever he stands
      (t3BikeSeat): on its seat, turned the way it faces, still, and not walking */
-  const seat=t3BikeSeat(B);
+  const seat=t3BikeSeat(B),mount=seat?null:t3BikeMount(B);   /* getting on or off it, posed from the movement's clock (ride step 19) */
   t3BodyLight(B);
   /* his stance, and over it the petal moment (mq-v286): from the moment the engine says it began, until he moves on */
-  const pm=!seat&&typeof petalMoment!=="undefined"&&petalMoment&&!moving;if(pm){if(!B.userData.petalT)B.userData.petalT=Date.now();}else B.userData.petalT=0;
-  bodyPetal(B,pm?Date.now()-B.userData.petalT:-1,()=>{if(seat)B.userData.crouch=seat.crouch;
-    t3BodyPose(B,B.userData.phase||0,moving&&!seat,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z)));
-    if(seat)t3BikeFeet(B,seat);});   /* on the motorbike, his feet on its footpegs (ride step 18) */
+  const pm=!seat&&!mount&&typeof petalMoment!=="undefined"&&petalMoment&&!moving;if(pm){if(!B.userData.petalT)B.userData.petalT=Date.now();}else B.userData.petalT=0;
+  const mwalk=!!mount&&mount.walk!==null;   /* walking to it or away from it, inside the movement */
+  bodyPetal(B,pm?Date.now()-B.userData.petalT:-1,()=>{if(seat)B.userData.crouch=seat.crouch;else if(mount)B.userData.crouch=mount.crouch;
+    t3BodyPose(B,mwalk?mount.walk:(B.userData.phase||0),(moving&&!seat&&!mount)||mwalk,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z)));
+    if(seat)t3BikeFeet(B,seat);else if(mount)t3BikeMountLegs(B,mount);});   /* on the motorbike, his feet on its footpegs (ride step 18); getting on or off, where the movement puts them */
   if(seat)t3BikeHands(B,seat);   /* on it, he leans to the bar and holds its grips (ride step 18), after bodyPetal has set his back */
+  else if(mount)t3BikeMountArms(B,mount);   /* getting on or off, his lean and his hands by the movement's keys */
   /* the card's rule, the body's too: a wall never hides the person you steer, unless he is down a hole or the drone is
      the one steered (t3Actors) — so draw3d draws him again over the street (t3BodyThrough) */
   B.userData.through=!DRONE.on&&lift>=0;
