@@ -1452,8 +1452,8 @@ function t3Bike(grp){const P=typeof bikeAt==="function"?bikeAt():null;
   if(!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;   /* nothing parked here: nothing (1) */
   const lib=SHAPES.motorbike,way=(Array.isArray(lib.colourways)?lib.colourways:[]).find(c=>c&&c.name===P.way);if(!way)return;
   const f=lib.front,d=DIRS[BIKETURN[P.turn]];   /* its front turned onto the way its turn names, from those two vectors (3) */
-  const build=o=>{const m=t3MeshOf(lib(o),{bike:true,way:way.name},{world,x:P.x,y:P.y});   /* one mesh, the library's, its glass a child (2) */
-    m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(P.x+0.5,0,P.y+0.5);return m;};
+  const build=o=>{const parts=lib(o),m=t3MeshOf(parts,{bike:true,way:way.name},{world,x:P.x,y:P.y});   /* one mesh, the library's, its glass a child (2) */
+    m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(P.x+0.5,0,P.y+0.5);t3BikeWheels(m,parts,lib);return m;};   /* its wheels found in it, to turn as he rides (mq-v378) */
   /* its stand down, as parked, built here with the world; folded up, as ridden (his yes of 2026-12-21), built once, the first frame
      he rides it (t3BikeFollow, through `fold`), so a world where it is only parked holds nothing more than before */
   const down=build(way),meshes={down,up:null,fold:()=>meshes.up||(meshes.up=t3BikeFolded(down,build({...way,stand:"up"})))};
@@ -1467,8 +1467,8 @@ function t3BikeFolded(down,up){up.material.color.copy(down.material.color);
    rides it, on his own square as it slides toward the next (fx, fy), so it carries him rather than jumping a square at a
    time (t3BikeSlide); parked, on the square where he left it. Turned as t3Bike turns it, from the library's `.front` onto
    DIRS[BIKETURN[turn]]. Nothing in a world that parks none; the meshes are t3Bike's, the folded one built through it the first
-   time he rides (ride step 18, 2026-12-21). ASSUMED: its
-   wheels stay still while it rolls; turning them is the 3D finish's. */
+   time he rides (ride step 18, 2026-12-21). Since mq-v378 its wheels turn as it rolls (THE WHEELS TURN, below): each frame the
+   way it went along its front is added to how far it has rolled, and the mesh drawn is set to that. */
 function t3BikeFollow(){const g=T3.group,P=typeof bikeAt==="function"?bikeAt():null;
   /* its side stand folded up while he rides it and down once he is off: the group swaps the two meshes t3Bike built, keeping one */
   const M=g&&g.userData.bikeMeshes;if(M&&g.userData.bikeMesh){const want=typeof bikeRidden==="function"&&bikeRidden()?M.fold():M.down;
@@ -1476,7 +1476,51 @@ function t3BikeFollow(){const g=T3.group,P=typeof bikeAt==="function"?bikeAt():n
   const m=g&&g.userData.bikeMesh;
   if(!m||!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;
   const f=SHAPES.motorbike.front,d=DIRS[BIKETURN[P.turn]];if(!f||!d)return;const [X,Y]=t3BikeSlide(P);
-  m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(X+0.5,0,Y+0.5);}
+  m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(X+0.5,0,Y+0.5);
+  /* the way it rolled since the last frame drawn, along its front, while he rides it (not while he gets on or off), in the same
+     world and no further than a frame can slide it: a jump across worlds, a place forgotten or a scene built again is no roll */
+  const L=T3BIKEROLL.last,dx=L&&L.w===world?X-L.x:0,dy=L&&L.w===world?Y-L.y:0;
+  if(L&&L.w===world&&Math.hypot(dx,dy)<=T3BIKEJUMP&&typeof bikeRidden==="function"&&bikeRidden()&&!(typeof bikeMount==="function"&&bikeMount()))
+    T3BIKEROLL.d+=dx*d[0]+dy*d[1];
+  T3BIKEROLL.last={w:world,x:X,y:Y};t3BikeRoll(m,T3BIKEROLL.d);}
+/* ═══ THE WHEELS TURN (mq-v378; his confirmed goal of 2026-12-21) ═══ While he rides the motorbike both its wheels turn about
+   their own axles, forward as he rides forward, as fast as it goes: in one turn of a wheel it goes as far as the wheel's edge
+   travels, so the tyre never seems to skid. Each WHOLE wheel turns, every part the shape library names it by (SHAPES.motorbike
+   .wheels: "wheel_front" and "wheel_rear", the tyre, the rim, the hub, the spokes and the brake disc), about the axle point it
+   names (points.axle_front, points.axle_rear, an axle along x); the fork, the swingarm, the mudguards, the belt and everything
+   else stay still. Parked, and while he gets on or off, they stay still, and they start again from where they stopped.
+   T3BIKEROLL.d is how far the motorbike has rolled since the game was opened, in squares, along its front: it is only ever added
+   to (t3BikeFollow, above), never set back, so a stop, a world crossed through a way out marked ride, or a scene built again
+   starts from where it was. T3BIKEJUMP is the most a frame may slide it: the loop's longest frame, 50 ms, at a ridden step's 120,
+   is 0.42 of a square, so anything further between two frames drawn is a jump, not a roll.
+   BUILT IN THE ONE MESH (t3Bike's, sentence 2 of THE MOTORBIKE PARKED IN 3D): each wheel's corners, found by its parts' place in
+   the bake, are turned in place in the mesh's own positions and normals, from a copy taken as it was built, so the parked mesh
+   stays the library's corner for corner until it rolls, and the motorbike still costs one mesh and its glass. A wheel turns by
+   its own radius, measured from the shape as it is built: the furthest of its corners from its axle, the tyre's edge.
+   The front wheel turns about its own axle point, so a later steering turn about the fork's line can be put on the same corners
+   after this roll without building it again. */
+const T3BIKEROLL={d:0,last:null},T3BIKEJUMP=0.5;
+function t3BikeWheels(m,parts,lib){const W=lib&&lib.wheels,pts=lib&&lib.points,g=m&&m.geometry;
+  if(!W||!pts||!g||!g.attributes.position||!g.attributes.normal)return;
+  const pos=g.attributes.position.array,nor=g.attributes.normal.array,idx={};let at=0;
+  /* each solid part's corners follow the last one's in the bake, in the order the library hands them (t3BakeParts) */
+  parts.filter(p=>!(p.a<1)).forEach(p=>{const n=t3Prim(p).attributes.position.count;
+    if(W[p.part]&&pts[W[p.part]])for(let i=0;i<n;i++)(idx[p.part]=idx[p.part]||[]).push(at+i);at+=n;});
+  if(at*3!==pos.length){t3Note("bike wheels","its parts count "+at+" corners and its mesh "+pos.length/3+", so its wheels stay still");return;}
+  let lo=Infinity,hi=-Infinity;
+  const list=Object.keys(idx).map(name=>{const A=pts[W[name]],I=idx[name],rest=new Float64Array(I.length*2),restN=new Float64Array(I.length*2);let R=0;
+    I.forEach((v,k)=>{const y=pos[v*3+1]-A[1],z=pos[v*3+2]-A[2];rest[2*k]=y;rest[2*k+1]=z;restN[2*k]=nor[v*3+1];restN[2*k+1]=nor[v*3+2];
+      R=Math.max(R,Math.hypot(y,z));lo=Math.min(lo,v);hi=Math.max(hi,v);});
+    return {name,ay:A[1],az:A[2],I,rest,restN,R};}).filter(w=>w.R>0);
+  if(list.length){m.t3Wheels={list,lo,hi};m.t3Roll=0;}}
+/* the mesh's wheels set to a roll of d squares: each turned by d over its radius about its axle (x kept), rolling forward (the
+   top of its tyre toward the front, +z in the motorbike's own frame) as d grows; nothing done when the mesh is there already */
+function t3BikeRoll(m,d){const K=m&&m.t3Wheels;if(!K||m.t3Roll===d)return;m.t3Roll=d;
+  const P=m.geometry.attributes.position,N=m.geometry.attributes.normal,p=P.array,n=N.array;
+  K.list.forEach(w=>{const a=d/w.R,c=Math.cos(a),s=Math.sin(a);
+    w.I.forEach((v,k)=>{const y=w.rest[2*k],z=w.rest[2*k+1],ny=w.restN[2*k],nz=w.restN[2*k+1],i=v*3;
+      p[i+1]=w.ay+c*y-s*z;p[i+2]=w.az+s*y+c*z;n[i+1]=c*ny-s*nz;n[i+2]=s*ny+c*nz;});});
+  [P,N].forEach(B=>{B.updateRange.offset=K.lo*3;B.updateRange.count=(K.hi-K.lo+1)*3;B.needsUpdate=true;});}
 /* where the motorbike stands this frame: its square, or, while he rides a step on it, partway from the last square to it,
    as far as his own step has gone (mt along DIRS[dir]: the same slide that sets his fx and fy in play) */
 function t3BikeSlide(P){const R=typeof bikeRidden==="function"&&!!bikeRidden(),v=R&&moving?DIRS[dir]:null;

@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v377";
+const GAMEV="mq-v378";
+/* mq-v378 (2026-12-21): the motorbike's wheels turn about their axles as he rides, as fast as it goes, still when parked */
 /* mq-v377 (2026-12-21): a way out on a world's edge marked ride takes him and the motorbike through together, seated */
 /* mq-v376 (2026-12-21): getting on and off the parked motorbike in 3D is a short movement, his leg over its back, the motorbike upright */
 /* mq-v375 (2026-12-21): on the motorbike in 3D he leans to the bar, brought back toward him, and holds its grips (over mq-v374's feet on the pegs) */
