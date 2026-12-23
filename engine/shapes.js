@@ -1354,7 +1354,7 @@ const SHAPES=(function(){
      joins are outside `span`, which stays the ground the structure itself covers; whoever stands it says each end meets a
      building (engine/engine.js, rule "join"). `joinEnds(o)` gives that end's `boxes`, all the ground any part of it is over,
      trim and all, [x0,z0,x1,z1], and what has to meet a building there: an arcade's `end`, the wall's end from its back corner
-     to its front one, [[x,z],[x,z]], some of which is inside one; a canopy's `at`, every corner of its three piers, [x,z], each
+     to its front one, [[x,z],[x,z]], some of which is inside one; a canopy's `at`, every corner of its piers, [x,z], each
      inside one, with its `foot` and `beam`, how high those piers stand and how low its beams come: the roof is between the two. A setting
      that is not so is said by `refused`, and is built as if it were not there. With no `join` the parts are the ones it gave. */
   const JOINMAX=3,JOINBACK=1.5,JOINREST=2,JOINW=0.5;

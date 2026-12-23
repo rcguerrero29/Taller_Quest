@@ -410,11 +410,11 @@ than a tile and bound to no letter, stood by name: `const STRUCTURES={yard:[{sha
 one of `porch`, `arcade`, `canopy`, `pergola` or `planterBed`; `x` `y` the middle of its footprint, on a whole or a half tile;
 `turn` 0 to 3, quarter turns of its front clockwise seen from above, 0 facing down the rows (an arcade stands across a
 half tile: on a whole tile its piers shut every way through it, and it is refused); `set` only the settings its shape
-lists (a porch its `side`, `wall` and `finials`; an arcade its `depth` and its `join`; a canopy its `name`, written on its board in the 3D camera from mq-v381, its `palm`, its `rise` and its `join`; a planter bed its `plant`; a
+lists (a porch its `side`, `wall` and `finials`; an arcade its `depth` and its `join`; a canopy its `name`, written on its board in the 3D camera from mq-v381, its `palm`, its `depth` along the walk (4 to 8 tiles, four unsaid, from mq-v385), its `rise` and its `join`; a planter bed its `plant`; a
 pergola none). A
 `join` carries an arcade or a canopy on to the buildings beside it, `join:[left,right]`, each `null` or how far: an arcade's wall
 `{out, back}` (`out` up to 3 tiles past its end, `back` up to 1.5 turned back to a building behind its line), a canopy's roof
-`{out, rest}` (its three piers stand 0.2 short of `out`, and its open slats run about a tile past them; `rest` how far under its
+`{out, rest}` (its piers, three or more, stand 0.2 short of `out`, and its open slats run about a tile past them; `rest` how far under its
 beams those piers stand on the roof, up to 2, half a tile unsaid), and `rise` lifts a canopy up to 2 tiles. A canopy is one wide,
 low gable (mq-v384): alone it stands on four posts, and joined at both ends it stands on the two buildings, with nothing on the
 ground; `palm:true` stands a small palm on its board between the name's first word and the rest. An arcade's wall has to end in a
@@ -424,7 +424,7 @@ over: a low wall, the peak of a pitched roof, an entrance block or its crest (fr
 way, not only of the one it stands on). A join may not cross another structure or leave the world; and no structure may close the
 last way through another, by its piers or by its join, alone or together with others (a porch's way is the one in from its
 front). Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` says
-otherwise, a canopy 4 by 4, a pergola 2.3 by 1.5, a planter bed 2 by 0.9) and where it stands: `front`, with a building from
+otherwise, a canopy 4 by its `depth`, a pergola 2.3 by 1.5, a planter bed 2 by 0.9) and where it stands: `front`, with a building from
 an outline (`OUTLINES`, the next paragraph) right behind the middle of its back edge (the porch and the pergola); `walkway`, over the paving (the arcade and
 the canopy); `ground` (the planter bed). Only a post or a pier stops a person: the tiles it shuts alone are stamped with the
 engine's reserved solid letter `▒`, and every other tile under it is walked as plain floor. `▒` is drawn as plain floor in
