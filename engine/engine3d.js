@@ -1259,7 +1259,7 @@ const T3FRONT=Object.freeze({
    foot, three wide openings under low arches set back in the thickness of the wall, dark metal frames, one of them the door
    with its two leaves standing open, a room behind the glass, raised letters, a hanging sign and a lantern, and a clay tile
    eave on timber rafters. The frame is every piece's: x along the side, z out from the wall, y up. */
-const T3SHOP=Object.freeze({deep:0.3,room:1.9,end:0.42,pier:0.5,spring:1.72,crown:2.02,over:SHOPFRONT.out-0.46,back:SHOPFRONT.roof});
+const T3SHOP=Object.freeze({deep:0.3,room:1.9,end:0.42,pier:0.5,spring:1.72,crown:2.02,get over(){return SHOPFRONT.out-0.46;},get back(){return SHOPFRONT.roof;}});   /* the last two read as a shop is built, not as this file loads */
 /* the holes a side's shops make in the building's own wall, [from, to, up to], along the side */
 function t3ShopHoles(o,j){const out=[];(o.fronts||[]).forEach(f=>{if(f.edge!==j)return;let u=0;f.pieces.forEach(p=>{if(p.kind==="shop")out.push([u+0.2,u+p.w-0.2,T3SHOP.crown+0.1]);u+=p.w;});});return out;}
 /* letters as strokes through points, on a grid 2.4 wide and 4 tall, each stroke round at its corners */
