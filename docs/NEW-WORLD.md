@@ -514,7 +514,10 @@ wide, mq-v386: a whole shop in a wall and under a roofline of its own: rough stu
 low arches, the last one its door standing open, a room of goods seen through the glass, a hanging sign, a lantern and a clay
 tile roof; it says `name`, a word in capitals from the letters A L N O P S U, no longer than its width has room for, and
 `rise` (0.3 to 1.5), how high its roof climbs over the building's own, and may say `c`, its stucco, and `roof`, its tiles; the
-room is inside the building, which must be 3.3 tiles tall and two deep behind it, and nobody walks into it); `wall` (0.5 to 12
+room is inside the building, and nobody walks into it: the building must be 3.3 tiles tall and two deep behind the whole of
+the shop, clear of any other shop's room; a flat roof says no ledge there, and a low wall no higher than the shop's tiles clear
+(0.33 at a `rise` of 0.65); and a front with `urns` has no shop at its ends. It costs about 35,000 triangles at 8 wide and under
+55,000 at the widest, so say a few and not a street of them); `wall` (0.5 to 12
 wide: plain stucco). Every front carries a cornice, a band at the upper storey (none across an arch, a niche, a portal or a shop) and a
 pillar at each end and between pieces (none against a gate, a portal or a shop, which stand on their own), in `trim` (left out, the
 wall a shade lighter); `upper` colours

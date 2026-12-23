@@ -205,8 +205,8 @@ const IDLEN=40;
    and a stucco pillar at each end and between each two pieces, in `trim` (#rrggbb; left out, the wall a shade lighter); `upper`
    (#rrggbb) colours the upper storey (left out, it is the wall); `urns` (true) sets an urn on the roofline at each end of it;
    `tiles` (#rrggbb; mq-v334) lays a sloped band of clay tiles along the wall at the eave, in that colour, with a cream band
-   under it and the wall above it standing as the parapet; the band stops at an entrance block (a gate) or a portal and goes
-   on past it.
+   under it and the wall above it standing as the parapet; the band stops at an entrance block (a gate), a portal or a shop and
+   goes on past it.
    The kinds of piece (OLFRONT, below), every one a solid in front of the wall, so walking and the tiles are as before:
      bay    a round-arched window below the band and a framed window with two shutters above it; it may say `awn` (a cloth
             awning over the lower window, #rrggbb) or `canopy` (a metal canopy there instead, #rrggbb), `shutter` (#rrggbb;
@@ -230,7 +230,9 @@ const IDLEN=40;
             of goods behind the glass, its name in raised letters, a hanging sign, a lantern, and a clay tile roof `rise` tiles
             high over the building's own; `name` a word in capitals the sign has shapes for, `c` its stucco and `roof` its tiles
             (#rrggbb). The room stands inside the building and nobody walks into it. It needs a building SHOPFRONT.h tall, and
-            SHOPFRONT.back deep behind it
+            SHOPFRONT.back deep behind the whole of it, clear of another shop's room; a flat roof with no ledge, its low wall
+            under the shop's tiles; and no urns at an end where it stands. It is a dear piece: about 35,000 triangles at 8 wide,
+            and under 55,000 at the widest whatever its name (an arch 4 wide with a shoe display is about 45,000)
      wall   plain stucco
    A bay, a gate and a fan have two storeys and an arch and a niche one tall one, so each needs a building at least FRONTMINH
    tiles tall, and so does a front that says `tiles`; a portal rises through both storeys and needs PORTALMINH. Like a roof, a
@@ -340,10 +342,10 @@ const OLFRONT=Object.freeze({
    name and its eave; its room goes `back` tiles into that building; and its name is in capitals the sign has a shape for (`abc`,
    the letters T3ABC draws), `wide` of a tile each and `side` to spare. Its eave stands `eave` over the building's `h` and `out`
    from the side; its roof runs `roof` back from the side, up to its `rise` over the eave, and its ridge tiles `ridge` over that */
-const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ALNOPSU",wide:0.6,side:0.6,eave:0.1,out:0.88,roof:1.1,ridge:0.15});
+const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ALNOPSU",wide:0.6,side:0.6,eave:0.1,out:0.88,roof:1.1,ridge:0.15,low:0.08,climb:0.39});
 const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,PORTALMINH=2,FRONTFIT=1e-6;
 /* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height */
-function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},r3=v=>Math.round(v*1000)/1000;
+function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],r3=v=>Math.round(v*1000)/1000;
   if(!Array.isArray(F)){say("front",at,"fronts is "+olSay(F)+", and fronts are a list");return;}
   F.forEach((f,k)=>{const fa="front "+k;
     if(!f||typeof f!=="object"||Array.isArray(f)){say("front",at,fa+" is "+olSay(f)+", and a front is an object");return;}
@@ -375,12 +377,20 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
         else if(v.length>max)say("front",at,pa+" "+key+" is "+v.length+" letters long, and "+an+" "+p.w+" tiles wide has room for "+max);});
       if(p.awn!==undefined&&p.canopy!==undefined)say("front",at,pa+" says both an awning and a canopy, and a bay has one or the other");
       const mh=p.kind==="portal"?PORTALMINH:FRONTMINH;
-      if(p.kind!=="wall"&&typeof h==="number"&&isFinite(h)&&h<mh)say("front",at,pa+" is "+(p.kind==="arch"||p.kind==="niche"?an+", which is one tall storey":p.kind==="portal"?"a portal, which rises through both storeys":"a "+p.kind+", which has two storeys")+", and the building is "+h+" tiles tall: it needs "+mh+" or more");});
+      if(p.kind!=="wall"&&p.kind!=="shop"&&typeof h==="number"&&isFinite(h)&&h<mh)say("front",at,pa+" is "+(p.kind==="arch"||p.kind==="niche"?an+", which is one tall storey":p.kind==="portal"?"a portal, which rises through both storeys":"a "+p.kind+", which has two storeys")+", and the building is "+h+" tiles tall: it needs "+mh+" or more");});
     /* a shop: a building tall enough for it, and deep enough behind it for its room */
     let u0=0;f.pieces.forEach((p,i)=>{const w=p&&typeof p.w==="number"&&isFinite(p.w)?p.w:0;if(p&&p.kind==="shop"&&whole){const pa=fa+" piece "+i;
         if(typeof h==="number"&&isFinite(h)&&h<SHOPFRONT.h)say("front",at,pa+" is a shop, with its name over its arches, and the building is "+h+" tiles tall: it needs "+SHOPFRONT.h+" or more");
-        const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,sg=outlineIn(P,(a[0]+b[0])/2+uy*0.01,(a[1]+b[1])/2-ux*0.01,true)?1:-1,room=[0.2,w/2,w-0.2].every(t=>[0.05,SHOPFRONT.back/2,SHOPFRONT.back-0.01].every(d=>outlineIn(P,a[0]+ux*(u0+t)+sg*uy*d,a[1]+uy*(u0+t)-sg*ux*d,true)));
-        if(!room)say("front",at,pa+" is a shop, and the building is not "+SHOPFRONT.back+" tiles deep behind the whole of it: its room would stand out of the back");}
+        const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,sg=outlineIn(P,(a[0]+b[0])/2+uy*0.01,(a[1]+b[1])/2-ux*0.01,true)?1:-1,
+          Q=[[0.2,0.05],[w-0.2,0.05],[w-0.2,SHOPFRONT.back-0.01],[0.2,SHOPFRONT.back-0.01]].map(([t,d])=>[a[0]+ux*(u0+t)+sg*uy*d,a[1]+uy*(u0+t)-sg*ux*d]),   /* the ground its room stands on */
+          meet=R=>R.some((p,j)=>outlineIn(Q,p[0],p[1],true)||Q.some((q,m)=>olCross(p,R[(j+1)%R.length],q,Q[(m+1)%4]))),room=Q.every(q=>outlineIn(P,q[0],q[1],true))&&!meet(P);
+        if(!room)say("front",at,pa+" is a shop, and the building is not "+SHOPFRONT.back+" tiles deep behind the whole of it: its room would stand out of the back");
+        if(rooms.some(R=>meet(R)||Q.some(q=>outlineIn(R,q[0],q[1],true))))say("front",at,pa+" is a shop, and its room would stand in the room of another shop of this building");
+        rooms.push(Q);
+        if(roof&&roof.kind==="flat"&&roof.ledge!==undefined)say("front",at,pa+" is a shop, with a roof of its own, and the building's roof says a ledge, which would run across it");
+        const top=typeof p.rise==="number"?Math.floor((SHOPFRONT.low+SHOPFRONT.climb*p.rise)*100)/100:NaN;   /* the shop's tiles stand this far over the building's roof where its low wall is */
+        if(roof&&roof.kind==="flat"&&typeof roof.wall==="number"&&roof.wall>top)say("front",at,pa+" is a shop whose roof rises "+p.rise+", and the building's low wall, "+roof.wall+" high, would stand through its tiles: "+top+" or less");
+        if(f.urns===true&&(i===0||i===f.pieces.length-1))say("front",at,fa+" says urns, which stand on the roofline at its two ends, and "+pa+" is a shop, with its own roof there");}
       u0+=w;});
     if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}
 /* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
@@ -498,7 +508,7 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
              a colour not #rrggbb, a flag not true or false (a gate's crest too), an awning and a canopy both; a piece of
              two storeys, an arch or a niche on a building under FRONTMINH, a portal under PORTALMINH; a shop whose name is not
              a word its sign can write or is too long for it, on a building under SHOPFRONT.h or not SHOPFRONT.back deep behind
-             it; or pieces whose widths do not fill their side exactly */
+             the whole of it, whose room meets another shop's, under a ledge or a low wall its tiles do not clear, or beside urns; or pieces whose widths do not fill their side exactly */
 function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
   if(decl===undefined)return F;
   if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","OUTLINES","is not an object of worlds");return F;}
@@ -530,7 +540,7 @@ function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({r
         else if(olTouch(e0,e1,f0,f1)){say("cross",at,"crosses itself (edges "+a+" and "+b+")");ok=false;}}
       if(!ok)return;
       if(kind)olRoofShape(kind,P,say,at,o.roof);
-      if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at);
+      if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof);
       const T=outlineTiles(P,W,H);
       if(!T.length){say("empty",at,"holds no tile's centre, so nothing would stand there");return;}
       T.forEach(([x,y])=>{const ch=rows[y][x];if(ch!==".")say("floor",at,"would stand on "+JSON.stringify(ch)+" at ("+x+","+y+"), and a building stands on plain floor only");});

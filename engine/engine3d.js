@@ -1329,18 +1329,19 @@ function t3Shop(p,c){const T=T3SHOP,W=p.w,D=T.deep,eave=c.h+SHOPFRONT.eave,wall=
   /* shelves of pairs along the back wall, each with its strip of light */
   [0.42,0.82,1.22,1.62].forEach((y,r)=>{box(0,y,zb+0.17,rw-0.5,0.025,0.3,"#C9A77C",{cb:"#8E6B45"});L.push(t3Lit({s:"box",x:0,y:y-0.02,z:zb+0.31,w:rw-0.6,h:0.01,d:0.012,c:"#FFE9BE"}));
     const n=Math.floor((rw-0.7)/0.34);for(let i=0;i<n;i++)if(rnd(i+r*31,11)<0.88)small(-(rw-0.7)/2+0.17+i*0.34,y+0.013,zb+0.2,Math.floor(rnd(i+r*17,12)*7),(rnd(i+r,13)-0.5)*0.3);});
-  box(opens[2]+0.55,0.36,-1.05,0.7,0.72,0.34,"#8E6B45",{cb:"#6B4F33"});box(opens[2]+0.55,0.735,-1.05,0.76,0.035,0.4,"#E5DCCB");box(opens[2]+0.62,0.82,-1.05,0.16,0.13,0.05,"#2A2D30",{rx:-0.3});   /* the till */
+  const tx=Math.min(opens[2]+0.55,rw/2-0.4);box(tx,0.36,-1.05,0.7,0.72,0.34,"#8E6B45",{cb:"#6B4F33"});box(tx,0.735,-1.05,0.76,0.035,0.4,"#E5DCCB");box(tx+0.07,0.82,-1.05,0.16,0.13,0.05,"#2A2D30",{rx:-0.3});   /* the till */
   box(0.1,0.2,-1.0,1.1,0.07,0.32,"#A5483A",{cb:"#7D3328"});[-0.45,0.65].forEach(x=>box(x,0.09,-1.0,0.05,0.18,0.28,"#3A332E"));                                                                    /* a bench to try them on */
   /* the middle window: a hanging picture of a shoe over a low stage of pairs */
   const mx=opens[1];box(mx,0.14,-0.24,ow-0.16,0.24,0.42,"#E9DFCB",{cb:"#C9BCA3"});box(mx+0.05,0.33,-0.33,1.2,0.14,0.24,"#C98F54",{cb:"#A06B3A"});
-  [-0.82,-0.6].forEach((u,i)=>pair(mx+u,0.26,-0.14,i*2+1,0.35,1));[0.74,0.92].forEach((u,i)=>boot(mx+u,0.26,-0.2,4-i*4+(i?0:0),-0.3));[-0.38,-0.04,0.3].forEach((u,i)=>pair(mx+0.08+u,0.4,-0.3,i*2,0.3-i*0.25,1.1));
+  const fits=(u,r)=>Math.abs(u)+r<ow/2-0.08;   /* in a narrow shop, what would stand past the end of its stage is left out */
+  [-0.82,-0.6].forEach((u,i)=>{if(fits(u,0.1))pair(mx+u,0.26,-0.14,i*2+1,0.35,1);});[0.74,0.92].forEach((u,i)=>{if(fits(u,0.05))boot(mx+u,0.26,-0.2,4-i*4,-0.3);});[-0.38,-0.04,0.3].forEach((u,i)=>pair(mx+0.08+u,0.4,-0.3,i*2,0.3-i*0.25,1.1));
   box(mx,1.0,-0.52,1.35,0.62,0.02,"#C2452F",{cb:"#A53522"});box(mx,1.0,-0.51,1.27,0.54,0.01,"#D9583C");
   const big=(q)=>L.push(Object.assign(q,{x:mx+q.x,z:-0.5}));
   big({s:"box",x:0,y:0.84,w:0.86,h:0.05,d:0.02,c:"#FBF4E6"});big({s:"box",x:-0.2,y:0.96,w:0.42,h:0.2,d:0.016,c:"#33405A"});big({s:"box",x:0.12,y:0.93,w:0.38,h:0.1,d:0.016,c:"#33405A",rz:-0.32});
   big({s:"cyl",x:0.3,y:0.9,r:0.075,h:0.016,rx:Math.PI/2,c:"#FBF4E6"});big({s:"box",x:-0.36,y:1.05,w:0.1,h:0.14,d:0.016,c:"#33405A",rz:0.2});[0,1,2].forEach(i=>big({s:"box",x:0.02+i*0.07,y:1.0-i*0.028,w:0.018,h:0.09,d:0.024,c:"#FBF4E6",rz:0.5}));
   /* the left window: boots and bags on stands of different heights */
   const lx=opens[0];box(lx,0.12,-0.24,ow-0.16,0.2,0.42,"#E9DFCB",{cb:"#C9BCA3"});
-  [[-0.7,0.42,0],[-0.2,0.7,1],[0.32,0.5,0],[0.78,0.3,1]].forEach(([u,h2,b],i)=>{box(lx+u,0.22+h2/2,-0.26,0.3,h2,0.28,i%2?"#C98F54":"#F2EADA",{cb:i%2?"#A06B3A":"#D2C6B2"});const y=0.22+h2;
+  [[-0.7,0.42,0],[-0.2,0.7,1],[0.32,0.5,0],[0.78,0.3,1]].forEach(([u,h2,b],i)=>{if(!fits(u,0.15))return;box(lx+u,0.22+h2/2,-0.26,0.3,h2,0.28,i%2?"#C98F54":"#F2EADA",{cb:i%2?"#A06B3A":"#D2C6B2"});const y=0.22+h2;
     if(b){const bc=i===1?"#7A2E3A":"#C48A3F";box(lx+u,y+0.09,-0.24,0.24,0.18,0.1,bc,{cb:shadeHex(bc,-0.22)});box(lx+u,y+0.14,-0.186,0.245,0.08,0.012,shadeHex(bc,-0.12));box(lx+u,y+0.11,-0.176,0.035,0.03,0.012,"#E2BF6A");F.push({s:"torus",r:0.075,t:0.009,arc:Math.PI,x:lx+u,y:y+0.17,z:-0.24,c:shadeHex(bc,-0.25),fine:1});}
     else{boot(lx+u-0.06,y,-0.24,i?0:4,0.25);boot(lx+u+0.07,y,-0.26,i?0:4,-0.1);}});
   };goods();
@@ -1386,12 +1387,13 @@ function t3DisplayCase(L,kind,ww,ar,y0,ys,c){const dp=T3DSP.depth,gh=ys-y0,sy=ar
     T3DISPLAY[kind](cw,dp,H,k).forEach(q=>{if(k%2){q.x=-(q.x||0);if(q.ry)q.ry=-q.ry;if(q.rz)q.rz=-q.rz;}               /* every other cell mirrored */
       L.push(Object.assign(q,{x:(q.x||0)+cx,y:(q.y||0)+y0+0.03,z:q.z||0,fine:1}));});}}   /* the goods: drawn fine */
 /* what every front carries, at its place along its side (`len` long, its pieces ending at the widths in `cut`): a pillar at
-   each end and between each two pieces (none against a gate or a portal, which stand on their own piers: T3OWNPIERS), the band
-   across every piece but those of T3NOBAND, the cornice along the whole side, the upper storey's colour, an urn at each end on the roofline,
-   and, where it says `tiles`, the tile band along every run of pieces between gates and portals (grep "THE TILE BAND") */
+   each end and between each two pieces (none against a gate, a portal or a shop, which stand on their own piers: T3OWNPIERS), the band
+   across every piece but those of T3NOBAND, the cornice along the whole side, the upper storey's colour (not behind a shop), an urn at each end on the roofline,
+   and, where it says `tiles`, the tile band along every run of pieces between gates, portals and shops (grep "THE TILE BAND") */
 function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb;let u=0;
   const at=(q,x)=>Object.assign(q,{x}),own=k=>T3OWNPIERS.indexOf(k)>=0;
-  if(f.upper)L.push({s:"box",w:len,h:h-yb,d:0.008,x:len/2,y:(yb+h)/2,z:0.004,c:f.upper});
+  if(f.upper){let a=0,b=0;const lay=()=>{if(b>a)L.push({s:"box",w:b-a,h:h-yb,d:0.008,x:(a+b)/2,y:(yb+h)/2,z:0.004,c:f.upper});};   /* the upper storey's colour, past a shop on either side: it has a wall of its own */
+    if(!ps.some(p=>p.kind==="shop")){b=len;lay();}else{ps.forEach(p=>{if(p.kind==="shop"){lay();a=b=b+p.w;}else b+=p.w;});lay();}}
   ps.forEach((p,i)=>{const x0=u,x1=u+p.w;u=x1;
     if(T3NOBAND.indexOf(p.kind)<0)L.push(at({s:"box",w:p.w,h:T3F.band,d:T3F.band,y:yb,z:T3F.band/2,c:c.trim},(x0+x1)/2));
     const left=i===0||(!own(ps[i-1].kind)&&!own(p.kind));
@@ -1399,7 +1401,7 @@ function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb;let u=0;
     if(i===ps.length-1&&!own(p.kind))L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x1-T3F.pillar/2));});
   L.push({s:"box",w:len,h:0.05,d:0.1,x:len/2,y:h-0.12,z:0.05,c:c.trim},{s:"box",w:len,h:0.08,d:T3F.cornice,x:len/2,y:h-0.04,z:T3F.cornice/2,c:shadeHex(c.trim,0.08)});
   if(f.tiles){const T=T3TILE,ye=c.eave,sl=Math.hypot(T.deep,T.rise),tilt=Math.atan2(T.rise,T.deep),dk=shadeHex(f.tiles,-0.22),rb=shadeHex(f.tiles,0.08),runs=[];
-    let r0=null;u=0;ps.forEach(p=>{const x0=u,x1=u+p.w;u=x1;                          /* the runs of pieces between gates and portals */
+    let r0=null;u=0;ps.forEach(p=>{const x0=u,x1=u+p.w;u=x1;                          /* the runs of pieces between gates, portals and shops */
       if(TILESTOP.indexOf(p.kind)>=0){if(r0!==null)runs.push([r0,x0]);r0=null;}else if(r0===null)r0=x0;});
     if(r0!==null)runs.push([r0,len]);
     runs.forEach(([x0,x1])=>{const rl=x1-x0,xm=(x0+x1)/2;if(rl<=0)return;
@@ -1427,7 +1429,7 @@ function t3FrontParts(o){const P=o.pts,n=P.length,out=[];
    shadow painted on it), `skin:"up"` those that are not turned down (a roof tile lying on its boards). The others are never seen
    and are not drawn: a mark is two triangles and not twelve. */
 function t3Skin(L,bare){const out={pos:[],nor:[],col:[]};L.forEach(q=>{const B=t3BakeParts([bare(q)],tc,null),ux=Math.sin(q.ry||0),uz=Math.cos(q.ry||0);
-    for(let i=0;i<B.pos.length;i+=9){const k=q.skin==="up"?B.nor[i+1]+B.nor[i+4]+B.nor[i+7]>-1.2:B.nor[i]*ux+B.nor[i+2]*uz>0.9;
+    for(let i=0;i<B.pos.length;i+=9){const k=q.skin==="up"?(B.nor[i+1]+B.nor[i+4]+B.nor[i+7]>-1.2||B.nor[i]*ux+B.nor[i+2]*uz>0.7):B.nor[i]*ux+B.nor[i+2]*uz>0.9;
       if(k)for(let j=i;j<i+9;j++){out.pos.push(B.pos[j]);out.nor.push(B.nor[j]);out.col.push(B.col[j]);}}});
   return out;}
 function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.length)return;
