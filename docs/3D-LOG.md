@@ -2267,6 +2267,11 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   asked against all the others together, on any ground, a porch's way in with them, and the red says whether piers or a join close it.
 - **Checked.** `test/structures/canopy.js` measures it alone, raised, and joined at either end and both. The planted faults and what
   each printed are in the headers of that file and of `test/lib/structures-seam.js`.
+- **After two reviews.** The last way through is asked by walking it: a roof carried to a building with nothing on the ground is
+  walked under all the way to that wall, and two pieces that each close half of it at opposite ends leave the way between them
+  (both had been refused). A roof in sections is held at the sections under the beams only, and a neighbour's ledge as far out as it
+  stands. The board goes up with the beams as the joins run out. The shape's check lets through nothing of the nine wrong shapes a
+  reviewer got past it.
 - **Rejected.** Laying the roof straight on the buildings with no short posts: it sat lower than what he had asked for, and he chose
   the raised one from pictures of both.
 - **Cost**: 2244 triangles alone (2164 before), still one mesh and its name; with a palm, two names. No light of its own any more.

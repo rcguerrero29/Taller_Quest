@@ -1455,7 +1455,7 @@ const SHAPES=(function(){
     run.forEach(L=>{const x=L.reduce((m,q)=>Math.abs(q-X0)<0.95*RR&&Math.abs(q-X0)>Math.abs(m-X0)?q:m),z=Math.sqrt(RR*RR-(x-X0)*(x-X0));
       [z,-z].forEach(v=>p.push(stick([x,YR+0.08,v],[x,roofY(x)-0.04,v],0.02,0.02,RODC,"rod")));});
     /* the board across the front, and the face, or the two with the palm between them, that the name is written on */
-    const BW=Math.min(5.3,1.5*H),BH=0.5,BY=Math.min(YB+0.63,roofY(X0+BW/2)-0.27),BZ=ZF+0.045,face=(x,w,t)=>box(x,BY,BZ+0.05,w,BH-0.06,0.01,BOARD,"sign",{slot:"name",text:t,top:1});
+    const BW=Math.min(5.3,1.5*H),BH=0.5,BY=roofY(X0+BW/2)-0.27,BZ=ZF+0.045,face=(x,w,t)=>box(x,BY,BZ+0.05,w,BH-0.06,0.01,BOARD,"sign",{slot:"name",text:t,top:1});
     box(X0,BY,BZ,BW,BH,0.09,BOARD,"sign",{cb:BOARD2,top:1});
     if(!palm)face(X0,BW-0.3,name);
     else{const rest=words.slice(1).join(" "),n=words[0].length+1,U=BW-0.7,w=U*Math.max(0.2,Math.min(0.8,n/(n+rest.length+1))),x0=X0-BW/2+0.15,px=x0+w+0.2,py=BY+0.3,pz=BZ+0.07;

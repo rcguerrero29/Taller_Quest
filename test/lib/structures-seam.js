@@ -120,7 +120,11 @@
          node test/lib/structures-seam.js --base <ref>    … to another commit
          node test/lib/structures-seam.js --engine <dir>  the engine in <dir> (its engine/engine.js, engine/shapes.js and
                                                           engine/boot.js) in place of this tree's: how a check is shown red
-                                                          on a copy with a fault planted in it, outside the repository */
+                                                          on a copy with a fault planted in it, outside the repository
+   · What a review of those rules found (2026-12-23), this check run on them as they first were, 6 lines red: two beds before a
+     canopy joined at both ends, with open ground past them; a bed before one half and a bed behind the other; a tall roof section
+     far from the beams; a pier on the line two buildings share; an arcade flat against a wall; and a neighbour's ledge through
+     the canopy's roof, which was let stand. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const parts = require('./parts.js');
@@ -274,6 +278,8 @@ function reds(lib) {
     ['shut', 'an arcade whose join walls up the whole front of a porch', { t: [{ shape: 'porch', x: 6, y: 5, turn: 0 }, { shape: 'arcade', x: 10.5, y: 6.5, turn: 0, set: { join: [{ out: 3 }, null] } }] }, { outl: { t: [BLD, BOX(5, 6.1, 5.8, 7)] }, says: /^t\[1\] is joined across the last way through t\[0\]$/ }],
     ['shut', 'two arcades whose joins close a canopy\'s two ways together, and neither alone', { t: TWO }, { outl: { t: [BOX(14.9, 12, 15.1, 13)] }, says: /^t\[1\] and t\[2\] are joined across the last way through t\[0\]$/ }],
     ['shut', 'an arcade a tile over in front of another, its piers in the way, and nothing joined', { t: [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0 }, { shape: 'arcade', x: 11.5, y: 13.5, turn: 0 }] }, { says: /^t\[1\] stands across the last way through t\[0\]$/ }],
+    ['shut', 'two beds that close the whole mouth of a canopy together, each half of it', { t: [{ shape: 'canopy', x: 15, y: 10, turn: 0 }, { shape: 'planterBed', x: 14, y: 12.5, turn: 0 }, { shape: 'planterBed', x: 16, y: 12.5, turn: 0 }] }, { says: /^t\[1\] and t\[2\] stand across the last way through t\[0\]$/ }],
+    ['join', 'a canopy whose roof runs through the ledge of a taller building behind it', { t: [{ shape: 'canopy', x: 15, y: 10, turn: 0, set: { join: [{ out: 1.5, rest: 1.2 }, null] } }] }, { outl: { t: [BOX(6, 8, 12.5, 14), Object.assign(BOX(13, 2, 24, 7.9), { h: 4, roof: { kind: 'flat', ledge: { out: 0.6, thick: 0.3 } } })] } }],
     ['shut', 'the same with the second joined, and still its piers alone in the way', { t: [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0 }, { shape: 'arcade', x: 11.5, y: 13.5, turn: 0, set: { join: [null, { out: 1 }] } }] }, { outl: { t: [BOX(14.2, 13, 15, 14)] }, says: /^t\[1\] stands across the last way through t\[0\]$/ }],
     ['letter', 'a world that lays the letter itself', { t: [Cn] }, { defs: 'letter' }],
     ['shut', 'a post at the edge shuts the place a person is stood, which is not under it', { t: [{ shape: 'edgePost', x: 5.5, y: 10, turn: 0 }] }, { lib: edgePost, places: [PLACE(5, 10)] }],
@@ -325,12 +331,17 @@ function nodeCheck(argv) {
        the letter of the building stays the letter it was (mq-v382) */
     const J = [Object.assign({}, NEAR, { set: { join: [{ out: 1.5, rest: 1.2 }, null] } }), Object.assign({}, BACK, { set: { depth: 1, join: [{ out: 0.5, back: 1.4 }, null] } })];
     E.structFaults({ t: J }, w.defs, PLACES, w.outl, lib).forEach(f => F.push('a canopy and an arcade joined to the building beside them are refused: ' + f.rule + ': ' + f.msg));
+    const BED1 = { shape: 'planterBed', x: 14, y: 12.5, turn: 0 }, BED2 = { shape: 'planterBed', x: 16, y: 12.5, turn: 0 };
     /* and what those rules must let stand (mq-v384): an arcade's wall whose building stands level with its front or its middle
        and not its back, as its mirror image is; a canopy over a low roof with an entrance block elsewhere on it, or one that stands
        under its beams; an arcade joined across one of a canopy's two ways, the other left; and the canopy joined at both ends */
     [['an arcade whose wall meets a building that stands forward of it', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 1 }, null] } }], [BOX(6, 12.6, 7.7, 15)]],
       ['an arcade whose wall ends a twentieth of a tile inside a building, its asked line along that building\'s side', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 1 }, null] } }], [BOX(3, 11.9, 7.55, 12.6)]],
       ['an arcade whose wall, turned back, ends a twentieth of a tile inside a building behind it', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 1, back: 0.5 }, null] } }], [BOX(3, 10, 8.4, 11.8)]],
+      ['a canopy joined at both ends over two beds, its walk open past them on either side', [{ shape: 'canopy', x: 15, y: 10, turn: 0, set: { join: [{ out: 2, rest: 1.2 }, { out: 2, rest: 1.2 }] } }, BED1, BED2], [BOX(6, 6, 11.5, 16), BOX(18.5, 6, 24, 16)]],
+      ['a canopy with one bed before half of it and one behind the other half, a way between them', [{ shape: 'canopy', x: 15, y: 10, turn: 0 }, BED1, { shape: 'planterBed', x: 16, y: 7.5, turn: 0 }], []],
+      ['a canopy over a roof in sections, the tall one far from it', [J[0]], [Object.assign({}, BLD, { roof: { kind: 'sections', sections: [{ pts: [[22, 0], [28, 0], [28, 4], [22, 4]], kind: 'gable', rise: 1.2, along: 'x' }] } })]],
+      ['a canopy whose pier ends on the line two buildings share, the lower one listed first', [{ shape: 'canopy', x: 15, y: 10, turn: 0, set: { join: [{ out: 2.41, rest: 1.2 }, null] } }], [Object.assign(BOX(11, 6, 13, 14), { h: 1.6 }), BOX(6, 6, 11, 14)]],
       ['the same arcade turned to face the other way', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 2, set: { join: [null, { out: 1 }] } }], [BOX(6, 12.6, 7.7, 15)]],
       ['an arcade whose wall meets a building at the middle of its end', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 1 }, null], depth: 1.5 } }], [BOX(6, 12.3, 7.7, 12.7)]],
       ['a canopy over a low roof whose entrance block is not under it', [J[0]], [Object.assign({}, BLD, { fronts: [{ edge: 2, pieces: [{ kind: 'gate', w: 4, lift: 1.4 }, { kind: 'wall', w: 22 }] }] })]],
@@ -338,6 +349,9 @@ function nodeCheck(argv) {
       ['an arcade joined across one of a canopy\'s two ways through', TWO.slice(0, 2), [BOX(14.9, 12, 15.1, 13)]],
       ['a canopy joined to a building at both ends', [{ shape: 'canopy', x: 15, y: 10, turn: 0, set: { name: 'A B', palm: true, join: [{ out: 1, rest: 1.2 }, { out: 2, rest: 1.2 }] } }], [BOX(9, 8, 12.5, 12), BOX(18.4, 7, 22, 13)]],
     ].forEach(([why, L, O]) => E.structFaults({ t: L }, w.defs, PLACES, { t: O }, lib).forEach(f => F.push(why + ' is refused: ' + f.rule + ': ' + f.msg)));
+    { const rows = plain(30, 20).map((r, y) => y > 1 && y < 7 ? r.slice(0, 6) + E.OUTLINEG.repeat(14) + r.slice(20) : r);   /* its wall stamped, as the engine stamps it */
+      E.structFaults({ t: [{ shape: 'arcade', x: 10.5, y: 7.5, turn: 0 }, { shape: 'planterBed', x: 11, y: 8.5, turn: 0 }] }, { t: rows }, PLACES, { t: [BOX(6, 2, 20, 7)] }, lib)
+        .forEach(f => F.push('an arcade flat against a wall, which never had a way through, and a bed before it is refused: ' + f.rule + ': ' + f.msg)); }
     { const rows = plain(30, 20), S = new Set(['#']), defs = { t: rows };
       const Q = runSeam(E0.code, E0.label, { WORLD_DEFS: defs, SOLID: S, SHAPES: lib, mqwarn: () => {}, PL: {}, OUTLINES: { t: [BLD] }, STRUCTURES: { t: J } });
       const lost = []; for (let y = 0; y < 4; y++) for (let x = 2; x < 28; x++) if (defs.t[y][x] !== Q.OUTLINEG) lost.push(x + ',' + y);

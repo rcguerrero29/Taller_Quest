@@ -8,7 +8,10 @@
    the walkway at a joined end; the piers a tenth too low; the short posts short of the plate; the beams stopped at the piers;
    half the slats, and the slats shut; the board light, and standing over the roof; the palm on the first word, the board keeping
    one face with a palm, and a palm taken with a name of one word; the piers told to the engine by their middles only; and the
-   beams told higher than they come. */
+   beams told higher than they come. After a review, nine shapes it had let through, each red now: near-black timber; the ring up
+   among the beams, and half as wide again; the slats lifted off the beams, their bearers left out, and the bearers lifted; the palm
+   lifted, and sunk in the board; and a bar laid across the open front under the plate's name. The board left low as the joins run
+   out, hanging in the air, is red too. */
 'use strict';
 module.exports = h => {
   const { ps, e, of, ext, f3, lum, M, span, named, sky, geo } = h;
@@ -55,14 +58,18 @@ module.exports = h => {
         if (Math.abs(up[0] - X0) > 0.02) S('its beam ' + k + ' starts ' + f3(up[0] - X0) + ' off the ridge'); if (!(f > 0 && f <= 1)) { S('its beam ' + k + ' on its ' + (i ? 'right' : 'left') + ' stops short of what holds that side up'); return; }
         const under = [hold[i], up[1] + f * (lo[1] - up[1]), up[2]], half = (p.h || 0) / 2 / Math.cos(Math.atan2(up[1] - lo[1], Math.abs(up[0] - lo[0]))); if (!many(q, 'plate').some(b => geo.boxDist(b, [under[0], under[1] - half, under[2]]) <= 0.01)) S('its beam ' + k + ' on its ' + (i ? 'right' : 'left') + ' does not rest on the plate'); }); });
     many(q, 'purlin').forEach((p, k) => { const b = mid(p); if (!bs.some(q2 => { const [a, c] = geo.ends(q2); return Math.abs(a[2] - b.z) < 1.95 && geo.boxDist(q2, [p.x, p.y, a[2]]) <= 0.06; })) S('its purlin ' + k + ' lies on no beam'); });
+    /* pale timber, and every slat lies on a bearer that lies on a beam */
+    { const dk = q.filter(p => ['post', 'plate', 'beam', 'purlin', 'ridge', 'short post', 'bearer', 'slat'].includes(p.part)).find(p => lum(p.c) < 150 || p.cb && lum(p.cb) < 130); if (dk) S('its ' + dk.part + ' is ' + dk.c + ', and its timber is pale (a light of 150 or more, 130 at the foot)'); }
+    const over = (a, b) => { for (let t = 0; t <= 1; t += 0.02) { const L = a.w > a.d ? [(t - 0.5) * a.w, 0, 0] : [0, 0, (t - 0.5) * a.d], R_ = geo.rot(a), v = R_ ? [0, 1, 2].map(i => R_[i][0] * L[0] + R_[i][1] * L[1] + R_[i][2] * L[2]) : L; if (geo.boxDist(b, [a.x + v[0], a.y + v[1], a.z + v[2]]) <= 0.09) return true; } return false; };
+    many(q, 'slat').forEach((p, k) => { if (!many(q, 'bearer').some(b => over(p, b))) S('its slat ' + k + ' lies on no bearer'); }); many(q, 'bearer').forEach((p, k) => { if (!bs.some(b => over(p, b))) S('its bearer ' + k + ' lies on no beam'); });
     /* the ends are open: across the walk between what holds it up, nothing at its front or its back under the beams but the board, the ring and its rods */
-    const yb = Math.min(...many(q, 'plate').map(p => ext([p]).lo)); q.forEach(p => { if (['sign', 'palm', 'ring', 'rod', 'beam', 'purlin', 'roof', 'rib', 'ridge', 'plate'].includes(p.part)) return; const b = ext([p]), m = mid(p);
+    const yb = Math.min(...many(q, 'plate').map(p => ext([p]).lo)); q.forEach(p => { if (['sign', 'palm', 'ring', 'rod', 'beam', 'purlin', 'roof', 'rib', 'ridge'].includes(p.part)) return; const b = ext([p]), m = mid(p); if (p.part === 'plate' && b.x1 - b.x0 < 0.3) return;
       if (b.hi > yb && Math.abs(m.x - X0) < Math.min(...hold.map(v => Math.abs(v - X0))) - 0.3) S('its ' + p.part + ' stands in the gable\'s open end, at ' + f3(m.x) + ', ' + f3(m.z)); });
     /* THE RING, under the ridge and over the walk: one flat band all the way round, open in the middle, level, pale metal; on
        four or more rods, each from the band to a purlin over it, touching both */
     const ring = many(q, 'ring'); if (!ring.length) { S('it has no ring hanging under its middle'); return X0; } const re = ext(ring), cx = (re.x0 + re.x1) / 2, cz = (re.z0 + re.z1) / 2, rr = (re.x1 - re.x0) / 2, ry = (re.lo + re.hi) / 2;
     if (Math.abs(cx - X0) > 0.02 || Math.abs(cz) > 0.3) S('its ring hangs at (' + f3(cx) + ', ' + f3(cz) + '), not under the middle of the roof');
-    if (rr * 2 < 1.9) S('its ring is ' + f3(rr * 2) + ' across — a large ring, wider than a person can reach (1.9 or more)');
+    if (rr * 2 > 2.7) S('its ring is ' + f3(rr * 2) + ' across, wider than the walk leaves it (2.7 at most)'); if (ring.some(p => bs.concat(many(q, 'plate')).some(b => geo.boxDist(b, [p.x, p.y + (p.h || 0) / 2, p.z]) <= 0.02))) S('its ring runs through what carries the roof'); if (rr * 2 < 1.9) S('its ring is ' + f3(rr * 2) + ' across — a large ring, wider than a person can reach (1.9 or more)');
     if (re.hi - re.lo > 0.3) S('its ring is not level: it is ' + f3(re.hi - re.lo) + ' from its lowest to its highest'); if (re.lo < M(4)) S('its ring hangs down to ' + f3(re.lo) + ', in the way of the walk under it (' + f3(M(4)) + ')');
     for (let a = 0; a < 72; a++) { const t = a / 72 * Math.PI * 2; if (!ring.some(p => geo.boxDist(p, [cx + Math.sin(t) * (rr - 0.055), ry, cz + Math.cos(t) * (rr - 0.055)]) <= 0.03)) { S('its ring is broken at ' + (a * 5) + ' degrees round'); break; } }
     if (ring.some(p => Math.hypot(p.x - cx, p.z - cz) < 0.8 * rr)) S('its ring is not open in the middle'); if (ring.some(p => lum(p.c) < 150)) S('its ring is ' + ring.find(p => lum(p.c) < 150).c + ', and it is pale metal (a light of 150 or more)');
@@ -90,7 +97,7 @@ module.exports = h => {
     if (f.map(p => p.text).join('|') !== 'Los|Jacarandas Altos') { R.push(say + 'its board\'s faces read ' + JSON.stringify(f.map(p => p.text)) + ', not its first word and the rest'); return; } if (rest(q) !== rest(no)) R.push(say + 'something else of it changes');
     const [a, b] = f.map(p => ext([p])), palm = many(q, 'palm'), green = p => { const n = parseInt(p.c.slice(1), 16); return (n >> 8 & 255) > (n >> 16 & 255) + 40; }, fr = palm.filter(green), tr = palm.filter(p => !green(p)), pe = palm.length ? ext(palm) : null;
     if (a.x0 < bd.x0 || b.x1 > bd.x1 || a.x1 > b.x0) R.push(say + 'its two words do not stand one after the other on the board'); if (!pe || fr.length < 5) { R.push(say + 'it has ' + fr.length + ' green fronds, and a palm reads as one with five or more'); return; }
-    if (!tr.length || ext(tr).x0 < a.x1 - 1e-6 || ext(tr).x1 > b.x0 + 1e-6) R.push(say + 'its trunk does not stand between the two words'); if (!(pe.hi > bd.hi + 0.1)) R.push(say + 'its fronds do not stand over the board'); if (pe.hi - pe.lo > 1 || pe.z1 > d / 2 + 1e-6) R.push(say + 'its palm is not a small one on the board'); });
+    if (!tr.length || ext(tr).x0 < a.x1 - 1e-6 || ext(tr).x1 > b.x0 + 1e-6) R.push(say + 'its trunk does not stand between the two words'); if (tr.length && !(ext(tr).lo > bd.lo - 1e-6 && ext(tr).lo < bd.hi - 0.2 && ext(tr).z0 > bd.z1 - 0.08 && ext(tr).z0 < bd.z1 + 0.05 && ext(tr).z1 > bd.z1 + 0.02)) R.push(say + 'its trunk does not stand on the face of the board'); if (!(pe.hi > bd.hi + 0.1)) R.push(say + 'its fronds do not stand over the board'); if (pe.hi - pe.lo > 1 || pe.z1 > d / 2 + 1e-6) R.push(say + 'its palm is not a small one on the board'); });
   /* RAISED. Its posts stand where they stood and everything they carry goes up by as much; the footings do not move */
   { const UP = 0.82, low = q => q.filter(p => ext([p]).lo < 0.35), foot = q => JSON.stringify(low(q).map(p => { const b = ext([p]); return [b.x0, b.x1, b.z0, b.z1].map(f3); })), plain = J_({}, 'nothing'), up = J_({ rise: UP }, 'a rise of ' + UP);
     if (plain && up) { if (foot(plain) !== foot(up)) R.push('raised by ' + UP + ', it does not stand on the ground it stood on');
@@ -100,7 +107,7 @@ module.exports = h => {
     const plate = Math.min(...of('plate').map(p => ext([p]).lo)) + UP;
     /* JOINED. At that end nothing of it is on the ground: three piers stand on the roof, `rest` under the plate, two short posts
        on each up to it; the beams run on past them, under open slats; and what it tells the engine is where it is built */
-    [[[{ out: 1.5 }, null], [0.5, 0]], [[null, { out: 2, rest: 1.4 }], [0, 1.4]], [[{ out: 2, rest: 1.35 }, { out: 1.5, rest: 1.15 }], [1.35, 1.15]], [[{ out: 1, rest: 0.9 }, { out: 3, rest: 2 }], [0.9, 2]]].forEach(([J, rest]) => { const say = 'joined ' + JSON.stringify(J) + ', ', q = J_({ rise: UP, join: J }, 'a rise and the joins ' + JSON.stringify(J)); if (!q) return;
+    [[[{ out: 1.5 }, null], [0.5, 0]], [[null, { out: 2, rest: 1.4 }], [0, 1.4]], [[{ out: 2, rest: 1.35 }, { out: 1.5, rest: 1.15 }], [1.35, 1.15]], [[{ out: 1, rest: 0.9 }, { out: 3, rest: 2 }], [0.9, 2]], [[{ out: 3, rest: 2 }, { out: 3, rest: 2 }], [2, 2]]].forEach(([J, rest]) => { const say = 'joined ' + JSON.stringify(J) + ', ', q = J_({ rise: UP, join: J }, 'a rise and the joins ' + JSON.stringify(J)); if (!q) return;
       const X0 = gable(q, say, J), ends = typeof h.shape.joinEnds === 'function' ? h.shape.joinEnds({ rise: UP, join: J }) : [];
       h.skyOver(q, 12, 4).forEach(s => R.push(say + s));
       if (J[0] && J[1] && low(q).length) R.push(say + 'its ' + low(q)[0].part + ' is on the ground, and joined at both ends it stands on the two buildings');

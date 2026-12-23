@@ -706,30 +706,37 @@ function structWays(e,foot,rows,shut){const odd=e.turn===1||e.turn===3,[x0,y0,x1
   return out;}
 /* whether a person may stand on a tile of a world's rows, as the outlines stamped them: not a building, nothing solid */
 const structStand=rows=>(x,y)=>{const g=rows[y][x];return g!==OUTLINEG&&g!=="N"&&!SOLID.has(g);};
-/* THE LINES A PERSON WALKS THROUGH A STRUCTURE BY, for asking whether another closes them (mq-v384): the lines of structWays
-   that are open with `shut` alone, each a list of tiles, its own and the one before it and the one behind, when a person may
-   stand there (a porch has its building behind it, and a mouth may open on ground that is not plain floor). A line with an
-   end its own structure shuts is no way through. `front`: the structure stands against a building, whose tiles under its back
-   edge are no part of the way. */
-function structLines(e,foot,rows,shut,stand,front){const odd=e.turn===1||e.turn===3,[x0,y0,x1,y1]=foot,S=new Set(shut.map(t=>t[0]+","+t[1])),L=[];
-  const a0=odd?y0:x0,a1=odd?y1:x1,d0=odd?x0:y0,d1=odd?x1:y1;
-  for(let c=Math.ceil(a0-0.5+1e-9);c+0.5<a1-1e-9;c++){const R=[],T=[];
-    for(let r=Math.floor(d0);r<Math.ceil(d1);r++)if(Math.min(r+1,d1)-Math.max(r,d0)>1e-9)R.push(r);
-    const tile=r=>odd?[r,c]:[c,r];R.map(tile).filter(([x,y])=>!(front&&rows[y]&&rows[y][x]===OUTLINEG)).forEach(t=>T.push(t));
-    if(!T.length||!T.every(([x,y])=>rows[y]&&rows[y][x]==="."))continue;
-    [R[0]-1,R[R.length-1]+1].map(tile).forEach(([x,y])=>{if(rows[y]&&rows[y][x]!==undefined&&stand(x,y))T.push([x,y]);});
-    if(!T.some(([x,y])=>S.has(x+","+y)))L.push(T.map(t=>t[0]+","+t[1]));}
-  return L;}
+/* THE WALK THROUGH A STRUCTURE, for asking whether others close it (mq-v384): every tile under it a person may stand on, and
+   the one before and the one behind each line of tiles across its depth; `through(shut)` whether he can still walk from one
+   before it to one behind, on those tiles alone, with `shut` (a list of sets of tiles) taken away. A roof that is carried to
+   a building with nothing on the ground (a canopy's join, `over` its boxes) is walked under all the way to that building's
+   wall. A porch stands against its building, so its way is the one in, to the tiles right in front of the wall. */
+function structWalk(e,foot,over,rows,stand,front){const odd=e.turn===1||e.turn===3,[x0,y0,x1,y1]=foot,T=new Set(),from=[],to=[],key=(x,y)=>x+","+y;
+  const a0=odd?y0:x0,a1=odd?y1:x1,d0=odd?x0:y0,d1=odd?x1:y1,r0=Math.floor(d0+1e-9),r1=Math.ceil(d1-1e-9)-1,tile=(c,r)=>odd?[r,c]:[c,r];
+  const at=(x,y)=>rows[y]&&rows[y][x],ok=([x,y])=>at(x,y)!==undefined&&stand(x,y),mid=[];for(let c=Math.ceil(a0-0.5+1e-9);c+0.5<a1-1e-9;c++)mid.push(c);
+  if(!mid.length)return null;const wall=c=>{for(let r=r0;r<=r1;r++){const [x,y]=tile(c,r),g=at(x,y);if(g===undefined||g===OUTLINEG)return true;}return false;};
+  over.forEach(b=>{const lo=odd?b[1]:b[0],hi=odd?b[3]:b[2];for(let c=mid[0]-1;c+0.5>lo&&!wall(c);c--)mid.unshift(c);for(let c=mid[mid.length-1]+1;c+0.5<hi&&!wall(c);c++)mid.push(c);});
+  const down=e.turn===0||e.turn===3;   /* its front is toward the higher tiles of its depth */
+  mid.forEach(c=>{const L=[];for(let r=r0;r<=r1;r++)L.push(tile(c,r));if(!down)L.reverse();   /* from its back to its front */
+    const under=L.filter(ok),f=tile(c,down?r1+1:r0-1),k=tile(c,down?r0-1:r1+1);under.forEach(t=>T.add(key(...t)));
+    if(ok(f)){T.add(key(...f));from.push(f);}
+    if(front){const q=L.find(([x,y])=>at(x,y)!==OUTLINEG);if(q&&ok(q))to.push(q);}else if(ok(k)){T.add(key(...k));to.push(k);}});
+  return {tiles:T,through:shut=>{const gone=(x,y)=>{const k=key(x,y);return shut.some(S=>S.has(k));},end=new Set(to.map(t=>key(...t))),seen=new Set(),Q=from.filter(t=>!gone(...t));Q.forEach(t=>seen.add(key(...t)));
+    while(Q.length){const [x,y]=Q.pop();if(end.has(key(x,y)))return true;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([u,v])=>{const k=key(x+u,y+v);if(T.has(k)&&!seen.has(k)&&!gone(x+u,y+v)){seen.add(k);Q.push([x+u,y+v]);}});}
+    return false;}};}
 /* how high a building from an outline stands anywhere over a box of ground [x0,y0,x1,y1], or -Infinity when none of it is there
-   (mq-v384): a flat roof the top of its low wall or its ledge, a sloped one its highest point wherever the box is, and what
+   (mq-v384): a flat roof the top of its low wall, or of its ledge as far out as that
+   stands; a sloped one its highest point wherever the box is, a roof in sections those the box is over; and what
    stands on a front over the box: a tall entrance block (a gate) and its crest, and the urn at either end (the heights the 3D
    camera builds them to: engine/engine3d.js, grep "T3CREST" and "f.urns") */
 const STRUCTCREST=0.6,STRUCTURN=0.36;
 function structTop(o,b){const clip=(P,k,v,s)=>{const R=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=s*(p[k]-v),c=s*(q[k]-v);
       if(a>=0)R.push(p);if((a>0&&c<0)||(a<0&&c>0)){const t=a/(a-c);R.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);}});return R;};
-  const over=P=>{const Q=clip(clip(clip(clip(P,0,b[0],1),0,b[2],-1),1,b[1],1),1,b[3],-1);let A=0;Q.forEach((p,i)=>{const q=Q[(i+1)%Q.length];A+=p[0]*q[1]-q[0]*p[1];});return Math.abs(A)>1e-6;};
+  const over=(P,g=0)=>{const Q=clip(clip(clip(clip(P,0,b[0]-g,1),0,b[2]+g,-1),1,b[1]-g,1),1,b[3]+g,-1);let A=0;Q.forEach((p,i)=>{const q=Q[(i+1)%Q.length];A+=p[0]*q[1]-q[0]*p[1];});return Math.abs(A)>1e-6;};
   if(!o||!Array.isArray(o.pts))return -Infinity;
-  const n=o.pts.length,num=v=>typeof v==="number"&&isFinite(v)?v:0,rise=num(olRise(o));let top=over(o.pts)?o.h+rise:-Infinity,A=0;
+  const n=o.pts.length,num=v=>typeof v==="number"&&isFinite(v)?v:0,rise=num(olRise(o)),f=o.roof||{};let A=0;
+  let top=!over(o.pts,f.ledge?num(f.ledge.out):0)?-Infinity:f.kind!=="sections"?o.h+rise:Math.max(o.h,...f.sections.map(q=>over(q.pts)?o.h+num(q.rise):-Infinity));
   o.pts.forEach((p,i)=>{const q=o.pts[(i+1)%n];A+=p[0]*q[1]-q[0]*p[1];});
   (o.fronts||[]).forEach(f=>{const p=o.pts[f.edge],q=o.pts[(f.edge+1)%n];if(!p||!q)return;const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L,g=A>0?1:-1;let t=0;
     const on=(u,v,a,c)=>over([[u,a],[v,a],[v,c],[u,c]].map(([d,z])=>[p[0]+ux*d+g*uy*z,p[1]+uy*d-g*ux*z]));   /* the ground from u to v along the front, a to c out from it */
@@ -795,7 +802,7 @@ function structFaults(decl,defs,places,outl,lib){const F=[],say=(rule,at,msg)=>F
         const B=((outl&&outl[id])||[]).filter(o=>o&&Array.isArray(o.pts)),n=v=>Math.round(v*100)/100,tell=m=>{if(!told.has(m)){told.add(m);say("join",at,end+m);}},none=p=>tell("no building from an outline is there, at ("+p[0]+","+p[1]+")");
         if(q.end&&!B.some(o=>structMeets(o.pts,q.end[0],q.end[1])))none(q.end[0]);   /* a wall: some of its end is in a building, whichever of its faces the building stands level with */
         const out=q.at.find(p=>!B.some(o=>outlineIn(o.pts,p[0],p[1])));if(out)none(out);   /* piers: every corner of each stands on a building */
-        q.at.forEach(p=>{const o=B.find(o=>outlineIn(o.pts,p[0],p[1]));
+        q.at.forEach(p=>{const o=B.filter(o=>outlineIn(o.pts,p[0],p[1])).sort((a,b)=>b.h-a.h)[0];
           if(o&&q.foot>o.h+1e-6)tell("its short posts end in the air, at "+n(q.foot)+", over a roof at "+n(o.h));});
         if(q.beam!==undefined)B.forEach(o=>{const top=Math.max(...q.boxes.concat([foot]).map(b=>structTop(o,b)));   /* every building under it on the way there, not only the one it stands on */
           if(q.beam<top-1e-6)tell("its beams, at "+n(q.beam)+", do not clear the roof there, whose top is at "+n(top));});});
@@ -805,17 +812,20 @@ function structFaults(decl,defs,places,outl,lib){const F=[],say=(rule,at,msg)=>F
         if(floorOk&&ch!==".")say("floor",at,"would shut ("+x+","+y+"), which is "+JSON.stringify(ch)+", not plain floor");});
       if(fn.at!=="ground"){const wy=structWays(e,foot,rows,shut);
         if(wy.had&&!wy.open)say("shut",at,"shuts every way through it: "+wy.had+" line(s) of tiles crossed it from its front to its back, and it leaves none of them open");}
-      good.push({i,e,fn,foot,shut,joined,piers:joined?structShut(parts.filter(p=>p.part!=="join"),W,H,structStand(rows)):shut,over:[foot].concat(...ends.map(q=>q?q.boxes:[]))});});
+      good.push({i,e,fn,foot,shut,joined,piers:joined?structShut(parts.filter(p=>p.part!=="join"),W,H,structStand(rows)):shut,over:[foot].concat(...ends.map(q=>q?q.boxes:[])),open:[].concat(...ends.map(q=>q&&!q.end?q.boxes:[]))});});
     const cross=(A,B)=>Math.min(A[2],B[2])-Math.max(A[0],B[0])>1e-9&&Math.min(A[3],B[3])-Math.max(A[1],B[1])>1e-9;
     for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a],B=good[b],at=id+"["+A.i+"] and "+id+"["+B.i+"]";
       if(cross(A.foot,B.foot))say("overlap",at,"overlap: two structures' footprints cover the same ground");
       else if(A.over.some(p=>B.over.some(q=>cross(p,q))))say("overlap",at,"overlap: the join of one runs over the ground of the other");}
     /* no structure's last way through may be closed by the others, however many it takes (mq-v384), and the red says whether it
        is their piers alone or their joins that close it, and whose */
-    good.forEach(p=>{if(p.fn.at==="ground")return;const lines=structLines(p.e,p.foot,rows,p.shut,structStand(rows),p.fn.at==="front");if(!lines.length)return;
-      const off=(q,k)=>{const S=new Set(q[k].map(t=>t[0]+","+t[1]));return lines.map(T=>T.some(t=>S.has(t)));},rest=good.filter(q=>q!==p),closed=k=>lines.every((T,i)=>rest.some(q=>off(q,k)[i]));
-      if(!closed("shut"))return;const own=closed("piers"),who=rest.filter(q=>own?off(q,"piers").some(Boolean):off(q,"shut").some((v,i)=>v&&!off(q,"piers")[i])),one=who.length===1;
-      say("shut",who.map(q=>id+"["+q.i+"]").join(" and "),(own?(one?"stands":"stand"):(one?"is joined":"are joined"))+" across the last way through "+id+"["+p.i+"]");});});
+    good.forEach(p=>{["shut","piers"].forEach(k=>{p[k+"At"]=new Set(p[k].map(t=>t[0]+","+t[1]));});});
+    good.forEach(p=>{if(p.fn.at==="ground")return;const w=structWalk(p.e,p.foot,p.open,rows,structStand(rows),p.fn.at==="front");if(!w||!w.through([p.shutAt]))return;
+      let who=good.filter(q=>q!==p&&[...q.shutAt].some(t=>w.tiles.has(t))).map(q=>({q,by:"shut"}));const closed=L=>!w.through([p.shutAt].concat(L.map(c=>c.q[c.by+"At"])));
+      if(!closed(who))return;who.forEach(c=>{c.by="piers";if(!closed(who))c.by="shut";});   /* a join is named only where the piers would leave a way */
+      who.slice().forEach(c=>{const less=who.filter(d=>d!==c);if(closed(less))who=less;});    /* and only those it takes */
+      const told=(by,one,more)=>{const L=who.filter(c=>c.by===by).map(c=>id+"["+c.q.i+"]");return L.length?[L.join(" and ")+" "+(L.length>1?more:one)]:[];};
+      say("shut",told("shut","is joined","are joined").concat(told("piers","stands","stand")).join(", and "),"across the last way through "+id+"["+p.i+"]");});});
   return F;}
 /* the structures that stand, by world: {shape,x,y,turn,set,foot,parts,shut,tops}; which stamped each shut tile, by world and
    "x,y"; and the faults that kept a declaration from standing at all */
