@@ -393,7 +393,7 @@ module.exports = async function outlineCheck({ browser, file, page, boot }) {
   const reds = await page.evaluate(([REDS, OK, DEFS, PLACES, GOODS]) => {
     const fix = v => { const back = x => Array.isArray(x) ? x.map(back) : x && typeof x === 'object' ? Object.keys(x).reduce((a, k) => { a[k] = back(x[k]); return a; }, {}) : x === '__inf__' ? Infinity : x === '__nan__' ? NaN : x === '__undef__' ? undefined : x; return back(v); };
     const good = outlineFaults({ t: [OK] }, DEFS, PLACES).map(f => f.rule + ': ' + f.msg)
-      .concat(...GOODS.map(([why, g, W]) => outlineFaults({ t: [fix(g)] }, W || DEFS, W ? [] : PLACES).map(f => why + ', ' + f.rule + ': ' + f.msg)));
+      .concat(...GOODS.map(([why, g, W]) => outlineFaults({ t: [fix(g)] }, fix(W) || DEFS, fix(W) ? [] : PLACES).map(f => why + ', ' + f.rule + ': ' + f.msg)));
     return { good, cases: REDS.map(([rule, why, decl, defs, words]) => { const F = outlineFaults(fix(decl), defs || DEFS, PLACES);
       return { rule, why, named: F.some(f => f.rule === rule && (!words || f.msg.indexOf(words) >= 0)), got: F.map(f => f.rule + ' (' + f.msg + ')').join(', ') || 'nothing' }; }) };
   }, [enc(REDS), OK, DEFS, PLACES, enc(GOODS)]);
