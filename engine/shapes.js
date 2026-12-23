@@ -1349,12 +1349,13 @@ const SHAPES=(function(){
   /* THE JOINS (mq-v382): an arcade or a canopy that stands between two buildings may be carried on until it meets them, with
      nothing to walk through there. `join:[a,b]`, a at its -x end and b at its +x end (seen with its front toward you, left and
      right), each null for no join or {out, back?} for an arcade, {out, rest?} for a canopy: `out` how far past the span it runs, in
-     tiles, up to JOINMAX; `back` how far the wall's end turns back toward a building that stands behind its line, up to
-     JOINBACK; `rest` how far under the beams the canopy's short posts come down to stand on the roof, up to JOINREST. The
+     tiles, up to JOINMAX (a canopy's piers stand 0.2 short of that, and its slats run on past them); `back` how far the wall's end turns back toward a building that stands behind its line, up to
+     JOINBACK; `rest` how far under its beams' plate the canopy's piers stand on the roof, up to JOINREST. The
      joins are outside `span`, which stays the ground the structure itself covers; whoever stands it says each end meets a
-     building (engine/engine.js, rule "join"). `joinEnds(o)` gives that end's `at`, the points [x,z] that have to be inside one,
-     its `boxes`, the ground it is over, [x0,z0,x1,z1], and the canopy's `foot` and `beam`, how high its short posts stand and
-     its beams run: the roof is between the two. A setting
+     building (engine/engine.js, rule "join"). `joinEnds(o)` gives that end's `boxes`, all the ground any part of it is over,
+     trim and all, [x0,z0,x1,z1], and what has to meet a building there: an arcade's `end`, the wall's end from its back corner
+     to its front one, [[x,z],[x,z]], some of which is inside one; a canopy's `at`, every corner of its three piers, [x,z], each
+     inside one, with its `foot` and `beam`, how high those piers stand and how low its beams come: the roof is between the two. A setting
      that is not so is said by `refused`, and is built as if it were not there. With no `join` the parts are the ones it gave. */
   const JOINMAX=3,JOINBACK=1.5,JOINREST=2,JOINW=0.5;
   const ownSet=(o,k)=>o!==null&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
@@ -1398,69 +1399,75 @@ const SHAPES=(function(){
   arcade.refused=o=>joinSet(o,"back").R.slice();
   arcade.joinEnds=o=>joinSet(o,"back").J.map((q,i)=>{if(!q)return null;const sd=i?1:-1,D=arcadeDepth(o)/2,b=q.back||0,w=Math.min(q.out,JOINW),
     X=(a,c,z0,z1)=>[Math.min(sd*a,sd*c),z0,Math.max(sd*a,sd*c),z1];
-    return {at:[[sd*(2+q.out-0.05),-(D+b-0.05)]],boxes:[X(2,2+q.out,-D,D)].concat(b?[X(2+q.out-w,2+q.out,-D-b,-D)]:[])};});
+    return {end:[[sd*(2+q.out-0.05),-(D+b-0.05)],[sd*(2+q.out-0.05),D-0.05]],boxes:[X(2,2+q.out,-D-0.1,D+0.1)].concat(b?[X(2+q.out-w-0.1,2+q.out+0.1,-D-b,-D)]:[])};});
   arcade.span=[4,0.7];arcade.at="walkway";arcade.spanOf=o=>[4,arcadeDepth(o)+0.2];arcade.settings=Object.freeze(["depth","join"]);
-  /* THE CANOPY (2026-12-10): a tall open timber canopy over a walkway's mouth, as a carpenter raises one. Footings set, four
-     tall posts stood on them at the corners only, braced to a ring of beams; four hip rafters from the corners to a king
-     post at the peak, jack rafters up each face to the hips, and open slats nailed across them, so the pyramid is a roof
-     you see the sky through. Under the peak a large iron hoop hangs on four rods with its lamps, and across the front a
-     dark sign board hangs from the beam, its face left for the name a world gives (`name`: carried on the board's face part,
-     `slot:"name"`, as `text`; the parts draw no letters, so whoever stands it writes the name there: the 3D camera does, from
-     mq-v381). Four tiles across,
-     a walkway's width, its peak at 5.4 (about 9.7 m), over a one-storey row of shops; nothing but the four posts comes
-     down below the sign, so the walkway under it stays open.
-     RAISED AND JOINED (mq-v382): `rise`, in tiles, up to CANOPYRISE, lifts everything over the footings on longer posts, so its
-     beams clear the roofs beside it; and `join` (above) runs its beams out over those roofs, slatted, on short posts of their
-     own that come down `rest` tiles, half a tile when it does not say, to stand there. Nothing of a join comes down to the
-     ground. */
-  const TIMBER="#7B5536",TIMBER2="#5A3B23",BEAM="#5C3D25",BEAM2="#4A311D",RAFTER="#6E4C2F",SLATW="#A47C52",SLATW2="#8A6542",
-        FOOTING="#C4B8A2",FOOTING2="#A3967F",BOARD="#2A2421",BOARD2="#1E1A18",BRASS="#B08A4A",HOOP="#2A2B2F",GLOW="#FFE6A3";
-  const CANOPYRISE=2,CANOPYREST=0.5,canopySet=o=>{const v=ownSet(o,"rise"),ok=typeof v==="number"&&isFinite(v)&&v>=0&&v<=CANOPYRISE,j=joinSet(o,"rest");
-    return {rise:ok?v:0,J:j.J,R:(v===undefined||ok?[]:["rise is a number of tiles from 0 to "+CANOPYRISE]).concat(j.R)};};
-  const canopy=(o)=>{const p=[],name=o&&typeof o.name==="string"?o.name:"",{rise:UP,J}=canopySet(o);
-    const PC=1.72,YB=3.18+UP,YP=3.42+UP,YK=5.08+UP,HP=1.86,EV=1.94,k=(YK-YP)/HP,roofY=t=>YK-k*t;   /* posts' centres, beam foot, plate, peak; the slope */
-    /* the footings, then the posts on them, one at each corner */
-    fourSides(()=>[{s:"box",x:PC,y:0.11,z:PC,w:0.38,h:0.22,d:0.38,c:FOOTING,cb:FOOTING2,part:"footing",top:1}]).forEach(q=>p.push(q));
-    fourSides(()=>[{s:"box",x:PC,y:(0.22+YB)/2,z:PC,w:0.2,h:YB-0.22,d:0.2,c:TIMBER,cb:TIMBER2,part:"post"}]).forEach(q=>p.push(q));
-    /* the ring of beams on the posts, each lapped past the corners, then the braces from post to beam */
-    fourSides(()=>[{s:"box",x:0,y:YB+0.12,z:PC,w:2*PC+0.42,h:0.24,d:0.17,c:BEAM,cb:BEAM2,part:"beam",top:1}]).forEach(q=>p.push(q));
-    fourSides(()=>[stick([PC-0.06,YB-0.62,PC],[PC-0.62,YB-0.02,PC],0.08,0.08,BEAM,"brace"),
-                   stick([PC,YB-0.62,PC-0.06],[PC,YB-0.02,PC-0.62],0.08,0.08,BEAM,"brace")]).forEach(q=>p.push(q));
-    /* the king post at the peak, then the hips from each corner up to it */
-    p.push({s:"box",x:0,y:YK-0.2,z:0,w:0.2,h:0.62,d:0.2,c:TIMBER,cb:TIMBER2,part:"king post"});
-    fourSides(()=>[stick([EV-0.06,roofY(EV-0.06)-0.09,EV-0.06],[0.1,roofY(0.1)-0.09,0.1],0.11,0.16,RAFTER,"hip",{top:1})]).forEach(q=>p.push(q));
-    /* the jack rafters up each face, from the eave to the hip (the middle one to the king post) */
-    fourSides(()=>[-1.2,-0.6,0,0.6,1.2].map(x=>{const t=Math.max(Math.abs(x),0.1);
-      return stick([x,roofY(EV)-0.08,EV],[x,roofY(t)-0.08,t],0.08,0.13,RAFTER,"rafter",{top:1});})).forEach(q=>p.push(q));
-    /* the slats across them, each as long as the face is wide where it lies, with the sky between */
-    const tilt=Math.atan(k);
-    fourSides(()=>{const L=[];for(let t=0.42;t<=EV+0.001;t+=0.2)
-      L.push({s:"box",x:0,y:roofY(t)+0.015,z:t,w:2*t-0.06,h:0.035,d:0.10,rx:tilt,c:SLATW,cb:SLATW2,part:"slat",top:1});return L;}).forEach(q=>p.push(q));
-    p.push({s:"cyl",x:0,y:YK+0.16,z:0,rt:0.05,rb:0.13,h:0.1,c:BEAM,part:"cap",top:1},{s:"cone",x:0,y:YK+0.29,z:0,r:0.06,h:0.18,c:HOOP,part:"cap",top:1});
-    /* the hoop, hung on four rods from the king post's foot, and its lamps */
-    const YR=2.98+UP,RR=0.72;
-    fourSides(()=>[stick([0,YK-0.5,0.02],[RR*0.7071,YR+0.02,RR*0.7071],0.022,0.022,HOOP,"rod")]).forEach(q=>p.push(q));
-    p.push({s:"torus",x:0,y:YR,z:0,r:RR,t:0.04,rx:Math.PI/2,c:HOOP,part:"hoop",top:1},
-           {s:"torus",x:0,y:YR-0.09,z:0,r:RR*0.93,t:0.018,rx:Math.PI/2,c:HOOP,part:"hoop",top:1});
-    for(let i=0;i<6;i++){const a=(i+0.5)/6*Math.PI*2,lx=Math.cos(a)*RR,lz=Math.sin(a)*RR;
-      p.push({s:"cyl",x:lx,y:YR+0.05,z:lz,rt:0.045,rb:0.03,h:0.06,c:BRASS,part:"lamp"},{s:"sph",x:lx,y:YR+0.12,z:lz,r:0.05,sy:1.3,c:GLOW,lit:1,part:"light"});}
-    /* the sign board across the front, hung from the beam on two straps, its frame, and the face left for the name */
-    const SZ=PC+0.14,SY=YB-0.36,SW=3.0,SH=0.46;
-    [-1.05,1.05].forEach(x=>p.push({s:"box",x,y:YB-0.06,z:SZ,w:0.05,h:0.2,d:0.02,c:HOOP,part:"strap"}));
-    p.push({s:"box",x:0,y:SY,z:SZ,w:SW,h:SH,d:0.06,c:BOARD,cb:BOARD2,part:"sign",top:1},
-           {s:"box",x:0,y:SY+SH/2-0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign",top:1},
-           {s:"box",x:0,y:SY-SH/2+0.02,z:SZ+0.035,w:SW,h:0.04,d:0.02,c:BRASS,part:"sign"},
-           {s:"box",x:0,y:SY,z:SZ+0.034,w:SW-0.3,h:SH-0.12,d:0.01,c:BOARD,part:"sign",slot:"name",text:name});
-    /* the joins: three beams run out over the roof beside it, the short posts they rest on there, and slats across them */
-    J.forEach((q,i)=>{if(!q)return;const sd=i?1:-1,x0=PC+0.21,x1=2+q.out,ds=q.rest||CANOPYREST;
-      [-PC,0,PC].forEach(z=>p.push({s:"box",x:sd*(x0+x1)/2,y:YB+0.12,z,w:x1-x0,h:0.24,d:0.17,c:BEAM,cb:BEAM2,part:"join",top:1},
-        {s:"box",x:sd*(x1-0.2),y:YB-ds/2,z,w:0.2,h:ds,d:0.2,c:TIMBER,cb:TIMBER2,part:"join"}));
-      for(let x=x0+0.12;x<x1;x+=0.2)p.push({s:"box",x:sd*x,y:YB+0.2575,z:0,w:0.1,h:0.035,d:2*PC+0.42,c:SLATW,cb:SLATW2,part:"join",top:1});});
+  /* THE CANOPY (2026-12-10; mq-v384, one wide gable): the timber roof over a walkway's mouth, as a carpenter raises one. Its two
+     slopes run down to either side from a ridge that runs along the walk, so whoever walks up meets the open gable. Four pairs
+     of pale timber beams from the ridge down, purlins across them, a ribbed metal roof on those; under the middle a large pale
+     metal ring hangs level on four rods; and across the front, level, a long dark board carries the name.
+     Standing alone it is four tiles across, on four tall posts at the corners of its footprint, each on a footing. `join`
+     (above) carries it to the building at that end instead: the roof widens to its wall, no post on that side comes down to the
+     ground, and three piers stand on the building's own roof, `rest` tiles (half a tile when it does not say) under the plate
+     that holds the beams, a pair of short timber posts on each. Past the piers the beams run on over that roof under open slats,
+     CANOPYEAVE beyond them. Joined at both ends it stands on the two buildings, and nothing of it is on the ground.
+     `rise`, in tiles, up to CANOPYRISE, lifts everything the posts carry, so the roof clears the buildings beside it.
+     `name` is carried by the board's face (`slot:"name"`, as `text`): the parts draw no letters, the 3D camera does (mq-v381).
+     `palm:true` stands a small palm on the board between the name's first word and the rest, each a face of its own. */
+  const TIMBER="#D6C6A6",TIMBER2="#B9A785",ROOFM="#C9B48E",ROOFRIB="#A8936C",RINGM="#C9CDCB",RINGM2="#9FA6A5",PIERC="#E2D2B0",PIERC2="#CDBB97",
+        FOOTING="#C4B8A2",FOOTING2="#A3967F",BOARD="#3B3338",BOARD2="#2E282C",RODC="#6A6E70",TRUNK="#B79A6A",FROND="#3E8E41";
+  const CANOPYRISE=2,CANOPYREST=0.5,CANOPYBEAM=3.18,CANOPYEAVE=0.98,CANOPYZ=[-1.55,0,1.55],CANOPYPIER=0.42;
+  const canopySet=o=>{const v=ownSet(o,"rise"),ok=typeof v==="number"&&isFinite(v)&&v>=0&&v<=CANOPYRISE,j=joinSet(o,"rest"),q=ownSet(o,"palm"),
+      name=typeof ownSet(o,"name")==="string"?ownSet(o,"name"):"",words=name.trim().split(/\s+/),R=[];
+    if(v!==undefined&&!ok)R.push("rise is a number of tiles from 0 to "+CANOPYRISE);
+    if(q!==undefined&&typeof q!=="boolean")R.push("palm is true or false");
+    if(q===true&&words.length<2)R.push("palm stands between two words of the name, and the name has not two");
+    return {rise:ok?v:0,J:j.J,palm:q===true&&words.length>1,name,words,R:R.concat(j.R)};};
+  const canopy=(o)=>{const p=[],{rise:UP,J,palm,name,words}=canopySet(o),box=(x,y,z,w,h,d,c,part,more)=>p.push(Object.assign({s:"box",x,y,z,w,h,d,c,part},more||{}));
+    const PC=1.72,PZ=1.66,YB=CANOPYBEAM+UP,K=0.42,tilt=Math.atan(K),ZF=1.86,ZB=-1.98,ZM=(ZF+ZB)/2,ZD=ZF-ZB;   /* posts' centres; the plate's foot; the slope; the roof's front and back edges */
+    const post=J.map(q=>q?1.8+q.out:PC),X0=(post[1]-post[0])/2,H=(post[0]+post[1])/2,YK=YB+0.53+K*H,roofY=x=>YK-K*Math.abs(x-X0);   /* where each side is held, the ridge between them, and the roof's line */
+    /* what holds each side up: a footing and a tall post at each corner, or the piers on the building's roof and their short posts */
+    J.forEach((q,i)=>{const sd=i?1:-1,x=sd*post[i];if(q)return;
+      [-PZ,PZ].forEach(z=>box(x,0.11,z,0.38,0.22,0.38,FOOTING,"footing",{cb:FOOTING2}));
+      [-PZ,PZ].forEach(z=>box(x,(0.22+YB)/2,z,0.2,YB-0.22,0.2,TIMBER,"post",{cb:TIMBER2}));});
+    J.forEach((q,i)=>{if(!q)return;const x=(i?1:-1)*post[i],r=q.rest||CANOPYREST,h=Math.min(0.7,0.6*r);
+      CANOPYZ.forEach(z=>box(x,YB-r+h/2,z,CANOPYPIER,h,CANOPYPIER,PIERC,"pier",{cb:PIERC2,top:1}));
+      CANOPYZ.forEach(z=>[-0.12,0.12].forEach(u=>box(x,(YB-r+h+YB)/2,z+u,0.13,r-h,0.1,TIMBER,"short post",{cb:TIMBER2})));});
+    /* the plate along each side, the beams from the ridge down over it, and the ridge */
+    [-1,1].forEach((sd,i)=>box(sd*post[i],YB+0.11,ZM,0.18,0.22,ZD-0.04,TIMBER,"plate",{cb:TIMBER2,top:J[i]?1:undefined}));
+    const deck=J.map((q,i)=>q?post[i]-0.32:1.95),tip=J.map((q,i)=>q?post[i]+CANOPYEAVE:1.88);
+    [-1,1].forEach((sd,i)=>[ZF-0.12,0.6,-0.66,ZB+0.12].forEach((z,k)=>p.push(stick([X0,YK-0.2,z],[sd*tip[i],roofY(sd*tip[i])-0.2,z],k?0.16:0.2,k?0.26:0.34,TIMBER,"beam",{cb:TIMBER2,top:J[i]?1:undefined}))));
+    /* the purlins across the beams, the metal roof on them, its ribs up the slope, and the ridge over both */
+    const run=[-1,1].map((sd,i)=>[1,2,3,4,5,6].map(n=>X0+sd*Math.abs(sd*deck[i]-X0)*n/6.4));
+    [-1,1].forEach((sd,i)=>run[i].forEach(x=>box(x,roofY(x)-0.035,ZM,0.09,0.1,ZD,TIMBER,"purlin",{cb:TIMBER2,rz:-sd*tilt})));
+    [-1,1].forEach((sd,i)=>{const x=(X0+sd*deck[i])/2,L=Math.abs(sd*deck[i]-X0)*Math.hypot(1,K);
+      box(x,roofY(x)+0.04,ZM,L,0.03,ZD,ROOFM,"roof",{rz:-sd*tilt,top:1});
+      for(let z=ZB+0.1;z<ZF;z+=0.2){box(x,roofY(x)+0.015,z,L,0.035,0.05,ROOFRIB,"rib",{rz:-sd*tilt});box(x,roofY(x)+0.065,z,L,0.03,0.05,ROOFRIB,"rib",{rz:-sd*tilt,top:1});}});
+    box(X0,YK-0.1,ZM,0.16,0.3,ZD,TIMBER,"ridge",{cb:TIMBER2,top:1});
+    /* past the piers, over the building: bearers on the beams, and open slats down the slope */
+    J.forEach((q,i)=>{if(!q)return;const sd=i?1:-1,a=deck[i],b=tip[i]+0.03,m=sd*(a+b)/2;
+      [0.03,0.48,0.9].forEach(u=>{const x=sd*(post[i]+u);box(x,roofY(x)-0.03,ZM,0.09,0.09,ZD,TIMBER,"bearer",{cb:TIMBER2,rz:-sd*tilt,top:1});});
+      for(let z=ZB+0.05;z<=ZF-0.03;z+=0.24)box(m,roofY(m)+0.04,z,(b-a)*Math.hypot(1,K),0.05,0.075,TIMBER,"slat",{cb:TIMBER2,rz:-sd*tilt,top:1});});
+    /* the ring, a flat band of metal with a standing seam at each joint, level on four rods from the purlins */
+    const RR=1.12,YR=YB+0.23,N=36;
+    for(let i=0;i<N;i++){const a=i/N*Math.PI*2,u=Math.sin(a),v=Math.cos(a);
+      box(X0+u*RR,YR,v*RR,2*RR*Math.tan(Math.PI/N)+0.012,0.2,0.05,RINGM,"ring",{cb:RINGM2,ry:a});
+      box(X0+u*(RR+0.03),YR,v*(RR+0.03),0.03,0.2,0.03,RINGM2,"ring",{ry:a});}
+    run.forEach(L=>{const x=L.reduce((m,q)=>Math.abs(q-X0)<0.95*RR&&Math.abs(q-X0)>Math.abs(m-X0)?q:m),z=Math.sqrt(RR*RR-(x-X0)*(x-X0));
+      [z,-z].forEach(v=>p.push(stick([x,YR+0.08,v],[x,roofY(x)-0.04,v],0.02,0.02,RODC,"rod")));});
+    /* the board across the front, and the face, or the two with the palm between them, that the name is written on */
+    const BW=Math.min(5.3,1.5*H),BH=0.5,BY=Math.min(YB+0.63,roofY(X0+BW/2)-0.27),BZ=ZF+0.045,face=(x,w,t)=>box(x,BY,BZ+0.05,w,BH-0.06,0.01,BOARD,"sign",{slot:"name",text:t,top:1});
+    box(X0,BY,BZ,BW,BH,0.09,BOARD,"sign",{cb:BOARD2,top:1});
+    if(!palm)face(X0,BW-0.3,name);
+    else{const rest=words.slice(1).join(" "),n=words[0].length+1,U=BW-0.7,w=U*Math.max(0.2,Math.min(0.8,n/(n+rest.length+1))),x0=X0-BW/2+0.15,px=x0+w+0.2,py=BY+0.3,pz=BZ+0.07;
+      face(x0+w/2,w,words[0]);face(x0+w+0.4+(U-w)/2,U-w,rest);
+      p.push(stick([px+0.03,BY-0.22,pz],[px,py,pz],0.03,0.07,TRUNK,"palm",{top:1}));
+      [[-0.3,-0.06],[-0.24,0.12],[-0.08,0.22],[0.1,0.22],[0.25,0.12],[0.31,-0.06],[0.16,-0.14],[-0.16,-0.14]].forEach(([u,v])=>p.push(stick([px,py,pz],[px+u,py+v,pz],0.03,0.07,FROND,"palm",{top:1})));}
+    p.forEach(q=>{if(q.top===undefined)delete q.top;});
     return p;};
   canopy.refused=o=>canopySet(o).R.slice();
-  canopy.joinEnds=o=>{const {rise,J}=canopySet(o),beam=3.18+rise;return J.map((q,i)=>{if(!q)return null;const sd=i?1:-1,x=sd*(2+q.out-0.2);
-    return {at:[-1.72,0,1.72].map(z=>[x,z]),boxes:[[Math.min(2*sd,sd*(2+q.out)),-1.93,Math.max(2*sd,sd*(2+q.out)),1.93]],foot:beam-(q.rest||CANOPYREST),beam};});};
-  canopy.span=[4,4];canopy.at="walkway";canopy.settings=Object.freeze(["name","rise","join"]);
+  canopy.joinEnds=o=>{const {rise,J}=canopySet(o),YB=CANOPYBEAM+rise,h=CANOPYPIER/2;return J.map((q,i)=>{if(!q)return null;const sd=i?1:-1,x=1.8+q.out,to=x+CANOPYEAVE+0.07;
+    return {at:CANOPYZ.flatMap(z=>[[-h,-h],[h,-h],[-h,h],[h,h]].map(([u,v])=>[sd*x+u,z+v])),boxes:[[Math.min(2*sd,sd*to),-2,Math.max(2*sd,sd*to),2]],foot:YB-(q.rest||CANOPYREST),beam:YB-0.24};});};
+  canopy.span=[4,4];canopy.at="walkway";canopy.settings=Object.freeze(["name","palm","rise","join"]);
   /* THE PERGOLA (2026-12-10): a timber pergola over a shop's door, as a carpenter puts one up against a front. Two round
      cream columns stood at its front corners (a base, a shaft, a capital), a ledger fixed to the shop's wall behind on two
      brackets, a dark beam laid across the columns' heads, rafters laid from the ledger over the beam with their tails left
