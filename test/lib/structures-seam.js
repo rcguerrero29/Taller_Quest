@@ -329,6 +329,8 @@ function nodeCheck(argv) {
        and not its back, as its mirror image is; a canopy over a low roof with an entrance block elsewhere on it, or one that stands
        under its beams; an arcade joined across one of a canopy's two ways, the other left; and the canopy joined at both ends */
     [['an arcade whose wall meets a building that stands forward of it', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 1 }, null] } }], [BOX(6, 12.6, 7.7, 15)]],
+      ['an arcade whose wall ends a twentieth of a tile inside a building, its asked line along that building\'s side', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 1 }, null] } }], [BOX(3, 11.9, 7.55, 12.6)]],
+      ['an arcade whose wall, turned back, ends a twentieth of a tile inside a building behind it', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 1, back: 0.5 }, null] } }], [BOX(3, 10, 8.4, 11.8)]],
       ['the same arcade turned to face the other way', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 2, set: { join: [null, { out: 1 }] } }], [BOX(6, 12.6, 7.7, 15)]],
       ['an arcade whose wall meets a building at the middle of its end', [{ shape: 'arcade', x: 10.5, y: 12.5, turn: 0, set: { join: [{ out: 1 }, null], depth: 1.5 } }], [BOX(6, 12.3, 7.7, 12.7)]],
       ['a canopy over a low roof whose entrance block is not under it', [J[0]], [Object.assign({}, BLD, { fronts: [{ edge: 2, pieces: [{ kind: 'gate', w: 4, lift: 1.4 }, { kind: 'wall', w: 22 }] }] })]],

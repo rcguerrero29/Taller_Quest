@@ -736,11 +736,13 @@ function structTop(o,b){const clip=(P,k,v,s)=>{const R=[];P.forEach((p,i)=>{cons
     (f.pieces||[]).forEach(c=>{const u=t;t+=num(c.w);if(c.kind==="gate"&&on(u,t,-0.05,0.4))top=Math.max(top,o.h+num(c.lift)+(c.crest?STRUCTCREST:0));});
     if(f.urns&&(on(0,0.24,-0.18,0.06)||on(L-0.24,L,-0.18,0.06)))top=Math.max(top,o.h+(o.roof&&o.roof.kind==="flat"?rise:0)+STRUCTURN);});
   return top;}
-/* whether any of a straight line on the ground is inside a ring: cut where it crosses a side, and asked in the middle of each piece */
-function structMeets(pts,a,b){const T=[0,1],n=pts.length,dx=b[0]-a[0],dy=b[1]-a[1];
+/* whether any of a straight line on the ground is inside a ring, or lies along its edge, or ends on it (a wall is asked 0.05 short
+   of its end every way, so where that is on the edge the wall itself is in): cut where it crosses a side, and asked in the middle of each piece */
+function structMeets(pts,a,b){if(outlineIn(pts,a[0],a[1])||outlineIn(pts,b[0],b[1]))return true;
+  const T=[0,1],n=pts.length,dx=b[0]-a[0],dy=b[1]-a[1];
   for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],ex=q[0]-p[0],ey=q[1]-p[1],D=dx*ey-dy*ex;if(Math.abs(D)<1e-12)continue;
     const t=((p[0]-a[0])*ey-(p[1]-a[1])*ex)/D;if(t>0&&t<1)T.push(t);}
-  T.sort((p,q)=>p-q);return T.some((t,i)=>i&&t-T[i-1]>1e-9&&outlineIn(pts,a[0]+dx*(t+T[i-1])/2,a[1]+dy*(t+T[i-1])/2,true));}
+  T.sort((p,q)=>p-q);return T.some((t,i)=>i&&t-T[i-1]>1e-9&&outlineIn(pts,a[0]+dx*(t+T[i-1])/2,a[1]+dy*(t+T[i-1])/2));}
 /* the joins of an entry, in world tiles: [left,right], each null or {at?,end?,boxes,foot?,beam?} (engine/shapes.js, grep "THE JOINS"),
    placed as structParts places a part; to a thousandth, so a red reads as a place */
 function structJoins(e,fn){const k=e.turn|0,c=[1,0,-1,0][k],s=[0,1,0,-1][k],r=v=>Math.round(v*1000)/1000,at=(x,z)=>[r(e.x+x*c-z*s),r(e.y+x*s+z*c)];
