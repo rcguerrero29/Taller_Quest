@@ -1015,10 +1015,10 @@ const T3F=Object.freeze({pane:"#26323A",dark:"#1E1A17",lamp:"#2B2B2B",glow:"#F3D
    `rib` along it, with a cream band under it; the wall above the slope stands as the parapet. It stops at a gate, which stands
    on its own piers above the wall, and at a portal (mq-v335), which rises through it (TILESTOP), and goes on past each. An
    arch (below) springs low enough to clear it. */
-const T3TILE=Object.freeze({drop:0.7,deep:0.42,rise:0.24,rib:0.3}),TILESTOP=Object.freeze(["gate","portal"]);
+const T3TILE=Object.freeze({drop:0.7,deep:0.42,rise:0.24,rib:0.3}),TILESTOP=Object.freeze(["gate","portal","shop"]);
 /* (mq-v335) the pieces that stand on piers of their own, so no pillar of the trim stands against them, and the pieces no band
    crosses at the floor of the upper storey (t3FrontTrim); and a gate's crest, `rise` above the block's top (grep "crest") */
-const T3OWNPIERS=Object.freeze(["gate","portal"]),T3NOBAND=Object.freeze(["gate","fan","arch","niche","portal"]),T3CREST=Object.freeze({rise:0.6,thick:0.1});
+const T3OWNPIERS=Object.freeze(["gate","portal","shop"]),T3NOBAND=Object.freeze(["gate","fan","arch","niche","portal","shop"]),T3CREST=Object.freeze({rise:0.6,thick:0.1});
 const t3Eave=(h,tiles)=>tiles?h-T3TILE.drop:h-0.2;   /* the height a front's tallest opening must stay under, tiles or none */
 const t3HalfDisc=(r,x,y,z,c)=>({s:"torus",r:r/2,t:r/2,arc:Math.PI,x,y,z,sz:0.012/(r/2),c});   /* a flat half disc of radius r, its flat side at y */
 const t3Arch=(r,x,y,z,c)=>({s:"torus",r,t:0.025,arc:Math.PI,x,y,z,c});                      /* the moulding round an arch of radius r */
@@ -1251,8 +1251,123 @@ const T3FRONT=Object.freeze({
       Object.assign(t3Arch(r+0.03,0,ys,D+0.02,lt),{t:0.04,sy:(ar+0.03)/(r+0.03)}),                                  /* the moulding */
       {s:"box",w:0.22,h:kt-(ys+ar-0.04),d:0.22,x:0,y:(kt+ys+ar-0.04)/2,z:0.11,c:lt});                                /* the keystone */
     return L;},
+  /* one whole shop with a wall, a roofline and a room of its own (grep "A SHOP OF ITS OWN") */
+  shop(p,c){return t3Shop(p,c);},
   /* plain stucco: the wall itself, and the trim the front carries */
   wall(){return [];}});
+/* A SHOP OF ITS OWN: one wide piece that is a whole shop, in a wall and under a roofline of its own: rough stucco on a stone
+   foot, three wide openings under low arches set back in the thickness of the wall, dark metal frames, one of them the door
+   with its two leaves standing open, a room behind the glass, raised letters, a hanging sign and a lantern, and a clay tile
+   eave on timber rafters. The frame is every piece's: x along the side, z out from the wall, y up. */
+const T3SHOP=Object.freeze({deep:0.3,room:1.9,end:0.42,pier:0.5,spring:1.72,crown:2.02,over:SHOPFRONT.out-0.46,back:SHOPFRONT.roof});
+/* the holes a side's shops make in the building's own wall, [from, to, up to], along the side */
+function t3ShopHoles(o,j){const out=[];(o.fronts||[]).forEach(f=>{if(f.edge!==j)return;let u=0;f.pieces.forEach(p=>{if(p.kind==="shop")out.push([u+0.2,u+p.w-0.2,T3SHOP.crown+0.1]);u+=p.w;});});return out;}
+/* letters as strokes through points, on a grid 2.4 wide and 4 tall, each stroke round at its corners */
+const T3ABC=(()=>{const arc=(cx,cy,rx,ry,a,b,n)=>Array.from({length:n+1},(_,i)=>{const t=(a+(b-a)*i/n)*Math.PI/180;return [cx+rx*Math.cos(t),cy+ry*Math.sin(t)];});
+  return Object.freeze({P:[[[0,0],[0,4]].concat([[1.2,4]],arc(1.2,2.9,1.1,1.1,90,-90,6).slice(1),[[0,1.8]])],A:[[[0,0],[1.2,4],[2.4,0]],[[0.42,1.25],[1.98,1.25]]],
+    S:[arc(1.15,2.95,1.05,1.05,35,270,6).concat(arc(1.15,1.0,1.1,1.0,90,-145,6).slice(1))],O:[arc(1.25,2,1.25,2,0,360,14)],L:[[[0,4],[0,0],[1.8,0]]],
+    U:[[[0,4],[0,1.15]].concat(arc(1.15,1.15,1.15,1.15,180,360,7).slice(1),[[2.3,4]])],N:[[[0,0],[0,4],[2.2,0],[2.2,4]]]});})();
+function t3Shop(p,c){const T=T3SHOP,W=p.w,D=T.deep,eave=c.h+SHOPFRONT.eave,wall=p.c||"#D8C6BA",clay=p.roof||"#B5583A",cream="#FBF0E0",stone="#9B958C",metal="#24272A",L=[],F=[],
+    box=(x,y,z,w,h,d,col,more)=>{const q=Object.assign({s:"box",x,y,z,w,h,d,c:col},more||{});L.push(q);return q;},
+    rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7+W*17.3)*43758.5453;return v-Math.floor(v);};
+  const ow=(W-2*T.end-2*T.pier)/3,opens=[0,1,2].map(i=>-W/2+T.end+ow/2+i*(ow+T.pier)),rise=T.crown-T.spring,arcY=(x,w)=>T.spring+rise*(1-Math.pow(2*x/w,2));
+  /* ---- the wall: piers, and over each opening a low arch cut in it, in upright strips that share one face and one colour ---- */
+  const px=[[-W/2,opens[0]-ow/2],[opens[0]+ow/2,opens[1]-ow/2],[opens[1]+ow/2,opens[2]-ow/2],[opens[2]+ow/2,W/2]];
+  px.forEach(([a,b])=>box((a+b)/2,T.crown/2,D/2,b-a,T.crown,D,wall));
+  box(0,(T.crown+eave)/2,D/2,W,eave-T.crown,D,wall);
+  opens.forEach(x0=>{const n=18,s=ow/n;for(let i=0;i<n;i++){const x=-ow/2+s*(i+0.5),y=arcY(Math.abs(x)-s/2,ow);if(T.crown-y>0.002)box(x0+x,(y+T.crown)/2,D/2,s+0.012,T.crown-y+0.01,D-0.002,wall);}});
+  /* the block of the shop behind its wall, over the building's own roof, so it is a building and not a board */
+  box(0,(c.h+eave)/2-0.05,-T.back/2,W,eave-c.h+0.1,T.back,wall,{cb:shadeHex(wall,-0.08)});
+  /* ---- rough stucco: trowel marks, a shade darker or lighter than the wall, thick where the wall is plain ---- */
+  const clear=(x,y)=>y>T.crown+0.2||px.some(([a,b])=>x>a+0.12&&x<b-0.12&&y>0.55&&y<T.spring);
+  for(let i=0;i<1500;i++){const x=(rnd(i,1)-0.5)*(W-0.1),y=0.5+rnd(i,2)*(eave-0.75);if(!clear(x,y))continue;
+    const l=0.03+rnd(i,3)*0.05;box(x,y,D+0.001,l,0.009+rnd(i,4)*0.007,0.004,shadeHex(wall,rnd(i,5)<0.8?-0.07-rnd(i,6)*0.09:0.1),{rz:(rnd(i,7)-0.5)*2.4,skin:"out"});}
+  /* ---- the shade the eave throws on the wall, in soft steps ---- */
+  [[0.62,-0.05],[0.46,-0.11],[0.32,-0.18],[0.18,-0.27]].forEach(([d,k],i)=>box(0,eave-d/2,D+0.004+i*0.002,W,d,0.004,shadeHex(wall,k),{skin:"out"}));
+  /* ---- the stone foot: two courses of blocks with their joints ---- */
+  px.forEach(([a,b],i)=>{const w=b-a+0.06,x=(a+b)/2,h=0.46;box(x,h/2,D/2+0.02,w,h,D+0.04,shadeHex(stone,-0.3));
+    [0,1].forEach(r=>{const n=r?2:1;for(let k=0;k<n;k++){const bw=w/n;box(x-w/2+bw*(k+0.5),h*(r+0.5)/2,D/2+0.03,bw-0.014,h/2-0.014,D+0.045,shadeHex(stone,(rnd(i*7+r*3+k,9)-0.5)*0.16),{cb:shadeHex(stone,-0.14)});}});
+    box(x,h+0.02,D/2+0.03,w+0.03,0.04,D+0.06,shadeHex(stone,0.18));});
+  /* ---- the openings: a cream moulding up each side and round the arch, a dark head, and the shopfront set back ---- */
+  opens.forEach((x0,oi)=>{const m=0.13,n=12;
+    [-1,1].forEach(k=>box(x0+k*(ow/2+m/2-0.02),(0.48+T.spring)/2,D+0.02,m,T.spring-0.48,0.05,cream,{cb:shadeHex(cream,-0.08)}));
+    for(let i=0;i<n;i++){const xa=-ow/2-0.06+(ow+0.12)*i/n,xb=-ow/2-0.06+(ow+0.12)*(i+1)/n,ya=arcY(Math.min(Math.abs(xa),ow/2),ow)+0.05,yb=arcY(Math.min(Math.abs(xb),ow/2),ow)+0.05,l=Math.hypot(xb-xa,yb-ya);
+      box(x0+(xa+xb)/2,(ya+yb)/2,D+0.02,l+0.02,m,0.05,cream,{rz:Math.atan2(yb-ya,xb-xa)});
+      box(x0+(xa+xb)/2,(ya+yb)/2-m/2-0.012,D/2,l+0.02,0.02,D-0.02,shadeHex(wall,-0.42),{rz:Math.atan2(yb-ya,xb-xa)});}         /* the arch's underside, in shade */
+    [-1,1].forEach(k=>box(x0+k*(ow/2-0.006),T.spring/2,D/2,0.012,T.spring,D-0.01,shadeHex(wall,-0.26)));                        /* and its sides */
+    box(x0,0.012,D/2+0.02,ow,0.024,D+0.04,"#B9B0A2");                                                                          /* the sill you step over */
+    const zf=0.05,ty=1.4,fr=(x,y,w,h)=>box(x,y,zf,w,h,0.05,metal),gl=(x,y,w,h,z)=>box(x,y,z===undefined?zf:z,w,h,0.006,"#22323A",{a:0.2});
+    fr(x0,ty,ow,0.05);fr(x0,T.spring-0.03,ow,0.06);box(x0,(T.spring+T.crown)/2,zf-0.01,ow,T.crown-T.spring+0.04,0.03,"#2A2826");[-1,1].forEach(k=>fr(x0+k*(ow/2-0.025),T.spring/2,0.05,T.spring));
+    const bars=oi===2?[-0.5,0.5]:[-ow/6,ow/6];bars.forEach(u=>fr(x0+u,T.spring/2,0.045,T.spring));gl(x0,(ty+T.spring)/2,ow,T.spring-ty);
+    if(oi!==2){fr(x0,0.05,ow,0.1);gl(x0,(0.1+ty)/2,ow,ty-0.1);
+      [[-0.32,0.5],[-0.2,0.28],[0.38,0.4]].forEach(([u,h2])=>box(x0+u,0.8,zf+0.006,0.05,h2*1.5,0.002,"#FFFFFF",{rz:-0.42,a:0.2}));}   /* the sky in the glass */
+    else{const sw=ow/2-0.5;[-1,1].forEach(k=>{gl(x0+k*(0.5+sw/2),(0.1+ty)/2,sw,ty-0.1);fr(x0+k*(0.5+sw/2),0.05,sw,0.1);
+        /* a leaf of the door, standing open on its outer edge */
+        const a=k*1.15,lw=0.46,at=u=>[x0+k*0.48-k*Math.cos(a*k)*u,zf+0.03+Math.sin(a*k)*u],lp=(u,y,w,h,col,d,more)=>{const[X,Z]=at(u);box(X,y,Z,w,h,d||0.035,col,Object.assign({ry:k*Math.abs(a)},more||{}));};
+        lp(0.025,ty/2,0.05,ty-0.04,metal);lp(lw-0.025,ty/2,0.05,ty-0.04,metal);lp(lw/2,0.09,lw,0.16,metal);lp(lw/2,ty-0.045,lw,0.05,metal);lp(lw/2,0.68,lw,0.035,metal);
+        lp(lw/2,ty/2,lw-0.08,ty-0.2,"#22323A",0.006,{a:0.2});
+        lp(lw-0.075,0.68,0.022,0.34,"#D9DADA",0.09);});}
+  });
+  /* ---- the room behind the glass: darker than the street, its lights on, shoes the size of a person's foot ---- */
+  const R=T.room,rh=T.crown+0.06,rw=W-0.44,zb=-R;
+  box(0,0.01,-R/2,rw,0.02,R,"#7B5B40");for(let i=0;i<9;i++)box(0,0.022,-R*(i+0.5)/9,rw,0.003,0.012,"#5E432E");
+  box(0,rh/2,zb,rw,rh,0.03,"#A08B73",{cb:"#7D6A57"});[-1,1].forEach(k=>box(k*rw/2,rh/2,-R/2,0.03,rh,R,"#8A7763",{cb:"#6B5B4B"}));
+  box(0,rh,-R/2,rw,0.03,R,"#4A433C");
+  [-0.36,-0.12,0.12,0.36].forEach(u=>[-0.55,-1.3].forEach(z=>L.push(t3Lit({s:"box",x:u*rw,y:rh-0.03,z,w:0.9,h:0.025,d:0.07,c:"#FFF1CF"}))));
+  /* ---- THE GOODS, what stands in the room and in the two windows: everything above and below is the shop's shell. A lighter
+     shop, for a place that holds too many to load, is the shell and little here ---- */
+  const goods=()=>{
+  const pal=[["#8A4B2A","#E9DEC8"],["#2E3A4E","#F2EDE4"],["#B8432F","#F2EDE4"],["#D8B27A","#6B4527"],["#3A2A22","#1E1814"],["#E9E3D6","#B9573A"],["#5E6B4A","#E9DEC8"]];
+  const shoe=(x,y,z,n,turn,k)=>{const[up,so]=pal[n%pal.length],s=Math.sin(turn),co=Math.cos(turn),P=(o2,dx,dz,dy)=>F.push(Object.assign(o2,{x:x+(dx*co+dz*s)*k,z:z+(dz*co-dx*s)*k,y:y+dy*k,ry:turn,fine:1}));
+    P({s:"box",w:0.078*k,h:0.018*k,d:0.2*k,c:so},0,0,0.009);P({s:"box",w:0.072*k,h:0.05*k,d:0.11*k,c:up,cb:shadeHex(up,-0.2)},0,-0.04,0.043);
+    P({s:"sph",r:0.04*k,sx:0.95,sy:0.75,sz:1.5,c:up,cb:shadeHex(up,-0.2)},0,0.04,0.03);P({s:"box",w:0.07*k,h:0.05*k,d:0.03*k,c:shadeHex(up,-0.15)},0,-0.08,0.075);
+    P({s:"box",w:0.05*k,h:0.008*k,d:0.05*k,c:shadeHex(up,-0.45)},0,-0.045,0.071);};
+  const pair=(x,y,z,n,t,k)=>{shoe(x-0.05*k,y,z,n,t-0.05,k);shoe(x+0.05*k,y,z,n,t+0.08,k);};
+  const small=(x,y,z,n,t)=>{const[up,so]=pal[n%pal.length],s=Math.sin(t),co=Math.cos(t);[-0.05,0.05].forEach(o=>{const P=(w,h,d,dz,dy,c,m)=>box(x+o*co+dz*s,y+dy,z-o*s+dz*co,w,h,d,c,Object.assign({ry:t},m||{}));   /* a pair on a shelf, seen across the room */
+    P(0.078,0.02,0.21,0,0.01,so);P(0.07,0.075,0.1,-0.045,0.057,up,{cb:shadeHex(up,-0.25)});P(0.074,0.04,0.105,0.045,0.036,up,{rx:0.22,cb:shadeHex(up,-0.2)});});};
+  const boot=(x,y,z,n,t)=>{shoe(x,y,z,n,t,1);const up=pal[n%pal.length][0],s=Math.sin(t),co=Math.cos(t);F.push({s:"cyl",rt:0.05,rb:0.04,h:0.2,x:x-0.05*s,z:z-0.05*co,y:y+0.17,c:up,cb:shadeHex(up,-0.2),fine:1},{s:"torus",r:0.046,t:0.008,x:x-0.05*s,z:z-0.05*co,y:y+0.27,rx:Math.PI/2,c:shadeHex(up,-0.3),fine:1});};
+  /* shelves of pairs along the back wall, each with its strip of light */
+  [0.42,0.82,1.22,1.62].forEach((y,r)=>{box(0,y,zb+0.17,rw-0.5,0.025,0.3,"#C9A77C",{cb:"#8E6B45"});L.push(t3Lit({s:"box",x:0,y:y-0.02,z:zb+0.31,w:rw-0.6,h:0.01,d:0.012,c:"#FFE9BE"}));
+    const n=Math.floor((rw-0.7)/0.34);for(let i=0;i<n;i++)if(rnd(i+r*31,11)<0.88)small(-(rw-0.7)/2+0.17+i*0.34,y+0.013,zb+0.2,Math.floor(rnd(i+r*17,12)*7),(rnd(i+r,13)-0.5)*0.3);});
+  box(opens[2]+0.55,0.36,-1.05,0.7,0.72,0.34,"#8E6B45",{cb:"#6B4F33"});box(opens[2]+0.55,0.735,-1.05,0.76,0.035,0.4,"#E5DCCB");box(opens[2]+0.62,0.82,-1.05,0.16,0.13,0.05,"#2A2D30",{rx:-0.3});   /* the till */
+  box(0.1,0.2,-1.0,1.1,0.07,0.32,"#A5483A",{cb:"#7D3328"});[-0.45,0.65].forEach(x=>box(x,0.09,-1.0,0.05,0.18,0.28,"#3A332E"));                                                                    /* a bench to try them on */
+  /* the middle window: a hanging picture of a shoe over a low stage of pairs */
+  const mx=opens[1];box(mx,0.14,-0.24,ow-0.16,0.24,0.42,"#E9DFCB",{cb:"#C9BCA3"});box(mx+0.05,0.33,-0.33,1.2,0.14,0.24,"#C98F54",{cb:"#A06B3A"});
+  [-0.82,-0.6].forEach((u,i)=>pair(mx+u,0.26,-0.14,i*2+1,0.35,1));[0.74,0.92].forEach((u,i)=>boot(mx+u,0.26,-0.2,4-i*4+(i?0:0),-0.3));[-0.38,-0.04,0.3].forEach((u,i)=>pair(mx+0.08+u,0.4,-0.3,i*2,0.3-i*0.25,1.1));
+  box(mx,1.0,-0.52,1.35,0.62,0.02,"#C2452F",{cb:"#A53522"});box(mx,1.0,-0.51,1.27,0.54,0.01,"#D9583C");
+  const big=(q)=>L.push(Object.assign(q,{x:mx+q.x,z:-0.5}));
+  big({s:"box",x:0,y:0.84,w:0.86,h:0.05,d:0.02,c:"#FBF4E6"});big({s:"box",x:-0.2,y:0.96,w:0.42,h:0.2,d:0.016,c:"#33405A"});big({s:"box",x:0.12,y:0.93,w:0.38,h:0.1,d:0.016,c:"#33405A",rz:-0.32});
+  big({s:"cyl",x:0.3,y:0.9,r:0.075,h:0.016,rx:Math.PI/2,c:"#FBF4E6"});big({s:"box",x:-0.36,y:1.05,w:0.1,h:0.14,d:0.016,c:"#33405A",rz:0.2});[0,1,2].forEach(i=>big({s:"box",x:0.02+i*0.07,y:1.0-i*0.028,w:0.018,h:0.09,d:0.024,c:"#FBF4E6",rz:0.5}));
+  /* the left window: boots and bags on stands of different heights */
+  const lx=opens[0];box(lx,0.12,-0.24,ow-0.16,0.2,0.42,"#E9DFCB",{cb:"#C9BCA3"});
+  [[-0.7,0.42,0],[-0.2,0.7,1],[0.32,0.5,0],[0.78,0.3,1]].forEach(([u,h2,b],i)=>{box(lx+u,0.22+h2/2,-0.26,0.3,h2,0.28,i%2?"#C98F54":"#F2EADA",{cb:i%2?"#A06B3A":"#D2C6B2"});const y=0.22+h2;
+    if(b){const bc=i===1?"#7A2E3A":"#C48A3F";box(lx+u,y+0.09,-0.24,0.24,0.18,0.1,bc,{cb:shadeHex(bc,-0.22)});box(lx+u,y+0.14,-0.186,0.245,0.08,0.012,shadeHex(bc,-0.12));box(lx+u,y+0.11,-0.176,0.035,0.03,0.012,"#E2BF6A");F.push({s:"torus",r:0.075,t:0.009,arc:Math.PI,x:lx+u,y:y+0.17,z:-0.24,c:shadeHex(bc,-0.25),fine:1});}
+    else{boot(lx+u-0.06,y,-0.24,i?0:4,0.25);boot(lx+u+0.07,y,-0.26,i?0:4,-0.1);}});
+  };goods();
+  /* ---- the name in raised letters ---- */
+  const nm=String(p.name||""),lh=0.54,g=lh/4,st=0.13,wid={L:1.8,U:2.3,N:2.2,P:2.3,S:2.2,O:2.5,A:2.4},gap=0.12,tw=[...nm].reduce((a,ch)=>a+(wid[ch]||2)*g+st+gap,-gap),sy=T.crown+(eave-T.crown)*0.385,ink="#2B2D31";let lx0=opens[1]-tw/2;
+  [...nm].forEach(ch=>{(T3ABC[ch]||[]).forEach(S=>{const Q=S.map(([a,b])=>[lx0+st/2+a*g,sy+b*g]);
+      [[0,0,D+0.055,0.08,ink],[0.035,-0.04,D+0.012,0.003,shadeHex(wall,-0.24)]].forEach(([ox,oy,z,d,col])=>{   /* the letter, and its shadow on the wall */
+        Q.forEach(([X,Y],i)=>{if(z>D+0.05)L.push({s:"cyl",r:st/2,h:d-0.004,x:X,y:Y,z,rx:Math.PI/2,c:col});if(!i)return;const[A,B]=Q[i-1],l=Math.hypot(X-A,Y-B);
+          box((X+A)/2+ox,(Y+B)/2+oy,z,l+(z>D+0.05?0:st*0.6),st,d,col,Object.assign({rz:Math.atan2(Y-B,X-A)},z>D+0.05?{}:{skin:"out"}));});});});
+    lx0+=(wid[ch]||2)*g+st+gap;});
+  /* ---- the hanging sign on its iron arm, by the middle window ---- */
+  const hx=(px[1][0]+px[1][1])/2,hy=2.02;box(hx,hy+0.27,D+0.24,0.025,0.025,0.5,metal);box(hx,hy+0.27,D+0.01,0.09,0.16,0.03,metal);
+  box(hx,hy,D+0.27,0.045,0.42,0.42,ink);[-1,1].forEach(k=>{L.push({s:"torus",r:0.1,t:0.02,arc:Math.PI*1.25,x:hx+k*0.026,y:hy+0.03,z:D+0.27,ry:Math.PI/2,rz:0.9,sx:1,c:"#F4E9CF"});box(hx+k*0.026,hy-0.13,D+0.27,0.006,0.035,0.24,"#F4E9CF");box(hx,hy+0.235,D+0.27+k*0.14,0.012,0.06,0.012,metal);});
+  /* ---- the lantern by the door ---- */
+  const ax=(px[2][0]+px[2][1])/2,ay=1.62;box(ax,ay+0.2,D+0.08,0.03,0.03,0.16,metal);box(ax,ay+0.14,D+0.01,0.08,0.2,0.02,metal);
+  L.push({s:"cone",r:0.1,h:0.09,x:ax,y:ay+0.14,z:D+0.16,c:metal},{s:"cyl",rt:0.075,rb:0.05,h:0.17,x:ax,y:ay+0.01,z:D+0.16,c:metal},t3Lit({s:"cyl",rt:0.068,rb:0.046,h:0.13,x:ax,y:ay+0.01,z:D+0.162,sx:1.13,sz:1.13,c:"#FFDf9A"}),{s:"sph",r:0.025,x:ax,y:ay-0.095,z:D+0.16,c:metal});
+  [0,1,2,3].forEach(i=>{const q=Math.PI/4+i*Math.PI/2;box(ax+Math.cos(q)*0.075,ay+0.01,D+0.16+Math.sin(q)*0.075,0.012,0.17,0.012,metal);});
+  /* ---- the roof: clay barrel tiles in courses, over timber rafters whose ends show under the eave ---- */
+  const zo=D+T.over,zr=-T.back,yr=eave+p.rise,dz=zo-zr,dy=yr-eave,sl=Math.hypot(dz,dy),tilt=Math.atan2(dy,dz),yz=z=>eave+(zo-z)/dz*dy,RW=W+0.16;
+  box(0,yz((zo+zr)/2)-0.02,(zo+zr)/2,RW,0.05,sl,"#6B4A30",{rx:tilt});                                                         /* the boards */
+  for(let i=0;i<10;i++){const y0=eave+i*dy/10,z1=zo-(y0+dy/10-eave)/dy*dz-0.04;if(z1<D&&z1-zr>0.02)box(0,y0+dy/20-0.03,(z1+zr)/2,W,dy/10+0.002,z1-zr,wall,{cb:shadeHex(wall,-0.06)});}   /* the wall under the slope, seen from the side */
+  const nr=Math.round(W/0.62);for(let i=0;i<=nr;i++){const x=-W/2+0.1+(W-0.2)*i/nr;box(x,yz(D+T.over/2)-0.11,D+T.over/2-0.02,0.1,0.13,T.over+0.04,"#7A5535",{rx:tilt,cb:"#54381F"});}
+  box(0,yz(zo)-0.045,zo+0.005,RW,0.07,0.03,"#6B4A30");
+  const nt=Math.round(RW/0.17),tw2=RW/nt,nc=4;for(let i=0;i<nt;i++)for(let j=0;j<nc;j++){const cl=sl/nc,z=zo+0.05-dz*(j+0.5)/nc,k=(rnd(i+j*53,21)-0.5)*0.3+(rnd(i+j*7,22)<0.08?-0.2:0);
+    L.push({s:"cyl",rt:tw2*0.4,rb:tw2*0.5,h:cl+0.05,x:-RW/2+tw2*(i+0.5),y:yz(z)+0.025,z,rx:Math.PI/2+tilt,c:shadeHex(clay,k),skin:"up"});}
+  L.push({s:"cyl",r:0.1,h:RW,x:0,y:yr+SHOPFRONT.ridge-0.1,z:zr+0.02,rz:Math.PI/2,c:shadeHex(clay,-0.1)});box(0,(c.h+yr)/2,zr-0.01,W,yr-c.h,0.04,wall);
+  return L.concat(F);}
 /* the glass case of a bay's window display, into `L` in the bay's frame: `ww` wide, from the sill `y0` to the arch's spring `ys`,
    the arch `ar` high above it on the wall, standing T3DSP.depth out from the wall (grep "THE WINDOW DISPLAYS") */
 function t3DisplayCase(L,kind,ww,ar,y0,ys,c){const dp=T3DSP.depth,gh=ys-y0,sy=ar/(ww/2),fr=shadeHex(c.trim,-0.08);
@@ -1308,6 +1423,13 @@ function t3FrontParts(o){const P=o.pts,n=P.length,out=[];
     t3FrontTrim(o,f,len,c).forEach(q=>place([Object.assign({},q,{x:0})],q.x));
     let u=0;f.pieces.forEach(p=>{place(T3FRONT[p.kind](p,c),u+p.w/2);u+=p.w;});});
   return out;}
+/* A PART THAT SAYS WHICH OF ITS FACES CAN BE SEEN: `skin:"out"` keeps the faces turned out from the wall (a mark on the stucco, a
+   shadow painted on it), `skin:"up"` those that are not turned down (a roof tile lying on its boards). The others are never seen
+   and are not drawn: a mark is two triangles and not twelve. */
+function t3Skin(L,bare){const out={pos:[],nor:[],col:[]};L.forEach(q=>{const B=t3BakeParts([bare(q)],tc,null),ux=Math.sin(q.ry||0),uz=Math.cos(q.ry||0);
+    for(let i=0;i<B.pos.length;i+=9){const k=q.skin==="up"?B.nor[i+1]+B.nor[i+4]+B.nor[i+7]>-1.2:B.nor[i]*ux+B.nor[i+2]*uz>0.9;
+      if(k)for(let j=i;j<i+9;j++){out.pos.push(B.pos[j]);out.nor.push(B.nor[j]);out.col.push(B.col[j]);}}});
+  return out;}
 function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.length)return;
   L.forEach((o,i)=>{const P=o.pts,n=P.length,h=o.h,pos=[],nor=[],col=[];
     const cw=new THREE.Color(tc(o.wall)),cf=new THREE.Color(tc(shadeHex(o.wall,-0.25))),cc=new THREE.Color(tc(o.cap));
@@ -1319,7 +1441,11 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
       let nx=dz/len,nz=-dx/len;
       if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}   /* out, whichever way the ring was written */
       const a0=[a[0],0,a[1]],b0=[b[0],0,b[1]],b1=[b[0],h,b[1]],a1=[a[0],h,a[1]],nv=[nx,0,nz];
-      tri(a0,b0,b1,nv,cf,cf,cw);tri(a0,b1,a1,nv,cf,cw,cw);}
+      const holes=t3ShopHoles(o,j);   /* a shop's room is seen through its own opening in the wall (grep "A SHOP OF ITS OWN") */
+      if(!holes.length){tri(a0,b0,b1,nv,cf,cf,cw);tri(a0,b1,a1,nv,cf,cw,cw);continue;}
+      const at=(u,y)=>[a[0]+dx*u/len,y,a[1]+dz*u/len],mix=y=>cf.clone().lerp(cw,y/h),wq=(u0,u1,y0,y1)=>{if(u1-u0<1e-6||y1-y0<1e-6)return;const k0=mix(y0),k1=mix(y1);
+        tri(at(u0,y0),at(u1,y0),at(u1,y1),nv,k0,k0,k1);tri(at(u0,y0),at(u1,y1),at(u0,y1),nv,k0,k1,k1);};
+      let u=0;holes.forEach(([u0,u1,y1])=>{wq(u,u0,0,h);wq(u0,u1,y1,h);u=u1;});wq(u,len,0,h);}
     if(!o.roof||o.roof.kind==="flat"||o.roof.kind==="sections"){   /* the top at h: a building's roof, the floor a flat roof's low wall stands round, or the flat top a roof in sections stands on (mq-v359) */
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1]))),sg=new THREE.ShapeGeometry(sh);
     const sp=sg.attributes.position.array,ix=sg.index?sg.index.array:null,cnt=ix?ix.length:sp.length/3;
@@ -1327,10 +1453,12 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
     sg.dispose();}
     if(o.roof)t3Roof(o,tri,cw);
     let glassP=[],litP=[];
-    if(o.fronts){const FP=t3FrontParts(o),bare=q=>{const r=Object.assign({},q);delete r.lit;delete r.fine;return r;};
+    if(o.fronts){const FP=t3FrontParts(o),bare=q=>{const r=Object.assign({},q);delete r.lit;delete r.fine;delete r.skin;return r;};
       glassP=FP.filter(q=>!q.lit&&q.a<1);litP=FP.filter(q=>q.lit).map(bare);
-      const B=t3BakeParts(FP.filter(q=>!q.lit&&!q.fine&&!(q.a<1)),tc,null);   /* the fronts, in the same one mesh (grep "THE FRONTS") */
+      const B=t3BakeParts(FP.filter(q=>!q.lit&&!q.fine&&!q.skin&&!(q.a<1)),tc,null);   /* the fronts, in the same one mesh (grep "THE FRONTS") */
       for(let i=0;i<B.pos.length;i++){pos.push(B.pos[i]);nor.push(B.nor[i]);col.push(B.col[i]);}
+      const K=t3Skin(FP.filter(q=>q.skin&&!q.lit&&!(q.a<1)),bare);
+      for(let i=0;i<K.pos.length;i++){pos.push(K.pos[i]);nor.push(K.nor[i]);col.push(K.col[i]);}
       const fine=FP.filter(q=>q.fine&&!q.lit&&!(q.a<1)).map(bare);   /* a display's goods, drawn fine, in the same mesh (grep "HOW FINE") */
       if(fine.length){T3FINE=1;let G;try{G=t3BakeParts(fine,tc,null);}finally{T3FINE=0;}
         for(let i=0;i<G.pos.length;i++){pos.push(G.pos[i]);nor.push(G.nor[i]);col.push(G.col[i]);}}}

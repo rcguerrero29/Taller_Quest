@@ -57,6 +57,7 @@ const sect = (k, v) => Object.assign({}, SA, { [k]: v });
 /* numbers JSON cannot carry, for the trip into the page and back */
 const enc = v => JSON.parse(JSON.stringify(v, (k, x) => x === Infinity ? '__inf__' : typeof x === 'number' && x !== x ? '__nan__' : x === undefined ? '__undef__' : x));
 /* [the rule that must be named, what is wrong, the declaration, defs (DEFS when left out), words its message must carry (any, when left out)] */
+const SHOPRECT = [[0, 0], [8, 0], [8, 3], [0, 3]];
 const REDS = [
   ['shape', 'OUTLINES is a list', [OK]],
   ['shape', 'an outline is a word', { t: ['a building'] }],
@@ -256,9 +257,27 @@ const REDS = [
     ['a crest said on the front, not its gate', [{ edge: 0, crest: true, pieces: [{ kind: 'gate', w: 3, lift: 1 }] }], 'front 0 says "crest", which a front does not have'],
     ['a crest in a trim by name', [{ edge: 0, trim: 'cream', pieces: [{ kind: 'gate', w: 3, lift: 1, crest: true }] }], 'front 0 trim is "cream", not #rrggbb'],
     ['a gate with a crest on a building too low for two storeys', [{ edge: 0, pieces: [{ kind: 'gate', w: 3, lift: 1, crest: true }] }], 'front 0 piece 0 is a gate, which has two storeys, and the building is 1.4 tiles tall: it needs 1.5 or more', 1.4],
+    /* the shop (mq-v386); on a building eight wide, three deep and four tall, where nothing else is said */
+    ...[['a shop too narrow', { w: 5 }, 'front 0 piece 0 w is 5, and a shop is from 6 to 12 tiles wide'],
+      ['a shop too wide', { w: 12.5 }, 'front 0 piece 0 w is 12.5, and a shop is from 6 to 12 tiles wide'],
+      ['a shop with no roof to it', { rise: undefined }, 'front 0 piece 0 rise is undefined, and a shop\'s rise is a number of tiles from 0.3 to 1.5'],
+      ['a shop with a roof too steep', { rise: 2 }, 'front 0 piece 0 rise is 2'],
+      ['a shop with its stucco by name', { c: 'cream' }, 'front 0 piece 0 c is "cream", not #rrggbb'],
+      ['a shop with its tiles one digit short', { roof: '#B5583' }, 'front 0 piece 0 roof is "#B5583", not #rrggbb'],
+      ['a shop with no name', { name: undefined }, 'front 0 piece 0 name is undefined, and a shop\'s name is a word in capitals'],
+      ['a shop with an empty name', { name: '' }, 'front 0 piece 0 name is "", and a shop\'s name is a word in capitals'],
+      ['a shop named in small letters', { name: 'PASOluna' }, 'front 0 piece 0 name holds "l", and the sign has a shape for A, L, N, O, P, S, U and no other'],
+      ['a shop named with a letter the sign has no shape for', { name: 'LUZ' }, 'front 0 piece 0 name holds "Z"'],
+      ['a shop named with markup', { name: '<LUNA' }, 'front 0 piece 0 name holds "<"'],
+      ['a shop with a name too long for it', { name: 'PASOLUNAPASOL' }, 'front 0 piece 0 name is 13 letters long, and a shop 8 tiles wide has room for 12'],
+      ['a shop that says a window display', { display: 'shoes' }, 'front 0 piece 0 says "display", which a shop does not have'],
+      ['a shop on a building too low for it', {}, 'front 0 piece 0 is a shop, with its name over its arches, and the building is 3.2 tiles tall: it needs 3.3 or more', { h: 3.2 }],
+      ['a shop on a building too shallow for its room', {}, 'front 0 piece 0 is a shop, and the building is not 2 tiles deep behind the whole of it', { pts: [[0, 0], [8, 0], [8, 1.5], [0, 1.5]] }],
+      ['a shop on a building with a step in its back, its room out of one end', {}, 'front 0 piece 0 is a shop, and the building is not 2 tiles deep behind the whole of it', { pts: [[0, 0], [8, 0], [8, 1], [6, 1], [6, 3], [0, 3]] }],
+    ].map(([why, more, words, o]) => [why, [{ edge: 0, pieces: [Object.assign({ kind: 'shop', w: 8, rise: 0.65, name: 'PASOLUNA' }, more)].concat(more.w < 8 ? [{ kind: 'wall', w: 8 - more.w }] : []) }], words, Object.assign({ h: 4, pts: SHOPRECT }, o)]),
     ['pieces short of their side', [{ edge: 0, pieces: [{ kind: 'bay', w: 2 }] }], 'front 0 pieces are 2 tiles wide in all, and side 0 is 3 long'],
     ['pieces past the end of their side', [{ edge: 1, pieces: [{ kind: 'bay', w: 1.5 }, { kind: 'wall', w: 1 }] }], 'front 0 pieces are 2.5 tiles wide in all, and side 1 is 2 long'],
-  ].map(([why, fronts, words, h]) => ['front', why, { t: [Object.assign({}, OK, { pts: RECT, fronts }, h ? { h } : {})] }, null, words]),
+  ].map(([why, fronts, words, h]) => ['front', why, { t: [Object.assign({}, OK, { pts: RECT, fronts }, h && typeof h === 'object' ? h : h ? { h } : {})] }, null, words]),
 ];
 /* and every roof that is right names nothing, each kind at both ends of its range, with a colour and without one */
 const GOODS = [
@@ -306,6 +325,7 @@ const GOODS = [
   ['a niche on a building just tall enough for it', { pts: RECT, h: 1.5, fronts: [{ edge: 1, tiles: '#A5452B', pieces: [{ kind: 'niche', w: 2 }] }] }],
   ['a gate with a crest and a gate that says it has none', { pts: RECT, fronts: [{ edge: 1, pieces: [{ kind: 'gate', w: 2, lift: 0.5, crest: true }] }, { edge: 3, pieces: [{ kind: 'gate', w: 2, lift: 3, crest: false }] }] }],
   ['tiles over arches and niches either side of a portal', { pts: [[0, 0], [7, 0], [7, 1], [0, 1]], fronts: [{ edge: 0, tiles: '#A5452B', pieces: [{ kind: 'arch', w: 1 }, { kind: 'niche', w: 1 }, { kind: 'portal', w: 3 }, { kind: 'niche', w: 1 }, { kind: 'arch', w: 1 }] }] }],
+  ['a shop at its narrowest on a building just tall and just deep enough', { pts: [[0, 0], [6, 0], [6, 2], [0, 2]], h: 3.3, fronts: [{ edge: 0, pieces: [{ kind: 'shop', w: 6, rise: 0.3, name: 'LUNA' }] }] }],
   ['no fronts at all, said as an empty list', { fronts: [] }],
   ['fronts said and left undefined', { fronts: undefined }],
 ].map(([why, more]) => [why, Object.assign({}, OK, more)]));
@@ -673,7 +693,7 @@ function nodeCheck(argv) {
     const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s, label + "'s engine.js")).join('\n');
     const ol = cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on', label + "'s engine.js");
     const t3 = cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(', label + "'s engine3d.js");
-    const names = ['outlineFaults', 't3Outlines', 'olRoofAt', 'olTopAt', 'olCap', 'olRise', 'olMid', 'outlineIn', 't3FrontParts', 'OLFRONT', 'FRONTDISPLAY', 'T3DISPLAY', 't3BakeParts', 'T3FRONT', 't3Eave', 't3BandY', 'shadeHex', 'T3F', 'T3CREST'];
+    const names = ['outlineFaults', 't3Outlines', 'olRoofAt', 'olTopAt', 'olCap', 'olRise', 'olMid', 'outlineIn', 't3FrontParts', 'OLFRONT', 'FRONTDISPLAY', 'T3DISPLAY', 't3BakeParts', 'T3FRONT', 't3Eave', 't3BandY', 'shadeHex', 'T3F', 'T3CREST', 'SHOPFRONT', 'T3SHOP', 'T3ABC'];
     /* the shape builder too (its sentinels, parts.cutBuilder), for a front is baked by its bake; an engine whose outlines read
        nothing of it builds every building exactly as it would without it */
     const sb = parts.cutBuilder(e3, label + "'s engine3d.js").code;
@@ -1066,7 +1086,12 @@ function nodeCheck(argv) {
     ['a portal at its narrowest between two bays, and two crested gates, the widest lifted most, under a hip roof', rect([0, 0, 6, 3]), 2.2, { kind: 'hip', rise: 1 },
       [{ edge: 0, pieces: [{ kind: 'bay', w: 2 }, { kind: 'portal', w: 2 }, { kind: 'bay', w: 2 }] }, { edge: 1, pieces: [{ kind: 'gate', w: 3, lift: 0.5, crest: true }] },
         { edge: 2, tiles: '#8C3A22', pieces: [{ kind: 'gate', w: 6, lift: 3, crest: true }] }]],
+    /* the shop (mq-v386) */
+    ['a shop filling the south side', rect([0, 0, 8, 3]), 4.2, { kind: 'flat', wall: 0.2 }, [{ edge: 2, pieces: [{ kind: 'shop', w: 8, rise: 0.65, name: 'PASOLUNA', c: '#F2E4D9', roof: '#B5583A' }] }]],
+    ['a shop at its narrowest beside an arch under tiles, on a building just tall enough, its ring written the other way round', rect([0, 0, 8, 3]).reverse(), 3.3, undefined,
+      [{ edge: 0, tiles: '#A5452B', pieces: [{ kind: 'arch', w: 2 }, { kind: 'shop', w: 6, rise: 1.5, name: 'SOL' }] }]],
   ];
+  const SHOP = fs => fs.some(f => f.pieces.some(q => q.kind === 'shop'));
   if (typeof T.t3FrontParts !== 'function') F.push(T.label + ' has no t3FrontParts, so no front can be built');
   else FRONTS.forEach(([why, pts, h, roof, fronts]) => {
     const decl = { pts, wall: '#D8B98A', cap: '#C9A877', h, fronts }; if (roof) decl.roof = roof;
@@ -1079,21 +1104,22 @@ function nodeCheck(argv) {
     const fp = T.t3FrontParts(mk(true));
     const P = b[0].geometry.attributes.position.array, A0 = a[0].geometry.attributes.position.array;
     let same = true; for (let i = 0; i < A0.length && same; i++) if (P[i] !== A0[i]) same = false;
-    if (!same) F.push(why + ': the building under its fronts is not built as it is with none (its first ' + A0.length / 9 + ' triangles differ)');
+    if (!same && !SHOP(fronts)) F.push(why + ': the building under its fronts is not built as it is with none (its first ' + A0.length / 9 + ' triangles differ)');
     if (n1 <= n0) F.push(why + ' costs ' + n1 + ' triangles with its fronts and ' + n0 + ' with none, so nothing of its fronts stands');
     if (!fp.length) F.push(why + ': its fronts are built of no parts');
     /* every corner the fronts add: on the floor or above it; outside the ring only by its fronted sides, out from them and within
        reach of them; and along them, not past their ends */
     const N = pts.length, sides = fronts.map(f => { const p = pts[f.edge], q = pts[(f.edge + 1) % N], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      return { p, q, len, ux: (q[0] - p[0]) / len, uz: (q[1] - p[1]) / len }; });
+      return { p, q, len, ux: (q[0] - p[0]) / len, uz: (q[1] - p[1]) / len, out: T.outlineIn(pts, (p[0] + q[0]) / 2 + (q[1] - p[1]) / len * 0.01, (p[1] + q[1]) / 2 - (q[0] - p[0]) / len * 0.01, true) ? -1 : 1 }; });
     let below = 0, stray = 0, past = 0, ymax = -Infinity; const out = sides.map(() => 0);
     for (let j = A0.length; j < P.length; j += 3) { const x = P[j], y = P[j + 1], z = P[j + 2]; ymax = Math.max(ymax, y);
       if (y < -1e-6) below++;
       if (T.outlineIn(pts, x, z)) continue;
       sides.forEach((sd, k) => { const rx = x - sd.p[0], rz = z - sd.p[1], along = rx * sd.ux + rz * sd.uz, off = Math.abs(rx * sd.uz - rz * sd.ux);
         if (off > 0.05 && off <= 0.5 && along > -0.05 && along < sd.len + 0.05) out[k]++; });
-      const at = sides.map(sd => { const rx = x - sd.p[0], rz = z - sd.p[1], along = rx * sd.ux + rz * sd.uz, off = Math.abs(rx * sd.uz - rz * sd.ux);
-        return off > 0.5 ? 0 : along < -0.1 || along > sd.len + 0.1 ? 1 : 2; });
+      const at = sides.map(sd => { const rx = x - sd.p[0], rz = z - sd.p[1], along = rx * sd.ux + rz * sd.uz, off = Math.abs(rx * sd.uz - rz * sd.ux), back = (rx * sd.uz - rz * sd.ux) * sd.out < 0;
+        return off > (!SHOP(fronts) ? 0.5 : back ? T.SHOPFRONT.roof + 0.1 : T.SHOPFRONT.out) ? 0 :   /* a shop's roof runs back over the building, a hand past its ends, and its eave stands further out */
+          along < -0.1 || along > sd.len + 0.1 ? 1 : 2; });
       if (at.indexOf(2) < 0) { if (at.indexOf(1) >= 0) past++; else stray++; } }
     if (below) F.push(why + ': ' + below + ' corner(s) of its fronts stand below the floor');
     out.forEach((k, i) => { if (!k) F.push(why + ': nothing of the front on side ' + fronts[i].edge + ' stands out from that side'); });
@@ -1103,11 +1129,11 @@ function nodeCheck(argv) {
     if (gates.length) { const want = h + Math.max(...gates.map(q => q.lift + (q.crest ? crest : 0)));
       if (!(ymax >= want - 1e-6 && ymax <= want + 1e-6)) F.push(why + ': its entrance block reaches ' + ymax + ', and with its lift' + (gates.some(q => q.crest) ? ' and its crest' : '') + ' it is ' + want); }
     else { const urns = fronts.some(f => f.urns), roofTop = h + (roof ? (roof.kind === 'flat' ? roof.wall : roof.rise) : 0);
-      if (!urns && ymax > h + 1e-6 && ymax > roofTop + 1e-6) F.push(why + ': its fronts reach ' + ymax + ', above its walls and its roof, with no entrance block and no urns'); }
+      if (!urns && !SHOP(fronts) && ymax > h + 1e-6 && ymax > roofTop + 1e-6) F.push(why + ': its fronts reach ' + ymax + ', above its walls and its roof, with no entrance block and no urns'); }
     if (!near(b[0].t3Top, a[0].t3Top)) F.push(why + ' says it is ' + b[0].t3Top + ' tall with its fronts and ' + a[0].t3Top + ' without');
     /* a window display (grep "THE WINDOW DISPLAYS"): its glass a see-through child of the building, its light a child the night
        does not dim, its goods in the building's one mesh drawn fine; a building with none has no children at all */
-    const shows = fronts.some(f => f.pieces.some(q => q.display)), kids = b[0].children.map(k => k.userData || {});
+    const shows = SHOP(fronts) || fronts.some(f => f.pieces.some(q => q.display)), kids = b[0].children.map(k => k.userData || {});
     const glassK = kids.filter(k => k.glass).length, litK = kids.filter(k => k.lit).length;
     if (!shows && kids.length) F.push(why + ' has no window display and stands ' + kids.length + ' child mesh(es) under its building');
     if (shows) {
@@ -1115,22 +1141,22 @@ function nodeCheck(argv) {
       if (litK !== 1) F.push(why + ': its window displays stand ' + litK + ' lit meshes, and they are one, which the night does not dim');
       const lit = b[0].children.find(k => k.userData && k.userData.lit);
       if (lit && (T.T3.tintables.indexOf(lit.material) >= 0 || lit.material.type !== 'MeshBasicMaterial')) F.push(why + ': its window light is dimmed at night (' + lit.material.type + (T.T3.tintables.indexOf(lit.material) >= 0 ? ', washed with the hour' : '') + ')');
-      const bare = q => { const r = Object.assign({}, q); delete r.lit; delete r.fine; return r; };
+      const bare = q => { const r = Object.assign({}, q); delete r.lit; delete r.fine; delete r.skin; return r; };
       const solid = fp.filter(q => !q.lit && !q.fine && !(q.a < 1)).map(bare), goods = fp.filter(q => q.fine && !q.lit && !(q.a < 1)).map(bare);
       const tri = L => T.t3BakeParts(L, null, null).pos.length / 9, coarse = tri(goods), drawn = n1 - n0 - tri(solid);
       if (!goods.length) F.push(why + ': its window displays hold no goods');
-      else if (!(drawn > coarse * 2)) F.push(why + ': its goods cost ' + drawn + ' triangles in the building, and drawn coarse they cost ' + coarse + ': they are not drawn fine');
+      else if (!SHOP(fronts) && !(drawn > coarse * 2)) F.push(why + ': its goods cost ' + drawn + ' triangles in the building, and drawn coarse they cost ' + coarse + ': they are not drawn fine');
     }
   });
   /* the displays a bay may say and the goods the 3D camera stands for them are one list */
   if (T.FRONTDISPLAY && T.T3DISPLAY && JSON.stringify(T.FRONTDISPLAY.slice().sort()) !== JSON.stringify(Object.keys(T.T3DISPLAY).sort()))
     F.push('the window displays a bay may say are ' + T.FRONTDISPLAY.join(', ') + ', and the 3D camera stands goods for ' + Object.keys(T.T3DISPLAY).join(', '));
   /* ---- the arched bay and the tiles (mq-v334); the niche, the portal and the gate's crest (mq-v335) ---- */
-  const NEW3 = fs => fs.some(f => f.pieces.some(q => q.kind === 'niche' || q.kind === 'portal' || q.crest !== undefined));
+  const NEW3 = fs => fs.some(f => f.pieces.some(q => q.kind === 'niche' || q.kind === 'portal' || q.kind === 'shop' || q.crest !== undefined));
   const NEW = fs => NEW3(fs) || fs.some(f => f.tiles !== undefined || f.pieces.some(q => q.kind === 'arch'));
   /* every front the engine it replaced can say is built as that engine builds it: the same parts, and the same bytes in its
      mesh. A front that engine refuses is passed over only where it says what that engine had not yet (an arch or tiles before
-     mq-v334; a niche, a portal or a crest before mq-v335): a front it refuses for anything else is a red */
+     mq-v334; a niche, a portal or a crest before mq-v335; a shop before mq-v386): a front it refuses for anything else is a red */
   if (B && typeof B.t3FrontParts === 'function' && typeof T.t3FrontParts === 'function' && typeof B.outlineFaults === 'function') { let same = 0, asked = 0, none = 0;
     FRONTS.forEach(([why, pts, h, roof, fronts]) => {
       const decl = { pts, wall: '#D8B98A', cap: '#C9A877', h, fronts }; if (roof) decl.roof = roof;
@@ -1153,7 +1179,7 @@ function nodeCheck(argv) {
     const box = L => { const o = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z1: -Infinity };
       L.forEach(q => { const v = bake(q); for (let j = 0; j < v.length; j += 3) { o.x0 = Math.min(o.x0, v[j]); o.x1 = Math.max(o.x1, v[j]); o.y0 = Math.min(o.y0, v[j + 1]); o.y1 = Math.max(o.y1, v[j + 1]); o.z1 = Math.max(o.z1, v[j + 2]); } });
       return o; };
-    const STOP = ['gate', 'portal'], NOBAND = ['arch', 'niche', 'portal'], wide = (b, w) => Math.max(-b.x0, b.x1) > w / 2 + 1e-6;
+    const STOP = ['gate', 'portal', 'shop'], NOBAND = ['arch', 'niche', 'portal', 'shop'], wide = (b, w) => Math.max(-b.x0, b.x1) > w / 2 + 1e-6;
     FRONTS.forEach(([why, pts, h, roof, fronts]) => { if (!NEW(fronts)) return;
       fronts.forEach(f => { const trim = f.trim || T.shadeHex('#D8B98A', 0.15), eave = T.t3Eave(h, !!f.tiles), yb = T.t3BandY(h);
         const c = { h, yb, trim, upper: f.upper || '#D8B98A', eave };
@@ -1200,18 +1226,46 @@ function nodeCheck(argv) {
           for (let j = 1; j < v.length; j += 3) { y0 = Math.min(y0, v[j]); y1 = Math.max(y1, v[j]); }
           const m = along(q.x, q.z), hw = (q.w || 0) / 2;
           if (q.c === trim && q.s === 'box' && Math.abs(q.y - yb) < 1e-6 && y1 - y0 < 0.2 && spans.some(([s0, s1, k]) => NOBAND.indexOf(k) >= 0 && m + hw > s0 + 0.15 && m - hw < s1 - 0.15)) bands++;
-          /* a pillar of the trim (as tall as the wall, a pillar wide) at either end of a portal, which stands on its own pilasters */
-          if (q.c === trim && q.s === 'box' && Math.abs(q.w - T.T3F.pillar) < 1e-9 && Math.abs(q.h - (h - 0.04)) < 1e-6 && spans.some(([s0, s1, k]) => k === 'portal' && (Math.abs(m - s0) < T.T3F.pillar || Math.abs(m - s1) < T.T3F.pillar))) piers++;
+          /* a pillar of the trim (as tall as the wall, a pillar wide) at either end of a portal, which stands on its own pilasters, or of a shop, on its own piers */
+          if (q.c === trim && q.s === 'box' && Math.abs(q.w - T.T3F.pillar) < 1e-9 && Math.abs(q.h - (h - 0.04)) < 1e-6 && spans.some(([s0, s1, k]) => (k === 'portal' || k === 'shop') && (Math.abs(m - s0) < T.T3F.pillar || Math.abs(m - s1) < T.T3F.pillar))) piers++;
           if (tc.indexOf(q.c) >= 0) { if (q.c === f.tiles && q.w > 0.1) slopes++;
             if (spans.some(([s0, s1, k]) => STOP.indexOf(k) >= 0 && m + hw > s0 + 1e-6 && m - hw < s1 - 1e-6)) over++; } });
         if (f.tiles) { const runs = spans.reduce((r, [, , k], i) => r + (STOP.indexOf(k) < 0 && (i === 0 || STOP.indexOf(spans[i - 1][2]) >= 0) ? 1 : 0), 0);
           if (slopes !== runs) F.push(why + ': its tiles stand in ' + slopes + ' slope(s), and the pieces between entrance blocks and portals make ' + runs + ' run(s)');
           if (over) F.push(why + ': ' + over + ' part(s) of its tiles stand over an entrance block or a portal'); }
         if (bands) F.push(why + ': ' + bands + ' band(s) at mid-height cross an arch, a niche or a portal');
-        if (piers) F.push(why + ': ' + piers + ' pillar(s) of the trim stand against a portal, which stands on its own pilasters'); }); });
+        if (piers) F.push(why + ': ' + piers + ' pillar(s) of the trim stand against a portal or a shop, which stand on their own'); }); });
     if (!F.some(f => FRONTS.some(k => NEW(k[4]) && f.startsWith(k[0]))))
       said.push(arches + ' arches each under its eave, on the floor and within its width; ' + niches + ' niches each under its eave, off the floor, within its width, shallow and blind; ' + portals +
         ' portals each on the floor, under its wall, from end to end of its width, its opening higher than a shop arch\'s and no pillar of the trim against it; ' + crests + ' crests each its rise above its gate in the front\'s trim, and no gate without one standing anything on its top; no band across an arch, a niche or a portal; the tiles one slope to a run of pieces and none over an entrance block or a portal');
+    /* ---- the shop (mq-v386): its roof as high as the engine says a front there stands; the building's own wall open behind its
+       three openings and nowhere else; its sign's letters the very ones a name may be written in, every one drawn; nothing of it
+       in the way of the door; a face nobody can see not drawn; and what it costs held ---- */
+    let shops = 0; const SF = T.SHOPFRONT, SH = T.T3SHOP;
+    if (!SF || !SH || !T.T3ABC) F.push(T.label + ' has no SHOPFRONT, T3SHOP or T3ABC, so no shop can be built');
+    else { if ([...SF.abc].sort().join('') !== Object.keys(T.T3ABC).sort().join('')) F.push('a shop\'s name may be written in ' + SF.abc + ', and its sign has shapes for ' + Object.keys(T.T3ABC).join(''));
+      FRONTS.filter(k => SHOP(k[4])).forEach(([why, pts, h, roof, fronts]) => { shops++;
+        const mk = fs => { const o = { pts, wall: '#D8B98A', cap: '#C9A877', h, tiles: [] }; if (roof) o.roof = roof; if (fs) o.fronts = fs; return o; }, all = o => { const r = []; build(T, o)[0].traverse(k => { if (k.geometry) r.push([k, k.geometry.attributes.position.array]); }); return r; };
+        const f = fronts.find(q => q.pieces.some(p => p.kind === 'shop')), i = f.pieces.findIndex(p => p.kind === 'shop'), p = f.pieces[i], u0 = f.pieces.slice(0, i).reduce((s, q) => s + q.w, 0), a = pts[f.edge], b = pts[(f.edge + 1) % pts.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+        const M = all(mk(fronts)), body = M[0][1], bare = all(mk())[0][1], sg = T.outlineIn(pts, (a[0] + b[0]) / 2 + uz * 0.01, (a[1] + b[1]) / 2 - ux * 0.01, true) ? -1 : 1;
+        const local = (x, z) => [(x - a[0]) * ux + (z - a[1]) * uz - u0 - p.w / 2, sg * ((x - a[0]) * uz - (z - a[1]) * ux)];   /* along the shop from its middle, and out from the wall */
+        let top = -Infinity; for (let j = 1; j < body.length; j += 3) top = Math.max(top, body[j]);
+        const says = h + SF.eave + p.rise + SF.ridge; if (Math.abs(top - says) > 0.02) F.push(why + ': its roof reaches ' + top + ', and the engine takes it to stand ' + says);
+        /* the building's own wall on that side, as flat triangles in its plane at the head of the mesh: all of it but the hole behind the shop */
+        const flat = (P, to) => { let s = 0; for (let j = 0; j < to; j += 9) { const v = [0, 3, 6].map(k => [...local(P[j + k], P[j + k + 2]), P[j + k + 1]]); if (v.every(q => Math.abs(q[1]) < 1e-6)) s += Math.abs((v[1][0] - v[0][0]) * (v[2][2] - v[0][2]) - (v[2][0] - v[0][0]) * (v[1][2] - v[0][2])) / 2; } return s; };
+        const parts = T.t3FrontParts(mk(fronts)), own = body.length, hole = (p.w - 0.4) * (SH.crown + 0.1), W0 = flat(bare, bare.length); let head = 0; for (let j = 0; j < own && head === 0; j += 9) if (![0, 3, 6].every(k => T.outlineIn(pts, body[j + k], body[j + k + 2]) && body[j + k + 1] <= h + (roof ? roof.wall : 0) + 1e-6)) head = j;
+        const W1 = flat(body, head || own); if (Math.abs(W0 - W1 - hole) > 0.01) F.push(why + ': the building\'s own wall is ' + W1.toFixed(2) + ' of ' + W0.toFixed(2) + ' there, and the hole behind a shop is ' + hole.toFixed(2));
+        /* a straight look in, at three heights: through the middle of the door nothing before the room; through each window only its glass */
+        const ow = (p.w - 2 * SH.end - 2 * SH.pier) / 3, mid = [0, 1, 2].map(k => (-p.w / 2 + SH.end + ow / 2 + k * (ow + SH.pier))), hit = (P, x, y) => { let best = -Infinity; for (let j = 0; j < P.length; j += 9) { const v = [0, 3, 6].map(k => [...local(P[j + k], P[j + k + 2]), P[j + k + 1]]), d = (v[1][0] - v[0][0]) * (v[2][2] - v[0][2]) - (v[2][0] - v[0][0]) * (v[1][2] - v[0][2]); if (Math.abs(d) < 1e-9) continue;
+          const s = ((x - v[0][0]) * (v[2][2] - v[0][2]) - (v[2][0] - v[0][0]) * (y - v[0][2])) / d, t = ((v[1][0] - v[0][0]) * (y - v[0][2]) - (x - v[0][0]) * (v[1][2] - v[0][2])) / d; if (s >= 0 && t >= 0 && s + t <= 1) best = Math.max(best, v[0][1] + s * (v[1][1] - v[0][1]) + t * (v[2][1] - v[0][1])); } return best; };
+        const end = [0, 2].map(k => { const zs = [0.3, 0.8, 1.2].map(y => hit(body, mid[k], y)); return zs.every(z => z < -0.2) ? 'open' : 'shut'; });
+        if (end[0] === 'shut' && end[1] === 'shut') F.push(why + ': neither end opening lets anyone see in past its frame, and one is a door standing open');
+        if (!M.some(([k, P]) => k.userData.glass && P.length) || !M.some(([k, P]) => k.userData.lit && P.length)) F.push(why + ' has no glass or no light in its room');
+        /* the marks on its wall and the tiles of its roof draw the faces that can be seen and no others: with all of them drawn it costs more than it may */
+        const skin = parts.filter(q => q.skin === 'out').length, tile = parts.filter(q => q.skin === 'up').length;
+        if (skin < 100 || !tile) F.push(why + ' has ' + skin + ' marks on its wall and ' + tile + ' roof tiles');
+        const cost = M.reduce((s, [, P]) => s + P.length / 9, 0) - bare.length / 9; if (cost > 40000) F.push(why + ' costs ' + cost + ' triangles, and a shop is held to 40000'); else said.push('a shop ' + p.w + ' wide costs ' + cost + ' triangles'); }); }
+    if (!shops) F.push('no shop was built here');
   } else F.push(T.label + ' has no T3FRONT.arch, niche, portal and gate, or no T3F, T3CREST, ' + MEASURE.join(', ') + ' to measure them by, so no arch, niche, portal or crest can be built');
   if (!F.some(f => FRONTS.some(k => f.startsWith(k[0])))) said.push(FRONTS.length + ' buildings with fronts, every kind of piece, each its building as it is with none and its fronts after it in the same one mesh, on the floor, out from its own sides and within their ends, the entrance block as tall as its lift');
   F.forEach(f => console.log('FAIL: outlines: ' + f));
