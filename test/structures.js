@@ -59,7 +59,7 @@
      `top`, each name under 0.005 and over it together; the pergola's column shaft, under its capital, saying `top` ("it is
      buried under what lies on it"); the marigold's flower heads without `top` in a planted bed; a back-corner finial's urn
      saying `top` 0 (the porch's own same-urn line first, then "2 of its finial parts are uppermost").
-   · 1, GREEN: the canopy's hoop rods in a colour the builder cannot read ("iron"), and the check said "OK — 5 structure(s)
+   · 1, GREEN: the hoop rods of the canopy as it was before mq-v384 in a colour the builder cannot read ("iron"), and the check said "OK — 5 structure(s)
      built". three.js warns and leaves the colour as it was, so the rods draw in the colour of the part baked before them
      (here the hoop's own, so nothing shows; first in a list, a part so written draws white). A hole: the builder notes
      nothing while it bakes a list of parts, so "the builder notes no fault" cannot go red for a structure as it is wired
@@ -243,7 +243,7 @@ function check() {
     if (typeof own !== 'function') { say('test/structures/' + k + '.js is not a function of the parts'); continue; }
     const of = key => ps.filter(p => p.part === key);
     const out = own({ ps, e, of, ext, f3, lum, M, span: sp, at: first[k].at, named, name: NAME, build, held: when => held(when, k), shape: fn, sky, geo,
-      skyFaults, shapes: SHAPES, bake: q => B.t3BakeParts(q, h => h), judge: q => { const r = []; judge(q, t => r.push(t)); return r; } });
+      skyFaults, skyOver: (q, w2, d2) => skyCheck(q, w2, d2, covered, q2 => B.t3BakeParts(q2, h => h)), shapes: SHAPES, bake: q => B.t3BakeParts(q, h => h), judge: q => { const r = []; judge(q, t => r.push(t)); return r; } });
     if (!Array.isArray(out)) say('test/structures/' + k + '.js answered ' + JSON.stringify(out) + ', not a list of what is wrong');
     else out.forEach(s => say(s));
     held('after its own check (test/structures/' + k + '.js) built it and asked what it asks', k);

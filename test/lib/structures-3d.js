@@ -7,7 +7,7 @@
       else new in the world's group but their glass and light children and the name on a board (8).
    2. WHAT YOU SEE IS WHAT BLOCKS YOU. Each mesh's solid bytes are t3BakeParts of exactly that structure's STRUCT parts (glass
       and lights aside): the same positions, normals and colours, so the drawing and the walking can never part.
-   3. LIGHTS STAY LIT. The canopy's lamps are a child in a material the night does not dim; every other part's material is a
+   3. LIGHTS STAY LIT. The porch's lamp (and until mq-v384 the canopy's) is a child in a material the night does not dim; every other part's material is a
       tintable, and at night it darkens with the rest.
    4. THE ROOF OVER YOU GOES TO GLASS. With the player under the canopy, under the porch's roof and under the pergola's beams,
       at each camera stop, that structure is in t3Near's list and goes to glass as one; one tile out from under it, in front,
@@ -40,7 +40,7 @@
      built with) of the structure's STRUCT parts that are neither glass nor lit; each pane of glass with its parts of that
      alpha; the lamps with the lit parts. The parts are the ones the walking rule read (STRUCT), not built again here.
    · 3. Night is the clock at 22:00, given to t3Light (the clock the 3D camera reads): every tintable takes T3.tint, and the
-     lamps' colour stays white, its material outside T3.tintables. The lamps exist where the parts say `lit` (porch, canopy)
+     lamps' colour stays white, its material outside T3.tintables. The lamps exist where the parts say `lit` (the porch; the canopy too until mq-v384)
      and nowhere else.
    · 4. Under: a tile whose middle is inside the footprint, not shut, nearest the middle. At each of the four stops: in
      t3Near's list (the mesh itself, one entry), drawn see-through after draw3d (its material the glass t3Reveal made), and its

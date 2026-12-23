@@ -2253,3 +2253,27 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** Leaving the 3D camera still gets him off where he stands, with no roll back (nothing is in the way in the flat
   cameras, but the motorbike is there when the 3D camera is turned back on). A tram stop is not counted as a way out, so
   getting off on one leaves the motorbike on it, as before. Where the way back bends, it turns a quarter in one frame, as riding does.
+
+### 2026-12-23 · the canopy as one wide low gable, and four gaps in what may be joined (mq-v384)
+- **Asked** (his confirmed goal of 2026-12-22): one wide, low, pointed roof over the whole entrance, open at the front, standing on
+  the two buildings with nothing in the walkway; short posts holding it over their roofs, its open slats running past their edges;
+  pale timber, ribbed metal on it, a large pale metal ring hanging level under the middle; one long dark board level across the
+  front with a small palm between the words. And the four gaps left in the rules for joined structures, closed in the same work.
+- **Built.** `engine/shapes.js`, grep `THE CANOPY`: the shape is redrawn in place of the four-sided one with its hoop of lamps.
+  Alone it stands on four posts; each joined end stands on three piers on the building's roof instead, two short posts on each.
+  New setting `palm`. Its ring carries no lamps. `engine/engine.js`, grep `structTop`: a canopy's beams are held to the top of every
+  building they pass over, a pitched roof's peak, an entrance block and its crest and an urn with them; every corner of a pier has to
+  stand on a building; an arcade's wall may end at a building level with any part of its end; and the last way through a structure is
+  asked against all the others together, on any ground, a porch's way in with them, and the red says whether piers or a join close it.
+- **Checked.** `test/structures/canopy.js` measures it alone, raised, and joined at either end and both. The planted faults and what
+  each printed are in the headers of that file and of `test/lib/structures-seam.js`.
+- **After two reviews.** The last way through is asked by walking it: a roof carried to a building with nothing on the ground is
+  walked under all the way to that wall, and two pieces that each close half of it at opposite ends leave the way between them
+  (both had been refused). A roof in sections is held at the sections under the beams only, and a neighbour's ledge as far out as it
+  stands. The board goes up with the beams as the joins run out. The shape's check lets through nothing of the nine wrong shapes a
+  reviewer got past it.
+- **Rejected.** Laying the roof straight on the buildings with no short posts: it sat lower than what he had asked for, and he chose
+  the raised one from pictures of both.
+- **Cost**: 2244 triangles alone (2164 before), still one mesh and its name; with a palm, two names. No light of its own any more.
+- **Not done.** A pitched roof is held at its highest point under the canopy, not along its slope, so a canopy that would just clear
+  the slope can still be refused; it is never let through one.

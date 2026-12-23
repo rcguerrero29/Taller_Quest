@@ -1358,7 +1358,7 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
       says `a` under 1) a transparent child, as t3MeshBuild already does. `tag` is {structure:i, shape:s.shape}; `at` is
       {world, x, y} of the tile under the structure's middle (Math.floor of s.x and s.y), the one place a corner's two colours
       are mixed. Nothing is added per tile: a tile a structure shuts still stands nothing of its own (t3Build, grep STRUCTG).
-   2. LIGHTS. A part that says `lit:1` (the canopy's lamps) is drawn as t3Outlines draws a display's light: a child mesh in a
+   2. LIGHTS. A part that says `lit:1` (the porch's lamp) is drawn as t3Outlines draws a display's light: a child mesh in a
       MeshBasicMaterial, not a tintable, so the night does not dim it. t3MeshBuild draws `lit` as plain Lambert today, and
       the lit parts are LIFTED OUT HERE, as t3Outlines does (the builder's choice, 2026-12-11): t3MeshBuild builds every tile
       of every pack, and teaching it `lit` would make it read a key its one list (PARTKEYS) does not name, which test/prims.js
