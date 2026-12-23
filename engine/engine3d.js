@@ -1383,7 +1383,24 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
       t3Near's list unchanged.
    5. THE GROUND. The ground under a structure is painted as the plain floor it was (the seam's rule, held by its check). No
       shadow is cast under a roof, for now, as today: a later slice, if the pictures ask for it.
-   6. COST. Each structure's triangles and draw calls are what its parts bake to, counted by the check and printed. */
+   6. COST. Each structure's triangles and draw calls are what its parts bake to, counted by the check and printed.
+   7. THE NAME ON ITS BOARD (mq-v381). A part that says `slot:"name"` and carries words (`text`: the canopy's board, when the
+      world's `set` gives it a name) has them written on its front, as the test page writes them (test/structures-page.js,
+      nameOn): one flat child, two triangles and one draw call, laid on the board's own face and as large, its ground the
+      board's colour, its letters light, in one line made smaller until it fits. It is a tintable, so the night dims it as it
+      does the board; and it goes to glass with the body and comes back with it (t3Reveal), or the words would hang in the air
+      over you. The words are drawn, never read as markup. A board with no words has no child: it is drawn as it was. */
+const T3NAMEINK="#F2E4C4";
+function t3StructName(q){const W=1024,H=Math.max(32,Math.round(W*(q.h||0.1)/(q.w||0.1))),c=document.createElement("canvas");c.width=W;c.height=H;
+  const g=c.getContext("2d"),t=q.text.trim(),face=z=>"600 "+z+'px Georgia,"Times New Roman",serif';let z=Math.round(H*0.72);
+  g.fillStyle=tc(q.c||"#2A2421");g.fillRect(0,0,W,H);g.fillStyle=tc(T3NAMEINK);g.textAlign="center";g.textBaseline="middle";
+  g.font=face(z);while(z>10&&g.measureText(t).width>W*0.92){z-=2;g.font=face(z);}
+  g.fillText(t,W/2,H*0.54,W*0.96);
+  const tx=new THREE.CanvasTexture(c);tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;
+  const mt=new THREE.MeshLambertMaterial({map:tx});T3.tintables.push(mt);
+  const k=new THREE.Mesh(new THREE.PlaneGeometry(q.w||0.1,q.h||0.1),mt);k.rotation.set(q.rx||0,q.ry||0,q.rz||0,"YXZ");
+  k.position.set(q.x||0,q.y||0,q.z||0).add(new THREE.Vector3(0,0,(q.d||0.1)/2+0.004).applyEuler(k.rotation));   /* on the board's front, a hair out from it */
+  k.userData={name:true};return k;}
 function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L||!L.length)return;
   L.forEach((s,i)=>{const at={world,x:Math.floor(s.x),y:Math.floor(s.y)};
     const bare=q=>{const r=Object.assign({},q);delete r.lit;return r;},lit=s.parts.filter(q=>q.lit).map(bare);
@@ -1392,6 +1409,7 @@ function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L
       g.setAttribute("position",new THREE.Float32BufferAttribute(B.pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(B.nor,3));
       g.setAttribute("color",new THREE.Float32BufferAttribute(B.col,3));
       const k=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true}));k.userData={lit:true};m.add(k);}   /* not a tintable */
+    s.parts.filter(q=>q.slot==="name"&&typeof q.text==="string"&&q.text.trim()).forEach(q=>m.add(t3StructName(q)));   /* the name on its board (7) */
     m.t3Hide=s.parts.map(q=>{const B=t3BakeParts([q],h=>h,null),P=[];   /* each part's outline from above and its top (3) */
       for(let j=0;j<B.pos.length;j+=3)P.push([B.pos[j],B.pos[j+2]]);
       return {F:t3Hull(P),top:B.top};}).filter(q=>q.F.length&&q.top>-Infinity);
@@ -6241,6 +6259,10 @@ function t3Reveal(){
       u.glass3=Array.isArray(o.material)?o.material.map(mk):mk(o.material);}
     o.material=cut?u.glass3:u.solid3;
     o.renderOrder=cut?1500:0;                /* after the people, so it tints them instead of hiding them */
+    /* the name on a structure's board is the body's own face: it goes to the body's glass and comes back with it (grep "THE NAME ON ITS BOARD") */
+    if(u.structure!==undefined)o.children.forEach(k=>{const n=k.userData;if(!n||!n.name)return;
+      if(!n.solid3){n.solid3=k.material;const c=k.material.clone();c.transparent=true;c.opacity=u.glass3.opacity;c.depthWrite=false;n.glass3=c;}
+      k.material=cut?n.glass3:n.solid3;k.renderOrder=cut?1501:0;});
   });
   /* Paper taped to a wall goes with its wall. While the cutaway has any tile of that wall down to its stub, the string
      taped to it comes down too, or it is left standing in the air in front of whoever is behind the wall (Beto's room: an

@@ -4,9 +4,15 @@
    PLANTED (2026-12-12, each alone in a copy outside the repository, run there as `node test/structures.js`, each red): the
    peak raised ("its peak is at 6.080 (10.9 m)"); the hoop rods 0.1 short of the king post ("touching neither the king post
    nor the frame"); the sign board light ("#A47C52"); the slats twice as close ("its front face is 98% covered", after a
-   footing buried by the new slats). */
+   footing buried by the new slats).
+   PLANTED for the joins and their short posts (2026-12-22, mq-v383, the same way, each red): the join's beams starting 0.7 past
+   the ring ("its left beam at -1.72 is broken at 1.931 from the middle"); no slats laid across them ("has no slats at 2.150");
+   the three short posts all in the middle ("does not stand on one short post from 3.500 up to it"); the right end not built, and
+   built at the left ("it adds something at its left end, which joins nothing"); `rest` passed over ("from 2.600 up to it"); and
+   the shape telling the engine its posts stand higher than it builds them ("that is not where it is built"). */
 'use strict';
-module.exports = ({ ps, e, of, ext, f3, lum, M, span, named, sky, geo }) => {
+module.exports = h => {
+  const { ps, e, of, ext, f3, lum, M, span, named, sky, geo } = h;
   const R = [], [w, d] = span;
   if (e.hi < M(9) || e.hi > M(10)) R.push('its peak is at ' + f3(e.hi) + ' (' + (e.hi * 1.8).toFixed(1) + ' m), and a tall canopy over a row of one-storey shops peaks 9 to 10 m up (' + f3(M(9)) + ' to ' + f3(M(10)) + ')');
   if (e.x1 - e.x0 < 3.6 || e.z1 - e.z0 < 3.6) R.push('it is ' + f3(e.x1 - e.x0) + ' across and ' + f3(e.z1 - e.z0) + ' deep, and it covers the mouth of a walkway four tiles wide (3.6 or more each way)');
@@ -103,5 +109,34 @@ module.exports = ({ ps, e, of, ext, f3, lum, M, span, named, sky, geo }) => {
   /* what is open to the sky on top is its own part, marked: every slat, and the cap on the peak */
   if (slats.some(p => !p.top)) R.push(slats.filter(p => !p.top).length + ' of its slats are not marked open to the sky on top (top), and a later layer of snow finds them by that');
   if (!of('cap').some(p => p.top)) R.push('the cap on its peak is not marked open to the sky on top (top)');
+  /* RAISED AND JOINED (mq-v382). Raised, its posts stand where they stood and everything they carry goes up by as much; the
+     footings do not move. Joined, it is the one it was, and at that end only beams, slats and the short posts they rest on run
+     out over the roof beside it, all of them well over a person; what it does not take it refuses and leaves out.
+     PLANTED (2026-12-22, each red): the beams left behind as the roof goes up ("its post 4 reaches 3.180, not the beam it
+     carried"); the ring left behind ("its rod (part 79) goes up 0.001"); the short posts too long ("comes down to 2.800"); an
+     end let turn back, which only a wall's does ("told an end that turns back, it does not refuse it") */
+  { const J = (o, say) => { try { return h.build(o, say); } catch (err) { R.push('told ' + say + ', it throws: ' + err.message); return null; } }, UP = 0.82;
+    const low = q => q.filter(p => ext([p]).lo < 0.35), foot = q => JSON.stringify(low(q).map(p => { const b = ext([p]); return [b.x0, b.x1, b.z0, b.z1].map(f3); }));
+    const plain = J({}, 'nothing'), up = J({ rise: UP }, 'a rise of ' + UP);
+    if (plain && up) { if (foot(plain) !== foot(up)) R.push('raised by ' + UP + ', it does not stand on the ground it stood on');
+      if (plain.length !== up.length) R.push('raised by ' + UP + ', it has ' + up.length + ' parts, and ' + plain.length + ' before');
+      else plain.forEach((p, i) => { const a = ext([p]), b = ext([up[i]]); if (a.lo < 0.35) { if (p.part === 'post' && Math.abs(b.hi - a.hi - UP) > 1e-6) R.push('raised by ' + UP + ', its post ' + i + ' reaches ' + f3(b.hi) + ', not the beam it carried'); }
+        else if (Math.abs(b.lo - a.lo - UP) > 1e-6 || Math.abs(b.hi - a.hi - UP) > 1e-6) R.push('raised by ' + UP + ', its ' + p.part + ' (part ' + i + ') goes up ' + f3(b.lo - a.lo)); }); }
+    const beam = Math.min(...of('beam').map(p => ext([p]).lo)) + UP, bh = ext(of('beam')).x1;
+    [[[{ out: 1.5 }, null], 0.5], [[null, { out: 2, rest: 1.4 }], 1.4], [[{ out: 1, rest: 0.9 }, { out: 2.5, rest: 0.9 }], 0.9]].forEach(([J2, rest]) => { const say = 'joined ' + JSON.stringify(J2) + ', ', q = J({ rise: UP, join: J2 }, 'a rise and the joins ' + JSON.stringify(J2)); if (!q || !up) return;
+      if (JSON.stringify(q.slice(0, up.length)) !== JSON.stringify(up)) R.push(say + 'the canopy itself is not the one it builds with no join');
+      const more = q.slice(up.length), ends = typeof h.shape.joinEnds === 'function' ? h.shape.joinEnds({ rise: UP, join: J2 }) : []; if (more.some(p => p.part !== 'join')) R.push(say + 'a part it adds does not say it is a join');
+      J2.forEach((g, i) => { const sd = i ? 1 : -1, way = i ? 'right' : 'left', mine = more.filter(p => Math.sign(p.x) === sd), E = ends[i];
+        if (!g) { if (mine.length || E) R.push(say + 'it adds something at its ' + way + ' end, which joins nothing'); return; }
+        const B = mine.map(p => ext([p])), tip = 2 + g.out, over = (x, z, lo, hi) => B.some(b => sd * x > b.x0 - 1e-6 && sd * x < b.x1 + 1e-6 && z > b.z0 - 1e-6 && z < b.z1 + 1e-6 && b.lo >= lo - 1e-6 && b.hi <= hi + 1e-6);
+        /* three beams from the ring of beams to the tip, no break in them; slats over them, no more than a hand apart; a post under each beam */
+        for (const z of [-1.72, 0, 1.72]) { for (let x = bh + 0.001; x < tip - 0.01; x += 0.02) if (!over(x, z, beam, beam + 0.25)) { R.push(say + 'its ' + way + ' beam at ' + z + ' is broken at ' + f3(x) + ' from the middle'); break; }
+          const post = B.filter(b => b.hi <= beam + 0.01 && Math.abs((b.z0 + b.z1) / 2 - z) < 0.01 && Math.abs(Math.abs(b.x0 + b.x1) / 2 - (tip - 0.2)) < 0.01);
+          if (post.length !== 1 || Math.abs(post[0].hi - beam) > 0.01 || Math.abs(post[0].lo - (beam - rest)) > 1e-6) R.push(say + 'its ' + way + ' beam at ' + z + ' does not stand on one short post from ' + f3(beam - rest) + ' up to it'); }
+        let bare = 0; for (let x = bh + 0.02; x < tip - 0.02; x += 0.02) { bare = over(x, 0.8, beam + 0.2, beam + 0.4) ? 0 : bare + 0.02; if (bare > 0.2) { R.push(say + 'its ' + way + ' end has no slats at ' + f3(x) + ' from the middle'); break; } }
+        const all = ext(mine); if (Math.abs((sd > 0 ? all.x1 : -all.x0) - tip) > 0.06) R.push(say + 'its ' + way + ' end reaches ' + f3(sd > 0 ? all.x1 : -all.x0) + ', not ' + f3(tip)); if (all.lo < beam - rest - 1e-6) R.push(say + 'a part of its ' + way + ' end comes down to ' + f3(all.lo) + ', under its short posts\' foot');
+        if (!E || E.at.length !== 3 || E.at.some(([x, z], k) => Math.abs(x - sd * (tip - 0.2)) > 1e-6 || Math.abs(z - [-1.72, 0, 1.72][k]) > 1e-6) || Math.abs(E.foot - (beam - rest)) > 1e-6 || Math.abs(E.beam - beam) > 1e-6 || !E.boxes.some(b => b[0] <= all.x0 + 0.08 && b[2] >= all.x1 - 0.08 && b[1] <= all.z0 + 1e-6 && b[3] >= all.z1 - 1e-6)) R.push(say + 'it says its ' + way + ' end stands at ' + JSON.stringify(E) + ', and that is not where it is built'); }); });
+    [['a rise below the ground', { rise: -0.1 }], ['a rise too high', { rise: 2.01 }], ['a rise in words', { rise: '1' }], ['a join that is no list', { join: 1 }], ['an end that turns back', { join: [{ out: 1, back: 0.5 }, null] }], ['a short post too long', { join: [{ out: 1, rest: 2.01 }, null] }], ['a short post of nothing', { join: [{ out: 1, rest: 0 }, null] }], ['an end too far out', { join: [null, { out: 3.01 }] }]].forEach(([say, o]) => {
+      const q = J(o, say); if (typeof h.shape.refused !== 'function' || !h.shape.refused(o).length) R.push('told ' + say + ', it does not refuse it'); if (q && plain && JSON.stringify(q) !== JSON.stringify(plain)) R.push('told ' + say + ', it builds something other than the canopy as it is'); }); }
   return R;
 };

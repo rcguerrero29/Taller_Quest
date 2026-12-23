@@ -4,7 +4,8 @@
    PLANTED (2026-12-12, each alone in a copy outside the repository, run there as `node test/structures.js`, each red): the
    arches springing at 1.6 ("under 3 m"); the keystones one depth at every depth ("does not follow the depth", after its
    footprint line "it reaches out of the footprint it says"); the arcade taking its deepest depth, 1.5, as out of range and
-   building the default ("at a depth of 1.5 … it says its footprint is 0.7 deep"). */
+   building the default ("at a depth of 1.5 … it says its footprint is 0.7 deep").
+   PLANTED (2026-12-22, mq-v383): the ground a join says it is over cut to a third ("is not the ground it stands on"). */
 'use strict';
 const rgb = h => { const n = parseInt(String(h || '#000000').slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const rules = (ps, { ext, f3, lum, M, span }) => {
@@ -293,6 +294,30 @@ module.exports = h0 => {
     if (!Array.isArray(b) || bareOf(a) !== bareOf(b)) R.push(at(d) + 'told a name beside it, it builds something other than it builds told the depth alone (but for the words on it), and a name changes nothing but the words');
     if (spanOf && JSON.stringify(spanOf(both, 'at ' + say)) !== JSON.stringify(spanOf({ depth: d }, 'at a depth of ' + d)))
       R.push(at(d) + 'told a name beside it, it says a footprint of ' + JSON.stringify(spanOf(both, 'at ' + say)) + ', and told the depth alone ' + JSON.stringify(spanOf({ depth: d }, 'at a depth of ' + d)) + ': a name does not change where it stands'); });
+  /* JOINED (mq-v382): told an end carries on to a building, the arcade is the one it was, part for part, and past that end
+     stands the same wall, solid from the floor to its top all the way out, and all the way back where it turns; the other end
+     and the way through are left as they were. What it does not take it refuses, and builds as if it had not been told.
+     PLANTED (2026-12-22, each red): a slit left at each side of the join ("its wall is open 0.020 past the arches"); the end not
+     turned back ("its end is open 0.020 back toward the building"); the two ends changed about ("it adds 5 parts at the end
+     that joins nothing"); no limit on how far out ("told an end too far out, it does not refuse it") */
+  { const YT = Math.max(...ps.map(p => p.part === 'cap' ? ext([p]).hi : 0)), J = (o, say) => { try { return build(o, say); } catch (err) { R.push('told ' + say + ', it throws: ' + err.message); return null; } };
+    const solid = (q, x, z) => { const hit = q.filter(p => { const b = ext([p]); return x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1; }).map(p => ext([p])).sort((a, b) => a.lo - b.lo);
+      let y = 0; hit.forEach(b => { if (b.lo <= y + 1e-6) y = Math.max(y, b.hi); }); return y; };
+    [[0.5, { out: 1 }, null], [0.5, null, { out: 1.05, back: 0.85 }], [1.5, { out: 0.3, back: 0.3 }, { out: 0.55 }]].forEach(([d, a, b]) => { const say = 'a depth of ' + d + ' and the joins ' + JSON.stringify([a, b]);
+      const q = J({ depth: d, join: [a, b] }, say), base = J({ depth: d }, 'a depth of ' + d); if (!q || !base) return;
+      if (JSON.stringify(q.slice(0, base.length)) !== JSON.stringify(base)) R.push('told ' + say + ', the arches themselves are not the ones it builds with no join');
+      const more = q.slice(base.length), ends = typeof h.shape.joinEnds === 'function' ? h.shape.joinEnds({ depth: d, join: [a, b] }) : [];
+      if (more.some(p => p.part !== 'join')) R.push('told ' + say + ', a part it adds does not say it is a join');
+      [a, b].forEach((e, i) => { const sd = i ? 1 : -1, side = more.filter(p => Math.sign(p.x) === sd), w2 = span[0] / 2;
+        if (!e) { if (side.length) R.push('told ' + say + ', it adds ' + side.length + ' parts at the end that joins nothing'); if (ends[i]) R.push('told ' + say + ', it says where an end that joins nothing meets a building'); return; }
+        for (let x = 0.02; x < e.out - 0.01; x += 0.05) for (const z of [-d / 2 + 0.03, 0, d / 2 - 0.03]) if (solid(q, sd * (w2 + x), z) < YT - 1e-6) { R.push('told ' + say + ', its wall is open ' + f3(x) + ' past the arches, at ' + f3(z) + ' of its depth: it is solid to its top (' + f3(YT) + ')'); return; }
+        for (let z = 0.02; z < (e.back || 0) - 0.01; z += 0.05) if (solid(q, sd * (w2 + e.out - 0.03), -d / 2 - z) < YT - 1e-6) { R.push('told ' + say + ', its end is open ' + f3(z) + ' back toward the building'); return; }
+        const p = ends[i] && ends[i].at[0], bx = ends[i] ? ends[i].boxes : [], mid = [sd * (w2 + e.out / 2), 0], far = [sd * (w2 + e.out - 0.05), -d / 2 - (e.back || 0) + 0.02], under = q => bx.some(b => q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]);
+        if (!under(mid) || !under(far)) R.push('told ' + say + ', the ground it says its join is over is not the ground it stands on (' + JSON.stringify(bx) + ')');
+        if (!p || Math.abs(p[0] - sd * (w2 + e.out)) > 0.1 || Math.abs(p[1] + d / 2 + (e.back || 0)) > 0.1) R.push('told ' + say + ', it says its end is at ' + JSON.stringify(p) + ', and its wall ends at ' + f3(sd * (w2 + e.out)) + ', ' + f3(-d / 2 - (e.back || 0))); }); });
+    [['a join that is no list', { join: { out: 1 } }], ['a list of one', { join: [null] }], ['an end of nothing', { join: [{ out: 0 }, null] }], ['an end too far out', { join: [{ out: 3.01 }, null] }], ['an end in words', { join: [null, { out: '1' }] }],
+      ['an end turned back too far', { join: [{ out: 1, back: 1.51 }, null] }], ['an end that says something else', { join: [{ out: 1, up: 1 }, null] }], ['an end that is a number', { join: [1, null] }]].forEach(([say, o]) => {
+      const q = J(o, say); if (typeof h.shape.refused !== 'function' || !h.shape.refused(o).length) R.push('told ' + say + ', it does not refuse it'); if (q && JSON.stringify(q) !== JSON.stringify(ps)) R.push('told ' + say + ', it builds something other than the arcade with no join'); }); }
   /* WHAT ONE BUILD HANDS BACK IS ITS OWN, asked last because it changes what it is handed: told nothing, and told its deepest,
      a caller changes every part it was handed and adds one; built the same way again, it is what it was (by its fingerprint,
      and the deepest as it was first built), not the changed parts. A build that hands out one list to every caller shares

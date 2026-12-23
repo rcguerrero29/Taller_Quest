@@ -4,7 +4,7 @@
    route the seam's check stands its arcade (test/lib/structures-seam.js), never in any pack's content.
    1. ONE MESH EACH. A page standing one of each of the library's five structures (porch, arcade, canopy, pergola, planter bed,
       at their turns and settings) has, in the 3D camera, exactly one mesh tagged {structure:i, shape} for each, and nothing
-      else new in the world's group but their glass and light children.
+      else new in the world's group but their glass and light children and the name on a board (8).
    2. WHAT YOU SEE IS WHAT BLOCKS YOU. Each mesh's solid bytes are t3BakeParts of exactly that structure's STRUCT parts (glass
       and lights aside): the same positions, normals and colours, so the drawing and the walking can never part.
    3. LIGHTS STAY LIT. The canopy's lamps are a child in a material the night does not dim; every other part's material is a
@@ -16,6 +16,13 @@
       triangles as on the base engine, and t3Near answers the same.
    6. THE COST, COUNT-ONLY. Each structure's triangles and draw calls, printed.
    7. A PICTURE. The five standing, at phone width, from the game's own camera, saved where the session asks (never in git).
+   8. THE NAME ON ITS BOARD (mq-v381). A canopy with a name has exactly one more child, the name: flat, just before its
+      board's face, inside the board's edges, facing out; its picture carries the light letters on the board's dark; the night
+      dims it as it does the board; under glass it is as see-through as the body, and it comes back with it; it changes pixels
+      of the game's own camera. With no name, blanks, or a name that is not words, there is no such child. And whichever way the
+      canopy is turned, its board hangs on its front (toward +y at turn 0, -x at 1, -y at 2, +x at 3, written down here and not
+      asked of the engine), the name faces that way, and somebody standing in front of it reads the words asked: the scene is
+      drawn square on to the board and what comes back is held to the words, and to the words mirrored and upside down.
 
    HOW EACH IS ASKED (the builder's, 2026-12-11).
    · THE PAGE. A patch of the pack's own plain floor, 12 tiles across and 7 deep, no place a person is stood on inside it, is
@@ -64,6 +71,13 @@
      STRUCT3D_SHOTS=<folder>, the four frames, a close view of each structure (the same scene, the camera moved in on its
      front, the player stood on the nearest tile out of its frame) and the player under the canopy with it
      gone to glass are saved there as PNG files.
+   PLANTED for the name on the board (2026-12-22, each alone in a copy outside the repository, every one red): the name
+   never drawn; drawn on the back of the board; mirrored; mirrored only where the board is turned; upside down; other words in
+   its place; no words on it; its own turn ignored; its step out from the board not turned with it; not washed by the night;
+   left solid while its board is glass; still glass once the board is solid; a blank name given a board of its own; the board
+   hung at the back of the canopy ("the board of the canopy hangs -1.90 from its middle toward its front, and turned 0 its
+   front faces down the rows"); and the engine turning the canopy the other way round, and back to front. The last three are red
+   in test/lib/structures-seam.js as well.
    PLANTED (2026-12-11, each alone in a copy of the repository outside it, run against this file; written here on 2026-12-12
    from the builder's, the reviewer's and the fixer's reports, which are not in this repository; pull request 195 sums them
    up).
@@ -109,7 +123,7 @@ const LAYOUT = (a, b) => ({
   structures: [
     { shape: 'porch', x: a + 1.5, y: b + 3, turn: 0 },
     { shape: 'arcade', x: a + 9.5, y: b + 6.5, turn: 0 },
-    { shape: 'canopy', x: a + 9, y: b + 2, turn: 0, set: { name: '' } },
+    { shape: 'canopy', x: a + 9, y: b + 2, turn: 0, set: { name: 'Los Jacarandas' } },
     { shape: 'pergola', x: a + 4.5, y: b + 2.5, turn: 0 },
     { shape: 'planterBed', x: a + 5, y: b + 6, turn: 0 },
   ],
@@ -147,8 +161,67 @@ function inPage([id, L]) {
       if (o.position.lengthSq() || o.rotation.x || o.rotation.y || o.rotation.z || o.scale.x !== 1 || o.scale.y !== 1 || o.scale.z !== 1)
         R.push('the ' + s.shape + '\'s mesh is moved, turned or scaled (' + o.position.toArray() + ' / ' + [o.rotation.x, o.rotation.y, o.rotation.z] + ' / ' + o.scale.toArray() + '): its parts are already where the walking rule read them');
       o.children.forEach(k => { const ku = k.userData || {};
-        if (!(ku.glass || ku.lit)) R.push('the ' + s.shape + '\'s mesh has a child that is neither glass nor a light: ' + JSON.stringify(ku));
+        if (ku.name === true) return;   /* the name on its board: how many, and where, is asked below (8) */
+        if (!(ku.glass || ku.lit)) R.push('the ' + s.shape + '\'s mesh has a child that is neither glass nor a light nor a name: ' + JSON.stringify(ku));
         if (k.position.lengthSq() || k.rotation.x || k.rotation.y || k.rotation.z || k.scale.x !== 1) R.push('a child of the ' + s.shape + '\'s mesh is moved, turned or scaled'); }); });
+    /* ── 8 · THE NAME ON ITS BOARD ── (its pixels are asked with the picture, its glass with the roof over you) */
+    const nameOf = o => o.children.filter(k => k.userData && k.userData.name), boards = s => s.parts.filter(p => p.slot === 'name' && typeof p.text === 'string' && p.text.trim());
+    /* what a person in front of the board reads: the board as the 3D camera's own scene draws it, looked at square on from a hair in
+       front of it, against the words as this file writes them. Each picture is cut to its letters and laid on one small grid, so
+       their size and place are not in it; then the two must agree, and agree far better than the same words mirrored, upside
+       down or both */
+    const readsAs = (k, words, way, how) => { const gw = 160, gh = 40, W = 640, H = Math.max(16, Math.round(W * k.geometry.parameters.height / k.geometry.parameters.width));
+      const grid = (lum, w, h) => { let hi = 0, x0 = w, x1 = -1, y0 = h, y1 = -1; for (let q = 0; q < w * h; q++) hi = Math.max(hi, lum[q]);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lum[y * w + x] > 0.55 * hi) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        if (!(hi > 40 && x1 - x0 > 20 && y1 - y0 > 4 && (x1 - x0 < w - 2))) return null;
+        const G = new Float64Array(gw * gh), N = new Float64Array(gw * gh); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const q = Math.floor((y - y0) * gh / (y1 - y0 + 1)) * gw + Math.floor((x - x0) * gw / (x1 - x0 + 1)); G[q] += lum[y * w + x]; N[q]++; }
+        return G.map((v, q) => N[q] ? v / N[q] : 0); };
+      const like = (A, B, mx, my) => { let a = 0, b = 0, ab = 0, aa = 0, bb = 0; const n = gw * gh; for (let q = 0; q < n; q++) { a += A[q] / n; b += B[q] / n; }
+        for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const p = A[y * gw + x] - a, r = B[(my ? gh - 1 - y : y) * gw + (mx ? gw - 1 - x : x)] - b; ab += p * r; aa += p * p; bb += r * r; } return ab / Math.sqrt(aa * bb || 1); };
+      const c = document.createElement('canvas'); c.width = 1600; c.height = 200; const g = c.getContext('2d'); g.fillStyle = 'black'; g.fillRect(0, 0, 1600, 200); g.fillStyle = 'white'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '600 120px Georgia,"Times New Roman",serif'; g.fillText(words, 800, 100, 1500); const d = g.getImageData(0, 0, 1600, 200).data, want = grid(Float64Array.from({ length: 1600 * 200 }, (v, q) => d[q * 4]), 1600, 200);
+      const rd = T3.renderer, rt = new THREE.WebGLRenderTarget(W, H), hw = k.geometry.parameters.width / 2, hh = k.geometry.parameters.height / 2, cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.001, 0.03), px4 = new Uint8Array(W * H * 4), was = rd.getRenderTarget();
+      k.updateMatrixWorld(true); const at = new THREE.Vector3().setFromMatrixPosition(k.matrixWorld); cam.position.set(at.x + way[0] * 0.02, at.y, at.z + way[1] * 0.02); cam.lookAt(at.x, at.y, at.z); cam.updateMatrixWorld(true);
+      try { rd.setRenderTarget(rt); rd.clear(); rd.render(T3.scene, cam); rd.readRenderTargetPixels(rt, 0, 0, W, H, px4); } finally { rd.setRenderTarget(was); rt.dispose(); }
+      const seen = grid(Float64Array.from({ length: W * H }, (v, q) => { const o = ((H - 1 - Math.floor(q / W)) * W + q % W) * 4; return 0.3 * px4[o] + 0.59 * px4[o + 1] + 0.11 * px4[o + 2]; }), W, H);   /* the picture's first row is its lowest */
+      if (!want) return 'could not be held to its words, for this page wrote none of its own'; if (!seen) return 'shows no letters to somebody in front of it';
+      const right = like(seen, want, 0, 0), other = [['mirrored', like(seen, want, 1, 0)], ['upside down', like(seen, want, 0, 1)], ['turned half round', like(seen, want, 1, 1)]].sort((p, q) => q[1] - p[1])[0];
+      if (other[1] > right && other[1] >= 0.6) return 'is read ' + other[0] + ' by somebody in front of it (alike by ' + other[1].toFixed(2) + ' so, and by ' + right.toFixed(2) + ' the right way)';
+      if (right < 0.8) return 'does not read "' + words + '" to somebody in front of it (alike by ' + right.toFixed(2) + ', and it is 0.8 or more)';
+      how.push(right.toFixed(2) + ' (' + other[0] + ' ' + other[1].toFixed(2) + ')'); return null; };
+    const FRONTS = [[0, 1], [-1, 0], [0, -1], [1, 0]], WN = ['down the rows', 'west', 'up the rows', 'east'];   /* the way a front faces, by its turn */
+    let named8 = 0; const read8 = [];
+    const board8 = (o, s, where) => { const ks = nameOf(o), bs = boards(s), way = FRONTS[s.turn];
+      if (ks.length !== bs.length) { R.push(where + ' has ' + ks.length + ' name(s) drawn, and ' + bs.length + ' of its parts carry words'); return; }
+      ks.forEach((k, j) => { named8++; const E = t3BakeParts([bs[j]], tc, null).pos, P = k.geometry.attributes.position, out = v => v.x * way[0] + v.z * way[1], along = v => v.x * way[1] - v.z * way[0];
+        const B = [], c = []; for (let q = 0; q < E.length; q += 3) B.push(new THREE.Vector3(E[q], E[q + 1], E[q + 2]));
+        k.updateMatrixWorld(true); for (let q = 0; q < P.count; q++) c.push(new THREE.Vector3().fromBufferAttribute(P, q).applyMatrix4(k.matrixWorld));
+        const mm = f => [Math.min(...B.map(f)), Math.max(...B.map(f))], [bo0, bo1] = mm(out), [ba0, ba1] = mm(along), [by0, by1] = mm(v => v.y), mid = s.x * way[0] + s.y * way[1];
+        if (bo1 - bo0 > 0.1 || ba1 - ba0 < 1) R.push('the board of ' + where + ' is ' + (bo1 - bo0).toFixed(2) + ' deep and ' + (ba1 - ba0).toFixed(2) + ' wide seen from ' + WN[s.turn] + ', and it hangs flat across the front, which faces ' + WN[s.turn]);
+        if (!(bo0 - mid > 1)) R.push('the board of ' + where + ' hangs ' + (bo0 - mid).toFixed(2) + ' from its middle toward its front, and turned ' + s.turn + ' its front faces ' + WN[s.turn] + ': more than a tile that way');
+        const n = new THREE.Vector3(0, 0, 1).transformDirection(k.matrixWorld);
+        if (out(n) < 0.999) R.push('the name on ' + where + ' faces (' + n.toArray().map(v => v.toFixed(2)) + '), and its front faces ' + WN[s.turn]);
+        if (c.some(v => along(v) < ba0 - 1e-4 || along(v) > ba1 + 1e-4 || v.y < by0 - 1e-4 || v.y > by1 + 1e-4)) R.push('the name on ' + where + ' reaches past the edges of its board');
+        if (c.some(v => !(out(v) > bo1 + 1e-4 && out(v) < bo1 + 0.02))) R.push('the name on ' + where + ' lies ' + (out(c[0]) - bo1).toFixed(3) + ' out from its board\'s face, and it lies on it (0 to 0.02)');
+        const im = k.material.map && k.material.map.image; if (!im || !im.getContext) { R.push('the name on ' + where + ' has no picture of its words'); return; }
+        const D = im.getContext('2d').getImageData(0, 0, im.width, im.height).data; let light = 0, dark = 0; for (let q = 0; q < D.length; q += 4) { const l = 0.3 * D[q] + 0.59 * D[q + 1] + 0.11 * D[q + 2]; if (l > 170) light++; else if (l < 80) dark++; }
+        if (!(light > 0.02 * D.length / 4 && dark > 0.5 * D.length / 4)) R.push('the picture of the name on ' + where + ' is ' + (100 * light / (D.length / 4)).toFixed(1) + '% light and ' + (100 * dark / (D.length / 4)).toFixed(1) + '% dark, and it is light letters on a dark board');
+        const why = readsAs(k, bs[j].text.trim(), way, read8); if (why) R.push('the name on ' + where + ' ' + why); }); };
+    M.forEach(o => { const s = S[o.userData.structure]; if (boards(s).length || nameOf(o).length) board8(o, s, 'the ' + s.shape); });
+    if (!named8) R.push('no planted structure has a name, so the name on its board was not asked');
+    /* and turned each way: the canopy stood where it stands, its parts turned by the engine as a declaration's are (its footprint is square, so
+       it takes the same ground), drawn again and asked the same; then put back */
+    { const i = S.findIndex(s => boards(s).length), s = S[i];
+      if (s) { const was = { turn: s.turn, parts: s.parts }; let n8 = 0; if (SHAPES[s.shape].span[0] !== SHAPES[s.shape].span[1]) R.push('the ' + s.shape + ' is not square, so it was not turned where it stands');
+        [1, 2, 3].forEach(turn => { s.turn = turn; s.parts = structParts({ shape: s.shape, x: s.x, y: s.y, turn, set: s.set }, SHAPES); T3.dirty++; draw3d();
+          const o = mine().find(q => q.userData.structure === i); n8++; if (!o || !boards(s).length) R.push('the ' + s.shape + ' turned ' + turn + ' is not drawn with its name'); else board8(o, s, 'the ' + s.shape + ' turned ' + turn); });
+        s.turn = was.turn; s.parts = was.parts; T3.dirty++; draw3d();
+        if (named8 !== 1 + n8) R.push('the name was asked at ' + named8 + ' turns of the ' + s.shape + ', and it is the four');
+        said.push('the name on the ' + s.shape + '\'s board on its front and facing out at all four turns, read back from in front of it, alike to the words asked (and to them turned over, at most) by ' + read8.join(', ')); } }
+    { const i = S.findIndex(s => boards(s).length), p = i >= 0 && boards(S[i])[0], was = p && p.text;
+      if (p) { [['no name', ''], ['blanks for a name', '   '], ['a number for a name', 7], ['nothing at all', undefined]].forEach(([how, v]) => { p.text = v; T3.dirty++; draw3d(); const o = mine().find(q => q.userData.structure === i);
+          if (!o || nameOf(o).length) R.push('with ' + how + ' the ' + S[i].shape + ' still has a name drawn on its board'); });
+        p.text = was; T3.dirty++; draw3d(); } }
     /* nothing per tile: the 'none stood' build below empties STRUCT but leaves the letter on the shut tiles, so a piece stood on
        a shut tile would be on both sides of it; asked here, by the tiles the structures shut */
     const shutK = new Set([].concat(...S.map(s => s.shut.map(t => t.join(',')))));
@@ -184,7 +257,7 @@ function inPage([id, L]) {
       if (li.length === 1 && lit.length) { const e = same(li[0].geometry, t3BakeParts(lit, tc, at), 'the ' + s.shape + '\'s lamps'); if (e) R.push(e);
         if (!li[0].material.isMeshBasicMaterial) R.push('the ' + s.shape + '\'s lamps are drawn in a ' + li[0].material.type + ', which the night dims');
         if (T3.tintables.indexOf(li[0].material) >= 0) R.push('the ' + s.shape + '\'s lamps are in the time of day\'s wash'); }
-      [o.material].concat(gl.map(k => k.material)).forEach((m, j) => { if (T3.tintables.indexOf(o.userData.solid3 && j === 0 ? o.userData.solid3 : m) < 0) R.push('the ' + s.shape + '\'s ' + (j ? 'glass' : 'solid') + ' material is not tinted by the time of day'); });
+      [o.material].concat(gl.concat(nameOf(o)).map(k => k.userData.solid3 || k.material)).forEach((m, j) => { if (T3.tintables.indexOf(o.userData.solid3 && j === 0 ? o.userData.solid3 : m) < 0) R.push('the ' + s.shape + '\'s ' + (j ? 'glass or name' : 'solid') + ' material is not tinted by the time of day'); });
       cost.push({ shape: s.shape, tris: tris(o) + o.children.reduce((n, k) => n + tris(k), 0), calls: 1 + o.children.length, parts: P.length }); });
     if (!S.some(s => s.parts.some(q => q.lit))) R.push('no planted structure has a lit part, so whether lamps stay lit was not asked');
     { const N = class extends D0 { constructor(...a) { if (a.length) super(...a); else { super(); this.setHours(22, 0, 0, 0); } } static now() { return D0.now(); } };
@@ -192,7 +265,7 @@ function inPage([id, L]) {
       const night = T3.tint.clone();
       if (night.r === 1 && night.g === 1 && night.b === 1) R.push('the clock at 22:00 left the time of day\'s wash white, so whether the structures darken at night was not asked');
       mine().forEach(o => { const s = S[o.userData.structure];
-        [o.userData.solid3 || o.material].concat(o.children.filter(k => k.userData.glass).map(k => k.material)).forEach(m => { if (!m.color.equals(night)) R.push('at night the ' + s.shape + '\'s material is ' + m.color.getHexString() + ', and the rest of the world is ' + night.getHexString()); });
+        [o.userData.solid3 || o.material].concat(o.children.filter(k => k.userData.glass || k.userData.name).map(k => k.userData.solid3 || k.material)).forEach(m => { if (!m.color.equals(night)) R.push('at night the ' + s.shape + '\'s material is ' + m.color.getHexString() + ', and the rest of the world is ' + night.getHexString()); });
         o.children.filter(k => k.userData.lit).forEach(k => { if (!(k.material.color.r === 1 && k.material.color.g === 1 && k.material.color.b === 1)) R.push('at night the ' + s.shape + '\'s lamps are dimmed to ' + k.material.color.getHexString()); }); });
       t3Light(); }
     /* ── 4 · THE ROOF OVER YOU GOES TO GLASS ── */
@@ -202,6 +275,8 @@ function inPage([id, L]) {
     const glassy = o => !!(o.userData.glass3 && o.material === o.userData.glass3);
     const lamps0 = new Map(); mine().forEach(o => o.children.forEach(c => { if (c.userData && c.userData.lit) lamps0.set(c, c.material); }));
     let sides = 0, asked4 = 0;
+    const nameGlass = (o, glass, at) => nameOf(o).forEach(k => { const m = k.material, ok = glass ? m.transparent && m.opacity === o.material.opacity && !m.depthWrite && m.map === (k.userData.solid3 || m).map : !m.transparent && m.opacity === 1 && k.renderOrder === 0;
+      if (!ok || !k.visible) R.push(at + ', the name on its board is drawn ' + (k.visible ? (m.transparent ? 'see-through, ' + m.opacity : 'solid') : 'not at all') + ' while the board is ' + (glass ? 'glass, ' + o.material.opacity : 'solid')); });
     ['canopy', 'porch', 'pergola'].forEach(name => { const i = S.findIndex(s => s.shape === name), s = S[i], o = mine().find(q => q.userData.structure === i);
       if (!s || !o) { R.push('no ' + name + ' stands, so standing under one was not asked'); return; }
       const shut = new Set(s.shut.map(t => t.join(','))), mx = (s.foot[0] + s.foot[2]) / 2, my = (s.foot[1] + s.foot[3]) / 2;
@@ -218,6 +293,7 @@ function inPage([id, L]) {
            material only): the very material it was built with, opaque, drawn in the ordinary order */
         else o.children.forEach(c => { if (!(c.userData && c.userData.lit)) return;
           if (c.material !== lamps0.get(c) || c.material.transparent || c.material.opacity !== 1 || c.renderOrder !== 0) R.push('under the ' + name + ' at (' + ux0 + ',' + uy0 + '), camera stop ' + k + ', its body gone to glass, its lamps are ' + (c.material !== lamps0.get(c) ? 'drawn in another material' : 'see-through (opacity ' + c.material.opacity + ', order ' + c.renderOrder + ')') + ', and they stay lit and solid'); });
+        if (glassy(o)) nameGlass(o, true, 'under the ' + name + ' at (' + ux0 + ',' + uy0 + '), camera stop ' + k);
         /* out: toward the camera, a tile at a time, until the tile's middle is outside its footprint */
         const dx = Math.round(Math.sin(k * Math.PI / 2)), dy = Math.round(Math.cos(k * Math.PI / 2));
         let x = ux0, y = uy0; while (inFoot(s, x, y)) { x += dx; y += dy; }
@@ -228,7 +304,7 @@ function inPage([id, L]) {
         if (!out) { R.push('no tile out from under the ' + name + ' at stop ' + k + ' is one a person may stand on, so stepping out was not asked'); continue; }
         if (nearOf(out[0], out[1], k).some(p => p.o === o)) R.push('one tile out from under the ' + name + ', at (' + out + '), camera stop ' + k + ', it is still in t3Near\'s list');
         stand(out[0], out[1]); draw3d();
-        if (glassy(o)) R.push('one tile out from under the ' + name + ', at (' + out + '), camera stop ' + k + ', it is still drawn see-through'); } });
+        if (glassy(o)) R.push('one tile out from under the ' + name + ', at (' + out + '), camera stop ' + k + ', it is still drawn see-through'); else nameGlass(o, false, 'one tile out from under the ' + name + ', camera stop ' + k); } });
     said.push('standing under the canopy, the porch and the pergola at every camera stop (' + asked4 + '), each in the list once and see-through, and solid again one tile out' + (sides ? ' (' + sides + ' of them out to the side, the building standing toward the camera)' : ''));
     { const ib = S.findIndex(s => s.shape === 'planterBed'), ic = S.findIndex(s => s.shape === 'canopy'), ob = mine().find(q => q.userData.structure === ib), oc = mine().find(q => q.userData.structure === ic);
       const n = nearOf(L.hero[0], L.hero[1], 0).map(p => p.o);
@@ -430,7 +506,7 @@ module.exports = async function structures3d({ browser, file, page, boot }) {
       return { ok: !!draw3d() && !T3.fail, n: (STRUCT[id] || []).length }; }, [id, L]);
     if (!setup.ok) F.push('the phone-width page with the five planted did not render in 3D');
     else {
-      const seen = new Array(setup.n).fill(0), body = new Array(setup.n).fill(0);
+      const seen = new Array(setup.n).fill(0), body = new Array(setup.n).fill(0); let word = 0;
       for (let k = 0; k < 4; k++) {
         const d = await pp.evaluate(([k]) => { T3.yaw = k * Math.PI / 2; T3.turn = null; draw3d();
           const c = T3.renderer.domElement, W = c.width, H = c.height, rt = new THREE.WebGLRenderTarget(W, H), grab = () => { const b = new Uint8Array(W * H * 4);
@@ -441,13 +517,15 @@ module.exports = async function structures3d({ browser, file, page, boot }) {
           /* the whole of it, and its own body alone (its lamps and glass, children with materials of their own, left drawn) */
           M.forEach(o => { const was = o.visible; o.visible = false; const n = differ(grab()); o.visible = was;
             const mv = o.material.visible; o.material.visible = false; const ns = differ(grab()); o.material.visible = mv;
-            out[o.userData.structure] = { n, ns }; });
+            const nk = o.children.filter(q => q.userData && q.userData.name).reduce((t, q) => { const v = q.visible; q.visible = false; const c = differ(grab()); q.visible = v; return t + c; }, 0);
+            out[o.userData.structure] = { n, ns, nk }; });
           rt.dispose(); T3.renderer.render(T3.scene, T3.cam); return { out, W, H }; }, [k]);
-        d.out.forEach((c, i) => { seen[i] += c.n; body[i] += c.ns; });
+        d.out.forEach((c, i) => { seen[i] += c.n; body[i] += c.ns; word += c.nk; });
         if (shots) await pp.screenshot({ path: path.join(shots, 'game-camera-stop-' + k + '.png') });
       }
       seen.forEach((n, i) => { if (!n) F.push('the ' + L.structures[i].shape + ' changes no pixel of the game\'s own camera at any of the four stops, from the middle of the patch'); });
       body.forEach((n, i) => { if (!n) F.push('the ' + L.structures[i].shape + '\'s own body (not its lamps or glass) changes no pixel of the game\'s own camera at any of the four stops'); });
+      if (!word) F.push('the name on the canopy\'s board changes no pixel of the game\'s own camera at any of the four stops, from the middle of the patch');
       if (shots) {
         for (let i = 0; i < setup.n; i++) {
           /* the game's own loop draws its camera again every frame: held still (draw3d stood in for) while the close view is taken */
