@@ -236,6 +236,8 @@ function reds(lib) {
     ['bounds', 'a canopy over the south edge', { t: [g1(Cn, 'y', 18.5)] }],
     ['bounds', 'an arcade turned across the east edge', { t: [{ shape: 'arcade', x: 29.5, y: 10, turn: 2 }] }],
     ['bounds', 'an arcade a tile and a half deep over the south edge, which only its depth takes over', { t: [{ shape: 'arcade', x: 10.5, y: 19.5, turn: 0, set: { depth: 1.5 } }] }],
+    ['bounds', 'a canopy six tiles deep over the south edge, which only its depth takes over', { t: [{ shape: 'canopy', x: 15, y: 17.5, turn: 0, set: { depth: 6 } }] }],
+    ['set', 'a canopy deeper than it may be', { t: [g1(Cn, 'set', { depth: 9 })] }],
     ['floor', 'a canopy on a "#"', { t: [{ shape: 'canopy', x: 20, y: 15, turn: 0 }] }],
     ['floor', 'a canopy over a building from an outline', { t: [{ shape: 'canopy', x: 22, y: 5, turn: 0 }] }],
     ['floor', 'a canopy over the place a person is stood', { t: [{ shape: 'canopy', x: 15, y: 10, turn: 0 }] }, { places: [PLACE(14, 9, 'a planted door\'s landing')] }],
@@ -612,7 +614,7 @@ function nodeCheck(argv) {
       const o0 = Math.min(...o), o1 = Math.max(...o), a0 = Math.min(...a), a1 = Math.max(...a);
       if (!(o0 > 1 && o1 - o0 < 0.1 && a1 - a0 > 1 && Math.abs(a0 + a1) < 1e-3)) F.push('the canopy turned ' + turn + ' has its name\'s board ' + o0.toFixed(2) + ' to ' + o1.toFixed(2) + ' from its middle toward ' + DN[turn] + ' and ' + a0.toFixed(2) + ' to ' + a1.toFixed(2) + ' across, and turned ' + turn + ' it hangs across the front, which faces ' + DN[turn]); });
     let fit = 0;
-    const SETS = { arcade: [undefined, { depth: 1.5 }, { depth: 0.25 }] };
+    const SETS = { arcade: [undefined, { depth: 1.5 }, { depth: 0.25 }], canopy: [undefined, { depth: 6 }] };
     NAMES5.forEach(nm => (SETS[nm] || [undefined]).forEach(set => [0, 1, 2, 3].forEach(turn => { const e = Object.assign({ shape: nm, x: 13, y: 10, turn }, set ? { set } : {}),
       span = typeof lib[nm].spanOf === 'function' ? lib[nm].spanOf(set) : lib[nm].span, [w, d] = span, f = E.structFoot(e, span);
       const want = turn % 2 ? [d, w] : [w, d];
