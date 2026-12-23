@@ -11,7 +11,11 @@
    beams told higher than they come. After a review, nine shapes it had let through, each red now: near-black timber; the ring up
    among the beams, and half as wide again; the slats lifted off the beams, their bearers left out, and the bearers lifted; the palm
    lifted, and sunk in the board; and a bar laid across the open front under the plate's name. The board left low as the joins run
-   out, hanging in the air, is red too. */
+   out, hanging in the air, is red too.
+   PLANTED for its depth (mq-v385, 2026-12-23, the same way), fifteen, each red here: the beams, or the piers, as many whatever
+   the depth; the posts, the join's ground and the piers it tells left where a canopy four tiles deep has them; the roof stopped
+   short at the back; the ring under the middle, and at the back; its footprint told as four by four; nine tiles taken, three
+   taken, and a wrong depth not refused; its beams told higher than they come; and its slopes twice as steep, and nearly flat. */
 'use strict';
 module.exports = h => {
   const { ps, e, of, ext, f3, lum, M, span, named, sky, geo } = h;
