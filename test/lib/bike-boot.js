@@ -362,8 +362,9 @@ const STREET = {
 };
 /* the boot's first lines on a page of this check's own: engine/boot.js is handed to the page with these before it, so they
    run after the pack's content and before the engine. S.cams sets the cameras; S.street stands the street, with the pack's own
-   structures set aside: a page on an older engine, which may not know a setting they use, would refuse them, and one fault keeps
-   every structure down, the street's own arcade too (2026-12-22: "bk's 3D group holds 65 things … and 64 on" the older engine) */
+   structures and buildings set aside: a page on an older engine, which may not know a setting or a front piece they use, would
+   refuse them, and one fault keeps every structure, or every building, down, the street's own arcade and building too
+   (2026-12-22, a structure, and 2026-12-23, a building: "bk's 3D group holds 65 things … and 64 on" the older engine) */
 const PREFIX = `;(function(S){if(!S)return;
 if(S.cams){if(typeof CAMERAS==="undefined")window.CAMERAS=S.cams.slice();else CAMERAS.splice.apply(CAMERAS,[0,CAMERAS.length].concat(S.cams));}
 else if(S.street&&typeof CAMERAS!=="undefined"&&CAMERAS.indexOf("3d")<0)CAMERAS.push("3d");
@@ -376,7 +377,7 @@ if(typeof TROLLEYAT==="undefined")window.TROLLEYAT=[];TROLLEYAT.push(T.line);
 if(typeof GROWTH==="undefined")window.GROWTH={};if(Array.isArray(GROWTH.ribbons))GROWTH.ribbons.push(T.ribbon);else GROWTH.ribbons=(GROWTH.ribbon?[GROWTH.ribbon]:[]).concat([T.ribbon]);GROWTH.staged=T.staged;
 if(typeof INTERVIEW==="undefined")window.INTERVIEW={title:{en:"Test",es:"Test"},place:{en:"Test",es:"Test"},invite:{en:"Test",es:"Test"},ui:{en:{},es:{}},hosts:[T.host]};else INTERVIEW.hosts.push(T.host);
 if(typeof CHILL==="undefined")window.CHILL=[];CHILL.push(T.walker);
-if(typeof OUTLINES==="undefined")window.OUTLINES={};OUTLINES.bk=[T.outline];
+if(typeof OUTLINES==="undefined")window.OUTLINES={};else Object.keys(OUTLINES).forEach(function(k){delete OUTLINES[k];});OUTLINES.bk=[T.outline];
 if(typeof STRUCTURES==="undefined")window.STRUCTURES={};else Object.keys(STRUCTURES).forEach(function(k){delete STRUCTURES[k];});STRUCTURES.bk=[T.arcade];
 })(window.__BIKEST);
 `;
