@@ -3150,8 +3150,8 @@ function bodyMake(skel,lk,build){
   const cap=(r,len)=>new THREE.CapsuleGeometry(r,Math.max(0.001,len),4,12);
   /* a forearm, or its sleeve: a limb part whose far end is flatter than its near one, 0.4 as far out, so it closes the wrist inside the hand and does not come
      out through the back of it, which on thick arms is thinner than the arm is round */
-  const fore=(r,len)=>{const g=cap(r,len),p=g.attributes.position,n=g.attributes.normal,e=-Math.max(0.001,len)/2,k=0.4,v=new THREE.Vector3();
-    for(let i=0;i<p.count;i++)if(p.getY(i)<e){p.setY(i,e+(p.getY(i)-e)*k);v.fromBufferAttribute(n,i);v.y/=k;v.normalize();n.setXYZ(i,v.x,v.y,v.z);}return g;};
+  const fore=(r,len)=>{const g=cap(r,len),p=g.attributes.position,n=g.attributes.normal,e=-Math.max(0.001,len)/2,k=0.4,v=new THREE.Vector3();let low=e;
+    for(let i=0;i<p.count;i++)if(p.getY(i)<e-1e-6){low=Math.min(low,p.getY(i));p.setY(i,e+(p.getY(i)-e)*k);v.fromBufferAttribute(n,i);v.y/=k;v.normalize();n.setXYZ(i,v.x,v.y,v.z);}g.userData.low=low;return g;};
   const bone=(a,c)=>{const[,x,y,z]=skel.joints[c];return [Math.hypot(x,y,z),x/2,y/2,z/2];};   /* a limb part spans its joint to the next */
   const at=n=>skel.joints[n].slice(1),sp=at("spine"),ch=at("chest"),nk=at("neck"),hd=at("head");
   /* A JOINT SHOWS where its ball is a shade off the cloth or skin round it: darker on a light colour, lighter on a dark one,
@@ -3572,7 +3572,8 @@ function shirtPaint(root,lk){
   const sheet=front=>{const cv=document.createElement("canvas");cv.width=cw;cv.height=chh;const g=cv.getContext("2d");g.fillStyle=lk.shirt;g.fillRect(0,0,cw,chh);
     (front?[7]:[-7,7,21]).forEach(ox=>{g.save();g.scale(K,K);g.translate(ox,0);g.beginPath();g.rect(0,0,14,13);g.clip();f(g,0,0,14,13,lk);g.restore();});
     const tx=new THREE.CanvasTexture(cv);tx.wrapS=THREE.RepeatWrapping;tx.magFilter=THREE.NearestFilter;return tx;};
-  const wrapUV=geo=>{const p=geo.attributes.position;let y0=Infinity,y1=-Infinity;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<y0)y0=y;if(y>y1)y1=y;}
+  const wrapUV=geo=>{const p=geo.attributes.position,low=geo.userData.low;let y0=typeof low==="number"?low:Infinity,y1=-Infinity;   /* a forearm's end is flatter than it was (`fore`): its pattern is laid from where that end was, so it lies on the sleeve as before */
+    for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<y0)y0=y;if(y>y1)y1=y;}
     const uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[2*i]=0.5+Math.atan2(p.getX(i),p.getZ(i))/(2*Math.PI);uv[2*i+1]=(p.getY(i)-y0)/Math.max(1e-6,y1-y0);}
     geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));};
   let tile=null,mark=null;

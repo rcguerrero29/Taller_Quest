@@ -1218,7 +1218,8 @@ function shutOf([S, only]) {
    open, somebody as a card, somebody as a body and an animal of each kind (S.front's `ask` lines), each standing nearer the camera over
    the motorbike: their pixels over the motorbike's, with it drawn and not, and the pixels of the bubble over them, which are the ones that change when the bubble's picture is not drawn. S.foot: him on foot
    beside it, a dog, a cat, a pigeon and a butterfly nearer the camera over him, for the engine before to be asked the same. What is held to
-   the engine before is each frame with his hands not drawn (`bared`): a hand is another shape there, and test/lib/rider.js holds it */
+   the engine before is each frame with his hands and forearms not drawn (`bared`): a hand is another shape there, and so is the end of the arm inside it; test/lib/rider.js holds both, and
+   sentence 25 holds the forearm down to the wrist, corner by corner */
 function throughOf(S) {
   const H = window.__B3, CLOSE = 10; H.prep();
   const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, yaw: T3.yaw, ride: BIKERIDE }, W0 = WORLDS[S.open[0]].npcs.slice(), C0 = CRIT.slice();
@@ -1238,7 +1239,7 @@ function throughOf(S) {
   const glass = () => T3.group.children.filter(o => o.userData && o.userData.glass3 && o.material === o.userData.glass3).length;
   const it = () => (bike() ? [bike()] : []), panes = () => (bike() ? bike().children.slice() : []);
   const him = () => { const L = []; if (T3.body) T3.body.traverse(o => { if (o.isMesh && !(o.userData && o.userData.shadow)) L.push(o); }); return L; };
-  const hands = () => him().filter(o => /^wrist_[lr]$/.test(o.parent.name)), bared = () => H.hash(without(hands(), draw));   /* the frame as it is but for his hands */
+  const hands = () => him().filter(o => /^(wrist|elbow)_[lr]$/.test(o.parent.name)), bared = () => H.hash(without(hands(), draw));   /* the frame as it is but for his hands and forearms */
   const out = { body: !!BODYON && bodyScreenOK(), bad: [].concat(OUTLBAD, STRUCTBAD).map(f => f.rule + ': ' + f.msg), asked: [], front: {} };
   try {
     if (!out.body) return out;
@@ -1391,9 +1392,11 @@ function poseKit() {
         Q.forEach(p => { if (p.z > far) { far = p.z; who = o.userData.wears; } }); } });
     return who ? { far: +(far - bar.min.z).toFixed(4), who } : null; };
   const wears = B => { const o = []; B.updateMatrixWorld(true); const inv = B.matrixWorld.clone().invert(), r = v => +v.toFixed(6); let n = 0;
-    B.traverse(q => { if (!q.isMesh || !q.userData.wears) return; const g = q.geometry; let h = 0x811c9dc5; ['position', 'normal', 'uv', 'color'].forEach(k => { const a = g.attributes[k]; if (a) for (let i = 0; i < a.array.length; i++) { h ^= Math.round(a.array[i] * 1e6); h = Math.imul(h, 16777619) >>> 0; } });
-      if (g.index) for (let i = 0; i < g.index.count; i++) { h ^= g.index.getX(i); h = Math.imul(h, 16777619) >>> 0; }
-      o.push(q.parent.name + ' ' + q.userData.wears + ' ' + (n++) + ' ' + h.toString(16) + ' ' + inv.clone().multiply(q.matrixWorld).elements.map(r).join(',')); });
+    B.traverse(q => { if (!q.isMesh || !q.userData.wears) return; const g = q.geometry, e = /^elbow_/.test(q.parent.name) && g.type === 'CapsuleGeometry' ? -g.parameters.height / 2 - 1e-7 : null; let h = 0x811c9dc5, w = h, kept = 0;   /* w: a forearm's the same but for the round end past the wrist */
+      ['position', 'normal', 'uv', 'color'].forEach(k => { const a = g.attributes[k]; if (a) for (let i = 0; i < a.array.length; i++) { const c = Math.round(a.array[i] * 1e6); h = Math.imul(h ^ c, 16777619) >>> 0; if (e !== null && g.attributes.position.getY(Math.floor(i / a.itemSize)) >= e) { kept++; w = Math.imul(w ^ c, 16777619) >>> 0; } } });
+      if (e !== null && !kept) throw new Error('no corner of the forearm down to the wrist was read, so nothing holds it');
+      if (g.index) for (let i = 0; i < g.index.count; i++) { h = Math.imul(h ^ g.index.getX(i), 16777619) >>> 0; w = Math.imul(w ^ g.index.getX(i), 16777619) >>> 0; }
+      o.push(q.parent.name + ' ' + q.userData.wears + ' ' + (n++) + ' ' + h.toString(16) + ' ' + inv.clone().multiply(q.matrixWorld).elements.map(r).join(',') + (e === null ? '' : ' ' + w.toString(16))); });
     return o; };
   return { clear, past, wears };
 }
@@ -2238,7 +2241,8 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       else m.out.forEach(o => { const on = o.on.steps, off = o.off.steps, at = nm + ': at height ' + o.h, far = (s, when) => { if (!s) F.push(at + ', ' + when + ' was not drawn'); else if (s.joint > STILL || s.trunk > STILL) F.push(at + ', ' + when + ' moves a joint of his ' + sq(s.joint) + ' and the outline of his trunk ' + sq(s.trunk) + ', and nothing jumps there (each within ' + STILL + ')'); };
         [[3, 'the frame before he is seated'], [2, 'the frame he is seated in'], [1, 'the frame after he is seated']].forEach(([k, when]) => far(on[on.length - k], when)); far(off[0], 'the frame he sets off in'); });
       if (B0.src) { const q = await ask({ base: B0.src }), b = q.r; let n = 0; if (b.err || !b.foot || !q.m || !q.m.out) F.push(nm + ': on ' + B0.ref + '\'s engine: ' + (b.err || q.m && q.m.err || 'no body was drawn') + ', so nothing was held to it');
-        else { const but = a => a.filter(v => !/^wrist_[lr] skin /.test(v)); r.foot.forEach((o, i) => { n += but(o.a).length; const d = differs(but(b.foot[i].a), but(o.a)); if (d) F.push(nm + ': on foot ' + name(i) + ', his ' + d + ' is not as ' + B0.ref + '\'s engine makes it, and off the motorbike nothing of him changes'); });
+        else { const but = a => a.filter(v => !/^wrist_[lr] skin /.test(v)).map(v => { const q = v.split(' '); if (q.length > 5) q[3] = q.pop(); return q.join(' '); });   /* his hands are test/lib/rider.js's, and a forearm is held down to the wrist */
+          r.foot.forEach((o, i) => { n += but(o.a).length; const d = differs(but(b.foot[i].a), but(o.a)); if (d) F.push(nm + ': on foot ' + name(i) + ', his ' + d + ' is not as ' + B0.ref + '\'s engine makes it, and off the motorbike nothing of him changes'); });
           r.sat.forEach((o, i) => RIDEPOSE.than.forEach(k => { const w = b.sat[i].than[k], v = o.than[k]; if (!v || !w) F.push(nm + ': the motorbike has no ' + k + ', so his clearance was not measured'); else if (v.deep > Math.max(0, w.deep)) F.push(nm + ': at height ' + o.h + ' ridden, his ' + v.who + ' goes ' + sq(v.deep) + ' into a mirror, and ' + sq(Math.max(0, w.deep)) + ' on ' + B0.ref + '\'s engine: no further than there'); }));
           r.sat.forEach((o, i) => { const at = nm + ': at height ' + o.h + ' ridden, ', w = b.sat[i], v = o.past, there = ' on ' + B0.ref + '\'s engine: no further than there';
             if (!v || !w.past) F.push(at + 'nothing of him is as high as the handlebar, or it has none, so how far his chest reaches past it was not measured'); else if (v.far > Math.max(0, w.past.far)) F.push(at + 'his ' + v.who + ' reaches ' + sq(v.far) + ' past the back of the handlebar, and ' + sq(Math.max(0, w.past.far)) + there);

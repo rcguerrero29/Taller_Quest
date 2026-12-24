@@ -2362,7 +2362,9 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **After a second reading.** On thick arms the round end of the forearm, bare or in its sleeve, came out through the back of the hand (by up to 0.59 of a hand);
   it is flatter now, and the sleeve, or the jacket's cuff, ends straight across the wrist. The first time a build got on there was a short stutter: a closed
   hand that lies slantwise on the bar took about 12 ms to make and takes about 2. A model's own table may say any setting as a number or a row by build, and
-  one that says nothing usable is told so and ridden by the common ones.
+  one that says nothing usable is told so and ridden by the common ones. The browser's checks hold a forearm to the engine before down to the wrist, corner
+  by corner, and read a bare arm with its hand, since the arm now ends inside it (`test/lib/bike-3d.js`, `test/engine.smoke.js`). That
+  check found that the flatter end had also stretched a patterned sleeve's pattern: it is laid from where the end was, and lies as before.
 - **Not done.** The widest rider's arms still touch the belly, and the tallest and the widest sit against the cover behind the seat. Standing beside the
   motorbike the near forearm still passes through the shirt, as before, a little less. Pulling the hood, seen close from behind, the finger tips
   come through the cloth. The shortest people on the thinnest limbs
