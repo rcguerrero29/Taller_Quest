@@ -18,7 +18,7 @@
       off the time of day's list; clearing opens every square and leaves nothing. Nothing else is built again, nobody is moved.
    7. SOMETHING IN THE WAY: the player, a step not finished, a person, one stepping there, every animal, a ball, a stick, a bowl
       of water, the motorbike and floor that is no longer plain each keep it waiting; it goes up by itself once a step has ended
-      with the lot clear, and the line that said it was waiting comes down with it.
+      with the lot clear, and the line that said it was waiting comes down with it, in whichever language it was said.
    8. A REWIND of the world (rebuildWorld) leaves it standing, squares and all.
    9. THE SAVE: hostile entries are dropped whole; a look no longer made leaves the lot empty, is said once and replaced by no other, and
       it counts as said only when it has been; a lot that is gone is said once too; a player saved where a build stands is set on
@@ -27,7 +27,7 @@
    11. IT MAY HIDE HIM: with him behind it, it is on the list of what hides him and goes to glass, and a swap leaves no material behind.
    12. THE PAGE: one button a look, a tap starts nothing, "You choose" starts nothing, "Build this one" does; in both languages.
       Where a lot offers ONE build the page is that build, with nothing to choose. A build no longer made says so before it can be
-      lost. Its picture is drawn, is not blank, and leaves nothing behind; with no 3D the page is words alone.
+      lost, right after the line that names it and never as if it were the new one. Its picture is drawn, is not blank, and leaves nothing behind; with no 3D the page is words alone.
    13. EVERY LINE is there in both languages, and nothing on the page or said out loud ever reads "undefined".
    14. THE FLAT CAMERAS mark every square a build shuts and no other, and what is said there says where the build shows.
    15. THE BUILDER STANDS ON PLAIN FLOOR (`floor:true`): his letter says where he stands and is never drawn, on the map or under him,
@@ -90,6 +90,10 @@ function nodeHalf() {
     ['kind', 'a place written as text', g => { p0(g).x = '0'; }, 'build'],
     ['kind', 'a key named __proto__', g => { g.builds.builds[0] = Object.assign(JSON.parse('{"__proto__":{"a":1}}'), red(g)); Object.defineProperty(g.builds.builds[0], '__proto__', { value: { a: 1 }, enumerable: true, configurable: true, writable: true }); }, 'build'],
     ['kind', 'a build retired by a word', g => { g.builds.builds[2].retired = 'no'; }, 'retired'],
+    ['kind', 'a line that goes ten deep', g => { let o = {}; for (let i = 0; i < 10; i++) o = { en: o }; red(g).stages[0].say = o; }, 'build'],
+    ['kind', 'a list of parts with a gap in it', g => { const q = red(g).stages[0].parts; q[2] = q[0]; }, 'build'],
+    ['kind', 'a stage that is a word', g => { red(g).stages[1] = 'roof'; }, 'build'],
+    ['kind', 'builds handed as something a class made', g => { class Pack {} g.builds = Object.assign(new Pack(), g.builds); }, 'all'],
     ['kind', 'another format', g => { g.builds.v = 2; }, 'all'],
     ['key', 'a part with a key of its own', g => { p0(g).lit = 1; }, 'build'],
     ['key', 'a lot that can be turned', g => { L(g).turn = 0; }, 'lot'],
@@ -111,6 +115,7 @@ function nodeHalf() {
     ['count', 'a lot that offers nothing', g => { L(g).builds = []; }, 'lot'],
     ['count', 'a lot that offers thirteen', g => { L(g).builds = many(13, i => 'b' + i); }, 'lot'],
     ['count', '261 parts', g => { red(g).stages[1].parts = many(259, () => box(0, 0.3, 0, 0.1, 0.1, 0.1, '#123456')); }, 'build'],
+    ['count', 'a build with nothing that stays', g => { red(g).stages.forEach(q => { q.temp = q.parts; q.parts = []; }); }, 'build'],
     ['count', 'one stage', g => { red(g).stages.pop(); }, 'build'],
     ['count', 'nine lots', g => { g.lots = many(9, i => Object.assign({}, L(g), { id: 'l' + i })); }, 'all'],
     ['count', 'thirteen builds', g => { g.builds.builds = many(13, i => LOOK('b' + i, '#123456')); }, 'all'],
@@ -469,4 +474,11 @@ if (require.main === module) (async () => {
    · FIRST GREEN, then sharpened: somebody moved to make room (the rewind a few lines on put him back before he was looked at; now
      asked before it), the passing parts of a stage left standing (they were lower than the roof; now they are higher), a lot at half
      a square (its own parts reached out of it first; now it is three and a half wide), and a line in the engine that stopped the last
-     game's news in a new one, which nothing could tell from the line after it: it was taken out. */
+     game's news in a new one, which nothing could tell from the line after it: it was taken out.
+   PLANTED AGAIN (2026-12-24, after a second reader), ten more for the rules, each the clause taken out alone in a copy, all red: a step on a
+     wall, a step of three numbers, a builder with no name in the pack, a lot left with no sound build, a builder who walks about not
+     counted as in the way, a line ten deep, a list with a gap, a stage that is a word, builds a class made, a build with nothing that
+     stays. Four refusals (not plain data, a word in a list, worked out when read, outside the world) can each be taken out unseen,
+     because the next line refuses the same thing under the same rule.
+   And red on the engine as it was before: the line that a build is no longer made under the picture of the new one, and beside another look with
+     no word of which it meant; and, the language changed while a build waited, "once it stands the screen still says it waits". */
