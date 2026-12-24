@@ -353,7 +353,7 @@
       rolled, within a hundredth; nothing said. Getting off then begins by itself and takes BIKEOFFMS, the motorbike and its wheels
       still. In front of the door he then walks to the door by its one approach and through it. Where it would shut nothing
       (SHUT.open, nine places: the open, each way it faces; a corner; one half of a way out two squares wide; a person beside it in
-      the open, one who wanders and one who never moves; a person who wanders in the other half of the gap) he gets off at the press, and every frame is the engine before's
+      the open, one who wanders and one who never moves; a person who wanders in the other half of the gap) he gets off at the press, and every frame is the engine before's but for how much further back he sat
       (the base's). Nowhere within three squares: seated, nothing moved, bikeNoRoom said once. The button, Enter, Space, Escape, the
       arrows and a held direction tried every third frame of a roll of three squares and on into getting off: frame for frame as left
       alone. Stopped in its first square, by a panel, the camera, a person stepping in behind (keys held too) or another world: it
@@ -2148,7 +2148,10 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         Object.keys(r.open).forEach(k => { const o = r.open[k], p = SHUT.open[k], e = o.end, m = o.frames.findIndex(q => !q.mount);
           if (!o.pressed.mount || o.pressed.moving || !eq(e.place, p.at) || e.face !== p.face || e.ridden || Math.abs(e.at[0] - p.at[0]) + Math.abs(e.at[1] - p.at[1]) !== 1 || Math.abs((m + 1) * 16 - OFF) > 32)
             F.push(nm + ': ' + k + ': pressed at ' + p.at + ' facing ' + p.face + ' he ' + (o.pressed.mount ? 'begins to get off' : 'does not begin to get off') + ' at the press and ends at ' + where(e) + ' after ' + (m + 1) * 16 + ' ms, and there it shuts nothing, so he gets off at once, beside it, the motorbike left at ' + p.at + ', in ' + OFF + ' ms');
-          else if (b && !b.err) { const i = o.frames.findIndex((q, j) => !eq(q, b.open[k].frames[j])); if (i >= 0 || !eq(o.said, b.open[k].said)) F.push(nm + ': ' + k + ': getting off differs from ' + B0.ref + '\'s engine at frame ' + (i + 1) + ': ' + (i < 0 ? json(o.said) : where(o.frames[i]) + ', and there ' + where(b.open[k].frames[i])) + ', and where it shuts nothing it is the same'); } });
+          else if (b && !b.err) { const u = b.open[k], off = o.first.seat === undefined || u.first.seat === undefined ? 0 : Math.abs(o.first.seat - u.first.seat);
+            /* how far his body is from it (`seat`) may differ on the way by what the two engines seat him apart, no more, and not at all once he is off */
+            if (off > 0.06) F.push(nm + ': ' + k + ': he rides ' + o.first.seat + ' from the motorbike\'s middle, and ' + u.first.seat + ' on ' + B0.ref + '\'s engine');
+            const alike = (q, w) => !!w && eq({ ...q, seat: 0 }, { ...w, seat: 0 }) && (q.seat === w.seat || (q.mount && Math.abs(q.seat - w.seat) <= off + 0.0002)), i = o.frames.findIndex((q, j) => !alike(q, u.frames[j])); if (i >= 0 || !eq(o.said, b.open[k].said)) F.push(nm + ': ' + k + ': getting off differs from ' + B0.ref + '\'s engine at frame ' + (i + 1) + ': ' + (i < 0 ? json(o.said) : where(o.frames[i]) + ', and there ' + where(b.open[k].frames[i])) + ', and where it shuts nothing it is the same'); } });
         if (Q) await Q.pp.close(); }
       /* (d) nowhere within three squares: he stays on it, still, and is told */
       { const o = r.nowhere, p = SHUT.nowhere, off = o.frames.find(q => !q.ridden || q.moving || q.mount || !eq(q.at, p.at) || !eq(q.place, p.at) || !eq(q.mesh, p.at) || q.face !== p.face);
