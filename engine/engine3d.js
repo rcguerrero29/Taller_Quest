@@ -2918,20 +2918,28 @@ function bodyMake(skel,lk,build){
   /* where the skin is for a spot given from in front (x across, y up) or from the side (y up, z forward) */
   const frontZ=(x,y)=>{let z=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);z=Math.sqrt(Math.max(0.01,R*R-x*x-y*y));}return z;};
   const sideX=(y,z)=>{let x=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);x=Math.sqrt(Math.max(0.01,R*R-y*y-z*z));}return x;};
-  {const N=neckForm(HF,C.neckw,J.head.position.y/r+0.7,J.head.position.z/r),sc=new THREE.Color(lk.skin),sh=chinShadeCol(lk.skin),dark=NECK.shade*(REAL?1:C.chinshade),q=["r","g","b"].map(k=>sc[k]>0?sh[k]/sc[k]-1:0);
+  {const N=neckForm(HF,C.neckw,J.head.position.y/r+0.7,J.head.position.z/r,tw/r,td/r),sc=new THREE.Color(lk.skin),sh=chinShadeCol(lk.skin),dark=NECK.shade*(REAL?1:C.chinshade),q=["r","g","b"].map(k=>sc[k]>0?sh[k]/sc[k]-1:0);
     /* a part from a form kept in head radii: its points made his size, and the shadow under his chin a tint over his skin */
     const made=F=>{const g=new THREE.BufferGeometry(),P=new Float32Array(F.pos.length),K=new Float32Array(F.pos.length);for(let i=0;i<P.length;i++){P[i]=F.pos[i]*r;K[i]=1+q[i%3]*dark*F.dark[(i-i%3)/3];}
       g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(F.nor),3));g.setAttribute("color",new THREE.BufferAttribute(K,3));g.setIndex(Array.from(F.index));return g;};
     const g=made(N.skull);g.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(N.skull.uv),2));M.skull=part("head",g,"skin",lk.skin,0,hc,0);M.skull.material.vertexColors=true;M.swell=N.swell;
     const ng=made(N),n=N.top.length,ji=new Uint16Array(n*4),jw=new Float32Array(n*4);for(let i=0;i<n;i++){ji[4*i+1]=1;jw[4*i]=1-N.top[i];jw[4*i+1]=N.top[i];}
     ng.setAttribute("skinIndex",new THREE.BufferAttribute(ji,4));ng.setAttribute("skinWeight",new THREE.BufferAttribute(jw,4));
-    const nm=part("neck",ng,"skin",lk.skin,0,0,0,null,THREE.SkinnedMesh);nm.material.vertexColors=true;root.updateMatrixWorld(true);nm.bind(new THREE.Skeleton([J.neck,J.head]));}
+    const nm=part("neck",ng,"skin",lk.skin,0,0,0,null,THREE.SkinnedMesh);nm.material.vertexColors=true;root.updateMatrixWorld(true);M.held=new THREE.Skeleton([J.neck,J.head,J.spine]);nm.bind(M.held);}
   M.r=r;M.hc=hc;M.hair=lk.hair;
   /* WHERE HAIR DRAWN APART FROM A SHELL GOES. M.near: a spot drawn round a head as deep as it is tall, in head radii, where it lies on
      his (HF.near). M.torso: how far from the middle of his head, front to back, his clothes stand at a height and a side (s 1 his
      front, -1 his back), over his chest and his shoulders, so hair that falls past them lies on them, whatever his build; with a
      hood on his back it lies over the hood */
   M.near=HF.near;M.deep=HF.deep;
+  /* HAIR THAT FALLS PAST HIS NECK LIES ON HIS BACK AND FRONT WHATEVER HIS HEAD DOES (mq-v392): a piece of it is held as his neck is, by two
+     joints, where it grows by his head's and where it lies on his clothes by his back's, and between his nape and his shoulders
+     (HAIRFALL, heights in head radii from his head's centre) by a share of each. Hung from his head alone it went through his back
+     when he looked up or rode with his head up, and swung off it when he looked down. `g`: its points where it hangs as he stands */
+  M.falls=(g,col)=>{const p=g.attributes.position,n=p.count,ji=new Uint16Array(n*4),jw=new Float32Array(n*4);
+    for(let i=0;i<n;i++){const w=hsm(HAIRFALL[0],HAIRFALL[1],(p.getY(i)-hc)/r);ji[4*i]=1;ji[4*i+1]=2;jw[4*i]=1-w;jw[4*i+1]=w;}
+    g.setAttribute("skinIndex",new THREE.BufferAttribute(ji,4));g.setAttribute("skinWeight",new THREE.BufferAttribute(jw,4));
+    const m=part("head",g,"hair",col,0,0,0,null,THREE.SkinnedMesh);m.bind(M.held);return m;};
   {const zc=-J.head.position.z/r,yc=-J.head.position.y/r-0.7,G=garmentsOf(lk),over=G.length?JACKETFIT:[1,1],hood=G.some(g=>GARMENTS[g].hood)?1.2*(HOODFIT.thick+HOODFIT.lean):0,
       [ax,sy]=at("shoulder_l"),ay=yc+(sy-nk[1])/r,ar=Lm.arm*(G.length?1.3:1)/r,top=yc+0.04*H/r,cap=M.torsoCap/r,wide=tw*over[0]/r,deep=td*over[1]/r;
     M.torso=(x,y,s)=>{const c=y>=top?0:y>top-cap?1-((y-top+cap)/cap)**2:1,e=ar*ar-(Math.abs(x)-ax/r)**2-Math.max(0,y-ay)**2;
@@ -3389,19 +3397,22 @@ const headForm=(face,C)=>{const S=HEADSET[face]||HEADSET.round,c=S===HEADSET.rou
      nape chin         how softly it joins the skull behind and under the chin (at the side: the head's own `join`)
      sink              from this height up it draws in, to end inside the skull
      rings around      the heights its points stand at (over the collar, in shares of the way up to the skull; then in the skull), and how many round it
+     room              how much of his shirt's half width and half depth its foot may fill: on a narrow body it draws in on its way down, so it goes into his shirt
      shade             how much of the shadow under his chin lies on it, at his choice of 1 */
-const NECK=Object.freeze({foot:-0.11,top:0.02,nape:0.5,chin:0.12,sink:-0.75,shade:0.35,around:28,
+const NECK=Object.freeze({foot:-0.11,top:0.02,nape:0.5,chin:0.12,sink:-0.75,shade:0.35,around:28,room:0.82,
   rings:Object.freeze([-0.2,-0.3,-0.4,-0.48,-0.56,-0.64,-0.72,-0.8,-0.88,-0.96,-1.05]),HW:64,HH:44});
-const neckForm=(H,nk,hy,hz)=>headKeep(H.necks,[nk,hy.toFixed(4),hz.toFixed(4)].join(),()=>{const S=H.S,N=NECK,val=H.val,nw=S.neckw*nk,nd=S.neckd*(0.4+0.6*nk),foot=N.foot-hz;   /* a thicker neck widens more than it deepens */
+const neckForm=(H,nk,hy,hz,tw,td)=>{const S=H.S,N=NECK,val=H.val,nw=S.neckw*nk,nd=S.neckd*(0.4+0.6*nk),   /* a thicker neck widens more than it deepens */
+    fw=Math.min(nw,N.room*tw),fb=Math.max(N.foot-nd,-N.room*td),ff=Math.min(N.foot+nd,N.room*td),fd=(ff-fb)/2,foot=(fb+ff)/2-hz;   /* and no more of it goes down his collar than his shirt has room for: `tw` by `td`, half as wide and half as deep as his shirt */
+  return headKeep(H.necks,[nk,hy,hz,fw,fd,foot].map(v=>v.toFixed(4)).join(),()=>{
   const mid=y=>{let t=(y+hy)/(hy-0.55);t=t>1.25?1:t>0.75?t-(t-0.75)*(t-0.75):Math.max(0,t);return foot+(N.top-foot)*t;};
   /* the joined field at a point: how far out of the joined skin it is, and in hf how much of the neck there is there, 0 to 1 */
-  let hf=0;const both=(x,y,z)=>{const Z=z-mid(y),q=Math.sqrt(x*x+Z*Z)||1e-6,cz=Z/q,bk=hsm(0.1,-0.9,cz),fr=hsm(0,0.9,cz),k=S.join+(N.nape-S.join)*bk+(N.chin-S.join)*fr,sx=x/q/nw,sz=cz/nd,
+  let hf=0;const both=(x,y,z)=>{const Z=z-mid(y),q=Math.sqrt(x*x+Z*Z)||1e-6,cz=Z/q,bk=hsm(0.1,-0.9,cz),fr=hsm(0,0.9,cz),k=S.join+(N.nape-S.join)*bk+(N.chin-S.join)*fr,t=hsm(N.sink,0.1-hy,y),sx=x/q/(nw+(fw-nw)*t),sz=cz/(nd+(fd-nd)*t),
       e=q-1/Math.sqrt(sx*sx+sz*sz)+(y>N.sink?(y-N.sink)*(y-N.sink):0),l=Math.sqrt(x*x+y*y+z*z),b=l-l/val(x,y,z),h=hf=Math.max(0,Math.min(1,0.5+0.5*(b-e)/k));return b+(e-b)*h-k*h*(1-h);};
   const E=0.004,nrm=(x,y,z,o)=>{const u=both(x,y,z);o[0]=both(x+E,y,z)-u;o[1]=both(x,y+E,z)-u;o[2]=both(x,y,z+E)-u;const l=Math.hypot(o[0],o[1],o[2])||1;o[0]/=l;o[1]/=l;o[2]/=l;return o;};
   const dark=(x,y,z)=>{const Z=z-mid(y);return hsm(-0.5,0.9,Z/(Math.hypot(x,Z)||1))*hsm(-1.3,-0.7,y);},o=[0,0,0];
   /* his neck's points, in head radii in his neck's joint's frame: rings from inside his skull down to inside his collar */
   const R=N.rings.filter(y=>y>-hy+0.12).concat([-hy+0.05,-hy-0.35]),A=N.around,n=(A+1)*R.length,pos=new Float32Array(n*3),nor=new Float32Array(n*3),dk=new Float32Array(n),top=new Float32Array(n),ix=[];
-  for(let j=0;j<R.length;j++)for(let i=0;i<=A/2;i++){const y=R[j],a=2*Math.PI*i/A,s=Math.sin(a),c=Math.cos(a),zc=mid(y),r0=1/Math.hypot(s/nw,c/nd),most=r0+0.06+0.3*(1-hsm(0,0.9,c))+0.75*hsm(0.1,-0.9,c);
+  for(let j=0;j<R.length;j++)for(let i=0;i<=A/2;i++){const y=R[j],a=2*Math.PI*i/A,s=Math.sin(a),c=Math.cos(a),zc=mid(y),t=hsm(N.sink,0.1-hy,y),r0=1/Math.hypot(s/(nw+(fw-nw)*t),c/(nd+(fd-nd)*t)),most=r0+0.06+0.3*(1-hsm(0,0.9,c))+0.75*hsm(0.1,-0.9,c);
     let q=Math.max(0.03,r0-(y>N.sink?(y-N.sink)*(y-N.sink):0)-0.02),d=0;for(let k=0;k<14&&q<most;k++){d=both(s*q,y,zc+c*q);if(d>-1e-3)break;q-=Math.max(-0.08,d);}q=Math.min(q,most);
     both(s*q,y,zc+c*q);const h=hf;q-=0.04*(1-hsm(0.3,0.5,h))+0.05*hsm(-0.2,0.5,c)*(1-hsm(0,0.12,h));   /* under his jaw it sinks further, so a far nod does not lay the two skins on each other */
     
@@ -3418,7 +3429,7 @@ const neckForm=(H,nk,hy,hz)=>headKeep(H.necks,[nk,hy.toFixed(4),hz.toFixed(4)].j
   at.forEach(([i,a,b,c,w])=>{v.set(sn.getX(i)*(1-w)+a*w,sn.getY(i)*(1-w)+b*w,sn.getZ(i)*(1-w)+c*w).normalize();sn.setXYZ(i,v.x,v.y,v.z);});
   return {pos,nor,dark:dk,top,index:ix,skull:{pos:sp,nor:sn.array,uv:g.attributes.uv.array,index:g.index.array,dark:sd},
     swell:(x,y,z)=>{let a=Math.atan2(z,-y);if(a<0)a+=2*Math.PI;const f=a/(2*Math.PI)*N.HW,e=Math.acos(Math.max(-1,Math.min(1,-x)))/Math.PI*N.HH,i=Math.min(N.HW-1,Math.floor(f)),j=Math.min(N.HH-1,Math.floor(e)),b=f-i,c=e-j,k=j*W+i;   /* how far his skull's skin is swollen out along a direction, for hair to lie on it */
-      return (so[k]*(1-b)+so[k+1]*b)*(1-c)+(so[k+W]*(1-b)+so[k+W+1]*b)*c;}};});
+      return (so[k]*(1-b)+so[k+1]*b)*(1-c)+(so[k+W]*(1-b)+so[k+W+1]*b)*c;}};});};
 /* a sheet wrapped from chin to chin: its two edges meet under his chin, one normal there, so no line shows; and at each pinch */
 const headSeam=(g,sw,sh)=>{const p=g.attributes.position,n=g.attributes.normal,a=new THREE.Vector3(),b=new THREE.Vector3();
   for(let i=0;i<=sw;i++)[i,sh*(sw+1)+i].forEach(k=>{a.fromBufferAttribute(p,k).normalize();n.setXYZ(k,a.x,a.y,a.z);});
@@ -3455,6 +3466,7 @@ const BODYPART={
   /* a beard, apart from his hair (hairBeard). `none` draws nothing */
   beard(M,v){if(!v||v==="none")return;hairBeard(M,v);}
 };
+const HAIRFALL=[-0.45,-1.2];   /* from here down hair that falls goes over from his head to his back, and from there down it lies there (M.falls) */
 /* ---- HIS HAIR, ONE FUNCTION A STYLE (mq-v265) ----
    HAIRPART[style](M) hangs the hair of that style on his head and nothing else: the body's maker calls the one his look
    names (hairStyleOf) and no other code draws hair. What a style is handed, and must keep to:
@@ -3463,6 +3475,7 @@ const BODYPART={
        from the front, so a fringe ends above 0.62 of a radius over the centre unless the style is one that hides the brow.
      · HAIR THAT STANDS OFF THE HEAD is a part: M.part("head", geometry, "hair", M.hair, x, y, z, [sx,sy,sz]). Every part
        of his hair wears "hair" and is in his hair colour, M.hair, or a shade of it (shadeHex), so one colour changes it all.
+     · HAIR THAT FALLS PAST HIS NECK is a part too, made by M.falls(geometry, colour), so it stays on his back when his head turns.
      · HAIR THAT LIES ON THE SKIN is paint: M.scalp((g,w,h)=>{...}) paints on the skull's own sheet, already filled with
        his skin and with the brush set to his hair colour. Across the sheet (w) runs from his chin at 0, by his face at a
        quarter, over his crown at a half, to his nape at three quarters and back to his chin; down the sheet (h) runs from
@@ -3584,7 +3597,7 @@ const HAIRPART={
       const e0=cv.getPoint(0),e1=cv.getPoint(1);pos.push(e0.x,e0.y,e0.z,e1.x,e1.y,e1.z);const A=(N+1)*K,B=A+1;
       for(let j=0;j<K;j++){idx.push(A,j,(j+1)%K);idx.push(B,N*K+(j+1)%K,N*K+j);}
       const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-      return part("head",g,"hair",col,0,0,0);};
+      return M.falls(g,col);};
     /* the skin under it: hair above the brow and over the temples, framing his forehead, and down to the nape where the
        curtains cover it; his cheek in front of the curtains is skin. Until 2026-11-15 everything behind the front of his
        face was painted hair down to his jaw, so from the side his cheek read as hair whatever the locks did; the first mend
@@ -3629,7 +3642,7 @@ const HAIRPART={
     {const Y=[-0.3,-0.75,-1.2,-1.45,-1.8,-2.8],N=12,pos=[],ix=[];Y.forEach((y,j)=>{const k=hsm(-0.3,-1.05,y);for(let i=0;i<=N;i++){const x=0.9*Math.sin(Math.PI*(i/N-0.5)),b=back(x,Math.min(y,-1.45))+0.07;pos.push(x*r,hc+y*r,(b*k+(1-k)*Math.max(b,-0.42*Math.sqrt(1-x*x)))*r);
           if(j&&i<N){const a=j*(N+1)+i,c=a-N-1;ix.push(a,a+1,c,c,a+1,c+1);}}});
       const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();
-      part("head",g,"hair",shadeHex(M.hair,-0.14),0,0,0).material.side=THREE.DoubleSide;}
+      M.falls(g,shadeHex(M.hair,-0.14)).material.side=THREE.DoubleSide;}
     /* a lock by where it leaves the head (the way round from his face, 0, to the back of his head, pi). Where it is on
        his head it lies on the mass: its root and the points over his head are lifted onto the mass's surface, it is thin
        there and bent round the head across its width (a flat ribbon's edges stood off a round head and bunched at the
@@ -3948,7 +3961,7 @@ const HAIRPART={
       const e0=cv.getPoint(0),e1=cv.getPoint(1);pos.push(e0.x,e0.y,e0.z,e1.x,e1.y,e1.z);const A=(N+1)*K,B=A+1;
       for(let j=0;j<K;j++){idx.push(A,j,(j+1)%K);idx.push(B,N*K+(j+1)%K,N*K+j);}
       const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-      return part("head",g,"hair",col,0,0,0);};
+      return M.falls(g,col);};
     /* the skin: full hair over the top and the back, and the sides clipped short from the temple down past the ear */
     M.scalp((g,w,h)=>{for(let py=0;py<h;py++)for(let px=0;px<w;px++){const ph=(px+0.5)/w*Math.PI*2,th=(py+0.5)/h*Math.PI;
       const x=-Math.cos(th),y=-Math.cos(ph)*Math.sin(th),z=Math.sin(ph)*Math.sin(th);
@@ -5906,7 +5919,7 @@ function lightMake(skel,lk){const gw=garmentsOf(lk),jk=gw.includes("jacket")?GAR
   const onHead=(wears,col,y,x,h,front,back)=>part("head","ball",wears,col,0,y,(front+back)/2,x,h,(front-back)/2);
   part("hips","ball","trousers",trousers,0,0.01*H,0,hx,0.07*H,td*0.9);
   {const lo=-sp[1]-0.09*H*b.hang,hi=ch[1]+nk[1]+0.04*H;part("spine","cap","shirt",top,0,(lo+hi)/2,0,tw,(hi-lo)/4,td);}
-  {const w=hood?0.62:S.neckw,d=hood?0.6:S.neckd;part("neck","cap",hood?"hood":"skin",hood?top:lk.skin,0,hd[1]/2,NECK.foot*0.6*r,w*r,(hd[1]+S.neckw*r)/4,d*r);}   /* a raised hood comes down over it to his collar */
+  {const room=NECK.room*td/r+NECK.foot*0.6,w=Math.min(hood?0.62:S.neckw,(hood?1:NECK.room)*tw/r),d=hood?Math.min(0.6,td/r):Math.min(S.neckd,room);part("neck","cap",hood?"hood":"skin",hood?top:lk.skin,0,hd[1]/2,NECK.foot*0.6*r,w*r,(hd[1]+S.neckw*r)/4,d*r);}   /* no wider or deeper than goes into its shirt, as the full body's (NECK.room); a raised hood comes down over it to his collar */
   /* the head as a ball flattened behind as the full body's skull is, its centre 0.7 of a radius over its joint as the full body's; the hair a cap over its crown and back */
   onHead("skin",lk.skin,0.7*r,r,r,r,rear);
   /* IN A HOODED JACKET (the owner's answers of 2026-11-26: the hood matters most here, where the light body stands in, turned

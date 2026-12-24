@@ -11,6 +11,8 @@
    4. HIS JAW'S EDGE IS GONE BEFORE HIS EAR: just in front of his ear the skin turns under in a curve, not at an edge.
    5. NO HARD STEP AT HIS NAPE: from the back of his skull to his collar his outline runs in one curve, no ledge and no corner.
    6. HIS FACE IN PROFILE IS KEPT: brow, cheek and lip where they were, and his chin at its own height.
+   18. EACH HEAD KEEPS ITS OWN JAW, as wide below his cheeks and at its corner as it was drawn: the square one's stays square.
+   19. HIS CHIN STANDS CLEAR OF HIS NECK, which goes back under it at once, and its shadow lies on the front of his neck and not on his nape.
    In every pose (standing, two moments of a step, looking down and up, turned aside, seated on a motorbike and leaning to its bar, and
    seated with his hips tilted and his neck and head turned back up):
    7. HIS NECK HOLDS HIS HEAD TO HIS BODY: its top goes where his head goes, its foot stays in his collar, and no daylight shows
@@ -28,7 +30,7 @@
    15. THE LIGHT BODY'S HEAD IS WHERE HIS IS: the plain shapes that stand in for him far away, or while his body is made, have their head as
        high, as far forward and as far back as his, so nothing jumps when he takes over.
    On every build (as narrow and as wide as he goes, his head and his neck at both their ends):
-   16. HIS NECK GOES DOWN INTO HIS SHIRT: its foot ends inside it, and no skin of it lies on the outside of his shirt, behind or beside.
+   16. HIS NECK GOES DOWN INTO HIS SHIRT: its foot ends inside it, and no skin of it lies on the outside of his shirt, behind or beside. The light body's neck too.
    And of his hair again, in every pose:
    17. HAIR THAT FALLS STAYS ON HIS BACK: turned, nodding, looking up or riding, his shirt never comes through it, and it does not swing off.
    And what it costs:
@@ -44,11 +46,12 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const FACES = ['round', 'oval', 'square'];
 
 /* what the confirmed look asks of each head. back: how far behind its centre the skull ends; edge: the most his skin may turn, in
-   degrees over 0.16 of a radius, just in front of his ear; chin: the height of his chin's lowest skin */
+   degrees over 0.16 of a radius, just in front of his ear; chin: the height of his chin's lowest skin; jaw: how wide to each side his
+   head is at 0.4 and at 0.6 under its middle; clear: how far forward of its middle his neck may still be just under his chin */
 const WANT = {
-  round: { back: 0.53, edge: 25, chin: -0.76 },
-  oval: { back: 0.56, edge: 25, chin: -0.93 },
-  square: { back: 0.56, edge: 50, chin: -0.93 } };
+  round: { back: 0.53, edge: 24, chin: -0.76, jaw: [0.88, 0.71], clear: 0.34 },
+  oval: { back: 0.56, edge: 18, chin: -0.93, jaw: [0.82, 0.71], clear: 0.24 },
+  square: { back: 0.56, edge: 48, chin: -0.93, jaw: [0.87, 0.85], clear: 0.24 } };
 /* his face from the side, as it was before his skull was drawn in: how far forward his skin stands at each height, his nose apart */
 const PROFILE = {
   round: [[0.8, 0.58], [0.6, 0.78], [0.4, 0.9], [0.2, 1], [0, 1], [-0.2, 0.98], [-0.4, 0.94], [-0.6, 0.86]],
@@ -138,11 +141,11 @@ function pieces(X, B, r, wears) { const K = partsOf(B), v = new X.T.Vector3(), M
       at = k => Math.hypot(q.getX(k), q.getY(k), q.getZ(k)) / r, k = j * W + i; return (at(k) * (1 - b) + at(k + 1) * b) * (1 - c) + (at(k + W) * (1 - b) + at(k + W + 1) * b) * c; };
   const out = []; (wears === 'hood' ? B : B.userData.joints.head).traverse(o => { if (!o.isMesh || !o.visible || o.userData.wears !== wears) return; const p = drawn(X, o), l = []; for (let i = 0; i < p.length; i += 3) { v.set(p[i], p[i + 1], p[i + 2]).applyMatrix4(M).divideScalar(r).sub(new X.T.Vector3(0, 0.7, 0)); const d = v.length() || 1e-6; l.push([v.x, v.y, v.z, d - skin(v.x, v.y, v.z, d)]); } out.push(l); }); return out; }
 /* 10: the styles made of pieces, and how far the furthest of them may start from his skin (a ponytail's band sits on the hair, not on the skin); 12: the styles that fall down his back */
-const NECKLOW = 0.6;   /* 16: how far under his shirt's top the last of his neck's skin may show, in radii */
+const NECKLOW = 0.25;   /* 16: how far under his shirt's top the last of his neck's skin may show, in radii */
 const APART = [['spiky', 0.06], ['edgar', 0.06], ['mullet', 0.06], ['long', 0.06], ['pony', 0.2]], FALLS = ['long', 'mullet'];
 
 /* 16: the builds his neck is asked on: how wide he is, how big his head and how thick his neck, each at its ends in the table of his choices */
-const BUILDS = X => { const e = k => { const R = X.E.bodyRows('person').find(q => q.key === k); return R ? [R.min, R.max] : [1]; }, L = []; e('width').forEach(width => e('head').concat(1).forEach(head => e('neckw').concat(1).forEach(neckw => L.push({ width, head, neckw })))); return L; };
+const BUILDS = X => { const e = k => { const R = X.E.bodyRows('person').find(q => q.key === k); return R ? [R.min, R.max] : [1]; }, L = []; e('width').concat(0.8).forEach(width => e('head').concat(1).forEach(head => e('neckw').concat(1).forEach(neckw => L.push({ width, head, neckw })))); return L; };
 
 const f2 = v => v === null || v === undefined ? 'nowhere' : v.toFixed(2);
 /* the choices over his head and neck, and what each moves: its measure, and which way up it goes */
@@ -167,7 +170,12 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
     if (nt[0] > 25) P(on + 'his skull meets his neck at a corner: ' + f2(-nt[1]) + ' of a radius under the middle of his head his outline turns ' + nt[0].toFixed(0) + ' degrees at once, where it runs into his neck in one curve');
     const moved = PROFILE[face].map(([y, z]) => [y, V.front[row(y)], z]).filter(q => q[1] === null || Math.abs(q[1] - q[2]) > 0.035);
     if (moved.length) P(on + 'his face from the side has changed: ' + moved.map(([y, a, b]) => 'at height ' + y + ' his skin stands ' + f2(a) + ' forward, not ' + f2(b)).join('; '));
-    if (Math.abs(chin - W.chin) > 0.05) P(on + 'the lowest of his chin is ' + f2(-chin) + ' of a radius under the middle of his head, where it is ' + f2(-W.chin)); }
+    if (Math.abs(chin - W.chin) > 0.05) P(on + 'the lowest of his chin is ' + f2(-chin) + ' of a radius under the middle of his head, where it is ' + f2(-W.chin));
+    const wide = [-0.4, -0.6].map(y => { let m = 0; for (let i = 0; i < NZ; i++) if (V.who[row(y) * NZ + i] === 1) m = Math.max(m, V.far[row(y) * NZ + i]); return m; });
+    if (wide.some((w, i) => !(Math.abs(w - W.jaw[i]) <= 0.02))) P(on + 'his jaw is not his own: ' + wide.map((w, i) => w.toFixed(3) + ' of a radius wide to each side at ' + [0.4, 0.6][i] + ' under the middle of his head, where it is ' + f2(W.jaw[i])).join(', and '));
+    const under = V.front[row(chin - 0.05)]; if (!(under !== null && under <= W.clear)) P(on + 'his neck fills the room under his chin: just below it his skin stands ' + f2(under) + ' of a radius forward, where it goes back to ' + W.clear + ' or less');
+    const tint = { front: null, nape: null }; V.K.neck.forEach(m => { const c = m.geometry.attributes.color, p = drawn(X, m); if (c) for (let i = 0; i < c.count; i++) { const y = (p[3 * i + 1] - V.c.y) / r, z = (p[3 * i + 2] - V.c.z) / r, k = z > 0.05 ? 'front' : z < -0.25 ? 'nape' : ''; if (k && y < -0.8 && y > -1.15) tint[k] = Math.min(tint[k] === null ? 9 : tint[k], c.getY(i)); } });
+    if (!(tint.nape !== null && tint.front !== null && tint.nape > 0.97 && tint.front < 0.94)) P(on + 'no shadow of his chin lies on his neck: its front is ' + f2(tint.front) + ' as bright as his skin and his nape ' + f2(tint.nape) + ', where the front is under 0.94 and his nape is his skin'); }
     notes.push(face + ': skull back ' + f2(-sb) + ', ear ' + f2(off) + ' off his shoulder, edge ' + (edges.includes(null) ? '-' : Math.max(...edges).toFixed(0)) + ', nape ' + f2(st[0]) + ' and ' + nt[0].toFixed(0) + ' degrees' + ', chin ' + f2(-chin));
 
     /* 7: his neck in every pose. Where its points stood at rest says which are its top (hidden in his skull) and which its foot (hidden in his collar) */
@@ -188,8 +196,13 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
     if (has('b')) for (const b of BUILDS(X)) { const Q = make(X, Object.assign({ face }, b)), G = shirtOf(X, Q.B, Q.r), end = on + 'width ' + b.width + ', head ' + b.head + ', neck ' + b.neckw + ': '; if (!G) { P(end + 'his shirt is not there, so where his neck goes was not asked'); continue; }
       const N = partsOf(Q.B).neck.map(m => drawn(X, m)); let lo = Infinity, foot = -9, skin = null; N.forEach(p => { for (let i = 1; i < p.length; i += 3) lo = Math.min(lo, p[i]); });
       N.forEach(p => { for (let i = 0; i < p.length; i += 3) { const d = G.out(p[i], p[i + 1], p[i + 2]), u = G.down(p[i], p[i + 1], p[i + 2]); if (p[i + 1] < lo + 0.02 * Q.r) foot = Math.max(foot, d); if (d > 0 && (skin === null || u > skin)) skin = u; } });
+      /* and between its points: its rings are far apart in his collar, so each edge of its skin is asked along its length */
+      partsOf(Q.B).neck.forEach((m, k) => { const p = N[k], g = m.geometry.index; for (let q = 0; q < g.count; q += 3) for (let e = 0; e < 3; e++) { const a = 3 * g.getX(q + e), b = 3 * g.getX(q + (e + 1) % 3);
+        for (let t = 0.1; t < 0.95; t += 0.1) { const w = [0, 1, 2].map(n => p[a + n] + (p[b + n] - p[a + n]) * t), u = G.down(...w); if (u > skin && G.out(...w) > 0) skin = u; } } });
       if (!(foot <= -0.03)) P(end + 'the foot of his neck comes out of his shirt: it stands ' + f2(foot) + ' of a radius outside it, where it ends inside');
-      else if (skin === null || skin > NECKLOW) P(end + 'his neck lies on the outside of his shirt down to ' + f2(skin) + ' of a radius under its top, where it goes into it within ' + NECKLOW); }
+      else if (skin === null || skin > NECKLOW) P(end + 'his neck lies on the outside of his shirt down to ' + f2(skin) + ' of a radius under its top, where it goes into it within ' + NECKLOW);
+      const Lt = make(X, Object.assign({ face }, b), null, null, 'lightMake'), LG = shirtOf(X, Lt.B, Lt.r); let most = null; if (LG) partsOf(Lt.B).neck.forEach(m => { const p = drawn(X, m); for (let i = 0; i < p.length; i += 3) if (LG.down(p[i], p[i + 1], p[i + 2]) > 0.05) most = Math.max(most === null ? -9 : most, LG.out(p[i], p[i + 1], p[i + 2])); });
+      if (!(most !== null && most <= 0.06)) P(end + 'the light body\'s neck lies on the outside of its shirt: under its top it stands ' + f2(most) + ' of a radius out of it, where it goes into it'); }
 
     /* 8: each choice at its two ends */
     if (has('c')) for (const [key, words, least, get] of MOVES) { if (only && only.key && only.key !== key) continue; const R = X.E.bodyRows('person').find(q => q.key === key); if (!R) { P('the choice "' + key + '" is gone from the table of the body\'s choices'); continue; }
@@ -248,13 +261,21 @@ module.exports = { ask: (dir, say) => ask(engineOf(dir || ROOT), say) };
    of the sentence it must turn red, what is asked of it] */
 const PLANTS = [
   ['the round skull goes back as a ball does', 'up:0.16,back:-0.526', 'up:0.16,back:-0.9', 'the back of his skull stands', ['round'], 's'],
-  ['his neck stands behind his skull', 'foot:-0.11,top:0.02', 'foot:-0.5,top:0.02', 'behind the back of his skull', ['oval'], 's'],
+  ['his neck stands behind his skull', 'foot:-0.11,top:0.02', 'foot:-0.11,top:-0.4', 'behind the back of his skull', ['oval'], 's'],
   ['his head is set forward of his neck', 'const HEADALL=Object.freeze({fwd:0.03', 'const HEADALL=Object.freeze({fwd:0.25', 'the middle of his shoulder', ['round'], 's'],
   ['his ear is not drawn in with his skull', 'ez=HF.inn((REAL?-0.12:-0.1)-(C.earback-1)*0.5)+HEADALL.ear', 'ez=(REAL?-0.12:-0.1)-(C.earback-1)*0.5', 'the middle of his shoulder', ['round'], 's'],
   ['his jaw keeps its edge to his ear', 'fade0:0.42,fade:0.3', 'fade0:0.42,fade:0', 'his jaw still has an edge', ['round'], 's'],
   ['his skull meets his neck at a step', 'nape:0.5,chin:0.12', 'nape:0.02,chin:0.12', 'his skull meets his neck at a corner', ['oval'], 's'],
   ['his cheeks fall in', '[-0.05,0.95],[-0.4,0.96]', '[-0.05,0.85],[-0.4,0.86]', 'his face from the side has changed', ['oval'], 's'],
   ['the oval chin hangs low', 'gon:-0.54,chin:-0.93', 'gon:-0.54,chin:-1.08', 'the lowest of his chin', ['oval'], 's'],
+  ['the square head has the oval one\'s jaw', 'def:0.7,', 'def:0.3,', 'his jaw is not his own', ['square'], 's'],
+  ['no shadow under his chin', 'sink:-0.75,shade:0.35', 'sink:-0.75,shade:0', 'no shadow of his chin', ['oval'], 's'],
+  ['his neck runs up to his chin', 'nape:0.5,chin:0.12', 'nape:0.5,chin:0.5', 'fills the room under his chin', ['round'], 's'],
+  ['his neck is as thick in his collar on a narrow body as on a wide one', 'room:0.82', 'room:9', 'the foot of his neck comes out of his shirt', ['round'], 'b'],
+  ['his neck lies on the back of a narrow shirt before it goes in', 'return foot+(N.top-foot)*t;', 'return foot-0.25*hsm(-hy-0.35,-hy-0.1,y)+(N.top-foot)*t;', 'his neck lies on the outside of his shirt', ['oval'], 'b'],
+  ['the light body\'s neck answers no narrow body', 'room=NECK.room*td/r+NECK.foot*0.6', 'room=9', 'the light body\'s neck lies on the outside', ['round'], 'b'],
+  ['long hair hangs from his head alone', 'HAIRFALL=[-0.45,-1.2]', 'HAIRFALL=[-9,-10]', 'his shirt comes through the hair "long"', ['round'], 't'],
+  ['the mullet hangs from his head alone', 'HAIRFALL=[-0.45,-1.2]', 'HAIRFALL=[-9,-10]', 'the hair "mullet" swings', ['oval'], 't'],
   ['the top of his neck does not follow his head', 'jw[4*i]=1-N.top[i];jw[4*i+1]=N.top[i];', 'jw[4*i]=1;jw[4*i+1]=0;', 'the top of his neck stays', ['round'], 'p'],
   ['the foot of his neck follows his head', 'w=hsm(-hy+0.12,-0.72,y)', 'w=1', 'the foot of his neck moves', ['round'], 'p'],
   ['his neck stops short of his skull', 'rings:Object.freeze([-0.2,-0.3,-0.4,-0.48,-0.56,-0.64,-0.72,-0.8,-0.88,-0.96,-1.05])', 'rings:Object.freeze([-1.1])', 'daylight shows through his neck', ['round'], 'p'],

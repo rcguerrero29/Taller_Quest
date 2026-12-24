@@ -21160,16 +21160,17 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
               if (!sk) { P.push('on the ' + face + ' head there is no skull to measure'); free(X); continue; }
               /* mq-v392: the back of every skull is drawn in, so how round a head is is asked of its front half, his face, as the
                  mean distance of its skin from a ball; over the whole head no shape is near a ball any more, by design */
-              const p = sk.geometry.attributes.position, v = new THREE.Vector3(); let dev = 0, sum = 0, n = 0, low = 9, z0 = 9;
-              for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const o = Math.abs(v.length() / r - 1); dev = Math.max(dev, o); if (v.z > 0) { sum += o; n++; } if (v.z / r > 0.55) low = Math.min(low, v.y / r); z0 = Math.min(z0, v.z / r); }
+              const p = sk.geometry.attributes.position, v = new THREE.Vector3(); let dev = 0, far = 0, sum = 0, n = 0, low = 9, z0 = 9;
+              for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const o = Math.abs(v.length() / r - 1); dev = Math.max(dev, o); if (v.z > 0) { sum += o; n++; far = Math.max(far, o); } if (v.z / r > 0.55) low = Math.min(low, v.y / r); z0 = Math.min(z0, v.z / r); }
               /* how wide he is at the jaw: the widest of his skin between half and seven tenths of a radius under his head's centre */
               let wj = 0; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y / r < -0.5 && v.y / r > -0.7) wj = Math.max(wj, Math.abs(v.x) / r); }
               MST[face] = { round: sum / n, wj, low };
               /* mq-v272: the round head has a skull under it: it is no longer a ball (off one by 3% of its radius or more: a jaw
-                 and a chin), and its face stays the roundest: within 4% of a ball on the mean, and nearer a ball than every other
-                 shape's (asked after the loop) */
+                 and a chin), and its face stays the roundest: within 3.5% of a ball on the mean and 20% at its furthest
+                 spot, and nearer a ball than every other shape's (asked after the loop) */
               if (face === ROUND) { if (!(dev >= 0.03)) P.push('the round head is a plain ball again: its skin is off a ball by ' + (dev * 100).toFixed(1) + '% of its radius, where a skull under it gives it a jaw and a chin (3% or more)');
-                if (!(MST[face].round <= 0.04)) P.push('the round head\'s face is off a ball by ' + (MST[face].round * 100).toFixed(1) + '% of its radius on the mean, where it stays round (4% at most)'); }
+                if (!(far <= 0.2)) P.push('a spot of the round head\'s face is off a ball by ' + (far * 100).toFixed(1) + '% of its radius, where the furthest is 20% off at most');
+                if (!(MST[face].round <= 0.035)) P.push('the round head\'s face is off a ball by ' + (MST[face].round * 100).toFixed(1) + '% of its radius on the mean, where it stays round (3.5% at most)'); }
               if (!(z0 > -0.7)) P.push('the back of the ' + face + ' skull stands ' + (-z0).toFixed(2) + ' of a radius behind its centre, where it stops at 0.7 at most and is not a ball behind');
               free(X); }
             if (MST[ROUND]) { FACES.filter(f => f !== ROUND && MST[f]).forEach(f => {
