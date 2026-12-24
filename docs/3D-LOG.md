@@ -2306,6 +2306,34 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** On a screen too small for bodies the rider is a flat card, which is not drawn a second time: there both are tinted alike,
   as before. The ground shadow stays on the ground, tinted with it.
 
+### 2026-12-24 · a head on its shoulders (mq-v393)
+- **Asked** (his confirmed goal, and the pictures he approved): the ear over the middle of the shoulder; the neck follows the back; the
+  skull runs into the neck in one curve; the jaw's edge fades a little before the ear; the face in profile unchanged. On the round, the
+  oval and the square head. It takes the place of the round head's join and chin shadow of November; the eyes, the nose and the
+  mouth keep their order. Saved characters open as they were and every choice still works at both its ends.
+- **Built.** `engine/engine3d.js`, grep `A HEAD BUILT AS A SKULL IS`: one shape for the three heads, a row of `HEADSET` each, worked out once
+  and kept (24 heads at most). Grep `HIS NECK, A PART OF ITS OWN`: one round part held by two joints, its foot by the neck's and its top
+  by the head's, so no pose has to be told of it; it and the skull swell to the same join and carry one light. On a narrow body it draws
+  in on its way down, so it goes into his shirt and not out through its back (`NECK.room`), and so does the light body's.
+- **His hair** is still drawn round a head as deep as it is tall and drawn in with the skull (`far` for a direction, `near` for a spot), so no style was
+  drawn again. Long hair and the mullet lie on his back and front as his clothes and arms stand (`M.torso`, `M.back`, `M.front`),
+  and are held there by his back's joint as they are held by his head's where they grow (`M.falls`), so they stay on his back when he
+  looks up or down, turns, or rides; and
+  they lie as far behind him as his arms swing when he walks, so no sleeve comes out through them.
+- **What he wears**: the hard hat and a raised hood follow the back of the skull; the hood comes down over the collar. The light body's
+  head stands where the full body's does.
+- **Checked.** `test/lib/heads.js`, in plain node: twenty sentences, on three heads, in eight poses, at both ends of eight choices and on builds from the narrowest to the widest, and its
+  planted faults with `--selftest`. In `test/engine.smoke.js` the numbers the afro and the broccoli cut are held to were measured again
+  where the smaller skull moves them, and the hood is asked to cover the skull where it is.
+  `test/lib/bike-3d.js` held the street with a parked motorbike to the engine before, picture for picture with him in it, so any change of
+  his head read as a change of the motorbike. It now compares them with the same plain figure in his place on both, and with him as he
+  is wherever both make him the same: every pixel is still held, and only his own shape is let change.
+- **Cost**: the first head worked out in a game 0.44 s on this machine, 1.0 s before; the same head again 0.15 s for the round one
+  (0.13 before) and 0.13 s for the oval and the square (0.29 before). A round head with a neck not seen before costs about a third more than it did (0.24 s, 0.19 before). The heaviest body is 42332 triangles, of the 45000 allowed.
+- **Rejected.** Pushing the old ball's points about to bend it into a skull: each fix made a crease somewhere else.
+- **Not done.** A flat top still stands through a hard hat, as it did. The chest, the arms, the legs, the hands and the way he sits on the
+  motorbike are as they were.
+
 ### 2026-12-24 · the rider sits as a rider does (mq-v390)
 - **Asked** (confirmed 2026-12-24): the lower back tips forward and the back bends at the waist; the rider leans about 22, 13 and 11
   degrees at the shortest, middle and tallest height; hands on the grips and feet on the pegs; the shirt clear of the cover behind the
@@ -2341,7 +2369,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   turned up, a sliver shows between a jacket's hood and its collar at the front. The angles of the hips and the place on the seat were
   chosen by eye and by these measures, not taken from a published table.
 
-### 2026-12-24 · hands with fingers, elbows out, and room for other motorbikes (mq-v393)
+### 2026-12-24 · hands with fingers, elbows out, and room for other motorbikes (mq-v394)
 
 - **Asked.** Everybody in 3D gets hands of four separate fingers and a thumb, with no hard edge at the palm, holding whatever hands hold today: a motorbike's
   grips, the hard hat or hood, the petal. On the motorbike the elbows point outward, and riders sit further back: 0.035 of a square the shortest,

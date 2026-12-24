@@ -880,10 +880,15 @@ const stAt=(id,x,y)=>{const A=STRUCTAT[id];if(!A)return null;const i=A[x+","+y];
 function structureAudit(){const out=[];if(!Object.keys(STRUCT).length)return out;
   arrivals().forEach(a=>{if(stAt(a.world,a.x,a.y))out.push(a.why+" stands the player on a tile a structure shuts at "+a.world+" ("+a.x+","+a.y+")");});
   return out;}
+/* A PERSON WHO STANDS ON PLAIN FLOOR (`floor:true` in WNPC). A letter on a world's map says where a person stands, and it stays
+   in the world's rows as the ground there: the map draws it as a small thing on the street. One who says floor:true stands on
+   the plain floor instead: the letter gives the square and is then "." for every camera and the map. rows0 keeps the letter,
+   so a rewind (rebuildWorld) finds the square again. Say nothing and nothing changes */
+const onFloor=(rows,x,y)=>{rows[y]=rows[y].slice(0,x)+"."+rows[y].slice(x+1);};
 Object.keys(WORLD_DEFS).forEach(id=>{
   const rows=WORLD_DEFS[id].slice(),grid=[],wnpcs=[],defs=WNPC[id]||{};
   rows.forEach((row,y)=>{grid.push(row.split(""));row.split("").forEach((ch,x)=>{
-    if(defs[ch]){wnpcs.push({key:ch,x,y,...defs[ch]});grid[y][x]="N";}});});
+    if(defs[ch]){wnpcs.push({key:ch,x,y,...defs[ch]});grid[y][x]="N";if(defs[ch].floor===true)onFloor(rows,x,y);}});});
   WORLDS[id]={rows,rows0:WORLD_DEFS[id].slice(),grid,npcs:wnpcs,W:rows[0].length,H:rows.length};
 });
 const CW=()=>WORLDS[world];
@@ -1917,6 +1922,7 @@ const UIDEF={
     arrowHint:"Only shows once you've got a destination."},
   save:{full:SAVE_FALLBACK.full,blocked:SAVE_FALLBACK.blocked},
   zoomIn:"Zoom in",zoomOut:"Zoom out",
+  diag:{upleft:"Up and left",upright:"Up and right",downleft:"Down and left",downright:"Down and right"},
   body:{title:"Your body",preview:"Your body, as it will look in the street",height:"Height",width:"Width of shoulders and hips",limbs:"Thickness of arms and legs",
     head:"Head size",hang:"Shirt length",sleeves:"Sleeves",sleeves_long:"Long sleeves",sleeves_short:"Short sleeves",
     beard:"Beard",beard_none:"None",beard_beard:"Beard",turnL:"Turn left",turnR:"Turn right",pause:"Pause turning",spin:"Keep turning",
@@ -1975,6 +1981,7 @@ const UIDEF={
   save:{full:"Este dispositivo ya no tiene espacio — lo que hagas ahora no se está guardando.",
     blocked:"Este navegador no deja guardar el juego. Una ventana privada hace eso."},
   zoomIn:"Acercar",zoomOut:"Alejar",
+  diag:{upleft:"Arriba a la izquierda",upright:"Arriba a la derecha",downleft:"Abajo a la izquierda",downright:"Abajo a la derecha"},
   body:{title:"Tu cuerpo",preview:"Tu cuerpo, como se verá en la calle",height:"Estatura",width:"Ancho de hombros y cadera",limbs:"Grosor de brazos y piernas",
     head:"Tamaño de la cabeza",hang:"Largo de la camisa",sleeves:"Mangas",sleeves_long:"Manga larga",sleeves_short:"Manga corta",
     beard:"Barba",beard_none:"Sin barba",beard_beard:"Barba",turnL:"Girar a la izquierda",turnR:"Girar a la derecha",pause:"Pausar el giro",spin:"Seguir girando",
@@ -2024,6 +2031,7 @@ function hud(){const hs=livesOn()?("❤".repeat(Math.max(0,hearts))+"♡".repeat
   $("status").textContent=`${hs}  ${xp}XP`.trim();$("status").hidden=false;}
 /* save */
 function save(){const st={n:heroName,c:cls,lk:look,xp,he:hearts,d:[...done],px,py,tr:treats,fq:fredQ,w:world,wr:wear,wc:wearCat,qa,cs:chSeen,mk:marks,so:[...seenOpen],hd:[...handedDocs],bl:bldPicks,v:2,hairV:2};  /* hairV 2: "long" means long hair, not the beard it used to draw (#132) */
+  if(typeof crewKept==="function"){const cb=crewKept();if(cb)st.cb=cb;}   /* what the crew was asked to build, only when something was (engine/crew-builds.js) */
   const kept=mqStore(SK("1"),JSON.stringify(st),true);   /* CRITICAL: this is their afternoon */
   if(NET.enabled)NET.sync(st);
   return kept;}   /* callers can ask whether it actually went in; the guard does */
@@ -2234,6 +2242,16 @@ function peerLook(p){const lk=saveLook(p&&typeof p==="object"?p.look:null),d=sav
    today, NET payloads tomorrow — is coerced to known-good shapes here. Numbers clamp,
    strings trim, colors must be hex, unknown keys drop, non-numeric qa keys (e.g.
    "__proto__") are filtered. Local saves pass through it too: corruption-proofing. */
+/* WHAT THE CREW WAS ASKED TO BUILD (mq-v392; engine/crew-builds.js), read out of a save by its form alone: {lot id:{b,s,t}},
+   short plain names, eight lots at most, each entry whole or not at all, and no name every object already answers to. Whether a
+   build still ships is asked where the builds are known (crewRestore), which loads after this. null when there is nothing, and
+   always null for a pack that keeps no lots, so its save reads exactly as it did. */
+function crewKeep(cb){if(typeof CREWLOTS==="undefined"||!cb||typeof cb!=="object"||Array.isArray(cb))return null;
+  const nm=(v,n)=>typeof v==="string"&&v.length<=n&&/^[a-z0-9][a-z0-9-]*$/.test(v)&&!(v in Object.prototype)&&v!=="prototype",o={};let n=0;
+  Object.keys(cb).slice(0,64).forEach(k=>{const e=cb[k];if(n>=8||!nm(k,IDLEN)||!e||typeof e!=="object"||Array.isArray(e))return;
+    if(!nm(e.b,32)||!Number.isInteger(e.s)||e.s<0||e.s>6||(e.t!==0&&e.t!==1))return;
+    o[k]={b:e.b,s:e.s,t:e.t};n++;});
+  return n?o:null;}
 function sanitizeSave(s){
   if(!s||typeof s!=="object")return null;
   const num=(v,lo,hi,d2)=>{v=Number(v);return Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):d2;};
@@ -2273,6 +2291,7 @@ function sanitizeSave(s){
     const v=s.bl[k];if(!v||typeof v!=="object")return;const o={};
     Object.keys(v).slice(0,32).forEach(pk=>{if(typeof v[pk]==="string")o[String(pk).slice(0,32)]=v[pk].slice(0,32);});
     if(String(k).length<=IDLEN)bl[String(k)]=o;});   /* #269: whole or not at all — a cut id is some other lot's */
+  const cb=crewKeep(s.cb);
   return{n,c:str2(s.c,24,""),lk,xp:num(s.xp,0,999,0),he:num(s.he,0,3,3),d,
     px:num(s.px,0,63,10),py:num(s.py,0,63,11),tr:num(s.tr,0,9999,0),fq:num(s.fq,0,3,0),
     /* #269: the place you stood in, whole or not at all (IDLEN) — and never a name every object already
@@ -2287,7 +2306,8 @@ function sanitizeSave(s){
        its own meaning, so a hero who crossed on a Trolley Pass grew a beard on arrival. Found by
        the security crew reading sanitizeSave for injection and noticing a field that goes in and
        does not come out. */
-    hairV:s.hairV===undefined?undefined:num(s.hairV,0,9,0)};
+    hairV:s.hairV===undefined?undefined:num(s.hairV,0,9,0),
+    ...(cb?{cb}:{})};   /* last, and only when there is one */
 }
 function loadSave(){try{return sanitizeSave(JSON.parse(localStorage.getItem(SK("1"))||""));}catch(e){return null;}}
 /* belt & suspenders: flush progress when the tab is backgrounded or closed (only once a run exists) */
@@ -2501,6 +2521,7 @@ function drawIso(){
   const lay=(x,y,paint)=>{const[cx,cy]=P(x,y);
     if(cx<-ISW||cx>VW+ISW||cy<-ISH-24||cy>VH+ISH+24)return;
     ctx.save();ctx.transform(ISW/2/TS,ISH/2/TS,-ISW/2/TS,ISH/2/TS,cx,cy);paint(-TS/2,-TS/2);ctx.restore();};
+  if(typeof crewMark==="function")crewMark(lay);   /* where the crew built, boards on the ground (engine/crew-builds.js) */
   petalTrail(world,null,lay);
   const decs=decalsNow();
   decs.forEach(({dc,a})=>{if(DECALFLAT[dc.kind])lay(dc.x,dc.y,(sx,sy)=>drawDecal(ctx,sx,sy,dc,a));});
@@ -4567,6 +4588,7 @@ function drawFront(){
     if(y>0&&SOLID.has(flatG(w.grid[y-1][x]))&&!SOLID.has(flatG(w.grid[y][x]))){
       ctx.fillStyle="rgba(15,12,20,.16)";ctx.fillRect(sx,sy,TS,8);}
   }
+  if(typeof crewMark==="function")crewMark((x,y,paint)=>paint(x*TS-camX,y*TS-camY));   /* where the crew built, boards on the ground (engine/crew-builds.js) */
   /* depth pass: facades, decor and actors interleaved by row, back to front. Declared before the
      fiesta is drawn because a prop on a solid tile is queued into it (fiestaDraw2D's `defer`) */
   const R=[];
@@ -4703,6 +4725,7 @@ function draw(){
     if(y>0&&SOLID.has(flatG(w.grid[y-1][x]))&&!SOLID.has(flatG(w.grid[y][x]))){
       ctx.fillStyle="rgba(15,12,20,.13)";ctx.fillRect(sx,sy,TS,6);}
   }
+  if(typeof crewMark==="function")crewMark((x,y,paint)=>paint(x*TS-camX,y*TS-camY));   /* where the crew built, boards on the ground (engine/crew-builds.js) */
   olTop(camX,camY);   /* the roofs of the buildings from outlines, each its own shape, over the floor they stand on */
   petalTrail(world,(x,y)=>[x*TS-camX,y*TS-camY]);troDraw2D(world,(x,y)=>[x*TS-camX,y*TS-camY],false);fiestaDraw2D(world,(x,y)=>[x*TS-camX,y*TS-camY],false);
   drawDecals(camX,camY);drawDecor(camX,camY);
@@ -5474,7 +5497,8 @@ function kickProp(x,y,dx,dy){
   if(!isLight(g))return;
   /* it skitters ahead of your foot; if that is blocked it squirts sideways; if everything is
      blocked it just stays put and you walk over it, which is what happens to a real cone. */
-  const tries=[[dx,dy],[dy,dx],[-dy,-dx]];
+  const tries=!(dx&&dy)?[[dx,dy],[dy,dx],[-dy,-dx]]:   /* kicked on a diagonal: on, never between two things that touch, or to either side of it */
+    (propFree(x+dx,y)&&propFree(x,y+dy)?[[dx,dy]]:[]).concat([[dx,0],[0,dy]]);
   for(const t of tries){const tx=x+t[0],ty=y+t[1];
     if(propFree(tx,ty)){propSet(world,x,y,".");propSet(world,tx,ty,g);return;}}
 }
@@ -6932,7 +6956,7 @@ function drawGato(g,cr,sx,sy){ /* every cat, in its record's coat (coat, CATCOAT
    two amber lamps for eyes, an antenna with a red tip, a riveted barrel body, tread feet. He does
    not bob; he does not blink. Drawn wherever drawPerson would draw him, so every camera sees him. */
 function drawRobot(g,sx,sy,lk,o){
-  o=o||{};const d=o.dir||"down",tin=lk.shirt||"#9AA3AD",dark="#5B6470",lamp="#F2B705";
+  o=o||{};const d=flatDir(o.dir)||"down",tin=lk.shirt||"#9AA3AD",dark="#5B6470",lamp="#F2B705";
   g.fillStyle="rgba(0,0,0,.2)";g.beginPath();g.ellipse(sx+16,sy+28,8,3.5,0,0,7);g.fill();
   g.fillStyle=dark;g.fillRect(sx+9,sy+24,6,4);g.fillRect(sx+17,sy+24,6,4); /* tread feet */
   g.fillStyle=tin;g.beginPath();g.roundRect(sx+8,sy+11,16,13,3);g.fill(); /* the barrel */
@@ -7060,7 +7084,7 @@ function drawPersonApron(g,x,y,d){
   g.restore();}
 function drawPerson(g,sx,sy,lk,o){
   if(lk&&lk.robot)return drawRobot(g,sx,sy,lk,o);
-  o=o||{};const b=o.bob||o.idle||0,d=o.dir||"down",bh=b*0.5;
+  o=o||{};const b=o.bob||o.idle||0,d=flatDir(o.dir)||"down",bh=b*0.5;
   g.fillStyle="rgba(0,0,0,.2)";g.beginPath();g.ellipse(sx+16,sy+28,8,3.5,0,0,7);g.fill();
   g.fillStyle=trousersOf(lk);
   g.fillRect(sx+11,sy+20+b,4,7);g.fillRect(sx+17,sy+20-(o.moving?b:0),4,7);
@@ -7408,8 +7432,45 @@ function dogCard(g,cr,sx,sy){const k=cr&&cr.kind;
 drawButterfly=wild(drawButterfly,1,"butterfly",c=>c);drawColibri=wild(drawColibri,1,"colibri",c=>c);
 /* ---------- movement ---------- */
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-/* One quarter-turn of the camera, as a rename of the four directions. */
-const TURN={up:"left",left:"down",down:"right",right:"up"};
+/* ---------- DIAGONAL STEPS (mq-v388) ----------
+   `const DIAGTAKE=["player"];` in a pack file the page loads before engine/boot.js: who may step diagonally in that world, a list.
+   One word so far, `player`, the person you steer; a world that says nothing walks four ways, as before. The four diagonals are a
+   table of their own beside DIRS, which stays four: whatever reads or loops over DIRS keeps meaning a straight step. Each is named
+   its up or down first, then its side, so a diagonal's name holds the names of the two straight ways it is made of.
+     · Two arrow keys held together, or one of the on-screen pad's four corners, ask for a diagonal (`held`, as ever).
+     · It is taken where its square and BOTH squares it passes between are open (diagMay). Else he slides: one straight step along
+       whichever way is open, the key pressed last first, and never into a door or a tram's stop while the other way is open.
+       With neither open he turns to it and stays, as at any wall.
+     · The same pace: a diagonal is root 2 as long, and takes root 2 as long (loop).
+     · What stays straight: the motorbike and the drone (heldFour), the joystick and a swipe, and talking to whom you face.
+   Held by test/lib/diagonal.js. */
+const DIAGS=Object.freeze({upleft:[-1,-1],upright:[1,-1],downleft:[-1,1],downright:[1,1]});
+const DIAGKINDS=Object.freeze(["player"]);
+const DIAGON=new Set(typeof DIAGTAKE!=="undefined"&&Array.isArray(DIAGTAKE)?DIAGTAKE.filter(k=>DIAGKINDS.includes(k)):[]);
+/* what a world may say in DIAGTAKE, checked at boot as PANELTAKE is: a list written wrong turns nothing on, and says so once */
+function diagAudit(){if(typeof DIAGTAKE==="undefined")return [];
+  if(!Array.isArray(DIAGTAKE))return ["DIAGTAKE is not a list such as [\"player\"], so nobody steps diagonally in this world"];
+  const bad=DIAGTAKE.filter(k=>!DIAGKINDS.includes(k));
+  return bad.length?["DIAGTAKE names "+bad.slice(0,3).map(k=>typeof k==="string"?JSON.stringify(k.slice(0,24)):typeof k).join(", ")+(bad.length>3?" and more":"")+": nobody this engine steps diagonally ("+DIAGKINDS.join(", ")+")"]:[];}
+const wayOf=d=>DIRS[d]||DIAGS[d];
+/* a flat picture knows up, down, left and right: on a diagonal it shows its side */
+const flatDir=d=>DIAGS[d]?(DIAGS[d][0]>0?"right":"left"):d;
+/* the straight way held: of a diagonal, the key pressed last, or its side (the pad's corners) */
+function heldFour(){if(!DIAGS[held])return held;const k=[...KEYSDOWN.values()].pop();return k&&held.includes(k)?k:flatDir(held);}
+/* a square that takes him somewhere or asks him where to: a door, a stair, any way into another place, a tram's stop */
+const leadsOff=(x,y)=>!!portalAt(world,x,y)||troIsStop(world,x,y);
+/* MAY HE STEP DIAGONALLY FROM WHERE HE STANDS: the one place that says so. A square that leads off is stepped into straight, for
+   now, and never brushed past; one shut corner refuses it, for now */
+function diagMay(dx,dy){const open=(x,y)=>!isSolid(x,y)&&!bikeInWay(x,y)&&!leadsOff(x,y);
+  return open(px+dx,py+dy)&&open(px+dx,py)&&open(px,py+dy);}
+/* the way this step goes, in the world's directions: what is held, or, of a diagonal that may not be taken, the straight way that is open */
+function stepWay(){const four=worldDir(heldFour());if(!DIAGS[held]||bikeRidden())return four;
+  const d=worldDir(held);if(diagMay(...DIAGS[d]))return d;
+  const other=d.replace(four,""),at=k=>[px+DIRS[k][0],py+DIRS[k][1]],shut=k=>isSolid(...at(k))||bikeInWay(...at(k));
+  if(shut(other))return four;
+  return shut(four)||(leadsOff(...at(four))&&!leadsOff(...at(other)))?other:four;}   /* sliding past a door is not asking for it: one key alone, or no other way open, still goes in */
+/* One quarter-turn of the camera, as a rename of the four directions, and of the four diagonals. */
+const TURN={up:"left",left:"down",down:"right",right:"up",upleft:"downleft",downleft:"downright",downright:"upright",upright:"upleft"};
 /* The 3D camera can be turned; the grid cannot. Input is screen-space intent ("I
    swiped up"), so it must be rotated into a WORLD direction by the camera's current
    quarter-turn — otherwise "up" keeps walking north no matter where you are standing.
@@ -7425,12 +7486,13 @@ function worldDir(d){
 }
 function tryStep(){
   if(moving||!held||RIDE.on||DRONE.on||DRONE.want)return;   /* you cannot walk off a moving tram — nor while the keys are flying the drone (#271) */
-  if(performance.now()<warpT)return;
+  if(performance.now()<warpT||performance.now()<heldWait)return;
   if(worldCovered())return;           /* nor behind a panel: a direction held when it opened waits for it to close (#274) */
+  heldFirst=false;   /* asked for a step: a key let go from here on is no tap (keyUp) */
   /* `dir` becomes the WORLD direction, so sprite facing and the move interpolation
-     at the bottom of loop() (which reads DIRS[dir]) stay in step with the actual move. */
+     at the bottom of loop() (which reads wayOf(dir)) stay in step with the actual move. */
   const was=dir;
-  dir=worldDir(held);const[dx,dy]=DIRS[dir],nx=px+dx,ny=py+dy;
+  dir=stepWay();const[dx,dy]=wayOf(dir),nx=px+dx,ny=py+dy;
   gearBarTouch(world,nx,ny);   /* a fallen bar you walk into, or press toward from beside it, is set back in its cups (mq-v292); nothing where no world takes the bar */
   /* RIDING (ride step 9b, his confirmed rows of 2026-12-13 and 2026-12-20): on the motorbike the same keys ride it, the
      motorbike under him; what stops a walk stops a ride, and a door, any way into another place, or a stair turns him with
@@ -7455,6 +7517,8 @@ function tryStep(){
   if(B)bikeAt({x:nx,y:ny,dir});
   moving=true;mt=0;px=nx;py=ny;
 }
+/* a key tapped and let go before the start's wait was over (grep "STARTGRACE") still takes its one step, on the next frame */
+function tapStep(){if(!heldTap)return;const h=held;held=heldTap;heldTap=null;heldWait=0;tryStep();held=h;}
 /* A door is checked whenever you are STANDING on it, not only on the frame a step ends.
    Before this, walking out of HQ and straight back in was swallowed: the step ended
    inside portalT's 900ms anti-ping-pong window, the tile was rejected once and never
@@ -7584,10 +7648,10 @@ function droneTick(dt){
   if(DRONE.mt<1){
     DRONE.mt=Math.min(1,DRONE.mt+dt/DRONE_STEPMS);const k=1-Math.pow(1-DRONE.mt,2);
     DRONE.fx=DRONE.sx+(DRONE.x-DRONE.sx)*k;DRONE.fy=DRONE.sy+(DRONE.y-DRONE.sy)*k;if(DRONE.mt>=1)DRONE.stopT=now;}
-  if(DRONE.mt>=1&&held&&!worldCovered()){
-    const[dx,dy]=DIRS[worldDir(held)],w=CW(),
+  if(DRONE.mt>=1&&held&&now>=heldWait&&!worldCovered()){
+    const way=heldFour(),[dx,dy]=DIRS[worldDir(way)],w=CW(),   /* four ways, whatever is held */
       nx=Math.max(0,Math.min(w.W-1,DRONE.x+dx)),ny=Math.max(0,Math.min(w.H-1,DRONE.y+dy));   /* no walls up here, but the world has edges */
-    if(nx!==DRONE.x||ny!==DRONE.y){const s=DIRS[held];
+    if(nx!==DRONE.x||ny!==DRONE.y){const s=DIRS[way];
       DRONE.sx=DRONE.x;DRONE.sy=DRONE.y;DRONE.x=nx;DRONE.y=ny;DRONE.mt=0;DRONE.sdx=s[0];DRONE.sdy=s[1];
       droneSound("step",s[0]-s[1]);}}
   /* the lean: into the move, and a damped spring back when it stops — two small wobbles, like
@@ -7896,18 +7960,20 @@ function loop(ts){
   const wts=ts-wStill;   /* the world's own clock, above */
   if(still){}
   else if(moving){
-    mt+=dt/(bikeRidden()?120:240);bob+=dt/70;   /* ridden, twice walking speed (ride step 9b) */
+    mt+=dt/(bikeRidden()?120:DIAGS[dir]?240*Math.SQRT2:240);bob+=dt/70;   /* ridden, twice walking speed (ride step 9b); a diagonal, root 2 as long */
     if(mt>=1){moving=false;fx=px;fy=py;petalDrop(world,px,py,HEROFEET);
+      if(typeof crewBeat==="function")crewBeat();   /* a build that waited for its lot to be clear is tried again (engine/crew-builds.js) */
       if(bikeBack("next")){}   /* rolling back on the motorbike before he gets off: the next square, or getting off begins (mq-v379, grep "THE MOTORBIKE SHUTS NOTHING") */
       else if(tryPortal(ts)){}
       else if(troIsStop(world,px,py)&&ts>portalT&&!bikeRidden()){   /* a tram stop is ridden over, with no menu (his row of 2026-12-13) */portalT=performance.now()+900;held=null;openTravel();}
       else{save();checkTalk();destCheck();tryStep();}
     }
-    else{const back=bikeBack(),[dx,dy]=back||DIRS[dir];if(back)held=null;fx=px-dx*(1-mt);fy=py-dy*(1-mt);}
+    else{const back=bikeBack(),[dx,dy]=back||wayOf(dir);if(back)held=null;fx=px-dx*(1-mt);fy=py-dy*(1-mt);}
   }else if(DRONE.on||DRONE.want)droneTick(dt);   /* the keys fly the drone: no door and no step for the hero while they do (#271) */
   else if(bikeBack()){}   /* never while he stands still: asked here so a roll back ended from elsewhere (another world) is forgotten before the next step (mq-v379) */
   else if(bikeMount())bikeMount(dt);   /* getting on or off the motorbike: its movement in place of a step (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
-  else if(!tryPortal(ts))tryStep(); /* standing on a door whose cooldown just ran out: go through */
+  else if(!tryPortal(ts)){tapStep();tryStep();} /* standing on a door whose cooldown just ran out: go through */
+  heldTap=null;   /* a tap is this frame's or nobody's */
   if(!still){
   petalMomentTick(dt);
   troTick(dt);
@@ -7920,7 +7986,7 @@ function loop(ts){
      SHOWN now: it was written in the record when it was said (#278). */
   const covered=worldCovered();
   if(covered!==wasCovered){
-    wasCovered=covered;
+    wasCovered=covered;if(covered)keysLost();   /* what is let go behind a panel may never be heard: a key still down says so again when it repeats */
     if(!covered&&toastHeld.length){const held=toastHeld;toastHeld=[];
       setTimeout(()=>held.forEach(([m,d,c],i)=>setTimeout(()=>toastShow(m,d,c),i*120)),260);}
     /* and the keyboard comes back to the game with the street (#266). The button that opened a panel
@@ -8581,6 +8647,10 @@ function checkRead(){
     b.textContent=(DCU().read||"📄")+(t?" — "+t.split(" — ")[0]:"");}
 }
 /* controls */
+/* the pad's four blank corners are buttons only where you may step diagonally (grep "DIAGONAL STEPS"), named in your language */
+const PADCORNERS=DIAGON.has("player")?[[0,"upleft","◤"],[2,"upright","◥"],[6,"downleft","◣"],[8,"downright","◢"]].map(([i,d,mark])=>{
+  const b=$("dpad").children[i];b.className="";b.type="button";b.dataset.d=d;b.textContent=mark;return b;}):[];
+function padWords(){const g=T().diag;PADCORNERS.forEach(b=>b.setAttribute("aria-label",(g&&g[b.dataset.d])||uiDef("diag",b.dataset.d)));}
 document.querySelectorAll(".dpad button[data-d]").forEach(b=>{
   const on=e=>{e.preventDefault();held=b.dataset.d;};
   const off=e=>{e.preventDefault();if(held===b.dataset.d)held=null;};
@@ -8590,6 +8660,22 @@ document.querySelectorAll(".dpad button[data-d]").forEach(b=>{
 const KEYS={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",
             W:"up",S:"down",A:"left",D:"right",KeyW:"up",KeyS:"down",KeyA:"left",KeyD:"right"};
 const keyDir=e=>KEYS[e.key]||KEYS[e.code]; /* a laptop keyboard: arrows or WASD, whatever the layout or caps lock says */
+/* THE KEYS HELD DOWN, in the order they were pressed, each with the way it says: kept only where you may step diagonally (grep
+   "DIAGONAL STEPS"). A keyboard repeats only the last key, so two held keys are known by remembering both. Two fingers never lift
+   at once: letting go of the first starts no step for HELDGRACE ms, so the other, still down, does not add a straight one. Nor do
+   they land at once: from standing still the first key starts no step for STARTGRACE ms, or until a second one lands, and once he
+   walks nothing waits. A key let go before he was asked for a step is a tap, and takes its one step (tapStep). */
+const KEYSDOWN=new Map(),HELDGRACE=80,STARTGRACE=45;let heldWait=0,heldFirst=false,heldTap=null;
+function heldByKeys(){const k=[...KEYSDOWN.values()].reverse();return (k.find(d=>DIRS[d][1])||"")+(k.find(d=>DIRS[d][0])||"")||null;}
+function keyDown(e){const d=keyDir(e),k=e.code||e.key;if(!DIAGON.has("player"))return d;
+  if(!KEYSDOWN.has(k)){heldFirst=!KEYSDOWN.size&&!held&&!moving&&!bikeRidden()&&!DRONE.on&&!DRONE.want;   /* the motorbike and the drone go four ways: nothing to wait for */
+    heldWait=heldFirst?performance.now()+STARTGRACE:0;KEYSDOWN.set(k,d);}return heldByKeys();}
+/* what was held by the keys alone follows them; what a door, a panel or the pad has said since is left. No wait where one diagonal
+   turns into another, nor on the motorbike or the drone where the key let go is not the one that says its way */
+function keyUp(e){const was=heldByKeys(),four=heldFour();if(!KEYSDOWN.delete(e.code||e.key)||held!==was)return;held=heldByKeys();
+  if(heldFirst&&!held&&!moving)heldTap=was;
+  if(DIAGS[was]&&DIRS[held]&&!((bikeRidden()||DRONE.on)&&held===four))heldWait=performance.now()+HELDGRACE;}
+function keysLost(){if(!KEYSDOWN.size)return;if(held===heldByKeys())held=null;KEYSDOWN.clear();}   /* the page left with keys down, or ⌘ let go: their lift is never heard */
 /* WHO A KEY BELONGS TO — one rule for every key (#266, #274). Whatever has the keyboard's focus, and
    any panel lying over the world, get a key first; the world — walking, talking, reading — gets it
    only when nothing else takes it. Before this, Enter on a focused button beside a person pressed the
@@ -8615,7 +8701,7 @@ window.addEventListener("keydown",e=>{
   if(typeof kitToolsKey==="function"&&kitToolsKey(e))return;   /* K opens the kitchen panel, Escape shuts it (grep "THE KITCHEN'S TOOLS"); nothing, in a world with no tools */
   const mine=keyForWorld(e);
   if(mine&&(bikeMount()||bikeBack())){e.preventDefault();return;}   /* getting on or off the motorbike, or rolling back on it first (mq-v379), the world's keys wait until it ends (ride step 19) */
-  if(mine&&keyDir(e)){held=keyDir(e);e.preventDefault();}
+  if(mine&&keyDir(e)){held=keyDown(e);e.preventDefault();}
   /* Enter beside a person talks; Enter or Space beside a readable thing reads it, as its button does —
      before this a keyboard reached Read only by Tabbing to it */
   if(mine&&(e.key==="Enter"||e.key===" ")){const b=(e.key==="Enter"&&!$("talk").hidden)?$("talk"):$("read");
@@ -8647,7 +8733,9 @@ function panelWayOut(p){if(!p)return null;
    itself, never on a click that happened inside the box and bubbled up */
 document.addEventListener("click",e=>{const p=topPanel();
   if(!p||e.target!==p)return;const w=panelWayOut(p);if(w)w.click();});
-window.addEventListener("keyup",e=>{if(keyDir(e)&&held===keyDir(e))held=null;});
+window.addEventListener("keyup",e=>{if(DIAGON.has("player")){if(e.key==="Meta")keysLost();else keyUp(e);}
+  else if(keyDir(e)&&held===keyDir(e))held=null;},DIAGON.has("player"));   /* heard on the way down where the keys are remembered, so a view laid over the page that keeps its keys to itself cannot hide a key let go */
+window.addEventListener("blur",keysLost);
 $("read").addEventListener("click",()=>{const rb=$("read");
   if(rb.dataset.bike){bikePress();checkRead();return;}   /* the motorbike's Get on or Get off (grep "THE MOTORBIKE'S BUTTON") */
   if(rb.dataset.kit){kitPress();return;}            /* the slot is Open (grep "THE KITCHEN LAYOUT") */
@@ -9351,6 +9439,7 @@ $("begin").addEventListener("click",()=>{
   if(chairOpen){closeChair();return;}
   heroName=($("heroname").value.trim()||"Rookie").slice(0,14);
   xp=0;hearts=startHearts();done=new Set();qa={};marks={};world=PL.home;px=fx=PL.spawn[0];py=fy=PL.spawn[1];dir="down";
+  if(typeof crewRestore==="function")crewRestore();   /* a new game starts with every lot empty */
   save();enterWorld(true);
   const eg=eggFor(heroName); /* a legendary name gets a nod once the tutorial clears */
   if(eg)setTimeout(()=>toast(eggLines(eg,heroName)[0],3600),7400);
@@ -9417,6 +9506,7 @@ $("replay").addEventListener("click",()=>{
     return;}
   clearTimeout(replayTimer);replayTimer=null;$("replay").textContent=T().replay;
   xp=0;hearts=startHearts();done=new Set();qa={};marks={};chSeen=0;world=PL.home;px=fx=PL.spawn[0];py=fy=PL.spawn[1];dir="down";
+  if(typeof crewRestore==="function")crewRestore();   /* and so does one played again */
   applyGrowth();save();
   seenOpen=new Set();handedDocs=new Set();
   $("settings").hidden=true;$("end").hidden=true;$("card").hidden=true;showWorld();
@@ -9889,7 +9979,7 @@ document.addEventListener("visibilitychange",()=>{
 });
 /* ---------- language ---------- */
 function applyLang(){
-  const t=T();
+  const t=T();padWords();
   $("in1").textContent=t.in1;$("in2").textContent=t.in2;$("in3").textContent=t.in3;$("in4").textContent=t.in4;
   document.querySelectorAll(".classes button").forEach(b=>{
     const pair=t.classes[b.dataset.c];b.querySelector("b").textContent=pair[0];b.querySelector("small").textContent=pair[1];});
@@ -12489,10 +12579,11 @@ $("nmName").addEventListener("keydown",e=>{if(e.key==="Enter")$("nmOk").click();
 function rebuildWorld(id){
   const w=WORLDS[id],defs=WNPC[id]||{};
   w.rows=w.rows0.slice();
-  w.grid=w.rows.map(r=>r.split(""));
   w.rows.forEach((row,y)=>[...row].forEach((ch,x)=>{
-    if(defs[ch]){const n=w.npcs.find(m=>m.key===ch);if(n){n.x=x;n.y=y;}}}));
+    if(defs[ch]){const n=w.npcs.find(m=>m.key===ch);if(n){n.x=x;n.y=y;}if(defs[ch].floor===true)onFloor(w.rows,x,y);}}));
+  w.grid=w.rows.map(r=>r.split(""));
   w.npcs.forEach(n=>{if(w.grid[n.y]&&w.grid[n.y][n.x]!==undefined)w.grid[n.y][n.x]="N";});
+  if(typeof crewStamp==="function")crewStamp(id);   /* what the crew built here is not progress: a rewind leaves it standing (engine/crew-builds.js) */
 }
 /* The city is a pure function of progress: rewind the street, then build back
    exactly what has been earned. So "New game +" really does hand you an empty lot —
@@ -12777,7 +12868,7 @@ outlineAudit().forEach(function(m){mqwarn("outline",m,true);});   /* a building 
 structureAudit().forEach(function(m){mqwarn("structure",m,true);});   /* a pier no door may land on (grep "STRUCTURES STOOD IN A WORLD") */
 bikeBoot();   /* the motorbike parked, or one warning why not (grep "THE MOTORBIKE AT BOOT") */
 bikeWaysBoot();   /* the ways out ridden through, or one warning each why not (grep "THE MOTORBIKE ACROSS A WORLD'S EDGE") */
-panelAudit().forEach(function(m){mqwarn("panel",m,true);});panelInit();   /* the customizing panel a world takes (grep "THE CUSTOMIZING PANEL A WORLD TAKES") */
+panelAudit().forEach(function(m){mqwarn("panel",m,true);});panelInit();diagAudit().forEach(function(m){mqwarn("diag",m,true);});   /* the customizing panel a world takes (grep "THE CUSTOMIZING PANEL A WORLD TAKES") */
 if(buildOK())droneRow();
 const SV=loadSave();
 if(SV&&SV.n){$("continueBtn").hidden=false;
@@ -12802,6 +12893,7 @@ if(SV&&SV.n){$("continueBtn").hidden=false;
     world=WORLDS[SV.w]?SV.w:PL.home;
     px=fx=SV.px??10;py=fy=SV.py??11;
     applyGrowth();parkRescue();
+    if(typeof crewRestore==="function")crewRestore(SV.cb);   /* what the crew built stands again, and nobody is left under it: before the next line asks if his square is shut */
     if(px>=CW().W||py>=CW().H||isSolid(px,py)){world=PL.home;px=fx=PL.spawn[0];py=fy=PL.spawn[1];}
     if(chDue()){finish(livesOn()&&hearts<=0);$("intro").hidden=true;$("hud").hidden=false;$("xpbarwrap").hidden=(typeof HUDFACT==="function");applyCtl();hud();}
     else{enterWorld(false);lateOpenToast();ribbonSay();}   /* anything that arrived while the phone was away */

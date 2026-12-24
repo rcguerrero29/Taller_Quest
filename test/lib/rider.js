@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* THE RIDER AND THE HANDS, in plain node, no browser (mq-v393). Everybody the 3D camera draws has two hands of four fingers and a
+/* THE RIDER AND THE HANDS, in plain node, no browser (mq-v394). Everybody the 3D camera draws has two hands of four fingers and a
    thumb; they hold what they are given; and whoever rides a motorbike is posed from what that motorbike says about itself.
      node test/lib/rider.js [--base <ref>]     the check (origin/main when no ref is named)
      node test/lib/rider.js --tree <folder>    the same, of a copy of the repository (how a planted fault is asked)

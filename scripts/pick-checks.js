@@ -76,6 +76,9 @@ const CHECKS = [
   /* buildings from outlines in plain node: it cuts the outline code out of the engine's two drawing files and runs it on the
      vendored 3D library, against the same code at {base} (test/engine.smoke.js also calls it in the browser) */
   { self: 'test/lib/outlines.js', run: 'node test/lib/outlines.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/'] },
+  /* his head on his shoulders, in plain node: it cuts his body's maker out of the engine's two files, runs it on the vendored 3D
+     library and measures his skull, his neck, his ear and his jaw as they are drawn (test/engine.smoke.js also calls it, `--part body`) */
+  { self: 'test/lib/heads.js', run: 'node test/lib/heads.js', selftest: 'node test/lib/heads.js --selftest', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/'] },
   /* structures stood in a world, in plain node: it cuts the structures' code out of the engine and stands the shape
      library's pieces in test worlds, then holds every pack's worlds and the boot loader to the same code at {base} */
   { self: 'test/lib/structures-seam.js', run: 'node test/lib/structures-seam.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'engine/shapes.js', 'engine/boot.js', 'content/', 'test/lib/parts.js', 'vendor/'] },
@@ -94,7 +97,16 @@ const CHECKS = [
      base's engine ({base}), and the record (its rows in the docs and this row) is read in plain node (test/engine.smoke.js
      also calls it) */
   { self: 'test/lib/bike-3d.js', run: 'node test/lib/bike-3d.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/bike-boot.js', 'docs/TAGS.md', 'docs/3D-LOG.md', 'docs/BEAUTIFY.md', 'scripts/pick-checks.js'] },
+  /* stepping diagonally, in a browser: pages of its own lay a small world and declare DIAGTAKE as a pack does; with none
+     declared, every step is held to the base's engine/engine.js ({base}) (test/engine.smoke.js also calls it) */
+  { self: 'test/lib/diagonal.js', run: 'node test/lib/diagonal.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/', 'test/lib/bike-boot.js', 'docs/TAGS.md', 'docs/NEW-WORLD.md', 'scripts/pick-checks.js'] },
   { self: 'test/lib/talk-neighbour.js', run: 'node test/lib/talk-neighbour.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/'] },
+  /* lines to learn in another language: their rules in plain node, then pages of its own in a browser (test/engine.smoke.js also
+     calls the browser half) */
+  { self: 'test/lib/lines.js', run: 'node test/lib/lines.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/'] },
+  /* what a crew builds on a pack's empty lot: its rules in plain node, then a street of its own in a browser (test/engine.smoke.js
+     also calls the browser half) */
+  { self: 'test/lib/crew-builds.js', run: 'node test/lib/crew-builds.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/parts.js'] },
   { self: 'test/lib/turn-focus.js', run: 'node test/lib/turn-focus.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/'] },
   /* the walkway's structures in plain node: the shape library's pieces bigger than a tile, each through the engine's builder,
      each measured by its own file in test/structures/ */

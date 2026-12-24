@@ -53,7 +53,7 @@
 
    17. HANDS ON THE GRIPS (ride step 18, mq-v375). Ridden, at every height of his body (0.75, 1 and 1.25), the skin of each hand is within
       HANDOFF of its grip's rubber, the library's grip_l and grip_r carried through the drawn motorbike's own place and turn (until
-      mq-v393 his wrist was held to the grip's middle, as his hand was a ball there; that it closes round the grip is test/lib/rider.js's,
+      mq-v394 his wrist was held to the grip's middle, as his hand was a ball there; that it closes round the grip is test/lib/rider.js's,
       which asks many more builds); he leans his
       upper body forward (the way from his spine's joint up to his neck's, turned toward the way he faces) LEAN degrees and his
       elbows are bent to ELBOW degrees between his upper arm and his forearm, each at its height, a shorter rider leaning at least
@@ -425,7 +425,9 @@
       open; at turns 0 and 1, ridden at noon and at 23:00, halfway through getting on and halfway through getting off; and so does its
       screen, where it lies over the two of them. Something is see-through at the first two spots and nothing at the
       control. Parked, him on foot beside it, no more than half of it keeps its colour there, and every frame is the engine before's (the
-      base's), with a dog, a cat, a pigeon or a butterfly nearer the camera than him too. In the open, somebody drawn as a card, somebody
+      base's), with a dog, a cat, a pigeon or a butterfly nearer the camera than him too: asked with a plain figure of set sizes in his
+      place on both engines, since a change of his body is not one of the motorbike's, and with him as he is wherever both engines make
+      him the same to the last point (2026-12-24, when his head was drawn anew: until then as he is alone, 12 FAIL lines). In the open, somebody drawn as a card, somebody
       as a body who stood there before he got on, a dog, a cat, a pigeon, a butterfly and a parrot, each nearer the camera over some of
       it, stand in front of it, and so does the thought bubble over each of those animals; and drawing the two of them again changes no
       pixel of the street round them (a pane of it is laid on the street once). A world with no body for him is said, not asked.
@@ -472,6 +474,9 @@
        FAIL: seen through what hides him: the bubble over a parrot nearer the camera than the motorbike he rides: it is drawn over 100% of what they cover of it, and they stand in front of it
    · the nearer animals drawn again over him on foot too (4 FAIL lines):
        FAIL: seen through what hides him: him on foot beside it, a beagle nearer the camera: the frame differs from origin/main's engine, and off the motorbike nothing changes
+      With the plain figure in his place (2026-12-24), planted again on an engine whose head is not the base's: the nearer animals drawn
+      again over him on foot too 4 FAIL lines and left on the layer after he is off 16, as many as before; a parked one drawn again
+      too 14; and, on two engines that make him the same, his hair left out of what is shown through 12, with him as he is.
       An animal farther from the camera handed on as well leaves it green, and is harmless: each still hides by its own depth.
    25. THE RIDING POSE (mq-v390, confirmed 2026-12-24; its angles are sentence 17's). His lower back tips forward, his back bends at the
       waist, and his clothes bend with it. Asked in poseOf and poseMove on pages of their own (720 by 900), of the body itself: every
@@ -482,7 +487,7 @@
       touched them; and his hands go no deeper into the grips and the bar they hold than there (HELD). The widest body at the tallest
       goes at most 0.005 into the cover.
       On foot, standing and in the middle of a step, five bodies (jacket, apron, collar and tie, patterns) are corner by corner what the
-      engine before makes of them, his hands apart (test/lib/rider.js asks those), before he rides; and once he is off again they are the same still, he wears the very pieces he was
+      engine before makes of them, his hands apart (test/lib/rider.js asks those) and but for what hangs from a joint this version makes anew on purpose (ANEW), before he rides; and once he is off again they are the same still, he wears the very pieces he was
       made with, and the graphics card holds as many geometries as before. His clothes changed while he rides, he sits as he would have
       sat down in them, clear of the same parts, and off again he is as he is in them on foot.
       Getting on and off at three heights, frame by frame: nothing jumps as he settles on the seat nor as he sets off from it (STILL);
@@ -541,6 +546,10 @@ const SPOT = { bk: [9, 6], bm: [7, 4] };
 /* the way the front faces at each turn, map x and map y, by hand (engine/engine.js, "THE MOTORBIKE PARKED IN A WORLD": 0 faces
    +y, down the rows; 1 -x; 2 -y; 3 +x); in 3D map x is x and map y is z */
 const FACE = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+/* the joints whose pieces this version of the engine makes otherwise than the one before it, on purpose (sentence 25), by name: every other joint's are held
+   corner by corner to the engine before. None in this version but his hands and the end of the forearm inside them, which sentence 25 sets apart itself (the
+   head and the neck were named here in mq-v393, which drew them anew) */
+const ANEW = [];
 /* seated (sentence 13): the heights asked, the body's least, its middle and its most (the body's "height" choice), and how far his hips may sit
    above the seat (his pelvis, and a little more) and from where he sits across the ground, in squares: SEATBACK, a number for each of
    those heights, how far behind the middle of the seat that is, so his arms are not folded up (confirmed 2026-12-24) */
@@ -1217,9 +1226,10 @@ function shutOf([S, only]) {
    `parked` with him on foot beside it. Its panes, where they lie over it or him, are held to the open too. And, with S.front, in the
    open, somebody as a card, somebody as a body and an animal of each kind (S.front's `ask` lines), each standing nearer the camera over
    the motorbike: their pixels over the motorbike's, with it drawn and not, and the pixels of the bubble over them, which are the ones that change when the bubble's picture is not drawn. S.foot: him on foot
-   beside it, a dog, a cat, a pigeon and a butterfly nearer the camera over him, for the engine before to be asked the same. What is held to
-   the engine before is each frame with his hands and forearms not drawn (`bared`): a hand is another shape there, and so is the end of the arm inside it; test/lib/rider.js holds both, and
-   sentence 25 holds the forearm down to the wrist, corner by corner */
+   beside it, a dog, a cat, a pigeon and a butterfly nearer the camera over him, for the engine before to be asked the same; each of
+   those frames, and each with it parked, also with a plain figure in his place (`plain`), and with him but for his hands and forearms
+   (`bared`; `made` is what that much of him is): a hand is another shape there, and so is the end of the arm inside it; test/lib/rider.js
+   holds both, and sentence 25 holds the forearm down to the wrist, corner by corner */
 function throughOf(S) {
   const H = window.__B3, CLOSE = 10; H.prep();
   const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, yaw: T3.yaw, ride: BIKERIDE }, W0 = WORLDS[S.open[0]].npcs.slice(), C0 = CRIT.slice();
@@ -1240,6 +1250,18 @@ function throughOf(S) {
   const it = () => (bike() ? [bike()] : []), panes = () => (bike() ? bike().children.slice() : []);
   const him = () => { const L = []; if (T3.body) T3.body.traverse(o => { if (o.isMesh && !(o.userData && o.userData.shadow)) L.push(o); }); return L; };
   const hands = () => him().filter(o => /^(wrist|elbow)_[lr]$/.test(o.parent.name)), bared = () => H.hash(without(hands(), draw));   /* the frame as it is but for his hands and forearms */
+  /* A PLAIN FIGURE IN HIS PLACE, the same on this engine and on the base's: two boxes and a ball of set sizes, about as big as he is with his feet a step apart, hung where his body's own parts hang, painted, lit, layered and
+     marked on the screen as his maker paints, lights and marks his shirt, and drawn before the animals as he is (his paint is older than theirs, and the library draws the older first; with
+     newer paint and no order of its own an animal drawn again over him passed unseen); every part of his own is hidden, his ground shadow too, for one of a set size */
+  const plain = fn => { draw(); const B = T3.body, own = []; if (!B) return null; B.traverse(o => { if (o.isMesh || o.isSprite) own.push([o, o.visible]); });
+    const cut = own.map(q => q[0]).find(o => o.userData.wears === 'shirt'), floor = own.map(q => q[0]).find(o => o.userData.shadow); if (!cut || !floor) return null;
+    const put1 = (of, geo, y, flat) => { const m = new THREE.Mesh(geo, of.material.clone()); if (!flat && m.material.map) { m.material.map = null; m.material.needsUpdate = true; } m.position.set(0, y, 0); if (flat) m.rotation.copy(of.rotation); m.userData = Object.assign({}, of.userData); m.layers.mask = of.layers.mask; m.renderOrder = flat ? of.renderOrder : -0.5; B.add(m); return m; };
+    const fig = [put1(cut, new THREE.BoxGeometry(0.5, 0.58, 0.28), 0.29), put1(cut, new THREE.SphereGeometry(0.24, 16, 12), 0.8), put1(cut, new THREE.BoxGeometry(0.5, 0.2, 0.6), 0.1), put1(floor, new THREE.CircleGeometry(0.22, 20), floor.position.y, true)];
+    own.forEach(([o]) => { o.visible = false; });
+    try { return fn(); } finally { fig.forEach(m => { B.remove(m); m.geometry.dispose(); m.material.dispose(); }); own.forEach(([o, v]) => { o.visible = v; }); } };
+  /* and his own body but for his hands and forearms, said as one number: where every point of it is, its colours and its paint, so two engines that make him the same are known to */
+  const made = () => { const B = T3.body; if (!B) return null; let h = ''; B.updateMatrixWorld(true); B.traverse(o => { if (/^wrist_[lr]$/.test(o.name) || (o.isMesh && /^(wrist|elbow)_[lr]$/.test(o.parent.name))) return; h += H.hash(new Uint8Array(new Float32Array(o.matrixWorld.elements).buffer)); if (!o.isMesh) return; const A = o.geometry.attributes;
+      h += o.userData.wears + (o.material.color ? o.material.color.getHexString() : '') + ['position', 'normal', 'color'].map(k => (A[k] ? H.hash(new Uint8Array(new Float32Array(A[k].array).buffer)) : '-')).join(); }); return H.hash(new TextEncoder().encode(h)); };
   const out = { body: !!BODYON && bodyScreenOK(), bad: [].concat(OUTLBAD, STRUCTBAD).map(f => f.rule + ': ' + f.msg), asked: [], front: {} };
   try {
     if (!out.body) return out;
@@ -1250,13 +1272,18 @@ function throughOf(S) {
       if (how === 'ridden') { const none = without(panes().concat(it(), him()), draw), flat = passOff(draw);
         const diff = (a, b, i) => a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]; row.open.off = 0; row.open.pane = 0;
         for (let i = 0; i < open.length; i += 4) if (!diff(bare, none, i)) { if (diff(open, bare, i)) row.open.pane++; if (diff(open, flat, i)) row.open.off++; } }
+      if (how === 'parked') { row.open.plain = H.hash(plain(draw) || []); row.open.made = made(); }
       if (H.hash(draw()) !== row.open.hash) return Object.assign(out, { err: 'the same frame in the open came out two ways, so its frames measure nothing' });
       Object.keys(S.spots).forEach(k => { put(...S.spots[k], turn, how); const f = draw();
-        row.spots[k] = { on: !!bikeRidden(), panes: share(MP, f, open), him: share(MH, f, open), glass: glass(), bared: how === 'parked' ? bared() : null, bike: share(MB, without(panes(), draw), bare) }; });
+        row.spots[k] = { on: !!bikeRidden(), panes: share(MP, f, open), him: share(MH, f, open), glass: glass(), bared: how === 'parked' ? bared() : null, bike: share(MB, without(panes(), draw), bare) };
+        if (how === 'parked') { row.spots[k].plain = H.hash(plain(draw) || []); row.spots[k].made = made(); } });
       out.asked.push(row); }
     /* nearer the camera than he is, over the motorbike: a person, then the animals, a body where the world makes one, a card where not */
     const [id, x, y] = S.open, L = WORLDS[id].npcs, crit = (kind, dx, dy, more) => CRIT.push(Object.assign({ kind, world: id, x: x + dx, y: y + dy, fx: x + dx, fy: y + dy, moving: false, mt: 0, dx: 0, dy: 0, face: 1, home: [x + dx, y + dy], c: kind === 'butterfly' ? '#ff8800' : '#E8C46A' }, more));
     if (S.front) { const MBS = S.turns.map(turn => { put(id, x, y, turn, 'ridden'); draw(); return new Set(mask(without(panes(), draw), without(it(), draw))); });
+      /* an animal this world draws as a card stands `pull` nearer the camera than its square says (engine3d.js: every card is drawn a step toward the camera), where a small one is
+         seen below the motorbike and covers none of it. So it is stood that much further back, and its card is drawn where its body would be */
+      const pull = 0.34, animal = (what, kind, dx, dy, more) => crit(kind, dx, bodyTakes(what) ? dy : dy - pull, more);
       const pictures = B => { const o = []; if (B) { B.traverse(q => { if (q.isSprite && q.visible) o.push(q); }); if (B.userData.bub && B.userData.bub.visible) o.push(B.userData.bub); } return o; };
       const unseen = (list, fn) => { list.forEach(q => { q.material.visible = false; }); try { return fn(); } finally { list.forEach(q => { q.material.visible = true; }); } };   /* whether a bubble is drawn is set again every frame, its material's word is not */
       const bare3 = () => passOff(() => without(it(), draw));   /* the street drawn once, by depth alone, with no motorbike: what each of them covers must not hang on the second drawing being asked */
@@ -1269,11 +1296,11 @@ function throughOf(S) {
         out.front[k] = Object.assign({ body: !!stands, takes: !!takes, bubble: on && on[1] ? seen(P) : null }, seen(M)); };
       const stand = npc => () => { L.push({ key: 'thru', npc, q: [], x, y: y + 0.75, fx: x, fy: y + 0.75, hx: x, hy: y + 0.75, still: true, wnext: Infinity, mv: null, mt: 0, face: 1 }); };
       ask('card', 0, false, null, stand('bkstill')); const who = [...PEOPLEON].find(k => typeof NPCLOOK === 'object' && NPCLOOK[k]); if (who) ask('person', 0, true, ['peopleShown'], stand(who));
-      ask('dog', 0, bodyTakes('dog'), ['dogShown'], () => crit('beagle', 0, 0.75));
-      ask('dog by its side', 1, bodyTakes('dog'), ['dogShown', 'dogOn'], () => crit('beagle', 0.05, 0.85)); ask('cat', 1, bodyTakes('cat'), ['dogShown', 'dogOn'], () => crit([...CATK][0], 0, 0.45));
-      ask('pigeon', 0, bodyTakes('pigeon'), ['birdShown', 'birdOn'], () => crit('pigeon', 0, 0.5)); ask('butterfly', 0, bodyTakes('butterfly'), ['birdShown', 'birdOn'], () => crit('butterfly', 0, 0.75));
-      ask('parrot', 0, bodyTakes('parrot'), ['loroShown', 'loroOn'], () => crit('loro', 0, 0.4, { coat: Object.keys(LOROCOAT)[0], perchAt: [0.45, 0.2] })); }
-    if (S.foot) { out.foot = {}; [['beagle', 0.75], [[...CATK][0], 0.45], ['pigeon', 0.5], ['butterfly', 0.75]].forEach(([k, d]) => { put(id, x, y, 0, 'parked'); crit(k, 1, d); draw(); const q = draw(); const p = bared(); CRIT.length = 0; out.foot[k] = [H.hash(q), H.hash(draw()), p]; }); }
+      ask('dog', 0, bodyTakes('dog'), ['dogShown'], () => animal('dog', 'beagle', 0, 0.75));
+      ask('dog by its side', 1, bodyTakes('dog'), ['dogShown', 'dogOn'], () => animal('dog', 'beagle', 0.05, 0.85)); ask('cat', 1, bodyTakes('cat'), ['dogShown', 'dogOn'], () => animal('cat', [...CATK][0], 0, 0.45));
+      ask('pigeon', 0, bodyTakes('pigeon'), ['birdShown', 'birdOn'], () => animal('pigeon', 'pigeon', 0, 0.5)); ask('butterfly', 0, bodyTakes('butterfly'), ['birdShown', 'birdOn'], () => animal('butterfly', 'butterfly', 0, 0.75));
+      ask('parrot', 0, bodyTakes('parrot'), ['loroShown', 'loroOn'], () => animal('parrot', 'loro', 0, 0.4, { coat: Object.keys(LOROCOAT)[0], perchAt: [0.45, 0.2] })); }
+    if (S.foot) { out.foot = {}; [['beagle', 0.75], [[...CATK][0], 0.45], ['pigeon', 0.5], ['butterfly', 0.75]].forEach(([k, d]) => { put(id, x, y, 0, 'parked'); crit(k, 1, d); draw(); const q = draw(), p = plain(draw), z = bared(); CRIT.length = 0; out.foot[k] = { on: H.hash(q), bared: z, off: H.hash(draw()), plain: H.hash(p || []), plainOff: H.hash(plain(draw) || []), made: made() }; }); }
     return out;
   } finally { WORLDS[S.open[0]].npcs.length = 0; W0.forEach(n => WORLDS[S.open[0]].npcs.push(n)); CRIT.length = 0; C0.forEach(c => CRIT.push(c)); H.finish(); BIKEHERE = undefined; BIKERIDE = keep.ride;
     world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; T3.yaw = keep.yaw; camSet(keep.cam); }
@@ -2205,13 +2232,18 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
           else if (u.share < SHOWS) F.push(nm + ': ' + what + ' nearer the camera than the motorbike he rides: it is drawn over ' + pc(1 - u.share) + ' of what they cover of it, and they stand in front of it'); };
         if (o.body && o.bubble) ask('the bubble over ' + who, o.bubble, 60);
         ask(who, o, 100); });
-      Object.keys(r.foot).forEach(k => { if (r.foot[k][0] === r.foot[k][1]) F.push(nm + ': him on foot, a ' + k + ' nearer the camera changes nothing of the frame, so it measures nothing'); });
-      if (B0.src) { const Q = await open(Object.assign({ base: B0.src }, opts)), b = await Q.pp.evaluate(throughOf, Object.assign({ hows: ['parked'], foot: true }, THROUGH)).catch(e => ({ err: e.message })); let n = 0;
+      Object.keys(r.foot).forEach(k => { const o = r.foot[k]; if (o.on === o.off || o.plain === o.plainOff) F.push(nm + ': him on foot, a ' + k + ' nearer the camera changes nothing of the frame, so it measures nothing'); });
+      if (B0.src) { const Q = await open(Object.assign({ base: B0.src }, opts)), b = await Q.pp.evaluate(throughOf, Object.assign({ hows: ['parked'], foot: true }, THROUGH)).catch(e => ({ err: e.message })); let n = 0, whole = 0;
+        /* each frame with a plain figure of set sizes standing in for his body, the same on both engines; and the frame as he is too, wherever the two engines make him the same, to
+           the last point of him. So a change of his body alone (his head, his hair, his clothes) is not read as the motorbike's, and everything else is held to the pixel, him included when he did not change */
+        const none = '811c9dc5:0', same = (at, x, y, why) => { n++; if (!x || !y || !x.plain || x.plain === none || y.plain === none || !x.made) { F.push(at + ': the plain figure could not stand in for him, so the frame was not held to ' + B0.ref + '\'s engine'); return; }
+          if (x.plain !== y.plain) F.push(at + ': the frame differs from ' + B0.ref + '\'s engine with the same plain figure in his place on both, and ' + why);
+          else if (x.made === y.made) { whole++; if (!x.bared || x.bared !== y.bared) F.push(at + ': the frame differs from ' + B0.ref + '\'s engine, which makes him the same, and ' + why); } };
         if (b.err || !b.asked.length) F.push(nm + ': on ' + B0.ref + '\'s engine: ' + (b.err || 'nothing was drawn') + ', so the parked motorbike was not held to it');
         else r.asked.filter(q => q.how === 'parked').forEach(q => { const w = b.asked.find(v => v.turn === q.turn);
-          [['in the open', q.open, w.open]].concat(Object.keys(q.spots).map(k => [SPOTS[k], q.spots[k], w.spots[k]])).forEach(([where, x, y]) => { n++; if (!x.bared || x.bared !== y.bared) F.push(nm + ': turn ' + q.turn + ', ' + HOW.parked + ', ' + where + ': the frame differs from ' + B0.ref + '\'s engine, and with nobody on it nothing changes'); }); });
-        if (!b.err) Object.keys(r.foot).forEach(k => { n++; if (!b.foot || r.foot[k][2] !== b.foot[k][2]) F.push(nm + ': him on foot beside it, a ' + k + ' nearer the camera: the frame differs from ' + B0.ref + '\'s engine, and off the motorbike nothing changes'); });
-        await Q.pp.close(); if (F.length === before) said.push(nm + ': ' + got.join(', ') + '; ' + Object.keys(r.front).map(k => (k === 'person' ? 'a body' : 'a ' + k)).join(', ') + ' nearer the camera stand in front of it, and the bubbles over them; ' + n + ' frames with it parked the same as on ' + B0.ref + '\'s engine'); } }
+          [['in the open', q.open, w.open]].concat(Object.keys(q.spots).map(k => [SPOTS[k], q.spots[k], w.spots[k]])).forEach(([where, x, y]) => same(nm + ': turn ' + q.turn + ', ' + HOW.parked + ', ' + where, x, y, 'with nobody on it nothing changes')); });
+        if (!b.err) Object.keys(r.foot).forEach(k => { const as = o => o && { plain: o.plain, made: o.made, bared: o.bared }; same(nm + ': him on foot beside it, a ' + k + ' nearer the camera', as(r.foot[k]), as(b.foot && b.foot[k]), 'off the motorbike nothing changes'); });
+        await Q.pp.close(); if (F.length === before) said.push(nm + ': ' + got.join(', ') + '; ' + Object.keys(r.front).map(k => (k === 'person' ? 'a body' : 'a ' + k)).join(', ') + ' nearer the camera stand in front of it, and the bubbles over them; ' + n + ' frames with it parked the same as on ' + B0.ref + '\'s engine with a plain figure in his place' + (whole ? ', ' + whole + ' of them with him as he is but for his hands and forearms' : ' (him as he is not held to it: his own body is made otherwise there)')); } }
     await P.pp.close(); }
   /* ── 25 · THE RIDING POSE (mq-v390): seated he is clear of the cover behind him and the bodywork in front at every height; on foot he is the
      body the engine before draws, before he rides and after; his clothes may change as he rides; nothing jumps as he gets on or off ── */
@@ -2242,7 +2274,10 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         [[3, 'the frame before he is seated'], [2, 'the frame he is seated in'], [1, 'the frame after he is seated']].forEach(([k, when]) => far(on[on.length - k], when)); far(off[0], 'the frame he sets off in'); });
       if (B0.src) { const q = await ask({ base: B0.src }), b = q.r; let n = 0; if (b.err || !b.foot || !q.m || !q.m.out) F.push(nm + ': on ' + B0.ref + '\'s engine: ' + (b.err || q.m && q.m.err || 'no body was drawn') + ', so nothing was held to it');
         else { const but = a => a.filter(v => !/^wrist_[lr] skin /.test(v)).map(v => { const q = v.split(' '); if (q.length > 5) q[3] = q.pop(); return q.join(' '); });   /* his hands are test/lib/rider.js's, and a forearm is held down to the wrist */
-          r.foot.forEach((o, i) => { n += but(o.a).length; const d = differs(but(b.foot[i].a), but(o.a)); if (d) F.push(nm + ': on foot ' + name(i) + ', his ' + d + ' is not as ' + B0.ref + '\'s engine makes it, and off the motorbike nothing of him changes'); });
+          const by = l => l.reduce((m, v) => { const [j, w, , ...rest] = v.split(' '); (m[j] = m[j] || []).push(w + ' ' + rest.join(' ')); return m; }, {}), anew = new Set();
+          r.foot.forEach((o, i) => { const x = by(but(o.a)), y = by(but(b.foot[i].a));
+            [...new Set(Object.keys(x).concat(Object.keys(y)))].forEach(j => { const p = x[j] || [], q = y[j] || [], k = p.findIndex((v, i) => v !== q[i]); if (k < 0 && p.length === q.length) { n += p.length; return; }
+              if (ANEW.includes(j)) { anew.add(j); return; } F.push(nm + ': on foot ' + name(i) + ', his ' + j + ' ' + String(p[k] || q[p.length]).split(' ')[0] + ' is not as ' + B0.ref + '\'s engine makes it, and off the motorbike nothing of him changes'); }); });
           r.sat.forEach((o, i) => RIDEPOSE.than.forEach(k => { const w = b.sat[i].than[k], v = o.than[k]; if (!v || !w) F.push(nm + ': the motorbike has no ' + k + ', so his clearance was not measured'); else if (v.deep > Math.max(0, w.deep)) F.push(nm + ': at height ' + o.h + ' ridden, his ' + v.who + ' goes ' + sq(v.deep) + ' into a mirror, and ' + sq(Math.max(0, w.deep)) + ' on ' + B0.ref + '\'s engine: no further than there'); }));
           r.sat.forEach((o, i) => { const at = nm + ': at height ' + o.h + ' ridden, ', w = b.sat[i], v = o.past, there = ' on ' + B0.ref + '\'s engine: no further than there';
             if (!v || !w.past) F.push(at + 'nothing of him is as high as the handlebar, or it has none, so how far his chest reaches past it was not measured'); else if (v.far > Math.max(0, w.past.far)) F.push(at + 'his ' + v.who + ' reaches ' + sq(v.far) + ' past the back of the handlebar, and ' + sq(Math.max(0, w.past.far)) + there);
@@ -2253,7 +2288,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
               if (j >= 0) F.push(at + ', frame ' + (j + 1) + ' of ' + N + ' moves ' + what + sq(x.steps[j][t]) + ', and ' + sq(y.steps[j][t]) + ' on ' + B0.ref + '\'s engine: nothing jumps on the way (within ' + MORE[t] + ' of it)');
               (k === 'on' ? [0, 1, 2] : [N - 3, N - 2, N - 1]).forEach(j => { if (Math.abs(x.steps[j][t] - y.steps[j][t]) > SAME) F.push(at + ', on foot, frame ' + (j + 1) + ' of ' + N + ' moves ' + what + sq(x.steps[j][t]) + ', and ' + sq(y.steps[j][t]) + ' on ' + B0.ref + '\'s engine: that end is as it was'); }); });
             ['tail', 'stripe behind'].forEach(t => { if (!x.deep[t] || !y.deep[t]) F.push(at + ', ' + WHERE[t] + ' was not measured'); else if (x.deep[t].deep > Math.max(0, y.deep[t].deep) + SAME) F.push(at + ', his ' + x.deep[t].who + ' goes ' + sq(x.deep[t].deep) + ' into ' + WHERE[t] + ' on the way, and ' + sq(y.deep[t].deep) + ' on ' + B0.ref + '\'s engine: no further than there'); }); }));
-          if (F.length === before) said.push(nm + ': on foot, standing and stepping, before riding and after, ' + n + ' pieces of ' + r.foot.length + ' bodies the same as on ' + B0.ref + '\'s engine, corner by corner; on the way on and off, the deepest into the cover behind the seat, and there: ' + m.out.map((o, i) => ['on', 'off'].map(k => o.h + ' ' + k + ' ' + sq(o[k].deep.tail.deep) + ' and ' + sq(q.m.out[i][k].deep.tail.deep)).join(', ')).join(', ')); } }
+          if (F.length === before) said.push(nm + ': on foot, standing and stepping, before riding and after, ' + n + ' pieces of ' + r.foot.length + ' bodies the same as on ' + B0.ref + '\'s engine, corner by corner' + (anew.size ? ' (what hangs from his ' + [...anew].join(' and ') + ' is made anew on purpose, and is held to itself before and after he rides)' : '') + '; on the way on and off, the deepest into the cover behind the seat, and there: ' + m.out.map((o, i) => ['on', 'off'].map(k => o.h + ' ' + k + ' ' + sq(o[k].deep.tail.deep) + ' and ' + sq(q.m.out[i][k].deep.tail.deep)).join(', ')).join(', ')); } }
       if (F.length === before) said.push(nm + ': the least gap left, in squares, behind him and in front of him: ' + r.sat.map(o => { const g = ks => -Math.max(...ks.map(k => o.clear[k].deep)); return sq(g(['tail', 'stripe behind'])) + ' and ' + sq(g(['fairing', 'fairing_top', 'stripe in front', 'grip'])) + ' at ' + o.h; }).join(', ')); } }
   await drawn(browser); await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
