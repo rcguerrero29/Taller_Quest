@@ -20073,6 +20073,11 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   /* MQ_ONLY_PEOPLE=1 asks only THE OTHER PEOPLE'S BODIES below, as 8a and 8b can be asked alone: everything before it in this part is
      passed over (mq-v303; a builder's red-first rounds on the people's checks took the whole part each time) */
   if (!process.env.MQ_ONLY_PEOPLE) {
+  /* ---- HIS HEAD ON HIS SHOULDERS ---- how far back his skull goes, his neck, his ear over his shoulder, his jaw's edge, his nape
+     and his face from the side, in every pose and at both ends of his choices: test/lib/heads.js, in plain node on the engine's own
+     text, so it is asked once and not at every page */
+  fails.push(...require('./lib/heads.js').ask(null, n => console.log('  heads: ' + n)).map(m => 'heads: ' + m));
+
   /* ---- THE PERSON YOU STEER STANDS AS A JOINTED BODY, ONLY WHERE THE WORLD ASKS (mq-v259) ----
      A world that names `person` in its own `BODYTAKE` list sees the person you steer, up close in the 3D camera, as a body of
      rounded parts hung on a skeleton of named joints (engine/engine3d.js, grep "THE JOINTED BODY"); farther than BODYNEAR
@@ -21001,9 +21006,9 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                two, one each side, showing to the camera from each side, and hair that may cover them is counted only; and each ear lies ON his head for
                every end of where it sits, how big it is and how far it stands off, each kind of ear, on each shape of head:
                some of it touching the skin and most of it outside it (not floating, not sunk).
-           M · HIS HEAD: the round head is the ball it was, every point of its skin one radius from its centre; every other shape
-               has a chin below the ball and is deeper front to back than it is wide, and from the side, from each side, shows a
-               neck under it (in the camera, D);
+           M · HIS HEAD: the round head has a skull under it and its face stays the roundest; every other shape has a chin lower
+               than the round head's; the back of every skull stops short of where a ball's would (test/lib/heads.js holds the
+               number), and from the side, from each side, a neck shows under it (in the camera, D);
                and on every shape his eyes, brows, nose and mouth lie on his face, each standing a little proud of the skin and
                inside the outline of his head seen from in front, at both ends of every measure of them and for each mouth.
            N · EVERY ROW MOVES WHAT IT NAMES: each measure of the table at its two ends makes a different body, and each word of
@@ -21132,25 +21137,26 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             const MST = {};
             for (const face of FACES) { const X = make('bald', { face }), sk = skullOf(X), r = X.userData.r;
               if (!sk) { P.push('on the ' + face + ' head there is no skull to measure'); free(X); continue; }
-              const p = sk.geometry.attributes.position, v = new THREE.Vector3(); let dev = 0, x0 = 9, x1 = -9, y0 = 9, z0 = 9, z1 = -9;
-              for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); dev = Math.max(dev, Math.abs(v.length() / r - 1)); x0 = Math.min(x0, v.x / r); x1 = Math.max(x1, v.x / r); y0 = Math.min(y0, v.y / r); z0 = Math.min(z0, v.z / r); z1 = Math.max(z1, v.z / r); }
+              /* mq-v392: the back of every skull is drawn in, so how round a head is is asked of its front half, his face, as the
+                 mean distance of its skin from a ball; over the whole head no shape is near a ball any more, by design */
+              const p = sk.geometry.attributes.position, v = new THREE.Vector3(); let dev = 0, sum = 0, n = 0, low = 9, z0 = 9;
+              for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const o = Math.abs(v.length() / r - 1); dev = Math.max(dev, o); if (v.z > 0) { sum += o; n++; } if (v.z / r > 0.55) low = Math.min(low, v.y / r); z0 = Math.min(z0, v.z / r); }
               /* how wide he is at the jaw: the widest of his skin between half and seven tenths of a radius under his head's centre */
               let wj = 0; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y / r < -0.5 && v.y / r > -0.7) wj = Math.max(wj, Math.abs(v.x) / r); }
-              MST[face] = { dev, wj, y0 };
-              /* mq-v272: the round head has a skull under it. It is no longer a ball (off one by 3% of its radius or more: a jaw
-                 and a chin) and it stays the roundest head: within 16% of a ball, and nearer a ball and fuller at the jaw than
-                 every other shape (asked after the loop). (Written first as "narrower at the jaw than a ball": measured, the
-                 blend is wider there, 0.85 of a radius against a ball's 0.80, so that sentence asked for the wrong thing) */
+              MST[face] = { round: sum / n, wj, low };
+              /* mq-v272: the round head has a skull under it: it is no longer a ball (off one by 3% of its radius or more: a jaw
+                 and a chin), and its face stays the roundest: within 4% of a ball on the mean, and nearer a ball than every other
+                 shape's (asked after the loop) */
               if (face === ROUND) { if (!(dev >= 0.03)) P.push('the round head is a plain ball again: its skin is off a ball by ' + (dev * 100).toFixed(1) + '% of its radius, where a skull under it gives it a jaw and a chin (3% or more)');
-                if (!(dev <= 0.16)) P.push('the round head is off a ball by ' + (dev * 100).toFixed(1) + '% of its radius, where it stays round (16% at most)');
- }
-              else { if (!(y0 < -1.02)) P.push('the ' + face + ' head has no chin below the ball: its lowest point is ' + (-y0).toFixed(2) + ' of a radius under its centre, where the round head\'s is 1');
-                if (!(z1 - z0 > x1 - x0)) P.push('the ' + face + ' head is ' + (x1 - x0).toFixed(2) + ' wide and only ' + (z1 - z0).toFixed(2) + ' deep, where a head is deeper front to back than it is wide'); }
+                if (!(MST[face].round <= 0.04)) P.push('the round head\'s face is off a ball by ' + (MST[face].round * 100).toFixed(1) + '% of its radius on the mean, where it stays round (4% at most)'); }
+              if (!(z0 > -0.7)) P.push('the back of the ' + face + ' skull stands ' + (-z0).toFixed(2) + ' of a radius behind its centre, where it stops at 0.7 at most and is not a ball behind');
               free(X); }
             if (MST[ROUND]) { FACES.filter(f => f !== ROUND && MST[f]).forEach(f => {
-                if (!(MST[ROUND].dev < MST[f].dev)) P.push('the round head is off a ball by ' + (MST[ROUND].dev * 100).toFixed(1) + '% of its radius and the ' + f + ' head by ' + (MST[f].dev * 100).toFixed(1) + '%, where the round head is the rounder');
-                if (!(MST[ROUND].wj > MST[f].wj)) P.push('the round head is ' + MST[ROUND].wj.toFixed(2) + ' of a radius wide at the jaw and the ' + f + ' head ' + MST[f].wj.toFixed(2) + ', where the round head is the fuller there'); });
-              N.push('his head off a ball, and its width at the jaw: ' + FACES.filter(f => MST[f]).map(f => f + ' ' + (MST[f].dev * 100).toFixed(1) + '% and ' + MST[f].wj.toFixed(2)).join('; ')); }
+                if (!(MST[ROUND].round < MST[f].round)) P.push('the round head\'s face is off a ball by ' + (MST[ROUND].round * 100).toFixed(1) + '% of its radius and the ' + f + ' head\'s by ' + (MST[f].round * 100).toFixed(1) + '%, where the round head is the rounder');
+                if (!(MST[f].low < MST[ROUND].low - 0.1)) P.push('the ' + f + ' head has no chin of its own: the lowest of its face is ' + (-MST[f].low).toFixed(2) + ' of a radius under its centre and the round head\'s ' + (-MST[ROUND].low).toFixed(2) + ', where it hangs a tenth or more lower'); });
+              if (MST.oval && !(MST[ROUND].wj > MST.oval.wj)) P.push('the round head is ' + MST[ROUND].wj.toFixed(2) + ' of a radius wide at the jaw and the oval head ' + MST.oval.wj.toFixed(2) + ', where the round head is the fuller there');
+              if (MST.oval && MST.square && !(MST.square.wj > MST.oval.wj)) P.push('the square head is ' + MST.square.wj.toFixed(2) + ' of a radius wide at the jaw and the oval head ' + MST.oval.wj.toFixed(2) + ', where the square jaw is the wider');
+              N.push('his face off a ball, its width at the jaw and its lowest: ' + FACES.filter(f => MST[f]).map(f => f + ' ' + (MST[f].round * 100).toFixed(1) + '%, ' + MST[f].wj.toFixed(2) + ' and ' + (-MST[f].low).toFixed(2)).join('; ')); }
             { const FM = ['eyesize', 'eyegap', 'noselen', 'nosew', 'noseout', 'mouthw'].map(k => [k, row(k)]), MR = row('mouth');
               FM.filter(([, r]) => !r).forEach(([k]) => P.push('his face has no measure ' + k + ', so it was not asked at its ends'));
               const cases = []; FACES.forEach(face => { FM.filter(([, r]) => r).forEach(([k, r]) => [r.min, r.max].forEach(v => cases.push([face, { [k]: v }, 'with his ' + say(k) + ' at its ' + (v === r.min ? 'least' : 'most') + ' (' + v + ')'])));
