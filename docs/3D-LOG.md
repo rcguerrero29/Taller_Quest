@@ -2318,10 +2318,11 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **His hair** is still drawn round a head as deep as it is tall and drawn in with the skull (`far` for a direction, `near` for a spot), so no style was
   drawn again. Long hair and the mullet lie on his back and front as his clothes and arms stand (`M.torso`, `M.back`, `M.front`),
   and are held there by his back's joint as they are held by his head's where they grow (`M.falls`), so they stay on his back when he
-  looks up or down, turns, or rides.
+  looks up or down, turns, or rides; and
+  they lie as far behind him as his arms swing when he walks, so no sleeve comes out through them.
 - **What he wears**: the hard hat and a raised hood follow the back of the skull; the hood comes down over the collar. The light body's
   head stands where the full body's does.
-- **Checked.** `test/lib/heads.js`, in plain node: nineteen sentences, on three heads, in eight poses, at both ends of eight choices and on builds from the narrowest to the widest, and its
+- **Checked.** `test/lib/heads.js`, in plain node: twenty sentences, on three heads, in eight poses, at both ends of eight choices and on builds from the narrowest to the widest, and its
   planted faults with `--selftest`. In `test/engine.smoke.js` the numbers the afro and the broccoli cut are held to were measured again
   where the smaller skull moves them, and the hood is asked to cover the skull where it is.
 - **Cost**: the first head worked out in a game 0.44 s on this machine, 1.0 s before; the same head again 0.15 s for the round one

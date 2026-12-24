@@ -2944,8 +2944,10 @@ function bodyMake(skel,lk,build){
       [ax,sy]=at("shoulder_l"),ay=yc+(sy-nk[1])/r,ar=Lm.arm*(G.length?1.3:1)/r,top=yc+0.04*H/r,cap=M.torsoCap/r,wide=tw*over[0]/r,deep=td*over[1]/r;
     M.torso=(x,y,s)=>{const c=y>=top?0:y>top-cap?1-((y-top+cap)/cap)**2:1,e=ar*ar-(Math.abs(x)-ax/r)**2-Math.max(0,y-ay)**2;
       return zc+s*Math.max(deep*Math.sqrt(Math.max(0,1-(x/wide)**2)*c)+(s<0?hood*hsm(top+0.1,top-0.3,y):0),e>0?Math.sqrt(e):0);};
-    /* where a lock lies once it has left his head: on his back (M.back) or on his front (M.front), as near as it lies on his clothes, and behind and before his arms, with room for them to swing */
-    M.back=(x,y)=>Math.min(M.torso(x,y,-1)-0.12,-0.46*hsm(0.3,0.55,Math.abs(x)));M.front=(x,y)=>Math.max(M.torso(x,y,1)+0.1,0.38*hsm(0.35,0.6,Math.abs(x)));}
+    /* where a lock lies once it has left his head: on his back (M.back) or on his front (M.front), as near as it lies on his clothes, and behind and before his arms, with room for them to swing: `arm`,
+       how far behind him an arm is at a height when it is furthest back in his step (skel.swing), and no further below his elbow, which is bent; over the width it hangs in */
+    const a0=ax/r-ar,el=-at("elbow_l")[1]/r,arm=(x,y)=>zc-(ar+Math.tan(skel.swing)*Math.max(0,Math.min(el,ay-y))+0.17)*hsm(a0-0.2,a0,Math.abs(x));
+    M.back=(x,y)=>Math.min(M.torso(x,y,-1)-0.12,-0.46*hsm(0.3,0.55,Math.abs(x)),arm(x,y));M.front=(x,y)=>Math.max(M.torso(x,y,1)+0.1,0.38*hsm(0.35,0.6,Math.abs(x)));}
   /* PAINT IS LAID IN LAYERS: every call adds one, and the sheet is painted from them all, lowest `z` first, so the
      hair's paint and the beard's (z 1, over the hair's) do not undo each other whichever is called first. Paint that grows
      from his face (`face`: the beard, round his nose and mouth) is laid where his face is, after the lowering below.

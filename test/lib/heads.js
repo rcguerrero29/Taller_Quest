@@ -33,6 +33,7 @@
    16. HIS NECK GOES DOWN INTO HIS SHIRT: its foot ends inside it, and no skin of it lies on the outside of his shirt, behind or beside. The light body's neck too.
    And of his hair again, in every pose:
    17. HAIR THAT FALLS STAYS ON HIS BACK: turned, nodding, looking up or riding, his shirt never comes through it, and it does not swing off.
+   20. HIS ARMS SWING UNDER HAIR THAT FALLS and never out through it, as he walks, on a narrow body and on one of the usual width.
    And what it costs:
    9. A HEAD ALREADY WORKED OUT IS NOT WORKED OUT AGAIN: counted in powers taken, never timed; and his neck is few points.
 
@@ -145,6 +146,17 @@ const NECKLOW = 0.25;   /* 16: how far under his shirt's top the last of his nec
 const APART = [['spiky', 0.06], ['edgar', 0.06], ['mullet', 0.06], ['long', 0.06], ['pony', 0.2]], FALLS = ['long', 'mullet'];
 
 /* 16: the builds his neck is asked on: how wide he is, how big his head and how thick his neck, each at its ends in the table of his choices */
+/* his sleeves in his hair, seen from behind and from STEEP above, as the game's camera sees him going away: how many spots of a grid, a
+   sixtieth of a radius each, show his sleeve with hair within a fifth of a radius to its left, its right, over it and under it */
+const STRIDE = [1.57, 4.71], STEEP = 0.7;   /* the two moments of his step when an arm is furthest behind him */
+function sleevesIn(X, B, r) { const N = 220, near = new Float64Array(N * N).fill(-1e9), who = new Uint8Array(N * N), c = Math.cos(STEEP), s = Math.sin(STEEP), mid = new X.T.Vector3(); let hair = 0, arm = 0; B.userData.joints.chest.getWorldPosition(mid);
+  B.traverse(o => { if (!o.isMesh || !o.visible || o.userData.shadow) return; const k = o.userData.wears === 'hair' ? 1 : /^(shoulder|elbow|wrist)_/.test(o.parent.name) ? 2 : 3; if (k === 1) hair++; if (k === 2) arm++;
+    const p = drawn(X, o), ix = o.geometry.index, n = ix ? ix.count : p.length / 3, V = i => { const e = 3 * (ix ? ix.getX(i) : i), x = p[e] - mid.x, y = p[e + 1] - mid.y, z = p[e + 2] - mid.z; return [N / 2 + x / r * 60, N / 2 + (y * c + z * s) / r * 60, y * s - z * c]; };
+    for (let q = 0; q < n; q += 3) { const a = V(q), b = V(q + 1), d = V(q + 2), D = (b[1] - d[1]) * (a[0] - d[0]) + (d[0] - b[0]) * (a[1] - d[1]); if (Math.abs(D) < 1e-9) continue;
+      for (let j = Math.max(0, Math.ceil(Math.min(a[1], b[1], d[1]))); j <= Math.min(N - 1, Math.max(a[1], b[1], d[1])); j++) for (let i = Math.max(0, Math.ceil(Math.min(a[0], b[0], d[0]))); i <= Math.min(N - 1, Math.max(a[0], b[0], d[0])); i++) {
+        const u = ((b[1] - d[1]) * (i - d[0]) + (d[0] - b[0]) * (j - d[1])) / D, w = ((d[1] - a[1]) * (i - d[0]) + (a[0] - d[0]) * (j - d[1])) / D; if (u < 0 || w < 0 || u + w > 1) continue; const h = u * a[2] + w * b[2] + (1 - u - w) * d[2]; if (h > near[j * N + i]) { near[j * N + i] = h; who[j * N + i] = k; } } } });
+  if (!hair || !arm) return null; let n = 0; const by = (i, j, di, dj) => { for (let t = 1; t <= 12; t++) if (who[(j + dj * t) * N + i + di * t] === 1) return true; return false; };
+  for (let j = 12; j < N - 12; j++) for (let i = 12; i < N - 12; i++) if (who[j * N + i] === 2 && by(i, j, 1, 0) && by(i, j, -1, 0) && by(i, j, 0, 1) && by(i, j, 0, -1)) n++; return n; }
 const BUILDS = X => { const e = k => { const R = X.E.bodyRows('person').find(q => q.key === k); return R ? [R.min, R.max] : [1]; }, L = []; e('width').concat(0.8).forEach(width => e('head').concat(1).forEach(head => e('neckw').concat(1).forEach(neckw => L.push({ width, head, neckw })))); return L; };
 
 const f2 = v => v === null || v === undefined ? 'nowhere' : v.toFixed(2);
@@ -234,6 +246,11 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
         if (n) P(on + pose[0] + ', his shirt comes through the hair "' + style + '" on his back: ' + n + ' of its ' + at.length + ' points there are inside his shirt, the furthest ' + f2(deep) + ' of a radius');
         if (off > 0.35) P(on + pose[0] + ', the hair "' + style + '" swings ' + f2(off) + ' of a radius off his back, where it stays on it'); } }
 
+    /* 20: the hair that falls and his arms, seen from behind and above as he walks */
+    if (has('a')) for (const style of FALLS) for (const width of [0.6, 1]) for (const at of STRIDE) { const Q = make(X, { face, width }, ['', () => {}, at], { style }), n = sleevesIn(X, Q.B, Q.r);
+      if (n === null) P(on + 'his arms or the hair "' + style + '" are not there to ask whether they pass one another');
+      else if (n) P(on + 'width ' + width + ', walking, his arm swings out through the hair "' + style + '" on his back: ' + n + ' spots of his sleeve are seen with hair all round them'); }
+
     /* 13 to 15: what he wears, and the light body */
     if (has('w')) { const far = (L, up) => { let m = null; L.forEach(l => l.forEach(q => { if (q[1] > up && (m === null || -q[2] > m)) m = -q[2]; })); return m; };
       for (const [what, look, wears, up, room] of [['the hard hat', { style: 'cap', hat: 'hard' }, 'hat', 0.25, 0.3], ['the hood, up,', { style: 'cap', wear: ['hoodie'] }, 'hood', -0.2, 0.35]]) { const Q = make(X, { face }, null, look), o = far(pieces(X, Q.B, Q.r, wears), up);
@@ -275,6 +292,7 @@ const PLANTS = [
   ['his neck lies on the back of a narrow shirt before it goes in', 'return foot+(N.top-foot)*t;', 'return foot-0.25*hsm(-hy-0.35,-hy-0.1,y)+(N.top-foot)*t;', 'his neck lies on the outside of his shirt', ['oval'], 'b'],
   ['the light body\'s neck answers no narrow body', 'room=NECK.room*td/r+NECK.foot*0.6', 'room=9', 'the light body\'s neck lies on the outside', ['round'], 'b'],
   ['long hair hangs from his head alone', 'HAIRFALL=[-0.45,-1.2]', 'HAIRFALL=[-9,-10]', 'his shirt comes through the hair "long"', ['round'], 't'],
+  ['long hair leaves his arms no room to swing', 'Math.min(el,ay-y))+0.17)', 'Math.min(el,ay-y))-0.1)', 'his arm swings out through the hair "long"', ['oval'], 'a'],
   ['the mullet hangs from his head alone', 'HAIRFALL=[-0.45,-1.2]', 'HAIRFALL=[-9,-10]', 'the hair "mullet" swings', ['oval'], 't'],
   ['the top of his neck does not follow his head', 'jw[4*i]=1-N.top[i];jw[4*i+1]=N.top[i];', 'jw[4*i]=1;jw[4*i+1]=0;', 'the top of his neck stays', ['round'], 'p'],
   ['the foot of his neck follows his head', 'w=hsm(-hy+0.12,-0.72,y)', 'w=1', 'the foot of his neck moves', ['round'], 'p'],
