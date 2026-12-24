@@ -388,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT LINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT LINES CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -460,6 +460,23 @@ said once at boot (`CRIT lines: …`, the first 20 and then how many more), and 
 and Download on such a page write its headings and not its lines. Say nothing and `engine/lines.js` is not even loaded; a pack that
 declares lines and lists its files anywhere (an offline list, a server's) must add that file. `node test/lib/lines.js` holds every
 rule to a red.
+
+**`CREWLOTS` and `CREWBUILDS`** (a file of the pack's own, before `engine/boot.js`; mq-v392) — an empty lot, the person who
+builds on it, and the ready-made builds a player may choose between:
+`const CREWLOTS=[{id:"corner-lot",world:"yard",x:6,y:3,w:3,h:2,step:[5,4],crew:"mason",builds:["tent","hut"]}];`
+`const CREWBUILDS={v:1,builds:[{id:"tent",name:{en:"The tent",es:"La carpa"},tell:{en:"…",es:"…"},stages:[{parts:[…]},{parts:[…]}]}]};`
+A part is written as every part is (`PARTKEYS`), its `x` and `z` from the middle of the lot in squares, its `y` up from the
+floor, its front +z. What is under 1 high stays inside the lot, what is higher may hang over by half a square, nothing is over 3
+high, and a build has 260 parts at most. The person offers the builds on a page of the pack's own:
+`DOCS.lot={title:{en:"The lot",es:"El lote"},build:()=>crewDoc("corner-lot")}`, named as his `doc` in `WNPC` with `chat:1`. The
+choice is kept in the save. `step` is a square of open floor right beside the lot, from an edge and not a corner; with the lot shut,
+every other square must still be reachable from it, and everybody who stands still there must still be reachable too. A lot that
+offers one build shows that one, with "Build it" and nothing to choose; the page draws each build's picture itself. The page shows
+its title and never its `sub`, so the title says what is built. A build stands in the 3D camera; the flat cameras mark its squares
+as boards on the ground. Everything is refused by default: a bad build alone, a bad lot alone, each said once at boot
+(`CRIT crew: …`), and nothing written in a build is ever run. Say nothing and `engine/crew-builds.js` is not even loaded; a pack
+that declares lots and lists its files anywhere must add that file. `node test/lib/crew-builds.js` plants a fault for each thing the
+rules ask.
 
 **`ride:true`** on a way out in `PORTALS` (mq-v377) — a way out on a world's edge the motorbike is ridden through:
 `PORTALS.yard["2"]={to:"lane",x:1,y:3,dir:"right",ride:true};` — riding onto it takes the rider and the motorbike through

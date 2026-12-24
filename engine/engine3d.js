@@ -1531,6 +1531,9 @@ function t3StructName(q){const W=1024,H=Math.max(32,Math.round(W*(q.h||0.1)/(q.w
   const k=new THREE.Mesh(new THREE.PlaneGeometry(q.w||0.1,q.h||0.1),mt);k.rotation.set(q.rx||0,q.ry||0,q.rz||0,"YXZ");
   k.position.set(q.x||0,q.y||0,q.z||0).add(new THREE.Vector3(0,0,(q.d||0.1)/2+0.004).applyEuler(k.rotation));   /* on the board's front, a hair out from it */
   k.userData={name:true};return k;}
+const t3HideOf=parts=>parts.map(q=>{const B=t3BakeParts([q],h=>h,null),P=[];
+  for(let j=0;j<B.pos.length;j+=3)P.push([B.pos[j],B.pos[j+2]]);
+  return {F:t3Hull(P),top:B.top};}).filter(q=>q.F.length&&q.top>-Infinity);   /* a list of parts as what may hide you: each one's outline from above and its top */
 function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L||!L.length)return;
   L.forEach((s,i)=>{const at={world,x:Math.floor(s.x),y:Math.floor(s.y)};
     const bare=q=>{const r=Object.assign({},q);delete r.lit;return r;},lit=s.parts.filter(q=>q.lit).map(bare);
@@ -1540,9 +1543,7 @@ function t3Structures(grp){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L
       g.setAttribute("color",new THREE.Float32BufferAttribute(B.col,3));
       const k=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true}));k.userData={lit:true};m.add(k);}   /* not a tintable */
     s.parts.filter(q=>q.slot==="name"&&typeof q.text==="string"&&q.text.trim()).forEach(q=>m.add(t3StructName(q)));   /* the name on its board (7) */
-    m.t3Hide=s.parts.map(q=>{const B=t3BakeParts([q],h=>h,null),P=[];   /* each part's outline from above and its top (3) */
-      for(let j=0;j<B.pos.length;j+=3)P.push([B.pos[j],B.pos[j+2]]);
-      return {F:t3Hull(P),top:B.top};}).filter(q=>q.F.length&&q.top>-Infinity);
+    m.t3Hide=t3HideOf(s.parts);   /* each part's outline from above and its top (3) */
     grp.add(m);});}
 /* ---------- THE MOTORBIKE PARKED IN 3D (ride step 3 of 17, mq-v362) ----------
    The motorbike a world parks (engine/engine.js, grep "THE MOTORBIKE AT BOOT": BIKEPARK.at, a frozen copy of a good BIKEAT, or
@@ -1930,9 +1931,10 @@ function t3StripNear(F,hx,hz,ux,uz){let Q=F.map(([x,z])=>{const dx=x-hx,dz=z-hz;
   cut(p=>p[0]-T3WAY.from);cut(p=>T3CAMD-p[0]);cut(p=>p[1]+S);cut(p=>S-p[1]);
   return Q.length?Math.min(...Q.map(p=>p[0])):null;}
 /* the structures that hide you from the camera at (hx,hz) looking along (ux,uz) (t3Near's frame), each as t3Near lists a
-   building: {x:hx, z:hz, h:<its top>, o:<its mesh>}; [] when the world stands none */
-function t3StructHiders(hx,hz,ux,uz){const L=typeof STRUCT==="object"&&STRUCT[world];if(!L||!L.length)return [];
-  return T3.group.children.filter(o=>o.userData&&o.userData.structure!==undefined&&Array.isArray(o.t3Hide)&&o.t3Hide.some(q=>{
+   building: {x:hx, z:hz, h:<its top>, o:<its mesh>}; [] when the world stands none. What the crew builds on a lot is asked the
+   same way (mq-v392; engine/crew-builds.js, t3CrewSync), in a pack that keeps lots */
+function t3StructHiders(hx,hz,ux,uz){const L=typeof STRUCT==="object"&&STRUCT[world];if((!L||!L.length)&&typeof t3CrewSync!=="function")return [];
+  return T3.group.children.filter(o=>o.userData&&(o.userData.structure!==undefined||o.userData.crew!==undefined)&&Array.isArray(o.t3Hide)&&o.t3Hide.some(q=>{
     const t=t3StripNear(q.F,hx,hz,ux,uz);return t!==null&&t3Hides(q.top,t);})).map(o=>({x:hx,z:hz,h:o.t3Top,o}));}
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
@@ -6182,6 +6184,7 @@ function draw3d(){ /* returns true when it rendered; false → caller falls back
     t3CheckK();
     const key=world+"|"+themeName+"|"+T3.dirty;
     if(T3.builtKey!==key)t3Build(key);
+    if(typeof t3CrewSync==="function")t3CrewSync();   /* what the crew built here, caught up with (mq-v392; engine/crew-builds.js) */
     t3BikeFollow();   /* the motorbike set where it stands now, every frame, whoever is drawn (ride step 9c) */
     t3TurnTick();
     const[qx,qy]=focusXY(),hx=qx+0.5,hz=qy+0.5;   /* what you steer: the hero, or the drone (#271) */

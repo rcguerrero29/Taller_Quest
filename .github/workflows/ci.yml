@@ -137,6 +137,11 @@ jobs:
       # and nothing in a line ever run. The browser half, how a page looks and when it speaks, runs with the engine's checks.
       - name: A line to learn is refused for each fault on its own plant, alone and said once, and nothing written in one is ever run
         run: node test/lib/lines.js
+      # What a crew may build on a pack's empty lot (test/lib/crew-builds.js, grep `function nodeHalf`): each of the twelve rules on
+      # its own plants, one for each thing it asks, nothing in a build ever run, and how far a part reaches held to the shape builder. The browser half runs
+      # with the engine's checks.
+      - name: What a crew may build is refused for each fault on its own plant, and nothing written in a build is ever run
+        run: node test/lib/crew-builds.js
       - name: Each world's record of where each leaf shape is used agrees with its plant files, and renaming a plant file's leaves changes nothing else (each check's own red cases first)
         run: node scripts/leaf-uses.js --selftest && node scripts/leaf-uses.js --check && node scripts/plant-names.js --selftest
       # #316: every literal part the games draw is built through the shape builder on this change's engine and
