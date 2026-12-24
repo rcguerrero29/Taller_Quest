@@ -4033,7 +4033,8 @@ function t3BodyLight(B){
    THE MOTORBIKE UNDER HIM IS PART OF HIM (mq-v387): while he rides it, and while he steps on or off it, the motorbike drawn this
    frame is drawn again with him, as his own parts are, so what goes see-through in front of them tints neither. Before, he alone
    was drawn again, and behind a building he sat on a motorbike a third as strong as he was, or less. It is drawn first and leaves the
-   same mark on the screen as his parts, so whoever stands nearer still stands in front of it, a dog's or a cat's body too; its
+   same mark on the screen as his parts, so whoever stands nearer still stands in front of it: a dog, a cat, a bird or a butterfly
+   too, and the bubble or the hearts over it, which are flat pictures (sprites) and hide by depth as the rest do. Its
    panes are drawn again only over him and it, so in the open no pane is laid twice on the street. Drawn together, each hides what
    is behind it: in the open too, its bar and tank stand in front of him. Parked, or with him on foot, it is on the street's own
    layer alone, and what goes see-through in front of it tints it as it does anything */
@@ -4043,8 +4044,9 @@ function t3BodyThrough(){
   T3.pool.forEach(p=>{if(p.live&&p.spr.visible&&!p.spr.userData.drone&&cam.position.distanceTo(p.spr.position)<me){
     const m=p.spr.material;near.push([p.spr,m.stencilWrite,m.stencilFunc]);m.stencilWrite=true;m.stencilFunc=THREE.EqualStencilFunc;m.stencilRef=1;
     m.stencilZPass=m.stencilZFail=m.stencilFail=THREE.KeepStencilOp;p.spr.layers.enable(1);}});
-  /* everything `P` is made of, but its ground shadow, drawn again only where he is */
-  const over=P=>P.traverse(o=>{if(!o.isMesh||(o.userData&&o.userData.shadow))return;const m=o.material;near.push([o,m.stencilWrite,m.stencilFunc]);
+  const bike=B.userData.astride&&T3.group&&T3.group.userData.bikeMesh;   /* the one of its two meshes t3BikeFollow put under him this frame */
+  /* everything `P` is made of, but its ground shadow, drawn again only where he is; the pictures over it too, while he is on the motorbike */
+  const over=P=>P.traverse(o=>{if(!(o.isMesh||(bike&&o.isSprite))||(o.userData&&o.userData.shadow))return;const m=o.material;near.push([o,m.stencilWrite,m.stencilFunc]);
     m.stencilWrite=true;m.stencilFunc=THREE.EqualStencilFunc;m.stencilRef=1;m.stencilZPass=m.stencilZFail=m.stencilFail=THREE.KeepStencilOp;o.layers.enable(1);});
   /* AND ANYONE STANDING AS A BODY NEARER THE CAMERA (THE OTHER PEOPLE'S BODIES, mq-v274), as a nearer card is: drawn again only
      where he is, their ground shadow left out. Without it he stood on the head of anyone he walked behind (Chema, run
@@ -4052,8 +4054,9 @@ function t3BodyThrough(){
   (T3.peopleShown||new Set()).forEach(n=>{const P=T3.lightShown&&T3.lightShown.get(n)||T3.peopleOn&&T3.peopleOn.get(n);   /* or the light body standing in (THE LIGHT STAND-IN) */
     if(!P||!P.visible||cam.position.distanceTo(P.position)>=me)return;
     over(P);});
-  const bike=B.userData.astride&&T3.group&&T3.group.userData.bikeMesh;   /* the one of its two meshes t3BikeFollow put under him this frame */
-  if(bike){(T3.dogShown||new Set()).forEach(cr=>{const P=T3.dogOn.get(cr);if(P&&P.visible&&cam.position.distanceTo(P.position)<me)over(P);});
+  /* the animals standing as bodies: the dogs and cats, the parrots, the small birds; a bird's bubble hangs in the scene beside it (t3BirdBubble), so it is asked by itself */
+  if(bike){[[T3.dogShown,T3.dogOn],[T3.loroShown,T3.loroOn],[T3.birdShown,T3.birdOn]].forEach(([shown,on])=>(shown||new Set()).forEach(cr=>{const P=on.get(cr);
+      if(P)[P,P.userData.bub].forEach(q=>{if(q&&q.visible&&cam.position.distanceTo(q.position)<me)over(q);});}));
     over(bike);bike.renderOrder=-1;bike.material.stencilFunc=THREE.AlwaysStencilFunc;bike.material.stencilZPass=THREE.ReplaceStencilOp;}
   const bg=T3.scene.background;T3.scene.background=null;   /* a colour behind the scene clears the screen on every render: not this one */
   r.autoClear=false;r.clearDepth();cam.layers.set(1);
