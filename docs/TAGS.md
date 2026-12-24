@@ -522,7 +522,8 @@ helper, and the person who hits it will be reading their content files, not `san
   without turning them on where a world asked for the player alone. **Not** decided here: a step round one shut corner, a door
   or a tram's stop entered on a diagonal, the joystick and a swipe in eight ways, talking on a diagonal, and the motorbike, which
   rides four ways. **Not done:** a dog that follows him walks four ways still, so he falls further behind on a diagonal: after 8
-  seconds of it 17 to 26 squares behind, counted square by square, where a straight walk leaves him 7 to 15; accepted for this slice.
+  seconds of it 17 to 46 squares behind in twelve walks, counted square by square, where a straight walk left him 7 to 23; accepted
+  for this slice.
 - **Registered 2026-10-30 — `CAMZOOM`.** `true`, or `{min, max}`: how near and how far the 3D camera may come, as a share
   of where it stands today, each held to `0.4`–`2` (unset `0.5` and `1.6`). The camera keeps its angle and moves along its
   own line. Moved by the wheel over the 3D picture, two fingers, and two buttons beside the turn; kept for the visit, never
