@@ -1170,6 +1170,9 @@ function throughOf(S) {
     /* nearer the camera than he is, over the motorbike: a person, then the animals, a body where the world makes one, a card where not */
     const [id, x, y] = S.open, L = WORLDS[id].npcs, crit = (kind, dx, dy, more) => CRIT.push(Object.assign({ kind, world: id, x: x + dx, y: y + dy, fx: x + dx, fy: y + dy, moving: false, mt: 0, dx: 0, dy: 0, face: 1, home: [x + dx, y + dy], c: kind === 'butterfly' ? '#ff8800' : '#E8C46A' }, more));
     if (S.front) { const MBS = S.turns.map(turn => { put(id, x, y, turn, 'ridden'); draw(); return new Set(mask(without(panes(), draw), without(it(), draw))); });
+      /* an animal this world draws as a card stands `pull` nearer the camera than its square says (engine3d.js: every card is drawn a step toward the camera), where a small one is
+         seen below the motorbike and covers none of it. So it is stood that much further back, and its card is drawn where its body would be */
+      const pull = 0.34, animal = (what, kind, dx, dy, more) => crit(kind, dx, bodyTakes(what) ? dy : dy - pull, more);
       const pictures = B => { const o = []; if (B) { B.traverse(q => { if (q.isSprite && q.visible) o.push(q); }); if (B.userData.bub && B.userData.bub.visible) o.push(B.userData.bub); } return o; };
       const unseen = (list, fn) => { list.forEach(q => { q.material.visible = false; }); try { return fn(); } finally { list.forEach(q => { q.material.visible = true; }); } };   /* whether a bubble is drawn is set again every frame, its material's word is not */
       const bare3 = () => passOff(() => without(it(), draw));   /* the street drawn once, by depth alone, with no motorbike: what each of them covers must not hang on the second drawing being asked */
@@ -1182,10 +1185,10 @@ function throughOf(S) {
         out.front[k] = Object.assign({ body: !!stands, takes: !!takes, bubble: on && on[1] ? seen(P) : null }, seen(M)); };
       const stand = npc => () => { L.push({ key: 'thru', npc, q: [], x, y: y + 0.75, fx: x, fy: y + 0.75, hx: x, hy: y + 0.75, still: true, wnext: Infinity, mv: null, mt: 0, face: 1 }); };
       ask('card', 0, false, null, stand('bkstill')); const who = [...PEOPLEON].find(k => typeof NPCLOOK === 'object' && NPCLOOK[k]); if (who) ask('person', 0, true, ['peopleShown'], stand(who));
-      ask('dog', 0, bodyTakes('dog'), ['dogShown'], () => crit('beagle', 0, 0.75));
-      ask('dog by its side', 1, bodyTakes('dog'), ['dogShown', 'dogOn'], () => crit('beagle', 0.05, 0.85)); ask('cat', 1, bodyTakes('cat'), ['dogShown', 'dogOn'], () => crit([...CATK][0], 0, 0.45));
-      ask('pigeon', 0, bodyTakes('pigeon'), ['birdShown', 'birdOn'], () => crit('pigeon', 0, 0.5)); ask('butterfly', 0, bodyTakes('butterfly'), ['birdShown', 'birdOn'], () => crit('butterfly', 0, 0.75));
-      ask('parrot', 0, bodyTakes('parrot'), ['loroShown', 'loroOn'], () => crit('loro', 0, 0.4, { coat: Object.keys(LOROCOAT)[0], perchAt: [0.45, 0.2] })); }
+      ask('dog', 0, bodyTakes('dog'), ['dogShown'], () => animal('dog', 'beagle', 0, 0.75));
+      ask('dog by its side', 1, bodyTakes('dog'), ['dogShown', 'dogOn'], () => animal('dog', 'beagle', 0.05, 0.85)); ask('cat', 1, bodyTakes('cat'), ['dogShown', 'dogOn'], () => animal('cat', [...CATK][0], 0, 0.45));
+      ask('pigeon', 0, bodyTakes('pigeon'), ['birdShown', 'birdOn'], () => animal('pigeon', 'pigeon', 0, 0.5)); ask('butterfly', 0, bodyTakes('butterfly'), ['birdShown', 'birdOn'], () => animal('butterfly', 'butterfly', 0, 0.75));
+      ask('parrot', 0, bodyTakes('parrot'), ['loroShown', 'loroOn'], () => animal('parrot', 'loro', 0, 0.4, { coat: Object.keys(LOROCOAT)[0], perchAt: [0.45, 0.2] })); }
     if (S.foot) { out.foot = {}; [['beagle', 0.75], [[...CATK][0], 0.45], ['pigeon', 0.5], ['butterfly', 0.75]].forEach(([k, d]) => { put(id, x, y, 0, 'parked'); crit(k, 1, d); draw(); const q = draw(); CRIT.length = 0; out.foot[k] = [H.hash(q), H.hash(draw())]; }); }
     return out;
   } finally { WORLDS[S.open[0]].npcs.length = 0; W0.forEach(n => WORLDS[S.open[0]].npcs.push(n)); CRIT.length = 0; C0.forEach(c => CRIT.push(c)); H.finish(); BIKEHERE = undefined; BIKERIDE = keep.ride;
