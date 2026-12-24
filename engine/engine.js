@@ -880,10 +880,15 @@ const stAt=(id,x,y)=>{const A=STRUCTAT[id];if(!A)return null;const i=A[x+","+y];
 function structureAudit(){const out=[];if(!Object.keys(STRUCT).length)return out;
   arrivals().forEach(a=>{if(stAt(a.world,a.x,a.y))out.push(a.why+" stands the player on a tile a structure shuts at "+a.world+" ("+a.x+","+a.y+")");});
   return out;}
+/* A PERSON WHO STANDS ON PLAIN FLOOR (`floor:true` in WNPC). A letter on a world's map says where a person stands, and it stays
+   in the world's rows as the ground there: the map draws it as a small thing on the street. One who says floor:true stands on
+   the plain floor instead: the letter gives the square and is then "." for every camera and the map. rows0 keeps the letter,
+   so a rewind (rebuildWorld) finds the square again. Say nothing and nothing changes */
+const onFloor=(rows,x,y)=>{rows[y]=rows[y].slice(0,x)+"."+rows[y].slice(x+1);};
 Object.keys(WORLD_DEFS).forEach(id=>{
   const rows=WORLD_DEFS[id].slice(),grid=[],wnpcs=[],defs=WNPC[id]||{};
   rows.forEach((row,y)=>{grid.push(row.split(""));row.split("").forEach((ch,x)=>{
-    if(defs[ch]){wnpcs.push({key:ch,x,y,...defs[ch]});grid[y][x]="N";}});});
+    if(defs[ch]){wnpcs.push({key:ch,x,y,...defs[ch]});grid[y][x]="N";if(defs[ch].floor===true)onFloor(rows,x,y);}});});
   WORLDS[id]={rows,rows0:WORLD_DEFS[id].slice(),grid,npcs:wnpcs,W:rows[0].length,H:rows.length};
 });
 const CW=()=>WORLDS[world];
@@ -12508,9 +12513,9 @@ $("nmName").addEventListener("keydown",e=>{if(e.key==="Enter")$("nmOk").click();
 function rebuildWorld(id){
   const w=WORLDS[id],defs=WNPC[id]||{};
   w.rows=w.rows0.slice();
-  w.grid=w.rows.map(r=>r.split(""));
   w.rows.forEach((row,y)=>[...row].forEach((ch,x)=>{
-    if(defs[ch]){const n=w.npcs.find(m=>m.key===ch);if(n){n.x=x;n.y=y;}}}));
+    if(defs[ch]){const n=w.npcs.find(m=>m.key===ch);if(n){n.x=x;n.y=y;}if(defs[ch].floor===true)onFloor(w.rows,x,y);}}));
+  w.grid=w.rows.map(r=>r.split(""));
   w.npcs.forEach(n=>{if(w.grid[n.y]&&w.grid[n.y][n.x]!==undefined)w.grid[n.y][n.x]="N";});
   if(typeof crewStamp==="function")crewStamp(id);   /* what the crew built here is not progress: a rewind leaves it standing (engine/crew-builds.js) */
 }

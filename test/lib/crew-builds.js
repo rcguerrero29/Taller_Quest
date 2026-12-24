@@ -30,6 +30,8 @@
       lost. Its picture is drawn, is not blank, and leaves nothing behind; with no 3D the page is words alone.
    13. EVERY LINE is there in both languages, and nothing on the page or said out loud ever reads "undefined".
    14. THE FLAT CAMERAS mark every square a build shuts and no other, and what is said there says where the build shows.
+   15. THE BUILDER STANDS ON PLAIN FLOOR (`floor:true`): his letter says where he stands and is never drawn, on the map or under him,
+      from the start and after a rewind that puts him back; a person who does not say so keeps the letter.
 
    PLANTED: see the foot of this file. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -191,7 +193,7 @@ function nodeHalf() {
 const PREFIX = `;(function(S){if(!S)return;
 WORLD_DEFS.cb=S.cb.slice();WORLD_DEFS.cb2=S.cb2.slice();PORTALS.cb={E:{to:"cb2",x:4,y:3,dir:"up"}};PORTALS.cb2={E:{to:"cb",x:6,y:8,dir:"up"}};
 if(typeof CAMERAS!=="undefined"&&CAMERAS.indexOf("3d")<0)CAMERAS.push("3d");
-WNPC.cb={m:{npc:"cbmason",q:[],chat:1,still:true,doc:"cbdoc"}};if(typeof NPCN!=="undefined"){NPCN.en.cbmason="Mason";NPCN.es.cbmason="Mason";}
+WNPC.cb={m:{npc:"cbmason",q:[],chat:1,still:true,floor:true,doc:"cbdoc"}};if(typeof NPCN!=="undefined"){NPCN.en.cbmason="Mason";NPCN.es.cbmason="Mason";}
 if(typeof NPCLOOK!=="undefined")NPCLOOK.cbmason=S.look;if(typeof CHILL==="undefined")window.CHILL=[];CHILL.push({name:{en:"Walker",es:"Walker"},world:"cb",x:10,y:2,look:S.look});
 if(typeof CRITTERS==="undefined")window.CRITTERS=[];CRITTERS.push({world:"cb",x:11,y:7,kind:"dog",name:"Probe",leashOnly:false});
 if(typeof ANIMALS==="undefined")window.ANIMALS={};ANIMALS.dog={world:"cb2",x:2,y:2};ANIMALS.cat={world:"cb2",x:3,y:2};ANIMALS.pig={world:"cb2",x:5,y:2};ANIMALS.loro={world:"cb2",x:6,y:2};
@@ -252,8 +254,16 @@ function inPage(HATES) { const R = window.__crewR = [], say = m => R.push(m), J 
   if (old && (!shut || old.parent)) say('the old build was not taken out and let go'); if (old && T3.tintables.indexOf(old.material) >= 0) say('the old build is still on the time of day\'s list');
   if (sq() !== SHUT) say('after the swap the squares are ' + sq());
   if (folk() !== folk0) say('choosing moved somebody: ' + folk() + ', and it was ' + folk0);
-  /* 8 */
-  rebuildWorld('cb'); if (sq() !== SHUT) say('a rewind of the world lost the build\'s squares: ' + sq()); if (up().length !== 1) say('a rewind of the world lost the build');
+  /* 8 · and 15: he stands on the plain floor, before a rewind and after it, moved or not */
+  const him = w.npcs.find(n => n.npc === 'cbmason'), under = when => { const [x, y] = [3, 2], g = String((w.rows[y] || '')[x]), s = 10, ink = r => { const c = document.createElement('canvas'); c.width = c.height = s; const g2 = c.getContext('2d');
+      planTile(g2, Object.assign({}, w, { rows: r }), x, y, 0, 0, s, BASECOL); return Array.from(g2.getImageData(0, 0, s, s).data).join(); };
+    if (g !== '.') say(when + ', the square under a person who stands on plain floor is "' + g + '", his own letter, and not "."');
+    if (ink(w.rows) !== ink(w.rows.map(r => '.'.repeat(r.length)))) say(when + ', the map draws something under a person who stands on plain floor');
+    if (!him || him.x !== x || him.y !== y || w.grid[y][x] !== 'N') say(when + ', a person who stands on plain floor is not at his place, or his square is open: ' + J([him && him.x, him && him.y, w.grid[y][x]])); };
+  under('as the game starts'); if (him) { w.grid[2][3] = w.rows[2][3]; him.x = 4; w.grid[2][4] = 'N'; }
+  rebuildWorld('cb'); under('after a rewind');
+  Object.keys(WNPC).forEach(id => { if (id !== 'cb' && WORLDS[id]) WORLDS[id].npcs.forEach(n => { const d = (WNPC[id] || {})[n.key]; if (d && !d.floor && !n.mv && WORLDS[id].rows0[n.y][n.x] === n.key && WORLDS[id].rows[n.y][n.x] !== n.key) say(id + ' lost the letter of ' + n.npc + ', who never asked for plain floor'); }); });
+  if (sq() !== SHUT) say('a rewind of the world lost the build\'s squares: ' + sq()); if (up().length !== 1) say('a rewind of the world lost the build');
   if (crewClear(ID) !== true || crewClear('nowhere') !== 'no-lot') say('clearing answers wrongly');
   if (sq() !== OPEN) say('clearing left the squares ' + sq()); if (up().length) say('clearing left the build standing'); if (kept()) say('clearing left ' + J(kept()) + ' in the save');
   if (T3.tintables.length !== tint0) say('after building, changing and clearing, the time of day\'s list holds ' + T3.tintables.length + ', and it held ' + tint0);
@@ -416,8 +426,8 @@ if (require.main === module) (async () => {
   process.exitCode = F.length ? 1 : 0;
 })();
 
-/* PLANTED (2026-12-24, 108 faults, each alone in a copy outside the repository, run there as `node test/lib/crew-builds.js` for the
-   rules (34) and with `--index index.html` for the rest (74); every one red, four of them only after this check was sharpened):
+/* PLANTED (2026-12-24, 112 faults, each alone in a copy outside the repository, run there as `node test/lib/crew-builds.js` for the
+   rules (34) and with `--index index.html` for the rest (78); every one red, four of them only after this check was sharpened):
    · each of the twelve rules made to refuse nothing, and each clause on its own: the words of a build, of a stage, a stage's word,
      its passing parts, `retired`; two lots of one name, a build offered twice, none or thirteen offered; a tram's stop and its row;
      lots touching; a step not beside, at a corner, or where somebody stands; the builder walled in, somebody else walled in, a
@@ -431,6 +441,8 @@ if (require.main === module) (async () => {
    · the save: said before it is said, said each time, a lot that is gone unsaid or forgotten, a look replaced by another; names every
      object has, 33 letters and nine lots let through; a player saved on the lot sent home; a new game keeping the build.
    · the flat cameras: no boards in each of the three, an empty lot marked, one square short, one over.
+   · the builder on plain floor: his letter left under him as the game starts, or put back by a rewind; a rewind that cannot find his
+     square; and everybody in the pack losing the letter for it.
    · the page: one build that asks to choose, "Build it" missing or offered over itself, a build no longer made cleared without a word
      or with the word under the button, "Clear" with nothing there, no picture, a blank one, a picture that leaves its target, its mesh
      or the camera behind, "You choose" starting a build.
