@@ -20,8 +20,9 @@
       holding on to one of them walks that way after it.
    7. THE PAD'S CORNERS are four buttons, named in both languages, no two alike, each a real press to its own diagonal; the middle
       stays blank.
-   8. WHAT STAYS FOUR-WAY: the drone flies and the motorbike rides straight under two keys and under a corner, with no page error,
-      the motorbike facing the way it goes.
+   8. WHAT STAYS FOUR-WAY: the drone flies straight under two keys and under a corner, with no page error, and so does the motorbike
+      ride in a world that names the player alone, facing the way it goes; one long walk and ride by keys and pad there is the
+      base's, frame by frame, the motorbike as it is drawn and its wheels among them.
    9. A CONE KICKED ON A DIAGONAL goes on, or to a side, never between two things that touch and never back.
    10. HOW HE LOOKS: his flat picture on a diagonal is his side; his body in 3D turns 45 degrees.
    11. LEFT WITH KEYS DOWN (the page loses the keyboard): he stops, and the next key walks its own way alone.
@@ -35,6 +36,21 @@
    16. THE MOTORBIKE AND THE DRONE, two keys let go a moment apart: neither goes a square the way of the key it was not following,
       and letting that one go first does not hold them up.
    17. ONE DIAGONAL INTO ANOTHER, a third key pressed before the first is let go: no straight step and no frame standing still.
+   THE MOTORBIKE, WHERE A WORLD NAMES IT TOO (mq-v395), on pages of their own, ridden by real keys:
+   18. TWO KEYS OR A CORNER, ONE DIAGONAL SQUARE, in each of the four and in each quarter turn of the camera; a diagonal takes root 2
+      times a ridden straight step's RIDEMS, and its pace is within PACE of it.
+   19. SHUT, IT SLIDES OR STAYS, by the table of 5; a way out ridden through at the world's edge is refused as a door is, and past
+      either he is not told to get off first; a tram's stop refuses nothing, and is ridden onto on a diagonal with no menu.
+   20. IT FACES THE WAY IT RIDES: in every frame drawn its front and his are the way it goes, it stands where he does, he is on its seat
+      as he is on a straight, and its wheels have rolled as far as it has gone; stopped, it keeps the way it faces. One motorbike, and
+      not one draw call or triangle more than facing straight on the same square.
+   21. PARKED, IT STANDS STRAIGHT: its turn is one of the four in every frame, ridden or not. Pressed to get off facing a diagonal, it
+      turns with him, no more than LEAP degrees between two frames and in no more than QUICK ms, to the way of the key pressed last,
+      or to its side; from there every frame is that of getting off facing that way. Where it must roll back first, it turns, rolls
+      back and is left straight. With no room to get off it does not turn. The flat camera in the middle of the turn leaves it straight.
+   22. TWO KEYS A MOMENT APART, landing or let go, as 15 and 6 ask of a walk; a key tapped rides one square.
+   23. EACH WORD ALONE. "motorbike" without "player": it rides the diagonals, and every step on foot is the base's with no DIAGTAKE,
+      frame by frame; a corner walks him to its side.
    PLANTED (2026-12-24, each alone in a copy outside the repository, run there as `node test/lib/diagonal.js --index index.html`;
    all red, exit 1, with the first FAIL line it printed, cut short here): the switch and its table missing (the engine before): 2
    "the engine has no switch (DIAGON)"; root 2 taken out of the step's time: 4 "a diagonal walk goes 5.41 squares a second and a
@@ -55,12 +71,13 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const ROOT = path.resolve(__dirname, '..', '..');
 const { packOwnOut } = require('./bike-boot.js');   /* a pack's own motorbike taken out of a page of a check's own, never copied */
 const PACE = 0.02, GAP = 70, LAND = 40, FRAME = 4;
-/* the check's own world: open ground above; two corners that touch round (5,7)→(6,8); one wall at (10,8); a door, E, alone at (15,8), and another in the bottom wall at (7,11) */
+const RIDEMS = 120, LEAP = 8, QUICK = 300;   /* a ridden straight step, ms; the most it may turn between two frames of 16 ms, degrees; the longest it may take to turn straight */
+/* the check's own world: open ground above; two corners that touch round (5,7)→(6,8); one wall at (10,8); a door, E, alone at (15,8), and another in the bottom wall at (7,11); a way out ridden through, ⇛, on the edge at (19,3) */
 const DG = [
   '####################',
   '#..................#',
   '#..................#',
-  '#..................#',
+  '#..................⇛',
   '#..................#',
   '#..................#',
   '#..................#',
@@ -70,7 +87,7 @@ const DG = [
   '#..................#',
   '#######E############',
 ];
-const PREFIX = `;WORLD_DEFS.dg=${JSON.stringify(DG)};PORTALS.dg={E:{to:"dg",x:1,y:1,dir:"down"}};\n`;
+const PREFIX = `;WORLD_DEFS.dg=${JSON.stringify(DG)};PORTALS.dg={E:{to:"dg",x:1,y:1,dir:"down"},"⇛":{to:"dg",x:2,y:9,dir:"right",ride:true}};\n`;
 const CLOCK = `(()=>{let now=1000,q=[];performance.now=()=>now;window.requestAnimationFrame=f=>q.push(f);
 window.__lag=ms=>{now+=ms;};window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};
 /* a view that keeps a key let go to itself ("view"), and a keyup nothing at all hears ("lost"): both only while asked for (13) */
@@ -89,6 +106,8 @@ function recordFaults(records) {   /* records false: the engine's own two lines 
   const nw = read('docs/NEW-WORLD.md');
   if (!nw.split('\n').some(l => /\bPETPASS PLANTDIALS\b/.test(l) && /\bDIAGTAKE\b/.test(l))) F.push('docs/NEW-WORLD.md does not list DIAGTAKE among what a pack may declare');
   if (!nw.includes('**`DIAGTAKE`**')) F.push('docs/NEW-WORLD.md has no paragraph for DIAGTAKE');
+  for (const [f, t] of [['docs/TAGS.md', read('docs/TAGS.md').split('\n').find(l => /^\| /.test(l) && l.includes('pack `DIAGTAKE`'))], ['docs/NEW-WORLD.md', nw.split('\n\n').find(p => p.startsWith('**`DIAGTAKE`**'))]])
+    if (!(t || '').includes('`motorbike`')) F.push(f + ' does not say that DIAGTAKE takes the word `motorbike`');
   if (!read('scripts/pick-checks.js').includes("self: 'test/lib/diagonal.js'")) F.push('scripts/pick-checks.js has no row for test/lib/diagonal.js');
   return F;
 }
@@ -104,6 +123,14 @@ function setUp() {
   window.__run = (n, ms) => { const o = { path: [], far: 0, ms: 0 }; let a = px + ',' + py, x = fx, y = fy;
     for (; n-- > 0;) { __tick(ms); const d = Math.hypot(fx - x, fy - y); if (d > 1e-9) { o.far += d; o.ms += ms; } x = fx; y = fy; const b = px + ',' + py; if (b !== a) { o.path.push([px, py, dir]); a = b; } } return o; };
 }
+/* ridden, once he has got on: him and the motorbike set on a square, facing d; and n frames of ms each, drawn, each read off the picture's own things */
+function setRide() {
+  window.__bike = (x, y, d) => { __put(x, y, d); KEYSDOWN.clear(); BIKERIDE = true; bikeAt({ world: 'dg', x, y, dir: d }); };
+  window.__look = () => { draw3d(); const m = T3.group.userData.bikeMesh, B = T3.body, P = bikeAt(), flat = (v, q) => { const w = new THREE.Vector3(...v).applyQuaternion(q); return [w.x, w.z]; };
+    m.updateMatrixWorld(true); const L = m.worldToLocal(B.position.clone()); let n = 0; T3.group.traverse(o => { if (o.userData && o.userData.bike) n++; });
+    return { p: [px, py], f: [fx, fy], dir, moving, ridden: !!bikeRidden(), mount: !!bikeMount(), turn: P.turn, park: [P.x, P.y], at: [m.position.x - 0.5, m.position.z - 0.5], front: flat(SHAPES.motorbike.front, m.quaternion), his: flat([0, 0, 1], B.quaternion), seat: [L.x, L.y, L.z], body: B.position.toArray(), roll: m.t3Roll, n }; };
+  window.__ride = (n, ms) => { const o = []; for (; n-- > 0;) { __tick(ms); o.push(__look()); } return o; };
+}
 /* every open square of every world, stepped each of the four ways by the engine's own step */
 function everyStep() {
   const out = []; let n = 0; const keep = [checkTalk, toast, DICE.roll]; checkTalk = toast = () => {}; DICE.roll = () => 0.5;
@@ -117,7 +144,7 @@ function everyStep() {
 async function diagonalCheck({ browser, file, boot, alone, records = true }) {   /* records: false only from --records-elsewhere (test/engine.smoke.js) */
   const F = recordFaults(records), said = [];
   const i = process.argv.indexOf('--base'), ref = i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'origin/main';
-  let base = null; try { base = execFileSync('git', ['-C', ROOT, 'show', ref + ':engine/engine.js'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }); }
+  let base = null; try { base = Object.fromEntries(['engine.js', 'engine3d.js'].map(f => [f, execFileSync('git', ['-C', ROOT, 'show', ref + ':engine/' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 })])); }   /* its two that name each other: the walking and the 3D camera */
   catch (e) { F.push('the engine at ' + ref + ' could not be read, so the switch-off page was held to nothing: fetch it first (git fetch origin), or name with --base a commit this clone holds'); }
   const open = async ({ take, engine, bike }) => {
     const pp = await browser.newPage({ viewport: { width: 480, height: 900 } }), err = [], warns = [], hit = [];
@@ -126,14 +153,14 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
     await pp.addInitScript({ content: CLOCK });
     await pp.route('**', r => { const u = r.request().url().split('?')[0], js = body => r.fulfill({ status: 200, contentType: 'text/javascript', body }); if (!u.startsWith('file://')) return r.abort();
       if (u.endsWith('/engine/boot.js')) return js((take ? 'const DIAGTAKE=' + take + ';\n' : '') + (bike ? 'const BIKEAT={world:"dg",x:3,y:2,turn:3};\n' : '') + PREFIX + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8'));
-      if (engine && u.endsWith('/engine/engine.js')) return js(engine);
+      { const k = engine && /\/engine\/(engine|engine3d)\.js$/.exec(u); if (k) return js(engine[k[1] + '.js']); }
       if (/\/content\/[^?]*\.js$/.test(u)) { const s = fs.readFileSync(decodeURIComponent(u.slice(7)), 'utf8'), b = packOwnOut(u, hit) || s, d = b.replace(PACKDIAG, '$1const DIAGTAKE_OF_THE_PACK='); if (d !== s) return js(d); }
       return r.continue(); });
-    await pp.goto('file://' + file); await boot(pp); await pp.evaluate(setUp);
+    await pp.goto('file://' + file); await boot(pp); await pp.evaluate(setUp); await pp.evaluate(setRide);
     const g = { pp, err, warns, k: pp.keyboard, ev: (f, a) => pp.evaluate(f, a), put: (x, y, d) => pp.evaluate(a => __put(...a), [x, y, d]), run: (ms, f = FRAME) => pp.evaluate(a => __run(...a), [Math.round(ms / f), f]), st: () => pp.evaluate(() => __st()),
       down: async (...K) => { for (const k of K) await pp.keyboard.down(k); }, up: async (...K) => { for (const k of K) await pp.keyboard.up(k); },
       /* a corner or an arrow of the pad pressed as a finger presses it */
-      press: async (d, ms) => { const b = await (await pp.$('.dpad button[data-d="' + d + '"]')).boundingBox(); await pp.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await pp.mouse.down(); const o = await g.run(ms); await pp.mouse.up(); return o; } };
+      press: async (d, ms) => { const el = await pp.$('.dpad button[data-d="' + d + '"]'); if (!el) return g.run(ms); /* no such button: nothing is pressed */ const b = await el.boundingBox(); await pp.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await pp.mouse.down(); const o = await g.run(ms); await pp.mouse.up(); return o; } };
     return g; };
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), sh = v => JSON.stringify(v);
   const pageErrs = (nm, g) => { if (g.err.length) F.push(nm + ': the page threw: ' + g.err[0].slice(0, 200)); };
@@ -141,21 +168,26 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
   const mount = async g => { const on = await g.ev(() => { if (CAMS.indexOf('3d') < 0 || !window.THREE) return null; camSet('3d'); __put(2, 2, 'right'); return bikeSwap(true); }); if (on !== 'on') return on === null ? null : false; await g.run(1600, 16); return g.ev(() => !!bikeRidden()); };
 
   /* ── 2 · off where nothing asks ── */
-  const walk = async g => { const log = []; const w = async ms => { log.push(await g.ev(n => { const o = []; for (; n-- > 0;) { __tick(16); o.push([fx, fy, px, py, dir, held, moving].join()); } return o; }, Math.round(ms / 16))); };
+  const walk = async (g, foot) => { const log = []; const w = async ms => { log.push(await g.ev(n => { const o = []; for (; n-- > 0;) { __tick(16); o.push([fx, fy, px, py, dir, held, moving].join()); } return o; }, Math.round(ms / 16))); };
     await g.put(9, 5); for (const [a, b] of [['ArrowUp', 'ArrowRight'], ['KeyS', 'KeyA'], ['ArrowLeft', 'ArrowUp']]) { await g.down(a); await w(300); await g.down(b); await w(700); await g.up(a); await w(400); await g.down(a); await w(300); await g.up(a); await w(200); await g.up(b); await w(300); }
     await g.down('Shift', 'KeyD'); await w(300); await g.up('Shift', 'KeyD'); await w(300);
     await g.ev(() => { ctl = 'pad'; applyCtl(); }); await g.put(9, 5); for (const d of ['up', 'right', 'down', 'left']) { const b = await (await g.pp.$('.dpad button[data-d="' + d + '"]')).boundingBox(); await g.pp.mouse.move(b.x + 9, b.y + 9); await g.pp.mouse.down(); await w(400); await g.pp.mouse.up(); await w(100); }
-    const m = await mount(g); log.push(m); if (m) { await g.down('ArrowRight'); await w(300); await g.down('ArrowDown'); await w(400); await g.up('ArrowDown'); await w(200); await g.up('ArrowRight'); await w(200); }
+    if (foot) return log;
+    const m = await mount(g); log.push(m); if (m) { await g.down('ArrowRight'); await w(300); await g.down('ArrowDown'); await w(400); await g.up('ArrowDown'); await w(200); await g.up('ArrowRight'); await w(200);
+      /* the same drawn: where the motorbike stands, how it is turned and how far its wheels have rolled */
+      await g.ev(() => { __bike(4, 2, 'right'); T3.yaw = 0; }); for (const [d, u] of [[['ArrowRight'], []], [['ArrowDown'], []], [[], ['ArrowRight']], [[], ['ArrowDown']]]) { await g.down(...d); await g.up(...u); log.push((await g.ev(() => __ride(12, 16))).map(o => [o.f, o.dir, o.at, o.front, o.turn, o.roll].join())); } }
     return log; };
-  { const off = await open({ bike: true });
+  /* a walk held to the base's; c and d, one list of frames for each stretch */
+  const same = (nm, c, d) => { const k = c.findIndex((v, j) => !eq(v, d[j])); if (k < 0) return; const f = Array.isArray(c[k]) ? c[k].findIndex((v, j) => v !== d[k][j]) : -1;
+    F.push(nm + ' is not ' + ref + '\'s: at stretch ' + k + ', frame ' + f + ', ' + (f < 0 ? sh(c[k]) + ' and ' + sh(d[k]) : c[k][f] + ' and ' + d[k][f])); };
+  let baseWalk = null; { const off = await open({ bike: true });
     const s = await off.ev(() => ({ on: typeof DIAGON === 'undefined' ? null : DIAGON.size, pad: document.querySelectorAll('.dpad button[data-d]').length, blank: document.querySelectorAll('.dpad .blank').length }));
     if (s.on !== 0) F.push('with no DIAGTAKE ' + (s.on === null ? 'the engine has no switch (DIAGON)' : s.on + ' kind(s) step diagonally') + ', and nobody does until a world asks');
     if (s.pad !== 4 || s.blank !== 5) F.push('with no DIAGTAKE the pad has ' + s.pad + ' buttons and ' + s.blank + ' blanks, and it has 4 and 5');
     if (base) { const was = await open({ engine: base, bike: true }), [a, b] = [await off.ev(everyStep), await was.ev(everyStep)];
       if (a.n < 400) F.push('only ' + a.n + ' steps were asked of the worlds, too few to say they are the base\'s');
       if (a.s !== b.s) F.push('with no DIAGTAKE a single step is not ' + ref + '\'s: ' + a.n + ' steps asked and ' + b.n + ' there');
-      const [c, d] = [await walk(off), await walk(was)], k = c.findIndex((v, j) => !eq(v, d[j]));
-      if (k >= 0) { const f = Array.isArray(c[k]) ? c[k].findIndex((v, j) => v !== d[k][j]) : -1; F.push('with no DIAGTAKE a walk by the keys and the pad is not ' + ref + '\'s: at stretch ' + k + ', frame ' + f + ', ' + (f < 0 ? sh(c[k]) + ' and ' + sh(d[k]) : c[k][f] + ' and ' + d[k][f])); }
+      const [c, d] = [await walk(off), await walk(was)]; same('with no DIAGTAKE a walk by the keys and the pad', c, d); baseWalk = d;
       if (c.includes(false)) F.push('the motorbike could not be got on, so the ride was not held to ' + ref + '\'s');
       said.push('off: ' + a.n + ' single steps and ' + c.flat().length + ' frames of a walk as ' + ref + (c.includes(null) ? ' (no 3D camera here, so no ride)' : ', a ride among them'));
       pageErrs(ref + '\'s page', was); await was.pp.close(); }
@@ -165,6 +197,94 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
   for (const t of ['"player"', '["Player"]', '{player:true}']) { const g = await open({ take: t }), n = await g.ev(() => DIAGON.size);
     if (n || g.warns.length !== 1 || !/^CRIT diag: DIAGTAKE /.test(g.warns[0])) F.push('DIAGTAKE=' + t + ': ' + n + ' kind(s) turned on and ' + g.warns.length + ' warning(s) said (' + (g.warns[0] || '') + '), and it turns nothing on and says one');
     pageErrs('DIAGTAKE=' + t, g); await g.pp.close(); }
+
+  /* the table of 5, asked of him on foot and riding: [what, from, keys, where he stands after one step] */
+  const SHUT = [['two corners that touch', [5, 7], ['ArrowDown', 'ArrowRight'], [5, 7]], ['the same two from below', [6, 8], ['ArrowUp', 'ArrowLeft'], [6, 8]],
+    ['one shut corner', [10, 7], ['ArrowRight', 'ArrowDown'], [11, 7]], ['a shut square, right pressed last', [9, 7], ['ArrowDown', 'ArrowRight'], [10, 7]], ['a shut square, down pressed last', [9, 7], ['ArrowRight', 'ArrowDown'], [9, 8]],
+    ['the wall of the world', [9, 1], ['ArrowRight', 'ArrowUp'], [10, 1]], ['a corner of the world', [1, 1], ['ArrowLeft', 'ArrowUp'], [1, 1]],
+    ['a door\'s square', [14, 7], ['ArrowDown', 'ArrowRight'], [15, 7]], ['a door at the side', [15, 7], ['ArrowDown', 'ArrowRight'], [16, 7]]];
+
+  /* ── 18 to 23 · the motorbike, where a world names it ── */
+  async function ridden() { const TAKE = '["player","motorbike"]', g = await open({ take: TAKE, bike: true }), { run, st, down, up, ev } = g, bike = (x, y, d) => ev(a => __bike(...a), [x, y, d || 'right']), drawn = (ms, f = 16) => ev(a => __ride(...a), [Math.round(ms / f), f]);
+    try { if (g.warns.length) F.push('DIAGTAKE=' + TAKE + ' says a warning: ' + g.warns[0]);
+      const m = await mount(g); if (m === null) { said.push('no 3D camera in this shell, so the motorbike was asked nothing on the diagonals'); return; } if (!m) { F.push('with DIAGTAKE=' + TAKE + ' the motorbike could not be got on, so its diagonals were not asked'); return; }
+      await ev(() => { window.__said = []; toast = t => { __said.push(String(t)); }; ctl = 'pad'; applyCtl(); T3.yaw = 0; T3.turn = null; });
+      const near = (a, b, e = 1e-6) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= e), unit = v => { const n = Math.hypot(...v); return v.map(c => c / n); }, deg = v => Math.atan2(v[0], v[1]) * 180 / Math.PI, r3 = v => v.map(n => +n.toFixed(3)), apart = (a, b) => { const d = Math.abs(deg(a) - deg(b)) % 360; return Math.min(d, 360 - d); }, STR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+      /* ── 18 ── */
+      { const bad = []; let n = 0; for (let q = 0; q < 4; q++) { await ev(a => { T3.yaw = a * Math.PI / 2; }, q);
+          for (const [d, [a, b, x, y]] of Object.entries(DIAG)) { let to = [x, y]; for (let i = 0; i < q; i++) to = [to[1], -to[0]];
+            for (const K of [[a, b], [b, a], null]) { await bike(9, 4); if (K) { await down(...K); await run(100); await up(...K); } else await g.press(d, 100); await run(500); const s = await st(); n++; if (s.x - 9 !== to[0] || s.y - 4 !== to[1] || s.moving || !(await ev(() => !!bikeRidden() && bikeAt().x === px && bikeAt().y === py))) bad.push((K ? K.join(' and ') : 'the pad\'s ' + d + ' corner') + ', the camera turned ' + q + ' quarter(s): he went ' + (s.x - 9) + ',' + (s.y - 4) + ', and it is ' + to); } } }
+        await ev(() => { T3.yaw = 0; }); if (bad.length) F.push('the motorbike ridden on a diagonal went wrong ' + bad.length + ' times of ' + n + ' (' + bad[0] + ')');
+        const time = async (...K) => { await bike(3, 1); await down(...K); const o = await run(60 + RIDEMS * 6, 1); await up(...K); await run(500); return [o.far / o.ms * 1000, o.path.map(p => p[2])]; }, [[p1], [p2, how]] = [await time('ArrowRight'), await time('ArrowDown', 'ArrowRight')];
+        if (how[0] !== 'downright') F.push('down and right held on the motorbike: it began ' + how[0] + ', so the pace of a diagonal was not asked');
+        else if (!(Math.abs(p1 * RIDEMS / 1000 - 1) <= PACE && Math.abs(p2 / p1 - 1) <= PACE)) F.push('the motorbike goes ' + p2.toFixed(2) + ' squares a second on a diagonal and ' + p1.toFixed(2) + ' straight, and both are ' + (1000 / RIDEMS).toFixed(2));
+        said.push('ridden straight ' + p1.toFixed(2) + ' squares a second, diagonal ' + p2.toFixed(2)); }
+
+      /* ── 19 ── */
+      for (const [nm, at, K, to] of SHUT.concat([['a way out ridden through', [18, 2], ['ArrowDown', 'ArrowRight'], [18, 3]], ['a way out ridden through at the side', [18, 3], ['ArrowDown', 'ArrowRight'], [18, 4]]])) {
+        await bike(...at, 'left'); await ev(() => { __said.length = 0; }); await down(...K); await run(60); const s = await st(), t = await ev(() => ({ said: __said.filter(s => s === bikeWord('bikeOffFirst')), on: !!bikeRidden(), at: [bikeAt().x, bikeAt().y] })); await up(...K); await run(700);
+        if (s.x !== to[0] || s.y !== to[1] || !STR[s.dir] || !t.on || !eq(t.at, to) || t.said.length) F.push('the motorbike and ' + nm + ': from ' + at + ' with ' + K.join(' and ') + ' it went to ' + s.x + ',' + s.y + ' facing ' + s.dir + (t.said.length ? ', and was told ' + sh(t.said) : '') + '; it is ' + to + ', facing a straight way, and nobody tells him to get off'); }
+      await bike(18, 3); await down('ArrowRight'); await run(60); const thr = await st(); await up('ArrowRight'); await run(1500); const out = await st(); if (thr.x !== 19 || out.x !== 2 || out.y !== 9) F.push('right alone at the way out ridden through: he went to ' + thr.x + ',' + thr.y + ' and stands at ' + out.x + ',' + out.y + ', and he rides through it to 2,9');
+      { const has = await ev(() => { if (typeof TROLLEYAT === 'undefined' || !Array.isArray(TROLLEYAT)) return false; window.__menu = 0; window.__travel = openTravel; openTravel = () => { __menu++; }; TROLLEYAT.push({ world: 'dg', row: 6, from: 0, to: 19, stops: [{ x: 9, y: 5 }] }); return troIsStop('dg', 9, 5); });
+        if (has) { for (const [nm, at] of [['onto', [8, 4]], ['past', [9, 4]]]) { await bike(...at); await down('ArrowDown', 'ArrowRight'); const o = await run(60); await up('ArrowDown', 'ArrowRight'); await run(500); const n = await ev(() => __menu); if (!eq(o.path, [[at[0] + 1, 5, 'downright']]) || n) F.push('the motorbike ' + nm + ' a tram\'s stop on a diagonal: it went ' + sh(o.path) + ' and the travel menu opened ' + n + ' time(s); it is ridden over, with no menu'); } }
+        await ev(h => { if (h) TROLLEYAT.pop(); if (window.__travel) openTravel = __travel; }, has); }
+
+      /* ── 20 · [keys down, keys up, ms], drawn frame by frame ── */
+      { await bike(3, 2); const rest = (await drawn(16))[0], bad = []; let was = rest, gone = 0, slant = 0;
+        for (const [d, u, ms] of [[['ArrowDown', 'ArrowRight'], [], 420], [['ArrowUp'], ['ArrowDown'], 400], [[], ['ArrowUp'], 300], [[], ['ArrowRight'], 300], [['ArrowDown', 'ArrowLeft'], [], 400], [[], ['ArrowDown', 'ArrowLeft'], 400]]) { await down(...d); await up(...u);
+          for (const o of await drawn(ms)) { const go = unit(DIAG[o.dir] ? DIAG[o.dir].slice(2) : STR[o.dir]), way = [o.at[0] - was.at[0], o.at[1] - was.at[1]], far = Math.hypot(...way), say = s => bad.push('riding ' + o.dir + ' at ' + r3(o.f) + ', ' + s); gone += far; if (DIAG[o.dir]) slant++;
+            if (!near(o.front, go)) say('its front points along ' + r3(o.front) + ', and it is ' + r3(go)); if (!near(o.his, go)) say('he faces ' + r3(o.his) + ', and it is ' + r3(go));
+            if (!near(o.at, o.f)) say('it is drawn at ' + r3(o.at)); if (!near(o.seat, rest.seat)) say('he sits at ' + r3(o.seat) + ' of its own frame, and at rest at ' + r3(rest.seat));
+            if (Math.abs(o.roll - rest.roll - gone) > 1e-6) say('its wheels have rolled ' + (o.roll - rest.roll).toFixed(4) + ' squares, and it has gone ' + gone.toFixed(4)); if (o.n !== rest.n) say('the scene holds ' + o.n + ' of it'); was = o; } }
+        if (slant < 60) F.push('only ' + slant + ' frames of the ride were on a diagonal, too few to say how it faces there'); if (bad.length) F.push('the motorbike ridden on the diagonals is drawn wrong ' + bad.length + ' times: ' + bad[0]);
+        if (was.moving || was.dir !== 'downleft' || !near(was.front, unit([-1, 1]))) F.push('stopped after a diagonal, down and left: it ' + (was.moving ? 'still moves' : 'stands') + ', facing ' + r3(was.front) + ', and it keeps the way it faces');
+        const cost = await ev(() => { const c = () => { draw3d(); draw3d(); let n = 0; T3.scene.traverse(o => { if (o.isMesh) n++; }); return [T3.renderer.info.render.calls, T3.renderer.info.render.triangles, n]; }, a = c(); bikeAt({ x: px, y: py, dir: 'left' }); return [a, c()]; });
+        if (cost[0][2] !== cost[1][2] || cost[0][0] > cost[1][0]) F.push('facing a diagonal the scene is ' + sh(cost[0]) + ' (draw calls, triangles, meshes) and facing straight on the same square ' + sh(cost[1]) + ', and it costs no more'); said.push('facing a diagonal ' + cost[0] + ' and straight ' + cost[1] + ' (draw calls, triangles, meshes)'); }
+
+      /* ── 21 ── */
+      { const off = async (from, K, how) => { await bike(...from); if (how) await g.press(how, 100); else { await down(...K); await run(100); await up(...K); } await run(400); const on = (await drawn(16))[0]; await down('Escape'); await up('Escape'); return [on, await drawn(2400)]; };
+        let whole = 0; for (const [K, how, to] of [[['ArrowDown', 'ArrowRight'], null, 'right'], [['ArrowRight', 'ArrowDown'], null, 'down'], [['ArrowUp', 'ArrowLeft'], null, 'left'], [['ArrowLeft', 'ArrowUp'], null, 'up'], [null, 'upright', 'right'], [null, 'downleft', 'left']]) {
+          const nm = 'got off after ' + (how ? 'the pad\'s ' + how + ' corner' : K.join(' and ')), [on, L] = await off([9, 4], K, how), i = L.findIndex(o => !o.ridden), want = ['down', 'left', 'up', 'right'].indexOf(to);
+          if (!on.ridden || !DIAG[on.dir]) { F.push(nm + ': he was ' + (on.ridden ? 'facing ' + on.dir : 'off it') + ' before, and he sits facing a diagonal'); continue; } if (i < 0) { F.push(nm + ': he never got off'); continue; }
+          const T = L.slice(0, i + 1); let prev = on, top = 0; for (const o of T) { top = Math.max(top, apart(o.front, prev.front), apart(o.his, prev.his)); if (!near(o.at, on.at) || (o.ridden ? !near(o.seat, on.seat) : Math.hypot(o.body[0] - prev.body[0], o.body[2] - prev.body[2]) > 0.005)) top = 999; prev = o; }
+          if (top > LEAP) F.push(nm + ': it turned ' + (top === 999 ? 'and it, or he on its seat, jumped' : top.toFixed(1) + ' degrees between two frames') + ', and it is no more than ' + LEAP); if (i * 16 > QUICK || i < 2) F.push(nm + ': he began to get off ' + i * 16 + ' ms after the press, and it turns straight first, in no more than ' + QUICK);
+          if (!T.every(o => near(o.front, o.his, 1e-6) || !o.ridden)) F.push(nm + ': he did not turn with it'); whole = Math.max(whole, i * 16);
+          const e = L[L.length - 1]; if (e.turn !== want || !near(e.front, STR[to]) || e.mount || e.ridden || !eq(e.park, on.p)) F.push(nm + ': it is left at ' + e.park + ' facing ' + r3(e.front) + ' (turn ' + e.turn + '), and it is ' + on.p + ', facing ' + to);
+          /* the same square, facing that way from the start */
+          await bike(...on.p, to); await drawn(16); await down('Escape'); await up('Escape'); const S = await drawn(1500), j = S.findIndex(o => !o.ridden), n = 1200 / 16 - 2, w = (A, k) => A.slice(k, k + n).map(o => [o.body, o.his, o.front, o.at, o.p].flat());
+          const a = w(L, i + 1), b = w(S, Math.max(j, 0))   /* the turn ends in a frame of its own; a key pressed is seen a frame on */, k = a.findIndex((v, q) => !b[q] || !near(v, b[q]));
+          if (j < 0 || a.length < n || k >= 0) F.push(nm + ': once straight, getting off is not what it is facing ' + to + ' from the start (frame ' + k + ' of ' + a.length + ': ' + sh(a[k]) + ' and ' + sh(b[k]) + ')'); }
+        said.push('turned straight in ' + whole + ' ms before he gets off');
+        /* over the door at (7,11), which it would shut */
+        { const [on, L] = await off([6, 9], ['ArrowDown', 'ArrowRight']), e = L[L.length - 1]; let top = 0, slid = 0, prev = on; for (const o of L.filter(o => o.ridden)) { top = Math.max(top, apart(o.front, prev.front), apart(o.his, prev.his)); slid = Math.max(slid, Math.hypot(o.at[0] - prev.at[0], o.at[1] - prev.at[1])); prev = o; }
+          if (!eq(on.p, [7, 10]) || on.dir !== 'downright') F.push('ridden down and right to 7,10 it is at ' + on.p + ' facing ' + on.dir); else if (top > LEAP || slid > 16 / RIDEMS + 1e-6 || eq(e.park, [7, 10]) || e.ridden || !near(e.front, STR.right) || e.turn !== 3) F.push('got off after a diagonal where it would shut a door: it turned ' + top.toFixed(1) + ' degrees and slid ' + slid.toFixed(3) + ' between two frames, and is left at ' + e.park + ' facing ' + r3(e.front) + '; it turns, rolls back off 7,10 and is left straight'); }
+        /* no room: every side shut once he is there */
+        { await bike(9, 4); await down('ArrowDown', 'ArrowRight'); await run(100); await up('ArrowDown', 'ArrowRight'); await run(400); await ev(() => { __said.length = 0; const G = WORLDS.dg.grid; [[10, 4], [10, 6], [9, 5], [11, 5]].forEach(([x, y]) => { G[y][x] = '#'; }); }); await down('Escape'); await up('Escape'); const e = (await drawn(400)).pop(), t = await ev(() => { const G = WORLDS.dg.grid; [[10, 4], [10, 6], [9, 5], [11, 5]].forEach(([x, y]) => { G[y][x] = '.'; }); return __said.length; });
+          if (!e.ridden || !near(e.front, unit([1, 1])) || t !== 1) F.push('with no room to get off after a diagonal he ' + (e.ridden ? 'sits' : 'is off it') + ', facing ' + r3(e.front) + ', told ' + t + ' time(s); he stays as he was, and is told once'); }
+        /* the flat camera halfway through the turn */
+        { await bike(9, 4); await down('ArrowDown', 'ArrowRight'); await run(100); await up('ArrowDown', 'ArrowRight'); await run(400); await down('Escape'); await up('Escape'); const half = (await drawn(64)).pop(); await ev(() => camSet('top')); await run(64, 16); await ev(() => camSet('3d')); const e = (await drawn(400)).pop();
+          if (!half.ridden || near(half.front, unit([1, 1])) || near(half.front, STR.right)) F.push('64 ms after the press he is not in the middle of the turn (facing ' + r3(half.front) + '), so leaving the 3D camera there was not asked'); else if (e.ridden || !near(e.front, STR.right) || e.turn !== 3) F.push('the flat camera in the middle of the turn: it stands facing ' + r3(e.front) + (e.ridden ? ', still ridden' : '') + ', and it is parked facing right');
+          /* and got on again it is straight, and off again without a turn */
+          await ev(() => { px = fx = bikeAt().x - 1; py = fy = bikeAt().y; dir = 'right'; portalT = warpT = 0; }); const r = await ev(() => bikeSwap(true)); await run(1600, 16); const b = (await drawn(16))[0]; if (r !== 'on' || !b.ridden || !near(b.front, STR.right)) F.push('got on again after that (' + r + ') he rides facing ' + r3(b.front) + ', and it is right'); }
+        { await bike(3, 2); await down('ArrowDown', 'ArrowRight'); const L = await drawn(500); await up('ArrowDown', 'ArrowRight'); const M = L.concat(await drawn(400)), odd = M.filter(o => ![0, 1, 2, 3].includes(o.turn)); if (odd.length) F.push('ridden on a diagonal its turn is ' + sh(odd[0].turn) + ', and whoever reads it sees one of the four'); } }
+
+      /* ── 22 ── */
+      { const late = [], taps = []; for (const K of [['ArrowDown', 'ArrowRight'], ['ArrowRight', 'ArrowDown']]) for (const gap of [8, 16, 32, LAND]) { await bike(3, 2); await down(K[0]); const a = await run(gap); await down(K[1]); const b = await run(200), p = a.path.concat(b.path); await up(...K); await run(500); if (!p.length || p[0][2] !== 'downright') late.push(K[1] + ' ' + gap + ' ms after ' + K[0] + ': ' + sh(p)); }
+        if (late.length) F.push('riding, two keys pressed up to ' + LAND + ' ms apart from standing still: ' + late.length + ' of 8 began with no diagonal step (' + late[0] + ')');
+        for (const ms of [4, 20, 40, 44, 48, 60, 100]) { await bike(3, 3); await down('ArrowRight'); const a = await run(ms); await up('ArrowRight'); const p = a.path.concat((await run(500)).path); if (!eq(p, [[4, 3, 'right']])) taps.push(ms + ' ms: ' + sh(p)); }
+        if (taps.length) F.push('riding, one key tapped rides one square, and it did not ' + taps.length + ' time(s) of 7: ' + taps[0]);
+        let n = 0, stray = 0, first = ''; for (const gap of [40, GAP]) for (const K of [['ArrowDown', 'ArrowRight'], ['ArrowRight', 'ArrowDown']]) for (let t = 230; t < 400; t += 17) { await bike(3, 2); await down('ArrowDown', 'ArrowRight'); const a = await run(t); await up(K[0]); const b = await run(gap); await up(K[1]); const c = await run(400), P = a.path.concat(b.path, c.path).filter(q => q[2].length < 6); n++; if (P.length || !a.path.length) { stray++; first = first || K[0] + ' let go ' + t + ' ms in and ' + K[1] + ' ' + gap + ' ms after: ' + sh(P[0]); } }
+        if (stray) F.push('riding, two keys let go up to ' + GAP + ' ms apart added a straight step ' + stray + ' times of ' + n + ' (' + first + ')'); }
+    } catch (e) { F.push('the motorbike\'s page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 200)); }
+    finally { pageErrs('with DIAGTAKE=' + TAKE, g); await g.pp.close(); } }
+
+  /* ── 23 ── */
+  async function eachWord() { const o = await open({ take: '["motorbike"]', bike: true }); if (o.warns.length) F.push('DIAGTAKE=["motorbike"] says a warning: ' + o.warns[0]);
+      if (baseWalk) { const c = await walk(o, true); same('with DIAGTAKE=["motorbike"] a walk on foot', c, baseWalk.slice(0, c.length)); }
+      await o.ev(() => { camSet('top'); ctl = 'pad'; applyCtl(); }); await o.put(9, 4); const p = (await o.press('upright', 100)).path; await o.run(500); if (!eq(p, [[10, 4, 'right']])) F.push('with DIAGTAKE=["motorbike"] the pad\'s upright corner, on foot: he went ' + sh(p) + ', and he walks one square right');
+      if (await mount(o)) { await o.ev(() => { T3.yaw = 0; __bike(9, 4, 'right'); }); await o.down('ArrowDown', 'ArrowRight'); const q = (await o.run(100)).path; await o.up('ArrowDown', 'ArrowRight'); await o.run(500); if (!eq(q, [[10, 5, 'downright']])) F.push('with DIAGTAKE=["motorbike"] and down and right held, riding: it went ' + sh(q) + ', and it is one square down and right'); }
+      pageErrs('with DIAGTAKE=["motorbike"]', o); await o.pp.close(); }
 
   const g = await open({ take: '["player"]', bike: true }), { put, run, st, down, up, ev } = g;
   try {
@@ -185,11 +305,8 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
       if (s.x !== 8 || s.y !== 3) F.push('up and right, the camera a quarter turned: he went to ' + (s.x - 9) + ',' + (s.y - 4) + ', and up and right on the screen is -1,-1 there'); }
     await ev(() => { T3 && (T3.yaw = 0); camSet('top'); });
 
-    /* ── 5 · [what, from, keys, where he stands after one step] ── */
-    for (const [nm, at, K, to] of [['two corners that touch', [5, 7], ['ArrowDown', 'ArrowRight'], [5, 7]], ['the same two from below', [6, 8], ['ArrowUp', 'ArrowLeft'], [6, 8]],
-      ['one shut corner', [10, 7], ['ArrowRight', 'ArrowDown'], [11, 7]], ['a shut square, right pressed last', [9, 7], ['ArrowDown', 'ArrowRight'], [10, 7]], ['a shut square, down pressed last', [9, 7], ['ArrowRight', 'ArrowDown'], [9, 8]],
-      ['the wall of the world', [9, 1], ['ArrowRight', 'ArrowUp'], [10, 1]], ['a corner of the world', [1, 1], ['ArrowLeft', 'ArrowUp'], [1, 1]],
-      ['a door\'s square', [14, 7], ['ArrowDown', 'ArrowRight'], [15, 7]], ['a door at the side', [15, 7], ['ArrowDown', 'ArrowRight'], [16, 7]]]) {
+    /* ── 5 ── */
+    for (const [nm, at, K, to] of SHUT) {
       await put(...at); await down(...K); await run(60); const s = await st(); await up(...K); await run(500);
       if (s.x !== to[0] || s.y !== to[1] || /../.test(['up', 'down', 'left', 'right'].includes(s.dir) ? '' : s.dir)) F.push(nm + ': from ' + at + ' with ' + K.join(' and ') + ' he went to ' + s.x + ',' + s.y + ' facing ' + s.dir + ', and it is ' + to + ', facing a straight way'); }
 
@@ -286,6 +403,9 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
         if (a) F.push('on the motorbike with two keys held he ' + a + '; it is ridden four ways'); if (b) F.push('on the motorbike with the pad\'s corner pressed he ' + b + '; it is ridden four ways'); } }
   } catch (e) { F.push('the switch-on page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 200)); }
   pageErrs('with DIAGTAKE=["player"]', g); await g.pp.close();
+  if (base) { const [a, b] = [await open({ take: '["player"]', bike: true }), await open({ take: '["player"]', bike: true, engine: base })];
+    same('with DIAGTAKE=["player"] a walk and a ride by the keys and the pad', await walk(a), await walk(b)); await a.pp.close(); await b.pp.close(); }
+  await ridden(); await eachWord();
   if (!F.length) console.log('  COUNT-ONLY: diagonal steps: ' + said.join('; '));
   return F;
 }

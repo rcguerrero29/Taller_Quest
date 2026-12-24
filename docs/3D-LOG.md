@@ -2397,3 +2397,22 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   motorbike the near forearm still passes through the shirt, as before, a little less. Pulling the hood, seen close from behind, the finger tips
   come through the cloth. The shortest people on the thinnest limbs
   have hands too small to close all the way round a grip. No check tells the bar's slant stretched with the hand from one that is not. How a grip or a petal sits in the hand was chosen by eye.
+
+### 2026-12-24 · the motorbike on the diagonals (mq-v395)
+
+- **Asked.** Where a world asks for it, the motorbike rides on the diagonals as the person who rides it walks on them: two arrow keys or a corner of the
+  pad, in every quarter turn of the camera, at its own pace, by the same rule about walls and doors. It points the way it rides, with the rider seated and
+  the wheels rolling true. Parked it stands straight, as before: getting off after a diagonal, it turns straight first, with no jump. The drone stays four-way.
+- **Built.** A word more in the switch, `DIAGTAKE=["player","motorbike"]` (`engine/engine.js`, grep `DIAGONAL STEPS`); either may be named alone. Grep `THE WAY THE
+  MOTORBIKE FACES`: `bikeFace` is the one place that says which way it points, and both the motorbike and its rider are turned by it. Its parked turn is still
+  one of four in every frame: on a diagonal it is the way of the key pressed last, or the side for a corner of the pad. Pressed to get off, it turns to that
+  in 180 ms, eased at both ends, and only then is the getting off asked for, so the roll back and the movement off run as from a straight ride. The keys wait, as
+  they do while getting on or off. With no room to get off it does not turn. A way out ridden through at a world's edge is entered straight, and a tram's stop
+  is ridden over on a diagonal too.
+- **The wheels.** The end of a step is drawn in the frame the next one begins, and was measured along the new front. On or off a diagonal it is measured along the
+  front it was ridden with, so nothing of the way is lost; between two straight ways it is as it was, frame by frame.
+- **Checked.** `test/lib/diagonal.js`: sentences 18 to 23 are new, red first on the engine before (28 FAIL lines); sentence 8 keeps the motorbike straight where the player alone is named,
+  a whole walk and ride there held to the base frame by frame. The plants are in its header. `test/lib/bike-seam.js` keeps `BIKEHEAD` to its own block.
+- **Measured.** Ridden straight 8.33 squares a second, on a diagonal 8.32. On one square, facing a diagonal and facing straight: 35 draw calls, 27342 triangles and 117 meshes, both.
+- **Not done.** Rounded corners, leaning, the front wheel steering, free steering: the way it faces is kept as an angle, so they have one place to write. A change of way while riding is still at
+  once. At a corner between two straight ways the wheels still miss the last few hundredths of a square of the step before, as they did.

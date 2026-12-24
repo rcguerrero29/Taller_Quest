@@ -528,13 +528,16 @@ no use for is said once in the console and the common setting stays. A model wit
 cover behind the seat needs an `off` of its own, or the leg goes through the cover. Which model stands in a world is not asked yet:
 `t3BikeModel` answers the library's one, and a second is answered there. Held by `node test/lib/rider.js`, sentence 5, on made-up models.
 
-**`DIAGTAKE`** (config.js or maps.js, a list, mq-v388) — who may step diagonally in your world: `const DIAGTAKE=["player"];`.
-`player`, the person you steer, is the only word so far. Two arrow keys (or two of W A S D) held together walk him diagonally,
+**`DIAGTAKE`** (config.js or maps.js, a list, mq-v388) — who may step diagonally in your world:
+`const DIAGTAKE=["player","motorbike"];`. `player` is the person you steer, on foot; `motorbike` (mq-v395) the motorbike you ride,
+where you park one (`BIKEAT`). Either may be named without the other: what is not named goes four ways. Two arrow keys (or two of W A S D) held together walk him diagonally,
 and the on-screen pad's four blank corners become buttons, named in your language (`diag` in your `UI`, or the engine's own
 words). A diagonal takes as long as it is long, so he is no faster. It needs its own square and both squares it passes between
 open; where it is shut he slides along whichever way is open, and between two corners that touch he stays. A door and
-a tram's stop are stepped into straight, and he slides past one while his other way is open; the motorbike rides four ways, and
-the joystick and a swipe still say four. Say nothing and nothing changes: no buttons, and the last key pressed wins, as before. Held by `node test/lib/diagonal.js --index index.html`.
+a tram's stop are stepped into straight, and he slides past one while his other way is open.
+The motorbike goes by the same rules, at its own pace, but for the tram's stop, which it rides over as before; a way out marked `ride:true`
+is ridden into straight. It points the way it rides, and when he gets off after a diagonal it first turns with him to a straight way,
+so parked it always stands in one of its four turns. The joystick and a swipe still say four. Say nothing and nothing changes: no buttons, and the last key pressed wins, as before. Held by `node test/lib/diagonal.js --index index.html`.
 
 **`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
 `const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a

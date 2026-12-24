@@ -1069,9 +1069,9 @@ const isSolid=(x,y)=>{const w=CW();return x<0||y<0||x>=w.W||y>=w.H||shutToPeople
 /* ═══════════ THE MOTORBIKE'S PLACE (ride step 9a, mq-v373) ═══════════
    Where the motorbike stands now: {world, x, y, turn, way}, frozen, or null where no world parks one. It starts where the
    world parks it (BIKEPARK.at, the boot's frozen copy, read and never written), and riding moves it (ride step 9b) by
-   bikeAt({x, y, dir}), `dir` the way it now faces in DIRS' own words (BIKETURN turns it into a turn here), within its own
-   world; and since mq-v377 bikeAt({world, x, y, dir}) carries it into the next world, ridden through a way out marked to be
-   ridden (grep "THE MOTORBIKE ACROSS A WORLD'S EDGE"; a world that is none the game lays keeps it where it was): a new frozen
+   bikeAt({x, y, dir}), `dir` the way it now faces in DIRS' own words (BIKETURN turns it into a turn here; ridden on a diagonal,
+   the straight way it will be left facing: grep "THE WAY THE MOTORBIKE FACES"), within its own world;
+   and since mq-v377 bikeAt({world, x, y, dir}) carries it into the next world, ridden through a way out marked to be ridden (grep "THE MOTORBIKE ACROSS A WORLD'S EDGE"; a world that is none the game lays keeps it where it was): a new frozen
    place replaces the old, so nobody who holds the place can change it. BIKEHERE is this block's own, written here and nowhere else (bike-seam, sentence 8). Nothing saves it: closing
    and opening the game puts it back where the world parks it (his confirmed rows of 2026-12-13). Everything that asks where
    the motorbike is asks bikeAt(), never BIKEPARK. */
@@ -1097,6 +1097,31 @@ function bikeInWay(x,y){const P=bikeAt();
    stand: asked here, so whoever asks next finds you off, and nothing else has to remember to. */
 let BIKERIDE=false;
 function bikeRidden(){const P=bikeAt();if(BIKERIDE&&(!P||P.world!==world||camMode!=="3d"))BIKERIDE=false;return BIKERIDE?P:null;}
+/* ═══════════ THE WAY THE MOTORBIKE FACES (mq-v395) ═══════════
+   Which way it points, asked here and nowhere else. Its `turn` (bikeAt) is one of the four straight ways, always: that is how it
+   stands parked, and all that its square, its photo, getting on and the scene built with it ever read. Ridden, it may point between
+   them. bikeFace(P) answers the way the motorbike at place P points now, [x, y], one long: its turn's, or, while it is ridden and
+   something said otherwise since it last moved, BIKEHEAD.a, an angle from +y toward +x (the 3D camera's own). An angle and not a
+   name, so that a corner taken in a curve, or a bar that steers, has only to write it. A new place (bikeAt), getting off, another
+   world or a flat camera forgets it: straight again.
+   bikeHead(way) points it along a step's way, a word of DIRS or of DIAGS (tryStep, right after bikeAt).
+   bikeStraight(a): parked it stands straight, so before he gets off (or rolls back first) facing a diagonal, it turns with him in
+   BIKESTRAIGHTMS to its turn: the way of the key pressed last in that step, or its side. With true it begins (false: it stands
+   straight already, nothing to do); with a number it moves on by that many ms, and at its end he is got off (bikePress), so all
+   that follows is as from a straight ride; with nothing it says whether it runs. While it runs the keys and taps wait and nobody is
+   offered, as while he gets on or off (grep bikeStraight). BIKEHEAD is this block's own, named nowhere else */
+const BIKESTRAIGHTMS=180,BIKEHEAD={at:null,a:0,turn:null};
+function bikeFace(P){P=P||bikeAt();if(!P)return null;const H=BIKEHEAD;
+  if(H.at&&(H.at!==P||!bikeRidden()))H.at=H.turn=null;
+  return H.at?[Math.sin(H.a),Math.cos(H.a)]:DIRS[BIKETURN[P.turn]];}
+function bikeHead(way){const v=DIAGS[way],H=BIKEHEAD;H.at=v?bikeAt():null;H.a=v?Math.atan2(v[0],v[1]):0;H.turn=null;}
+function bikeStraight(a){const P=bikeAt(),H=BIKEHEAD;if(!bikeFace(P)||!H.at)return false;
+  if(a===true){const f=DIRS[BIKETURN[P.turn]],d=Math.atan2(f[0],f[1])-H.a;H.turn={from:H.a,by:Math.atan2(Math.sin(d),Math.cos(d)),t:0};   /* the short way round */
+    held=null;dir=BIKETURN[P.turn];checkTalk();return true;}
+  if(!H.turn)return false;
+  if(typeof a==="number"){held=null;H.turn.t+=a;const u=Math.min(1,H.turn.t/BIKESTRAIGHTMS);H.a=H.turn.from+H.turn.by*u*u*(3-2*u);
+    if(u>=1){H.at=H.turn=null;bikePress();checkTalk();return false;}}
+  return true;}
 /* ═══════════ THE MOTORBIKE, GETTING ON AND OFF (ride step 8a, mq-v370) ═══════════
    bikeSwap(go) answers what can be done with the motorbike parked in this world, standing still: "on" (he stands on one of
    the four squares beside it, on foot, in the 3D camera, the only one that draws it), "off" (he is on it), or null (nothing:
@@ -1113,15 +1138,18 @@ function bikeRidden(){const P=bikeAt();if(BIKERIDE&&(!P||P.world!==world||camMod
    ASSUMED: getting off leaves the motorbike where it is parked (it moves only when ridden, step 9). Since mq-v379, pressed where
    the motorbike would be left shutting a door, a way out or the only path between two sides (bikeShuts, grep "THE MOTORBIKE SHUTS
    NOTHING"), it answers "back": he and the motorbike roll back first, seated, and he gets off where they stop; with nowhere to
-   roll to it answers "noroom" and he stays on. That is asked only on a press: with go false it is "off" there as before, which
-   is what the button says either way, so the label costs no search. */
+   roll to it answers "noroom" and he stays on. Since mq-v395, pressed facing a diagonal, it answers "turn": it turns
+   straight first (bikeStraight) and is asked again; with no room it does not turn. All that is asked only on a press: with go false
+   it is "off" there as before, which is what the button says either way, so the label costs no search. */
 function bikeSwap(go){const P=bikeAt();
   if(go==="seated"){if(!P||P.world!==world||px!==P.x||py!==P.y||BIKERIDE||bikeMount())return null;BIKERIDE=true;return "seated";}
-  if(!P||P.world!==world||moving||bikeMount()||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
+  if(!P||P.world!==world||moving||bikeMount()||bikeStraight()||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
   const nm=(dx,dy)=>Object.keys(DIRS).find(k=>DIRS[k][0]===dx&&DIRS[k][1]===dy),way=BIKETURN[P.turn],f=DIRS[way];
   if(bikeRidden()){const s=[[f[1],-f[0]],[-f[1],f[0]],[-f[0],-f[1]],[f[0],f[1]]].find(([dx,dy])=>!isSolid(P.x+dx,P.y+dy)&&!portalAt(world,P.x+dx,P.y+dy));
     if(!s)return "noroom";if(!go)return "off";
-    if(bikeShuts(P.x,P.y)){const back=bikeBackTo();if(!back)return "noroom";bikeBack({way:back});return "back";}
+    const shuts=bikeShuts(P.x,P.y),back=shuts?bikeBackTo():null;if(shuts&&!back)return "noroom";
+    if(bikeStraight(true))return "turn";
+    if(shuts){bikeBack({way:back});return "back";}
     BIKERIDE=false;held=null;dir=nm(s[0],s[1]);px=P.x+s[0];py=P.y+s[1];bikeMount({kind:"off",from:[P.x,P.y],to:[px,py]});return "off";}
   if(camMode!=="3d"||!window.THREE||typeof T3==="undefined"||!T3||T3.fail||Math.abs(px-P.x)+Math.abs(py-P.y)!==1)return null;
   if(!go)return "on";
@@ -7433,8 +7461,9 @@ drawButterfly=wild(drawButterfly,1,"butterfly",c=>c);drawColibri=wild(drawColibr
 /* ---------- movement ---------- */
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 /* ---------- DIAGONAL STEPS (mq-v388) ----------
-   `const DIAGTAKE=["player"];` in a pack file the page loads before engine/boot.js: who may step diagonally in that world, a list.
-   One word so far, `player`, the person you steer; a world that says nothing walks four ways, as before. The four diagonals are a
+   `const DIAGTAKE=["player","motorbike"];` in a pack file the page loads before engine/boot.js: who may step diagonally in that
+   world, a list. `player` is the person you steer, on foot; `motorbike` (mq-v395) the motorbike he rides, and one may be named without
+   the other (diagNow). A world that says nothing goes four ways, as before. The four diagonals are a
    table of their own beside DIRS, which stays four: whatever reads or loops over DIRS keeps meaning a straight step. Each is named
    its up or down first, then its side, so a diagonal's name holds the names of the two straight ways it is made of.
      · Two arrow keys held together, or one of the on-screen pad's four corners, ask for a diagonal (`held`, as ever).
@@ -7442,29 +7471,34 @@ const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
        whichever way is open, the key pressed last first, and never into a door or a tram's stop while the other way is open.
        With neither open he turns to it and stays, as at any wall.
      · The same pace: a diagonal is root 2 as long, and takes root 2 as long (loop).
-     · What stays straight: the motorbike and the drone (heldFour), the joystick and a swipe, and talking to whom you face.
+     · Riding, a tram's stop leads nowhere (it is ridden over), and a way out ridden through does, so it is ridden into straight.
+       Which way the motorbike points on a diagonal, and how it stands once he is off: grep "THE WAY THE MOTORBIKE FACES".
+     · What stays straight: the drone, and whichever of the two is not named (heldFour), the joystick and a swipe, and talking to
+       whom you face.
    Held by test/lib/diagonal.js. */
 const DIAGS=Object.freeze({upleft:[-1,-1],upright:[1,-1],downleft:[-1,1],downright:[1,1]});
-const DIAGKINDS=Object.freeze(["player"]);
+const DIAGKINDS=Object.freeze(["player","motorbike"]);
 const DIAGON=new Set(typeof DIAGTAKE!=="undefined"&&Array.isArray(DIAGTAKE)?DIAGTAKE.filter(k=>DIAGKINDS.includes(k)):[]);
 /* what a world may say in DIAGTAKE, checked at boot as PANELTAKE is: a list written wrong turns nothing on, and says so once */
 function diagAudit(){if(typeof DIAGTAKE==="undefined")return [];
   if(!Array.isArray(DIAGTAKE))return ["DIAGTAKE is not a list such as [\"player\"], so nobody steps diagonally in this world"];
   const bad=DIAGTAKE.filter(k=>!DIAGKINDS.includes(k));
   return bad.length?["DIAGTAKE names "+bad.slice(0,3).map(k=>typeof k==="string"?JSON.stringify(k.slice(0,24)):typeof k).join(", ")+(bad.length>3?" and more":"")+": nobody this engine steps diagonally ("+DIAGKINDS.join(", ")+")"]:[];}
+/* whether he goes diagonally as he goes now, on foot or on the motorbike */
+const diagNow=()=>DIAGON.has(bikeRidden()?"motorbike":"player");
 const wayOf=d=>DIRS[d]||DIAGS[d];
 /* a flat picture knows up, down, left and right: on a diagonal it shows its side */
 const flatDir=d=>DIAGS[d]?(DIAGS[d][0]>0?"right":"left"):d;
 /* the straight way held: of a diagonal, the key pressed last, or its side (the pad's corners) */
 function heldFour(){if(!DIAGS[held])return held;const k=[...KEYSDOWN.values()].pop();return k&&held.includes(k)?k:flatDir(held);}
-/* a square that takes him somewhere or asks him where to: a door, a stair, any way into another place, a tram's stop */
-const leadsOff=(x,y)=>!!portalAt(world,x,y)||troIsStop(world,x,y);
+/* a square that takes him somewhere or asks him where to: a door, a stair, any way into another place, a tram's stop when he is on foot */
+const leadsOff=(x,y)=>!!portalAt(world,x,y)||(troIsStop(world,x,y)&&!bikeRidden());
 /* MAY HE STEP DIAGONALLY FROM WHERE HE STANDS: the one place that says so. A square that leads off is stepped into straight, for
    now, and never brushed past; one shut corner refuses it, for now */
 function diagMay(dx,dy){const open=(x,y)=>!isSolid(x,y)&&!bikeInWay(x,y)&&!leadsOff(x,y);
   return open(px+dx,py+dy)&&open(px+dx,py)&&open(px,py+dy);}
 /* the way this step goes, in the world's directions: what is held, or, of a diagonal that may not be taken, the straight way that is open */
-function stepWay(){const four=worldDir(heldFour());if(!DIAGS[held]||bikeRidden())return four;
+function stepWay(){const four=worldDir(heldFour());if(!DIAGS[held]||!diagNow())return four;
   const d=worldDir(held);if(diagMay(...DIAGS[d]))return d;
   const other=d.replace(four,""),at=k=>[px+DIRS[k][0],py+DIRS[k][1]],shut=k=>isSolid(...at(k))||bikeInWay(...at(k));
   if(shut(other))return four;
@@ -7500,7 +7534,8 @@ function tryStep(){
      through (mq-v377, grep "THE MOTORBIKE ACROSS A WORLD'S EDGE"), stepped onto as any square. The step itself runs at
      twice walking speed (loop) */
   const B=bikeRidden(),door=!!(B&&portalAt(world,nx,ny)&&!bikeWay(world,nx,ny));
-  if(B)bikeAt({x:px,y:py,dir});
+  const ride=(x,y)=>{bikeAt({x,y,dir:DIAGS[dir]?worldDir(heldFour()):dir});bikeHead(dir);};   /* on a diagonal, its turn is the straight way it will be left facing */
+  if(B)ride(px,py);
   if(isSolid(nx,ny)||bikeInWay(nx,ny)||door){   /* the parked motorbike, where the 3D camera draws it, is in the way like a wall (ride step 4) */
     /* a key toward somebody (or a wall) turns you without a step, and turning changes who Talk offers
        (#285) — asked again once per turn, never once a frame for as long as the key is held */
@@ -7514,7 +7549,7 @@ function tryStep(){
     return;
   }
   kickProp(nx,ny,dx,dy); /* a cone is a thing you nudge with a foot, not a wall to go around */
-  if(B)bikeAt({x:nx,y:ny,dir});
+  if(B)ride(nx,ny);
   moving=true;mt=0;px=nx;py=ny;
 }
 /* a key tapped and let go before the start's wait was over (grep "STARTGRACE") still takes its one step, on the next frame */
@@ -7960,7 +7995,7 @@ function loop(ts){
   const wts=ts-wStill;   /* the world's own clock, above */
   if(still){}
   else if(moving){
-    mt+=dt/(bikeRidden()?120:DIAGS[dir]?240*Math.SQRT2:240);bob+=dt/70;   /* ridden, twice walking speed (ride step 9b); a diagonal, root 2 as long */
+    mt+=dt/((bikeRidden()?120:240)*(DIAGS[dir]?Math.SQRT2:1));bob+=dt/70;   /* ridden, twice walking speed (ride step 9b); a diagonal, root 2 as long */
     if(mt>=1){moving=false;fx=px;fy=py;petalDrop(world,px,py,HEROFEET);
       if(typeof crewBeat==="function")crewBeat();   /* a build that waited for its lot to be clear is tried again (engine/crew-builds.js) */
       if(bikeBack("next")){}   /* rolling back on the motorbike before he gets off: the next square, or getting off begins (mq-v379, grep "THE MOTORBIKE SHUTS NOTHING") */
@@ -7971,6 +8006,7 @@ function loop(ts){
     else{const back=bikeBack(),[dx,dy]=back||wayOf(dir);if(back)held=null;fx=px-dx*(1-mt);fy=py-dy*(1-mt);}
   }else if(DRONE.on||DRONE.want)droneTick(dt);   /* the keys fly the drone: no door and no step for the hero while they do (#271) */
   else if(bikeBack()){}   /* never while he stands still: asked here so a roll back ended from elsewhere (another world) is forgotten before the next step (mq-v379) */
+  else if(bikeStraight())bikeStraight(dt);   /* turned straight before he gets off (mq-v395, grep "THE WAY THE MOTORBIKE FACES") */
   else if(bikeMount())bikeMount(dt);   /* getting on or off the motorbike: its movement in place of a step (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
   else if(!tryPortal(ts)){tapStep();tryStep();} /* standing on a door whose cooldown just ran out: go through */
   heldTap=null;   /* a tap is this frame's or nobody's */
@@ -8587,7 +8623,7 @@ function checkTalk(){
   if(kitBuildReady)kitBuildShow();   /* the kitchen builder's bar follows the room (grep "THE KITCHEN BUILDER"); nothing, in a world without one */
   if(KITHAND||$("kitHand"))kitHandShow();   /* the thing in hand follows the room, and is put back on leaving it (grep "THE HAND"); nothing, in a world with no hand */
   if(typeof kitToolsShow==="function")kitToolsShow();   /* the Kitchen button follows the room (grep "THE KITCHEN'S TOOLS" in engine/kitchen-room.js); nothing, in a world with no tools */
-  if(bikeMount()||bikeBack()){["talk","serve","read"].forEach(id=>{const b=$(id);if(b)b.hidden=true;});return;}   /* while he gets on or off the motorbike, or rolls back on it first (mq-v379), nobody beside him is offered and nothing is there to press (ride step 19) */
+  if(bikeMount()||bikeBack()||bikeStraight()){["talk","serve","read"].forEach(id=>{const b=$(id);if(b)b.hidden=true;});return;}   /* while he gets on or off the motorbike, or rolls back on it first (mq-v379), nobody beside him is offered and nothing is there to press (ride step 19) */
   if(DRONE.on){["talk","serve","read"].forEach(id=>{const b=$(id);if(b)b.hidden=true;});return;}   /* while you fly, nobody beside the hero is offered (#271) */
   portalNudge();
   checkRead();
@@ -8627,7 +8663,7 @@ function checkRead(){
   if(DRONE.on){b.hidden=true;return;}
   let hit=null;
   delete b.dataset.kit;delete b.dataset.closet;delete b.dataset.bike;
-  if(bikeMount()||bikeBack()){b.hidden=true;return;}   /* while he gets on or off the motorbike, or rolls back on it first (mq-v379), nothing to press (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
+  if(bikeMount()||bikeBack()||bikeStraight()){b.hidden=true;return;}   /* while he gets on or off the motorbike, or rolls back on it first (mq-v379), nothing to press (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
   /* beside the parked motorbike, or on it, the slot is the motorbike's (grep "THE MOTORBIKE'S BUTTON") */
   {const sw=bikeSwap(false);if(sw){b.hidden=false;b.dataset.bike=sw;b.textContent=bikeWord(sw==="on"?"bikeOn":"bikeOff");return;}}
   /* THE SLOT (2026-10-30, grep "THE KITCHEN LAYOUT"): in front of a kitchen column it is Open, beside a closet it is the
@@ -8647,8 +8683,9 @@ function checkRead(){
     b.textContent=(DCU().read||"📄")+(t?" — "+t.split(" — ")[0]:"");}
 }
 /* controls */
-/* the pad's four blank corners are buttons only where you may step diagonally (grep "DIAGONAL STEPS"), named in your language */
-const PADCORNERS=DIAGON.has("player")?[[0,"upleft","◤"],[2,"upright","◥"],[6,"downleft","◣"],[8,"downright","◢"]].map(([i,d,mark])=>{
+/* the pad's four blank corners are buttons only where you may step diagonally, on foot or riding (grep "DIAGONAL STEPS"), named in
+   your language; where only the other may, a corner goes to its side */
+const PADCORNERS=DIAGON.size?[[0,"upleft","◤"],[2,"upright","◥"],[6,"downleft","◣"],[8,"downright","◢"]].map(([i,d,mark])=>{
   const b=$("dpad").children[i];b.className="";b.type="button";b.dataset.d=d;b.textContent=mark;return b;}):[];
 function padWords(){const g=T().diag;PADCORNERS.forEach(b=>b.setAttribute("aria-label",(g&&g[b.dataset.d])||uiDef("diag",b.dataset.d)));}
 document.querySelectorAll(".dpad button[data-d]").forEach(b=>{
@@ -8664,17 +8701,21 @@ const keyDir=e=>KEYS[e.key]||KEYS[e.code]; /* a laptop keyboard: arrows or WASD,
    "DIAGONAL STEPS"). A keyboard repeats only the last key, so two held keys are known by remembering both. Two fingers never lift
    at once: letting go of the first starts no step for HELDGRACE ms, so the other, still down, does not add a straight one. Nor do
    they land at once: from standing still the first key starts no step for STARTGRACE ms, or until a second one lands, and once he
-   walks nothing waits. A key let go before he was asked for a step is a tap, and takes its one step (tapStep). */
+   walks nothing waits. A key let go before he was asked for a step is a tap, and takes its one step (tapStep). On foot in a world
+   that names the motorbike alone, the last key pressed wins, as where nobody goes diagonally (keysKept). */
 const KEYSDOWN=new Map(),HELDGRACE=80,STARTGRACE=45;let heldWait=0,heldFirst=false,heldTap=null;
 function heldByKeys(){const k=[...KEYSDOWN.values()].reverse();return (k.find(d=>DIRS[d][1])||"")+(k.find(d=>DIRS[d][0])||"")||null;}
-function keyDown(e){const d=keyDir(e),k=e.code||e.key;if(!DIAGON.has("player"))return d;
-  if(!KEYSDOWN.has(k)){heldFirst=!KEYSDOWN.size&&!held&&!moving&&!bikeRidden()&&!DRONE.on&&!DRONE.want;   /* the motorbike and the drone go four ways: nothing to wait for */
+const keysKept=()=>DIAGON.has("player")||(DIAGON.size>0&&!!bikeRidden());
+function keyDown(e){const d=keyDir(e),k=e.code||e.key;if(!keysKept())return d;
+  if(!KEYSDOWN.has(k)){heldFirst=!KEYSDOWN.size&&!held&&!moving&&diagNow()&&!DRONE.on&&!DRONE.want;   /* what goes four ways has nothing to wait for */
     heldWait=heldFirst?performance.now()+STARTGRACE:0;KEYSDOWN.set(k,d);}return heldByKeys();}
 /* what was held by the keys alone follows them; what a door, a panel or the pad has said since is left. No wait where one diagonal
-   turns into another, nor on the motorbike or the drone where the key let go is not the one that says its way */
-function keyUp(e){const was=heldByKeys(),four=heldFour();if(!KEYSDOWN.delete(e.code||e.key)||held!==was)return;held=heldByKeys();
+   turns into another, nor for what goes four ways (the drone, a motorbike not named) where the key let go is not the one that says its way */
+function keyUp(e){const was=heldByKeys(),four=heldFour(),had=KEYSDOWN.delete(e.code||e.key);
+  if(!keysKept()){if(keyDir(e)&&held===keyDir(e))held=null;return;}
+  if(!had||held!==was)return;held=heldByKeys();
   if(heldFirst&&!held&&!moving)heldTap=was;
-  if(DIAGS[was]&&DIRS[held]&&!((bikeRidden()||DRONE.on)&&held===four))heldWait=performance.now()+HELDGRACE;}
+  if(DIAGS[was]&&DIRS[held]&&!((!diagNow()||DRONE.on)&&held===four))heldWait=performance.now()+HELDGRACE;}
 function keysLost(){if(!KEYSDOWN.size)return;if(held===heldByKeys())held=null;KEYSDOWN.clear();}   /* the page left with keys down, or ⌘ let go: their lift is never heard */
 /* WHO A KEY BELONGS TO — one rule for every key (#266, #274). Whatever has the keyboard's focus, and
    any panel lying over the world, get a key first; the world — walking, talking, reading — gets it
@@ -8700,7 +8741,7 @@ window.addEventListener("keydown",e=>{
   if(kitHandKey(e))return;   /* Escape puts back the thing in hand, while one is (grep "THE HAND") */
   if(typeof kitToolsKey==="function"&&kitToolsKey(e))return;   /* K opens the kitchen panel, Escape shuts it (grep "THE KITCHEN'S TOOLS"); nothing, in a world with no tools */
   const mine=keyForWorld(e);
-  if(mine&&(bikeMount()||bikeBack())){e.preventDefault();return;}   /* getting on or off the motorbike, or rolling back on it first (mq-v379), the world's keys wait until it ends (ride step 19) */
+  if(mine&&(bikeMount()||bikeBack()||bikeStraight())){e.preventDefault();return;}   /* getting on or off the motorbike, or rolling back on it first (mq-v379), the world's keys wait until it ends (ride step 19) */
   if(mine&&keyDir(e)){held=keyDown(e);e.preventDefault();}
   /* Enter beside a person talks; Enter or Space beside a readable thing reads it, as its button does —
      before this a keyboard reached Read only by Tabbing to it */
@@ -8733,8 +8774,8 @@ function panelWayOut(p){if(!p)return null;
    itself, never on a click that happened inside the box and bubbled up */
 document.addEventListener("click",e=>{const p=topPanel();
   if(!p||e.target!==p)return;const w=panelWayOut(p);if(w)w.click();});
-window.addEventListener("keyup",e=>{if(DIAGON.has("player")){if(e.key==="Meta")keysLost();else keyUp(e);}
-  else if(keyDir(e)&&held===keyDir(e))held=null;},DIAGON.has("player"));   /* heard on the way down where the keys are remembered, so a view laid over the page that keeps its keys to itself cannot hide a key let go */
+window.addEventListener("keyup",e=>{if(DIAGON.size){if(e.key==="Meta")keysLost();else keyUp(e);}
+  else if(keyDir(e)&&held===keyDir(e))held=null;},DIAGON.size>0);   /* heard on the way down where the keys are remembered, so a view laid over the page that keeps its keys to itself cannot hide a key let go */
 window.addEventListener("blur",keysLost);
 $("read").addEventListener("click",()=>{const rb=$("read");
   if(rb.dataset.bike){bikePress();checkRead();return;}   /* the motorbike's Get on or Get off (grep "THE MOTORBIKE'S BUTTON") */
