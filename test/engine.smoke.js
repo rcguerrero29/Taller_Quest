@@ -4742,6 +4742,16 @@ function findChromium() {
     fails.push(...B3.map(m => 'the motorbike parked in 3D: ' + m));
   }
 
+  /* ---- STEPPING DIAGONALLY, ONLY WHERE A WORLD ASKS (mq-v388, engine/engine.js grep "DIAGONAL STEPS") ----
+     With no DIAGTAKE every step is the base engine's; on pages of its own that declare it, two keys or the pad's corners step
+     one diagonal square at a straight walk's pace, never between two corners that touch, and the motorbike and the drone stay
+     four-way. The check is test/lib/diagonal.js, a file of its own so a fault can be planted against it alone. */
+  {
+    const diagonal = require('./lib/diagonal.js');
+    const DG = await diagonal({ browser, file, boot });
+    fails.push(...DG.map(m => 'diagonal steps: ' + m));
+  }
+
   /* ---- A NEIGHBOUR WHO STEPS UP BESIDE YOU, OR STEPS AWAY, IS OFFERED BY TALK, OR NO LONGER (mq-v366) ----
      A wanderer's finished step that starts or ends beside the hero asks again who is there. The check is
      test/lib/talk-neighbour.js, a file of its own so a fault can be planted against it alone. */

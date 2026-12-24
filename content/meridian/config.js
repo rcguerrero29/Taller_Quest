@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v387";
+const GAMEV="mq-v388";
+/* mq-v388 (2026-12-24): a world may let the person you steer step diagonally (DIAGTAKE), with two keys or the pad's corners; no world here does, so nothing here changes */
 /* mq-v387 (2026-12-24): behind a building or under a roof gone see-through, the motorbike shows as strongly as whoever rides it, and in the open its bar and its tank are drawn in front of them; no world here parks one, so nothing here changes */
 /* mq-v386 (2026-12-23): a building may say one more front piece, a whole shop with a name of its own; no world here says one, so nothing here changes */
 /* mq-v385 (2026-12-23): a canopy may be told how deep it is along the walk, from four tiles to eight, and its slopes are a little lower; no world here stands one, so nothing here changes */
