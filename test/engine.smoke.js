@@ -20560,6 +20560,12 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                     if (l.length() > R) c = d.multiplyScalar(R); }
                   else if (l.length() > q.radius) c = l.clone().setLength(q.radius); }
                 else if (g.type === 'BoxGeometry') c.set(Math.max(-q.width / 2, Math.min(q.width / 2, l.x)), Math.max(-q.height / 2, Math.min(q.height / 2, l.y)), Math.max(-q.depth / 2, Math.min(q.depth / 2, l.z)));
+                else if (m.userData.hand && g.index) {   /* mq-v394: a hand is one skin of triangles, its fingers and thumb with it, open at the wrist: past that opening, its nearest place; else the nearest place of the skin, and a point on the skin's inner side is in the hand */
+                  g.computeBoundingBox(); if (l.y > g.boundingBox.max.y) return m.localToWorld(g.boundingBox.clampPoint(l, c)).distanceTo(Pw);
+                  const v = i => new THREE.Vector3().fromBufferAttribute(g.attributes.position, g.index.getX(i)), T = new THREE.Triangle(), at = new THREE.Vector3(), nn = new THREE.Vector3(); let best = Infinity, inside = false;
+                  for (let i = 0; i < g.index.count; i += 3) { T.set(v(i), v(i + 1), v(i + 2)); if (!(T.getArea() > 0)) continue; T.closestPointToPoint(l, at); const d = at.distanceTo(l);
+                    if (d < best) { best = d; c = at.clone(); inside = l.clone().sub(at).dot(T.getNormal(nn)) <= 0; } }
+                  if (best === Infinity) return Infinity; if (inside) return 0; }
                 /* mq-v393: his skull and his neck are lists of points, of no shape with a name: a joint inside the skin (a line from it
                    crosses the skin an odd number of times) is on the part, and one outside is as far off as the nearest of its points,
                    each where it is drawn: his neck's are moved by the two joints that hold it */
@@ -20622,7 +20628,8 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                        many pixels as an eye, so they stand out past his trouser legs. On mq-v261 the shoes showed in about half
                        as many pixels as his trousers, and the check is red there.
                    AND THE SLEEVES: his arms (every part hung on a shoulder or an elbow) are painted, and where they show the
-                   ordinary frame is read by hue: with short sleeves more of his arms shows skin than shirt, with long sleeves
+                   ordinary frame is read by hue. With short sleeves his forearms, read with his hands not drawn, show no shirt (a tenth of their skin at the
+                   most), and of his arms, hands and all, more shows skin than shirt; with long sleeves, his hands not drawn, his arms show
                    more than ten times as much shirt as skin. Each option of the sleeves row is asked; a table with no sleeves
                    row is a red. Nothing measured is a red: an eye under 4 pixels, or arms under 50, says so. Red on mq-v261 in every part. */
             { const wEl = document.getElementById('world'), kw = { cam: camMode, hidden: wEl.hidden }, kb = t3Body, kf = faceLooks, RD = Date, kl = look;
@@ -20679,13 +20686,21 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                   }
                 /* the sleeves, each option of the row */
                 if (rowS) for (const w of rowS.list) { dir = 'down'; look = saveLook({ ...look, ...LOOK, outfit: 'casual', pattern: 'plain', style: 'cap', body: { sleeves: w } });
-                  const A = grab(), arm = painted(o => on(o, 'shoulder') || on(o, 'elbow'), A);
+                  /* mq-v394: his arms are read with his hands not drawn: they are skin whatever the sleeves are, and lie over the end of the arm they hang on, which ends inside
+                     them. A bare arm is bare to the finger tips, so with short sleeves it is read a second time with them */
+                  grab(); const hands = []; T3.body.traverse(o => { if (o.isMesh && on(o, 'wrist') && o.visible) hands.push(o); });
+                  if (hands.length !== 2) P.push('with ' + w + ' sleeves, ' + hands.length + ' hands were found on his wrists, not two, so his arms were not read apart from them');
+                  const whole = grab(), bareArm = w === 'short' ? painted(o => on(o, 'shoulder') || on(o, 'elbow') || on(o, 'wrist'), whole) : null;
+                  hands.forEach(o => { o.visible = false; });
+                  let A, arm, fore; try { A = grab(); arm = painted(o => on(o, 'shoulder') || on(o, 'elbow'), A); fore = painted(o => on(o, 'elbow'), A); } finally { hands.forEach(o => { o.visible = true; }); }
                   if (!arm || arm.at.length < 50) { P.push('with ' + w + ' sleeves, his arms could not be found on the screen (' + (arm ? arm.at.length : 0) + ' pixels)'); continue; }
-                  let skin = 0, shirt = 0; arm.at.forEach(i => { const k = kind(A.px[i], A.px[i + 1], A.px[i + 2]); if (k === 'skin') skin++; else if (k === 'shirt') shirt++; });
+                  const hues = (at, F) => { const n = { skin: 0, shirt: 0 }; at.forEach(i => { const k = kind(F.px[i], F.px[i + 1], F.px[i + 2]); if (k in n) n[k]++; }); return n; };
+                  const { skin, shirt } = bareArm ? hues(bareArm.at, whole) : hues(arm.at, A), low = hues(fore ? fore.at : [], A);
+                  if (w === 'short' && !(low.skin > 10 * low.shirt)) P.push('with short sleeves his forearms are not bare: ' + low.skin + ' pixels of them show skin and ' + low.shirt + ' show his shirt');
                   if (w === 'short' && !(skin > shirt)) P.push('with short sleeves his arms are not bare: ' + skin + ' pixels of his arms show skin and ' + shirt + ' show his shirt');
                   if (w === 'long' && !(shirt > 10 * skin)) P.push('with long sleeves his arms show skin: ' + skin + ' pixels of skin on his arms, against ' + shirt + ' of shirt');
                   if (w !== 'short' && w !== 'long') N.push('COUNT-ONLY: sleeves "' + w + '": ' + skin + ' skin, ' + shirt + ' shirt');
-                  N.push(w + ' sleeves: arms ' + arm.at.length + ', skin ' + skin + ', shirt ' + shirt); }
+                  N.push(w + ' sleeves: forearms ' + low.skin + ' skin and ' + low.shirt + ' shirt; arms' + (bareArm ? ', hands and all, ' + bareArm.at.length : ' ' + arm.at.length) + ', skin ' + skin + ', shirt ' + shirt); }
                 if (rowS && !(rowS.list.includes('short') && rowS.list.includes('long'))) P.push('the sleeves offer ' + rowS.list.join(', ') + ', where a player must be able to choose short sleeves or long');
               } finally { t3Body = kb; faceLooks = kf; Date = RD; look = kl; dir = 'down'; moving = false; camSet(kw.cam); sizeCanvas(); wEl.hidden = kw.hidden; t3Body(0); } }
             /* far from the focus, and the edge, standing still */

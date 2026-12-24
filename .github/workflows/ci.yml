@@ -133,6 +133,21 @@ jobs:
       # sentence of two halves, in worlds of the check's own; the game calls the rules when it starts, and no pack declares a BIKEAT.
       - name: The motorbike's parking rules refuse each fault on its own plant, in one sentence that says what is wrong and how to fix it
         run: node test/lib/bike-seam.js
+      # Everybody's hands, what they hold, and the rider posed from what a motorbike says about itself (test/lib/rider.js): the engine's
+      # bodies made whole in plain node. The base, for what may be no worse than it was, is chosen as the outlines' step above chooses it.
+      - name: Hands of four fingers and a thumb hold what they are given, and a rider sits as each motorbike says, one the library has not got too
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            node test/lib/rider.js --base "origin/$BASE_REF"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            node test/lib/rider.js --base "$BEFORE"
+          else
+            node test/lib/rider.js --base HEAD
+          fi
       # Lines to learn in another language (test/lib/lines.js, grep `function nodeHalf`): each of the seven rules on its own plants,
       # and nothing in a line ever run. The browser half, how a page looks and when it speaks, runs with the engine's checks.
       - name: A line to learn is refused for each fault on its own plant, alone and said once, and nothing written in one is ever run

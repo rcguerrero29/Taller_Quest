@@ -225,7 +225,8 @@ function t3Init(){
 }
 function t3Dispose(obj){
   obj.traverse(o=>{
-    if(o.geometry)o.geometry.dispose();if(o.skeleton)o.skeleton.dispose();
+    if(o.geometry&&!(o.geometry.userData.shared&&o.userData.hand==="rest"))o.geometry.dispose();   /* hands at rest are everybody's (handShared) and stay; one closed on something leaves the graphics card with him, as in handPose */
+    if(o.skeleton)o.skeleton.dispose();
     const ms=Array.isArray(o.material)?o.material:o.material?[o.material]:[];
     ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});
   });
@@ -1678,6 +1679,37 @@ function t3BikeRoll(m,d){const K=m&&m.t3Wheels;if(!K||m.t3Roll===d)return;m.t3Ro
 function t3BikeSlide(P){const R=typeof bikeRidden==="function"&&!!bikeRidden(),v=R&&moving?(typeof bikeBack==="function"&&bikeBack())||DIRS[dir]:null;
   return v?[P.x-v[0]*(1-mt),P.y-v[1]*(1-mt)]:[P.x,P.y];}
 const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvis, in squares */
+/* ═══ WHAT A MOTORBIKE SAYS ABOUT ITSELF (mq-v394) ═══ A rider is posed from what the motorbike under him says, and nothing about the one the library has
+   today is written into the pose. Everything from here to the end of getting on and off reads the motorbike through t3BikeModel, and a second model
+   would be answered there and nowhere else. A motorbike says, in its own frame (+x its left, +z its front, up from the floor, in squares), where in
+   its `points` its seat is, its grips (grip_l, grip_r), its footpegs (peg_l, peg_r) and the cover behind its seat (cover, its top; cover_front, its
+   front edge; cover_side, its left side), its `front`, and how thick a grip is from its middle (gripR).
+   A MODEL'S OWN POSE. It may bring `pose`, a small table of the settings it wants otherwise than the common ones, by the same names: a row of SITPOSE
+   (tilt, elbow, back, straight, fore, tuck, look, neck, lean), `hold` (HANDHOLD), or `walk`, `on` and `off` (MOUNTWALK, MOUNTON, MOUNTOFF). What a row does not say
+   is the common row's, and a model that brings no table is ridden by the common ones (t3PoseLaid says which forms a setting may take): a motorbike of about the same shape needs none, since the
+   hands, the seat, the feet and the way on and off follow its points. A table that is changed is another table, never the old one written over */
+function t3BikeModel(){const M=typeof SHAPES==="object"&&SHAPES?SHAPES.motorbike:null;return typeof M==="function"&&M.points?M:null;}
+const RIDEPOSES=new Map();   /* each model's table with the common one under it, put together once */
+function t3RidePose(){const M=t3BikeModel(),own=M&&M.pose||null,was=RIDEPOSES.get(own);if(was)return was;
+  const S=t3PoseLaid({...SITPOSE,hold:HANDHOLD,walk:MOUNTWALK,on:MOUNTON,off:MOUNTOFF},own||{},"pose");RIDEPOSES.set(own,S);return S;}
+/* a model's own table `o` laid over the common one `C`, setting by setting. Wherever the common table has a number or a row by build, a model may say either:
+   a number is that number for everybody, and of a row what it leaves out is the common row's. For a row worked out from the body (`fore`, `tuck`: `per` and
+   `from`) a number is that number for every body; for `lean`, whose ends are two, it is both, so everybody leans exactly so. A track of the movement
+   on or off is another list of keys, with a "seat" among them where the common one has it, since that is where the ride begins and ends. Anything else (a name
+   no table has, a word, no number) says nothing: it is told once, as the model is first ridden, and the common setting stays, so a slip in a table does not
+   leave a rider broken or stop the drawing. How far a number may go is not asked */
+function t3PoseLaid(C,o,at){const num=v=>typeof v==="number"&&isFinite(v),row=v=>!!v&&typeof v==="object"&&!Array.isArray(v),ends=v=>Array.isArray(v)&&v.length===2&&v.every(num),seat=q=>q[1]==="seat",L={...C};
+  const no=w=>{if(typeof console!=="undefined")console.warn("motorbike: "+w+" says nothing a rider can be posed from, and the common setting stays");};
+  if(!row(o)){no(at);return L;}
+  Object.keys(o).forEach(k=>{const c=Object.prototype.hasOwnProperty.call(C,k)?C[k]:undefined,v=o[k],name=at+"."+k;
+    if(num(c)||row(c)&&"mid" in c){if(num(v))L[k]=v;
+      else if(row(v)&&Object.keys(v).every(q=>q==="held"?ends(v[q]):["mid","less","more","wide","both"].includes(q)&&num(v[q])))L[k]={...(num(c)?{mid:c}:c),...v};else no(name);}
+    else if(row(c)&&num(v)&&"per" in c)L[k]={...c,per:0,held:[v,v]};
+    else if(row(c)&&num(v)&&"least" in c)L[k]={...c,least:v,most:v};
+    else if(row(c))L[k]=t3PoseLaid(c,v,name);
+    else if(Array.isArray(c)&&(ends(c)?ends(v):Array.isArray(v)&&v.length>1&&v.every(q=>Array.isArray(q)&&q.length===2&&num(q[0]))&&(!c.some(seat)||v.some(seat))))L[k]=v;
+    else no(name);});
+  return L;}
 /* ═══ SEATED (ride step 7b) ═══ While the motorbike is ridden (bikeRidden() answers its parked place, engine/engine.js; null
    when it is not ridden), his body B is set on it: on its square, at the seat the shape library gives (SHAPES.motorbike.points.seat,
    in the bike's own frame, turned as t3Bike turns the bike, from its `.front` onto DIRS[BIKETURN[turn]]), turned the way the
@@ -1688,13 +1720,28 @@ const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvi
    in the world this frame, and both his feet (t3BikeFeet, mq-v374) and his hands (t3BikeHands, mq-v375) find the bike through
    it, after his stance, so the two read one motorbike the same way. His hands were left at his sides here until ride step 18. */
 function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
-  if(!P||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return null;
-  const lib=SHAPES.motorbike,seat=lib.points&&lib.points.seat,f=lib.front,d=DIRS[BIKETURN[P.turn]];if(!seat||!f||!d)return null;
-  const st=[seat[0],seat[1],seat[2]+t3SitPose(B).fore];   /* a deep body sits a little forward (THE RIDING POSE) */
+  const lib=P&&t3BikeModel(),f=lib&&lib.front,d=P&&DIRS[BIKETURN[P.turn]];if(!lib||!lib.points.seat||!f||!d)return null;
+  const st=t3SitAt(B,lib);
   const a=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]),c=Math.cos(a),s=Math.sin(a),S=B.userData.skel,sc=B.scale.y||1;
   const [X,Y]=t3BikeSlide(P);B.position.set(X+0.5+st[0]*c+st[2]*s,0,Y+0.5-st[0]*s+st[2]*c);B.rotation.set(0,a,0);   /* where the motorbike stands this frame, sliding under him as he rides (ride step 9c) */
   const place=q=>[X+0.5+q[0]*c+q[2]*s,q[1],Y+0.5-q[0]*s+q[2]*c];   /* a point of the bike's own frame, where it stands in the world this frame (ride step 18) */
   return {crouch:S.joints.hips[2]-(st[1]+SITLIFT)/sc,place};}
+/* where body B sits on motorbike `lib`, in its own frame: behind the middle of its seat by SITPOSE.back, which leaves his arms room to open, a deep
+   body a little forward of that (THE RIDING POSE), and on a motorbike whose rear cover comes nearer the middle of its seat than SITPOSE.fore.room,
+   that much further forward, so his back is as far from it. t3BikeSeat and t3BikeMount both ask here, so the movement ends where the ride begins */
+function t3SitAt(B,lib){const[x,y,z]=lib.points.seat,c=lib.points.cover_front,Z=t3SitPose(B);return [x,y,z+Z.fore-t3SitBack(B,lib)+(c?Math.max(0,Z.room-(z-c[2])):0)];}
+/* how far behind the seat's middle body B sits on motorbike `lib`: what SITPOSE.back says, or, where that would leave an arm straighter than
+   SITPOSE.straight (thin arms, or a bar further from the seat), only so far that it is not, so every rider's hands reach whatever the motorbike. He is set
+   over the seat's middle in the motorbike's own frame, leaned as he will ride and measured there; worked out once for a body and a motorbike */
+function t3SitBack(B,lib){const U=B.userData,Z=t3SitPose(B),P=lib.points,was=U.sitBack;if(was&&was.of===Z.of&&was.at===P)return was.back;
+  const keep={of:Z.of,at:P,back:0};U.sitBack=keep;if(!P.grip_l||!P.grip_r)return keep.back=Z.back;
+  const J=U.joints,h=J.hips,sp=J.spine,V=THREE.Vector3,p0=B.position.clone(),r0=B.rotation.clone(),y0=h.position.y,t0=h.rotation.x,s0=sp.rotation.x,G={l:new V(...P.grip_l),r:new V(...P.grip_r)};
+  const [x,y,z]=t3SitAt(B,lib),ax=G.r.clone().sub(G.l).normalize();B.position.set(x,0,z);B.rotation.set(0,0,0);h.position.y=(y+SITLIFT)/(B.scale.y||1);h.rotation.x=Z.tilt;B.updateWorldMatrix(true,true);
+  sp.rotation.x=t3BikeLean(B,G);B.updateWorldMatrix(true,true);let back=Z.back;
+  ["l","r"].forEach(s=>{const L1=J["elbow_"+s].position.length(),L2=J["wrist_"+s].position.length(),span=Math.sqrt(L1*L1+L2*L2-2*L1*L2*Math.cos(Z.straight))*(B.scale.y||1);
+    const d=J["shoulder_"+s].getWorldPosition(new V()).sub(handAtBar(B,s,G[s],s==="l"?ax:ax.clone().negate(),lib.gripR||GRIPR,Z.hold.seated).at);back=Math.min(back,d.z+Math.sqrt(Math.max(0,span*span-d.x*d.x-d.y*d.y)));});
+  B.position.copy(p0);B.rotation.copy(r0);h.position.y=y0;h.rotation.x=t0;sp.rotation.x=s0;B.updateWorldMatrix(true,true);
+  return keep.back=Math.max(0,back);}
 /* ═══ THE RIDING POSE (mq-v390) ═══ How a rider sits, by how tall and how deep the body is. The lower back tips forward with the
    hips (`tilt`), the back bends at the waist and leans on from there only as far as the hands need (t3BikeLean, by the elbow's
    bend, `elbow`), and the head is turned back up so the rider looks ahead (`look`). The motorbike itself is as it was.
@@ -1702,23 +1749,28 @@ function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
    inside the ranges motorcycleergonomics.com/methodology gives for a standard motorcycle (elbow 118 to 165 degrees, back 3
    behind upright to 22 ahead of it), a taller rider's elbow bent more because the grips are nearer. Those ranges were read as a
    search excerpt, not in full. No figure in degrees was found for the hips: `tilt`, `fore` and `look` were chosen by eye on this
-   body and measured against this motorbike. Read through t3SitPose alone.
-   A row by height says its number at the middle height (1), what a whole height less adds (`less`) and a whole height more adds
-   (`more`), and the least and most it may be (`held`); a height goes from 0.75 to 1.25, so a rider's share is a quarter at most */
+   body and measured against this motorbike. Read through t3RidePose alone, which lays a model's own table over it.
+   A row by build says its number for the middle build (`mid`), what a whole height less adds (`less`) and a whole height more adds
+   (`more`), what a whole width more adds (`wide`), what the two together add on a body both taller and wider (`both`), and the least and most it may be (`held`); a height goes from 0.75 to 1.25 and a width to
+   1.35, so a rider's share is a quarter of a height, and a third of a width, at most. A number alone is that number for everybody */
 const SITPOSE={
   tilt:{mid:10,less:12,more:-12,held:[9,13]},       /* degrees the hips are tipped forward: 13 for the shortest rider, 10, 9 for the tallest */
-  elbow:{mid:120,less:60,more:-8,held:[118,135]},   /* degrees at the elbow, 180 being straight: 135, 120, 118 */
-  fore:{from:0.151,per:0.25,held:[0,0.025]},        /* squares the hips sit ahead of the seat's middle: `per` for each square the chest is deeper than `from`, so the back of a deep body clears the rear cover */
+  elbow:{mid:120,less:60,more:-8,held:[118,135]},   /* degrees at the elbow, 180 being straight, that his lean is worked out from, for the wrist on the grip and him over the seat's middle (t3BikeLean): 135, 120, 118. With `back` and the hands closed on the grips the elbows come to about 135, 120 and 110, and 107 for the widest rider */
+  back:{mid:0.055,less:-0.08,more:0.06,wide:0.0286,held:[0,0.07]},   /* squares he sits behind the seat's middle (mq-v394): 0.035 for the shortest rider, 0.055, 0.07 for the tallest, and 0.065 for the widest. The tallest and the widest then sit against the cover behind the seat, so it goes no further */
+  straight:140,                                     /* degrees no elbow opens past: a rider whose arms would sits less far back (t3SitBack) */
+  fore:{from:0.151,per:0.25,held:[0,0.025],room:0.074},   /* squares the hips sit ahead of the seat's middle: `per` for each square the chest is deeper than `from`, so the back of a deep body clears the rear cover; `room`, how far behind the seat's middle that cover starts where these numbers were measured (t3SitAt) */
   tuck:{from:0.1275,per:4,held:[0,0.1]},            /* the share the front of his clothes is drawn in while he sits, `per` for each square his chest is deeper than `from`, the middle rider's: a taller chest would touch the bodywork and the grips in front of it (measured there: SITWAIST) */
+  lean:{least:0,most:40},                           /* the least and most degrees he leans from upright, his hips' tilt and his back's together (t3BikeLean) */
   look:4,neck:0.45};                                /* degrees the head still looks down, however far the back leans; and the neck's share of turning it back, the head's the rest */
-/* those numbers for body B, in radians and squares: worked out once and kept on the body, which is made again when its build changes */
-function t3SitPose(B){const U=B.userData;if(U.sitPose)return U.sitPose;
-  const h=U.skel.build.height,R=Math.PI/180,hold=(v,[a,b])=>Math.max(a,Math.min(b,v)),by=r=>hold(r.mid+(h<1?r.less*(1-h):r.more*(h-1)),r.held)*R;
+/* those numbers for body B, in radians and squares: worked out once for a table and kept on the body, which is made again when its build changes */
+function t3SitPose(B){const U=B.userData,S=t3RidePose();if(U.sitPose&&U.sitPose.of===S)return U.sitPose;
+  const {height:h,width:w}=U.skel.build,R=Math.PI/180,hold=(v,[a,b])=>Math.max(a,Math.min(b,v)),by=r=>typeof r==="number"?r:hold(r.mid+(h<1?(r.less||0)*(1-h):(r.more||0)*(h-1))+((r.wide||0)+(r.both||0)*Math.max(0,h-1))*Math.max(0,w-1),r.held||[-Infinity,Infinity]);
   const deep=Math.abs(U.skel.joints.shoulder_l[1])*0.85,deeper=F=>hold(F.per*(deep-F.from),F.held);   /* half his chest's depth, as bodyMake cuts his shirt */
-  return U.sitPose={tilt:by(SITPOSE.tilt),elbow:by(SITPOSE.elbow),fore:deeper(SITPOSE.fore),tuck:deeper(SITPOSE.tuck),look:SITPOSE.look*R};}
+  return U.sitPose={of:S,tilt:by(S.tilt)*R,elbow:by(S.elbow)*R,back:by(S.back),straight:by(S.straight)*R,fore:deeper(S.fore),room:by(S.fore.room),tuck:deeper(S.tuck),least:by(S.lean.least)*R,most:by(S.lean.most)*R,look:by(S.look)*R,neck:by(S.neck),
+    hold:Object.keys(S.hold).reduce((H,k)=>{H[k]={};Object.keys(S.hold[k]).forEach(q=>{H[k][q]=by(S.hold[k][q]);});return H;},{})};}
 /* the head turned back up by what the back and hips lean past `look`, `k` of the way (1 seated, less as he gets on or off) */
-function t3SitHead(B,k){const J=B.userData.joints,up=Math.max(0,J.hips.rotation.x+J.spine.rotation.x-t3SitPose(B).look)*k;
-  J.neck.rotation.x=-SITPOSE.neck*up;J.head.rotation.x=-(1-SITPOSE.neck)*up;}
+function t3SitHead(B,k){const J=B.userData.joints,Z=t3SitPose(B),up=Math.max(0,J.hips.rotation.x+J.spine.rotation.x-Z.look)*k,share=Z.neck;
+  J.neck.rotation.x=-share*up;J.head.rotation.x=-(1-share)*up;}
 /* THE WAIST BENDS. All he wears on his torso (shirt, collar and tie, apron, jacket) is one stiff piece each, hung on his back's
    joint, so a lean swung its hem back and down through the cover behind the seat. While he is seated each piece is cut along level
    lines at the waist and bent there: below it the cloth goes with his hips, above it with his back, eased between; and what hangs
@@ -1751,21 +1803,46 @@ function t3SitCut(g,M,levels){
    the very geometry it was made with again. Each piece it was made with is let go by the graphics card while the bent one is worn,
    so a body made again while he rides (his clothes changed) leaves nothing behind (t3Dispose disposes what is worn) */
 function t3SitCloth(B,k){const U=B.userData,sp=U.joints.spine,H=U.skel.build.height;
-  if(!(k>0)){if(U.cloth){U.cloth.parts.forEach(q=>{q.o.geometry.dispose();q.o.geometry=q.rest;});U.cloth=null;}return;}
+  if(!(k>0)){if(U.cloth){U.cloth.parts.concat(U.cloth.seat||[]).forEach(q=>{q.o.geometry.dispose();q.o.geometry=q.rest;});U.cloth=null;}return;}
   if(!U.cloth){const levels=[];for(let y=SITWAIST.from;y<=SITWAIST.to+1e-9;y+=SITWAIST.cut)levels.push(y*H);
     let low=0;const parts=sp.children.filter(o=>o.isMesh).map(o=>{o.updateMatrix();const rest=o.geometry,M=o.matrix.clone(),back=M.clone().invert(),g=t3SitCut(rest,M,levels);
       if(o.userData.wears==="shirt"){rest.computeBoundingBox();low=Math.min(low,rest.boundingBox.clone().applyMatrix4(M).min.y);}
       const p=g.attributes.position.clone().applyMatrix4(M).array,n=g.attributes.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(M)).array;   /* its corners and the way they face, as made, in the joint's frame */
       rest.dispose();o.geometry=g;return {o,rest,p,n,back,nback:new THREE.Matrix3().getNormalMatrix(back)};});
     U.cloth={parts,low,k:-1,f:0};}   /* low: how far his shirt hangs below his back's joint, as made */
-  const C=U.cloth,f=sp.rotation.x;if(C.k===k&&C.f===f)return;C.k=k;C.f=f;
-  const hem=-(U.skel.joints.spine[2]+SITWAIST.hem/(B.scale.y||1)),draw=C.low<hem?1+(hem/C.low-1)*k:1,a0=SITWAIST.from*H,a1=SITWAIST.to*H,[t0,t1]=SITWAIST.chest.map(q=>q*H),tuck=t3SitPose(B).tuck*k,ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},v=new THREE.Vector3(),n=new THREE.Vector3(),turn=(q,c,s)=>q.set(q.x,q.y*c-q.z*s,q.y*s+q.z*c);
+  const C=U.cloth,f=sp.rotation.x,Z=t3SitPose(B);if(C.k===k&&C.f===f&&C.of===Z.of)return;C.k=k;C.f=f;C.of=Z.of;
+  const hem=-(U.skel.joints.spine[2]+SITWAIST.hem/(B.scale.y||1)),draw=C.low<hem?1+(hem/C.low-1)*k:1,a0=SITWAIST.from*H,a1=SITWAIST.to*H,[t0,t1]=SITWAIST.chest.map(q=>q*H),tuck=Z.tuck*k,ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},v=new THREE.Vector3(),n=new THREE.Vector3(),turn=(q,c,s)=>q.set(q.x,q.y*c-q.z*s,q.y*s+q.z*c);
   C.parts.forEach(q=>{const P=q.o.geometry.attributes.position,N=q.o.geometry.attributes.normal;
     for(let i=0;i<P.count;i++){v.fromArray(q.p,3*i);n.fromArray(q.n,3*i);if(v.y<0){v.y*=draw;n.y/=draw;}
       if(v.z>0&&tuck){const z=1-tuck*ease((v.y-t1)/(t0-t1));v.z*=z;n.z/=z;}
       const a=-f*k*(1-ease((v.y-a0)/(a1-a0))),c=Math.cos(a),s=Math.sin(a);   /* turned back by the lean his back has on his hips, all of it below the waist and none above */
       turn(v,c,s).applyMatrix4(q.back);turn(n,c,s).applyMatrix3(q.nback).normalize();P.setXYZ(i,v.x,v.y,v.z);N.setXYZ(i,n.x,n.y,n.z);}
     P.needsUpdate=N.needsUpdate=true;q.o.geometry.computeBoundingSphere();});}
+/* THE SEAT OF HIS TROUSERS AGAINST THE COVER (mq-v394). He sits back until he is against the cover behind the seat (SITPOSE.back), and what is soft
+   gives where it leans on something hard: the roundness at the back of his hips is dented to the shape of the cover where it would go into it, and
+   nowhere else. The cover is taken as the egg its three points say, its sides fuller than an egg's for the stripe along them: its middle beside `cover_side`, as broad as that, as high as `cover` and as long as
+   `cover_front`. Each corner of the cloth inside it goes out the way its hips would leave it soonest, up and forward, to SITROOM off it (its stripe, and what the flat pieces
+   between the corners cut off). The hips are cut finer over the cover, once, as he comes to the seat (t3SitCut), and are the very piece they were made with
+   again once he is off (t3SitCloth). `place` puts a point of the motorbike's frame in the world. Worked out again only when he moves against the
+   motorbike; one that does not say all three points dents nothing */
+const SITROOM=0.006,SITDENT={cut:0.0175,back:[-0.15,-0.01]};
+function t3SitPress(B,place){const C=B.userData.cloth,lib=t3BikeModel(),P=lib&&lib.points,J=B.userData.joints;if(!C||!P||!P.cover||!P.cover_front||!P.cover_side)return;
+  const V=THREE.Vector3,[w0,y0,z0]=P.cover_side,w=w0+SITROOM,a=P.cover_front[2]-z0+SITROOM,b=P.cover[1]-y0+SITROOM,k=(P.cover_front[1]-y0)*a;   /* half as broad, as long and as high as it is; k: how far it is tipped */
+  if(!C.seat){const o=J.hips.children.find(q=>q.isMesh&&q.userData.wears==="trousers");if(!o)return;o.updateMatrix();const sc=B.scale.y||1,M=o.matrix,rest=o.geometry,across=[],along=[];
+    for(let x=-w-SITDENT.cut/2;x<w+SITDENT.cut;x+=SITDENT.cut)across.push(x/sc);for(let z=SITDENT.back[0];z<=SITDENT.back[1];z+=SITDENT.cut)along.push(z/sc);
+    const g1=t3SitCut(rest,new THREE.Matrix4().makeRotationZ(Math.PI/2).multiply(M),across),g=t3SitCut(g1,new THREE.Matrix4().makeRotationX(-Math.PI/2).multiply(M),along);   /* lines from front to back, then lines from side to side */
+    rest.dispose();o.geometry=g;C.seat={o,rest,p:g.attributes.position.clone(),was:null};}
+  const S=C.seat,o=S.o;o.updateWorldMatrix(true,false);const O=new V(...place([0,0,0])),up=new V(0,1,0),on=new V(...place([0,0,1])).sub(O),side=new V(...place([1,0,0])).sub(O);
+  const M=new THREE.Matrix4().makeBasis(side,up,on).setPosition(O).invert().multiply(o.matrixWorld),m=M.elements,was=S.was;if(was&&was.every((v,i)=>Math.abs(v-m[i])<1e-6))return;S.was=m.slice();   /* the hips in the motorbike's own frame */
+  /* the egg as a sum: 1 on it, less inside. And the way out: the one its hips, round as they were made, are least far into it */
+  const D=a*a*b*b-k*k,yy=a*a/D,zz=b*b/D,yz=-k/D,mid=new V().setFromMatrixPosition(M).sub(new V(0,y0,z0));
+  const into=t=>{const y=Math.sin(t),z=Math.cos(t),r=c=>y*m[c+1]+z*m[c+2];return Math.sqrt(z*z*a*a+2*y*z*k+y*y*b*b)+Math.hypot(r(0),r(4),r(8))-y*mid.y-z*mid.z;};
+  let lo=0,hi=Math.PI/2;for(let i=0;i<24;i++){const p=lo+(hi-lo)/3,q=hi-(hi-lo)/3;if(into(p)<into(q))hi=q;else lo=p;}
+  const ny=Math.sin((lo+hi)/2),nz=Math.cos((lo+hi)/2),A=ny*ny*yy+2*ny*nz*yz+nz*nz*zz,back=M.clone().invert(),v=new V(),pos=o.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(S.p,i).applyMatrix4(M);const y=v.y-y0,z=v.z-z0,c=Math.pow(v.x/w,4)+y*y*yy+2*y*z*yz+z*z*zz-1;
+    if(c<0){const h=y*ny*yy+(y*nz+z*ny)*yz+z*nz*zz,d=(-h+Math.sqrt(h*h-A*c))/A;v.y+=ny*d;v.z+=nz*d;}
+    v.applyMatrix4(back);pos.setXYZ(i,v.x,v.y,v.z);}
+  pos.needsUpdate=true;}
 /* off the motorbike: the hips level again (nothing else of a body on foot turns them) and his clothes as they were made; his back,
    neck and head are his stance's */
 function t3SitOff(B){B.userData.joints.hips.rotation.x=0;t3SitCloth(B,0);}
@@ -1777,7 +1854,7 @@ function t3SitOff(B){B.userData.joints.hips.rotation.x=0;t3SitCloth(B,0);}
    body. Nothing changes while he is not seated: this is called only when t3BikeSeat answered a seat. SETTLED (the answer confirmed
    on 2026-12-21): the ankle stands over the peg, the sole on its top, not the ball of the foot; the pegs stay where they are. */
 const PEGSOLE=0.009;   /* how far the sole rests above the peg's middle: about the radius of its rubber, in squares */
-function t3BikeFeet(B,seat){const S=B.userData.skel,J=B.userData.joints,pts=SHAPES.motorbike.points,sc=B.scale.y||1;
+function t3BikeFeet(B,seat){const S=B.userData.skel,J=B.userData.joints,lib=t3BikeModel(),pts=lib&&lib.points,sc=B.scale.y||1;
   if(!seat||!seat.place||!pts)return;
   J.hips.rotation.x=t3SitPose(B).tilt;B.updateMatrixWorld(true);   /* his hips tipped forward first (THE RIDING POSE): his legs hang from them */
   ["l","r"].forEach(s=>{const p=pts["peg_"+s],hp="upleg_"+s,kn="knee_"+s,an="ankle_"+s;if(!p||!J[hp]||!J[kn]||!J[an])return;
@@ -1797,30 +1874,42 @@ function legReach(B,s,at){const J=B.userData.joints,hp=J["upleg_"+s],kn=J["knee_
   hp.quaternion.copy(q);kn.rotation.set(bend,0,0);
   an.quaternion.copy(hp.parent.quaternion.clone().multiply(q).multiply(kn.quaternion)).invert();}
 /* ═══ HIS HANDS ON THE GRIPS (ride step 18, mq-v375) ═══ Seated (t3BikeSeat), after his stance, he leans his upper body forward
-   and takes the grips: each wrist reaches its grip (SHAPES.motorbike.points.grip_l and grip_r, set in the world by the seat's
-   `place`, as his feet find their footpegs, so hands and feet read the bike one way) by armReach at its
-   whole weight, his elbows out and down as they are when he reaches for anything. The rider's arms are short for his body, so
+   and takes the grips: each hand closes round its grip (SHAPES.motorbike.points.grip_l and grip_r, set in the world by the seat's
+   `place`, as his feet find their footpegs, so hands and feet read the bike one way; handOnBar, and until mq-v394, when a hand was a ball, the
+   wrist was put there), his elbows as HANDHOLD says. The rider's arms are short for his body, so
    the bar was brought back toward him (THE BAR BROUGHT BACK TO HIM, engine/shapes.js) and he leans to meet it: by the angle,
-   between GRIPLEAN's two ends, at which each shoulder is as far from its grip as his arm spans with its elbow bent as his height
+   between SITPOSE.lean's two ends, at which each shoulder is as far from its grip as his arm spans with its elbow bent as his height
    asks (t3BikeLean; SITPOSE.elbow). A rider of the middle height comes out at about 13 degrees; a shorter one leans further, about
    22 at the least height, and a taller one less, about 11 at the most, so every rider's hands reach, and his head is turned back
    up to look ahead (t3SitHead). Off the motorbike nothing here runs, and his back and arms are his stance's. ASSUMED: the bar does
    not turn with a turn of the motorbike; that is the 3D finish's */
-const GRIPLEAN=[0,40*Math.PI/180];   /* the least and most he leans from upright, his hips' tilt and his back's together */
-function t3BikeHands(B,seat){const J=B.userData.joints,lib=typeof SHAPES==="object"&&SHAPES?SHAPES.motorbike:null,P=lib&&lib.points;
+function t3BikeHands(B,seat){const J=B.userData.joints,lib=t3BikeModel(),P=lib&&lib.points;
   if(!seat||!seat.place||!J||!J.spine||!J.wrist_l||!J.wrist_r||!P||!P.grip_l||!P.grip_r)return;   /* not seated, or no grips: his arms as his stance left them */
   B.updateWorldMatrix(true,true);
   const G={l:new THREE.Vector3(...seat.place(P.grip_l)),r:new THREE.Vector3(...seat.place(P.grip_r))};
-  J.spine.rotation.x=t3BikeLean(B,G);t3SitHead(B,1);t3SitCloth(B,1);B.updateWorldMatrix(true,true);
-  armReach(B,"l",G.l,1);armReach(B,"r",G.r,1);B.updateWorldMatrix(true,true);}
+  J.spine.rotation.x=t3BikeLean(B,G);t3SitHead(B,1);t3SitCloth(B,1);B.updateWorldMatrix(true,true);t3SitPress(B,seat.place);
+  t3BikeHold(B,G,{l:1,r:1},1);}
+/* both hands on grips G (world points, by side), each by its weight `w`, closed round the grip, which runs toward the other one. `k`: how far into the
+   seated pose he is; standing over the bar as he gets on or off, his hands come down onto it from above (HANDHOLD.stand) and turn to the seated
+   hold as he sits, smoothly, and the shape of the hand to its slant in a few steps, since each is a shape of its own (handShared). Seated, the bar lies slantwise across his palm and
+   his elbows point outward (`swing`; handOnBar says what each number is); the rows go by his build as SITPOSE's do */
+const GRIPR=0.0126;   /* how thick a grip is taken to be on a motorbike that does not say */
+const HANDHOLD={seated:{phi:{mid:0,less:20,more:-20,wide:28.6,held:[-5,15]},psi:{mid:28,less:-12},swing:{mid:57,less:36,more:-48,wide:-48.6,held:[40,66]},slide:{mid:0,less:-0.024,more:-0.024,wide:0.002,both:-0.08}},
+  stand:{phi:-80,psi:0,swing:27,slide:0.012}};
+function t3BikeHold(B,G,w,k){const lib=t3BikeModel(),{stand:A,seated:Z}=t3SitPose(B).hold,at=q=>A[q]+(Z[q]-A[q])*k,H=k>=1?Z:{phi:at("phi"),psi:at("psi"),shape:Math.round(at("psi")/7)*7,swing:at("swing"),slide:at("slide")},ax=G.r.clone().sub(G.l).normalize();
+  B.userData.holding=true;
+  ["l","r"].forEach(s=>{if(w[s]>0)handOnBar(B,s,G[s],s==="l"?ax:ax.clone().negate(),Math.min(1,w[s]),lib.gripR||GRIPR,H);else{B.userData.joints["wrist_"+s].rotation.set(0,0,0);handPose(B,s,"rest");}});B.updateWorldMatrix(true,true);}
+/* his hands off the grips, open and hanging straight on their arms again: nothing of the hold is left on him however he left the motorbike */
+function t3HandsOff(B){const U=B.userData;if(!U.holding)return;U.holding=false;["l","r"].forEach(s=>{U.joints["wrist_"+s].rotation.set(0,0,0);handPose(B,s,"rest");});}
 /* how far forward his back leans on his hips to hold grips G (world points, by side), in radians: for each arm, the lean at which
    his shoulder is as far from its grip as the arm spans with its elbow bent as SITPOSE says, found by halving (leaning brings his
-   shoulders toward the bar), held so that hips and back together stay between GRIPLEAN's ends (below 0 where his hips are tipped
-   further than his hands need); the larger of the two, so both hands reach. Worked out in his own frame once for a body and a place of
+   shoulders toward the bar), held so that hips and back together stay between SITPOSE.lean's ends (below 0 where his hips are tipped
+   further than his hands need); the larger of the two, so both hands reach. He leans as if he sat over the seat's middle: sitting back from it
+   (SITPOSE.back) opens his arms, not his lean, so the grips are taken that much nearer here. Worked out in his own frame once for a body and a place of
    the grips in it, and kept on the body (B.userData.lean): his proportions are the body's own (a body is made again when they
    change, t3Body), and the grips sit in the same place in his frame wherever the motorbike stands and whichever way it faces */
-function t3BikeLean(B,G){const J=B.userData.joints,sp=J.spine,keep=sp.rotation.x,tilt=J.hips.rotation.x,least=GRIPLEAN[0]-tilt,most=GRIPLEAN[1]-tilt,bend=t3SitPose(B).elbow;
-  const g={l:B.worldToLocal(G.l.clone()),r:B.worldToLocal(G.r.clone())},key=[g.l,g.r].map(v=>v.toArray().map(n=>n.toFixed(4)).join(",")).join("|")+"|"+J.hips.position.y.toFixed(4)+"|"+tilt.toFixed(5);
+function t3BikeLean(B,G){const J=B.userData.joints,sp=J.spine,keep=sp.rotation.x,tilt=J.hips.rotation.x,Z=t3SitPose(B),least=Z.least-tilt,most=Z.most-tilt,bend=Z.elbow;
+  const back=t3SitBack(B,t3BikeModel())/(B.scale.y||1),g={l:B.worldToLocal(G.l.clone()),r:B.worldToLocal(G.r.clone())};g.l.z-=back;g.r.z-=back;const key=[g.l,g.r].map(v=>v.toArray().map(n=>n.toFixed(4)).join(",")).join("|")+"|"+J.hips.position.y.toFixed(4)+"|"+[tilt,bend,least,most].map(n=>n.toFixed(5)).join("|");
   const C=B.userData.lean;if(C&&C.key===key)return C.a;
   const far=(s,a)=>{sp.rotation.x=a;sp.updateMatrixWorld(true);return B.worldToLocal(J["shoulder_"+s].getWorldPosition(new THREE.Vector3())).distanceTo(g[s]);};
   let a=least;
@@ -1844,23 +1933,26 @@ function t3BikeLean(B,G){const J=B.userData.joints,sp=J.spine,keep=sp.rotation.x
    street first, his right foot still on its peg; the right leg swings back over the back and down beside the left; he lets
    go and steps out to the square bikeSwap chose (MOUNTWALK's share of the time). Each key is [share of the movement, value];
    between keys a value eases along a curve that comes to rest wherever it is held (a foot planted stays planted). A foot is
-   "peg" (on its own footpeg, as t3BikeFeet sets it), [x, z] (on the street there) or [x, y, z] (its ankle there, in the air);
+   "peg" (on its own footpeg, as t3BikeFeet sets it), or somewhere against one of the motorbike's own points, so the way on and off follows the
+   motorbike (mq-v394): ["peg", x, z] on the street that far out from the footpeg on its side and ahead of it, ["peg", x, y, z] its ankle there, up
+   from the peg, and ["cover", x, y, z] its ankle against the top of the cover behind the seat, which it swings over. Where he stands is "seat" or
+   ["peg", x, z] or ["seat", x, z], out from that point toward the side he gets on from and ahead of it;
    the hips "stand", "peg" (standing on a footpeg), "seat" (as seated) or a height; the lean is in degrees from upright, hips
    and back together, "seat" the seated one (t3BikeLean), and as he comes to it or leaves it his hips tip and his head turns up
-   with it, by the same share (`sit`, 0 to 1: THE RIDING POSE); a hand's weight goes from 0 (at his side) to 1 (on its grip, armReach). The poses were drawn from
+   with it, by the same share (`sit`, 0 to 1: THE RIDING POSE); a hand's weight goes from 0 (at his side) to 1 (on its grip, t3BikeHold). The poses were drawn from
    the art helper's pictures of getting on and off at 0, 25, 50, 75 and 100% and set against this body's own proportions (its
    legs are short for the motorbike: standing, his hips are as high as the seat, so he rises on the footpeg to swing over, as the
    pictures show; his arms are short, so the far hand reaches its grip only once he is over the seat). */
 const MOUNTWALK={on:[0.15,0.3],off:[0.83,0.7],round:0.55};   /* the share of the time he walks, from beside it and from in front or behind; where he steps round */
-const MOUNTON={root:[[0,[0.215,-0.07]],[0.12,[0.15,-0.09]],[0.3,[0.07,-0.1]],[0.6,[0.04,-0.1]],[0.85,[0.01,-0.09]],[1,"seat"]],
-  hips:[[0,"stand"],[0.06,"stand"],[0.25,"peg"],[0.5,"peg"],[0.8,"seat"],[1,"seat"]],
-  near:[[0,[0.3,-0.07]],[0.03,[0.3,-0.07]],[0.08,[0.2,0.2,-0.1]],[0.14,"peg"],[1,"peg"]],
-  far:[[0,[0.13,-0.07]],[0.08,[0.13,-0.07]],[0.2,[0.1,0.3,-0.28]],[0.41,[0,0.46,-0.31]],[0.56,[-0.13,0.34,-0.22]],[0.72,"peg"],[1,"peg"]],
+const MOUNTON={root:[[0,["peg",0.1262,0.0356]],[0.12,["peg",0.0612,0.0156]],[0.3,["seat",0.07,-0.016]],[0.6,["seat",0.04,-0.006]],[0.75,["seat",0.018,-0.004]],[0.985,"seat"],[1,"seat"]],
+  hips:[[0,"stand"],[0.06,"stand"],[0.25,"peg"],[0.5,"peg"],[0.82,"seat"],[1,"seat"]],
+  near:[[0,["peg",0.2112,0.0356]],[0.03,["peg",0.2112,0.0356]],[0.08,["peg",0.1112,0.0488,0.0056]],[0.14,"peg"],[1,"peg"]],
+  far:[[0,["peg",0.0412,0.0356]],[0.08,["peg",0.0412,0.0356]],[0.2,["cover",0.1,-0.0192,-0.034]],[0.41,["cover",0,0.1408,-0.064]],[0.56,["cover",-0.13,0.0208,0.026]],[0.72,"peg"],[1,"peg"]],
   lean:[[0,0],[0.12,21],[0.41,26],[0.71,18],[1,"seat"]],hand:{near:[[0,0],[0.12,1],[1,1]],far:[[0,0],[0.12,0],[0.45,1],[1,1]]}};
-const MOUNTOFF={root:[[0,"seat"],[0.3,[0.17,-0.11]],[0.6,[0.15,-0.13]],[0.9,[0.17,-0.1]],[1,[0.17,-0.07]]],
+const MOUNTOFF={root:[[0,"seat"],[0.3,["peg",0.0812,-0.0044]],[0.6,["peg",0.0612,-0.0244]],[0.9,["peg",0.0812,0.0056]],[1,["peg",0.0812,0.0356]]],
   hips:[[0,"seat"],[0.3,"stand"],[1,"stand"]],
-  near:[[0,"peg"],[0.15,[0.2,0.14,-0.1]],[0.3,[0.255,-0.11]],[1,[0.255,-0.11]]],
-  far:[[0,"peg"],[0.3,"peg"],[0.45,[-0.1,0.32,-0.24]],[0.6,[0,0.43,-0.29]],[0.78,[0.1,0.3,-0.22]],[0.96,[0.085,-0.07]],[1,[0.085,-0.07]]],
+  near:[[0,"peg"],[0.15,["peg",0.1112,-0.0112,0.0056]],[0.3,["peg",0.1662,-0.0044]],[1,["peg",0.1662,-0.0044]]],
+  far:[[0,"peg"],[0.3,"peg"],[0.45,["cover",-0.1,0.0008,0.006]],[0.6,["cover",0,0.1108,-0.044]],[0.78,["cover",0.1,-0.0192,0.026]],[0.96,["peg",-0.0038,0.0356]],[1,["peg",-0.0038,0.0356]]],
   lean:[[0,"seat"],[0.3,14],[0.6,26],[0.9,15],[1,0]],hand:{near:[[0,1],[0.85,1],[1,0]],far:[[0,1],[0.2,1],[0.45,0],[1,0]]}};
 /* a value along keys K at share v: eased between two keys, coming to rest at a key where the value is held either side of it */
 function t3MountTrack(K,v){const n=K.length;if(v<=K[0][0])return K[0][1].slice();if(v>=K[n-1][0])return K[n-1][1].slice();
@@ -1872,19 +1964,20 @@ function t3MountTrack(K,v){const n=K.length;if(v<=K[0][0])return K[0][1].slice()
 /* the movement's pose for body B this frame, or null when no movement runs: B set where he stands and turned, and what the legs
    and arms are to do once his stance is set (t3BikeMountLegs, t3BikeMountArms) */
 function t3BikeMount(B){const m=typeof bikeMount==="function"?bikeMount():null;
-  if(!m||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return null;
-  const lib=SHAPES.motorbike,pts=lib.points,seat=pts&&pts.seat,f=lib.front;if(!seat||!f||!pts.peg_l||!pts.peg_r)return null;
-  const st=[seat[0],seat[1],seat[2]+t3SitPose(B).fore];   /* where he sits, as t3BikeSeat puts him */
+  const lib=m&&t3BikeModel(),pts=lib&&lib.points,f=lib&&lib.front;if(!pts||!pts.seat||!f||!pts.peg_l||!pts.peg_r)return null;
+  const st=t3SitAt(B,lib),walk=t3RidePose().walk;
   const a=Math.atan2(m.face[0],m.face[1])-Math.atan2(f[0],f[2]),c=Math.cos(a),s=Math.sin(a),X=m.bike[0],Y=m.bike[1],S=m.side,on=m.kind==="on";
   const place=q=>[X+0.5+q[0]*c+q[2]*s,q[1],Y+0.5-q[0]*s+q[2]*c],local=q=>{const dx=q[0]-X,dz=q[1]-Y;return [dx*c-dz*s,dx*s+dz*c];};
-  const Sk=B.userData.skel,sc=B.scale.y||1,near=S>0?"l":"r",far=S>0?"r":"l",K=on?MOUNTON:MOUNTOFF;
+  const Sk=B.userData.skel,sc=B.scale.y||1,near=S>0?"l":"r",far=S>0?"r":"l",K=on?t3RidePose().on:t3RidePose().off;
+  /* a place a key says against the motorbike's own points, out toward the side he is on and mirrored for the other: [x, z] or [x, y, z] in its frame */
+  const own={peg:[Math.abs(pts.peg_l[0]),pts.peg_l[1],pts.peg_l[2]],seat:pts.seat,cover:pts.cover||pts.seat},key=q=>{const p=own[q[0]];return q.length===3?[S*(p[0]+q[1]),p[2]+q[2]]:[S*(p[0]+q[1]),p[1]+q[2],p[2]+q[3]];};
   const rest=k=>(Sk.joints.hips[2]+Sk.joints["upleg_"+k][2]+Sk.joints["knee_"+k][2]+legDrop(Sk,"knee_"+k,"ankle_"+k))*sc;   /* an ankle's height when he stands, as t3BikeFeet works it */
   const hy0=Sk.joints.hips[2]*sc,hySeat=st[1]+SITLIFT,hyPeg=hy0+pts["peg_"+near][1]+PEGSOLE-0.015;
   /* where he walks, in the motorbike's frame: to beside it before getting on, from beside it after getting off, round its left when
      the square is in front of it or behind it */
-  const beside=on?K.root[0][1]:K.root[K.root.length-1][1],B0=[S*beside[0],beside[1]],sq=local(on?m.from:m.to),round=Math.abs(sq[0])<0.5;
-  const path=round?[sq,[S*MOUNTWALK.round,Math.sign(sq[1])*MOUNTWALK.round],B0]:[sq,B0];if(!on)path.reverse();
-  const W=on?MOUNTWALK.on[round?1:0]:MOUNTWALK.off[round?1:0],walking=on?m.u<W:m.u>W;
+  const B0=key(on?K.root[0][1]:K.root[K.root.length-1][1]),sq=local(on?m.from:m.to),round=Math.abs(sq[0])<0.5;
+  const path=round?[sq,[S*walk.round,Math.sign(sq[1])*walk.round],B0]:[sq,B0];if(!on)path.reverse();
+  const W=on?walk.on[round?1:0]:walk.off[round?1:0],walking=on?m.u<W:m.u>W;
   const turnTo=(from,to,k)=>{let d=to-from;d=Math.atan2(Math.sin(d),Math.cos(d));return from+d*k;};
   if(walking){const k=on?m.u/W:(m.u-W)/(1-W);let len=0;const seg=path.slice(1).map((q,i)=>{const p=path[i],l=Math.hypot(q[0]-p[0],q[1]-p[1]);len+=l;return [p,q,l];});
     let d=k*len,at=seg[seg.length-1][1],hd=seg[seg.length-1];for(const g of seg){if(d<=g[2]){at=[g[0][0]+(g[1][0]-g[0][0])*d/(g[2]||1),g[0][1]+(g[1][1]-g[0][1])*d/(g[2]||1)];hd=g;break;}d-=g[2];}
@@ -1893,26 +1986,26 @@ function t3BikeMount(B){const m=typeof bikeMount==="function"?bikeMount():null;
     const w=place([at[0],0,at[1]]);B.position.set(w[0],0,w[2]);B.rotation.set(0,yaw,0);
     return {sit:0,crouch:0,walk:2*Math.PI*k*len/(4*Sk.stride*sc),feet:null,hands:null,lean:0};}
   const v=on?(m.u-W)/(1-W):m.u/W,num=x=>typeof x==="number"?x:x==="seat"?hySeat:x==="peg"?hyPeg:hy0;
-  const root=t3MountTrack(K.root.map(([t,q])=>[t,q==="seat"?[st[0],st[2]]:[S*q[0],q[1]]]),v),hy=t3MountTrack(K.hips.map(([t,q])=>[t,[num(q)]]),v)[0];
+  const root=t3MountTrack(K.root.map(([t,q])=>[t,q==="seat"?[st[0],st[2]]:key(q)]),v),hy=t3MountTrack(K.hips.map(([t,q])=>[t,[num(q)]]),v)[0];
   const w=place([root[0],0,root[1]]);B.position.set(w[0],0,w[2]);B.rotation.set(0,a,0);
-  const foot=(k,keys)=>{const g=t3MountTrack(keys.map(([t,q])=>[t,q==="peg"?[pts["peg_"+k][0],pts["peg_"+k][1]+rest(k)+PEGSOLE,pts["peg_"+k][2]]:q.length===2?[S*q[0],rest(k),q[1]]:[S*q[0],q[1],q[2]]]),v);
+  const foot=(k,keys)=>{const g=t3MountTrack(keys.map(([t,q])=>[t,q==="peg"?[pts["peg_"+k][0],pts["peg_"+k][1]+rest(k)+PEGSOLE,pts["peg_"+k][2]]:q.length===3?[key(q)[0],rest(k),key(q)[1]]:key(q)]),v);
     return new THREE.Vector3(...place(g));};
   /* how far into the seated pose he is: 1 at the key that says "seat", 0 at the lean's next key and beyond, eased at both */
   const seatAt=K.lean.find(q=>q[1]==="seat")[0],by=K.lean.filter(q=>q[0]!==seatAt).reduce((b,q)=>Math.abs(q[0]-seatAt)<Math.abs(b[0]-seatAt)?q:b),
     x=Math.max(0,1-Math.abs(v-seatAt)/Math.abs(by[0]-seatAt)),sit=x*x*(3-2*x);
-  return {sit,crouch:Sk.joints.hips[2]-hy/sc,walk:null,feet:{[near]:foot(near,K.near),[far]:foot(far,K.far)},
+  return {sit,place,crouch:Sk.joints.hips[2]-hy/sc,walk:null,feet:{[near]:foot(near,K.near),[far]:foot(far,K.far)},
     hands:{[near]:t3MountTrack(K.hand.near.map(([t,q])=>[t,[q]]),v)[0],[far]:t3MountTrack(K.hand.far.map(([t,q])=>[t,[q]]),v)[0]},
     grips:{l:new THREE.Vector3(...place(pts.grip_l)),r:new THREE.Vector3(...place(pts.grip_r))},lean:{deg:t3MountTrack(K.lean.map(([t,q])=>[t,[q==="seat"?by[1]:q]]),v)[0],by:by[1]}};}   /* the lean by the keys alone, and the one the seated lean is eased from */
 /* his legs, once his stance is set: his hips tipped by the share of the seated pose he is in, then each ankle reached to where the
    movement puts it (legReach); walking, the walk's own legs */
 function t3BikeMountLegs(B,mo){if(!mo||!mo.feet)return;B.userData.joints.hips.rotation.x=t3SitPose(B).tilt*mo.sit;B.updateMatrixWorld(true);["l","r"].forEach(s=>legReach(B,s,mo.feet[s]));B.updateWorldMatrix(true,true);}
 /* his back and arms, after the stance: he leans by the keys (the seated lean worked out by t3BikeLean where the keys say "seat",
-   eased to and from it by `sit`), his head turned up and his clothes bent by the same share, and each hand goes toward its grip by its weight (armReach) */
-function t3BikeMountArms(B,mo){const J=B.userData.joints;if(!mo||!mo.hands||!J||!J.spine)return;B.updateWorldMatrix(true,true);
+   eased to and from it by `sit`), his head turned up and his clothes bent by the same share, and each hand goes toward its grip by its weight (t3BikeHold) */
+function t3BikeMountArms(B,mo){const J=B.userData.joints;if(!mo||!J||!J.spine)return;if(!mo.hands){t3HandsOff(B);return;}B.updateWorldMatrix(true,true);
   const tilt=J.hips.rotation.x;let lean=mo.lean.deg*Math.PI/180;
   if(mo.sit>0)lean+=(tilt+t3BikeLean(B,mo.grips)-mo.lean.by*Math.PI/180)*mo.sit;
-  J.spine.rotation.x=lean-tilt;t3SitHead(B,mo.sit);t3SitCloth(B,mo.sit);B.updateWorldMatrix(true,true);
-  ["l","r"].forEach(s=>{if(mo.hands[s]>0)armReach(B,s,mo.grips[s],Math.min(1,mo.hands[s]));});B.updateWorldMatrix(true,true);}
+  J.spine.rotation.x=lean-tilt;t3SitHead(B,mo.sit);t3SitCloth(B,mo.sit);B.updateWorldMatrix(true,true);t3SitPress(B,mo.place);
+  t3BikeHold(B,mo.grips,mo.hands,mo.sit);}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
   if(Q.length<3)return Q;
@@ -2914,6 +3007,130 @@ function bodySkeleton(kind,build){const s=SKELETONS[kind],J={},b=bodyBuildOf(bui
     J[n]=[j[0],x*W,y*H,z*H];});
   const limb={};Object.keys(s.limb).forEach(k=>{limb[k]=s.limb[k]*b.limbs*H;});
   return {...s,joints:J,limb,head:s.head*b.head*(build&&typeof build.face==="string"&&build.face!=="round"&&HEADSET[build.face]?1:ROUNDSIZE)*H,stride:s.stride*H,lift:s.lift*H,drop:s.drop*H,build:b};}   /* the round head is ROUNDSIZE larger: a neck under it made him taller, and his head keeps the cards' share of him */
+/* ═══ HANDS (mq-v394) ═══ A person's hand: a palm, four separate fingers and a thumb, one closed skin from the forearm to the tips.
+   The palm is a ring of points carried down from the wrist; at the knuckles the ring opens into four, each finger growing out of the
+   palm's own points, and at its edge into the thumb, so no line shows where they leave it. Everybody in the 3D view has two (bodyMake);
+   the light stand-in, far off or for a moment, keeps its two balls (lightMake).
+     · ITS UNITS ARE THE LIMB'S: every length here is in hand radii (skel.limb.hand), so a person's build is the mesh's scale
+       (handSize) and nothing else, and everybody shares the same few shapes: one for a side, a pose, how thick the held thing is and how
+       it lies (handShared), made the first time it is asked for and kept.
+     · ITS AXES, `a` across the hand, the thumb's side +; `l` along it, the wrist 0; `d` its depth, the palm's side +. On the wrist's joint,
+       hanging: the fingers down, the palm to the leg, the thumb forward.
+     · ITS POSES: "rest", and "pinch", a small thing between the thumb and the first finger, say how far the fingers bend and where
+       (HANDPOSE); "grip" says nothing but how thick the held thing is from its middle, and the fingers close to that. handPose(B,s,pose,thick,
+       slant) puts one on; handHold answers where the middle of the held thing is then, in the wrist's own frame. */
+const HAND={
+  root:[1.50,1.56,1.50,1.38],tip:[3.03,3.20,3.06,2.72],   /* from the wrist to each knuckle and each fingertip: first finger, middle, ring, little */
+  wide:[[-0.45,0.90],[0,0.975],[0.35,0.97],[0.75,1.0],[1.1,1.05],[1.56,1.07]],                /* half the palm's breadth, along it */
+  back:[[-0.45,0.90],[0,0.975],[0.35,0.93],[0.75,0.74],[1.1,0.56],[1.35,0.46],[1.56,0.38]],   /* how far the back of the hand stands from its middle line, along it */
+  palm:[[-0.45,0.90],[0,0.975],[0.35,0.90],[0.75,0.56],[1.1,0.34],[1.35,0.27],[1.56,0.27]],   /* and the palm */
+  finger:[0.250,0.225],fat:[0.285,0.245],   /* a finger's half breadth and half thickness, at its root and by its tip */
+  thumb:[0.36,0.30,0.265],                  /* the thumb's radius at its root, its middle and by its tip */
+  web:0.13,                                 /* how far past the knuckles the skin between two fingers reaches */
+  from:1.25,flesh:0.30,most:3.0,            /* a closed hand: where it starts to bend, how far its middle line runs outside what it holds, and the most it closes, in radians */
+  grow:0.2,turn:0.8};                       /* on limbs broader than the forearm is long, the share of the difference the hand's length takes, and how far it turns out from the leg */
+const HANDPOSE={   /* bends: [where along the hand, degrees]; soft: over how long; thumb: the places its middle line goes through, [a, l, d] */
+  rest:{bends:[[1.5,16],[2.15,20],[2.75,14]],soft:0.5,splay:0.035,thumb:[[1.17,1.08,0.42],[1.25,1.55,0.52],[1.17,2.08,0.62]]},
+  pinch:{bends:[[1.5,52],[2.15,34],[2.75,10]],soft:0.5,splay:0.01,thumb:[[1.17,1.05,0.5],[1.18,1.42,0.98],"tip"]}};   /* "tip": on the pad of the first finger, the held thing between */
+/* a number along a table of [where, number], eased between two rows */
+const handAt=(T,v)=>{if(v<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(v<=T[i][0]){const[a,p]=T[i-1],[b,q]=T[i];let t=(v-a)/(b-a);t=t*t*(3-2*t)*0.5+t*0.5;return p+(q-p)*t;}return T[T.length-1][1];};
+/* the hand's middle line in a pose, worked out in small steps: answers the point `s` along it, `a` across and `off` out of it toward the palm.
+   `r`: closed, the held thing's thickness from its middle, which the line goes round in a circle; open, how far the hand is turned out from the
+   leg, in radians (handTurn). `slant`: how far slantwise a held rod lies across the palm, further along at the first finger, nearer the heel of
+   the hand at the little one */
+function handLine(pose,r,slant){const D=0.02,p=HANDPOSE[pose],R=r+HAND.flesh,tan=Math.tan(slant||0),P=[];
+  if(p){let l=0,d=0;const ang=v=>p.bends.reduce((a,[at,deg])=>a+deg*Math.PI/180*hsm(at-p.soft/2,at+p.soft/2,v),0)-r*hsm(0.35,1.15,v);
+    for(let i=0;i<=180;i++){const v=i*D;P.push([l,d,ang(v)]);const m=ang(v+D/2);l+=Math.cos(m)*D;d+=Math.sin(m)*D;}}
+  /* closed, it is straight, then an arc of R, then straight again, so it is known at once wherever across a slantwise hand it is asked */
+  const at=(s,a)=>{const from=HAND.from+a*tan,c=Math.min(HAND.most,Math.max(0,s-from)/R),on=Math.max(0,s-from-HAND.most*R);return [Math.min(s,from)+R*Math.sin(c)+on*Math.cos(c),R*(1-Math.cos(c))+on*Math.sin(c),c];};
+  return (s,a,off)=>{let q;if(s<=0)q=[s,0,0];else if(!p)q=at(s,a);else{const i=Math.min(P.length-2,Math.floor(s/D)),t=s/D-i,A=P[i],B=P[i+1];q=A.map((v,j)=>v+(B[j]-v)*t);}
+    return [a,q[0]-Math.sin(q[2])*off,q[1]+Math.cos(q[2])*off];};}
+/* the thumb's way round a held thing `r` thick: [degrees round it from the palm, across the hand, how far out from lying on it] */
+const handThumb=r=>{const e=158-42*hsm(0.36,0.6,r),g=t=>48+(e-48)*t;return [[g(0),1.10,0.10],[g(0.37),1.0,0.05],[g(0.70),0.87,0.05],[e,0.76,0.02]];};
+/* the hand's skin, in its own axes: position and index */
+function handSkin(pose,r,slant){const N=HAND,p=HANDPOSE[pose],V=THREE.Vector3,pos=[],idx=[],pt=handLine(pose,r,slant),tan=Math.tan(slant),add=q=>{pos.push(q[0],q[1],q[2]);return pos.length/3-1;},at=i=>new V(pos[3*i],pos[3*i+1],pos[3*i+2]);
+  const quad=(a,b,c,d)=>idx.push(a,b,c,b,d,c),n=20,X=[1,0.91,0.75,0.5,0.25,0,-0.25,-0.5,-0.75,-0.91,-1],col=j=>j<=10?X[j]:X[20-j];
+  /* the ring: 0 the thumb's edge, 1 to 9 the palm side, 10 the little finger's edge, 11 to 19 the back; odd ones a finger's sides, even its middle */
+  const root=x=>{const f=(0.75-x)/0.5,i=Math.max(0,Math.min(2,Math.floor(f))),t=Math.max(0,Math.min(1,f-i));return N.root[i]+(N.root[i+1]-N.root[i])*t;};
+  const ring=(sf,pw,dip)=>Array.from({length:n},(_,j)=>{const x=col(j),s=sf(x),edge=j===0||j===10,valley=!edge&&j%2===1&&j%10!==1&&j%10!==9?dip:0;   /* between two fingers the skin dips */
+    const lift=edge?0:Math.pow(Math.max(0,1-Math.pow(Math.abs(x),pw)),1/pw)*(1-valley)*(j<10?handAt(N.palm,s+Math.max(0,-x*tan)*hsm(0,0.6,s)):-handAt(N.back,s));   /* the palm's hollow follows the rod */
+    return add(pt(s,x*handAt(N.wide,s),lift));});
+  const rows=[-0.45,0,0.4,0.76,1.12].map(s=>ring(()=>s,2+1.2*hsm(0,1.1,s),0.10*hsm(0.75,1.12,s)));rows.push(ring(root,3.4,0.34));
+  for(let i=0;i<rows.length-1;i++)for(let j=0;j<n;j++){if((i===2||i===3)&&j<2)continue;quad(rows[i][j],rows[i][(j+1)%n],rows[i+1][j],rows[i+1][(j+1)%n]);}   /* two by two left open for the thumb */
+  const K=rows[5],web=[0.5,0,-0.5].map(x=>{const s=root(x)+N.web;return add(pt(s,x*handAt(N.wide,s),-0.02));});
+  /* a finger or the thumb: rings of eight on from an opening of eight, and a round end; a closed hand's bend more, so they have a ring more. As few as
+     look the same at eight times the size they are played at: a ring is 80 triangles a hand */
+  const rung=n=>Array.from({length:n},(_,i)=>(i+1)/n);
+  const tube=(first,ringAt,ends,tip)=>{let a=first;ends.forEach(e=>{const b=ringAt(e);for(let k=0;k<8;k++)quad(a[k],a[(k+1)%8],b[k],b[(k+1)%8]);a=b;});const c=add(tip);for(let k=0;k<8;k++)idx.push(a[k],a[(k+1)%8],c);};
+  [[K[0],K[1],K[2],K[3],web[0],K[17],K[18],K[19]],[web[0],K[3],K[4],K[5],web[1],K[15],K[16],K[17]],[web[1],K[5],K[6],K[7],web[2],K[13],K[14],K[15]],[web[2],K[7],K[8],K[9],K[10],K[11],K[12],K[13]]]
+    .forEach((first,i)=>{const s0=N.root[i],s1=N.tip[i],small=i===3?0.92:1,c0=(0.75-0.5*i)*handAt(N.wide,s0),r1=0.27,splay=p?p.splay:-0.015,cx=s=>c0*(1+splay*(s-s0));
+      tube(first,([s,e])=>{const t=(s-s0)/(s1-s0),w=(N.finger[0]+(N.finger[1]-N.finger[0])*t)*small*e,h=(N.fat[0]+(N.fat[1]-N.fat[0])*t)*small*e;
+        return Array.from({length:8},(_,k)=>{const f=k*Math.PI/4;return add(pt(s,cx(s)+w*Math.cos(f),h*Math.sin(f)));});},rung(p?2:3).map(t=>[s0+(s1-r1-s0)*t,1]).concat([[s1-r1*0.25,0.74]]),pt(s1,cx(s1),0));});
+  /* the thumb, from the opening at the palm's edge along its curve */
+  const L=[rows[2][0],rows[2][1],rows[2][2],rows[3][2],rows[4][2],rows[4][1],rows[4][0],rows[3][0]],C=L.reduce((v,i)=>v.add(at(i)),new V()).multiplyScalar(1/8);
+  let P;if(p)P=[C,...p.thumb.map(q=>{if(q==="tip"){const s=N.tip[0]-0.14;return new V(...pt(s,0.72*handAt(N.wide,N.root[0]),N.fat[1]+0.04));}const[a,l,d]=q;return new V(a,0.75+(l-0.75)*Math.cos(r)+d*Math.sin(r),d*Math.cos(r)-(l-0.75)*Math.sin(r));})];
+  else{const c=handMiddle(pose,r),rr=r+N.thumb[2]-0.03;P=[C,...handThumb(r).map(([deg,a,out])=>{const f=deg*Math.PI/180,q=rr+out;return new V(a,c[1]+a*tan-Math.sin(f)*q,c[2]-Math.cos(f)*q);})];}
+  const c=new THREE.CatmullRomCurve3(P,false,"centripetal"),len=c.getLength(),R=N.thumb,r1=R[2]/len;let u=null,v=null,sg=1;
+  tube(L,([t,e])=>{const q=c.getPointAt(t),g=c.getTangentAt(t).normalize();
+    if(!u){u=at(L[0]).sub(C);u.addScaledVector(g,-u.dot(g)).normalize();v=new V().crossVectors(g,u);if(v.dot(at(L[2]).sub(C))<0){sg=-1;v.negate();}}
+    else{u.addScaledVector(g,-u.dot(g)).normalize();v=new V().crossVectors(g,u).multiplyScalar(sg);}
+    const k=t/(1-r1),w=(k<0.5?R[0]+(R[1]-R[0])*2*k:R[1]+(R[2]-R[1])*Math.min(1,2*k-1))*e;
+    return Array.from({length:8},(_,j)=>{const f=j*Math.PI/4;return add(q.clone().addScaledVector(u,w*Math.cos(f)).addScaledVector(v,w*Math.sin(f)).toArray());});},
+    rung(p?3:4).map(t=>[t*(1-r1),1]).concat([[1-r1*0.25,0.74]]),c.getPoint(1).toArray());
+  return {pos,idx};}
+/* where the middle of a held thing goes, in the hand's own axes: between the thumb and the first finger, or `r` thick in the closed hand */
+function handMiddle(pose,r){if(pose==="pinch")return handLine(pose,0,0)(HAND.tip[0]-0.14,0.72*handAt(HAND.wide,HAND.root[0]),HAND.fat[1]);return [0,HAND.from,r+HAND.flesh];}
+/* the hand of a side as it hangs on its wrist, one geometry for everybody (kept: `shared`, so t3Dispose leaves it) */
+const HANDSET=new Map();
+function handShared(s,pose,r,slant){r=pose==="grip"?Math.round((r||0)/0.01)*0.01:r||0;slant=slant||0;const key=[s,pose,r.toFixed(2),slant.toFixed(3)].join(" "),was=HANDSET.get(key);if(was)return was;
+  const {pos,idx}=handSkin(pose,r,slant),sd=s==="l"?1:-1,g=new THREE.BufferGeometry();
+  for(let i=0;i<pos.length;i+=3){const a=pos[i],l=pos[i+1],d=pos[i+2];pos[i]=-sd*d;pos[i+1]=-l;pos[i+2]=a;}
+  if(sd<0)for(let i=0;i<idx.length;i+=3){const t=idx[i];idx[i]=idx[i+1];idx[i+1]=t;}   /* mirrored, so its faces are turned back outward */
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  /* by the wrist it is lit as the round arm it goes on from, so no line shows there */
+  const n=g.attributes.normal;for(let i=0;i<pos.length;i+=3)if(pos[i+1]>-0.02){const l=Math.hypot(pos[i],pos[i+2]);n.setXYZ(i/3,pos[i]/l,0,pos[i+2]/l);}
+  g.userData.shared=true;HANDSET.set(key,g);return g;}
+/* A PERSON'S OWN HAND. As broad and thick as the limbs; as long as halfway between them and the forearm's length, and on limbs broader than the
+   forearm is long nearer the forearm (HAND.grow of the difference), where, hanging, it also turns out from the leg (handTurn), so a broad
+   short arm does not end in a hand that reaches the knee or goes into the thigh */
+const HANDFORE=0.035/0.085;   /* a hand's radius against its forearm, at the build every size starts from (SKELETONS) */
+function handSize(skel){const w=skel.limb.hand,L=Math.abs(skel.joints.wrist_l[2])*HANDFORE;return [w,w>L?L+(w-L)*HAND.grow:(w+L)/2,w];}
+function handTurn(skel){return Math.round(HAND.turn*Math.max(0,skel.limb.hand/(Math.abs(skel.joints.wrist_l[2])*HANDFORE)-1)/0.15)*0.15;}   /* in steps, so a few shapes do for everybody */
+function handThick(sk,thick){return (thick||0)/Math.min(sk.limb.hand,handSize(sk)[1]);}   /* a held thing's thickness in the hand's own measure: by its length where it is shorter than broad, since a round rod is long that way on the shape */
+/* the hand on body B's side s put in a pose; `thick`, in squares, the held thing from its middle; `slant` as handLine's. A held pose is let go
+   by the graphics card once it is left: one person holds a thing at a time, and everybody hangs */
+function handPose(B,s,pose,thick,slant){const J=B.userData.joints["wrist_"+s],m=J&&J.children.find(o=>o.userData&&o.userData.hand);if(!m)return;const sk=B.userData.skel,
+  z=handSize(sk),g=handShared(s,pose,pose==="grip"?handThick(sk,thick):pose==="rest"?handTurn(sk):0,pose==="grip"&&slant?Math.atan(Math.tan(slant)*z[2]/z[1]):0);   /* a hand is not as long as it is broad on every build, and the bar lies as slantwise on the shape once that is stretched */
+  if(m.geometry===g)return;if(m.userData.hand!=="rest")m.geometry.dispose();m.geometry=g;m.userData.hand=pose;}
+/* where the middle of a thing held so sits, in the wrist's own frame, in the body's own squares */
+function handHold(B,s,pose,thick){const sk=B.userData.skel,z=handSize(sk),[a,l,d]=handMiddle(pose,handThick(sk,thick)),sd=s==="l"?1:-1;return new THREE.Vector3(-sd*d*z[0],-l*z[1],a*z[2]);}
+/* an arm reaching so that what the hand holds is at G (world), the hand going on from the forearm; `w` as armReach's. The hand moves with the forearm,
+   which moves with the wrist, so it is found in a few steps */
+function handReach(B,s,G,w,pose,thick){const J=B.userData.joints,el=J["elbow_"+s],h=handHold(B,s,pose,thick).multiplyScalar(B.scale.y||1),at=G.clone(),q=new THREE.Quaternion();J["wrist_"+s].rotation.set(0,0,0);
+  for(let i=0;i<8;i++){armReach(B,s,at,w);B.updateWorldMatrix(true,true);at.lerp(G.clone().sub(h.clone().applyQuaternion(el.getWorldQuaternion(q))),0.8);}
+  armReach(B,s,at,w);}
+/* a hand on a bar: its middle at G (world), the bar running along `ax` (world, a unit, toward the thumb's side), `thick` from its middle, by `w` of
+   the way from the arm at rest. The hand is set on the bar first, the wrist follows from the hand, and the arm reaches to the wrist. `H` says how:
+   phi, how far the hand points up from level along the way it faces, in degrees (below 0 it comes down onto the bar); psi, how far slantwise the bar
+   lies across the palm, in degrees; swing, how far the elbow is swung out from hanging, in degrees (90 level with the line from shoulder to wrist); slide, how far out along
+   the bar from its middle the hand holds, in squares */
+function handAtBar(B,s,G,ax,thick,H){const sd=s==="l"?1:-1,R=Math.PI/180,V=THREE.Vector3,up=new V(0,1,0);   /* where the wrist is and how the hand is turned, whatever the arm */
+  const on=new V().crossVectors(ax,up).multiplyScalar(-sd).normalize().multiplyScalar(Math.cos(H.phi*R)).addScaledVector(up,Math.sin(H.phi*R)),c=Math.cos(H.psi*R),n=Math.sin(H.psi*R);
+  const f=on.clone().multiplyScalar(c).addScaledVector(ax,n),a=ax.clone().multiplyScalar(c).addScaledVector(on,-n);   /* the way the hand goes on, and the way across it */
+  const Q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V().crossVectors(a,f),f.clone().negate(),a));
+  return {Q,at:G.clone().addScaledVector(ax,-H.slide).sub(handHold(B,s,"grip",thick).multiplyScalar(B.scale.y||1).applyQuaternion(Q))};}
+function handOnBar(B,s,G,ax,w,thick,H){const J=B.userData.joints,wr=J["wrist_"+s],el=J["elbow_"+s],sh=J["shoulder_"+s],sd=s==="l"?1:-1,R=Math.PI/180,V=THREE.Vector3,{Q,at}=handAtBar(B,s,G,ax,thick,H);
+  /* the elbow: hanging under the line from shoulder to wrist, then turned out about it by `swing`, as he stands upright and however he leans. Under a
+     hand straight below his shoulder there is no hanging to turn from, so toward there it goes over to where any other reach has it */
+  const base=B.getWorldQuaternion(new THREE.Quaternion()).invert(),lean=base.multiply(sh.parent.getWorldQuaternion(new THREE.Quaternion())),dir=sh.parent.worldToLocal(at.clone()).sub(sh.position).normalize().applyQuaternion(lean);
+  const hang=new V(0,-1,0).addScaledVector(dir,dir.y).normalize().applyAxisAngle(dir,sd*H.swing*R).applyQuaternion(lean.clone().invert()),k=hsm(0.45,0.9,Math.sqrt(Math.max(0,1-dir.y*dir.y)));
+  /* an arm that would open further than SITPOSE.straight comes to its full length little by little, a hair short of the grip: at full length an
+     elbow leaps for the least step of the hand, and standing beside a motorbike he is as far from its grips as his arm is long */
+  const T=sh.parent.worldToLocal(at.clone()).sub(sh.position),L=el.position.length()+wr.position.length(),l=T.length(),from=0.95*L;
+  if(l>from)at.copy(sh.parent.localToWorld(T.multiplyScalar((from+(L-from)*(1-Math.exp((from-l)/(L-from))))/l).add(sh.position)));
+  armReach(B,s,at,w,new V(sd*0.5,-1,-0.2).lerp(hang,k));B.updateWorldMatrix(true,true);
+  const own=el.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(Q);wr.rotation.set(0,0,0);wr.quaternion.slerp(own,w);
+  handPose(B,s,w>0.7?"grip":"rest",thick,(H.shape===undefined?H.psi:H.shape)*R);}
 /* THE ONE MAKER: joints as Object3Ds named for themselves, and on each the part it carries, each part saying what it wears.
    Every size is read off the skeleton (its joints, its limbs, its head) and the build it was made for, never typed here
    apart from the share of a part that overlaps the next, so the parts meet at the joints whatever the build.
@@ -2934,6 +3151,10 @@ function bodyMake(skel,lk,build){
     m.position.set(x||0,y||0,z||0);if(s)m.scale.set(s[0],s[1],s[2]);m.userData={wears,base:c};m.layers.enable(1);   /* layer 1: drawn again through walls (t3BodyThrough) */
     m.material.stencilWrite=true;m.material.stencilRef=1;m.material.stencilZPass=THREE.ReplaceStencilOp;J[j].add(m);return m;};
   const cap=(r,len)=>new THREE.CapsuleGeometry(r,Math.max(0.001,len),4,12);
+  /* a forearm, or its sleeve: a limb part whose far end is flatter than its near one, 0.4 as far out, so it closes the wrist inside the hand and does not come
+     out through the back of it, which on thick arms is thinner than the arm is round */
+  const fore=(r,len)=>{const g=cap(r,len),p=g.attributes.position,n=g.attributes.normal,e=-Math.max(0.001,len)/2,k=0.4,v=new THREE.Vector3();let low=e;
+    for(let i=0;i<p.count;i++)if(p.getY(i)<e-1e-6){low=Math.min(low,p.getY(i));p.setY(i,e+(p.getY(i)-e)*k);v.fromBufferAttribute(n,i);v.y/=k;v.normalize();n.setXYZ(i,v.x,v.y,v.z);}g.userData.low=low;return g;};
   const bone=(a,c)=>{const[,x,y,z]=skel.joints[c];return [Math.hypot(x,y,z),x/2,y/2,z/2];};   /* a limb part spans its joint to the next */
   const at=n=>skel.joints[n].slice(1),sp=at("spine"),ch=at("chest"),nk=at("neck"),hd=at("head");
   /* A JOINT SHOWS where its ball is a shade off the cloth or skin round it: darker on a light colour, lighter on a dark one,
@@ -2943,7 +3164,7 @@ function bodyMake(skel,lk,build){
     return "#"+(l<0.2?c.lerp(new THREE.Color(1,1,1),0.16):c.multiplyScalar(0.8)).getHexString();};
   const nose=col=>"#"+new THREE.Color(col).multiply(new THREE.Color(0.86,0.7,0.64)).getHexString();   /* a warmer, deeper shade of the skin, as a nose catches colour */
   const knob=(j,r,col)=>part(j,new THREE.SphereGeometry(r*1.12,14,10),"joint",shade(col),0,0,0);
-  const M={J,skel,lk,b,H,Lm,part,cap,bone,knob,shade,head:skel.head,C};   /* what a part function is handed */
+  const M={J,skel,lk,b,H,Lm,part,cap,fore,bone,knob,shade,head:skel.head,C};   /* what a part function is handed */
   /* legs: trousers to the ankle, as thick as the card's legs are wide, the knee showing; and a shoe flat under each, its sole
      at the ankle's rest height below the joint, from behind the heel to past the toe's joint */
   ["l","r"].forEach(s=>{
@@ -2955,7 +3176,7 @@ function bodyMake(skel,lk,build){
     part("ankle_"+s,new THREE.BoxGeometry(sw*1.04,sl,back+front),"shoe","#7A5A42",0,sl/2-ah,(front-back)/2);
     part("ankle_"+s,new THREE.BoxGeometry(sw,su,back+front-0.006*H),"shoe","#2A1E18",0,sl+su/2-ah,(front-back)/2-0.003*H);
     /* a hand at the end of each arm; the arm itself is the sleeves' (BODYPART.sleeves) */
-    part("wrist_"+s,new THREE.SphereGeometry(Lm.hand,10,8),"skin",lk.skin,0,-Lm.hand*0.5,0);});
+    part("wrist_"+s,handShared(s,"rest",handTurn(skel)),"skin",lk.skin,0,0,0,handSize(skel)).userData.hand="rest";});
   /* the body. The hips, in trousers, as wide as the legs stand. The torso in his shirt, as wide as the shoulders stand apart,
      not quite as deep, from below the hips (as far as `hang` says: 1 is as far as the card's shirt hangs over his legs) to a
      little above the neck; its sides are straight through the shoulders' height, so each arm hangs from its side */
@@ -3205,7 +3426,7 @@ const GARMENTPART={
     ["l","r"].forEach(s=>{let[L,x,y,z]=bone("shoulder_"+s,"elbow_"+s);const ra=Lm.arm*1.25,rf=Lm.forearm*1.3,cuff=0.03*H;
       part("shoulder_"+s,cap(ra,L),"jacket",col,x,y,z);
       [L,x,y,z]=bone("elbow_"+s,"wrist_"+s);const k=(L-cuff)/L;
-      part("elbow_"+s,cap(rf,L-cuff),"jacket",col,x*k,y*k,z*k);   /* the forearm's sleeve, from the elbow to the cuff */
+      part("elbow_"+s,M.fore(rf,L-cuff),"jacket",col,x*k,y*k,z*k);   /* the forearm's sleeve, from the elbow to the cuff */
       part("elbow_"+s,new THREE.CylinderGeometry(rf*0.92,rf*0.92,cuff,16),"jacket",rib,2*x*(1-0.5*cuff/L),2*y*(1-0.5*cuff/L),2*z*(1-0.5*cuff/L));
       part("elbow_"+s,new THREE.SphereGeometry(Math.max(ra,rf)*1.06,14,10),"jacket",M.shade(col),0,0,0);});
     if(row.hood){const n=J.chest.position.clone().add(J.neck.position);   /* the neck joint, in the spine's frame */
@@ -3320,14 +3541,14 @@ function hoodGrab(B,s){const H=B.userData.hoodPiece;if(H.grab[s]!==undefined)ret
   return H.grab[s]=best;}
 /* which arm takes the hood down (the contract's): the one the hood was made with (hoodMake, o.arm) */
 function hoodArmOf(B){const H=B&&B.userData.hoodPiece;return H&&H.arm==="left"?"left":"right";}
-/* an arm reaching for a point (world), by `w` of the way from its rest at his side (0) to there (1), its elbow out and down */
-function armReach(B,s,at,w){const J=B.userData.joints,sh=J["shoulder_"+s],el=J["elbow_"+s],wr=J["wrist_"+s],sd=s==="l"?1:-1;
+/* an arm reaching for a point (world), by `w` of the way from its rest at his side (0) to there (1), its elbow out and down, or the `way` given (in his chest's frame) */
+function armReach(B,s,at,w,way){const J=B.userData.joints,sh=J["shoulder_"+s],el=J["elbow_"+s],wr=J["wrist_"+s],sd=s==="l"?1:-1;
   if(!(w>0)){sh.rotation.set(0,0,sd*ARMREST[0]);el.rotation.set(-ARMREST[1],0,0);return;}
   const L1=el.position.length(),L2=wr.position.length(),T=sh.parent.worldToLocal(at.clone()).sub(sh.position);
   const d=Math.max(Math.abs(L1-L2)+1e-4,Math.min(L1+L2-1e-4,T.length())),be=Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2)))),bend=-(Math.PI-be);
   const w0=el.position.clone().add(wr.position.clone().applyAxisAngle(new THREE.Vector3(1,0,0),bend)),dir=T.clone().normalize();
   const q=new THREE.Quaternion().setFromUnitVectors(w0.clone().normalize(),dir);
-  const e1=el.position.clone().applyQuaternion(q),pole=new THREE.Vector3(sd*0.5,-1,-0.2),perp=v=>v.clone().addScaledVector(dir,-v.dot(dir));
+  const e1=el.position.clone().applyQuaternion(q),pole=way||new THREE.Vector3(sd*0.5,-1,-0.2),perp=v=>v.clone().addScaledVector(dir,-v.dot(dir));
   const a=perp(e1),b=perp(pole);if(a.lengthSq()>1e-12&&b.lengthSq()>1e-12){a.normalize();b.normalize();
     q.premultiply(new THREE.Quaternion().setFromAxisAngle(dir,Math.atan2(new THREE.Vector3().crossVectors(a,b).dot(dir),a.dot(b))));}
   const r0=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,sd*ARMREST[0]));
@@ -3336,23 +3557,25 @@ function armReach(B,s,at,w){const J=B.userData.joints,sh=J["shoulder_"+s],el=J["
    by the middle; then the hood goes back and down and the hand goes with it, holding that point; then the hand lets go and
    goes back to his side, at rest by the end, the hood down. Called after his stance each frame while it runs (t3BodyPose
    puts the arm at rest, and this lifts it from there); from the end on it is done, and need not be called */
+const HOODFOLD=0.36;   /* how thick the fold of cloth he holds is from its middle, in hand radii */
 const HOODTIME=[0.5,0.85];   /* shares of the pull: the hand at the hood; the hood down and the hand letting go */
 function hoodPull(B,t){const H=B&&B.userData.hoodPiece;if(!H)return;
   const u=Math.max(0,Math.min(1,t/H.pull)),e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},s=hoodArmOf(B)==="left"?"l":"r",sd=s==="l"?1:-1;
-  const J=B.userData.joints,ch=J["shoulder_"+s].parent,T0=HOODTIME[0],T1=HOODTIME[1],hand=B.userData.skel.limb.hand;
-  /* where the hand holds the hood, k of the way down, in the chest's frame: on the cloth, not in it */
-  const grip=k=>{hoodSet(H,k);const v=hoodAt(H,hoodGrab(B,s),k,new THREE.Vector3()),o=v.clone().sub(H.c).normalize();v.addScaledVector(o,hand*0.8);
+  const J=B.userData.joints,ch=J["shoulder_"+s].parent,T0=HOODTIME[0],T1=HOODTIME[1],hand=B.userData.skel.limb.hand,fold=Math.min(hand,handSize(B.userData.skel)[1])*HOODFOLD;
+  /* where the hand holds the hood, k of the way down, in the chest's frame: on the cloth, not in it, a fold of it in the closed hand (HOODFOLD) */
+  const grip=k=>{hoodSet(H,k);const v=hoodAt(H,hoodGrab(B,s),k,new THREE.Vector3()),o=v.clone().sub(H.c).normalize();v.addScaledVector(o,hand*0.1);
     for(let q=J[H.joint];q&&q!==ch;q=q.parent)v.add(q.position);return v;};
-  /* the hand at rest, in the chest's frame */
-  armReach(B,s,null,0);B.updateMatrixWorld(true);const rest=ch.worldToLocal(J["wrist_"+s].getWorldPosition(new THREE.Vector3()));
+  /* the hand at rest, where it would hold a thing, in the chest's frame */
+  armReach(B,s,null,0);B.updateMatrixWorld(true);const rest=ch.worldToLocal(J["wrist_"+s].localToWorld(handHold(B,s,"grip",fold)));
   /* from one place to the other on a curve that comes up in front of him and a little out, never out to the side and round */
   const curve=(a,b,x)=>{const m=a.clone().lerp(b,0.5).add(new THREE.Vector3(sd*0.04,0.02,0.07).multiplyScalar(B.userData.build&&B.userData.build.height||1));
     return a.clone().multiplyScalar((1-x)*(1-x)).addScaledVector(m,2*x*(1-x)).addScaledVector(b,x*x);};
   B.userData.hood=u>=1?"down":u>0?"pulling":"up";
   {const show=u>=T0+0.6*(T1-T0);(B.userData.hoodHair||[]).forEach(o=>{o.visible=show;});}   /* his hair back once the hood has passed over the crown */
-  if(u<=T1){const at=u<=T0?curve(rest,grip(0),e(u/T0)):grip(e((u-T0)/(T1-T0)));B.updateMatrixWorld(true);armReach(B,s,ch.localToWorld(at),u<=T0?e(u/T0/0.25):1);}
+  if(u<=T1){const at=u<=T0?curve(rest,grip(0),e(u/T0)):grip(e((u-T0)/(T1-T0)));B.updateMatrixWorld(true);
+    handPose(B,s,u>0.8*T0?"grip":"rest",fold);handReach(B,s,ch.localToWorld(at),u<=T0?e(u/T0/0.25):1,"grip",fold);}   /* closing as it comes to the cloth */
   else{   /* letting go: the arm comes down from where it let the hood go, turning at the shoulder and the elbow, to rest */
-    const x=e((u-T1)/(1-T1)),at=grip(1);B.updateMatrixWorld(true);armReach(B,s,ch.localToWorld(at),1);
+    const x=e((u-T1)/(1-T1)),at=grip(1);B.updateMatrixWorld(true);handPose(B,s,"rest");handReach(B,s,ch.localToWorld(at),1,"grip",fold);
     const sh=J["shoulder_"+s],el=J["elbow_"+s],q=sh.quaternion.clone(),b=el.rotation.x;
     if(x>=1)armReach(B,s,null,0);
     else{sh.quaternion.copy(q.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,sd*ARMREST[0])),x));el.rotation.set(b+(-ARMREST[1]-b)*x,0,0);}}
@@ -3373,7 +3596,8 @@ function shirtPaint(root,lk){
   const sheet=front=>{const cv=document.createElement("canvas");cv.width=cw;cv.height=chh;const g=cv.getContext("2d");g.fillStyle=lk.shirt;g.fillRect(0,0,cw,chh);
     (front?[7]:[-7,7,21]).forEach(ox=>{g.save();g.scale(K,K);g.translate(ox,0);g.beginPath();g.rect(0,0,14,13);g.clip();f(g,0,0,14,13,lk);g.restore();});
     const tx=new THREE.CanvasTexture(cv);tx.wrapS=THREE.RepeatWrapping;tx.magFilter=THREE.NearestFilter;return tx;};
-  const wrapUV=geo=>{const p=geo.attributes.position;let y0=Infinity,y1=-Infinity;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<y0)y0=y;if(y>y1)y1=y;}
+  const wrapUV=geo=>{const p=geo.attributes.position,low=geo.userData.low;let y0=typeof low==="number"?low:Infinity,y1=-Infinity;   /* a forearm's end is flatter than it was (`fore`): its pattern is laid from where that end was, so it lies on the sleeve as before */
+    for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<y0)y0=y;if(y>y1)y1=y;}
     const uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[2*i]=0.5+Math.atan2(p.getX(i),p.getZ(i))/(2*Math.PI);uv[2*i+1]=(p.getY(i)-y0)/Math.max(1e-6,y1-y0);}
     geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));};
   let tile=null,mark=null;
@@ -3538,13 +3762,13 @@ const ROUNDDROP=60,chinShadeCol=skin=>{const s=new THREE.Color(skin),c=new THREE
 const BODYPART={
   /* the arms. LONG: his shirt's sleeve to the wrist, as his card's arms are all shirt. SHORT: a sleeve of his shirt over the
      top of the upper arm, and below it the arm bare, a little thinner than the sleeve was, to the hand */
-  sleeves(M,v){const{part,cap,bone,knob,Lm,lk}=M;
+  sleeves(M,v){const{part,cap,fore,bone,knob,Lm,lk}=M;
     ["l","r"].forEach(s=>{let[L,x,y,z]=bone("shoulder_"+s,"elbow_"+s);
       if(v==="short"){part("shoulder_"+s,cap(Lm.arm*0.8,L),"skin",lk.skin,x,y,z);
         part("shoulder_"+s,cap(Lm.arm*1.04,L*0.32),"shirt",lk.shirt,x*0.42,y*0.42,z*0.42);}
       else part("shoulder_"+s,cap(Lm.arm,L),"shirt",lk.shirt,x,y,z);
       const fr=v==="short"?Lm.forearm*0.85:Lm.forearm,ar=v==="short"?Lm.arm*0.8:Lm.arm,col=v==="short"?lk.skin:lk.shirt;
-      [L,x,y,z]=bone("elbow_"+s,"wrist_"+s);part("elbow_"+s,cap(fr,L),v==="short"?"skin":"shirt",col,x,y,z);
+      [L,x,y,z]=bone("elbow_"+s,"wrist_"+s);part("elbow_"+s,fore(fr,L),v==="short"?"skin":"shirt",col,x,y,z);
       knob("elbow_"+s,Math.max(ar,fr),col);});},
   /* a beard, apart from his hair (hairBeard). `none` draws nothing */
   beard(M,v){if(!v||v==="none")return;hairBeard(M,v);}
@@ -4140,25 +4364,26 @@ function t3BodyPose(B,phase,moving,groundAt){
    for as long as he stays. ms is the time since the moment began, below 0 when there is none: then he stands as before and the
    petal is put away. pose() is his stance for this frame (t3BodyPose), run here after his hips are let down so his feet stay
    on the ground. The petal is the card's own (petalShape): a fan from a narrow root to a notched tip, a rib down the middle,
-   in the bridge's petal colour, made the first time and carried on his right wrist */
+   in the bridge's petal colour, made the first time and carried on his right wrist,
+   its root between his thumb and his first finger (HANDPOSE.pinch) */
 const PETALBEND=750,PETALRISE=650,PETALCROUCH=0.16;   /* his hips let down by about half their height: a squat, so a short arm reaches the deck */
 function petalMesh(B){const J=B.userData.joints,r=B.userData.skel.head||0.06,k=r*0.15,sh=new THREE.Shape();
   sh.moveTo(0,0);sh.quadraticCurveTo(-1.9*k,1.6*k,-1.5*k,3.4*k);sh.lineTo(-0.5*k,4.2*k);sh.lineTo(0,3.6*k);sh.lineTo(0.5*k,4.2*k);sh.lineTo(1.5*k,3.4*k);sh.quadraticCurveTo(1.9*k,1.6*k,0,0);
   const pal=typeof petalPal==="function"?petalPal():null,c=new THREE.Color(pal&&pal[3]||"#F28C1E"),m=new THREE.Mesh(new THREE.ShapeGeometry(sh,6),new THREE.MeshLambertMaterial({color:c.clone(),side:THREE.DoubleSide}));
   const rib=new THREE.Mesh(new THREE.BoxGeometry(0.12*k,2.3*k,0.05*k),new THREE.MeshLambertMaterial({color:c.clone().multiplyScalar(0.62)}));rib.position.set(0,1.65*k,0.03*k);
   rib.userData={wears:"petal",base:c.clone().multiplyScalar(0.62)};m.add(rib);m.userData={wears:"petal",base:c};
-  m.position.set(0,-0.03,0.015);m.rotation.set(Math.PI,0,0);J.wrist_r.add(m);return m;}
+  m.position.copy(handHold(B,"r","pinch"));m.rotation.set(Math.PI,0,0);J.wrist_r.add(m);return m;}
 function bodyPetal(B,ms,pose){const J=B.userData.joints;if(!J||!J.spine||!J.wrist_r){if(pose)pose();return;}
   let p=B.userData.petal;
   const k=ms<0?0:ms<PETALBEND?ms/PETALBEND:ms<PETALBEND+PETALRISE?1-(ms-PETALBEND)/PETALRISE:0,h=ms<PETALBEND?0:Math.min(1,(ms-PETALBEND)/PETALRISE),
     e=x=>x*x*(3-2*x),K=e(k),H=e(h);
   B.userData.crouch=PETALCROUCH*K;if(pose)pose();
   J.spine.rotation.x=0.7*K;J.chest.rotation.x=0.3*K;J.neck.rotation.x=0;J.head.rotation.set(0.25*K+0.12*H,-0.5*H,-0.12*H);   /* down at the deck, then turned to the petal beside him */
-  if(ms<0){if(p)p.visible=false;B.updateWorldMatrix(true,true);return;}
+  if(ms<0){if(p&&p.visible){p.visible=false;handPose(B,"r","rest");}B.updateWorldMatrix(true,true);return;}
   if(!p)p=B.userData.petal=petalMesh(B);
   /* reaching: his arm forward and down to the deck; holding: raised forward and out to his right, the petal at his ear, as the card holds it */
   J.shoulder_r.rotation.set(-0.7*K-2.5*H,0,-0.1-0.5*H);J.elbow_r.rotation.set(-0.15-0.05*K,0,0);
-  p.visible=ms>=PETALBEND*0.95;p.rotation.set(Math.PI,0,0);B.updateWorldMatrix(true,true);
+  p.visible=ms>=PETALBEND*0.95;handPose(B,"r",p.visible?"pinch":"rest");p.rotation.set(Math.PI,0,0);B.updateWorldMatrix(true,true);
   /* held up, the petal's face turns, as he raises it, to halfway between his eyes and the camera: he looks at it and so do you
      (edge-on to the camera, a petal is a line) */
   if(H>0){const q0=p.quaternion.clone(),at=J.head.getWorldPosition(new THREE.Vector3());
@@ -4198,6 +4423,7 @@ function t3Body(dt){
      (t3BikeSeat): on its seat, turned the way it faces, still, and not walking */
   const seat=t3BikeSeat(B),mount=seat?null:t3BikeMount(B);   /* getting on or off it, posed from the movement's clock (ride step 19) */
   if(!seat&&!(mount&&mount.sit>0))t3SitOff(B);   /* on foot, or not yet near the seat: nothing of the riding pose on him */
+  if(!seat&&!mount)t3HandsOff(B);
   t3BodyLight(B);
   /* his stance, and over it the petal moment (mq-v286): from the moment the engine says it began, until he moves on */
   const pm=!seat&&!mount&&typeof petalMoment!=="undefined"&&petalMoment&&!moving;if(pm){if(!B.userData.petalT)B.userData.petalT=Date.now();}else B.userData.petalT=0;

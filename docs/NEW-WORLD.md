@@ -488,6 +488,46 @@ rails and stops, with plain floor beside it). `ride` is exactly `true` or it is 
 way out that says nothing, the map's travel, the tram) still gets him off first. Read only where a motorbike is parked; say
 nothing and nothing changes. Held by `node test/lib/bike-3d.js --index index.html`, sentence 21.
 
+**A motorbike of another shape** (mq-v394; room for one, and none is built) — whoever rides is posed from what the motorbike says
+about itself, never from numbers about the one the library has today (`engine/engine3d.js`, grep `WHAT A MOTORBIKE SAYS ABOUT ITSELF`).
+A model is a shape in `engine/shapes.js`, a function that answers its parts, and it keeps on that function, in its own frame (+x its
+left, +z its front, up from the floor, in squares):
+
+| It says | What for |
+|---|---|
+| `points.seat` | the middle of the seat, where the hips go |
+| `points.grip_l` `grip_r`, and `gripR` | the middle of each grip and how thick it is from its middle: the hands close round it |
+| `points.peg_l` `peg_r` | the footpegs, where the feet rest |
+| `points.cover` `cover_front` `cover_side` | the cover behind the seat, its top, its front edge and its left side where it is broadest: the leg swings over it, the rider sits no nearer to it, and the seat of the trousers gives where it leans on it |
+| `points.axle_front` `axle_rear`, `wheels` | what turns as it rolls |
+| `front` | the way it points |
+
+That is all a motorbike of about the same shape needs: a taller bar, a lower seat or pegs further back move the hands, the hips and the feet,
+and the way on and off with them. Where the bar is out of a rider's reach the rider sits further forward, as far as the middle of the seat, so no
+elbow opens past 140 degrees. **How far that goes:** every build the
+creator can make holds the grips up to 0.04 of a square further forward than the library's, 0.07 further back, 0.09 higher, 0.08 lower, or 0.05 wider
+or 0.07 narrower; most hold them at twice that. Beyond it the shortest riders' arms come out straight and the hand leaves the grip. A bar further
+forward needs a pose that sets riders nearer (`fore`); one much higher is out of the shortest riders' reach whatever the pose.
+**A model may bring a pose of its own**, `pose`, a small table laid over the common one. It says only what it wants otherwise, by the
+common names; what it leaves out is the common setting, and a model with no `pose` is ridden by the common ones whole:
+
+```js
+cruiser.pose={tilt:{mid:4,held:[3,6]},          /* the hips tipped less */
+  elbow:{mid:140,held:[135,150]},              /* the back leans less: only as far as straighter arms ask */
+  back:0.03,                                    /* everybody this far behind the seat's middle */
+  hold:{seated:{swing:35}}};                    /* the elbows less far out */
+```
+
+The names are the rows of `SITPOSE` (`tilt` · `elbow` · `back` · `straight` · `fore` · `tuck` · `lean` · `look` · `neck`), `hold` (`HANDHOLD`: how the
+hands lie on the grips, `seated` and `stand`), and `walk`, `on` and `off` (`MOUNTWALK`, `MOUNTON`, `MOUNTOFF`: the movement on and off). Every setting may
+be said two ways, a number for everybody or a row by build: `mid` for the middle build, `less` and `more` for a whole height less and more, `wide` for a
+whole width more, `both`, and `held`, the least and most it may be. What a row leaves out is the common row's, its `held` too, so a `mid` outside that says
+a `held` of its own. Three rows are otherwise: `fore` and `tuck` are worked out from the chest (`from`, `per`, `held`), and a number is that number for every
+body; `lean` has two ends, `least` and `most`, and a number is both, so everybody leans exactly so. A name, a word or a missing number the table has
+no use for is said once in the console and the common setting stays. A model with a much higher
+cover behind the seat needs an `off` of its own, or the leg goes through the cover. Which model stands in a world is not asked yet:
+`t3BikeModel` answers the library's one, and a second is answered there. Held by `node test/lib/rider.js`, sentence 5, on made-up models.
+
 **`DIAGTAKE`** (config.js or maps.js, a list, mq-v388) — who may step diagonally in your world: `const DIAGTAKE=["player"];`.
 `player`, the person you steer, is the only word so far. Two arrow keys (or two of W A S D) held together walk him diagonally,
 and the on-screen pad's four blank corners become buttons, named in your language (`diag` in your `UI`, or the engine's own
