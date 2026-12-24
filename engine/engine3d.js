@@ -4012,6 +4012,7 @@ function t3Body(dt){
   /* the card's rule, the body's too: a wall never hides the person you steer, unless he is down a hole or the drone is
      the one steered (t3Actors) — so draw3d draws him again over the street (t3BodyThrough) */
   B.userData.through=!DRONE.on&&lift>=0;
+  B.userData.astride=!!seat||(!!mount&&mount.walk===null);   /* on the motorbike, or stepping on or off it: it is shown through with him (t3BodyThrough) */
   return true;}
 /* AT NIGHT AS BRIGHT AS HIS CARD (mq-v261). A card is painted, not lit: its colour is its paint times the hour's tint
    (t3Light), so at night it is a little bluer and a little darker. The body's parts are lit, by the ambient lamp and the
@@ -4028,24 +4029,36 @@ function t3BodyLight(B){
 /* SHOWN THROUGH WALLS, AS HIS CARD IS (mq-v260): after the street is drawn, the depth is cleared and the body drawn again
    on its own layer, so a wall between him and the camera does not hide him; and anyone whose card stands nearer the
    camera than he does is drawn again over him, only where he is (the stencil his parts leave), so a person can still
-   stand in front of him, as with his card */
+   stand in front of him, as with his card.
+   THE MOTORBIKE UNDER HIM IS PART OF HIM (mq-v387): while he rides it, and while he steps on or off it, the motorbike drawn this
+   frame is drawn again with him, as his own parts are, so what goes see-through in front of them tints neither. Before, he alone
+   was drawn again, and behind a building he sat on a motorbike a third as strong as he was, or less. It is drawn first and leaves the
+   same mark on the screen as his parts, so whoever stands nearer still stands in front of it, a dog's or a cat's body too; its
+   panes are drawn again only over him and it, so in the open no pane is laid twice on the street. Drawn together, each hides what
+   is behind it: in the open too, its bar and tank stand in front of him. Parked, or with him on foot, it is on the street's own
+   layer alone, and what goes see-through in front of it tints it as it does anything */
 function t3BodyThrough(){
   const B=T3.body;if(!T3.bodyOn||!B||!B.visible||!B.userData.through)return;
   const r=T3.renderer,cam=T3.cam,ac=r.autoClear,me=cam.position.distanceTo(B.position),near=[];
   T3.pool.forEach(p=>{if(p.live&&p.spr.visible&&!p.spr.userData.drone&&cam.position.distanceTo(p.spr.position)<me){
     const m=p.spr.material;near.push([p.spr,m.stencilWrite,m.stencilFunc]);m.stencilWrite=true;m.stencilFunc=THREE.EqualStencilFunc;m.stencilRef=1;
     m.stencilZPass=m.stencilZFail=m.stencilFail=THREE.KeepStencilOp;p.spr.layers.enable(1);}});
+  /* everything `P` is made of, but its ground shadow, drawn again only where he is */
+  const over=P=>P.traverse(o=>{if(!o.isMesh||(o.userData&&o.userData.shadow))return;const m=o.material;near.push([o,m.stencilWrite,m.stencilFunc]);
+    m.stencilWrite=true;m.stencilFunc=THREE.EqualStencilFunc;m.stencilRef=1;m.stencilZPass=m.stencilZFail=m.stencilFail=THREE.KeepStencilOp;o.layers.enable(1);});
   /* AND ANYONE STANDING AS A BODY NEARER THE CAMERA (THE OTHER PEOPLE'S BODIES, mq-v274), as a nearer card is: drawn again only
      where he is, their ground shadow left out. Without it he stood on the head of anyone he walked behind (Chema, run
      2026-11-17-claude-5d3e: 1,068 to 1,665 pixels of a body painted over on a laptop) */
   (T3.peopleShown||new Set()).forEach(n=>{const P=T3.lightShown&&T3.lightShown.get(n)||T3.peopleOn&&T3.peopleOn.get(n);   /* or the light body standing in (THE LIGHT STAND-IN) */
     if(!P||!P.visible||cam.position.distanceTo(P.position)>=me)return;
-    P.traverse(o=>{if(!o.isMesh||(o.userData&&o.userData.shadow))return;const m=o.material;near.push([o,m.stencilWrite,m.stencilFunc]);
-      m.stencilWrite=true;m.stencilFunc=THREE.EqualStencilFunc;m.stencilRef=1;m.stencilZPass=m.stencilZFail=m.stencilFail=THREE.KeepStencilOp;o.layers.enable(1);});});
+    over(P);});
+  const bike=B.userData.astride&&T3.group&&T3.group.userData.bikeMesh;   /* the one of its two meshes t3BikeFollow put under him this frame */
+  if(bike){(T3.dogShown||new Set()).forEach(cr=>{const P=T3.dogOn.get(cr);if(P&&P.visible&&cam.position.distanceTo(P.position)<me)over(P);});
+    over(bike);bike.renderOrder=-1;bike.material.stencilFunc=THREE.AlwaysStencilFunc;bike.material.stencilZPass=THREE.ReplaceStencilOp;}
   const bg=T3.scene.background;T3.scene.background=null;   /* a colour behind the scene clears the screen on every render: not this one */
   r.autoClear=false;r.clearDepth();cam.layers.set(1);
   try{r.render(T3.scene,cam);}
-  finally{cam.layers.set(0);r.autoClear=ac;T3.scene.background=bg;near.reverse().forEach(([s,w,f])=>{s.layers.disable(1);s.material.stencilWrite=w;s.material.stencilFunc=f;});}}   /* last first: light bodies share their colours, so a colour met twice is put back as it was before the first */
+  finally{cam.layers.set(0);r.autoClear=ac;T3.scene.background=bg;if(bike)bike.renderOrder=0;near.reverse().forEach(([s,w,f])=>{s.layers.disable(1);s.material.stencilWrite=w;s.material.stencilFunc=f;});}}   /* last first: light bodies share their colours, so a colour met twice is put back as it was before the first */
 /* THE BUILDER'S PREVIEW (mq-v262): his body as the look's choices make it, standing, turned `ang` radians from facing you, drawn
    into the creator's own 2D canvas `cv`. Drawn by the 3D camera's own renderer (one WebGL context on the page, as a browser
    allows only so many), into a picture of its own off the screen (a render target the canvas's size), read back and put

@@ -2277,3 +2277,23 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Cost**: 2244 triangles alone (2164 before), still one mesh and its name; with a palm, two names. No light of its own any more.
 - **Not done.** A pitched roof is held at its highest point under the canopy, not along its slope, so a canopy that would just clear
   the slope can still be refused; it is never let through one.
+
+### 2026-12-24 · the ridden motorbike shows through with its rider (mq-v387)
+- **Asked** (a finding of 2026-12-23, taken up on 2026-12-24): behind a building, or under a roof, that has gone see-through, the
+  rider shows clearly and the motorbike under them almost vanishes. It has to show as its rider does; a parked one stays as it was.
+- **The cause.** What goes see-through is drawn last and lets through about a third of what is behind it (`T3GHOST`, 0.68). The person
+  you steer is drawn a second time after it, over the street with the depth cleared (`t3BodyThrough`), so it never tints them. That
+  second drawing holds only what is on layer 1, and the motorbike was not. Measured on the test street, in its own pixels: 0% of the
+  motorbike kept the colour it has in the open, behind the building and under the roof, and 100% of its rider.
+- **Built.** `engine/engine3d.js`, grep `THE MOTORBIKE UNDER HIM IS PART OF HIM`: while it is ridden, and while the rider steps on or off
+  it, the motorbike drawn that frame joins the second drawing. It leaves the same mark on the screen as the rider's parts and is drawn
+  first, so whoever stands nearer still stands in front of it, a dog or a cat too. Its panes are drawn again only over the two of them,
+  so none is laid twice on the street. `t3Body` says when, from the seat and the movement that pose the body (`userData.astride`).
+- **It changes the open street too, for the better.** The rider used to be painted whole over the motorbike there: seen from the front,
+  the bar, the mirrors, the screen and the tank were hidden behind them. Drawn together, each hides what is behind it.
+- **Checked.** `test/lib/bike-3d.js` sentence 24, on the test street with a canopy six deep: turns 0 and 1, ridden and halfway through
+  getting on, 97% or more of the motorbike in its own colour behind the building and under the roof, and 100% of the rider; parked, every
+  frame the engine before's. Red first on the engine before, 8 FAIL lines; the plants are in the check's header.
+- **Cost**: one more draw of the motorbike a frame while it is ridden (its body and its panes, two draw calls); nothing otherwise.
+- **Not done.** On a screen too small for bodies the rider is a flat card, which is not drawn a second time: there both are tinted alike,
+  as before. The ground shadow stays on the ground, tinted with it.

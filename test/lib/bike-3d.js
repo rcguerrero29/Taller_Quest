@@ -409,6 +409,39 @@
       NOT ASKED HERE: how long the search takes (in a world of 230 by 77, 0.05 ms in the open and about 4 where it is cut in two halves,
       timed by hand); leaving the 3D camera, which gets him off where he stands with no roll back, as before; getting off on a tram
       stop, which is no way out here.
+   24. SEEN THROUGH WHAT HIDES HIM (mq-v387). When a building or a roof between him and the camera goes see-through, the motorbike he
+      rides shows as strongly as he does. Asked in throughOf on a page of its own (720 by 900, a device scale of 2): the test street with
+      a canopy six deep in the middle of bk (THROUGH, laid by ROOFPFX), its building where it always is. The camera follows him, so
+      the two of them fall on the same pixels wherever he is, in the same light: the motorbike's pixels and his are found in the open, and
+      SHOWS or more of each keeps its colour behind the building, under the back of the canopy, and, for a control, on another square in the
+      open; at turns 0 and 1, ridden and halfway through getting on. Something is see-through at the first two spots and nothing at the
+      control. Parked, him on foot beside it, no more than half of it keeps its colour there, and every frame is the engine before's (the
+      base's). In the open, somebody drawn as a card, somebody as a body who stood there before he got on, and a dog, each nearer the
+      camera over its front wheel, stand in front of it; and drawing the two of them again changes no pixel of the street round them (a
+      pane of it is laid on the street once). A world with no body for him is said, not asked.
+      Red first on the engine before (8 FAIL lines, exit 1), the first
+          FAIL: seen through what hides him: turn 0, ridden, behind the building: 0% of the motorbike keeps the colour it has in the open, and 100% of him: it shows as strongly as he does (95% or more)
+      PLANTED 2026-12-24, nine faults, each alone in engine/engine3d.js of a copy outside the repository, the copy's check asking this
+      sentence alone, all red, exit 1, each with the first FAIL line it printed, word for word. Two (the order, the panes) were green on
+      their first run, and the sentence was made to see them:
+   · the motorbike not drawn again (the pass over the street without it) (8 FAIL lines):
+       FAIL: seen through what hides him: turn 0, ridden, behind the building: 0% of the motorbike keeps the colour it has in the open, and 100% of him: it shows as strongly as he does (95% or more)
+   · a parked one drawn again too (10 FAIL lines):
+       FAIL: seen through what hides him: turn 0, parked, him on foot beside it, behind the building: 96% of the motorbike keeps the colour it has in the open, and with nobody on it what stands in front of it tints it
+   · it leaves no mark (nearer people not drawn over it) (3 FAIL lines):
+       FAIL: seen through what hides him: somebody drawn as a card nearer the camera than the motorbike he rides: it is drawn over 83% of what they cover of it, and they stand in front of it
+   · only from the moment he rides, not as he steps on (4 FAIL lines):
+       FAIL: seen through what hides him: turn 0, halfway through getting on, behind the building: 0% of the motorbike keeps the colour it has in the open, and 100% of him: it shows as strongly as he does (95% or more)
+   · the parked mesh asked, not the one under him (4 FAIL lines):
+       FAIL: seen through what hides him: turn 0, ridden, behind the building: 0% of the motorbike keeps the colour it has in the open, and 100% of him: it shows as strongly as he does (95% or more)
+   · a dog nearer the camera not drawn over it (1 FAIL line):
+       FAIL: seen through what hides him: a dog nearer the camera than the motorbike he rides: it is drawn over 100% of what they cover of it, and they stand in front of it
+   · it is drawn in no set order (2 FAIL lines):
+       FAIL: seen through what hides him: somebody drawn as a body nearer the camera than the motorbike he rides: it is drawn over 83% of what they cover of it, and they stand in front of it
+   · left on the layer after he is off (12 FAIL lines):
+       FAIL: seen through what hides him: turn 0, parked, him on foot beside it, behind the building: 96% of the motorbike keeps the colour it has in the open, and with nobody on it what stands in front of it tints it
+   · its panes drawn anywhere, not only over him and it (1 FAIL line):
+       FAIL: seen through what hides him: turn 1, ridden: in the open, drawing the two of them again changes 10 pixels of the street round them, and it changes none: a pane is laid on the street once
    NOT COVERED: the folded motorbike's colour at night, asked only through t3BikeFolded copying the parked one's;
    the flat cameras (1b, at the end of the ride); the motorbike in the way (step 4); its lights and a shadow under
    it (step 15, the 3D finish); its steering (the front wheel turned about the fork's line), not built. GAMEV and CACHE (sentence 10) are held by test/bump.js, not here:
@@ -521,6 +554,12 @@ const SHUT = {
   nowhere: { at: [24, 3], face: 'right' },
 };
 const SHUTPFX = ';(function(E){WORLD_DEFS.bs=E.rows.slice();PORTALS.bs=E.doors;})(' + JSON.stringify(SHUT) + ');\n';
+/* seen through what hides him (sentence 24): the test street with a canopy six deep in the middle of bk in place of its arcade, laid by
+   ROOFPFX after the street's first lines, its building where it always is. Where he rides, the camera to the south: `building` the
+   square behind that building, `roof` under the back of the canopy, whose roof comes between him and the camera, `street` a square
+   in the open with nothing over it; `open` the square each is held to. SHOWS: the share of its own pixels that keep their colour */
+const THROUGH = { park: { world: 'bk', x: 5, y: 5, turn: 0 }, open: ['bk', 5, 5], turns: [0, 1], spots: { building: ['bk', 15, 5], roof: ['bk', 10, 2], street: ['bk', 5, 3] } };
+const ROOFPFX = 'STRUCTURES.bk=[{shape:"canopy",x:10,y:5,turn:0,set:{depth:6}}];\n', SHOWS = 0.95;
 /* the declarations, each on a page of its own: every turn, every colourway and none named, in both street worlds. `way` the
    colourway the page should build (the first when the declaration names none) is worked out from engine/shapes.js below */
 const PARKS = names => [
@@ -1061,6 +1100,59 @@ function shutOf([S, only]) {
     BIKEHERE = undefined; BIKERIDE = keep.ride; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; mt = keep.mt; last = keep.last; camSet(keep.cam); }
 }
 
+/* in a page (sentence 24): seen through what hides him, as he is. One frame at a time drawn as the game draws it (draw3d, its pass
+   over the street with it), at noon, the camera at its first stop. The camera follows him, so he and the motorbike fall on the same
+   pixels at every spot, in the same light: what each looks like is read in the open (S.open), and at a spot behind or under
+   something the share of those same pixels still in that colour (each channel within CLOSE) is how strongly it shows. The motorbike's
+   pixels are the ones that change in the open when it is not drawn, his the ones that change when his body is not, each taken a
+   pixel in from its edge, where the street behind is mixed in; its panes, which are seen through anywhere, are left out. Asked for each
+   turn of S.turns and each of S.hows: `ridden`, halfway through getting on (`half`), and `parked` with him on foot beside it. And, with
+   S.front, in the open, somebody as a card, somebody as a body and a dog, each standing nearer the camera over the motorbike's front
+   wheel: their pixels over the motorbike's, with it drawn and not */
+function throughOf(S) {
+  const H = window.__B3, CLOSE = 10; H.prep();
+  const keep = { world, px, py, fx, fy, cam: camMode, moving, held, dir, yaw: T3.yaw, ride: BIKERIDE }, W0 = WORLDS[S.open[0]].npcs.slice(), C0 = CRIT.slice();
+  const bike = () => T3.group && T3.group.userData.bikeMesh;
+  const draw = () => H.hold(12, () => { DICE.reseed(12345); return draw3d() && !T3.fail ? H.read3() : null; });
+  const without = (list, fn) => { const was = list.map(o => o.visible); list.forEach(o => { o.visible = false; }); try { return fn(); } finally { list.forEach((o, i) => { o.visible = was[i]; }); } };
+  const put = (id, x, y, turn, how) => { H.finish(); BIKERIDE = false; bikeAt({ world: id, x, y, dir: BIKETURN[turn] });
+    H.stand(id, how === 'ridden' ? x : x + 1, y); dir = BIKETURN[turn]; camSet('3d'); T3.yaw = 0; T3.turn = null; BIKERIDE = how === 'ridden';
+    if (how === 'half') { bikeSwap(true); bikeMount(BIKEONMS / 2); } };
+  const near = (a, b, i) => Math.abs(a[i] - b[i]) <= CLOSE && Math.abs(a[i + 1] - b[i + 1]) <= CLOSE && Math.abs(a[i + 2] - b[i + 2]) <= CLOSE;
+  const mask = (a, b) => { const W = T3.renderer.domElement.width, n = a.length / 4, on = new Uint8Array(n), out = []; for (let i = 0; i < n; i++) on[i] = near(a, b, i * 4) ? 0 : 1;
+    for (let i = W; i < n - W; i++) if (on[i] && on[i - 1] && on[i + 1] && on[i - W] && on[i + W]) out.push(i); return out; };
+  const share = (M, a, b) => { let n = 0; M.forEach(i => { if (near(a, b, i * 4)) n++; }); return M.length ? n / M.length : 0; };
+  const glass = () => T3.group.children.filter(o => o.userData && o.userData.glass3 && o.material === o.userData.glass3).length;
+  const it = () => (bike() ? [bike()] : []), panes = () => (bike() ? bike().children.slice() : []);
+  const him = () => { const L = []; if (T3.body) T3.body.traverse(o => { if (o.isMesh && !(o.userData && o.userData.shadow)) L.push(o); }); return L; };
+  const out = { body: !!BODYON && bodyScreenOK(), bad: [].concat(OUTLBAD, STRUCTBAD).map(f => f.rule + ': ' + f.msg), asked: [], front: {} };
+  try {
+    if (!out.body) return out;
+    for (const turn of S.turns) for (const how of S.hows) {
+      put(...S.open, turn, how); const open = draw(); if (!open || !T3.body || !T3.body.visible || !bike()) return Object.assign(out, { err: 'he or the motorbike was not drawn in the open' });
+      const bare = without(panes(), draw), MB = mask(bare, without(it(), draw)), MH = mask(open, without(him(), draw)), row = { turn, how, n: [MB.length, MH.length], open: { glass: glass(), hash: H.hash(open) }, spots: {} };
+      /* the pass over the street (t3BodyThrough) left out for one frame: away from his parts and the motorbike's own, a pane over the street with them, it changes nothing */
+      if (how === 'ridden') { const none = without(panes().concat(it(), him()), draw), pass = window.t3BodyThrough; let flat; try { window.t3BodyThrough = () => {}; flat = draw(); } finally { window.t3BodyThrough = pass; }
+        const diff = (a, b, i) => a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]; row.open.off = 0; row.open.pane = 0;
+        for (let i = 0; i < open.length; i += 4) if (!diff(bare, none, i)) { if (diff(open, bare, i)) row.open.pane++; if (diff(open, flat, i)) row.open.off++; } }
+      if (H.hash(draw()) !== row.open.hash) return Object.assign(out, { err: 'the same frame in the open came out two ways, so its frames measure nothing' });
+      Object.keys(S.spots).forEach(k => { put(...S.spots[k], turn, how); const f = draw();
+        row.spots[k] = { on: !!bikeRidden(), him: share(MH, f, open), glass: glass(), hash: H.hash(f), bike: share(MB, without(panes(), draw), bare) }; });
+      out.asked.push(row); }
+    /* nearer the camera than he is, over the motorbike's front wheel: somebody, then a dog (a body where the world makes one, a card where not) */
+    if (S.front) { const [id, x, y] = S.open, L = WORLDS[id].npcs; put(id, x, y, 0, 'ridden'); draw(); const MB = new Set(mask(without(panes(), draw), without(it(), draw)));
+      const ask = (k, add) => { add(); draw(); { const M = T3.group.userData.bikeMeshes, m = bike(); if (m === M.up) { M.up = null; t3Dispose(m); } }   /* they stood there before he got on: his motorbike, its stand folded, is made after them */
+        for (let i = 0; i < 3; i++) draw(); const a = draw(), b = without(it(), draw), body = k === 'dog' ? !!(T3.dogShown && T3.dogShown.size) : !!(T3.peopleShown && T3.peopleShown.size); put(id, x + 3, y, 0, 'ridden'); put(id, x, y, 0, 'ridden');
+        const c = (() => { L.length = 0; CRIT.length = 0; return without(it(), draw); })(), M = mask(b, c).filter(i => MB.has(i)); out.front[k] = { n: M.length, share: share(M, a, b), body }; };
+      const at = [x, y + 0.75];
+      const stand = npc => () => { L.push({ key: 'thru', npc, q: [], x: at[0], y: at[1], fx: at[0], fy: at[1], hx: at[0], hy: at[1], still: true, wnext: Infinity, mv: null, mt: 0, face: 1 }); };
+      ask('card', stand('bkstill')); const who = [...PEOPLEON].find(k => typeof NPCLOOK === 'object' && NPCLOOK[k]); if (who) ask('person', stand(who));
+      ask('dog', () => { CRIT.push({ kind: 'beagle', world: id, x: at[0], y: at[1], fx: at[0], fy: at[1], moving: false, mt: 0, dx: 0, dy: 0, face: 1, home: at.slice(), c: '#E8C46A' }); }); }
+    return out;
+  } finally { WORLDS[S.open[0]].npcs.length = 0; W0.forEach(n => WORLDS[S.open[0]].npcs.push(n)); CRIT.length = 0; C0.forEach(c => CRIT.push(c)); H.finish(); BIKEHERE = undefined; BIKERIDE = keep.ride;
+    world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; T3.yaw = keep.yaw; camSet(keep.cam); }
+}
+
 /* in a page (sentence 13, ride step 7): him on the square west of the motorbike parked at d, built in 3D at noon; for each height
    of his body, the motorbike ridden (BIKERIDE set on by hand: nothing turns it on until step 8) and the frame drawn: where his
    hips are, against the seat the library gives, turned as the bike is; then set off again and drawn: his body back where he
@@ -1331,7 +1423,7 @@ const drawn = browser => Promise.all(browser.contexts().flatMap(c => c.pages()).
 /* a page of this check's own: the street stood by the boot's first lines (PREFIX) when `street`, a BIKEAT declared as a pack
    declares it (a const in a classic script ahead of the engine: the line before engine/boot.js's own) when `bike`, and the
    base's engine when `base` */
-async function openPage(browser, file, boot, alone, { street, bike, base, viewport, dpr, edge, shut }) {
+async function openPage(browser, file, boot, alone, { street, bike, base, viewport, dpr, edge, shut, roof }) {
   await drawn(browser);
   const pp = await browser.newPage({ viewport: viewport || { width: 360, height: 640 }, deviceScaleFactor: dpr || 1 }), err = [], hit = [];
   pp.on('pageerror', e => err.push(e.message));
@@ -1339,7 +1431,7 @@ async function openPage(browser, file, boot, alone, { street, bike, base, viewpo
   await pp.addInitScript({ content: LOOPOFF + 'window.__B3=(' + B3.toString() + ')();window.__BIKEST=' + JSON.stringify(street ? { street: STREET, cams: null } : null) + ';' });
   await pp.route('**', async r => { const u = r.request().url(); if (!u.startsWith('file://')) return r.abort(); const p = u.split('?')[0];
     if ((street || bike) && p.endsWith('/engine/boot.js')) { hit.push('boot');
-      return r.fulfill({ status: 200, contentType: 'text/javascript', body: (street ? PREFIX : '') + (street && edge ? EDGEPFX : '') + (street && shut ? SHUTPFX : '') + (bike ? 'const BIKEAT=' + JSON.stringify(bike) + ';\n' : '') + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
+      return r.fulfill({ status: 200, contentType: 'text/javascript', body: (street ? PREFIX : '') + (street && edge ? EDGEPFX : '') + (street && shut ? SHUTPFX : '') + (street && roof ? ROOFPFX : '') + (bike ? 'const BIKEAT=' + JSON.stringify(bike) + ';\n' : '') + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
     for (const f of ['engine/engine.js', 'engine/engine3d.js']) if (base && p.endsWith('/' + f)) { hit.push(f); return r.fulfill({ status: 200, contentType: 'text/javascript', body: base[f] }); }
     if (street || bike) { const out = packOwnOut(p, hit); if (out !== null) return r.fulfill({ status: 200, contentType: 'text/javascript', body: out }); }
     return r.continue(); });
@@ -1855,6 +1947,37 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
       if (F.length === before) said.push(nm + ': ' + rolled.join('; ') + '; its wheels turned backward by as far as it went, him seated until it stopped; he walked round it to the door and through; ' + Object.keys(r.open).length + ' places where it shuts nothing the same as ' + (B0.src ? B0.ref + '\'s engine' : 'asked') + ', frame for frame; nowhere within three squares he stayed on and was told; keys, a panel, the camera, a person and another world as it rolled');
     }
     await drawn(browser); await P.pp.close(); }   /* the last page that plays frames: they are drawn before the next check opens a page of its own (2026-12-22, a build red: that page was not open in 30 s; here it took 8.2 s, and 0.3 s with this) */
+  /* ── 24 · SEEN THROUGH WHAT HIDES HIM (mq-v387): behind a building and under a roof gone see-through, the motorbike he rides shows as
+     strongly as he does; parked, and with nobody on it, every frame is the engine before's ── */
+  { const nm = 'seen through what hides him', before = F.length, opts = { street: true, bike: THROUGH.park, roof: true, viewport: { width: 720, height: 900 }, dpr: 2 }, P = await open(opts); errs(nm, P);
+    const pc = v => Math.round(v * 100) + '%', HOW = { ridden: 'ridden', half: 'halfway through getting on', parked: 'parked, him on foot beside it' }, SPOTS = { building: 'behind the building', roof: 'under the canopy', street: 'on another square in the open' };
+    const r = P.s.engine ? await P.pp.evaluate(throughOf, Object.assign({ hows: Object.keys(HOW), front: true }, THROUGH)).catch(e => ({ err: e.message })) : { err: 'the page has no engine' };
+    if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
+    else if (r.bad.length) F.push(nm + ': the street did not stand (' + r.bad[0] + '), so nothing was asked');
+    else if (!r.body) said.push(nm + ': this world takes no body for him (BODYTAKE), so it was NOT asked');
+    else {
+      const got = []; let pane = 0;
+      r.asked.forEach(q => { const at = nm + ': turn ' + q.turn + ', ' + HOW[q.how];
+        if (q.n[0] < 200 || q.n[1] < 1000 || q.open.glass) { F.push(at + ': in the open ' + q.n[0] + ' pixels are the motorbike\'s and ' + q.n[1] + ' his, ' + q.open.glass + ' thing(s) see-through, so there was nothing to hold the rest to'); return; }
+        if (q.open.off) F.push(at + ': in the open, drawing the two of them again changes ' + q.open.off + ' pixels of the street round them, and it changes none: a pane is laid on the street once');
+        if (q.how === 'ridden') pane = Math.max(pane, q.open.pane);
+        Object.keys(q.spots).forEach(k => { const o = q.spots[k], hides = k !== 'street';
+          if (hides !== (o.glass > 0)) { F.push(at + ', ' + SPOTS[k] + ': ' + o.glass + ' thing(s) went see-through, and ' + (hides ? 'what hides him does' : 'nothing hides him there')); return; }
+          if (o.on !== (q.how === 'ridden')) F.push(at + ', ' + SPOTS[k] + ': bikeRidden() says it is ' + (o.on ? '' : 'not ') + 'ridden');
+          if (o.him < SHOWS) F.push(at + ', ' + SPOTS[k] + ': ' + pc(o.him) + ' of him keeps the colour he has in the open, and he shows through (' + pc(SHOWS) + ' or more)');
+          if (q.how === 'parked' && hides) { if (o.bike > 0.5) F.push(at + ', ' + SPOTS[k] + ': ' + pc(o.bike) + ' of the motorbike keeps the colour it has in the open, and with nobody on it what stands in front of it tints it'); }
+          else if (o.bike < SHOWS) F.push(at + ', ' + SPOTS[k] + ': ' + pc(o.bike) + ' of the motorbike keeps the colour it has in the open, and ' + pc(o.him) + ' of him: it shows as strongly as he does (' + pc(SHOWS) + ' or more)');
+          if (hides && q.how === 'ridden') got.push('turn ' + q.turn + ' ' + SPOTS[k] + ' ' + pc(o.bike) + ' of it and ' + pc(o.him) + ' of him'); }); });
+      if (!pane) F.push(nm + ': no pane of it is seen over the street in the open, so whether one is laid twice was not asked');
+      Object.keys(r.front).forEach(k => { const o = r.front[k], who = k === 'dog' ? 'a dog' : k === 'card' ? 'somebody drawn as a card' : 'somebody drawn as a body';
+        if (o.n < 100) F.push(nm + ': ' + who + ' nearer the camera covers ' + o.n + ' pixels of the motorbike, so who is in front was not asked');
+        else if (o.share < SHOWS) F.push(nm + ': ' + who + ' nearer the camera than the motorbike he rides: it is drawn over ' + pc(1 - o.share) + ' of what they cover of it, and they stand in front of it'); });
+      if (B0.src) { const Q = await open(Object.assign({ base: B0.src }, opts)), b = await Q.pp.evaluate(throughOf, Object.assign({ hows: ['parked'] }, THROUGH)).catch(e => ({ err: e.message })); let n = 0;
+        if (b.err || !b.asked.length) F.push(nm + ': on ' + B0.ref + '\'s engine: ' + (b.err || 'nothing was drawn') + ', so the parked motorbike was not held to it');
+        else r.asked.filter(q => q.how === 'parked').forEach(q => { const w = b.asked.find(v => v.turn === q.turn);
+          [['in the open', q.open, w.open]].concat(Object.keys(q.spots).map(k => [SPOTS[k], q.spots[k], w.spots[k]])).forEach(([where, x, y]) => { n++; if (x.hash !== y.hash) F.push(nm + ': turn ' + q.turn + ', ' + HOW.parked + ', ' + where + ': the frame differs from ' + B0.ref + '\'s engine, and with nobody on it nothing changes'); }); });
+        await Q.pp.close(); if (F.length === before) said.push(nm + ': ' + got.join(', ') + '; ' + Object.keys(r.front).map(k => (k === 'dog' ? 'a dog' : k === 'card' ? 'a card' : 'a body')).join(', ') + ' nearer the camera stand in front of it; ' + n + ' frames with it parked the same as on ' + B0.ref + '\'s engine'); } }
+    await P.pp.close(); }
   await drawn(browser); await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
   if (costs.length) console.log('  COUNT-ONLY: the motorbike parked in 3D costs ' + costs.map(c => c.name + ': ' + c.tris + ' triangles, ' + c.with + ' draw calls with it and ' + c.without + ' without').join('; '));
