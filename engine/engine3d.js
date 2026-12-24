@@ -2892,12 +2892,12 @@ function bodyMake(skel,lk,build){
   /* his neck. Under the round head it is the short post the card has, hidden by the ball. Under a head built as a skull it
      shows: the head sits forward and up on it, and it runs from the collar up and a little forward to the base of the skull,
      behind the jaw, about as thick as a neck is against the head (so he stands a little taller) */
-  const REAL=C.face!=="round"&&!!HEADSET[C.face];
-  if(REAL){const r0=skel.head,lift=0.25*C.neckl,fwd=0.15;J.head.position.y+=lift*r0;J.head.position.z+=fwd*r0;
+  const REAL=C.face!=="round"&&!!HEADSET[C.face],HF=headForm(C.face,C);
+  if(REAL){const r0=skel.head,lift=0.25*C.neckl+HF.S.lift,fwd=HEADALL.fwd;J.head.position.y+=lift*r0;J.head.position.z+=fwd*r0;
     const a=new THREE.Vector3(0,-0.02*H,-0.04*r0),b2=new THREE.Vector3(0,hd[1]+(lift+0.2)*r0,(fwd-0.14)*r0),d=b2.clone().sub(a),L=d.length();
     part("neck",cap(0.34*C.neckw*r0,L),"skin",lk.skin,(a.x+b2.x)/2,(a.y+b2.y)/2,(a.z+b2.z)/2).quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
   else{   /* the round head sits ROUNDNECK of a radius up on its post, so a little of his neck shows under his chin (mq-v272) */
-    const lift=ROUNDNECK*skel.head,nr=0.045*H*C.neckw;J.head.position.y+=lift;
+    const lift=ROUNDNECK*skel.head,nr=0.045*H*C.neckw;J.head.position.y+=lift;J.head.position.z+=HEADALL.fwd*skel.head;
     part("neck",cap(nr,hd[1]+lift),"skin",lk.skin,0,(hd[1]+lift)/2,0);
     /* his chin's shadow on the top of his neck: three bands, darkest right under the chin, as dark as he chose (chinshade) */
     if(C.chinshade>0){const top=hd[1]+lift-0.24*skel.head,bh=0.06*skel.head,sk=new THREE.Color(lk.skin);
@@ -2912,13 +2912,13 @@ function bodyMake(skel,lk,build){
      (half) to his nape (three quarters), and from ear to ear down the sheet: its poles are at his ears, where a pinch
      shows least. M.scalp paints on it (hair that lies on the skin: a buzz, a fade, a hairline, stubble) */
   /* THE SHAPE OF HIS HEAD (mq-v265, BODYCHOICE `face`): how far out the skin is along each direction from the head's centre,
-     in radii. Round is the ball his card has. Every other shape is one head built as a skull is (headSkull), set by its
+     in radii. Round is the ball his card has. Every other shape is one head built as a skull is (headForm), set by its
      row of HEADSET and by his own measures: how wide the jaw, how long the chin. Everything on the head (his eyes, brows,
      nose and ears, the paint, every shell of hair and the beard) is set on this surface, so it follows the shape */
   /* ON THE ROUND HEAD the eyes, the nose and the mouth each sit at a height of his own choosing (eyeh, noseh, mouthh: half a
      radius for a whole step of the choice, 1 being where ROUNDFACE puts them), and his hair starts lower or higher with his eyes */
   const eh=REAL?0:(C.eyeh-1)*0.5,nh=REAL?0:(C.noseh-1)*0.5,mh=REAL?0:(C.mouthh-1)*0.5;
-  const face=REAL?headSkull(HEADSET[C.face],C):HEADSHAPE.round,eyeY=REAL?0.05:ROUNDFACE.eye+eh,noseY=REAL?-0.3:ROUNDFACE.nose+nh;M.face=face;M.real=REAL;
+  const face=HF.skin,eyeY=REAL?0.05:ROUNDFACE.eye+eh,noseY=REAL?-0.3:ROUNDFACE.nose+nh;M.face=face;M.real=REAL;
   /* AND THEY KEEP THEIR ORDER, whatever the choices say (the owner's answer of 2026-11-17): the nose's top never rises above
      where it meets the eyes, raised further it grows shorter from below to a least length, and the mouth stays far enough
      under the nose's foot that a chosen moustache still has its room. At the choices a character starts with nothing moves */
@@ -2928,12 +2928,9 @@ function bodyMake(skel,lk,build){
   /* where the skin is for a spot given from in front (x across, y up) or from the side (y up, z forward) */
   const frontZ=(x,y)=>{let z=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);z=Math.sqrt(Math.max(0.01,R*R-x*x-y*y));}return z;};
   const sideX=(y,z)=>{let x=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);x=Math.sqrt(Math.max(0.01,R*R-y*y-z*z));}return x;};
-  const seam=(g,sw,sh)=>{const p=g.attributes.position,n=g.attributes.normal,a=new THREE.Vector3(),b=new THREE.Vector3();   /* the sheet's two edges meet under his chin: one normal there, so no line shows; and at each pinch */
-    for(let i=0;i<=sw;i++)[i,sh*(sw+1)+i].forEach(k=>{a.fromBufferAttribute(p,k).normalize();n.setXYZ(k,a.x,a.y,a.z);});
-    for(let j=0;j<=sh;j++){const i0=j*(sw+1),i1=i0+sw;a.fromBufferAttribute(n,i0);b.fromBufferAttribute(n,i1);a.add(b).normalize();n.setXYZ(i0,a.x,a.y,a.z);n.setXYZ(i1,a.x,a.y,a.z);}};
   {const g=new THREE.SphereGeometry(1,64,44);g.rotateZ(Math.PI/2);const p=g.attributes.position,v=new THREE.Vector3();
     for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();v.multiplyScalar(face(v.x,v.y,v.z)*r);p.setXYZ(i,v.x,v.y,v.z);}
-    g.computeVertexNormals();seam(g,64,44);M.skull=part("head",g,"skin",lk.skin,0,hc,0);}
+    g.computeVertexNormals();headSeam(g,64,44);M.skull=part("head",g,"skin",lk.skin,0,hc,0);}
   M.r=r;M.hc=hc;M.hair=lk.hair;
   /* PAINT IS LAID IN LAYERS: every call adds one, and the sheet is painted from them all, lowest `z` first, so the
      hair's paint and the beard's (z 1, over the hair's) do not undo each other whichever is called first. Paint that grows
@@ -2982,7 +2979,7 @@ function bodyMake(skel,lk,build){
   M.shell=(fn,o)=>{o=o||{};const sw=o.seg||48,sh=o.rows||32,g=new THREE.SphereGeometry(1,sw,sh);if(!o.up)g.rotateZ(Math.PI/2);   /* `up`: the sheet's pinches at his crown and chin instead of his ears, for a rim that runs level round the head */
     const p=g.attributes.position,v=new THREE.Vector3(),lo=o.face?0:M.brow;
     for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();const R=fn(v.x,v.y+lo*hsm(-0.1,0.5,v.z),v.z,v.y);v.multiplyScalar((face(v.x,v.y,v.z)+Math.max(0.9,R)-1)*r);p.setXYZ(i,v.x,v.y,v.z);}
-    g.computeVertexNormals();if(!o.up)seam(g,sw,sh);
+    g.computeVertexNormals();if(!o.up)headSeam(g,sw,sh);
     const col=o.col||lk.hair,m=part("head",g,"hair",col,0,hc,0);m.material.side=THREE.DoubleSide;
     if(o.tex){const w=512,h=256,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle=new THREE.Color(col).getStyle();x.fillRect(0,0,w,h);
       o.tex(x,w,h);const tx=new THREE.CanvasTexture(c);tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;
@@ -3005,7 +3002,7 @@ function bodyMake(skel,lk,build){
        head and its top leaning a little back, as an ear does */
     /* where it sits is his own (BODYCHOICE earup, earback), and so are its size and how far it stands off (earsize,
        earangle); wherever that is, it is set on the skin there, so an ear is always on his head */
-    [1,-1].forEach(s=>{const ey=(REAL?eyeY-0.15:eyeY-0.2)+(C.earup-1)*0.5,ez=(REAL?-0.12:-0.1)-(C.earback-1)*0.5,n=new THREE.Vector3(s*sideX(ey,ez),ey,ez),f=n.length();n.normalize();M.earY=ey;
+    [1,-1].forEach(s=>{const ey=(REAL?eyeY-0.15:eyeY-0.2)+(C.earup-1)*0.5,ez=HF.inn((REAL?-0.12:-0.1)-(C.earback-1)*0.5)+HEADALL.ear,n=new THREE.Vector3(s*sideX(ey,ez),ey,ez),f=n.length();n.normalize();M.earY=ey;
       const X=n.clone().multiplyScalar(s),Y=new THREE.Vector3(0,1,0).addScaledVector(X,-X.y).normalize(),Z=new THREE.Vector3().crossVectors(X,Y);
       const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.16,s*0.26*C.earangle,0,"YXZ")));
       const k=C.earsize*(REAL?1.25:1),at=(o,m)=>{m.position.set(n.x*(f+o)*r,hc+n.y*(f+o)*r,n.z*(f+o)*r);m.quaternion.copy(q);M.ears.push(m);return m;};
@@ -3028,7 +3025,7 @@ function bodyMake(skel,lk,build){
   /* his mouth, under his nose: a line of a deeper, warmer shade of his skin lying on the face, straight or turned up at
      its ends in a smile, as wide as he chose; or none, as his card has none. A beard grows round it, so where it is, with
      the foot of his nose, is kept as directions from the head's centre (M.lips: its height, and how far round its corners are) */
-  const mouthY=REAL?-0.66:Math.min(ROUNDFACE.mouth+mh,noseBot-ROUNDGAP.mouth),mouthW=0.17*C.mouthw;M.lips.mouth=mouthY/Math.hypot(mouthY,frontZ(0,mouthY));M.lips.half=Math.atan2(mouthW,frontZ(mouthW,mouthY));
+  const mouthY=REAL?-0.6:Math.min(ROUNDFACE.mouth+mh,noseBot-ROUNDGAP.mouth),mouthW=0.17*C.mouthw;M.lips.mouth=mouthY/Math.hypot(mouthY,frontZ(0,mouthY));M.lips.half=Math.atan2(mouthW,frontZ(mouthW,mouthY));
   if(C.mouth!=="none"){const my=mouthY,w=mouthW,col="#"+new THREE.Color(nose(lk.skin)).multiplyScalar(0.62).getHexString();
     if(C.mouth==="smile"){const arc=1.1,R=w/Math.sin(arc/2),m=part("head",new THREE.TorusGeometry(R*r,0.02*r,6,14,arc),"mouth",col,0,hc+(my+R-0.02)*r,(frontZ(0,my)-0.012)*r);m.rotation.z=-(Math.PI/2+arc/2);}
     else part("head",new THREE.SphereGeometry(r,10,6),"mouth",col,0,hc+my*r,(frontZ(0,my)-0.012)*r,[w,0.022,0.03]);}
@@ -3283,55 +3280,98 @@ function shirtPaint(root,lk){
    something, by the row's key. Each is handed what the maker knows (M: the joints, the skeleton, the look, the build, the
    maker's own `part`, `cap`, `bone` and `knob`) and the word chosen, and hangs its parts on the joints. A row with no
    function here draws nothing and is still kept */
-/* A HEAD BUILT AS A SKULL IS (mq-v265). Two masses joined smoothly: the braincase, an egg a little longer front to back
-   than it is wide; and the face, hung in front of it and below it, as a stack of level sections from the eyes down to the
-   chin, each a rounded U: widest at the cheekbones, narrower at the corner of the jaw under the ear, narrowest at the
-   chin, its front falling nearly straight from brow to chin and its back edge rising forward under the jaw. `val` is under
-   1 inside the head; the answer is how far out the skin is along a direction, found once a point as the head is made.
-   HEADSET is each shape's settings (numbers in head radii from the head's centre): presets are points in one space, and
-   his own measures (jaw: how wide; chin: how long) move the point. Round is the plain ball and is not built this way */
+/* A HEAD BUILT AS A SKULL IS (mq-v265; its shape from mq-v392). Two masses joined smoothly: the
+   braincase, an egg; and the face, hung in front of it and below it, as a stack of level sections from the eyes down to the
+   chin, each a rounded U: widest at the cheekbones, narrower at the corner of the jaw, narrowest at the chin, its front falling
+   nearly straight from brow to chin. Then three things a real head has: the back of the skull stops at `back` in one round
+   curve; its underside lifts toward the nape; and the edge of the jaw sinks into the skull before it reaches the ear.
+   HEADSET is each head's settings, in head radii from the head's centre, HEADALL what the three share. A head is a point in
+   that one space, and his own measures move the point:
+     cheek jaw chinw   how wide the face is at the cheekbones, at the jaw's corner and at the chin
+     gon chin tip      how low the jaw's corner and the chin are, and over what height the chin rounds off
+     def               how marked the jaw is: at 0 the face is one egg from cheekbone to chin, at 1 it stays wide to the jaw's corner
+     q n               how full that egg is, and how square a level section of the face is
+     und               how far back under the chin the face's underside runs
+     ball raise        how much of a plain ball is left in the head (the round one), and how much of its height under the eyes is taken out
+     up                how far the underside lifts toward the nape
+     back              where the back of the skull stops
+     soft              how much softer the jaw joins the skull toward the ear
+     neckw neckd join  how wide and how deep his neck is, and how softly it runs into his head at its side (HIS NECK, below)
+     lift              how far up his neck the head sits, over ROUNDNECK for the round head and his own choice for the others */
 const HEADSET=Object.freeze({
-  oval:Object.freeze({cheek:0.82,jaw:0.68,gon:-0.8,chinw:0.36,chin:-1.08,n:2.3}),
-  square:Object.freeze({cheek:0.84,jaw:0.78,gon:-0.86,chinw:0.42,chin:-1.05,n:2.8})});
-const headSkull=(S,C)=>{C=C||{};const jw=C.jaw||1,cl=C.chin||1,kw=C.skullw||1,kd=C.skulld||1,kc=C.cheeks||1;
-  const P={cw:0.9*kw,ch:C.crown||1,cb:0.82,cz:-0.04,cf:1.04*kd,cbk:1.08*kd,tip:0.28,bk:0.15,zb:-0.3,zg:-0.12,chinz:0.93,k:0.26,
-    cheek:S.cheek*(0.7+0.3*jw)*kc,jaw:S.jaw*jw,chinw:Math.max(0.3,S.chinw*jw),gon:-0.4+(S.gon+0.4)*(0.5+0.5*cl),chin:-0.4+(S.chin+0.4)*cl,n:S.n};
-  const prof=(K,y)=>{if(y>=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(y>=K[i][0]){const A=K[i-1],B=K[i],t=(A[0]-y)/(A[0]-B[0]);return A[1]+(B[1]-A[1])*t;}return K[K.length-1][1];};
-  const tipY=P.chin+P.tip;
-  const WK=[[0.3,0.7],[-0.15,P.cheek],[P.gon,P.jaw],[tipY,P.chinw]],
-    ZF=[[0.3,0.93],[0.1,0.99],[-0.05,0.95],[-0.4,0.96],[-0.7,0.95],[tipY,P.chinz]],
-    ZB=[[0.3,P.zb],[-0.4,P.zb],[P.gon,P.zg],[tipY,P.chinz-0.5]];
-  const val=(x,y,z)=>{const cx=x/P.cw,cy=y/(y>0?P.ch:P.cb),cq=(z-P.cz)/(z>P.cz?P.cf:P.cbk),c=Math.sqrt(cx*cx+cy*cy+cq*cq);
-    let f=9;if(y<0.3&&y>P.chin){let W=prof(WK,y),zf=prof(ZF,y),zb=prof(ZB,y);
-      if(y<tipY){const u=(tipY-y)/P.tip,q=Math.sqrt(Math.max(0,1-u*u));W*=q;const m=zf-0.25,h=zf-zb;zf=m+0.25*q;zb=zf-h*q;}   /* the chin rounds off to its tip */
-      const m=zb+P.bk,h=z>m?zf-m:P.bk;if(W>1e-4&&h>1e-4)f=Math.pow(Math.pow(Math.abs(x)/W,P.n)+Math.pow(Math.abs(z-m)/h,P.n),1/P.n);}
-    const hh=Math.max(0,Math.min(1,0.5+0.5*(f-c)/P.k));return f+(c-f)*hh-P.k*hh*(1-hh);};
-  return (x,y,z)=>{let t=2.4;while(t>0.2&&val(x*t,y*t,z*t)>1)t-=0.04;let a=t,b=t+0.04;for(let i=0;i<14;i++){const m=(a+b)/2;if(val(x*m,y*m,z*m)>1)b=m;else a=m;}return a;};};
-/* THE ROUND HEAD HAS A SKULL UNDER IT (mq-v272; the owner's goal confirmed 2026-11-16). It is the ball blended ROUNDK of the
-   way toward a head built as a skull is, on a setting rounder than the oval's (fuller cheeks, a wider jaw and chin), so it
-   stays the roundest head and has a soft jaw and a chin. Its surface is worked out once, on a grid of directions (ROUNDTAB),
-   and read from it after: the round head is the one a new character starts with, and making it must stay quick. It sits
-   ROUNDNECK of a radius up on its neck, and its eyes, nose and mouth start at ROUNDFACE (heights in radii from the head's
-   centre; `brow` is how much lower its hair starts than on the plain ball), and it is ROUNDSIZE as large as his own choice of
-   size makes the other heads, as its neck makes him taller. To give another shape of head more or less of
-   a skull, or its own heights, these are the numbers */
-const ROUNDSET=Object.freeze({cheek:0.92,jaw:0.82,gon:-0.74,chinw:0.48,chin:-1.0,n:2.4}),ROUNDK=0.35,ROUNDNECK=0.25,ROUNDSIZE=1.1,
+  round:Object.freeze({cheek:0.94,jaw:0.8,chinw:0.56,gon:-0.55,chin:-0.86,tip:0.24,def:0.15,q:0.56,n:2.4,und:0.8,ball:0.65,raise:0.16,up:0.16,back:-0.526,soft:0.15,neckw:0.27,neckd:0.29,join:0.16,lift:0}),
+  oval:Object.freeze({cheek:0.82,jaw:0.71,chinw:0.44,gon:-0.54,chin:-0.93,tip:0.2,def:0.3,q:0.46,n:2.3,und:0.95,ball:0,raise:0,up:0.2,back:-0.557,soft:0.15,neckw:0.27,neckd:0.29,join:0.28,lift:0.12}),
+  square:Object.freeze({cheek:0.84,jaw:0.78,chinw:0.56,gon:-0.62,chin:-0.93,tip:0.22,def:0.7,q:0.5,n:2.8,und:0.8,ball:0,raise:0,up:0.2,back:-0.557,soft:0.25,neckw:0.29,neckd:0.29,join:0.28,lift:0.12})});
+const HEADALL=Object.freeze({fwd:0.03,        /* how far ahead of his neck's joint his head sits: his ear over the middle of his shoulder */
+  capz:0.4,capy:0.17,up:1.2,down:0.85,wide:1.2,ease:0.9,pow:5,   /* the round back of the skull: where it starts and the height of its middle, how tall over and under that and how wide it is, how soon it is whole, and how tightly it holds */
+  in0:0.2,ease0:0.4,ear:0.03,                 /* what lies on the skull is drawn in with its back from here, easing over so much; and the ear this much ahead of that */
+  fade0:0.42,fade:0.3});                      /* where the jaw's edge starts to sink into the skull, and how fast */
+/* a curve through knots [height, value], highest first, that never overshoots one, read into a table over [y0,y1]: the sections' widths and depths are asked thousands of times */
+const headCurve=K=>{const n=K.length,h=[],s=[],m=[];for(let i=0;i<n-1;i++){h[i]=K[i+1][0]-K[i][0];s[i]=(K[i+1][1]-K[i][1])/h[i];}
+  m[0]=s[0];m[n-1]=s[n-2];for(let i=1;i<n-1;i++)m[i]=s[i-1]*s[i]<=0?0:(h[i-1]+h[i])*3/((2*h[i]+h[i-1])/s[i-1]+(h[i]+2*h[i-1])/s[i]);
+  return y=>{if(y>=K[0][0])return K[0][1];if(y<=K[n-1][0])return K[n-1][1];let i=0;while(y<K[i+1][0])i++;const t=(y-K[i][0])/h[i],u=1-t;
+    return u*u*(1+2*t)*K[i][1]+t*t*(3-2*t)*K[i+1][1]+h[i]*t*u*(u*m[i]-t*m[i+1]);};};
+const headTab=(f,y0,y1,n)=>{const T=new Float64Array(n+2),d=(y1-y0)/n;for(let i=0;i<=n;i++)T[i]=f(y0+i*d);T[n+1]=T[n];return y=>{const k=Math.max(0,Math.min(n,(y-y0)/d)),i=Math.floor(k);return T[i]+(T[i+1]-T[i])*(k-i);};};
+/* the head as a field: under 1 inside it, 1 on its skin, over 1 outside. S: the row of HEADSET, C: his measures */
+const headField=(S,C)=>{const A=HEADALL,jw=C.jaw||1,cl=C.chin||1,kw=C.skullw||1,kd=C.skulld||1,d=S.def;
+  const cw=0.9*kw,ch=C.crown||1,cb=0.82,cz=-0.04,cf=1.04*kd,cbk=1.08*kd,soft=0.26-0.16*(d-0.5),cheek=S.cheek*(0.7+0.3*jw)*(C.cheeks||1),jaw=S.jaw*jw,chinw=Math.max(0.3,S.chinw*jw),
+    gon=-0.4+(S.gon+0.4)*(0.5+0.5*cl),chin=-0.4+(S.chin+0.4)*cl,tip=S.tip,tipY=chin+tip,n=S.n+(d-0.5)*1.2,Y0=-0.12,ball=S.ball>0;
+  /* how wide the face is at each height: the egg, and the marked jaw, `def` of the way from the one to the other */
+  const pp=Math.log(1-Math.pow(Math.min(0.985,jaw/cheek),1/S.q))/Math.log((Y0-gon)/(Y0-chin)),over=headCurve([[0.3,0.7],[Y0,cheek]]),
+    hard=headCurve([[Y0,cheek],[gon+0.02,jaw*(ball?1.16:1.1)],[gon-0.12,jaw*(ball?1:0.92)],[Math.min(chin+0.12,gon-0.2),chinw*1.02]]),
+    wide=y=>{if(y>=Y0)return over(y)*1.05;const u=(Y0-y)/(Y0-chin);if(u>=1)return 0;const egg=cheek*Math.pow(1-Math.pow(u,pp),S.q),v=Math.max(0,(chin+0.24-y)/0.24);return (egg+(hard(y)*Math.sqrt(Math.max(0,1-v*v))-egg)*d)*1.05;},
+    fr=headCurve([[0.3,0.93],[0.1,0.99],[-0.05,0.95],[-0.4,0.96],[-0.7,0.95],[Math.min(tipY,-0.71),0.93]]),bk=headCurve([[0.3,-0.3],[-0.3,-0.3],[gon,-0.12-0.12*(d-0.5)],[Math.min(tipY,gon-0.12),0.93-S.und]]);
+  const off=y=>y<tipY?Math.sqrt(Math.max(0,1-(tipY-y)*(tipY-y)/tip/tip)):1;   /* the chin rounds off to its tip */
+  const near=chin+0.06,tab=f=>{const T=headTab(f,near,0.3,400);return y=>y<near?f(y):T(y);};   /* read from a table, but for the last of the chin, which turns too fast for one */
+  const W=tab(wide),F=tab(y=>fr(y)-0.25+0.25*off(y)),B=tab(y=>{const f=fr(y),e=off(y);return f-0.25+0.25*e-(f-bk(y))*e;});
+  const two=(x,y,z)=>{const a=x/cw,b=y/(y>0?ch:cb),q=(z-cz)/(z>cz?cf:cbk),c=Math.sqrt(a*a+b*b+q*q);if(!(y<0.3&&y>chin))return c;
+    const w=W(y),zf=F(y),m=B(y)+0.15,h=z>m?zf-m:0.15;if(!(w>1e-4&&h>1e-4))return c;
+    const k=soft+S.soft*hsm(0.4,-0.1,z),g=Math.max(Math.abs(x)/w,Math.abs(z-m)/h);if(g-c>k)return c;   /* no nearer than its larger half */
+    let f=Math.pow(Math.pow(Math.abs(x)/w,n)+Math.pow(Math.abs(z-m)/h,n),1/n);if(z<A.fade0){const e=(A.fade0-z)/0.4;f+=A.fade*e*e;}
+    if(f-c>k)return c;const t=Math.max(0,Math.min(1,0.5+0.5*(f-c)/k));return f+(c-f)*t-k*t*(1-t);};
+  const low=1-S.raise,y0=-0.2,rest=(x,y,z)=>{let Y=y;if(y<y0){const e=y0-y,g=1/(low-S.up*hsm(0.35,-0.75,z))-1;Y=y0-(e<0.25?e+g*e*e*2:e+g*(e-0.125));}
+    const v=two(x,Y,z);return ball?Math.sqrt(x*x+Y*Y+z*z)*S.ball+(1-S.ball)*v:v;};
+  /* the back of the skull: as deep as makes it stop at `back`, his own depth of skull moving that */
+  const back=S.back-1.08*(kd-1),az=(A.capz-back)/Math.pow(1-Math.pow(rest(0,A.capy,back),A.pow),1/A.pow);
+  const val=(x,y,z)=>{const v=rest(x,y,z);if(z>A.capz+0.12)return v;const s=hsm(A.capz+0.12,A.capz-A.ease,z),dy=s*(y-A.capy)/(y>A.capy?A.up:A.down),dx=s*x/A.wide,dz=Math.min(0,z-A.capz)/az,c=Math.sqrt(dz*dz+dy*dy+dx*dx)/v;
+    return c<0.3?v:v*Math.pow(1+Math.pow(c,A.pow),1/A.pow);};
+  /* WHERE A SPOT OF THE HEAD BEFORE ITS BACK WAS DRAWN IN LIES NOW (`inn`), and back again (`out`): the ears, and whatever is drawn for a head as deep as it is tall, move in with the skull */
+  const deep=S.ball+(1-S.ball)/cbk,was=-(1-(1-S.ball)*cz/cbk)/deep,e1=A.in0-back,g1=Math.max(0,(A.in0-was-e1)/(e1-A.ease0/2)),w=A.ease0;
+  const out=z=>{if(z>=A.in0)return z;const e=A.in0-z;return A.in0-(e<w?e+g1*e*e/(2*w):e+g1*(e-w/2));},
+    inn=z=>{if(z>=A.in0||!(g1>0))return z;const E=A.in0-z,e=(Math.sqrt(1+2*g1*E/w)-1)*w/g1;return A.in0-(e<w?e:(E+g1*w/2)/(1+g1));};
+  return {val,inn,out,back};};
+/* A HEAD WORKED OUT ONCE IS KEPT (HEADKEPT heads, the one asked for longest ago let go): how far out its skin is along a grid of
+   directions, half way round (a head is the same on both sides), read between them after; so his skull, his hair, his beard and his
+   paint, which ask it thousands of times a body, each ask a table, and a second body with the same head works out nothing. The
+   round head answers no measure of its own shape, so every round head is one table */
+const HEADKEPT=24,HEADNU=96,HEADNV=128,HEADFORMS=new Map(),HEADKEYS=["jaw","chin","cheeks","crown","skullw","skulld"];
+const headKeep=(M,k,f)=>{let v=M.get(k);if(v===undefined)v=f();else M.delete(k);M.set(k,v);if(M.size>HEADKEPT)M.delete(M.keys().next().value);return v;};
+/* how far along a direction the head's field last says `1`, coming in from outside it: found between two spots 0.04 of a radius apart, from a guess (the direction before it), then drawn close */
+const headOut=(val,x,y,z,g)=>{const D=0.04,f=t=>val(x*t,y*t,z*t)-1;let a=g||1.2,fa=f(a),b,fb;
+  if(fa>0){do{b=a;fb=fa;a-=D;fa=f(a);}while(fa>0&&a>0.2);}else{do{b=a+D;fb=f(b);if(fb>0)break;a=b;fa=fb;}while(a<2.4);}
+  for(let i=0;i<5&&b-a>2e-4;i++){let m=a+(b-a)*fa/(fa-fb);m=Math.max(a+(b-a)*0.08,Math.min(b-(b-a)*0.08,m));const v=f(m);if(v>0){b=m;fb=v;}else{a=m;fa=v;}}
+  return a+(b-a)*fa/(fa-fb);};
+const headForm=(face,C)=>{const S=HEADSET[face]||HEADSET.round,c=S===HEADSET.round?{}:C||{},key=[face].concat(HEADKEYS.map(k=>c[k]||1)).join();
+  return headKeep(HEADFORMS,key,()=>{const F=headField(S,c),U=HEADNU,V=HEADNV,T=new Float32Array((U+1)*(V+1));
+    for(let i=0;i<=U;i++){const a=Math.PI*i/U,s=Math.sin(a),q=Math.cos(a);let g=1;for(let j=0;j<=V;j++){const b=Math.PI*j/V,k=Math.sin(b);T[j*(U+1)+i]=g=headOut(F.val,s*k,Math.cos(b),q*k,g);}}
+    const skin=(x,y,z)=>{const l=Math.sqrt(x*x+y*y+z*z)||1,fu=Math.atan2(Math.abs(x),z)/Math.PI*U,fv=Math.acos(Math.max(-1,Math.min(1,y/l)))/Math.PI*V,i=Math.min(U-1,Math.floor(fu)),j=Math.min(V-1,Math.floor(fv)),a=fu-i,b=fv-j,k=j*(U+1)+i;
+      return (T[k]*(1-a)+T[k+1]*a)*(1-b)+(T[k+U+1]*(1-a)+T[k+U+2]*a)*b;};
+    return {key,S,skin,val:F.val,inn:F.inn,out:F.out,back:F.back,necks:new Map()};});};
+/* a sheet wrapped from chin to chin: its two edges meet under his chin, one normal there, so no line shows; and at each pinch */
+const headSeam=(g,sw,sh)=>{const p=g.attributes.position,n=g.attributes.normal,a=new THREE.Vector3(),b=new THREE.Vector3();
+  for(let i=0;i<=sw;i++)[i,sh*(sw+1)+i].forEach(k=>{a.fromBufferAttribute(p,k).normalize();n.setXYZ(k,a.x,a.y,a.z);});
+  for(let j=0;j<=sh;j++){const i0=j*(sw+1),i1=i0+sw;a.fromBufferAttribute(n,i0);b.fromBufferAttribute(n,i1);a.add(b).normalize();n.setXYZ(i0,a.x,a.y,a.z);n.setXYZ(i1,a.x,a.y,a.z);}};
+/* THE ROUND HEAD is the ball its card has with a skull in it (its row of HEADSET, `ball`), so it stays the roundest head and has a
+   soft jaw and a chin; it is the one a new character starts with. It sits ROUNDNECK of a radius up on its neck, and its eyes, nose
+   and mouth start at ROUNDFACE (heights in radii from the head's centre; `brow` is how much lower its hair starts than on the
+   plain ball), and it is ROUNDSIZE as large as his own choice of size makes the other heads, as its neck makes him taller */
+const ROUNDNECK=0.3,ROUNDSIZE=1.1,
   ROUNDFACE=Object.freeze({eye:0.12,nose:-0.13,mouth:-0.43,brow:0.12}),
   ROUNDGAP=Object.freeze({nose:0.12,mouth:0.16});   /* the round head's least length of nose, and least room between the nose's foot and the mouth (a moustache's) */
-let ROUNDTAB=null;const RTW=256,RTH=128;
-const roundTab=()=>{if(ROUNDTAB)return ROUNDTAB;const f=headSkull(ROUNDSET,{}),T=new Float32Array((RTW+1)*(RTH+1));
-  for(let j=0;j<=RTH;j++){const th=Math.PI*j/RTH,y=Math.cos(th),q=Math.sin(th);
-    for(let i=0;i<=RTW;i++){const ph=2*Math.PI*i/RTW;T[j*(RTW+1)+i]=1+ROUNDK*(f(Math.sin(ph)*q,y,Math.cos(ph)*q)-1);}}
-  return ROUNDTAB=T;};
-/* built while the page is idle where a world takes the body, so the first round body made does not stall a frame for the
-   quarter of a second the table takes (beto's review of run 2026-11-17-claude-e510); Meridian, which takes no body, builds nothing */
-if(typeof BODYON!=="undefined"&&BODYON&&typeof THREE!=="undefined"&&typeof requestIdleCallback==="function")requestIdleCallback(()=>roundTab(),{timeout:5000});
-const HEADSHAPE={round:(x,y,z)=>{const T=roundTab(),l=Math.hypot(x,y,z)||1;let u=Math.atan2(x/l,z/l)/(2*Math.PI);if(u<0)u+=1;
-  const fu=u*RTW,fv=Math.acos(Math.max(-1,Math.min(1,y/l)))/Math.PI*RTH,i=Math.min(RTW-1,Math.floor(fu)),j=Math.min(RTH-1,Math.floor(fv)),a=fu-i,b=fv-j,W=RTW+1;
-  return (T[j*W+i]*(1-a)+T[j*W+i+1]*a)*(1-b)+(T[(j+1)*W+i]*(1-a)+T[(j+1)*W+i+1]*a)*b;}};
-/* his chin's shadow on the round head, on the skin: how much of it lies at a spot, 0 to 1, for a strength S. It starts at
-   the lower edge of his jaw (from the jaw's corner forward and across under the chin, as seen from the front), darkest at
-   that edge and gone a quarter of a radius below it, reaching less far toward the corner */
+/* the round head's table is worked out while the page is idle where a world takes the body, so the first body made does not wait
+   for it; a world that takes no body builds nothing */
+if(typeof BODYON!=="undefined"&&BODYON&&typeof THREE!=="undefined"&&typeof requestIdleCallback==="function")requestIdleCallback(()=>headForm("round"),{timeout:5000});
+/* his chin's shadow on the round head, on the skin: how much of it lies at a spot, 0 to 1, for a strength S (chinShade) */
 /* AND ITS COLOUR IS A SHADOW'S, NOT A DARKER SKIN'S (the owner's answer of 2026-11-17, from pili's review of run
    2026-11-17-claude-e510): half a brown skin is the brown hair's own colour and reads as a beard. So the skin is taken down
    further in green than in red and blue, toward a cool rose that no hair colour has, and by no more than ROUNDDROP of
