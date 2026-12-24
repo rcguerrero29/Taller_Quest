@@ -13509,6 +13509,14 @@ function findChromium() {
              none. Only that: this engine refuses nothing, and all that one says is that it does not know a kind this one knows.
              It ends by itself, once the engine before knows the kind, and a fault of any other sort beside it ends it at once */
           const refuses = q => q.evaluate(() => typeof OUTLBAD !== 'undefined' ? OUTLBAD.map(f => { const m = /^\S+ front \d+ piece \d+ kind is "([a-z]+)", and a piece is /.exec(f.msg); return f.rule === 'front' && m ? m[1] : '!' + f.msg; }) : []);
+          /* A PERSON ON PLAIN FLOOR (floor:true in WNPC): the engine before this change may not know the word, and then draws the
+             person's letter as a thing on the street. Its page is given what the word means, a "." at that one square, and nothing
+             else: any other square, and this engine's own drawing of that one, are still held pixel for pixel */
+          const knowsFloor = /floor===true/.test(before.files['engine/engine.js'] || ''); let floored = [];
+          const plainFloor = () => { const out = [];
+            Object.keys(WNPC).forEach(id => { const w = WORLDS[id]; if (w) Object.keys(WNPC[id]).forEach(ch => { if (WNPC[id][ch].floor !== true) return;
+              w.rows0.forEach((row, y) => [...row].forEach((c, x) => { if (c === ch && w.rows[y][x] === ch) { w.rows[y] = w.rows[y].slice(0, x) + '.' + w.rows[y].slice(x + 1); out.push(id + ' ' + x + ',' + y); } })); }); });
+            return out; };
           const newKinds = [...new Set(await refuses(o))], ours = await p.evaluate(ks => ks.every(k => Object.prototype.hasOwnProperty.call(typeof OLFRONT === 'object' ? OLFRONT : {}, k)), newKinds), wordOff = new Set();
           const unread = newKinds.length && ours && !(await refuses(p)).length ? await p.evaluate(() => Object.keys(OUTLINES)) : [];
           /* the plan drawn now, kept in the page, with a fingerprint for each 10×10 block of it; where your own door is and
@@ -13555,6 +13563,7 @@ function findChromium() {
             const when = grown ? 'with every district open and every quest still to do' : 'at the start of a game';
             const grow = g2 => { if (g2 && typeof CHAPTERS !== 'undefined' && Array.isArray(CHAPTERS) && typeof applyGrowth === 'function') { done.clear(); chSeen = CHAPTERS.length; applyGrowth(); } return true; };
             await p.evaluate(grow, grown); await o.evaluate(grow, grown);
+            if (!knowsFloor) floored = await o.evaluate(plainFloor);   /* after every rebuild, which gives the letter back */
             const places = await p.evaluate(() => __mqMap.placesNow()), bads = [], own = (oldPages ? [] : await p.evaluate(() => __mqPages())).concat(unread);
             for (const pl of places) {
               if (own.includes(pl.id)) { (unread.includes(pl.id) ? wordOff : pageOff).add(pl.name); continue; }
@@ -13591,6 +13600,7 @@ function findChromium() {
           }
           if (oErr.length) MP.push('the engine before this change threw while its maps were drawn for the comparison: ' + oErr[0]);
           if (pageOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' draws no page of its own, so the map in ' + [...pageOff].join(', ') + ' was not held to it');
+          if (floored.length) MN.push('COUNT-ONLY: the engine at ' + before.base + ' does not know floor:true, so its page was given plain floor under ' + floored.length + ' person(s): ' + floored.join('; '));
           if (wordOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' does not know a front piece of kind ' + newKinds.join(', ') + ', so it stands no building in ' + [...wordOff].join(', ') + ', and the map there was not held to it');
           MN.push('COUNT-ONLY: the map was held pixel for pixel against the engine at ' + before.base + ' in ' + placesHeld + ' place(s) with nothing chosen (' + ringsHeld + ' of them at a door where a marker stands, where 16 px round that door may differ) and with ' + destsHeld + ' destination(s) chosen' + (before.same ? ' — that engine is this one, byte for byte, so this is green by construction' : ''));
         }
@@ -14582,11 +14592,11 @@ function findChromium() {
             const F = window.__fadeKit = { kept: [], drew: { petal: false, leash: false, marks: [] }, cur: null };
             if (typeof PETALS !== 'undefined' && typeof PETAL_MS === 'number') {
               F.kept = PETALS.filter(q => q.w === world); for (let k = PETALS.length - 1; k >= 0; k--) if (PETALS[k].w === world) PETALS.splice(k, 1);
-              F.petal = { w: world, x: px, y: py, t: __clk.WD() - PETAL_MS + 1500, s: 7 }; PETALS.push(F.petal); }
-            if (typeof DECALS !== 'undefined') { F.mark = { world, x: px, y: py, kind: 'hole', until: __clk.WD() + 1500 }; DECALS.push(F.mark); }
+              F.petal = { w: world, x: px, y: py, t: __clk.WD(), s: 7 }; PETALS.push(F.petal); }
+            if (typeof DECALS !== 'undefined') { F.mark = { world, x: px, y: py, kind: 'hole', until: __clk.WD() + 60000 }; DECALS.push(F.mark); }
             const dog = typeof CRIT !== 'undefined' && typeof isDog === 'function' ? CRIT.find(isDog) : null;
             if (dog) { F.dog = dog; F.was = { world: dog.world, x: dog.x, y: dog.y, fx: dog.fx, fy: dog.fy, next: dog.next, sit: dog.sit, task: dog.task, follow: dog.follow, leashT: dog.leashT };
-              Object.assign(dog, { world, x: px, y: py, fx: px, fy: py, next: __clk.W() + 60000, sit: true, task: null, follow: false, leashT: __clk.W() + 1500 }); }
+              Object.assign(dog, { world, x: px, y: py, fx: px, fy: py, next: __clk.W() + 60000, sit: true, task: null, follow: false, leashT: __clk.W() + 60000 }); }
             /* a flat camera, watched as it paints: what each frame drew, kept once the frame is done */
             const dr = draw, pt = petalTrail, ps = petalShape, dl = drawLeash, dd = drawDecal; let inTrail = false;
             draw = function () { F.cur = { petal: false, leash: false, marks: [] }; try { return dr.apply(this, arguments); } finally { F.drew = F.cur; F.cur = null; } };
@@ -14603,8 +14613,11 @@ function findChromium() {
                 leash: !F.dog ? null : leash ? F.dog.leashT - __clk.W() : 'gone' }; };
             return { cam: camMode === '3d' ? 'in the 3D camera' : 'in the ' + camMode + ' camera', petal: !!F.petal, mark: !!F.mark, dog: !!F.dog }; }, w < 1280);
           await rafs(p, 3);
-          /* drawn, then held 2.5 s: read the instant the map opens, and in the frame after it closes */
-          const fb = await p.evaluate(() => { const l = __fade(); document.getElementById('mapbtn').click(); return l; });
+          /* drawn with time to spare, so a slow machine's three frames cannot use it up; given their 1.5 s in the same breath as the
+             map opens, then held 2.5 s: read the instant it opens, and in the frame after it closes */
+          const fb = await p.evaluate(() => { const F = __fadeKit;
+            if (F.petal) F.petal.t = __clk.WD() - PETAL_MS + 1500; if (F.mark) F.mark.until = __clk.WD() + 1500; if (F.dog) F.dog.leashT = __clk.W() + 1500;
+            const l = __fade(); document.getElementById('mapbtn').click(); return l; });
           await p.waitForTimeout(2500);
           const fa = await p.evaluate(() => new Promise(res => { const c = document.getElementById('mapClose'); if (c) c.click(); else document.getElementById('mapov').hidden = true;
             requestAnimationFrame(() => res(__fade())); }));
@@ -18451,7 +18464,8 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
       const carried = await op.evaluate(() => (JSON.parse(localStorage.getItem(SK('1')) || '{}') || {}).w);
       if (carried !== odd) IR.push('a save whose place is called "' + odd + '" could not be planted — the game holds "' + carried + '" — so nothing was measured, which is not a pass');
       else {
-        try { await op.click('#continueBtn', { timeout: 5000 }); } catch (e) { oErr.push('Continue could not be pressed: ' + String(e.message || e).split('\n')[0]); }
+        /* 30 s, not 5: only how long a slow machine is waited for; a Continue that cannot be pressed is still said */
+        try { await op.click('#continueBtn', { timeout: 30000 }); } catch (e) { oErr.push('Continue could not be pressed: ' + String(e.message || e).split('\n')[0]); }
         await until(op, () => !document.getElementById('world').hidden, null, 2100); await rafs(op);
         const r = await op.evaluate(() => ({ w: String(world), shown: !document.getElementById('world').hidden }));
         if (oErr.length || !r.shown || r.w === odd) IR.push('a save whose place is called "' + odd + '" — a name every object answers to — ' +
