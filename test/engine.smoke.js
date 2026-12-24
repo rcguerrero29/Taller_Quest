@@ -4723,7 +4723,7 @@ function findChromium() {
   /* the motorbike's records: read here unless --records-elsewhere is given in a tree that does not keep them (see the top) */
   const tagsHere = (() => { try { return require('fs').readFileSync(require('path').join(__dirname, '..', 'docs', 'TAGS.md'), 'utf8'); } catch (e) { return ''; } })();
   if (recordsElsewhere && /BIKEAT/.test(tagsHere)) fails.push('--records-elsewhere was given, and this tree\'s docs/TAGS.md records the motorbike (BIKEAT), so its records are here and are read');
-  else if (recordsElsewhere) console.log('  COUNT-ONLY: the motorbike\'s records were not read: --records-elsewhere, and this tree\'s docs/TAGS.md does not record it');
+  else if (recordsElsewhere) console.log('  COUNT-ONLY: the motorbike\'s records, and the diagonal steps\', were not read: --records-elsewhere, and this tree\'s docs/TAGS.md does not record the motorbike');
   const records = !(recordsElsewhere && !/BIKEAT/.test(tagsHere));
   {
     const bikeBoot = require('./lib/bike-boot.js');
@@ -4748,7 +4748,7 @@ function findChromium() {
      four-way. The check is test/lib/diagonal.js, a file of its own so a fault can be planted against it alone. */
   {
     const diagonal = require('./lib/diagonal.js');
-    const DG = await diagonal({ browser, file, boot });
+    const DG = await diagonal({ browser, file, boot, records });
     fails.push(...DG.map(m => 'diagonal steps: ' + m));
   }
 

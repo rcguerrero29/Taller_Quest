@@ -79,11 +79,12 @@ const DIAG = { upleft: ['ArrowUp', 'ArrowLeft', -1, -1], upright: ['ArrowUp', 'A
 const PACKDIAG = /^([ \t]*)(?:const|let|var)[ \t]+DIAGTAKE[ \t]*=/gm;
 
 /* ── 1 · in plain node ── */
-function recordFaults() {
+function recordFaults(records) {   /* records false: the engine's own two lines alone, in a tree that keeps no documents of this */
   const F = [], read = f => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return ''; } };
   const src = read('engine/engine.js');
   if (!src.split('\n').includes('const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};')) F.push('DIRS is not the four straight ways, word for word; the diagonals are a table beside it');
   if (!/^const DIAGS=/m.test(src)) F.push('engine/engine.js has no table of the four diagonals (const DIAGS=)');
+  if (!records) return F;
   if (!read('docs/TAGS.md').split('\n').some(l => /^\| /.test(l) && l.includes('pack `DIAGTAKE`') && l.includes('`DIAGONAL STEPS`'))) F.push('docs/TAGS.md has no row for DIAGTAKE');
   const nw = read('docs/NEW-WORLD.md');
   if (!nw.split('\n').some(l => /\bPETPASS PLANTDIALS\b/.test(l) && /\bDIAGTAKE\b/.test(l))) F.push('docs/NEW-WORLD.md does not list DIAGTAKE among what a pack may declare');
@@ -113,8 +114,8 @@ function everyStep() {
   return { n, s: out.join('') };
 }
 
-async function diagonalCheck({ browser, file, boot, alone }) {
-  const F = recordFaults(), said = [];
+async function diagonalCheck({ browser, file, boot, alone, records = true }) {   /* records: false only from --records-elsewhere (test/engine.smoke.js) */
+  const F = recordFaults(records), said = [];
   const i = process.argv.indexOf('--base'), ref = i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'origin/main';
   let base = null; try { base = execFileSync('git', ['-C', ROOT, 'show', ref + ':engine/engine.js'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }); }
   catch (e) { F.push('the engine at ' + ref + ' could not be read, so the switch-off page was held to nothing: fetch it first (git fetch origin), or name with --base a commit this clone holds'); }
