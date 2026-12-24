@@ -1784,7 +1784,7 @@ function t3SitCut(g,M,levels){
    the very geometry it was made with again. Each piece it was made with is let go by the graphics card while the bent one is worn,
    so a body made again while he rides (his clothes changed) leaves nothing behind (t3Dispose disposes what is worn) */
 function t3SitCloth(B,k){const U=B.userData,sp=U.joints.spine,H=U.skel.build.height;
-  if(!(k>0)){if(U.cloth){U.cloth.parts.forEach(q=>{q.o.geometry.dispose();q.o.geometry=q.rest;});U.cloth=null;}return;}
+  if(!(k>0)){if(U.cloth){U.cloth.parts.concat(U.cloth.seat||[]).forEach(q=>{q.o.geometry.dispose();q.o.geometry=q.rest;});U.cloth=null;}return;}
   if(!U.cloth){const levels=[];for(let y=SITWAIST.from;y<=SITWAIST.to+1e-9;y+=SITWAIST.cut)levels.push(y*H);
     let low=0;const parts=sp.children.filter(o=>o.isMesh).map(o=>{o.updateMatrix();const rest=o.geometry,M=o.matrix.clone(),back=M.clone().invert(),g=t3SitCut(rest,M,levels);
       if(o.userData.wears==="shirt"){rest.computeBoundingBox();low=Math.min(low,rest.boundingBox.clone().applyMatrix4(M).min.y);}
@@ -1799,6 +1799,24 @@ function t3SitCloth(B,k){const U=B.userData,sp=U.joints.spine,H=U.skel.build.hei
       const a=-f*k*(1-ease((v.y-a0)/(a1-a0))),c=Math.cos(a),s=Math.sin(a);   /* turned back by the lean his back has on his hips, all of it below the waist and none above */
       turn(v,c,s).applyMatrix4(q.back);turn(n,c,s).applyMatrix3(q.nback).normalize();P.setXYZ(i,v.x,v.y,v.z);N.setXYZ(i,n.x,n.y,n.z);}
     P.needsUpdate=N.needsUpdate=true;q.o.geometry.computeBoundingSphere();});}
+/* THE SEAT OF HIS TROUSERS AGAINST THE COVER (mq-v393). He sits back until he is against the cover behind the seat (SITPOSE.back), and cloth and
+   what is in it give where they lean on something hard: the roundness at the back of his hips is pressed flat where it would go into the cover,
+   and nowhere else. The cover is taken as the curve from its front edge up to its top, the two points the motorbike says of it, and he is pressed
+   to the plane that touches that curve on the way he goes least into it. `place` puts a point of the motorbike's frame in the world. Worked
+   out again only when he moves against the motorbike; a motorbike that says no cover presses nothing */
+function t3SitPress(B,place){const C=B.userData.cloth,lib=t3BikeModel(),P=lib&&lib.points,J=B.userData.joints;if(!C||!P||!P.cover||!P.cover_front)return;
+  const V=THREE.Vector3;if(!C.seat){const o=J.hips.children.find(q=>q.isMesh&&q.userData.wears==="trousers");if(!o)return;const rest=o.geometry,g=rest.clone();rest.dispose();o.geometry=g;C.seat={o,rest,was:null};}
+  const S=C.seat,o=S.o;o.updateWorldMatrix(true,false);const M=o.matrixWorld,back=M.clone().invert(),O=new V(...place([0,0,0])),up=new V(0,1,0),on=new V(...place([0,0,1])).sub(O);
+  const [,y1,z0]=P.cover,[,y0,z1]=P.cover_front,a=Math.max(1e-4,z1-z0),b=Math.max(1e-4,y1-y0),mid=new V().setFromMatrixPosition(M).sub(O).addScaledVector(up,-y0).addScaledVector(on,-z0),N=new V();
+  /* how far his hips, round as they are made, go into the cover the way `t` points (0 forward, a quarter turn up), and the way that is least: he is pressed that way */
+  const into=t=>{N.copy(on).multiplyScalar(Math.cos(t)).addScaledVector(up,Math.sin(t));const m=M.elements,r=c=>N.x*m[c]+N.y*m[c+1]+N.z*m[c+2];return Math.hypot(a*Math.cos(t),b*Math.sin(t))+Math.hypot(r(0),r(4),r(8))-N.dot(mid);};
+  let lo=0,hi=Math.PI/2;for(let i=0;i<24;i++){const p=lo+(hi-lo)/3,q=hi-(hi-lo)/3;if(into(p)<into(q))hi=q;else lo=p;}
+  const t=(lo+hi)/2;into(t);const off=N.dot(O.addScaledVector(up,y0).addScaledVector(on,z0))+Math.hypot(a*Math.cos(t),b*Math.sin(t));
+  const key=new THREE.Plane(N.clone(),-off).applyMatrix4(back),now=[key.normal.x,key.normal.y,key.normal.z,key.constant];if(S.was&&S.was.every((v,i)=>Math.abs(v-now[i])<1e-6))return;S.was=now;
+  const R=S.rest.attributes,p=o.geometry.attributes.position,n=o.geometry.attributes.normal,v=new V(),q=new V();
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(R.position,i);q.fromBufferAttribute(R.normal,i);v.applyMatrix4(M);const d=off-N.dot(v);if(d>0){v.addScaledVector(N,d);q.lerp(key.normal.clone().negate(),Math.min(1,d/0.01)).normalize();}
+    v.applyMatrix4(back);p.setXYZ(i,v.x,v.y,v.z);n.setXYZ(i,q.x,q.y,q.z);}
+  p.needsUpdate=n.needsUpdate=true;}
 /* off the motorbike: the hips level again (nothing else of a body on foot turns them) and his clothes as they were made; his back,
    neck and head are his stance's */
 function t3SitOff(B){B.userData.joints.hips.rotation.x=0;t3SitCloth(B,0);}
@@ -1843,7 +1861,7 @@ function t3BikeHands(B,seat){const J=B.userData.joints,lib=t3BikeModel(),P=lib&&
   if(!seat||!seat.place||!J||!J.spine||!J.wrist_l||!J.wrist_r||!P||!P.grip_l||!P.grip_r)return;   /* not seated, or no grips: his arms as his stance left them */
   B.updateWorldMatrix(true,true);
   const G={l:new THREE.Vector3(...seat.place(P.grip_l)),r:new THREE.Vector3(...seat.place(P.grip_r))};
-  J.spine.rotation.x=t3BikeLean(B,G);t3SitHead(B,1);t3SitCloth(B,1);B.updateWorldMatrix(true,true);
+  J.spine.rotation.x=t3BikeLean(B,G);t3SitHead(B,1);t3SitCloth(B,1);B.updateWorldMatrix(true,true);t3SitPress(B,seat.place);
   t3BikeHold(B,G,{l:1,r:1},1);}
 /* both hands on grips G (world points, by side), each by its weight `w`, closed round the grip, which runs toward the other one. `k`: how far into the
    seated pose he is; standing over the bar as he gets on or off, his hands come down onto it from above (HANDHOLD.stand) and turn to the seated
@@ -1900,7 +1918,7 @@ function t3BikeLean(B,G){const J=B.userData.joints,sp=J.spine,keep=sp.rotation.x
    legs are short for the motorbike: standing, his hips are as high as the seat, so he rises on the footpeg to swing over, as the
    pictures show; his arms are short, so the far hand reaches its grip only once he is over the seat). */
 const MOUNTWALK={on:[0.15,0.3],off:[0.83,0.7],round:0.55};   /* the share of the time he walks, from beside it and from in front or behind; where he steps round */
-const MOUNTON={root:[[0,["peg",0.1262,0.0356]],[0.12,["peg",0.0612,0.0156]],[0.3,["seat",0.07,-0.016]],[0.6,["seat",0.04,-0.016]],[0.85,["seat",0.01,-0.006]],[1,"seat"]],
+const MOUNTON={root:[[0,["peg",0.1262,0.0356]],[0.12,["peg",0.0612,0.0156]],[0.3,["seat",0.07,-0.016]],[0.6,["seat",0.04,-0.016]],[0.85,["seat",0.01,-0.01]],[1,"seat"]],
   hips:[[0,"stand"],[0.06,"stand"],[0.25,"peg"],[0.5,"peg"],[0.8,"seat"],[1,"seat"]],
   near:[[0,["peg",0.2112,0.0356]],[0.03,["peg",0.2112,0.0356]],[0.08,["peg",0.1112,0.0488,0.0056]],[0.14,"peg"],[1,"peg"]],
   far:[[0,["peg",0.0412,0.0356]],[0.08,["peg",0.0412,0.0356]],[0.2,["cover",0.1,-0.0192,-0.034]],[0.41,["cover",0,0.1408,-0.064]],[0.56,["cover",-0.13,0.0208,0.026]],[0.72,"peg"],[1,"peg"]],
@@ -1949,7 +1967,7 @@ function t3BikeMount(B){const m=typeof bikeMount==="function"?bikeMount():null;
   /* how far into the seated pose he is: 1 at the key that says "seat", 0 at the lean's next key and beyond, eased at both */
   const seatAt=K.lean.find(q=>q[1]==="seat")[0],by=K.lean.filter(q=>q[0]!==seatAt).reduce((b,q)=>Math.abs(q[0]-seatAt)<Math.abs(b[0]-seatAt)?q:b),
     x=Math.max(0,1-Math.abs(v-seatAt)/Math.abs(by[0]-seatAt)),sit=x*x*(3-2*x);
-  return {sit,crouch:Sk.joints.hips[2]-hy/sc,walk:null,feet:{[near]:foot(near,K.near),[far]:foot(far,K.far)},
+  return {sit,place,crouch:Sk.joints.hips[2]-hy/sc,walk:null,feet:{[near]:foot(near,K.near),[far]:foot(far,K.far)},
     hands:{[near]:t3MountTrack(K.hand.near.map(([t,q])=>[t,[q]]),v)[0],[far]:t3MountTrack(K.hand.far.map(([t,q])=>[t,[q]]),v)[0]},
     grips:{l:new THREE.Vector3(...place(pts.grip_l)),r:new THREE.Vector3(...place(pts.grip_r))},lean:{deg:t3MountTrack(K.lean.map(([t,q])=>[t,[q==="seat"?by[1]:q]]),v)[0],by:by[1]}};}   /* the lean by the keys alone, and the one the seated lean is eased from */
 /* his legs, once his stance is set: his hips tipped by the share of the seated pose he is in, then each ankle reached to where the
@@ -1960,7 +1978,7 @@ function t3BikeMountLegs(B,mo){if(!mo||!mo.feet)return;B.userData.joints.hips.ro
 function t3BikeMountArms(B,mo){const J=B.userData.joints;if(!mo||!J||!J.spine)return;if(!mo.hands){t3HandsOff(B);return;}B.updateWorldMatrix(true,true);
   const tilt=J.hips.rotation.x;let lean=mo.lean.deg*Math.PI/180;
   if(mo.sit>0)lean+=(tilt+t3BikeLean(B,mo.grips)-mo.lean.by*Math.PI/180)*mo.sit;
-  J.spine.rotation.x=lean-tilt;t3SitHead(B,mo.sit);t3SitCloth(B,mo.sit);B.updateWorldMatrix(true,true);
+  J.spine.rotation.x=lean-tilt;t3SitHead(B,mo.sit);t3SitCloth(B,mo.sit);B.updateWorldMatrix(true,true);t3SitPress(B,mo.place);
   t3BikeHold(B,mo.grips,mo.hands,mo.sit);}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
