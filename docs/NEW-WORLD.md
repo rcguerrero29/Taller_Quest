@@ -450,11 +450,13 @@ Say nothing and nothing changes. `node test/lib/bike-seam.js` (no browser) holds
 languages; `tone` `formal`, `polite` or `casual`, told to the player in words. A line may add `area`, `{en,es}`, the place people
 say it (it is read after "said in"), and `say`, what the voice is handed where it reads the writing wrong. A page of them is
 `DOCS.bakery={title:{en:"The bakery",es:"La panadería"},build:()=>linesDoc("bakery")}`, and any other page may hold one line with
-`lineBlock("bread")` among its sections. The writing stands on top, each sound under its piece, the meaning to the side. Listen
+`lineBlock("bread")` among its sections. The writing stands on top, each sound under its piece, the meaning to the side
+(below it, only where a long Spanish or English word leaves no room on a narrow phone). Listen
 and Slower come only where the device has a voice of its own for the language (one that would send the words away is never
 used), and speak only on a tap; with no voice the page says so once and the written sound stays. The most: 200 lines, 24 pages,
-40 lines a page, 16 pieces a line, 16 letters a piece. Everything is refused by default: a bad line alone, a bad page alone, each
-said once at boot (`CRIT lines: …`), and nothing written in a line is ever run or read as markup. Nothing is kept in the save. Copy
+40 lines a page, 16 pieces a line, 16 letters a piece, 28 letters a word of a meaning. Letters nobody sees are refused, those that
+come along with text copied from a web page among them. Everything is refused by default: a bad line alone, a bad page alone, each
+said once at boot (`CRIT lines: …`, the first 20 and then how many more), and nothing written in a line is ever run or read as markup. Nothing is kept in the save. Copy
 and Download on such a page write its headings and not its lines. Say nothing and `engine/lines.js` is not even loaded; a pack that
 declares lines and lists its files anywhere (an offline list, a server's) must add that file. `node test/lib/lines.js` holds every
 rule to a red.
