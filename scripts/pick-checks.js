@@ -91,6 +91,9 @@ const CHECKS = [
      base's engine ({base}), and the record (its rows in the docs and this row) is read in plain node (test/engine.smoke.js
      also calls it) */
   { self: 'test/lib/bike-3d.js', run: 'node test/lib/bike-3d.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/bike-boot.js', 'docs/TAGS.md', 'docs/3D-LOG.md', 'docs/BEAUTIFY.md', 'scripts/pick-checks.js'] },
+  /* stepping diagonally, in a browser: pages of its own lay a small world and declare DIAGTAKE as a pack does; with none
+     declared, every step is held to the base's engine/engine.js ({base}) (test/engine.smoke.js also calls it) */
+  { self: 'test/lib/diagonal.js', run: 'node test/lib/diagonal.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/', 'test/lib/bike-boot.js', 'docs/TAGS.md', 'docs/NEW-WORLD.md', 'scripts/pick-checks.js'] },
   { self: 'test/lib/talk-neighbour.js', run: 'node test/lib/talk-neighbour.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/'] },
   /* lines to learn in another language: their rules in plain node, then pages of its own in a browser (test/engine.smoke.js also
      calls the browser half) */

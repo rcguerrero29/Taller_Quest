@@ -271,7 +271,7 @@ function privateWrite(name, input, listText, pin) {
    each cut back to a whole word so a cut makes no word edge that is not there. A split term's halves sit there.
    Several strings with the same edge are read once, under the first two different strings that have it */
 const EDGE = 512, SEP = '\u0000\n\n';                 /* SEP: no word, no space, a blank line: nothing reads across it */
-const WORD = /[\p{L}\p{N}_]/u;                      /* a word character, as scripts/clean-copy.js reads one */
+const WORD = /[\p{L}\p{N}]/u;                       /* a word character, as scripts/clean-copy.js reads one: never an underscore */
 const tailOf = s => { if (s.length <= EDGE) return s; const w = s.slice(-EDGE); let i = 0; while (i < w.length && WORD.test(w[i])) i++; return w.slice(i); };
 const headOf = s => { if (s.length <= EDGE) return s; const w = s.slice(0, EDGE); let i = w.length; while (i > 0 && WORD.test(w[i - 1])) i--; return w.slice(0, i); };
 function edgesOf(values, tail, head) {
@@ -526,6 +526,13 @@ function selftest() {
   expect('a long phrase split in its middle, between two long fields, is refused', call('mcp__github__create_pull_request', { owner: 'o', repo: 'r', title: 'x '.repeat(400) + T.long.slice(0, 20), head: 'f', base: 'd', body: T.long.slice(20) + ' y'.repeat(400) }), false, /rule #15 of the private list, across fields \(title and body\)/);
   expect('a term whole where a long string\'s edge is cut, after a word it is part of, makes no word edge: passes', call('mcp__github__create_pull_request', { owner: 'o', repo: 'r', title: 'b'.repeat(600) + T.town + ' ' + 'c'.repeat(511 - T.town.length), head: 'f', base: 'd', body: 'clean' }), true);
   expect('a long word ending in half a term, then the rest, is no word edge: passes', call('mcp__github__create_pull_request', { owner: 'o', repo: 'r', title: 'b'.repeat(700) + T.town.slice(0, 6), head: 'f', base: 'd', body: T.town.slice(6) + ' is the rest' }), true);
+  /* an underscore was read as a letter: a listed word in Markdown's italics or bold, or as a word of a code name, went
+     out in a posted text, and half of one after an underscore at a long title's end was cut away before the join */
+  ['_' + T.who, T.who + '_', '_' + T.who + '_', '__' + T.who, T.who + '__', '__' + T.who + '__', T.who.toLowerCase() + '_count'].forEach((s, i) =>
+    expect('a posted text holding a term an underscore touches is refused (' + ['before', 'after', 'both sides', 'two before', 'two after', 'two on both sides', 'one word of a code name'][i] + ')',
+      call('mcp__github__add_issue_comment', { issue_number: 1, body: body(s) }), false, /rule #3 .*, in body line 2$/));
+  expect('a code name that only holds a term\'s letters inside a longer word passes', call('mcp__github__add_issue_comment', { issue_number: 1, body: body(T.who.toLowerCase() + 'es_count and max_' + T.who.toLowerCase() + 'es') }), true);
+  expect('half a term after an underscore, at the end of a long title, then the rest, is refused', call('mcp__github__create_pull_request', { title: 'b'.repeat(700) + '_' + T.who.slice(0, 3), head: 'f', base: 'd', body: T.who.slice(3) + ' is the rest' }), false, /rule #3 .*, across fields \(title and body\)/);
   expect('one string is never joined to itself (its end and its own start)', call('mcp__x__write_note', { note: T.town.slice(6) + ' then ' + T.town.slice(0, 6), other: 'x' }), true);
   expect('a write with too many strings to join every two in time is refused, not read in part', call('mcp__Google_Sheets__update_values', { spreadsheetId: 's', values: Array.from({ length: 3000 }, (_, i) => ['cell ' + i]) }), false, /3001 strings, too many to read every two of them joined.*split it/);
   const nb = stringsOf({ a: true, b: 7 });

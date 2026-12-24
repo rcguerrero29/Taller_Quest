@@ -388,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT LINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT LINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -470,6 +470,14 @@ rails and stops, with plain floor beside it). `ride` is exactly `true` or it is 
 (`CRIT bike: ride: …`, `edge: …` or `land: …`) and that way out is not ridden through. Every other way out (a door, a stair, a
 way out that says nothing, the map's travel, the tram) still gets him off first. Read only where a motorbike is parked; say
 nothing and nothing changes. Held by `node test/lib/bike-3d.js --index index.html`, sentence 21.
+
+**`DIAGTAKE`** (config.js or maps.js, a list, mq-v388) — who may step diagonally in your world: `const DIAGTAKE=["player"];`.
+`player`, the person you steer, is the only word so far. Two arrow keys (or two of W A S D) held together walk him diagonally,
+and the on-screen pad's four blank corners become buttons, named in your language (`diag` in your `UI`, or the engine's own
+words). A diagonal takes as long as it is long, so he is no faster. It needs its own square and both squares it passes between
+open; where it is shut he slides along whichever way is open, and between two corners that touch he stays. A door and
+a tram's stop are stepped into straight, and he slides past one while his other way is open; the motorbike rides four ways, and
+the joystick and a swipe still say four. Say nothing and nothing changes: no buttons, and the last key pressed wins, as before. Held by `node test/lib/diagonal.js --index index.html`.
 
 **`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
 `const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a
