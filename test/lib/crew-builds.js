@@ -1,5 +1,5 @@
 'use strict';
-/* THE CREW BUILDS WHAT YOU CHOOSE — the check (engine/crew-builds.js, mq-v389).
+/* THE CREW BUILDS WHAT YOU CHOOSE — the check (engine/crew-builds.js, mq-v392).
 
    Run alone: `node test/lib/crew-builds.js` asks the rules, in plain node; `--index <shell>` asks the browser half too. The browser
    half is also called from test/engine.smoke.js, in the part `rest`.

@@ -1,4 +1,4 @@
-/* ═══════════ THE CREW BUILDS WHAT YOU CHOOSE (mq-v389) ═══════════
+/* ═══════════ THE CREW BUILDS WHAT YOU CHOOSE (mq-v392) ═══════════
    A pack may keep an empty LOT in one of its worlds, name the person who builds on it, and offer a few ready-made BUILDS. The
    player talks to that person, sees the looks, picks one, and it stands in the 3D camera; he may change it or clear the lot
    whenever he likes. A lot that offers one build shows that one, with nothing to choose; the flat cameras mark its place. The builder is ordinary code: nothing is fetched, nothing is run from the data, and a build ships with

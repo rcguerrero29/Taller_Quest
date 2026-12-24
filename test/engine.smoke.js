@@ -4723,7 +4723,7 @@ function findChromium() {
   /* the motorbike's records: read here unless --records-elsewhere is given in a tree that does not keep them (see the top) */
   const tagsHere = (() => { try { return require('fs').readFileSync(require('path').join(__dirname, '..', 'docs', 'TAGS.md'), 'utf8'); } catch (e) { return ''; } })();
   if (recordsElsewhere && /BIKEAT/.test(tagsHere)) fails.push('--records-elsewhere was given, and this tree\'s docs/TAGS.md records the motorbike (BIKEAT), so its records are here and are read');
-  else if (recordsElsewhere) console.log('  COUNT-ONLY: the motorbike\'s records were not read: --records-elsewhere, and this tree\'s docs/TAGS.md does not record it');
+  else if (recordsElsewhere) console.log('  COUNT-ONLY: the motorbike\'s records, and the diagonal steps\', were not read: --records-elsewhere, and this tree\'s docs/TAGS.md does not record the motorbike');
   const records = !(recordsElsewhere && !/BIKEAT/.test(tagsHere));
   {
     const bikeBoot = require('./lib/bike-boot.js');
@@ -4742,6 +4742,16 @@ function findChromium() {
     fails.push(...B3.map(m => 'the motorbike parked in 3D: ' + m));
   }
 
+  /* ---- STEPPING DIAGONALLY, ONLY WHERE A WORLD ASKS (mq-v388, engine/engine.js grep "DIAGONAL STEPS") ----
+     With no DIAGTAKE every step is the base engine's; on pages of its own that declare it, two keys or the pad's corners step
+     one diagonal square at a straight walk's pace, never between two corners that touch, and the motorbike and the drone stay
+     four-way. The check is test/lib/diagonal.js, a file of its own so a fault can be planted against it alone. */
+  {
+    const diagonal = require('./lib/diagonal.js');
+    const DG = await diagonal({ browser, file, boot, records });
+    fails.push(...DG.map(m => 'diagonal steps: ' + m));
+  }
+
   /* ---- A NEIGHBOUR WHO STEPS UP BESIDE YOU, OR STEPS AWAY, IS OFFERED BY TALK, OR NO LONGER (mq-v366) ----
      A wanderer's finished step that starts or ends beside the hero asks again who is there. The check is
      test/lib/talk-neighbour.js, a file of its own so a fault can be planted against it alone. */
@@ -4751,7 +4761,18 @@ function findChromium() {
     fails.push(...TN.map(m => 'a neighbour beside you: ' + m));
   }
 
-  /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v389) ----
+  /* ---- LINES TO LEARN IN ANOTHER LANGUAGE (mq-v391) ----
+     On pages of the check's own, with voices standing in for the device's: how a line looks at 390 and 1280 in both languages,
+     which voice speaks and when it stops, a device with no voice, and a pack that declares no lines loading and saving as before.
+     The check is test/lib/lines.js, a file of its own so a fault can be planted against it alone; its rules are asked there in
+     plain node too. */
+  {
+    const linesToLearn = require('./lib/lines.js');
+    const LT = await linesToLearn({ browser, file, boot });
+    fails.push(...LT.map(m => 'lines to learn: ' + m));
+  }
+
+  /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v392) ----
      On a street of the check's own: choosing, changing and clearing a build, somebody in the way, the save, the page he shows,
      and a pack that keeps no lots loading and saving as before. The check is test/lib/crew-builds.js, a file of its own so a
      fault can be planted against it alone; its rules are asked there in plain node too. */

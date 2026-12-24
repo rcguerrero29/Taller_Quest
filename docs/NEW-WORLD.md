@@ -378,7 +378,7 @@ became visible once a second world existed:
 |---|---|---|
 | `WORLD_DEFS` | maps.js | every room, as rows of glyphs |
 | `PORTALS` | maps.js | which glyph in which world leads where |
-| `WNPC` | maps.js/npcs.js | which glyph in which world is which person; the glyph is drawn on the map as a small thing on the street, unless the person says `floor:true` (mq-v389) and stands on plain floor |
+| `WNPC` | maps.js/npcs.js | which glyph in which world is which person; the glyph is drawn on the map as a small thing on the street, unless the person says `floor:true` (mq-v391) and stands on plain floor |
 | `NPCE` `NPCN` `NPCLOOK` | npcs.js | emoji, names (en/es), and the look of every person |
 | `QEN` `QES` `FQEN` `FQES` | quests.*.js | the quests, both languages |
 | `UI` | strings.js | every UI string — **about eighty keys, not one line.** `applyLang()` bare-dereferences ~82 of them; a missing key is a crash on the title screen, not a blank label. Copy Meridian's file whole and edit the words (measured 2026-09-10, `docs/GAUGE.md`) |
@@ -388,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT LINES CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -443,7 +443,25 @@ nothing and says so, until the flat cameras' slice. Nothing is drawn and nothing
 Say nothing and nothing changes. `node test/lib/bike-seam.js` (no browser) holds every rule to a red on its own plant, and
 `node test/lib/bike-boot.js --index index.html` (a browser, also called from `test/engine.smoke.js`) the boot.
 
-**`CREWLOTS` and `CREWBUILDS`** (a file of the pack's own, before `engine/boot.js`; mq-v389) — an empty lot, the person who
+**`LINES`** (a file of the pack's own, before `engine/boot.js`; mq-v391) — lines to learn in another language:
+`const LINES={v:1,sets:[{id:"bakery",learn:"ja",name:{en:"At the bakery",es:"En la panadería"},lines:["bread"]}],`
+`lines:[{id:"bread",learn:"ja",parts:[["パンを","pan o"],["ください。","kudasai."]],mean:{en:"Bread, please.",es:"Pan, por favor."},tone:"polite"}]};`
+`learn` is `ja`, `es` or `en`; `parts` the line in pieces, each its writing and its sound in Latin letters; `mean` in both
+languages; `tone` `formal`, `polite` or `casual`, told to the player in words. A line may add `area`, `{en,es}`, the place people
+say it (it is read after "said in"), and `say`, what the voice is handed where it reads the writing wrong. A page of them is
+`DOCS.bakery={title:{en:"The bakery",es:"La panadería"},build:()=>linesDoc("bakery")}`, and any other page may hold one line with
+`lineBlock("bread")` among its sections. The writing stands on top, each sound under its piece, the meaning to the side
+(below it, only where a long Spanish or English word leaves no room on a narrow phone). Listen
+and Slower come only where the device has a voice of its own for the language (one that would send the words away is never
+used), and speak only on a tap; with no voice the page says so once and the written sound stays. The most: 200 lines, 24 pages,
+40 lines a page, 16 pieces a line, 16 letters a piece, 28 letters a word of a meaning. Letters nobody sees are refused, those that
+come along with text copied from a web page among them. Everything is refused by default: a bad line alone, a bad page alone, each
+said once at boot (`CRIT lines: …`, the first 20 and then how many more), and nothing written in a line is ever run or read as markup. Nothing is kept in the save. Copy
+and Download on such a page write its headings and not its lines. Say nothing and `engine/lines.js` is not even loaded; a pack that
+declares lines and lists its files anywhere (an offline list, a server's) must add that file. `node test/lib/lines.js` holds every
+rule to a red.
+
+**`CREWLOTS` and `CREWBUILDS`** (a file of the pack's own, before `engine/boot.js`; mq-v392) — an empty lot, the person who
 builds on it, and the ready-made builds a player may choose between:
 `const CREWLOTS=[{id:"corner-lot",world:"yard",x:6,y:3,w:3,h:2,step:[5,4],crew:"mason",builds:["tent","hut"]}];`
 `const CREWBUILDS={v:1,builds:[{id:"tent",name:{en:"The tent",es:"La carpa"},tell:{en:"…",es:"…"},stages:[{parts:[…]},{parts:[…]}]}]};`
@@ -469,6 +487,14 @@ rails and stops, with plain floor beside it). `ride` is exactly `true` or it is 
 (`CRIT bike: ride: …`, `edge: …` or `land: …`) and that way out is not ridden through. Every other way out (a door, a stair, a
 way out that says nothing, the map's travel, the tram) still gets him off first. Read only where a motorbike is parked; say
 nothing and nothing changes. Held by `node test/lib/bike-3d.js --index index.html`, sentence 21.
+
+**`DIAGTAKE`** (config.js or maps.js, a list, mq-v388) — who may step diagonally in your world: `const DIAGTAKE=["player"];`.
+`player`, the person you steer, is the only word so far. Two arrow keys (or two of W A S D) held together walk him diagonally,
+and the on-screen pad's four blank corners become buttons, named in your language (`diag` in your `UI`, or the engine's own
+words). A diagonal takes as long as it is long, so he is no faster. It needs its own square and both squares it passes between
+open; where it is shut he slides along whichever way is open, and between two corners that touch he stays. A door and
+a tram's stop are stepped into straight, and he slides past one while his other way is open; the motorbike rides four ways, and
+the joystick and a swipe still say four. Say nothing and nothing changes: no buttons, and the last key pressed wins, as before. Held by `node test/lib/diagonal.js --index index.html`.
 
 **`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
 `const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a

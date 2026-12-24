@@ -2277,3 +2277,66 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Cost**: 2244 triangles alone (2164 before), still one mesh and its name; with a palm, two names. No light of its own any more.
 - **Not done.** A pitched roof is held at its highest point under the canopy, not along its slope, so a canopy that would just clear
   the slope can still be refused; it is never let through one.
+
+### 2026-12-24 · the ridden motorbike shows through with its rider (mq-v387)
+- **Asked** (a finding of 2026-12-23, taken up on 2026-12-24): behind a building, or under a roof, that has gone see-through, the
+  rider shows clearly and the motorbike under them almost vanishes. It has to show as its rider does; a parked one stays as it was.
+- **The cause.** What goes see-through is drawn last and lets through about a third of what is behind it (`T3GHOST`, 0.68). The person
+  you steer is drawn a second time after it, over the street with the depth cleared (`t3BodyThrough`), so it never tints them. That
+  second drawing holds only what is on layer 1, and the motorbike was not. Measured on the test street, in its own pixels: 0% of the
+  motorbike kept the colour it has in the open, behind the building and under the roof, and 100% of its rider.
+- **Built.** `engine/engine3d.js`, grep `THE MOTORBIKE UNDER HIM IS PART OF HIM`: while it is ridden, and while the rider steps on or off
+  it, the motorbike drawn that frame joins the second drawing. It leaves the same mark on the screen as the rider's parts and is drawn
+  first, so whoever stands nearer still stands in front of it, the animals too. Its panes are drawn again only over the two of them,
+  so none is laid twice on the street. `t3Body` says when, from the seat and the movement that pose the body (`userData.astride`).
+- **It changes the open street too, for the better.** The rider used to be painted whole over the motorbike there: seen from the front,
+  the bar, the mirrors, the screen and the tank were hidden behind them. Drawn together, each hides what is behind it.
+- **The animals nearer the camera, and what floats over them** (found in review, the same day). The first version drew again over the
+  motorbike the bodies of the nearer dogs and cats alone, so it covered their thought bubbles, and a nearer pigeon, butterfly or parrot,
+  bubble and all. A bubble is a flat picture (a sprite), not a shape, and a bird's hangs in the scene beside the bird, so neither was
+  handed on. Now every nearer animal is, and so is what floats over it (a bubble, a note, a heart), each only over the two of them and by
+  its own depth, and all put back as it was after the frame. The rider no longer covers those bubbles either while riding. A person's
+  marks were already in front: they are painted on a card, and a nearer card is drawn again. On foot nothing of this runs.
+- **Checked.** `test/lib/bike-3d.js` sentence 24, on the test street with a canopy six deep: turns 0 and 1, ridden by day and at night,
+  halfway through getting on and off, 97% or more of the motorbike in its own colour behind the building and under the roof, its screen
+  too, and 100% of the rider; a card, a body, a dog, a cat, a pigeon, a butterfly and a parrot nearer the camera stand in front of it, and
+  so do the animals' bubbles; parked, every frame the engine before's, also with an animal nearer the camera than the
+  person on foot. Red first on the engine before, 8 FAIL lines, and on the first version, 10; the plants are in the check's header.
+- **Cost**: one more draw of the motorbike a frame while it is ridden (its body and its panes, two draw calls); nothing otherwise.
+- **Not done.** On a screen too small for bodies the rider is a flat card, which is not drawn a second time: there both are tinted alike,
+  as before. The ground shadow stays on the ground, tinted with it.
+
+### 2026-12-24 · the rider sits as a rider does (mq-v390)
+- **Asked** (confirmed 2026-12-24): the lower back tips forward and the back bends at the waist; the rider leans about 22, 13 and 11
+  degrees at the shortest, middle and tallest height; hands on the grips and feet on the pegs; the shirt clear of the cover behind the
+  seat at every height in the default build; the motorbike itself unchanged. Not asked: the tallest rider's bent knees.
+- **The cause.** The back was one stiff piece hung on level hips, so leaning it swung the shirt's hem back and down: 0.0139 of a square
+  into the cover at the middle height and 0.0339 at the tallest, and in it from height 0.9 up.
+- **Built.** `engine/engine3d.js`, grep `THE RIDING POSE`: a table, `SITPOSE`, says for each height how far the hips tip (13, 10 and 9
+  degrees), how bent the elbows are (135, 120, 118), how far ahead on the seat a deep body sits, how far the front of its clothes is
+  drawn in, and that the head looks 4 degrees down however far the back leans. The lean is still worked out from the arms: it comes to
+  21.7, 13.0 and 11.0. Grep `THE WAIST BENDS`: all that is worn on the torso is cut along level lines at the waist once and bent there,
+  its edge drawn up to the seat (`SITWAIST`). Off the motorbike the pieces made with the body are worn again, not copies of them.
+- **Getting on and off.** The hips, the head and the clothes follow the same share the seated lean already came and went by, so there is
+  no jump at the seat. Where the movement is not drawn at all, the rider is seated, or on foot, at once, as before.
+- **Checked.** `test/lib/bike-3d.js`. Sentence 25 is new: clear of the motorbike seated, on foot corner by corner the engine before's, the
+  clothes changed on the way, no jump; no further into the mirrors nor past the handlebar's back than before, and the hands no deeper
+  into what they hold. Red first on the engine before, 16 FAIL lines; the plants are in the check's header. Sentence 17
+  held the old lean, so three of its numbers are the confirmed ones now, each asked closer than before: the medium rider's lean from
+  15 within 4 to 13 within 1; the medium rider's elbows from 126 within 12 to 120 within 1; and both, asked of the medium rider alone, are
+  asked at every height (22, 13, 11 and 135, 120, 118).
+- **Measured, in squares.** The least gap to the cover behind the seat: 0.0370 at the shortest, 0.0184 at the middle, 0.0018 at the tallest,
+  and clear at every height between, in steps of 0.05. On the way on and off nobody goes deeper into it than before; the middle and
+  tallest riders go less deep.
+- **Cost**: 800 triangles more on a plain shirt while it is ridden (1000 to 1800), 2592 with a jacket (1576 to 4168), cut once each time
+  the rider comes to the seat, 2 to 4 ms in a desktop browser; about 0.3 ms a frame while getting on or off; nothing for one sitting still.
+- **Not done.** The widest build: at the tallest its front goes as far into the bodywork ahead as before (0.0322, 0.0334 before) and into
+  the top of it (0.0180, 0.0183 before; measured finely, where a coarse measure had it clear before), and its trousers 0.0033 into the
+  cover behind (its shirt went 0.0324 in before). At the middle height the side of its shirt, not its hand, goes 0.0090 into a grip
+  (0.0057 before): a third of a pixel on a phone, under the hand. Drawing its front in further takes it out of the bodywork and deeper
+  into the grip, so that is left for the hands' own rebuild. The tallest rider's chest still touches the mirrors (0.0042, and 0.0053
+  before) and comes 0.0078 past the back of the handlebar (0.0117 before), a corner of an apron touches a grip there (0.0092, clear before) and of a
+  jacket too (0.0065, and 0.0027 before), and stepping off it the clothes come 0.0114 into a grip on the way (0.0089 before),
+  and the middle rider's 0.0069 (clear before). With the head
+  turned up, a sliver shows between a jacket's hood and its collar at the front. The angles of the hips and the place on the seat were
+  chosen by eye and by these measures, not taken from a published table.

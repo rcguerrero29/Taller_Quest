@@ -133,6 +133,10 @@ jobs:
       # sentence of two halves, in worlds of the check's own; the game calls the rules when it starts, and no pack declares a BIKEAT.
       - name: The motorbike's parking rules refuse each fault on its own plant, in one sentence that says what is wrong and how to fix it
         run: node test/lib/bike-seam.js
+      # Lines to learn in another language (test/lib/lines.js, grep `function nodeHalf`): each of the seven rules on its own plants,
+      # and nothing in a line ever run. The browser half, how a page looks and when it speaks, runs with the engine's checks.
+      - name: A line to learn is refused for each fault on its own plant, alone and said once, and nothing written in one is ever run
+        run: node test/lib/lines.js
       # What a crew may build on a pack's empty lot (test/lib/crew-builds.js, grep `function nodeHalf`): each of the twelve rules on
       # its own plants, one for each thing it asks, nothing in a build ever run, and how far a part reaches held to the shape builder. The browser half runs
       # with the engine's checks.
