@@ -3018,11 +3018,12 @@ const handAt=(T,v)=>{if(v<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(
    `r`: closed, the held thing's thickness from its middle, which the line goes round in a circle; open, how far the hand is turned out from the
    leg, in radians (handTurn). `slant`: how far slantwise a held rod lies across the palm, further along at the first finger, nearer the heel of
    the hand at the little one */
-function handLine(pose,r,slant){const D=0.02,p=HANDPOSE[pose],R=r+HAND.flesh,made=new Map();
-  const line=from=>{const P=[];let l=0,d=0;const ang=v=>p?p.bends.reduce((a,[at,deg])=>a+deg*Math.PI/180*hsm(at-p.soft/2,at+p.soft/2,v),0)-r*hsm(0.35,1.15,v):Math.min(HAND.most,Math.max(0,v-from)/R);
-    for(let i=0;i<=180;i++){const v=i*D;P.push([l,d,ang(v)]);const m=ang(v+D/2);l+=Math.cos(m)*D;d+=Math.sin(m)*D;}return P;};
-  return (s,a,off)=>{const k=slant?a.toFixed(3):0;let P=made.get(k);if(!P)made.set(k,P=line(HAND.from+(slant?a*Math.tan(slant):0)));let q;
-    if(s<=0)q=[s,0,0];else{const i=Math.min(P.length-2,Math.floor(s/D)),t=s/D-i,A=P[i],B=P[i+1];q=A.map((v,j)=>v+(B[j]-v)*t);}
+function handLine(pose,r,slant){const D=0.02,p=HANDPOSE[pose],R=r+HAND.flesh,tan=Math.tan(slant||0),P=[];
+  if(p){let l=0,d=0;const ang=v=>p.bends.reduce((a,[at,deg])=>a+deg*Math.PI/180*hsm(at-p.soft/2,at+p.soft/2,v),0)-r*hsm(0.35,1.15,v);
+    for(let i=0;i<=180;i++){const v=i*D;P.push([l,d,ang(v)]);const m=ang(v+D/2);l+=Math.cos(m)*D;d+=Math.sin(m)*D;}}
+  /* closed, it is straight, then an arc of R, then straight again, so it is known at once wherever across a slantwise hand it is asked */
+  const at=(s,a)=>{const from=HAND.from+a*tan,c=Math.min(HAND.most,Math.max(0,s-from)/R),on=Math.max(0,s-from-HAND.most*R);return [Math.min(s,from)+R*Math.sin(c)+on*Math.cos(c),R*(1-Math.cos(c))+on*Math.sin(c),c];};
+  return (s,a,off)=>{let q;if(s<=0)q=[s,0,0];else if(!p)q=at(s,a);else{const i=Math.min(P.length-2,Math.floor(s/D)),t=s/D-i,A=P[i],B=P[i+1];q=A.map((v,j)=>v+(B[j]-v)*t);}
     return [a,q[0]-Math.sin(q[2])*off,q[1]+Math.cos(q[2])*off];};}
 /* the thumb's way round a held thing `r` thick: [degrees round it from the palm, across the hand, how far out from lying on it] */
 const handThumb=r=>{const e=158-42*hsm(0.36,0.6,r),g=t=>48+(e-48)*t;return [[g(0),1.10,0.10],[g(0.37),1.0,0.05],[g(0.70),0.87,0.05],[e,0.76,0.02]];};
@@ -3130,6 +3131,10 @@ function bodyMake(skel,lk,build){
     m.position.set(x||0,y||0,z||0);if(s)m.scale.set(s[0],s[1],s[2]);m.userData={wears,base:c};m.layers.enable(1);   /* layer 1: drawn again through walls (t3BodyThrough) */
     m.material.stencilWrite=true;m.material.stencilRef=1;m.material.stencilZPass=THREE.ReplaceStencilOp;J[j].add(m);return m;};
   const cap=(r,len)=>new THREE.CapsuleGeometry(r,Math.max(0.001,len),4,12);
+  /* a forearm, or its sleeve: a limb part whose far end is flatter than its near one, 0.4 as far out, so it closes the wrist inside the hand and does not come
+     out through the back of it, which on thick arms is thinner than the arm is round */
+  const fore=(r,len)=>{const g=cap(r,len),p=g.attributes.position,n=g.attributes.normal,e=-Math.max(0.001,len)/2,k=0.4,v=new THREE.Vector3();
+    for(let i=0;i<p.count;i++)if(p.getY(i)<e){p.setY(i,e+(p.getY(i)-e)*k);v.fromBufferAttribute(n,i);v.y/=k;v.normalize();n.setXYZ(i,v.x,v.y,v.z);}return g;};
   const bone=(a,c)=>{const[,x,y,z]=skel.joints[c];return [Math.hypot(x,y,z),x/2,y/2,z/2];};   /* a limb part spans its joint to the next */
   const at=n=>skel.joints[n].slice(1),sp=at("spine"),ch=at("chest"),nk=at("neck"),hd=at("head");
   /* A JOINT SHOWS where its ball is a shade off the cloth or skin round it: darker on a light colour, lighter on a dark one,
@@ -3139,7 +3144,7 @@ function bodyMake(skel,lk,build){
     return "#"+(l<0.2?c.lerp(new THREE.Color(1,1,1),0.16):c.multiplyScalar(0.8)).getHexString();};
   const nose=col=>"#"+new THREE.Color(col).multiply(new THREE.Color(0.86,0.7,0.64)).getHexString();   /* a warmer, deeper shade of the skin, as a nose catches colour */
   const knob=(j,r,col)=>part(j,new THREE.SphereGeometry(r*1.12,14,10),"joint",shade(col),0,0,0);
-  const M={J,skel,lk,b,H,Lm,part,cap,bone,knob,shade,head:skel.head,C};   /* what a part function is handed */
+  const M={J,skel,lk,b,H,Lm,part,cap,fore,bone,knob,shade,head:skel.head,C};   /* what a part function is handed */
   /* legs: trousers to the ankle, as thick as the card's legs are wide, the knee showing; and a shoe flat under each, its sole
      at the ankle's rest height below the joint, from behind the heel to past the toe's joint */
   ["l","r"].forEach(s=>{
@@ -3383,7 +3388,7 @@ const GARMENTPART={
     ["l","r"].forEach(s=>{let[L,x,y,z]=bone("shoulder_"+s,"elbow_"+s);const ra=Lm.arm*1.25,rf=Lm.forearm*1.3,cuff=0.03*H;
       part("shoulder_"+s,cap(ra,L),"jacket",col,x,y,z);
       [L,x,y,z]=bone("elbow_"+s,"wrist_"+s);const k=(L-cuff)/L;
-      part("elbow_"+s,cap(rf,L-cuff),"jacket",col,x*k,y*k,z*k);   /* the forearm's sleeve, from the elbow to the cuff */
+      part("elbow_"+s,M.fore(rf,L-cuff),"jacket",col,x*k,y*k,z*k);   /* the forearm's sleeve, from the elbow to the cuff */
       part("elbow_"+s,new THREE.CylinderGeometry(rf*0.92,rf*0.92,cuff,16),"jacket",rib,2*x*(1-0.5*cuff/L),2*y*(1-0.5*cuff/L),2*z*(1-0.5*cuff/L));
       part("elbow_"+s,new THREE.SphereGeometry(Math.max(ra,rf)*1.06,14,10),"jacket",M.shade(col),0,0,0);});
     if(row.hood){const n=J.chest.position.clone().add(J.neck.position);   /* the neck joint, in the spine's frame */
@@ -3623,13 +3628,13 @@ const chinShade=(x,y,z,S)=>{if(!(z>0)||!(S>0))return 0;const ax=Math.abs(x);if(a
 const BODYPART={
   /* the arms. LONG: his shirt's sleeve to the wrist, as his card's arms are all shirt. SHORT: a sleeve of his shirt over the
      top of the upper arm, and below it the arm bare, a little thinner than the sleeve was, to the hand */
-  sleeves(M,v){const{part,cap,bone,knob,Lm,lk}=M;
+  sleeves(M,v){const{part,cap,fore,bone,knob,Lm,lk}=M;
     ["l","r"].forEach(s=>{let[L,x,y,z]=bone("shoulder_"+s,"elbow_"+s);
       if(v==="short"){part("shoulder_"+s,cap(Lm.arm*0.8,L),"skin",lk.skin,x,y,z);
         part("shoulder_"+s,cap(Lm.arm*1.04,L*0.32),"shirt",lk.shirt,x*0.42,y*0.42,z*0.42);}
       else part("shoulder_"+s,cap(Lm.arm,L),"shirt",lk.shirt,x,y,z);
       const fr=v==="short"?Lm.forearm*0.85:Lm.forearm,ar=v==="short"?Lm.arm*0.8:Lm.arm,col=v==="short"?lk.skin:lk.shirt;
-      [L,x,y,z]=bone("elbow_"+s,"wrist_"+s);part("elbow_"+s,cap(fr,L),v==="short"?"skin":"shirt",col,x,y,z);
+      [L,x,y,z]=bone("elbow_"+s,"wrist_"+s);part("elbow_"+s,fore(fr,L),v==="short"?"skin":"shirt",col,x,y,z);
       knob("elbow_"+s,Math.max(ar,fr),col);});},
   /* a beard, apart from his hair (hairBeard). `none` draws nothing */
   beard(M,v){if(!v||v==="none")return;hairBeard(M,v);}

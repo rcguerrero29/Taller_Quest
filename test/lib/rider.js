@@ -14,10 +14,11 @@
       tips: no part of it is a piece of its own pushed into another, which is what made a hard edge where the fingers leave the palm, and
       where two of its triangles meet they are lit as one surface. The thumb is in front, the fingers bend toward the leg.
    2. IT SITS ON THE ARM. The open end of the hand is inside the sleeve, the bare forearm or the jacket's cuff; it is as broad as the
-      arm it belongs to and never longer than a hand of that arm; hanging, standing or in the middle of a step, it goes no
+      arm it belongs to and never longer than a hand of that arm; the arm's own end, its skin, its sleeve or its cuff, ends at the wrist: past ARMEND of a
+      hand along it, nothing of the arm comes out through the hand by more than ARMOUT (seen where the hand hangs straight); hanging, standing or in the middle of a step, it goes no
       deeper into the leg, the hips or the shirt than the hand and the forearm at the base went, but for LEGIN.
    3. A CROWD IS CHEAP. Twelve people of twelve builds share their hands' shapes (HANDSHAPES at the most), a hand is HANDTRIS triangles at the
-      most, a body is drawn in as many pieces as it was at the base, and the light stand-in's hands are as they are at the base.
+      most, one that lies slantwise on a bar is no more than SLANTWORK times the work of a straight one to make, a body is drawn in as many pieces as it was at the base, and the light stand-in's hands are as they are at the base.
    4. WHAT THE HANDS HOLD. The petal's root is between the thumb and a finger, skin on both sides of it. At the middle of the pull and on the way down the
       hood's cloth is in the closed hand. Seated, each hand is closed round its grip: its skin is on the grip all the way round but for
       GRIPOPEN degrees at the most, no deeper into the rubber than GRIPIN and no further off it.
@@ -50,7 +51,8 @@ const BUILDS = [['middle', {}], ['shortest', { height: 0.75 }], ['tallest', { he
   ['short and wide', { height: 0.75, width: 1.35, limbs: 1.5 }], ['tall and thin', { height: 1.25, width: 0.6, limbs: 0.7 }], ['tall and wide', { height: 1.25, width: 1.35, limbs: 1.5 }],
   ['wide on thin limbs', { width: 1.35, limbs: 0.7 }], ['narrow on thick limbs', { width: 0.6, limbs: 1.5 }]];
 /* in squares; and how many triangles and how many shapes */
-const LEGIN = 0.006, HANDTRIS = 600, HANDSHAPES = 8, GRIPIN = 0.004, GRIPOPEN = 110;
+const SLANTWORK = 1.5, LEGIN = 0.006, HANDTRIS = 600, HANDSHAPES = 8, GRIPIN = 0.004, GRIPOPEN = 110;
+const ARMEND = 0.35, ARMOUT = 0.1;   /* both in hands: a hand is some three of them long */
 const FIST = 0.4;   /* in hands, a hand being the limbs' own measure (skel.limb.hand) */
 /* what was confirmed for the four riders: how far further back they sit than the seat's own middle and their own depth put them before (squares),
    their lean and the bend of their elbows (degrees), and how near */
@@ -130,6 +132,13 @@ function kit(X) {
     spread(L, 6, q => { q.sub(G); const l = q.dot(ax); if (Math.abs(l) > w) return; const a = q.dot(u), b = q.dot(v), d = Math.hypot(a, b) - r; if (d < near) near = d; if (d < by) A.push(Math.atan2(a, b) * 180 / Math.PI); });
     A.sort((a, b) => a - b); let gap = A.length ? A[0] + 360 - A[A.length - 1] : 360; for (let i = 1; i < A.length; i++) gap = Math.max(gap, A[i] - A[i - 1]); return { near, gap }; };
   const hand = (B, s) => { const m = worn(B, 'wrist_' + s, 'skin'); return m.length ? [].concat(...m.map(q => tris(q))) : []; };
+  /* how far, in hands, the arm's end (its skin, its sleeve, its cuff) stands out through the hand further along it than ARMEND, and where: out from the hand's middle line, each against the
+     nearest skin that way. Asked where the hand goes on straight from the arm; `asked`: how many of the arm's points were past the wrist at all */
+  const armEnd = (B, s) => { const W = B.userData.joints['wrist_' + s], inv = W.matrixWorld.clone().invert(), m = worn(B, 'wrist_' + s, 'skin')[0], L = tris(m, inv), H = B.userData.skel.limb.hand, long = m.scale.y, ray = new T.Ray(), hit = V(), r = { out: -9, along: 0, asked: 0 };
+    worn(B, 'elbow_' + s).forEach(o => spread(tris(o, inv), 3, q => { if (q.y > 0) return; r.asked++; const l = -q.y / long, d = Math.hypot(q.x, q.z); if (l < ARMEND || d < 1e-6) return; let near = 9;
+      for (const by of [0, 1e-4, -1e-4]) { if (near < 9) break; const y = q.y + by * H; ray.set(V(0, y, 0), V(q.x / d, 0, q.z / d));   /* a way out that slips between two triangles is asked again a hair higher and a hair lower */
+        L.forEach(t => { if (Math.max(t[0].y, t[1].y, t[2].y) < y || Math.min(t[0].y, t[1].y, t[2].y) > y) return; if (ray.intersectTriangle(t[0], t[1], t[2], false, hit)) near = Math.min(near, hit.distanceTo(ray.origin)); }); }
+      const out = (d - (near > 8 ? 0 : near)) / H; if (out > r.out) { r.out = out; r.along = l; } })); if (r.asked && r.out < -8) r.out = 0; return r; };
   /* the angle at an elbow, how far it is swung out from hanging about the line from shoulder to wrist (90 level outward), and the lean */
   const arm = (B, s) => { const S = at(B, 'shoulder_' + s), E = at(B, 'elbow_' + s), W = at(B, 'wrist_' + s), sd = s === 'l' ? 1 : -1, D = 180 / Math.PI, d = W.clone().sub(S).normalize(), pr = v => v.addScaledVector(d, -v.dot(d)).normalize(), x = pr(E.clone().sub(S)), dn = pr(V(0, -1, 0)), out = pr(V(sd, 0, 0));
     return { elbow: S.clone().sub(E).angleTo(W.clone().sub(E)) * D, swing: x.angleTo(dn) * D * (x.dot(out) < 0 ? -1 : 1) }; };
@@ -141,7 +150,7 @@ function kit(X) {
   /* another motorbike in the library's place while f runs: the library's drawing with points of its own, and settings of its own when it brings any */
   const model = (off, own, f) => { const real = SHAPES.motorbike, P = {}; Object.keys(real.points).forEach(k => { const d = off[k.replace(/_([lr]|front|side)$/, '')], sd = /_r$/.test(k) ? -1 : 1; P[k] = Object.freeze(real.points[k].map((v, i) => v + (d ? d[i] * (i ? 1 : sd) : 0))); });
     const m = Object.assign(o => real(o), real, { points: Object.freeze(P) }, own); try { SHAPES.motorbike = m; } catch (e) {} if (SHAPES.motorbike !== m) throw new Error('the shape library\'s motorbike cannot be stood in for'); try { return f(m); } finally { SHAPES.motorbike = real; } };
-  return { X, T, V, fn, SHAPES, LOOK, body, light, ride, seat, mount, pose, at, worn, tris, spread, faces, depth, skin, outlines, round, hand, arm, lean, point, joints, sole, model };
+  return { X, T, V, fn, SHAPES, LOOK, body, light, ride, seat, mount, pose, at, worn, tris, spread, faces, depth, skin, outlines, round, hand, arm, armEnd, lean, point, joints, sole, model };
 }
 const SIDES = [['l', 'left'], ['r', 'right']], f4 = v => (Math.abs(v) < 5e-5 ? 0 : v).toFixed(4);
 
@@ -169,7 +178,8 @@ const SENTENCES = {
         const S = K.skin(L), F = K.worn(B, 'elbow_' + s).map(q => K.faces(K.tris(q))), w = K.at(B, 'wrist_' + s); let out = -9; S.open.forEach(q => { const d = Math.max(...F.map(f => K.depth(f, q))); out = Math.max(out, -d); });
         if (S.open.length && out > 0) bad(at + 'its open end shows ' + f4(out) + ' outside the arm'); if (!S.open.length && !more.wear) say(at + 'closed, with no end to hide');
         const W = B.userData.joints['wrist_' + s], Q = K.tris(K.worn(B, 'wrist_' + s, 'skin')[0], W.matrixWorld.clone().invert()).flat(), lim = B.userData.skel.limb.hand, arm = B.userData.skel.joints['wrist_' + s], z = Math.max(...Q.map(q => Math.abs(q.z))), y = -Math.min(...Q.map(q => q.y)), fore = Math.hypot(arm[1], arm[2], arm[3]);
-        if (!(z > 0.8 * lim && z < 1.75 * lim)) bad(at + 'it reaches ' + f4(z) + ' from its middle, thumb and all, on an arm whose hand is ' + f4(lim)); if (y > 1.45 * fore) bad(at + 'it is ' + f4(y) + ' long, and the forearm is ' + f4(fore)); void w; } }
+        if (!(z > 0.8 * lim && z < 1.75 * lim)) bad(at + 'it reaches ' + f4(z) + ' from its middle, thumb and all, on an arm whose hand is ' + f4(lim)); if (y > 1.45 * fore) bad(at + 'it is ' + f4(y) + ' long, and the forearm is ' + f4(fore));
+        const e = K.armEnd(B, s); if (!e.asked) bad(at + 'nothing of the arm was found at the wrist, so where it ends was not asked'); say(at + 'the arm\'s end stands out of the hand by ' + e.out.toFixed(2) + ' hands, ' + e.along.toFixed(2) + ' along it'); if (e.out > ARMOUT) bad(at + 'the end of the arm comes out through the hand by ' + e.out.toFixed(2) + ' hands, ' + e.along.toFixed(2) + ' past the wrist, and the arm ends at the wrist (' + ARMOUT + ')'); void w; } }
     const deep = (Q, B, ph, too) => { Q.pose(B, ph || 0, ph !== null); const o = {}; for (const [s, side] of SIDES) { const L = Q.hand(B, s).concat(...(too ? Q.worn(B, 'elbow_' + s).map(q => Q.tris(q)) : [])); for (const [n, j] of [['thigh', 'upleg_' + s], ['lower leg', 'knee_' + s], ['shirt', 'spine'], ['hips', 'hips']]) { const F = Q.worn(B, j, /^(trousers|shirt)$/).map(q => Q.faces(Q.tris(q))); let d = -9; Q.spread(L, 2, q => F.forEach(f => { d = Math.max(d, Q.depth(f, q)); })); o[side + ' hand in the ' + n] = d; } } return o; };
     for (const [name, b] of BUILDS) { const B = K.body(b), A = B0.body(b); let worst = [-9, '', 0]; for (const ph of [null, 0, 1, 2, 3, 4, 5]) { const d = deep(K, B, ph), a = deep(B0, A, ph, true);
         Object.keys(d).forEach(k => { const w = k + (ph === null ? ' standing' : ' walking'); if (d[k] - Math.max(a[k], 0) > worst[0] - Math.max(worst[2], 0)) worst = [d[k], w, a[k]]; }); }
@@ -180,6 +190,8 @@ const SENTENCES = {
     twelve.forEach(b => { const B = K.body(b); SIDES.forEach(([s]) => K.worn(B, 'wrist_' + s, 'skin').forEach(m => { shapes.add(m.geometry); t = Math.max(t, (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3); })); });
     say(twelve.length + ' people of twelve builds: ' + shapes.size + ' shapes of hand, ' + t + ' triangles in one'); if (shapes.size > HANDSHAPES) bad('twelve people of twelve builds have ' + shapes.size + ' shapes of hand between them, each sent to the graphics card on its own, and ' + HANDSHAPES + ' is the most: a build is the shape\'s scale');
     if (t > HANDTRIS) bad('one hand is ' + t + ' triangles, and ' + HANDTRIS + ' is the most');
+    /* a closed hand is made while the rider is getting on, eight or ten of them, so one that lies slantwise on the bar is no more work than one that does not: counted in sines, since a clock on a busy machine says nothing */
+    { const make = K.X.get('handSkin'), work = slant => { const was = Math.sin; let n = 0; Math.sin = x => { n++; return was(x); }; try { make('grip', 0.36, slant); } finally { Math.sin = was; } return n; }, a = work(0), b = work(0.4); say('to make a closed hand asks ' + a + ' sines, and ' + b + ' when it lies slantwise on the bar'); if (!(a > 0)) bad('making a closed hand asked no sines, so what it costs was not measured'); if (b > SLANTWORK * a) bad('a closed hand that lies slantwise on the bar asks ' + b + ' sines to make and a straight one ' + a + ', and it is made while somebody gets on: ' + SLANTWORK + ' times is the most'); }
     const count = B => { let n = 0; B.traverse(o => { if (o.isMesh) n++; }); return n; }, a = count(K.body({})), b = count(B0.body({})); if (a !== b) bad('a body is drawn in ' + a + ' pieces, and ' + b + ' at the base: a hand is no more than one');
     const lt = Q => { const o = []; SIDES.forEach(([s]) => Q.light({}).userData.joints['wrist_' + s].children.forEach(m => o.push((m.geometry.index.count / 3) + ' ' + m.scale.toArray().map(f4) + ' ' + m.position.toArray().map(f4)))); return o.join('; '); };
     say('the light stand-in\'s hands: ' + lt(K)); if (lt(K) !== lt(B0)) bad('the light stand-in\'s hands are ' + lt(K) + ', and ' + lt(B0) + ' at the base');
