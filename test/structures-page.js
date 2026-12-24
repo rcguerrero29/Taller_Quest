@@ -18,7 +18,7 @@
   const view = ['game', 'eye'].includes(q.get('view')) ? q.get('view') : 'look';
   const shown = want ? [want] : view === 'look' ? all : all.slice(0, 1);
   const street = q.get('street') !== '0';
-  /* ?depth= a structure's depth, for one that takes it as a setting (the arcade): only a plain decimal is passed on, and the
+  /* ?depth= a structure's depth, for one that takes it as a setting (the arcade, the canopy): only a plain decimal is passed on, and the
      structure itself refuses what it does not take and builds as by default */
   const DEPTH = /^\d{1,2}(\.\d{1,4})?$/.test(q.get('depth') || '') ? Number(q.get('depth')) : undefined;
   const plant = q.get('plant');            /* a plant for a structure that takes one, by name; the structure itself checks the name */

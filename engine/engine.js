@@ -587,7 +587,7 @@ function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
      front   a structure that stands at "front" has no building from an outline right behind the middle of its back edge
      overlap two structures' footprints overlap
      join    a structure is carried on to a building at one end or both (its setting `join`, mq-v382), and a point where it
-             ends (a canopy's three short posts, each) is not inside a building from an outline; or a canopy's short posts end
+             ends (a canopy's short posts, each) is not inside a building from an outline; or a canopy's short posts end
              in the air over that building's roof, or its beams do not clear the low wall round it (mq-v383). The joins reach
              past the footprint and into the building they meet: a tile of that building one covers is shut already, and is
              left as it is. They count for bounds, for overlap and for the ways through every other structure

@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v384";
+const GAMEV="mq-v385";
+/* mq-v385 (2026-12-23): a canopy may be told how deep it is along the walk, from four tiles to eight, and its slopes are a little lower; no world here stands one, so nothing here changes */
 /* mq-v384 (2026-12-23): the canopy is one wide low gable, on four posts alone or on the two buildings it joins, and what may stand joined to a building is asked more strictly; no world here stands one, so nothing here changes */
 /* mq-v383 (2026-12-22): a joined canopy stands on the roofs beside it, and is refused in the air over them or through them; no world here stands one, so nothing here changes */
 /* mq-v382 (2026-12-22): an arcade or a canopy may be joined to the buildings it stands between, and a canopy raised over their roofs; no world here stands one, so nothing here changes */
