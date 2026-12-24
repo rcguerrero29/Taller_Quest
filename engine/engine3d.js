@@ -225,7 +225,7 @@ function t3Init(){
 }
 function t3Dispose(obj){
   obj.traverse(o=>{
-    if(o.geometry)o.geometry.dispose();
+    if(o.geometry)o.geometry.dispose();if(o.skeleton)o.skeleton.dispose();
     const ms=Array.isArray(o.material)?o.material:o.material?[o.material]:[];
     ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});
   });
@@ -2849,7 +2849,7 @@ function bodyMake(skel,lk,build){
   Object.keys(skel.joints).forEach(n=>{const o=new THREE.Object3D();o.name=n;J[n]=o;});
   Object.keys(skel.joints).forEach(n=>{const[p,x,y,z]=skel.joints[n];J[n].position.set(x,y,z);(p?J[p]:root).add(J[n]);});
   const trousers=trousersOf({...lk,body:C});
-  const part=(j,geo,wears,col,x,y,z,s)=>{const c=new THREE.Color(col),m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c.clone()}));
+  const part=(j,geo,wears,col,x,y,z,s,Kind)=>{const c=new THREE.Color(col),m=new (Kind||THREE.Mesh)(geo,new THREE.MeshLambertMaterial({color:c.clone()}));
     m.position.set(x||0,y||0,z||0);if(s)m.scale.set(s[0],s[1],s[2]);m.userData={wears,base:c};m.layers.enable(1);   /* layer 1: drawn again through walls (t3BodyThrough) */
     m.material.stencilWrite=true;m.material.stencilRef=1;m.material.stencilZPass=THREE.ReplaceStencilOp;J[j].add(m);return m;};
   const cap=(r,len)=>new THREE.CapsuleGeometry(r,Math.max(0.001,len),4,12);
@@ -2889,21 +2889,11 @@ function bodyMake(skel,lk,build){
       const v=new THREE.Shape();v.moveTo(-0.32*tw,0);v.lineTo(0.32*tw,0);v.lineTo(0,-0.42*len);v.closePath();
       part("spine",new THREE.ShapeGeometry(v),"collar","#F2F1EA",0,top,fz);
       part("spine",new THREE.BoxGeometry(0.13*tw,0.62*len,0.012*tw),"necktie","#8E2F3C",0,top-0.36*len,fz+0.006*tw);}}
-  /* his neck. Under the round head it is the short post the card has, hidden by the ball. Under a head built as a skull it
-     shows: the head sits forward and up on it, and it runs from the collar up and a little forward to the base of the skull,
-     behind the jaw, about as thick as a neck is against the head (so he stands a little taller) */
+  /* his neck, and where his head sits on it: ROUNDNECK up on the round head, and on a head with a jaw as far as his own choice of
+     neck says; a little ahead of his neck's joint, so his ear stands over the middle of his shoulder. The neck itself is one part
+     held by two joints (HIS NECK, A PART OF ITS OWN), made with his skull below, since the two run into each other */
   const REAL=C.face!=="round"&&!!HEADSET[C.face],HF=headForm(C.face,C);
-  if(REAL){const r0=skel.head,lift=0.25*C.neckl+HF.S.lift,fwd=HEADALL.fwd;J.head.position.y+=lift*r0;J.head.position.z+=fwd*r0;
-    const a=new THREE.Vector3(0,-0.02*H,-0.04*r0),b2=new THREE.Vector3(0,hd[1]+(lift+0.2)*r0,(fwd-0.14)*r0),d=b2.clone().sub(a),L=d.length();
-    part("neck",cap(0.34*C.neckw*r0,L),"skin",lk.skin,(a.x+b2.x)/2,(a.y+b2.y)/2,(a.z+b2.z)/2).quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
-  else{   /* the round head sits ROUNDNECK of a radius up on its post, so a little of his neck shows under his chin (mq-v272) */
-    const lift=ROUNDNECK*skel.head,nr=0.045*H*C.neckw;J.head.position.y+=lift;J.head.position.z+=HEADALL.fwd*skel.head;
-    part("neck",cap(nr,hd[1]+lift),"skin",lk.skin,0,(hd[1]+lift)/2,0);
-    /* his chin's shadow on the top of his neck: three bands, darkest right under the chin, as dark as he chose (chinshade) */
-    if(C.chinshade>0){const top=hd[1]+lift-0.24*skel.head,bh=0.06*skel.head,sk=new THREE.Color(lk.skin);
-      const sh=chinShadeCol(lk.skin),full=Math.min(1,0.9*C.chinshade);   /* as dark as the chin's darkest, never darker, in two soft steps */
-      [0.85,0.4].forEach((o,i)=>{const m=part("neck",new THREE.CylinderGeometry(nr*1.04,nr*1.04,bh*1.5,20,1,true),"shade","#"+sk.clone().lerp(sh,full*o).getHexString(),0,top-bh*1.5*(i+0.5),0);
-        m.material.side=THREE.DoubleSide;});}}
+  J.head.position.y+=(REAL?0.25*C.neckl+HF.S.lift:ROUNDNECK)*skel.head;J.head.position.z+=HEADALL.fwd*skel.head;
   /* the head sits on its joint, its centre 0.7 of a radius above it. The eyes sit where the card has them, a little above the
      middle of the face; the nose under them and between them, a shade off his skin and standing a little proud of the face,
      so it is seen from the front by its colour and from the side by its shape. The hair is the cut's (BODYPART.cut) */
@@ -2928,9 +2918,14 @@ function bodyMake(skel,lk,build){
   /* where the skin is for a spot given from in front (x across, y up) or from the side (y up, z forward) */
   const frontZ=(x,y)=>{let z=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);z=Math.sqrt(Math.max(0.01,R*R-x*x-y*y));}return z;};
   const sideX=(y,z)=>{let x=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);x=Math.sqrt(Math.max(0.01,R*R-y*y-z*z));}return x;};
-  {const g=new THREE.SphereGeometry(1,64,44);g.rotateZ(Math.PI/2);const p=g.attributes.position,v=new THREE.Vector3();
-    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();v.multiplyScalar(face(v.x,v.y,v.z)*r);p.setXYZ(i,v.x,v.y,v.z);}
-    g.computeVertexNormals();headSeam(g,64,44);M.skull=part("head",g,"skin",lk.skin,0,hc,0);}
+  {const N=neckForm(HF,C.neckw,J.head.position.y/r+0.7,J.head.position.z/r),sc=new THREE.Color(lk.skin),sh=chinShadeCol(lk.skin),dark=NECK.shade*(REAL?1:C.chinshade),q=["r","g","b"].map(k=>sc[k]>0?sh[k]/sc[k]-1:0);
+    /* a part from a form kept in head radii: its points made his size, and the shadow under his chin a tint over his skin */
+    const made=F=>{const g=new THREE.BufferGeometry(),P=new Float32Array(F.pos.length),K=new Float32Array(F.pos.length);for(let i=0;i<P.length;i++){P[i]=F.pos[i]*r;K[i]=1+q[i%3]*dark*F.dark[(i-i%3)/3];}
+      g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(F.nor),3));g.setAttribute("color",new THREE.BufferAttribute(K,3));g.setIndex(Array.from(F.index));return g;};
+    const g=made(N.skull);g.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(N.skull.uv),2));M.skull=part("head",g,"skin",lk.skin,0,hc,0);M.skull.material.vertexColors=true;
+    const ng=made(N),n=N.top.length,ji=new Uint16Array(n*4),jw=new Float32Array(n*4);for(let i=0;i<n;i++){ji[4*i+1]=1;jw[4*i]=1-N.top[i];jw[4*i+1]=N.top[i];}
+    ng.setAttribute("skinIndex",new THREE.BufferAttribute(ji,4));ng.setAttribute("skinWeight",new THREE.BufferAttribute(jw,4));
+    const nm=part("neck",ng,"skin",lk.skin,0,0,0,null,THREE.SkinnedMesh);nm.material.vertexColors=true;root.updateMatrixWorld(true);nm.bind(new THREE.Skeleton([J.neck,J.head]));}
   M.r=r;M.hc=hc;M.hair=lk.hair;
   /* PAINT IS LAID IN LAYERS: every call adds one, and the sheet is painted from them all, lowest `z` first, so the
      hair's paint and the beard's (z 1, over the hair's) do not undo each other whichever is called first. Paint that grows
@@ -2967,7 +2962,6 @@ function bodyMake(skel,lk,build){
       for(let i=0;i<w;i++){const ph=2*Math.PI*(i+0.5)/w,a=fn(x,-Math.cos(ph)*st,Math.sin(ph)*st);if(!(a>0))continue;
         const k=4*(j*w+i),q=a>1?1:a;d[k]+=(R-d[k])*q;d[k+1]+=(G-d[k+1])*q;d[k+2]+=(B-d[k+2])*q;}}
     g.putImageData(im,0,0);},0,0,z,face);
-  if(!REAL&&C.chinshade>0)M.lay((x,y,z)=>chinShade(x,y,z,C.chinshade),"#"+chinShadeCol(lk.skin).getHexString(),0,true);   /* his chin's shadow, under any beard's paint */
   /* HAIR THAT STANDS OFF THE HEAD AS ONE MASS is a shell: one skin over the skull, pushed out as far as the hair is long.
      fn(x,y,z) answers, for a direction from the head's centre, how far out the hair's surface is in head radii; 1 or less is
      no hair there, and the shell is under the skin: the answer should fall smoothly through 1 at the hairline (hairRise), so
@@ -3357,6 +3351,46 @@ const headForm=(face,C)=>{const S=HEADSET[face]||HEADSET.round,c=S===HEADSET.rou
     const skin=(x,y,z)=>{const l=Math.sqrt(x*x+y*y+z*z)||1,fu=Math.atan2(Math.abs(x),z)/Math.PI*U,fv=Math.acos(Math.max(-1,Math.min(1,y/l)))/Math.PI*V,i=Math.min(U-1,Math.floor(fu)),j=Math.min(V-1,Math.floor(fv)),a=fu-i,b=fv-j,k=j*(U+1)+i;
       return (T[k]*(1-a)+T[k+1]*a)*(1-b)+(T[k+U+1]*(1-a)+T[k+U+2]*a)*b;};
     return {key,S,skin,val:F.val,inn:F.inn,out:F.out,back:F.back,necks:new Map()};});};
+/* HIS NECK, A PART OF ITS OWN (mq-v392). One round part from inside his collar up into his skull, held by two joints as a
+   sleeve is by an arm's: its foot by his neck's, its top by his head's, and between them by a share of each, so however his
+   head is turned the top goes with it and the foot stays where it is, and nothing has to be told that he moved (a
+   THREE.SkinnedMesh; every pose, on foot, seated or on the motorbike, is only joints turned).
+   ITS SHAPE is the skull's field and the neck's joined softly (the neck an oval post, `neckw` by `neckd`, whose middle runs from
+   NECK.foot up to NECK.top): wide and soft at the nape, so the back of the head runs into it in one curve, close under the
+   chin. Where the two join, the skull's own skin swells out to the same joined skin and the neck's sinks under it a little
+   further on, so each hides the other's edge and both carry one light. A neck worked out is kept with its head, in head radii
+     foot top          how far ahead of the head's middle its middle runs, at the collar (behind his neck's joint) and in the skull
+     nape chin         how softly it joins the skull behind and under the chin (at the side: the head's own `join`)
+     sink              from this height up it draws in, to end inside the skull
+     rings around      the heights its points stand at (over the collar, in shares of the way up to the skull; then in the skull), and how many round it
+     shade             how much of the shadow under his chin lies on it, at his choice of 1 */
+const NECK=Object.freeze({foot:-0.11,top:0.02,nape:0.5,chin:0.12,sink:-0.75,shade:0.35,around:28,
+  rings:Object.freeze([-0.2,-0.3,-0.4,-0.48,-0.56,-0.64,-0.72,-0.8,-0.88,-0.96,-1.05]),HW:64,HH:44});
+const neckForm=(H,nk,hy,hz)=>headKeep(H.necks,[nk,hy.toFixed(4),hz.toFixed(4)].join(),()=>{const S=H.S,N=NECK,val=H.val,nw=S.neckw*nk,nd=S.neckd*(0.4+0.6*nk),foot=N.foot-hz;   /* a thicker neck widens more than it deepens */
+  const mid=y=>{let t=(y+hy)/(hy-0.55);t=t>1.25?1:t>0.75?t-(t-0.75)*(t-0.75):Math.max(0,t);return foot+(N.top-foot)*t;};
+  /* the joined field at a point: how far out of the joined skin it is, and in hf how much of the neck there is there, 0 to 1 */
+  let hf=0;const both=(x,y,z)=>{const Z=z-mid(y),q=Math.sqrt(x*x+Z*Z)||1e-6,cz=Z/q,bk=hsm(0.1,-0.9,cz),fr=hsm(0,0.9,cz),k=S.join+(N.nape-S.join)*bk+(N.chin-S.join)*fr,sx=x/q/nw,sz=cz/nd,
+      e=q-1/Math.sqrt(sx*sx+sz*sz)+(y>N.sink?(y-N.sink)*(y-N.sink):0),l=Math.sqrt(x*x+y*y+z*z),b=l-l/val(x,y,z),h=hf=Math.max(0,Math.min(1,0.5+0.5*(b-e)/k));return b+(e-b)*h-k*h*(1-h);};
+  const E=0.004,nrm=(x,y,z,o)=>{const u=both(x,y,z);o[0]=both(x+E,y,z)-u;o[1]=both(x,y+E,z)-u;o[2]=both(x,y,z+E)-u;const l=Math.hypot(o[0],o[1],o[2])||1;o[0]/=l;o[1]/=l;o[2]/=l;return o;};
+  const dark=(x,y,z)=>{const Z=z-mid(y);return hsm(-0.5,0.9,Z/(Math.hypot(x,Z)||1))*hsm(-1.3,-0.7,y);},o=[0,0,0];
+  /* his neck's points, in head radii in his neck's joint's frame: rings from inside his skull down to inside his collar */
+  const R=N.rings.filter(y=>y>-hy+0.12).concat([-hy+0.05,-hy-0.35]),A=N.around,n=(A+1)*R.length,pos=new Float32Array(n*3),nor=new Float32Array(n*3),dk=new Float32Array(n),top=new Float32Array(n),ix=[];
+  for(let j=0;j<R.length;j++)for(let i=0;i<=A/2;i++){const y=R[j],a=2*Math.PI*i/A,s=Math.sin(a),c=Math.cos(a),zc=mid(y),r0=1/Math.hypot(s/nw,c/nd),most=r0+0.06+0.3*(1-hsm(0,0.9,c))+0.75*hsm(0.1,-0.9,c);
+    let q=Math.max(0.03,r0-(y>N.sink?(y-N.sink)*(y-N.sink):0)-0.02),d=0;for(let k=0;k<14&&q<most;k++){d=both(s*q,y,zc+c*q);if(d>-1e-3)break;q-=Math.max(-0.08,d);}q=Math.min(q,most);
+    both(s*q,y,zc+c*q);const h=hf;q-=0.04*(1-hsm(0.3,0.5,h))+0.05*hsm(-0.2,0.5,c)*(1-hsm(0,0.12,h));   /* under his jaw it sinks further, so a far nod does not lay the two skins on each other */
+    
+    const x=s*q,z=zc+c*q;nrm(x,y,z,o);const D=dark(x,y,z),w=hsm(-hy+0.12,-0.72,y);
+    [i,A-i].forEach((i2,m)=>{const k=j*(A+1)+i2,sg=m?-1:1;pos[3*k]=sg*x;pos[3*k+1]=y+hy;pos[3*k+2]=z+hz;nor[3*k]=sg*o[0];nor[3*k+1]=o[1];nor[3*k+2]=o[2];dk[k]=D;top[k]=w;});}
+  for(let j=0;j<R.length-1;j++)for(let i=0;i<A;i++){const a=j*(A+1)+i,b=a+A+1;ix.push(a,b,a+1,b,b+1,a+1);}
+  /* and his skull's: the head's skin, swollen out to the joined skin where the neck joins it, with that skin's light */
+  const g=new THREE.SphereGeometry(1,N.HW,N.HH);g.rotateZ(Math.PI/2);const p=g.attributes.position,v=new THREE.Vector3(),m=p.count,W=N.HW+1,sp=p.array,sd=new Float32Array(m);
+  for(let i=0;i<m;i++){v.fromBufferAttribute(p,i).normalize().multiplyScalar(H.skin(p.getX(i),p.getY(i),p.getZ(i)));p.setXYZ(i,v.x,v.y,v.z);}
+  const at=[];for(let i=0;i<m;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y>0.1||z>0.7)continue;let u=both(x,y,z);const h=hf;if(!(h>0))continue;
+    const Z=z-mid(y),bw=hsm(0,-0.7,Z/(Math.hypot(x,Z)||1)),l=Math.hypot(x,y,z),x1=x/l,y1=y/l,z1=z/l;let q=l;for(let k=0;k<8&&u<-1e-3;k++){q-=Math.max(-0.1,u);u=both(x1*q,y1*q,z1*q);}
+    const t=1+(Math.max(1,Math.min(1.1+0.25*bw,q/l))-1)*hsm(0.8+0.2*bw,0.55+0.2*bw,h);x*=t;y*=t;z*=t;p.setXYZ(i,x,y,z);nrm(x,y,z,o);both(x,y,z);at.push([i,o[0],o[1],o[2],hsm(0,0.06,hf)]);sd[i]=dark(x,y,z)*hsm(0,0.5,hf);}
+  g.computeVertexNormals();headSeam(g,N.HW,N.HH);const sn=g.attributes.normal;
+  at.forEach(([i,a,b,c,w])=>{v.set(sn.getX(i)*(1-w)+a*w,sn.getY(i)*(1-w)+b*w,sn.getZ(i)*(1-w)+c*w).normalize();sn.setXYZ(i,v.x,v.y,v.z);});
+  return {pos,nor,dark:dk,top,index:ix,skull:{pos:sp,nor:sn.array,uv:g.attributes.uv.array,index:g.index.array,dark:sd}};});
 /* a sheet wrapped from chin to chin: its two edges meet under his chin, one normal there, so no line shows; and at each pinch */
 const headSeam=(g,sw,sh)=>{const p=g.attributes.position,n=g.attributes.normal,a=new THREE.Vector3(),b=new THREE.Vector3();
   for(let i=0;i<=sw;i++)[i,sh*(sw+1)+i].forEach(k=>{a.fromBufferAttribute(p,k).normalize();n.setXYZ(k,a.x,a.y,a.z);});
@@ -3371,16 +3405,14 @@ const ROUNDNECK=0.3,ROUNDSIZE=1.1,
 /* the round head's table is worked out while the page is idle where a world takes the body, so the first body made does not wait
    for it; a world that takes no body builds nothing */
 if(typeof BODYON!=="undefined"&&BODYON&&typeof THREE!=="undefined"&&typeof requestIdleCallback==="function")requestIdleCallback(()=>headForm("round"),{timeout:5000});
-/* his chin's shadow on the round head, on the skin: how much of it lies at a spot, 0 to 1, for a strength S (chinShade) */
+/* HIS CHIN'S SHADOW, on his neck and under his jaw (NECK.shade): darkest at the front of his neck close under his chin, and gone
+   toward his nape and his collar */
 /* AND ITS COLOUR IS A SHADOW'S, NOT A DARKER SKIN'S (the owner's answer of 2026-11-17, from pili's review of run
    2026-11-17-claude-e510): half a brown skin is the brown hair's own colour and reads as a beard. So the skin is taken down
    further in green than in red and blue, toward a cool rose that no hair colour has, and by no more than ROUNDDROP of
    brightness (Rec.601, 0 to 255), so the lightest skin is not stained */
 const ROUNDDROP=60,chinShadeCol=skin=>{const s=new THREE.Color(skin),c=new THREE.Color(s.r*0.62,s.g*0.52,s.b*0.6),L=q=>255*(0.299*q.r+0.587*q.g+0.114*q.b),d=L(s)-L(c);
   return d>ROUNDDROP?s.clone().lerp(c,ROUNDDROP/d):c;};
-const chinShade=(x,y,z,S)=>{if(!(z>0)||!(S>0))return 0;const ax=Math.abs(x);if(ax>0.83)return 0;
-  const yE=ax<0.25?-0.68-0.026*(1-ax/0.25):-0.52-0.16*Math.pow((0.821-ax)/0.571,0.8),reach=0.26*hsm(0.82,0.3,ax)*(0.75+0.25*hsm(0.45,0.1,ax));
-  if(!(reach>0.004))return 0;const t=(yE-y)/reach;return t<-0.1||t>1?0:Math.min(1,0.9*S)*hsm(-0.1,0,t)*Math.pow(1-Math.max(0,t),1.1);};
 const BODYPART={
   /* the arms. LONG: his shirt's sleeve to the wrist, as his card's arms are all shirt. SHORT: a sleeve of his shirt over the
      top of the upper arm, and below it the arm bare, a little thinner than the sleeve was, to the hand */

@@ -20,7 +20,9 @@
    9. A HEAD ALREADY WORKED OUT IS NOT WORKED OUT AGAIN: counted in powers taken, never timed; and his neck is few points.
 
    Run:  node test/lib/heads.js                  this tree
-         node test/lib/heads.js --engine <dir>   the engine in <dir> (its engine/engine.js and engine/engine3d.js) */
+         node test/lib/heads.js --engine <dir>   the engine in <dir> (its engine/engine.js and engine/engine3d.js)
+         node test/lib/heads.js --selftest       every planted fault, each in a copy of the engine's text held in memory: `--from N
+                                                 --to M` for a slice of them, numbered from 0, both ends included */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -166,6 +168,39 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
   if (say) notes.forEach(n => say(n)); return bad; }
 
 module.exports = { ask: (dir, say) => ask(engineOf(dir || ROOT), say) };
+/* every fault, planted alone in the engine's text and never on disk: [what it is, the text it replaces, the text it puts there, a word
+   of the sentence it must turn red, what is asked of it] */
+const PLANTS = [
+  ['the round skull goes back as a ball does', 'up:0.16,back:-0.526', 'up:0.16,back:-0.9', 'the back of his skull stands', ['round'], 's'],
+  ['his neck stands behind his skull', 'foot:-0.11,top:0.02', 'foot:-0.5,top:0.02', 'behind the back of his skull', ['oval'], 's'],
+  ['his head is set forward of his neck', 'const HEADALL=Object.freeze({fwd:0.03', 'const HEADALL=Object.freeze({fwd:0.25', 'the middle of his shoulder', ['round'], 's'],
+  ['his ear is not drawn in with his skull', 'ez=HF.inn((REAL?-0.12:-0.1)-(C.earback-1)*0.5)+HEADALL.ear', 'ez=(REAL?-0.12:-0.1)-(C.earback-1)*0.5', 'the middle of his shoulder', ['round'], 's'],
+  ['his jaw keeps its edge to his ear', 'fade0:0.42,fade:0.3', 'fade0:0.42,fade:0', 'his jaw still has an edge', ['round'], 's'],
+  ['his skull meets his neck at a step', 'nape:0.5,chin:0.12', 'nape:0.02,chin:0.12', 'his skull meets his neck at a corner', ['oval'], 's'],
+  ['his cheeks fall in', '[-0.05,0.95],[-0.4,0.96]', '[-0.05,0.85],[-0.4,0.86]', 'his face from the side has changed', ['oval'], 's'],
+  ['the oval chin hangs low', 'gon:-0.54,chin:-0.93', 'gon:-0.54,chin:-1.08', 'the lowest of his chin', ['oval'], 's'],
+  ['the top of his neck does not follow his head', 'jw[4*i]=1-N.top[i];jw[4*i+1]=N.top[i];', 'jw[4*i]=1;jw[4*i+1]=0;', 'the top of his neck stays', ['round'], 'p'],
+  ['the foot of his neck follows his head', 'w=hsm(-hy+0.12,-0.72,y)', 'w=1', 'the foot of his neck moves', ['round'], 'p'],
+  ['his neck stops short of his skull', 'rings:Object.freeze([-0.2,-0.3,-0.4,-0.48,-0.56,-0.64,-0.72,-0.8,-0.88,-0.96,-1.05])', 'rings:Object.freeze([-1.1])', 'daylight shows through his neck', ['round'], 'p'],
+  ['his neck answers no thickness', 'const S=H.S,N=NECK,val=H.val,nw=S.neckw*nk', 'const S=H.S,N=NECK,val=H.val,nw=S.neckw', 'his neck is no thicker', ['round'], 'c', 'neckw'],
+  ['his neck answers no length', '(REAL?0.25*C.neckl+HF.S.lift:ROUNDNECK)', '(REAL?0.25+HF.S.lift:ROUNDNECK)', 'stands no higher over his shoulders', ['oval'], 'c', 'neckl'],
+  ['his jaw answers no width', 'const A=HEADALL,jw=C.jaw||1', 'const A=HEADALL,jw=1', 'his jaw is no wider', ['oval'], 'c', 'jaw'],
+  ['his chin answers no length', 'cl=C.chin||1,kw', 'cl=1,kw', 'his chin is no lower', ['oval'], 'c', 'chin'],
+  ['his cheekbones answer no width', '(0.7+0.3*jw)*(C.cheeks||1)', '(0.7+0.3*jw)', 'his cheekbones are no wider', ['oval'], 'c', 'cheeks'],
+  ['the top of his head answers no height', 'ch=C.crown||1', 'ch=1', 'the top of his head is no higher', ['oval'], 'c', 'crown'],
+  ['his skull answers no width', 'kw=C.skullw||1', 'kw=1', 'his skull is no wider', ['oval'], 'c', 'skullw'],
+  ['his skull answers no depth', 'const back=S.back-1.08*(kd-1)', 'const back=S.back', 'his skull goes no further back', ['oval'], 'c', 'skulld'],
+  ['a head is worked out at every body', 'if(v===undefined)v=f();else M.delete(k);', 'v=f();', 'is worked out again', [], 'k'],
+  ['a head is worked out on a needlessly fine grid', 'HEADNU=96,HEADNV=128', 'HEADNU=192,HEADNV=256', 'his body is slow to make', [], 'k'],
+  ['his neck has points nobody sees', 'around:28', 'around:90', 'points, where 800', [], 'k']];
+function selftest(args) { const at = k => args.includes(k) ? +args[args.indexOf(k) + 1] : null, from = at('--from') === null ? 0 : at('--from'), to = at('--to') === null ? PLANTS.length - 1 : at('--to'); let red = 0, n = 0;
+  if (!(Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to >= from && to < PLANTS.length)) { console.log('FAIL — the slice asked for is not one of plants 0 to ' + (PLANTS.length - 1)); return 1; }
+  PLANTS.slice(from, to + 1).forEach(([what, a, b, word, faces, parts, key], i) => { n++; let bad; try { const o = { faces, parts, key }, clean = from + i ? null : ask(engineOf(ROOT));
+      if (clean && clean.length) { red++; console.log('FAIL — the engine as it is is red before any fault is planted: ' + clean[0]); }
+      bad = ask(engineOf(ROOT, [a, b]), null, o); } catch (e) { bad = [String(e && e.message || e)]; }
+    if (bad.some(m => m.includes(word))) console.log('  ' + (from + i) + ' ' + what + ': red — ' + bad.find(m => m.includes(word))); else { red++; console.log('FAIL — ' + (from + i) + ' ' + what + ': planted, and no sentence with "' + word + '" went red' + (bad.length ? '; what did: ' + bad[0] : '')); } });
+  console.log(red ? red + ' FAIL' : 'ok — ' + n + ' planted fault(s), each red for its own reason'); return red ? 1 : 0; }
+if (require.main === module && process.argv.includes('--selftest')) process.exit(selftest(process.argv.slice(2)));
 if (require.main === module) { const args = process.argv.slice(2), dir = args.includes('--engine') ? path.resolve(args[args.indexOf('--engine') + 1]) : ROOT;
   const bad = module.exports.ask(dir, n => console.log('  ' + n)); bad.forEach(m => console.log('FAIL — ' + m));
   console.log(bad.length ? bad.length + ' FAIL' : 'ok — his head on his shoulders: every sentence holds, on ' + FACES.length + ' heads, in ' + POSES.length + ' poses and at both ends of ' + MOVES.length + ' choices'); process.exit(bad.length ? 1 : 0); }

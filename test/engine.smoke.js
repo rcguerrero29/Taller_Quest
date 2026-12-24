@@ -20513,6 +20513,14 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                     if (l.length() > R) c = d.multiplyScalar(R); }
                   else if (l.length() > q.radius) c = l.clone().setLength(q.radius); }
                 else if (g.type === 'BoxGeometry') c.set(Math.max(-q.width / 2, Math.min(q.width / 2, l.x)), Math.max(-q.height / 2, Math.min(q.height / 2, l.y)), Math.max(-q.depth / 2, Math.min(q.depth / 2, l.z)));
+                /* mq-v392: his skull and his neck are lists of points, of no shape with a name: a joint inside the skin (a line from it
+                   crosses the skin an odd number of times) is on the part, and one outside is as far off as the nearest of its points,
+                   each where it is drawn: his neck's are moved by the two joints that hold it */
+                else if (g.index && g.attributes.position) { const p = g.attributes.position, V = []; if (m.isSkinnedMesh) m.skeleton.update();
+                  for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); if (m.isSkinnedMesh) m.boneTransform(i, v); V.push(v); }
+                  const ray = new THREE.Ray(l.clone(), new THREE.Vector3(1, 0.0131, 0.0173).normalize()), hit = new THREE.Vector3(), ix = g.index.array; let n = 0;
+                  for (let t = 0; t < ix.length; t += 3) if (ray.intersectTriangle(V[ix[t]], V[ix[t + 1]], V[ix[t + 2]], false, hit)) n++;
+                  if (n % 2 === 0) c = V.reduce((x, v) => v.distanceToSquared(l) < x.distanceToSquared(l) ? v : x).clone(); }
                 else return Infinity;
                 return m.localToWorld(c).distanceTo(Pw); };
               const carries = (X, n) => { const j = X.getObjectByName(n); return j ? j.children.filter(o => o.isMesh && o.userData.wears && !/^(hair|eye|apron)$/.test(o.userData.wears)) : []; };
@@ -21071,6 +21079,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             const hashA = (a, h) => { for (let i = 0; i < a.length; i++) h = Math.imul(h ^ Math.round(a[i] * 1e4), 16777619) >>> 0; return h; };
             const sig = X => { const s = []; X.updateWorldMatrix(true, true); X.traverse(o => { if (!o.isMesh) return;
                 let h = hashA(o.matrixWorld.elements, 2166136261); h = hashA(o.geometry.attributes.position.array, h); if (o.geometry.index) h = hashA(o.geometry.index.array, h);
+                if (o.material.vertexColors && o.geometry.attributes.color) h = hashA(o.geometry.attributes.color.array, h);   /* a tint laid on its points: his chin's shadow (mq-v392) */
                 const im = sheet(o); if (im) h = hashA(im.getContext('2d').getImageData(0, 0, im.width, im.height).data, h);
                 s.push([o.parent && o.parent.name, o.userData.wears, o.visible ? 1 : 0, (o.userData.base || o.material.color).getHexString(), h].join(':')); }); return s.join('|'); };
             /* the skin of his head along a direction from its centre, in the skull's own frame: the ray from the centre through
