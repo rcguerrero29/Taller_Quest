@@ -21579,14 +21579,16 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                 /* his body as this frame stands, drawn again alone: code(o) is [r,g,b] of 0s and 1s, a Float32Array of a colour for each
                    point of its shape (the regions of his face), or null for black */
                 const coded = code => { const r = T3.renderer, sc = T3.scene, kept = [], bg = sc.background, ml = cam.layers.mask;
-                  T3.body.traverse(o => { if (!o.isMesh) return; kept.push([o, o.material, o.visible]); if (o.userData.shadow) { o.visible = false; return; }
+                  T3.body.traverse(o => { if (!o.isMesh) return; kept.push([o, o.material, o.visible, o.geometry.getAttribute('color')]); if (o.userData.shadow) { o.visible = false; return; }
                     let c = code(o) || [0, 0, 0], k;
                     if (c instanceof Float32Array) { o.geometry.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); k = 'vc' + o.material.side; o.material = MATS[k] || (MATS[k] = new THREE.MeshBasicMaterial({ vertexColors: true, side: o.material.side })); }
                     else { k = c.join('') + o.material.side; o.material = MATS[k] || (MATS[k] = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), side: o.material.side })); }
                     o.layers.enable(7); });
                   const px = new Uint8Array(RW * RH * 4);
                   try { sc.background = new THREE.Color(0, 0, 0); cam.layers.set(7); r.render(sc, cam); gl.readPixels(RX, RY, RW, RH, gl.RGBA, gl.UNSIGNED_BYTE, px); }
-                  finally { kept.forEach(([o, m, v]) => { o.material = m; o.visible = v; o.layers.disable(7); if (o.geometry.getAttribute('color')) o.geometry.deleteAttribute('color'); }); sc.background = bg; cam.layers.mask = ml; }
+                  /* each part is given back the colours it had on its points (mq-v392: his skull carries his chin's shadow there, and a
+                     skull left without them drew black in every frame after, so his painted hair read as none from the second side) */
+                  finally { kept.forEach(([o, m, v, own]) => { o.material = m; o.visible = v; o.layers.disable(7); if (own) o.geometry.setAttribute('color', own); else if (o.geometry.getAttribute('color')) o.geometry.deleteAttribute('color'); }); sc.background = bg; cam.layers.mask = ml; }
                   return px; };
                 /* which pure colour each pixel is: 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white; 0 black; 255 neither */
                 const pure = px => { const n = px.length / 4, c = new Uint8Array(n);

@@ -3898,8 +3898,8 @@ const HAIRPART={
     M.scalp((g,w,h)=>{g.fillStyle=shadeHex(M.hair,-0.1);   /* clipped hair shows its roots, a shade deeper than the top */
       for(let j=0;j<h;j++)for(let i=0;i<w;i++){
       const th=(j+0.5)/h*Math.PI,ph=(i+0.5)/w*2*Math.PI,s=Math.sin(th),dy=-s*Math.cos(ph),dz=s*Math.sin(ph);
-      /* under the bowl: skin at the ear, a short shadow of hair just below the bowl's edge, a little longer at the temple in front of the ear, and none on the face */
-      const a=dz>0.45?(dy>0.6?1:0):sm(0.2,0.6,dy+0.25*Math.max(0,-dz)+0.14*Math.exp(-Math.pow((dz-0.2)/0.14,2)))*(dy>0.5?1:0.8);
+      /* under the bowl: skin at the ear, a short shadow of hair just below the bowl's edge, and none on the face */
+      const a=dz>0.45?(dy>0.6?1:0):sm(0.2,0.6,dy+0.25*Math.max(0,-dz))*(dy>0.5?1:0.8);
       if(a>0.004){g.globalAlpha=a;g.fillRect(i,j,1,1);}}
       g.globalAlpha=1;},256,128);
     /* the bowl's edge: blunt locks hung side by side round the head, round where they come out from under the top and
