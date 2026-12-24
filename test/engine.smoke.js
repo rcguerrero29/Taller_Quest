@@ -9987,14 +9987,16 @@ function findChromium() {
     const fnv = (a, h) => { h = 2166136261; for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619) >>> 0; } return h; };
     /* ---- 1 · PAINTED ONCE, THE SAME PIXELS ---- */
     const base = { skin: '#C68B59', hair: '#2B1B12', shirt: '#3C6E9F', outfit: 'casual', pattern: 'plain' };
-    /* the look, and the fingerprints of its head's paint and of its parts as mq-v292 made them (measured 2026-11-22, before the change) */
+    /* the look, and the fingerprints of its head's paint and of its parts as mq-v292 made them (measured 2026-11-22, before the change),
+       and measured again 2026-12-24 as mq-v392 makes them: his head was drawn anew on his shoulders. The beards' paint follows his mouth
+       and his chin, which moved, and the round head is made of the same parts as the other two (its parts' numbers are theirs now) */
     const TYPED = [
-      ['cap hair and a beard', { ...base, style: 'cap', body: { beard: 'beard' } }, 3743275805, 2459211004],
-      ['braids and a beard', { ...base, style: 'braids', body: { beard: 'beard' } }, 3217614645, 2700081884],
-      ['a mullet and a beard', { ...base, style: 'mullet', body: { beard: 'beard' } }, 914405977, 4036678401],
-      ['a bald head and a beard', { ...base, style: 'bald', body: { beard: 'beard' } }, 3548820805, 1360020201],
-      ['a fade, an oval face and a goatee', { ...base, style: 'fade', body: { face: 'oval', beard: 'goatee' } }, 184842813, 3171321598],
-      ['a mullet, a square face and a moustache', { ...base, style: 'mullet', body: { face: 'square', beard: 'moustache' } }, 1616035617, 389615295]];
+      ['cap hair and a beard', { ...base, style: 'cap', body: { beard: 'beard' } }, 426321753, 3171321598],
+      ['braids and a beard', { ...base, style: 'braids', body: { beard: 'beard' } }, 231094921, 2655498334],
+      ['a mullet and a beard', { ...base, style: 'mullet', body: { beard: 'beard' } }, 3352533461, 389615295],
+      ['a bald head and a beard', { ...base, style: 'bald', body: { beard: 'beard' } }, 4232061905, 326180743],
+      ['a fade, an oval face and a goatee', { ...base, style: 'fade', body: { face: 'oval', beard: 'goatee' } }, 1818527181, 3171321598],
+      ['a mullet, a square face and a moustache', { ...base, style: 'mullet', body: { face: 'square', beard: 'moustache' } }, 846384021, 389615295]];
     const gc = HTMLCanvasElement.prototype.getContext, RD = Date, pn = performance.now.bind(performance);
     const make = lk => { const Ch = bodyChoicesOf(lk.body); let sheets = 0, B = null, ms = null;
       HTMLCanvasElement.prototype.getContext = function () { if (this.width === 256 && this.height === 128) sheets++; return gc.apply(this, arguments); };
@@ -10010,8 +10012,8 @@ function findChromium() {
       out.push(name + ': its head painted ' + r.sheets + ' time(s), fingerprints ' + r.skull + ' / ' + r.parts + ', made in ' + r.ms.toFixed(1) + ' ms');
       if (r.sheets > ONCE) P.push('making the body of a person with ' + name + ', the paint on their head is painted ' + r.sheets + ' times, where once is enough: the body takes longer to appear than it needs to');
       if (!r.painted) P.push('a person with ' + name + ' has no paint on their head at all: the skin shows where their hair and beard lie');
-      else if (r.skull !== wantSkull) P.push('a person with ' + name + ' looks different from before: the paint on their head is not the paint mq-v292 laid (fingerprint ' + r.skull + ', where it was ' + wantSkull + ')');
-      if (r.parts !== wantParts) P.push('a person with ' + name + ' looks different from before: their parts or their colours are not those mq-v292 made (fingerprint ' + r.parts + ', where it was ' + wantParts + ')');
+      else if (r.skull !== wantSkull) P.push('a person with ' + name + ' looks different from before: the paint on their head is not the paint mq-v392 laid (fingerprint ' + r.skull + ', where it was ' + wantSkull + ')');
+      if (r.parts !== wantParts) P.push('a person with ' + name + ' looks different from before: their parts or their colours are not those mq-v392 made (fingerprint ' + r.parts + ', where it was ' + wantParts + ')');
       times.push([name, r.ms]); }
     /* the world's own people: the person you steer and each named one, painted once too */
     const own = [['the person you steer', look]];
