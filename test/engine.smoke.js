@@ -23011,6 +23011,8 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
       const boxOf = (B, w) => { const bb = new THREE.Box3(); B.traverse(o => { if (o.isMesh && o.userData.wears === w) bb.expandByObject(o); }); return bb.isEmpty() ? null : bb; };
       const print = B => { const a = []; B.traverse(o => { if (o.isMesh) { const pp = o.geometry.attributes.position.array; let h = 0; for (let k = 0; k < pp.length; k += 7) h = (h * 31 + Math.round(pp[k] * 1e4)) | 0; a.push((o.userData.wears || '') + h + o.matrixWorld.elements.map(v => Math.round(v * 1e4)).join(',')); } }); return a.join(';'); };
       const wp = (B, n) => { const v = new THREE.Vector3(); B.userData.joints[n].getWorldPosition(v); return v; };
+      /* the back of his skull, where it is (mq-v392: until then a ball's, a whole radius behind its centre) */
+      const skullBack = B => new THREE.Box3().setFromObject(B.userData.joints.head.children.find(o => o.isMesh && o.userData.wears === 'skin')).min.z;
       /* the points of the hood's cloth where they stand (mq-v304, the builder's: a box round the hood is a proxy for the hood,
          and a hand in front of his face is inside it) */
       const cloth = B => { const a = []; B.traverse(o => { if (o.isMesh && o.userData.wears === 'hood') { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) a.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)); } }); return a; };
@@ -23031,7 +23033,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         /* the hood up frames his face: none of its cloth in front of his eyes, brows and mouth */
         const eb = boxOf(B, 'eye'), mb = boxOf(B, 'mouth'), bw = boxOf(B, 'brow');
         if (hb && eb && mb && bw) row.face = cloth(B).filter(v => v.x > eb.min.x && v.x < eb.max.x && v.y > mb.min.y && v.y < bw.max.y && v.z > eb.min.z).length;
-        if (hb) { row.hoodTop = +(hb.max.y - (hc.y + hr)).toFixed(3); row.hoodBack = +((hc.z - hr) - hb.min.z).toFixed(3); row.hoodSide = +Math.min(hb.max.x - (hc.x + hr * 0.9), (hc.x - hr * 0.9) - hb.min.x).toFixed(3); }
+        if (hb) { row.hoodTop = +(hb.max.y - (hc.y + hr)).toFixed(3); row.hoodBack = +(skullBack(B) - hb.min.z).toFixed(3); row.hoodSide = +Math.min(hb.max.x - (hc.x + hr * 0.9), (hc.x - hr * 0.9) - hb.min.x).toFixed(3); }
         if (jb && sb) { const ch = wp(B, 'chest').y; row.jacketWide = +Math.min(jb.max.x - sb.max.x, sb.min.x - jb.min.x).toFixed(3); row.jacketDeep = +Math.min(jb.max.z - sb.max.z, sb.min.z - jb.min.z).toFixed(3); row.jacketSpan = jb.min.y < ch && jb.max.y > ch; }
         /* the pull: the hand at the hood by the middle, the hood down and the arm at rest at the end */
         const arm = (typeof hoodArmOf === 'function' ? hoodArmOf(B) : 'right') === 'left' ? 'l' : 'r', P = GARMENTS.jacket.pull;
@@ -23065,7 +23067,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         const hc = wp(B, 'head').add(new THREE.Vector3(0, 0.7 * sk.head * B.scale.y, 0)), hr = sk.head * B.scale.y, hair = []; B.traverse(o => { if (o.isMesh && o.userData.wears === 'hair') hair.push(o.visible); });
         const want = '#' + new THREE.Color(lk.shirt).lerp(new THREE.Color(1, 1, 1), GARMENTS.hoodie.lining).getHexString().toUpperCase();
         out.hoodie = { jacket: !!boxOf(B, 'jacket'), hood: !!hb, state: B.userData.hood, out: outC, lin: linC, shirt: lk.shirt.toUpperCase(), linWant: want,
-          covers: hb ? Math.min(hb.max.y - (hc.y + hr), (hc.z - hr) - hb.min.z) : null, hairShown: hair.filter(Boolean).length, hairAll: hair.length };
+          covers: hb ? Math.min(hb.max.y - (hc.y + hr), skullBack(B) - hb.min.z) : null, hairShown: hair.filter(Boolean).length, hairAll: hair.length };
         hoodPull(B, GARMENTS.hoodie.pull); out.hoodie.end = B.userData.hood; t3Dispose(B);
         const Ch = bodyChoicesOf(undefined), L = lightMake(bodySkeleton('person', Ch), { ...lk, body: Ch }), lw = {}; L.traverse(o => { if (o.isMesh && o.userData.wears) lw[o.userData.wears] = '#' + o.material.userData.base.getHexString().toUpperCase(); });
         out.hoodie.light = lw; }

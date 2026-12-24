@@ -3048,9 +3048,11 @@ function bodyMake(skel,lk,build){
      in the card's darker yellow, and a lighter ridge from brow to nape. Over the hair whatever its style; a style that stands
      well off the head (an afro, curls) may show beneath it, which is a later ticket when such a person becomes a body */
   if(lk.hat==="hard"){const r=M.r,hc=M.hc,y0=hc+0.2*r;   /* set high and back on the head, so its brim leaves the face to the street's camera, as the card does (Lupe) */
-    part("head",new THREE.SphereGeometry(1.12*r,24,10,0,Math.PI*2,0,Math.PI*0.5),"hat","#F2C230",0,y0,0);
-    part("head",new THREE.CylinderGeometry(1.24*r,1.24*r,0.06*r,28),"hat","#D9A81C",0,y0,-0.06*r);
-    part("head",new THREE.TorusGeometry(1.13*r,0.07*r,6,18,Math.PI),"hat","#F7D768",0,y0,0).rotation.y=Math.PI/2;}
+    /* as deep as the head is: its front where it was, its back drawn in with the back of his skull */
+    const b=HF.back*r-0.14*r,mid=z=>(z+b)/2,half=z=>(z-b)/2;
+    part("head",new THREE.SphereGeometry(1,24,10,0,Math.PI*2,0,Math.PI*0.5),"hat","#F2C230",0,y0,mid(1.12*r),[1.12*r,1.12*r,half(1.12*r)]);
+    part("head",new THREE.CylinderGeometry(1,1,0.06*r,28),"hat","#D9A81C",0,y0,mid(1.12*r)-0.06*r,[1.24*r,1,half(1.12*r)+0.12*r]);
+    part("head",new THREE.TorusGeometry(1.13*r,0.07*r,6,18,Math.PI),"hat","#F7D768",0,y0,mid(1.12*r),[half(1.12*r)/(1.12*r),1,1]).rotation.y=Math.PI/2;}
   /* the apron, where the world turned it on, cut as his card's is: a bib from the waist up the chest and a skirt from the waist to the
      middle of his thighs, as wide as his hips, over the front of his shirt */
   if(lk.outfit==="apron"&&typeof OUTFITON!=="undefined"&&OUTFITON.has("apron")){const z=td+0.006*H;
@@ -3159,21 +3161,24 @@ function garmentSeams(g){const p=g.attributes.position,n=g.attributes.normal,at=
    face is framed by the lining, and its foot runs down to the collar ring. DOWN, the same cloth folded back off his head:
    turned back over it, flattened, lying on the back of his shoulders below his head, its foot still sewn to the collar.
    Between them each point of it goes back round his head (never through it), so the cloth slides back off his crown */
-const HOODFIT={over:1.1,peak:0.1,brow:0.55,open:0.92,drop:0.95,thick:0.28,wide:0.9,lean:0.12,band:0.22};   /* up: how far it stands off his head, the peak, the brow's height (head radii over its centre), the opening's half angle; down: how far the fold hangs below the collar and how thick it lies (head radii), how wide (its share of the garment's back), and how far its foot stands off his back for each unit it hangs (so it faces the sky a little more than his back does, and is seen as a flap on it); and how much lighter the band round its edge is (a share of the way to white) */
+const HOODFIT={over:1.1,room:0.1,peak:0.1,brow:0.55,open:0.92,drop:0.95,thick:0.28,wide:0.9,lean:0.12,band:0.22};   /* up: how far it stands off his head, its room behind (head radii), the peak, the brow's height (head radii over its centre), the opening's half angle; down: how far the fold hangs below the collar and how thick it lies (head radii), how wide (its share of the garment's back), and how far its foot stands off his back for each unit it hangs (so it faces the sky a little more than his back does, and is seen as a flap on it); and how much lighter the band round its edge is (a share of the way to white) */
 function hoodMake(M,o){const{J,part,r,hc}=M,jt=J[o.joint],hj=J.head,NR=24,NC=36,F=HOODFIT;
   /* the head's centre in the joint's frame, and how far out what covers the head reaches, above his jaw */
   const hp=new THREE.Vector3();for(let q=hj;q&&q!==jt;q=q.parent)hp.add(q.position);
-  const c=hp.clone().add(new THREE.Vector3(0,hc,0));let R=r;
+  const c=hp.clone().add(new THREE.Vector3(0,hc,0));let R=r,rear=0;
   hj.children.forEach(m=>{if(!m.isMesh||!/^(skin|hair|ear|brow)$/.test(m.userData.wears))return;const p=m.geometry.attributes.position,v=new THREE.Vector3();
-    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).multiply(m.scale).applyQuaternion(m.quaternion).add(m.position);if(v.y>hc-0.45*r)R=Math.max(R,Math.hypot(v.x,v.y-hc,v.z));}});
-  R*=F.over;
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).multiply(m.scale).applyQuaternion(m.quaternion).add(m.position);if(v.y>hc-0.45*r){R=Math.max(R,Math.hypot(v.x,v.y-hc,v.z));rear=Math.max(rear,-v.z);}}});
+  R*=F.over;const deep=Math.min(1,(R+rear*F.over+F.room*r)/(2*R));   /* and drawn in behind to the back of his skull, or his hair's, as his head is (the front of it stays) */
   const top=Math.acos(Math.max(-1,Math.min(1,F.brow*r/R))),foot=Math.PI*0.62;   /* the opening's top (its brow), and where the dome turns down to the collar */
   const fw=th=>th<top?0:F.open*Math.sqrt(Math.min(1,(th-top)/0.45))*(1-hsm(foot,Math.PI,th))+o.gap*hsm(foot,Math.PI,th);
   const up=[],pin=[],tone=[],back=new THREE.Vector3(0,0.6,-0.8).normalize();
   for(let i=0;i<=NR;i++){const th=Math.PI*i/NR,w=fw(th),s=hsm(foot,Math.PI,th);
     for(let j=0;j<=NC;j++){const ph=w+(2*Math.PI-2*w)*j/NC,d=new THREE.Vector3(Math.sin(th)*Math.sin(ph),Math.cos(th),Math.sin(th)*Math.cos(ph));
-      const p=c.clone().addScaledVector(d,R*(1+F.peak*hsm(0.5,1,d.dot(back)))),q=new THREE.Vector3(o.rx*Math.sin(ph),o.y,o.rz*Math.cos(ph));
-      up.push(p.lerp(q,s));pin.push(s);
+      const p=c.clone().addScaledVector(d,R*(1+F.peak*hsm(0.5,1,d.dot(back))));p.z=c.z+R-(c.z+R-p.z)*deep;const q=new THREE.Vector3(o.rx*Math.sin(ph),o.y-0.01*M.H,o.rz*Math.cos(ph));   /* its foot a little inside the collar, so the two edges do not lie on each other */
+      p.lerp(q,s);
+      /* behind and at his sides it comes down to the collar no narrower than the collar is, so no rim of it stands out under the hood */
+      if(s>0){const w=Math.hypot(p.x/o.rx,p.z/o.rz),b=hsm(0.3,-0.2,Math.cos(ph))*hsm(0,0.6,s);if(w>1e-3&&w<1){const k=1+b*(1/w-1);p.x*=k;p.z*=k;}}
+      up.push(p);pin.push(s);
       /* its edge round his face, a band a shade off the cloth (as the jacket's hem and cuffs are); and, down, its sides and
          the fold at its foot a shade deeper, as cloth folded over is: painted in, as the light gives no shadow */
       const edge=th<top-0.06?0:j<=1||j>=NC-1?1:j===2||j===NC-2?0.4:0;
@@ -3530,12 +3535,13 @@ const hairShort=M=>{const{part,r,hc}=M,hr=r*1.05;   /* the short hair he had bef
    little down past its corners. Its paint is a layer over the hair's (z 1) */
 const hairBeard=(M,kind)=>{const len=M.C.beardlen||1,L=M.lips,dg=180/Math.PI,ang=(x,z)=>Math.atan2(Math.abs(x),z),ma=L.half*dg;
   const side=hairEdge([[0,0.03],[17,0],[26,-0.13],[41,-0.06],[57,0.1],[64,0.34],[76,0.34],[84,-1.2],[180,-1.2]]),dy=M.real?0.24:0,
-    front=hairEdge([[0,L.nose-0.02],[ma+5,L.nose-0.04],[ma+14,L.mouth-0.05],[41,L.mouth+0.02],[57,L.mouth+0.18],[180,L.mouth+0.18]]);
+    up=M.real?0.025:0,   /* his mouth sits close under his nose there: his moustache fills the room there is */
+    front=hairEdge([[0,L.nose-0.02+up],[ma+5,L.nose-0.04+up],[ma+14,L.mouth-0.05],[41,L.mouth+0.02],[57,L.mouth+0.18],[180,L.mouth+0.18]]);
   /* its upper edge, and how far into the beard a spot is from it down; how near his chin, where it is longest; and how far
      a spot is from his mouth, 1 at the edge of his lips (inside it nothing grows) */
   const top=(x,z)=>{const f=front(x,z);return f+(side(x,z)-dy-M.brow*hsm(-0.1,0.5,z)-f)*hsm(48,64,ang(x,z)*dg);},deep=(x,y,z)=>top(x,z)-y,
     chin=(x,y,z)=>hsm(0.25,0.95,-0.72*y+0.69*z-0.35*x*x),
-    lips=(x,y,z)=>{const a=ang(x,z)/(L.half+0.04),v=(y-L.mouth)/(y>L.mouth?0.06:0.085);return Math.sqrt(a*a+v*v);},
+    lips=(x,y,z)=>{const a=ang(x,z)/(L.half+0.04),v=(y-L.mouth)/(y>L.mouth?0.06-0.6*up:0.085);return Math.sqrt(a*a+v*v);},
     only=(x,y,z)=>kind==="goatee"?hsm(0.62,0.42,ang(x,z)):kind==="moustache"?hsm(L.half+0.12,L.half+0.04,ang(x,z))*hsm(L.mouth-0.05,L.mouth-0.01,y):1;
   M.lay((x,y,z)=>hsm(-0.03,0.05,deep(x,y,z))*hsm(-0.25,0.1,z)*only(x,y,z)*hsm(1,1.2,lips(x,y,z)),shadeHex(M.hair,-0.1),1,true);
   M.shell((x,y,z)=>{const d=deep(x,y,z),b=hsm(-0.3,0.15,z),o=only(x,y,z),e=lips(x,y,z);
@@ -5878,15 +5884,18 @@ function lightMake(skel,lk){const gw=garmentsOf(lk),jk=gw.includes("jacket")?GAR
     limb("shoulder_"+s,"elbow_"+s,Lm.arm,"shirt",top);limb("elbow_"+s,"wrist_"+s,Lm.forearm,"shirt",top);
     part("wrist_"+s,"ball","skin",lk.skin,0,-Lm.hand*0.5,0,Lm.hand,Lm.hand,Lm.hand);});
   const hx=Math.abs(at("upleg_l")[0])+Lm.leg,tw=Math.abs(at("shoulder_l")[0]),td=tw*0.85,sp=at("spine"),ch=at("chest"),nk=at("neck"),hd=at("head");
+  /* his head stands as high and as far back as the full body's (his row of HEADSET, read and never worked out), so nothing of it moves when the full body takes over */
+  const C=lk.body||{},S=HEADSET[C.face]||HEADSET.round,up=(S!==HEADSET.round?0.25*(C.neckl||1)+S.lift:ROUNDNECK)*r,rear=S.back*r;J.head.position.y+=up;J.head.position.z+=HEADALL.fwd*r;hd[1]+=up;
+  const onHead=(wears,col,y,x,h,front,back)=>part("head","ball",wears,col,0,y,(front+back)/2,x,h,(front-back)/2);
   part("hips","ball","trousers",trousers,0,0.01*H,0,hx,0.07*H,td*0.9);
   {const lo=-sp[1]-0.09*H*b.hang,hi=ch[1]+nk[1]+0.04*H;part("spine","cap","shirt",top,0,(lo+hi)/2,0,tw,(hi-lo)/4,td);}
-  part("neck","cap","skin",lk.skin,0,hd[1]/2,0,0.045*H,(hd[1]+0.045*H)/4,0.045*H);
-  /* the head as a ball, its centre 0.7 of a radius over its joint as the full body's; the hair a cap over its crown and back */
-  part("head","ball","skin",lk.skin,0,0.7*r,0,r,r,r);
+  {const w=hood?0.62:S.neckw,d=hood?0.6:S.neckd;part("neck","cap",hood?"hood":"skin",hood?top:lk.skin,0,hd[1]/2,NECK.foot*0.6*r,w*r,(hd[1]+S.neckw*r)/4,d*r);}   /* a raised hood comes down over it to his collar */
+  /* the head as a ball flattened behind as the full body's skull is, its centre 0.7 of a radius over its joint as the full body's; the hair a cap over its crown and back */
+  onHead("skin",lk.skin,0.7*r,r,r,r,rear);
   /* IN A HOODED JACKET (the owner's answers of 2026-11-26: the hood matters most here, where the light body stands in, turned
      away): the jacket's colour on its body and arms, and the hood up over its head and down the back of the neck, its hair hidden */
-  if(hood)part("head","ball","hood",top,0,0.72*r,-0.12*r,1.2*r,1.14*r,1.2*r);
-  else if(hairStyleOf(lk)!=="bald")part("head","ball","hair",lk.hair,0,0.82*r,-0.1*r,1.06*r,1.0*r,1.04*r);
+  if(hood)onHead("hood",top,0.72*r,1.2*r,1.14*r,1.08*r,rear-0.22*r);
+  else if(hairStyleOf(lk)!=="bald")onHead("hair",lk.hair,0.82*r,1.06*r,r,0.94*r,rear-0.1*r);
   const sh=new THREE.Mesh(lightGeo("ground"),LIGHTMAT.get("ground")||(LIGHTMAT.set("ground",new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.2,depthWrite:false})),LIGHTMAT.get("ground")));
   sh.rotation.x=-Math.PI/2;sh.position.y=0.006;sh.scale.set(tw*1.4,tw*1.4,1);sh.userData={shadow:true};root.add(sh);
   root.userData.joints=J;root.userData.skel=skel;root.userData.light=true;return root;}

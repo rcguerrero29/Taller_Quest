@@ -20,6 +20,12 @@
    10. HAIR LIES ON HIS HEAD: every piece drawn apart (a spike, a lock, a ponytail's band) starts on his skin, none stands off it.
    11. HIS HAIR ENDS AT HIS NAPE: behind, short hair comes down to the same spot of his skull it always did.
    12. HAIR THAT FALLS LIES ON HIS BACK: long hair and the mullet run down it, not flaring to his sides nor standing off it.
+   In what he wears, on each head:
+   13. A HAT AND A RAISED HOOD COVER THE BACK OF HIS HEAD AND FOLLOW IT: no hair or skin of it comes out behind, and no empty
+       room of a deeper head is left there.
+   14. NO RIM OF COLLAR UNDER A RAISED HOOD: seen from behind, the hood comes down to his collar without stepping out at its foot.
+   15. THE LIGHT BODY'S HEAD IS WHERE HIS IS: the plain shapes that stand in for him far away, or while his body is made, have their head as
+       high, as far forward and as far back as his, so nothing jumps when he takes over.
    And what it costs:
    9. A HEAD ALREADY WORKED OUT IS NOT WORKED OUT AGAIN: counted in powers taken, never timed; and his neck is few points.
 
@@ -63,7 +69,7 @@ function engineOf(dir, plant) {
   const line = x => { const i = a.indexOf('\n' + x); if (i < 0) throw new Error('the engine no longer holds "' + x + '", so his body\'s maker could not be cut out of it'); return a.slice(i, a.indexOf('\n', i + 1)); };
   const src = [line('const hex2rgb='), line('const rgb2hex='), line('const mixHex='), line('const shadeHex='), 'const OUTFITON=new Set(),BODYTAKE=["person"];',
     cut(a, 'const BODYKINDS=', '/* ---- WHAT THE TABLE LEAVES ROOM FOR'), cut(a, 'const trousersOf=', 'const SHIRT_PATTERNS='), 'const SHIRT_PATTERNS={};', cut(a, 'const GARMENTS=', 'const OUTFITON='),
-    cut(b, 'const BODYNEAR=3;', '/* THE PETAL MOMENT, ON HIS BODY'), 'MADE={bodyMake,bodySkeleton,bodyChoicesOf,bodyRows,t3BodyPose};'].join('\n');
+    cut(b, 'const BODYNEAR=3;', '/* THE PETAL MOMENT, ON HIS BODY'), cut(b, 'const LIGHTGEO={};', '/* A TIN MAN'), 'MADE={lightMake,bodyMake,bodySkeleton,bodyChoicesOf,bodyRows,t3BodyPose};'].join('\n');
   /* its own Math, whose powers are counted: what working out a head costs, whatever the machine */
   const M = {}; Object.getOwnPropertyNames(Math).forEach(k => { M[k] = Math[k]; }); const count = { pow: 0 }; M.pow = (x, y) => { count.pow++; return Math.pow(x, y); };
   const box = { console, Math: M, document: { createElement: canvas }, innerWidth: 1200, innerHeight: 900, MADE: null }; box.window = box.self = box.globalThis = box;
@@ -78,7 +84,7 @@ const POSES = [
   ['looking down', J => J.head.rotation.set(0.45, 0, 0)], ['looking up', J => J.head.rotation.set(-0.35, 0, 0)],
   ['looking down and to the side', J => J.head.rotation.set(0.25, -0.5, -0.12)],
   ['seated on a motorbike, leaning to its bar', J => { J.spine.rotation.x = 0.28; J.head.rotation.x = -0.22; ['l', 'r'].forEach(s => { J['upleg_' + s].rotation.x = -1.25; J['knee_' + s].rotation.x = 1.35; J['shoulder_' + s].rotation.x = -1.05; }); }]];
-function make(X, body, pose, look) { const C = X.E.bodyChoicesOf(body), S = X.E.bodySkeleton('person', C), B = X.E.bodyMake(S, Object.assign({}, LOOK, look, { body: C }), C);
+function make(X, body, pose, look, maker) { const C = X.E.bodyChoicesOf(body), S = X.E.bodySkeleton('person', C), B = X.E[maker || 'bodyMake'](S, Object.assign({}, LOOK, look, { body: C }), C);
   X.E.t3BodyPose(B, pose && pose[2] || 0, !!(pose && pose[2])); if (pose) pose[1](B.userData.joints); B.updateMatrixWorld(true); return { B, r: S.head }; }
 /* every point of a part where the graphics card draws it: moved by the joints that hold it, where more than one does */
 function drawn(X, m) { const p = m.geometry.attributes.position, out = new Float32Array(p.count * 3), v = new X.T.Vector3(); if (m.isSkinnedMesh) m.skeleton.update();
@@ -113,12 +119,12 @@ const edgeAt = (V, z) => { const i = Math.round((V.ear[1] + z - Z0) / D), th = j
   let m = null; for (let j = row(V.ear[0] - 0.15); j >= row(-1.3) + 8; j--) { const a = th(j), b = th(j - 4); if (a !== null && b !== null && (m === null || b - a > m)) m = b - a; } return m; };
 
 /* ---- his hair ---- */
-/* every piece of his hair, or of what `wears` names, on his head: its points in head radii from his head's centre, and with each how far out of his skin it stands along its own direction (his skull's sheet
+/* every piece of his hair, or of what `wears` names, on his head (a hood hangs from his neck): its points in head radii from his head's centre, and with each how far out of his skin it stands along its own direction (his skull's sheet
    runs from his chin over his face, crown and nape, and from ear to ear, so the skin along a direction is read off it) */
 function pieces(X, B, r, wears) { const K = partsOf(B), v = new X.T.Vector3(), M = B.userData.joints.head.matrixWorld.clone().invert(), q = K.skull.geometry.attributes.position, u = K.skull.geometry.attributes.uv; let W = 1; while (u.getY(W) === u.getY(0)) W++; const H = q.count / W - 1;
   const skin = (x, y, z, l) => { let a = Math.atan2(z, -y); if (a < 0) a += 2 * Math.PI; const f = a / (2 * Math.PI) * (W - 1), e = Math.acos(Math.max(-1, Math.min(1, -x / l))) / Math.PI * H, i = Math.min(W - 2, Math.floor(f)), j = Math.min(H - 1, Math.floor(e)), b = f - i, c = e - j,
       at = k => Math.hypot(q.getX(k), q.getY(k), q.getZ(k)) / r, k = j * W + i; return (at(k) * (1 - b) + at(k + 1) * b) * (1 - c) + (at(k + W) * (1 - b) + at(k + W + 1) * b) * c; };
-  const out = []; B.userData.joints.head.traverse(o => { if (!o.isMesh || !o.visible || o.userData.wears !== wears) return; const p = drawn(X, o), l = []; for (let i = 0; i < p.length; i += 3) { v.set(p[i], p[i + 1], p[i + 2]).applyMatrix4(M).divideScalar(r).sub(new X.T.Vector3(0, 0.7, 0)); const d = v.length() || 1e-6; l.push([v.x, v.y, v.z, d - skin(v.x, v.y, v.z, d)]); } out.push(l); }); return out; }
+  const out = []; (wears === 'hood' ? B : B.userData.joints.head).traverse(o => { if (!o.isMesh || !o.visible || o.userData.wears !== wears) return; const p = drawn(X, o), l = []; for (let i = 0; i < p.length; i += 3) { v.set(p[i], p[i + 1], p[i + 2]).applyMatrix4(M).divideScalar(r).sub(new X.T.Vector3(0, 0.7, 0)); const d = v.length() || 1e-6; l.push([v.x, v.y, v.z, d - skin(v.x, v.y, v.z, d)]); } out.push(l); }); return out; }
 /* 10: the styles made of pieces, and how far the furthest of them may start from his skin (a ponytail's band sits on the hair, not on the skin); 12: the styles that fall down his back */
 const APART = [['spiky', 0.06], ['edgar', 0.06], ['mullet', 0.06], ['long', 0.06], ['pony', 0.2]], FALLS = ['long', 'mullet'];
 
@@ -130,7 +136,7 @@ const MOVES = [
   ['jaw', 'his jaw is no wider', 0.05, S => S.wide(-0.5)], ['chin', 'his chin is no lower', 0.06, S => -lowest(S.V)], ['cheeks', 'his cheekbones are no wider', 0.03, S => S.wide(-0.15)],
   ['crown', 'the top of his head is no higher', 0.05, S => S.top], ['skullw', 'his skull is no wider', 0.03, S => S.wide(0.35)], ['skulld', 'his skull goes no further back', 0.05, S => -skullBack(S.V)]];
 
-/* only: what a planted fault is asked, so it is asked quickly: `faces`, and in `parts` s (standing), p (poses), c (choices), h (his hair), k (what it costs) */
+/* only: what a planted fault is asked, so it is asked quickly: `faces`, and in `parts` s (standing), p (poses), c (choices), h (his hair), w (what he wears), k (what it costs) */
 function ask(X, say, only) { const has = q => !only || only.parts.includes(q); const bad = [], notes = [], P = m => bad.push(m);
   for (const face of only ? only.faces : FACES) { const W = WANT[face], on = 'the ' + face + ' head: ', { B, r } = make(X, { face }), V = side(X, B, r);
     if (!V || V.collar === null) { P(on + 'his skull, his neck, his shirt or his ears are missing, so nothing was measured'); continue; }
@@ -182,7 +188,21 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
           if (wide > 1.2) P(on + 'the hair "' + style + '" flares out where it falls: ' + f2(wide) + ' of a radius to each side at his back, where it is 1.20 at most');
           if (back > 1.05) P(on + 'the hair "' + style + '" stands off his back: it reaches ' + f2(back) + ' of a radius behind the middle of his head, where it lies within 1.05'); } }
       let low = null; worn('cap').forEach(l => l.forEach(([x, y, z, o]) => { if (Math.abs(x) < 0.25 && z < -0.2 && o > -0.005) low = low === null ? y : Math.min(low, y); }));
-      if (low === null || Math.abs(low + 0.42) > 0.07) P(on + 'behind, his short hair ends ' + f2(low === null ? null : -low) + ' of a radius under the middle of his head, where it comes down to 0.42'); } }
+      if (low === null || Math.abs(low + 0.42) > 0.07) P(on + 'behind, his short hair ends ' + f2(low === null ? null : -low) + ' of a radius under the middle of his head, where it comes down to 0.42'); }
+
+    /* 13 to 15: what he wears, and the light body */
+    if (has('w')) { const far = (L, up) => { let m = null; L.forEach(l => l.forEach(q => { if (q[1] > up && (m === null || -q[2] > m)) m = -q[2]; })); return m; };
+      for (const [what, look, wears, up, room] of [['the hard hat', { style: 'cap', hat: 'hard' }, 'hat', 0.25, 0.3], ['the hood, up,', { style: 'cap', wear: ['hoodie'] }, 'hood', -0.2, 0.35]]) { const Q = make(X, { face }, null, look), o = far(pieces(X, Q.B, Q.r, wears), up);
+        Q.B.traverse(m => { if (m.isMesh && m.userData.wears === 'hair') m.visible = true; }); const h = far(pieces(X, Q.B, Q.r, 'hair').concat(pieces(X, Q.B, Q.r, 'skin')), up);
+        if (o === null) { P(on + what + ' is not on his head'); continue; }
+        if (o < h - 0.01) P(on + what + ' leaves the back of his head out: it reaches ' + f2(o) + ' of a radius behind the middle of his head, and his hair ' + f2(h)); else if (o > h + room) P(on + what + ' does not follow the back of his head: it stands ' + f2(o - h) + ' of a radius off it, where it stands within ' + room); }
+      const Q = make(X, { face }, null, { style: 'cap', wear: ['hoodie'] }), cloth = []; Q.B.traverse(m => { if (m.isMesh && m.userData.wears === 'hood') { const p = drawn(X, m); for (let i = 0; i < p.length; i += 3) cloth.push([p[i] / Q.r, p[i + 1] / Q.r, p[i + 2] / Q.r]); } });
+      if (cloth.length) { /* the cloth is made in rings round his head, from its peak (every point of the first ring) to its foot: how far each stands to his sides, behind */
+        let n = 1; while (n < cloth.length && Math.hypot(cloth[n][0] - cloth[0][0], cloth[n][1] - cloth[0][1], cloth[n][2] - cloth[0][2]) < 1e-3) n++; const wide = []; for (let k = 0; n > 4 && k + n <= cloth.length / 2; k += n) wide.push(Math.max(0, ...cloth.slice(k, k + n).filter(q => q[2] < 0).map(q => Math.abs(q[0]))));
+        const low = wide.slice(-10), out = low[low.length - 1] - Math.min(...low); if (low.length < 10 || !(out <= 0.02)) P(on + 'a rim of his collar shows under the raised hood behind: its foot stands ' + f2(out) + ' of a radius out of the hood to each side, where the hood comes down to it'); }
+      const Lt = make(X, { face }, null, { style: 'cap' }, 'lightMake'), L = new X.T.Box3(); let ball = null; Lt.B.traverse(m => { if (m.isMesh && m.parent.name === 'head' && m.userData.wears === 'skin') ball = m; });
+      if (!ball) P(on + 'the light body has no head'); else { L.setFromObject(ball); const full = new X.T.Box3().setFromObject(V.K.skull), d = [['its top', L.max.y - full.max.y], ['its back', L.min.z - full.min.z], ['its face', L.max.z - full.max.z]].filter(q => Math.abs(q[1]) / r > 0.14);
+        if (d.length) P(on + 'the light body\'s head is not where his is: ' + d.map(q => q[0] + ' ' + f2(Math.abs(q[1]) / r) + ' of a radius away').join(', ')); } } }
 
   /* 9: what it costs */
   if (has('k')) { const body = { face: 'square', jaw: 1.1, chin: 0.95 }, n0 = X.count.pow; make(X, body); const one = X.count.pow - n0; make(X, body); const two = X.count.pow - n0 - one;
@@ -220,6 +240,11 @@ const PLANTS = [
   ['the mullet flares to his sides', 'len=rnd(),xe=u*0.96;', 'len=rnd(),xe=u*1.6;', 'the hair "mullet" flares out', ['round'], 'h'],
   ['hair falls straight, clear of his back', 'M.back=(x,y)=>Math.min(M.torso(x,y,-1)-0.12,', 'M.back=(x,y)=>Math.min(M.torso(x,y,-1)-0.8,', 'stands off his back', ['round'], 'h'],
   ['hair is not drawn in with his skull', 'else HF.far(v.x,v.y,v.z,u);', 'else{u[0]=v.x;u[1]=v.y;u[2]=v.z;}', 'behind, his short hair ends', ['oval'], 'h'],
+  ['the hard hat is as deep as a ball', 'const b=HF.back*r-0.14*r', 'const b=-1.12*r', 'the hard hat does not follow', ['round'], 'w'],
+  ['the hard hat is cut short behind', 'const b=HF.back*r-0.14*r', 'const b=HF.back*r+0.2*r', 'the hard hat leaves the back of his head out', ['oval'], 'w'],
+  ['the raised hood is as deep as a ball', '*deep;const q=', ';const q=', 'the hood, up, does not follow', ['round'], 'w'],
+  ['the raised hood\'s foot flares', 'if(w>1e-3&&w<1){', 'if(w<0){', 'a rim of his collar shows', ['oval'], 'w'],
+  ['the light body keeps a ball for a head', 'rear=S.back*r;J.head', 'rear=-r;J.head', 'the light body\'s head is not where his is', ['round'], 'w'],
   ['a head is worked out at every body', 'if(v===undefined)v=f();else M.delete(k);', 'v=f();', 'is worked out again', [], 'k'],
   ['a head is worked out on a needlessly fine grid', 'HEADNU=96,HEADNV=128', 'HEADNU=192,HEADNV=256', 'his body is slow to make', [], 'k'],
   ['his neck has points nobody sees', 'around:28', 'around:90', 'points, where 800', [], 'k']];
