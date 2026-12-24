@@ -13,7 +13,9 @@
    SKELETON (the session's, 2026-12-16; a sentence the code shows to be wrong is challenged with a file and a line, not built
    round). Each sentence is asked by its own page or its own read, and each is planted alone (PLANTED, below):
    1. OFF WHERE NOTHING IS PARKED. Every shipped pack's 3D frames, and the test street's with no BIKEAT, are byte for byte what
-      the base engine draws (origin/main, or --base <ref>; a base named and unreadable is a red that says how to fetch it). With
+      the base engine draws (origin/main, or --base <ref>; a base named and unreadable is a red that says how to fetch it). The street is
+      asked in a narrow window and in a wide one; where he stands in it as a body, the frame is held with a plain figure of set sizes in
+      his place on both engines, and with him as he is but for his hands and forearms wherever both engines make him the same. With
       the motorbike parked in bk, the second world bm builds no motorbike, and its 3D frames are the same as with no BIKEAT.
    2. ONE MESH, THE LIBRARY'S. The bk scene holds exactly one object tagged {bike:true}, and it is the library's motorbike in the
       colourway named: the same vertices, normals and colours, in the same order, as SHAPES.motorbike(<that colourway>) built by
@@ -95,6 +97,15 @@
    pictures, not a check, and has no plant):
    · 1: built in every world, not only the one it is parked in:
        FAIL: in bk, turn 0, no colourway said (the first): in bm, the 3D group holds 1 motorbike(s) and the whole scene 1, and it holds 0
+   · 1, planted 2026-12-24, when the street was asked in a wide window too, each alone in engine/engine3d.js of a copy outside the repository, exit 1:
+     the light turned pink wherever he stands as a body:
+       FAIL: the street with no BIKEAT, in a wide window: the 3d camera draws bk at noon differently from on HEAD's engine, with the same plain figure in his place on both
+     a box stood beside him wherever he stands as a body:
+       FAIL: the street with no BIKEAT, in a wide window: a frame of bk at noon makes 202 draw calls, and 201 on HEAD's engine, with the same plain figure in his place on both
+     no body for him in a wide window:
+       FAIL: the street with no BIKEAT, in a wide window: bk at noon: he stands as a body on one engine and not on the other, so the frame was not compared with the one on HEAD's engine
+     And for ANEW by version (sentence 25): a head made wider is red against the engine that first made it so (mq-v393), and let off against an older one; a shirt made
+     wider is red against both; nothing planted, the engine is green against one two versions back.
    · 1: a material made where nothing is parked:
        FAIL: the pack as it ships: the hour washes 5 materials in lamp, and 4 on origin/main's engine
    · 1: built with no BIKEAT, at a parking of its own:
@@ -487,7 +498,7 @@
       touched them; and his hands go no deeper into the grips and the bar they hold than there (HELD). The widest body at the tallest
       goes at most 0.005 into the cover.
       On foot, standing and in the middle of a step, five bodies (jacket, apron, collar and tie, patterns) are corner by corner what the
-      engine before makes of them, his hands apart (test/lib/rider.js asks those) and but for what hangs from a joint this version makes anew on purpose (ANEW), before he rides; and once he is off again they are the same still, he wears the very pieces he was
+      engine before makes of them, his hands apart (test/lib/rider.js asks those) and but for what hangs from a joint a version newer than that engine makes anew on purpose (ANEW), before he rides; and once he is off again they are the same still, he wears the very pieces he was
       made with, and the graphics card holds as many geometries as before. His clothes changed while he rides, he sits as he would have
       sat down in them, clear of the same parts, and off again he is as he is in them on foot.
       Getting on and off at three heights, frame by frame: nothing jumps as he settles on the seat nor as he sets off from it (STILL);
@@ -546,10 +557,13 @@ const SPOT = { bk: [9, 6], bm: [7, 4] };
 /* the way the front faces at each turn, map x and map y, by hand (engine/engine.js, "THE MOTORBIKE PARKED IN A WORLD": 0 faces
    +y, down the rows; 1 -x; 2 -y; 3 +x); in 3D map x is x and map y is z */
 const FACE = [[0, 1], [-1, 0], [0, -1], [1, 0]];
-/* the joints whose pieces this version of the engine makes otherwise than the one before it, on purpose (sentence 25), by name: every other joint's are held
-   corner by corner to the engine before. None in this version but his hands and the end of the forearm inside them, which sentence 25 sets apart itself (the
-   head and the neck were named here in mq-v393, which drew them anew) */
-const ANEW = [];
+/* the joints whose pieces an engine makes otherwise than the one before it, on purpose (sentence 25), each under the version that first did: every other joint's are held
+   corner by corner to the base. A row counts only while the base is OLDER than its version, so it ends by itself, and a world that takes several versions at once (its base is
+   some steps back) is still held on all the rest. His hands and the end of the forearm inside them sentence 25 sets apart itself. The head and the neck: test/lib/heads.js holds them */
+const ANEW = { 'mq-v393': ['neck', 'head'] };
+const verOf = v => { const m = /^mq-v(\d+)$/.exec(v || ''); return m ? +m[1] : null; };
+/* the joints let off against a base of version v; a base whose version cannot be read lets off none */
+const anewSince = v => (verOf(v) === null ? [] : Object.keys(ANEW).filter(k => verOf(v) < verOf(k)).flatMap(k => ANEW[k]));
 /* seated (sentence 13): the heights asked, the body's least, its middle and its most (the body's "height" choice), and how far his hips may sit
    above the seat (his pelvis, and a little more) and from where he sits across the ground, in squares: SEATBACK, a number for each of
    those heights, how far behind the middle of the seat that is, so his arms are not folded up (confirmed 2026-12-24) */
@@ -716,6 +730,22 @@ function B3() {
     const B = hide ? H.tagged(T3.group) : []; B.forEach(b => { b.visible = false; });
     try { T3.renderer.render(T3.scene, T3.cam); const calls = T3.renderer.info.render.calls, px = H.read3(); return px ? { px, calls } : null; }
     finally { B.forEach(b => { b.visible = true; }); } });
+  H.without = (list, fn) => { const was = list.map(o => o.visible); list.forEach(o => { o.visible = false; }); try { return fn(); } finally { list.forEach((o, i) => { o.visible = was[i]; }); } };
+  /* HIS OWN BODY, for the frames of two engines held to each other: a change of his body is not one of the motorbike's, nor of the street's (sentences 1 and 27) */
+  H.him = () => { const L = []; if (T3.body) T3.body.traverse(o => { if (o.isMesh && !(o.userData && o.userData.shadow)) L.push(o); }); return L; };
+  H.bared = draw => H.without(H.him().filter(o => /^(wrist|elbow)_[lr]$/.test(o.parent.name)), draw);   /* the frame as it is but for his hands and forearms */
+  /* A PLAIN FIGURE IN HIS PLACE, the same on this engine and on the base's: two boxes and a ball of set sizes, about as big as he is with his feet a step apart, hung where his body's own parts hang, painted, lit, layered and
+     marked on the screen as his maker paints, lights and marks his shirt, and drawn before the animals as he is (his paint is older than theirs, and the library draws the older first; with
+     newer paint and no order of its own an animal drawn again over him passed unseen); every part of his own is hidden, his ground shadow too, for one of a set size */
+  H.plain = draw => { draw(); const B = T3.body, own = []; if (!B) return null; B.traverse(o => { if (o.isMesh || o.isSprite) own.push([o, o.visible]); });
+    const cut = own.map(q => q[0]).find(o => o.userData.wears === 'shirt'), floor = own.map(q => q[0]).find(o => o.userData.shadow); if (!cut || !floor) return null;
+    const put1 = (of, geo, y, flat) => { const m = new THREE.Mesh(geo, of.material.clone()); if (!flat && m.material.map) { m.material.map = null; m.material.needsUpdate = true; } m.position.set(0, y, 0); if (flat) m.rotation.copy(of.rotation); m.userData = Object.assign({}, of.userData); m.layers.mask = of.layers.mask; m.renderOrder = flat ? of.renderOrder : -0.5; B.add(m); return m; };
+    const fig = [put1(cut, new THREE.BoxGeometry(0.5, 0.58, 0.28), 0.29), put1(cut, new THREE.SphereGeometry(0.24, 16, 12), 0.8), put1(cut, new THREE.BoxGeometry(0.5, 0.2, 0.6), 0.1), put1(floor, new THREE.CircleGeometry(0.22, 20), floor.position.y, true)];
+    own.forEach(([o]) => { o.visible = false; });
+    try { return draw(); } finally { fig.forEach(m => { B.remove(m); m.geometry.dispose(); m.material.dispose(); }); own.forEach(([o, v]) => { o.visible = v; }); } };
+  /* and his own body but for his hands and forearms, said as one number: where every point of it is, its colours and its paint, so two engines that make him the same are known to */
+  H.made = () => { const B = T3.body; if (!B) return null; let h = ''; B.updateMatrixWorld(true); B.traverse(o => { if (/^wrist_[lr]$/.test(o.name) || (o.isMesh && /^(wrist|elbow)_[lr]$/.test(o.parent.name))) return; h += H.hash(new Uint8Array(new Float32Array(o.matrixWorld.elements).buffer)); if (!o.isMesh) return; const A = o.geometry.attributes;
+      h += o.userData.wears + (o.material.color ? o.material.color.getHexString() : '') + ['position', 'normal', 'color'].map(k => (A[k] ? H.hash(new Uint8Array(new Float32Array(A[k].array).buffer)) : '-')).join(); }); return H.hash(new TextEncoder().encode(h)); };
   /* a flat camera's frame, the clock held at noon */
   H.flat = (id, x, y, cam) => H.hold(12, () => { H.stand(id, x, y); DICE.reseed(12345); camSet(cam); draw(); const cv = document.getElementById('cv'); return ctx.getImageData(0, 0, cv.width, cv.height).data; });
   /* every world's rows as they stand, the rows they are rebuilt from, the grid, the people, the solid letters and the rows declared */
@@ -730,12 +760,15 @@ function B3() {
 
 /* in a page: one street world as the 3D camera builds it, him at the world's spot; everything of the motorbike set aside, so a
    page with one parked and a page with none can be held to each other on everything else */
-function sceneOf([id, x, y]) {
+function sceneOf([id, x, y, twin]) {
   const H = window.__B3; H.prep();
   const keep = { world, px, py, fx, fy, cam: camMode, moving, held, yaw: T3.yaw };
   try {
     const one = (hour, hide) => { const a = H.shot3(id, x, y, 0, hour, hide), b = H.shot3(id, x, y, 0, hour, hide);
-      return a && b ? { h: H.hash(a.px), again: H.hash(b.px), colours: H.colours(a.px), calls: a.calls } : { err: 'drew nothing' }; };
+      if (!a || !b) return { err: 'drew nothing' };
+      const o = { h: H.hash(a.px), again: H.hash(b.px), colours: H.colours(a.px), calls: a.calls };
+      if (twin && T3.body && T3.body.visible) { const say = q => (q ? { h: H.hash(q.px), calls: q.calls } : null), shot = () => H.shot3(id, x, y, 0, hour, hide); o.body = { plain: say(H.plain(shot)), bared: say(H.bared(shot)), made: H.made() }; }
+      return o; };
     if (!H.build3(id, x, y, 0, 12)) return { err: 'the 3D camera did not draw ' + id };
     /* the hour's wash counted over the group's own materials, and over any material in the list that nothing in the scene
        wears (a material made and never hung, as a stray one made where the motorbike is parked in another world would be):
@@ -1236,7 +1269,7 @@ function throughOf(S) {
   const bike = () => T3.group && T3.group.userData.bikeMesh;
   let hour = 12;
   const draw = () => H.hold(hour, () => { DICE.reseed(12345); return draw3d() && !T3.fail ? H.read3() : null; });
-  const without = (list, fn) => { const was = list.map(o => o.visible); list.forEach(o => { o.visible = false; }); try { return fn(); } finally { list.forEach((o, i) => { o.visible = was[i]; }); } };
+  const without = H.without;
   const put = (id, x, y, turn, how) => { const rides = how === 'ridden' || how === 'night'; H.finish(); BIKERIDE = false; hour = how === 'night' ? 23 : 12; bikeAt({ world: id, x, y, dir: BIKETURN[turn] });
     H.stand(id, rides ? x : x + 1, y); dir = BIKETURN[turn]; camSet('3d'); T3.yaw = 0; T3.turn = null; BIKERIDE = rides;
     if (how === 'half') { bikeSwap(true); bikeMount(BIKEONMS / 2); }
@@ -1248,20 +1281,7 @@ function throughOf(S) {
   const share = (M, a, b) => { let n = 0; M.forEach(i => { if (near(a, b, i * 4)) n++; }); return M.length ? n / M.length : 0; };
   const glass = () => T3.group.children.filter(o => o.userData && o.userData.glass3 && o.material === o.userData.glass3).length;
   const it = () => (bike() ? [bike()] : []), panes = () => (bike() ? bike().children.slice() : []);
-  const him = () => { const L = []; if (T3.body) T3.body.traverse(o => { if (o.isMesh && !(o.userData && o.userData.shadow)) L.push(o); }); return L; };
-  const hands = () => him().filter(o => /^(wrist|elbow)_[lr]$/.test(o.parent.name)), bared = () => H.hash(without(hands(), draw));   /* the frame as it is but for his hands and forearms */
-  /* A PLAIN FIGURE IN HIS PLACE, the same on this engine and on the base's: two boxes and a ball of set sizes, about as big as he is with his feet a step apart, hung where his body's own parts hang, painted, lit, layered and
-     marked on the screen as his maker paints, lights and marks his shirt, and drawn before the animals as he is (his paint is older than theirs, and the library draws the older first; with
-     newer paint and no order of its own an animal drawn again over him passed unseen); every part of his own is hidden, his ground shadow too, for one of a set size */
-  const plain = fn => { draw(); const B = T3.body, own = []; if (!B) return null; B.traverse(o => { if (o.isMesh || o.isSprite) own.push([o, o.visible]); });
-    const cut = own.map(q => q[0]).find(o => o.userData.wears === 'shirt'), floor = own.map(q => q[0]).find(o => o.userData.shadow); if (!cut || !floor) return null;
-    const put1 = (of, geo, y, flat) => { const m = new THREE.Mesh(geo, of.material.clone()); if (!flat && m.material.map) { m.material.map = null; m.material.needsUpdate = true; } m.position.set(0, y, 0); if (flat) m.rotation.copy(of.rotation); m.userData = Object.assign({}, of.userData); m.layers.mask = of.layers.mask; m.renderOrder = flat ? of.renderOrder : -0.5; B.add(m); return m; };
-    const fig = [put1(cut, new THREE.BoxGeometry(0.5, 0.58, 0.28), 0.29), put1(cut, new THREE.SphereGeometry(0.24, 16, 12), 0.8), put1(cut, new THREE.BoxGeometry(0.5, 0.2, 0.6), 0.1), put1(floor, new THREE.CircleGeometry(0.22, 20), floor.position.y, true)];
-    own.forEach(([o]) => { o.visible = false; });
-    try { return fn(); } finally { fig.forEach(m => { B.remove(m); m.geometry.dispose(); m.material.dispose(); }); own.forEach(([o, v]) => { o.visible = v; }); } };
-  /* and his own body but for his hands and forearms, said as one number: where every point of it is, its colours and its paint, so two engines that make him the same are known to */
-  const made = () => { const B = T3.body; if (!B) return null; let h = ''; B.updateMatrixWorld(true); B.traverse(o => { if (/^wrist_[lr]$/.test(o.name) || (o.isMesh && /^(wrist|elbow)_[lr]$/.test(o.parent.name))) return; h += H.hash(new Uint8Array(new Float32Array(o.matrixWorld.elements).buffer)); if (!o.isMesh) return; const A = o.geometry.attributes;
-      h += o.userData.wears + (o.material.color ? o.material.color.getHexString() : '') + ['position', 'normal', 'color'].map(k => (A[k] ? H.hash(new Uint8Array(new Float32Array(A[k].array).buffer)) : '-')).join(); }); return H.hash(new TextEncoder().encode(h)); };
+  const him = H.him, bared = () => H.hash(H.bared(draw)), plain = () => H.plain(draw), made = H.made;   /* his own body, and the plain figure in his place: with the page's helpers, above */
   const out = { body: !!BODYON && bodyScreenOK(), bad: [].concat(OUTLBAD, STRUCTBAD).map(f => f.rule + ': ' + f.msg), asked: [], front: {} };
   try {
     if (!out.body) return out;
@@ -1272,11 +1292,11 @@ function throughOf(S) {
       if (how === 'ridden') { const none = without(panes().concat(it(), him()), draw), flat = passOff(draw);
         const diff = (a, b, i) => a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]; row.open.off = 0; row.open.pane = 0;
         for (let i = 0; i < open.length; i += 4) if (!diff(bare, none, i)) { if (diff(open, bare, i)) row.open.pane++; if (diff(open, flat, i)) row.open.off++; } }
-      if (how === 'parked') { row.open.plain = H.hash(plain(draw) || []); row.open.made = made(); }
+      if (how === 'parked') { row.open.plain = H.hash(plain() || []); row.open.made = made(); }
       if (H.hash(draw()) !== row.open.hash) return Object.assign(out, { err: 'the same frame in the open came out two ways, so its frames measure nothing' });
       Object.keys(S.spots).forEach(k => { put(...S.spots[k], turn, how); const f = draw();
         row.spots[k] = { on: !!bikeRidden(), panes: share(MP, f, open), him: share(MH, f, open), glass: glass(), bared: how === 'parked' ? bared() : null, bike: share(MB, without(panes(), draw), bare) };
-        if (how === 'parked') { row.spots[k].plain = H.hash(plain(draw) || []); row.spots[k].made = made(); } });
+        if (how === 'parked') { row.spots[k].plain = H.hash(plain() || []); row.spots[k].made = made(); } });
       out.asked.push(row); }
     /* nearer the camera than he is, over the motorbike: a person, then the animals, a body where the world makes one, a card where not */
     const [id, x, y] = S.open, L = WORLDS[id].npcs, crit = (kind, dx, dy, more) => CRIT.push(Object.assign({ kind, world: id, x: x + dx, y: y + dy, fx: x + dx, fy: y + dy, moving: false, mt: 0, dx: 0, dy: 0, face: 1, home: [x + dx, y + dy], c: kind === 'butterfly' ? '#ff8800' : '#E8C46A' }, more));
@@ -1300,7 +1320,7 @@ function throughOf(S) {
       ask('dog by its side', 1, bodyTakes('dog'), ['dogShown', 'dogOn'], () => animal('dog', 'beagle', 0.05, 0.85)); ask('cat', 1, bodyTakes('cat'), ['dogShown', 'dogOn'], () => animal('cat', [...CATK][0], 0, 0.45));
       ask('pigeon', 0, bodyTakes('pigeon'), ['birdShown', 'birdOn'], () => animal('pigeon', 'pigeon', 0, 0.5)); ask('butterfly', 0, bodyTakes('butterfly'), ['birdShown', 'birdOn'], () => animal('butterfly', 'butterfly', 0, 0.75));
       ask('parrot', 0, bodyTakes('parrot'), ['loroShown', 'loroOn'], () => animal('parrot', 'loro', 0, 0.4, { coat: Object.keys(LOROCOAT)[0], perchAt: [0.45, 0.2] })); }
-    if (S.foot) { out.foot = {}; [['beagle', 0.75], [[...CATK][0], 0.45], ['pigeon', 0.5], ['butterfly', 0.75]].forEach(([k, d]) => { put(id, x, y, 0, 'parked'); crit(k, 1, d); draw(); const q = draw(), p = plain(draw), z = bared(); CRIT.length = 0; out.foot[k] = { on: H.hash(q), bared: z, off: H.hash(draw()), plain: H.hash(p || []), plainOff: H.hash(plain(draw) || []), made: made() }; }); }
+    if (S.foot) { out.foot = {}; [['beagle', 0.75], [[...CATK][0], 0.45], ['pigeon', 0.5], ['butterfly', 0.75]].forEach(([k, d]) => { put(id, x, y, 0, 'parked'); crit(k, 1, d); draw(); const q = draw(), p = plain(), z = bared(); CRIT.length = 0; out.foot[k] = { on: H.hash(q), bared: z, off: H.hash(draw()), plain: H.hash(p || []), plainOff: H.hash(plain() || []), made: made() }; }); }
     return out;
   } finally { WORLDS[S.open[0]].npcs.length = 0; W0.forEach(n => WORLDS[S.open[0]].npcs.push(n)); CRIT.length = 0; C0.forEach(c => CRIT.push(c)); H.finish(); BIKEHERE = undefined; BIKERIDE = keep.ride;
     world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; dir = keep.dir; T3.yaw = keep.yaw; camSet(keep.cam); }
@@ -1658,7 +1678,8 @@ function recordFaults() {
 function baseEngine() {
   const i = process.argv.indexOf('--base'), named = i >= 0 && !!process.argv[i + 1], ref = named ? process.argv[i + 1] : 'origin/main';
   const git = f => execFileSync('git', ['-C', ROOT, 'show', ref + ':' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
-  try { return { ref, src: { 'engine/engine.js': git('engine/engine.js'), 'engine/engine3d.js': git('engine/engine3d.js') } }; }
+  let ver = null; try { ver = (/^const GAMEV="(mq-v\d+)"/m.exec(git('content/meridian/config.js')) || [])[1] || null; } catch (e) { /* read as no version: nothing is let off */ }
+  try { return { ref, ver, src: { 'engine/engine.js': git('engine/engine.js'), 'engine/engine3d.js': git('engine/engine3d.js') } }; }
   catch (e) { return { ref, why: String(e.stderr || e.message).split('\n')[0] }; }
 }
 const DICE0 = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;crypto.getRandomValues=a=>{if(first&&a instanceof Uint32Array&&a.length===1){first=false;a[0]=12345;return a;}return g(a);};})();';
@@ -1701,7 +1722,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
   catch (e) { F.push('engine/shapes.js gives no motorbike with its colourways (' + e.message + '), so nothing was asked'); return F; }
   if (NAMES.length !== 4) { F.push('the library\'s motorbike has ' + NAMES.length + ' colourway(s), and this check asks each of four'); return F; }
   const open = o => openPage(browser, file, boot, alone, o);
-  const B0 = baseEngine();
+  const B0 = baseEngine(), ANEW0 = anewSince(B0.ver);
   if (!B0.src) F.push('the base engine (' + B0.ref + ') could not be read (' + B0.why + '), so nothing was held to it: fetch it with `git fetch origin main`, or name one this checkout holds with --base <ref>');
   const errs = (nm, p) => { if (p.err.length) F.push(nm + ': the page threw: ' + p.err[0].split('\n')[0].slice(0, 200)); };
   const spots = Object.keys(SPOT).map(id => [id, SPOT[id][0], SPOT[id][1]]);
@@ -1753,24 +1774,32 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
   const nearRef = {}; for (const p of PARKS(NAMES).filter(p => p.full)) nearRef[p.d.world] = await S0.pp.evaluate(nearOf, [p.d.world, p.d.x, p.d.y]);
   const flatRef = await S0.pp.evaluate(flatOf, spots);
   /* one street world of two pages held to each other: everything but the motorbike, at noon and at 22:00 */
-  const held = (nm, id, got, want, tag, parked) => {
+  let seen = 0, whole = 0;
+  const held = (nm, id, got, want, tag, parked, other) => {
     if (got.err) { F.push(nm + ': ' + got.err); return 0; }
     if (!parked && (got.bikes || got.sceneBikes)) F.push(nm + ': ' + id + '\'s 3D scene holds ' + got.sceneBikes + ' motorbike(s), and none is parked in ' + id);
     if (json(got.G) !== json(want.G)) { const j = got.G.findIndex((s, k) => s !== want.G[k]); F.push(nm + ': ' + id + '\'s 3D group holds ' + got.G.length + ' things beside the motorbike, and ' + want.G.length + ' ' + tag + '; the first that differs: ' + String(got.G[j] || want.G[j]).slice(0, 120)); }
     if (got.tint !== want.tint) F.push(nm + ': the hour washes ' + got.tint + ' materials in ' + id + ' beside the motorbike\'s, and ' + want.tint + ' ' + tag);
     let n = 0; [['noon', 'noonHid', 'noon'], ['night', 'nightHid', '22:00']].forEach(([k, kh, t]) => { const g = parked ? got[kh] : got[k], w = want[k];
       if (g.err || w.err) { F.push(nm + ': ' + id + ' at ' + t + ': ' + (g.err || w.err)); return; } n++;
-      if (g.h !== g.again) F.push(nm + ': the 3d camera draws ' + id + ' at ' + t + ' two ways with nothing changed, so its frames measure nothing');
-      else if (g.h !== w.h) F.push(nm + ': the 3d camera draws ' + id + ' at ' + t + (parked ? ', the motorbike hidden,' : '') + ' differently from ' + tag);
+      if (g.h !== g.again) { F.push(nm + ': the 3d camera draws ' + id + ' at ' + t + ' two ways with nothing changed, so its frames measure nothing'); return; }
+      /* another engine's, and he stands in it as a body: the frame with a plain figure in his place on both, and the frame as he is but for his hands and forearms wherever both make him the same */
+      if (other && (g.body || w.body)) { const x = g.body, y = w.body; if (!x || !y || !x.plain || !y.plain || !x.bared || !y.bared || !x.made) { F.push(nm + ': ' + id + ' at ' + t + ': he stands as a body on ' + (x && y ? 'both engines and the plain figure could not stand in for him' : 'one engine and not on the other') + ', so the frame was not compared with the one ' + tag); return; }
+        seen++; const as = (k, what) => { if (x[k].h !== y[k].h) F.push(nm + ': the 3d camera draws ' + id + ' at ' + t + ' differently from ' + tag + ', ' + what); if (x[k].calls !== y[k].calls) F.push(nm + ': a frame of ' + id + ' at ' + t + ' makes ' + x[k].calls + ' draw calls, and ' + y[k].calls + ' ' + tag + ', ' + what); };
+        as('plain', 'with the same plain figure in his place on both'); if (x.made === y.made) { whole++; as('bared', 'which makes him the same but for his hands and forearms'); } return; }
+      if (g.h !== w.h) F.push(nm + ': the 3d camera draws ' + id + ' at ' + t + (parked ? ', the motorbike hidden,' : '') + ' differently from ' + tag);
       if (g.calls !== w.calls) F.push(nm + ': a frame of ' + id + ' at ' + t + (parked ? ', the motorbike hidden,' : '') + ' makes ' + g.calls + ' draw calls, and ' + w.calls + ' ' + tag); });
     return n; };
-  if (B0.src) { const P = await open({ street: true, base: B0.src });
+  /* asked in two windows: the narrow one every page here has, where a world may keep him a card (BODYSCREEN), and a wide one, where a world that takes his body stands it */
+  if (B0.src) for (const viewport of [undefined, { width: 720, height: 900 }]) { const P = await open({ street: true, base: B0.src, viewport }), W = viewport ? await open({ street: true, viewport }) : S0, was = seen;
     if (!P.hit.includes('engine/engine.js') || !P.hit.includes('engine/engine3d.js')) F.push('the street\'s base page never asked for engine/engine.js and engine/engine3d.js, so it was not held to ' + B0.ref + '\'s');
     else if (P.s.worlds.indexOf('bk') < 0) F.push('the street on ' + B0.ref + '\'s engine does not lay bk, so it was not held to it');
     else { errs('the street on ' + B0.ref + '\'s engine', P); let n = 0;
-      for (const sp of spots) n += held('the street with no BIKEAT', sp[0], ref[sp[0]], await P.pp.evaluate(sceneOf, sp), 'on ' + B0.ref + '\'s engine', false);
-      said.push('the street with no BIKEAT: both worlds\' 3D groups and ' + n + ' frames the same as on ' + B0.ref + '\'s engine'); }
-    await P.pp.close(); }
+      const nm = 'the street with no BIKEAT' + (viewport ? ', in a wide window' : ''), before = F.length; errs(nm, W);
+      for (const sp of spots) n += held(nm, sp[0], await W.pp.evaluate(sceneOf, [...sp, true]), await P.pp.evaluate(sceneOf, [...sp, true]), 'on ' + B0.ref + '\'s engine', false, true);
+      const bodied = await W.pp.evaluate(() => !!BODYON && bodyScreenOK()); if (bodied && seen - was !== n) F.push(nm + ': this world stands him as a body here, and ' + (seen - was) + ' of ' + n + ' frames were asked with a plain figure in his place');
+      if (F.length === before) said.push(nm + ': both worlds\' 3D groups and ' + n + ' frames the same as on ' + B0.ref + '\'s engine' + (bodied ? ', a plain figure in his place on both' + (whole ? ', and ' + whole + ' frames so far with him as he is but for his hands and forearms' : '') : '')); }
+    await P.pp.close(); if (W !== S0) await W.pp.close(); }
 
   /* ── 2 to 9 · a motorbike parked: every turn, every colourway and none named, in both street worlds ── */
   const costs = [];
@@ -2277,7 +2306,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
           const by = l => l.reduce((m, v) => { const [j, w, , ...rest] = v.split(' '); (m[j] = m[j] || []).push(w + ' ' + rest.join(' ')); return m; }, {}), anew = new Set();
           r.foot.forEach((o, i) => { const x = by(but(o.a)), y = by(but(b.foot[i].a));
             [...new Set(Object.keys(x).concat(Object.keys(y)))].forEach(j => { const p = x[j] || [], q = y[j] || [], k = p.findIndex((v, i) => v !== q[i]); if (k < 0 && p.length === q.length) { n += p.length; return; }
-              if (ANEW.includes(j)) { anew.add(j); return; } F.push(nm + ': on foot ' + name(i) + ', his ' + j + ' ' + String(p[k] || q[p.length]).split(' ')[0] + ' is not as ' + B0.ref + '\'s engine makes it, and off the motorbike nothing of him changes'); }); });
+              if (ANEW0.includes(j)) { anew.add(j); return; } F.push(nm + ': on foot ' + name(i) + ', his ' + j + ' ' + String(p[k] || q[p.length]).split(' ')[0] + ' is not as ' + B0.ref + '\'s engine makes it, and off the motorbike nothing of him changes'); }); });
           r.sat.forEach((o, i) => RIDEPOSE.than.forEach(k => { const w = b.sat[i].than[k], v = o.than[k]; if (!v || !w) F.push(nm + ': the motorbike has no ' + k + ', so his clearance was not measured'); else if (v.deep > Math.max(0, w.deep)) F.push(nm + ': at height ' + o.h + ' ridden, his ' + v.who + ' goes ' + sq(v.deep) + ' into a mirror, and ' + sq(Math.max(0, w.deep)) + ' on ' + B0.ref + '\'s engine: no further than there'); }));
           r.sat.forEach((o, i) => { const at = nm + ': at height ' + o.h + ' ridden, ', w = b.sat[i], v = o.past, there = ' on ' + B0.ref + '\'s engine: no further than there';
             if (!v || !w.past) F.push(at + 'nothing of him is as high as the handlebar, or it has none, so how far his chest reaches past it was not measured'); else if (v.far > Math.max(0, w.past.far)) F.push(at + 'his ' + v.who + ' reaches ' + sq(v.far) + ' past the back of the handlebar, and ' + sq(Math.max(0, w.past.far)) + there);
