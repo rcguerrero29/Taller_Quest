@@ -20508,6 +20508,12 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                     if (l.length() > R) c = d.multiplyScalar(R); }
                   else if (l.length() > q.radius) c = l.clone().setLength(q.radius); }
                 else if (g.type === 'BoxGeometry') c.set(Math.max(-q.width / 2, Math.min(q.width / 2, l.x)), Math.max(-q.height / 2, Math.min(q.height / 2, l.y)), Math.max(-q.depth / 2, Math.min(q.depth / 2, l.z)));
+                else if (m.userData.hand && g.index) {   /* mq-v393: a hand is one skin of triangles, its fingers and thumb with it, open at the wrist: past that opening, its nearest place; else the nearest place of the skin, and a point on the skin's inner side is in the hand */
+                  g.computeBoundingBox(); if (l.y > g.boundingBox.max.y) return m.localToWorld(g.boundingBox.clampPoint(l, c)).distanceTo(Pw);
+                  const v = i => new THREE.Vector3().fromBufferAttribute(g.attributes.position, g.index.getX(i)), T = new THREE.Triangle(), at = new THREE.Vector3(), nn = new THREE.Vector3(); let best = Infinity, inside = false;
+                  for (let i = 0; i < g.index.count; i += 3) { T.set(v(i), v(i + 1), v(i + 2)); if (!(T.getArea() > 0)) continue; T.closestPointToPoint(l, at); const d = at.distanceTo(l);
+                    if (d < best) { best = d; c = at.clone(); inside = l.clone().sub(at).dot(T.getNormal(nn)) <= 0; } }
+                  if (best === Infinity) return Infinity; if (inside) return 0; }
                 else return Infinity;
                 return m.localToWorld(c).distanceTo(Pw); };
               const carries = (X, n) => { const j = X.getObjectByName(n); return j ? j.children.filter(o => o.isMesh && o.userData.wears && !/^(hair|eye|apron)$/.test(o.userData.wears)) : []; };
@@ -20562,7 +20568,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                        many pixels as an eye, so they stand out past his trouser legs. On mq-v261 the shoes showed in about half
                        as many pixels as his trousers, and the check is red there.
                    AND THE SLEEVES: his arms (every part hung on a shoulder or an elbow) are painted, and where they show the
-                   ordinary frame is read by hue: with short sleeves more of his arms shows skin than shirt, with long sleeves
+                   ordinary frame, but for his hands, is read by hue: with short sleeves more of his arms shows skin than shirt, with long sleeves
                    more than ten times as much shirt as skin. Each option of the sleeves row is asked; a table with no sleeves
                    row is a red. Nothing measured is a red: an eye under 4 pixels, or arms under 50, says so. Red on mq-v261 in every part. */
             { const wEl = document.getElementById('world'), kw = { cam: camMode, hidden: wEl.hidden }, kb = t3Body, kf = faceLooks, RD = Date, kl = look;
@@ -20619,7 +20625,10 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                   }
                 /* the sleeves, each option of the row */
                 if (rowS) for (const w of rowS.list) { dir = 'down'; look = saveLook({ ...look, ...LOOK, outfit: 'casual', pattern: 'plain', style: 'cap', body: { sleeves: w } });
-                  const A = grab(), arm = painted(o => on(o, 'shoulder') || on(o, 'elbow'), A);
+                  /* mq-v393: read with his hands not drawn. They are skin whatever the sleeves are, and lie over the end of the arm they hang on */
+                  grab(); const hands = []; T3.body.traverse(o => { if (o.isMesh && on(o, 'wrist') && o.visible) { hands.push(o); o.visible = false; } });
+                  if (hands.length !== 2) P.push('with ' + w + ' sleeves, ' + hands.length + ' hands were found on his wrists, not two, so his arms were not read apart from them');
+                  let A, arm; try { A = grab(); arm = painted(o => on(o, 'shoulder') || on(o, 'elbow'), A); } finally { hands.forEach(o => { o.visible = true; }); }
                   if (!arm || arm.at.length < 50) { P.push('with ' + w + ' sleeves, his arms could not be found on the screen (' + (arm ? arm.at.length : 0) + ' pixels)'); continue; }
                   let skin = 0, shirt = 0; arm.at.forEach(i => { const k = kind(A.px[i], A.px[i + 1], A.px[i + 2]); if (k === 'skin') skin++; else if (k === 'shirt') shirt++; });
                   if (w === 'short' && !(skin > shirt)) P.push('with short sleeves his arms are not bare: ' + skin + ' pixels of his arms show skin and ' + shirt + ' show his shirt');

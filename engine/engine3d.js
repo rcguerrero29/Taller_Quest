@@ -225,7 +225,7 @@ function t3Init(){
 }
 function t3Dispose(obj){
   obj.traverse(o=>{
-    if(o.geometry)o.geometry.dispose();
+    if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();   /* the hands are everybody's (handShared) */
     const ms=Array.isArray(o.material)?o.material:o.material?[o.material]:[];
     ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});
   });
@@ -2912,6 +2912,106 @@ function bodySkeleton(kind,build){const s=SKELETONS[kind],J={},b=bodyBuildOf(bui
     J[n]=[j[0],x*W,y*H,z*H];});
   const limb={};Object.keys(s.limb).forEach(k=>{limb[k]=s.limb[k]*b.limbs*H;});
   return {...s,joints:J,limb,head:s.head*b.head*(build&&typeof build.face==="string"&&build.face!=="round"&&HEADSET[build.face]?1:ROUNDSIZE)*H,stride:s.stride*H,lift:s.lift*H,drop:s.drop*H,build:b};}   /* the round head is ROUNDSIZE larger: a neck under it made him taller, and his head keeps the cards' share of him */
+/* ═══ HANDS (mq-v393) ═══ A person's hand: a palm, four separate fingers and a thumb, one closed skin from the forearm to the tips.
+   The palm is a ring of points carried down from the wrist; at the knuckles the ring opens into four, each finger growing out of the
+   palm's own points, and at its edge into the thumb, so no line shows where they leave it. Everybody in the 3D view has two (bodyMake);
+   the light stand-in, far off or for a moment, keeps its two balls (lightMake).
+     · ITS UNITS ARE THE LIMB'S: every length here is in hand radii (skel.limb.hand), so a person's build is the mesh's scale
+       (handSize) and nothing else, and everybody shares the same few shapes: one for a side, a pose, how thick the held thing is and how
+       it lies (handShared), made the first time it is asked for and kept.
+     · ITS AXES, `a` across the hand, the thumb's side +; `l` along it, the wrist 0; `d` its depth, the palm's side +. On the wrist's joint,
+       hanging: the fingers down, the palm to the leg, the thumb forward.
+     · ITS POSES: "rest", and "pinch", a small thing between the thumb and the first finger, say how far the fingers bend and where
+       (HANDPOSE); "grip" says nothing but how thick the held thing is from its middle, and the fingers close to that. handPose(B,s,pose,thick,
+       slant) puts one on; handHold answers where the middle of the held thing is then, in the wrist's own frame. */
+const HAND={
+  root:[1.50,1.56,1.50,1.38],tip:[3.03,3.20,3.06,2.72],   /* from the wrist to each knuckle and each fingertip: first finger, middle, ring, little */
+  wide:[[-0.45,0.90],[0,0.975],[0.35,0.97],[0.75,1.0],[1.1,1.05],[1.56,1.07]],                /* half the palm's breadth, along it */
+  back:[[-0.45,0.90],[0,0.975],[0.35,0.93],[0.75,0.74],[1.1,0.56],[1.35,0.46],[1.56,0.38]],   /* how far the back of the hand stands from its middle line, along it */
+  palm:[[-0.45,0.90],[0,0.975],[0.35,0.90],[0.75,0.56],[1.1,0.34],[1.35,0.27],[1.56,0.27]],   /* and the palm */
+  finger:[0.250,0.225],fat:[0.285,0.245],   /* a finger's half breadth and half thickness, at its root and by its tip */
+  thumb:[0.36,0.30,0.265],                  /* the thumb's radius at its root, its middle and by its tip */
+  web:0.13,                                 /* how far past the knuckles the skin between two fingers reaches */
+  from:1.25,flesh:0.30,most:3.0,            /* a closed hand: where it starts to bend, how far its middle line runs outside what it holds, and the most it closes, in radians */
+  grow:0.2,turn:0.8};                       /* on limbs broader than the forearm is long, the share of the difference the hand's length takes, and how far it turns out from the leg */
+const HANDPOSE={   /* bends: [where along the hand, degrees]; soft: over how long; thumb: the places its middle line goes through, [a, l, d] */
+  rest:{bends:[[1.5,16],[2.15,20],[2.75,14]],soft:0.5,splay:0.035,thumb:[[1.17,1.08,0.42],[1.25,1.55,0.52],[1.17,2.08,0.62]]},
+  pinch:{bends:[[1.5,52],[2.15,34],[2.75,10]],soft:0.5,splay:0.01,thumb:[[1.17,1.05,0.5],[1.18,1.42,0.98],"tip"]}};   /* "tip": on the pad of the first finger, the held thing between */
+/* a number along a table of [where, number], eased between two rows */
+const handAt=(T,v)=>{if(v<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(v<=T[i][0]){const[a,p]=T[i-1],[b,q]=T[i];let t=(v-a)/(b-a);t=t*t*(3-2*t)*0.5+t*0.5;return p+(q-p)*t;}return T[T.length-1][1];};
+/* the hand's middle line in a pose, worked out in small steps: answers the point `s` along it, `a` across and `off` out of it toward the palm.
+   `r`: closed, the held thing's thickness from its middle, which the line goes round in a circle; open, how far the hand is turned out from the
+   leg, in radians (handTurn). `slant`: how far slantwise a held rod lies across the palm, further along at the first finger, nearer the heel of
+   the hand at the little one */
+function handLine(pose,r,slant){const D=0.02,p=HANDPOSE[pose],R=r+HAND.flesh,made=new Map();
+  const line=from=>{const P=[];let l=0,d=0;const ang=v=>p?p.bends.reduce((a,[at,deg])=>a+deg*Math.PI/180*hsm(at-p.soft/2,at+p.soft/2,v),0)-r*hsm(0.35,1.15,v):Math.min(HAND.most,Math.max(0,v-from)/R);
+    for(let i=0;i<=180;i++){const v=i*D;P.push([l,d,ang(v)]);const m=ang(v+D/2);l+=Math.cos(m)*D;d+=Math.sin(m)*D;}return P;};
+  return (s,a,off)=>{const k=slant?a.toFixed(3):0;let P=made.get(k);if(!P)made.set(k,P=line(HAND.from+(slant?a*Math.tan(slant):0)));let q;
+    if(s<=0)q=[s,0,0];else{const i=Math.min(P.length-2,Math.floor(s/D)),t=s/D-i,A=P[i],B=P[i+1];q=A.map((v,j)=>v+(B[j]-v)*t);}
+    return [a,q[0]-Math.sin(q[2])*off,q[1]+Math.cos(q[2])*off];};}
+/* the thumb's way round a held thing `r` thick: [degrees round it from the palm, across the hand, how far out from lying on it] */
+const handThumb=r=>{const e=158-42*hsm(0.36,0.6,r),g=t=>48+(e-48)*t;return [[g(0),1.10,0.10],[g(0.37),1.0,0.05],[g(0.70),0.87,0.05],[e,0.76,0.02]];};
+/* the hand's skin, in its own axes: position and index */
+function handSkin(pose,r,slant){const N=HAND,p=HANDPOSE[pose],V=THREE.Vector3,pos=[],idx=[],pt=handLine(pose,r,slant),tan=Math.tan(slant),add=q=>{pos.push(q[0],q[1],q[2]);return pos.length/3-1;},at=i=>new V(pos[3*i],pos[3*i+1],pos[3*i+2]);
+  const quad=(a,b,c,d)=>idx.push(a,b,c,b,d,c),n=20,X=[1,0.91,0.75,0.5,0.25,0,-0.25,-0.5,-0.75,-0.91,-1],col=j=>j<=10?X[j]:X[20-j];
+  /* the ring: 0 the thumb's edge, 1 to 9 the palm side, 10 the little finger's edge, 11 to 19 the back; odd ones a finger's sides, even its middle */
+  const root=x=>{const f=(0.75-x)/0.5,i=Math.max(0,Math.min(2,Math.floor(f))),t=Math.max(0,Math.min(1,f-i));return N.root[i]+(N.root[i+1]-N.root[i])*t;};
+  const ring=(sf,pw,dip)=>Array.from({length:n},(_,j)=>{const x=col(j),s=sf(x),edge=j===0||j===10,valley=!edge&&j%2===1&&j%10!==1&&j%10!==9?dip:0;   /* between two fingers the skin dips */
+    const lift=edge?0:Math.pow(Math.max(0,1-Math.pow(Math.abs(x),pw)),1/pw)*(1-valley)*(j<10?handAt(N.palm,s+Math.max(0,-x*tan)*hsm(0,0.6,s)):-handAt(N.back,s));   /* the palm's hollow follows the rod */
+    return add(pt(s,x*handAt(N.wide,s),lift));});
+  const rows=[-0.45,0,0.4,0.76,1.12].map(s=>ring(()=>s,2+1.2*hsm(0,1.1,s),0.10*hsm(0.75,1.12,s)));rows.push(ring(root,3.4,0.34));
+  for(let i=0;i<rows.length-1;i++)for(let j=0;j<n;j++){if((i===2||i===3)&&j<2)continue;quad(rows[i][j],rows[i][(j+1)%n],rows[i+1][j],rows[i+1][(j+1)%n]);}   /* two by two left open for the thumb */
+  const K=rows[5],web=[0.5,0,-0.5].map(x=>{const s=root(x)+N.web;return add(pt(s,x*handAt(N.wide,s),-0.02));});
+  /* a finger or the thumb: rings of eight on from an opening of eight, and a round end; a closed hand's bend more, so they have a ring more. As few as
+     look the same at eight times the size they are played at: a ring is 80 triangles a hand */
+  const rung=n=>Array.from({length:n},(_,i)=>(i+1)/n);
+  const tube=(first,ringAt,ends,tip)=>{let a=first;ends.forEach(e=>{const b=ringAt(e);for(let k=0;k<8;k++)quad(a[k],a[(k+1)%8],b[k],b[(k+1)%8]);a=b;});const c=add(tip);for(let k=0;k<8;k++)idx.push(a[k],a[(k+1)%8],c);};
+  [[K[0],K[1],K[2],K[3],web[0],K[17],K[18],K[19]],[web[0],K[3],K[4],K[5],web[1],K[15],K[16],K[17]],[web[1],K[5],K[6],K[7],web[2],K[13],K[14],K[15]],[web[2],K[7],K[8],K[9],K[10],K[11],K[12],K[13]]]
+    .forEach((first,i)=>{const s0=N.root[i],s1=N.tip[i],small=i===3?0.92:1,c0=(0.75-0.5*i)*handAt(N.wide,s0),r1=0.27,splay=p?p.splay:-0.015,cx=s=>c0*(1+splay*(s-s0));
+      tube(first,([s,e])=>{const t=(s-s0)/(s1-s0),w=(N.finger[0]+(N.finger[1]-N.finger[0])*t)*small*e,h=(N.fat[0]+(N.fat[1]-N.fat[0])*t)*small*e;
+        return Array.from({length:8},(_,k)=>{const f=k*Math.PI/4;return add(pt(s,cx(s)+w*Math.cos(f),h*Math.sin(f)));});},rung(p?2:3).map(t=>[s0+(s1-r1-s0)*t,1]).concat([[s1-r1*0.25,0.74]]),pt(s1,cx(s1),0));});
+  /* the thumb, from the opening at the palm's edge along its curve */
+  const L=[rows[2][0],rows[2][1],rows[2][2],rows[3][2],rows[4][2],rows[4][1],rows[4][0],rows[3][0]],C=L.reduce((v,i)=>v.add(at(i)),new V()).multiplyScalar(1/8);
+  let P;if(p)P=[C,...p.thumb.map(q=>{if(q==="tip"){const s=N.tip[0]-0.14;return new V(...pt(s,0.72*handAt(N.wide,N.root[0]),N.fat[1]+0.04));}const[a,l,d]=q;return new V(a,0.75+(l-0.75)*Math.cos(r)+d*Math.sin(r),d*Math.cos(r)-(l-0.75)*Math.sin(r));})];
+  else{const c=handMiddle(pose,r),rr=r+N.thumb[2]-0.03;P=[C,...handThumb(r).map(([deg,a,out])=>{const f=deg*Math.PI/180,q=rr+out;return new V(a,c[1]+a*tan-Math.sin(f)*q,c[2]-Math.cos(f)*q);})];}
+  const c=new THREE.CatmullRomCurve3(P,false,"centripetal"),len=c.getLength(),R=N.thumb,r1=R[2]/len;let u=null,v=null,sg=1;
+  tube(L,([t,e])=>{const q=c.getPointAt(t),g=c.getTangentAt(t).normalize();
+    if(!u){u=at(L[0]).sub(C);u.addScaledVector(g,-u.dot(g)).normalize();v=new V().crossVectors(g,u);if(v.dot(at(L[2]).sub(C))<0){sg=-1;v.negate();}}
+    else{u.addScaledVector(g,-u.dot(g)).normalize();v=new V().crossVectors(g,u).multiplyScalar(sg);}
+    const k=t/(1-r1),w=(k<0.5?R[0]+(R[1]-R[0])*2*k:R[1]+(R[2]-R[1])*Math.min(1,2*k-1))*e;
+    return Array.from({length:8},(_,j)=>{const f=j*Math.PI/4;return add(q.clone().addScaledVector(u,w*Math.cos(f)).addScaledVector(v,w*Math.sin(f)).toArray());});},
+    rung(p?3:4).map(t=>[t*(1-r1),1]).concat([[1-r1*0.25,0.74]]),c.getPoint(1).toArray());
+  return {pos,idx};}
+/* where the middle of a held thing goes, in the hand's own axes: between the thumb and the first finger, or `r` thick in the closed hand */
+function handMiddle(pose,r){if(pose==="pinch")return handLine(pose,0,0)(HAND.tip[0]-0.14,0.72*handAt(HAND.wide,HAND.root[0]),HAND.fat[1]);return [0,HAND.from,r+HAND.flesh];}
+/* the hand of a side as it hangs on its wrist, one geometry for everybody (kept: `shared`, so t3Dispose leaves it) */
+const HANDSET=new Map();
+function handShared(s,pose,r,slant){r=pose==="grip"?Math.round((r||0)/0.04)*0.04:r||0;slant=slant||0;const key=[s,pose,r.toFixed(2),slant.toFixed(3)].join(" "),was=HANDSET.get(key);if(was)return was;
+  const {pos,idx}=handSkin(pose,r,slant),sd=s==="l"?1:-1,g=new THREE.BufferGeometry();
+  for(let i=0;i<pos.length;i+=3){const a=pos[i],l=pos[i+1],d=pos[i+2];pos[i]=-sd*d;pos[i+1]=-l;pos[i+2]=a;}
+  if(sd<0)for(let i=0;i<idx.length;i+=3){const t=idx[i];idx[i]=idx[i+1];idx[i+1]=t;}   /* mirrored, so its faces are turned back outward */
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  /* by the wrist it is lit as the round arm it goes on from, so no line shows there */
+  const n=g.attributes.normal;for(let i=0;i<pos.length;i+=3)if(pos[i+1]>-0.02){const l=Math.hypot(pos[i],pos[i+2]);n.setXYZ(i/3,pos[i]/l,0,pos[i+2]/l);}
+  g.userData.shared=true;HANDSET.set(key,g);return g;}
+/* A PERSON'S OWN HAND. As broad and thick as the limbs; as long as halfway between them and the forearm's length, and on limbs broader than the
+   forearm is long nearer the forearm (HAND.grow of the difference), where, hanging, it also turns out from the leg (handTurn), so a broad
+   short arm does not end in a hand that reaches the knee or goes into the thigh */
+const HANDFORE=0.035/0.085;   /* a hand's radius against its forearm, at the build every size starts from (SKELETONS) */
+function handSize(skel){const w=skel.limb.hand,L=Math.abs(skel.joints.wrist_l[2])*HANDFORE;return [w,w>L?L+(w-L)*HAND.grow:(w+L)/2,w];}
+function handTurn(skel){return Math.round(HAND.turn*Math.max(0,skel.limb.hand/(Math.abs(skel.joints.wrist_l[2])*HANDFORE)-1)/0.15)*0.15;}   /* in steps, so a few shapes do for everybody */
+/* the hand on body B's side s put in a pose; `thick`, in squares, the held thing from its middle; `slant` as handLine's. A held pose is let go
+   by the graphics card once it is left: one person holds a thing at a time, and everybody hangs */
+function handPose(B,s,pose,thick,slant){const J=B.userData.joints["wrist_"+s],m=J&&J.children.find(o=>o.userData&&o.userData.hand);if(!m)return;const sk=B.userData.skel,
+  g=handShared(s,pose,pose==="grip"?(thick||0)/sk.limb.hand:pose==="rest"?handTurn(sk):0,pose==="grip"?slant:0);
+  if(m.geometry===g)return;if(m.userData.hand!=="rest")m.geometry.dispose();m.geometry=g;m.userData.hand=pose;}
+/* where the middle of a thing held so sits, in the wrist's own frame, in the body's own squares */
+function handHold(B,s,pose,thick){const sk=B.userData.skel,z=handSize(sk),[a,l,d]=handMiddle(pose,(thick||0)/sk.limb.hand),sd=s==="l"?1:-1;return new THREE.Vector3(-sd*d*z[0],-l*z[1],a*z[2]);}
+/* an arm reaching so that what the hand holds is at G (world), the hand going on from the forearm; `w` as armReach's. The hand moves with the forearm,
+   which moves with the wrist, so it is found in a few steps */
+function handReach(B,s,G,w,pose,thick){const J=B.userData.joints,el=J["elbow_"+s],h=handHold(B,s,pose,thick).multiplyScalar(B.scale.y||1),at=G.clone(),q=new THREE.Quaternion();J["wrist_"+s].rotation.set(0,0,0);
+  for(let i=0;i<8;i++){armReach(B,s,at,w);B.updateWorldMatrix(true,true);at.lerp(G.clone().sub(h.clone().applyQuaternion(el.getWorldQuaternion(q))),0.8);}
+  armReach(B,s,at,w);}
 /* THE ONE MAKER: joints as Object3Ds named for themselves, and on each the part it carries, each part saying what it wears.
    Every size is read off the skeleton (its joints, its limbs, its head) and the build it was made for, never typed here
    apart from the share of a part that overlaps the next, so the parts meet at the joints whatever the build.
@@ -2953,7 +3053,7 @@ function bodyMake(skel,lk,build){
     part("ankle_"+s,new THREE.BoxGeometry(sw*1.04,sl,back+front),"shoe","#7A5A42",0,sl/2-ah,(front-back)/2);
     part("ankle_"+s,new THREE.BoxGeometry(sw,su,back+front-0.006*H),"shoe","#2A1E18",0,sl+su/2-ah,(front-back)/2-0.003*H);
     /* a hand at the end of each arm; the arm itself is the sleeves' (BODYPART.sleeves) */
-    part("wrist_"+s,new THREE.SphereGeometry(Lm.hand,10,8),"skin",lk.skin,0,-Lm.hand*0.5,0);});
+    part("wrist_"+s,handShared(s,"rest",handTurn(skel)),"skin",lk.skin,0,0,0,handSize(skel)).userData.hand="rest";});
   /* the body. The hips, in trousers, as wide as the legs stand. The torso in his shirt, as wide as the shoulders stand apart,
      not quite as deep, from below the hips (as far as `hang` says: 1 is as far as the card's shirt hangs over his legs) to a
      little above the neck; its sides are straight through the shoulders' height, so each arm hangs from its side */
