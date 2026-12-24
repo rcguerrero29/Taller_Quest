@@ -1917,6 +1917,7 @@ const UIDEF={
     arrowHint:"Only shows once you've got a destination."},
   save:{full:SAVE_FALLBACK.full,blocked:SAVE_FALLBACK.blocked},
   zoomIn:"Zoom in",zoomOut:"Zoom out",
+  diag:{upleft:"Up and left",upright:"Up and right",downleft:"Down and left",downright:"Down and right"},
   body:{title:"Your body",preview:"Your body, as it will look in the street",height:"Height",width:"Width of shoulders and hips",limbs:"Thickness of arms and legs",
     head:"Head size",hang:"Shirt length",sleeves:"Sleeves",sleeves_long:"Long sleeves",sleeves_short:"Short sleeves",
     beard:"Beard",beard_none:"None",beard_beard:"Beard",turnL:"Turn left",turnR:"Turn right",pause:"Pause turning",spin:"Keep turning",
@@ -1975,6 +1976,7 @@ const UIDEF={
   save:{full:"Este dispositivo ya no tiene espacio — lo que hagas ahora no se está guardando.",
     blocked:"Este navegador no deja guardar el juego. Una ventana privada hace eso."},
   zoomIn:"Acercar",zoomOut:"Alejar",
+  diag:{upleft:"Arriba a la izquierda",upright:"Arriba a la derecha",downleft:"Abajo a la izquierda",downright:"Abajo a la derecha"},
   body:{title:"Tu cuerpo",preview:"Tu cuerpo, como se verá en la calle",height:"Estatura",width:"Ancho de hombros y cadera",limbs:"Grosor de brazos y piernas",
     head:"Tamaño de la cabeza",hang:"Largo de la camisa",sleeves:"Mangas",sleeves_long:"Manga larga",sleeves_short:"Manga corta",
     beard:"Barba",beard_none:"Sin barba",beard_beard:"Barba",turnL:"Girar a la izquierda",turnR:"Girar a la derecha",pause:"Pausar el giro",spin:"Seguir girando",
@@ -5474,7 +5476,8 @@ function kickProp(x,y,dx,dy){
   if(!isLight(g))return;
   /* it skitters ahead of your foot; if that is blocked it squirts sideways; if everything is
      blocked it just stays put and you walk over it, which is what happens to a real cone. */
-  const tries=[[dx,dy],[dy,dx],[-dy,-dx]];
+  const tries=!(dx&&dy)?[[dx,dy],[dy,dx],[-dy,-dx]]:   /* kicked on a diagonal: on, never between two things that touch, or to either side of it */
+    (propFree(x+dx,y)&&propFree(x,y+dy)?[[dx,dy]]:[]).concat([[dx,0],[0,dy]]);
   for(const t of tries){const tx=x+t[0],ty=y+t[1];
     if(propFree(tx,ty)){propSet(world,x,y,".");propSet(world,tx,ty,g);return;}}
 }
@@ -6932,7 +6935,7 @@ function drawGato(g,cr,sx,sy){ /* every cat, in its record's coat (coat, CATCOAT
    two amber lamps for eyes, an antenna with a red tip, a riveted barrel body, tread feet. He does
    not bob; he does not blink. Drawn wherever drawPerson would draw him, so every camera sees him. */
 function drawRobot(g,sx,sy,lk,o){
-  o=o||{};const d=o.dir||"down",tin=lk.shirt||"#9AA3AD",dark="#5B6470",lamp="#F2B705";
+  o=o||{};const d=flatDir(o.dir)||"down",tin=lk.shirt||"#9AA3AD",dark="#5B6470",lamp="#F2B705";
   g.fillStyle="rgba(0,0,0,.2)";g.beginPath();g.ellipse(sx+16,sy+28,8,3.5,0,0,7);g.fill();
   g.fillStyle=dark;g.fillRect(sx+9,sy+24,6,4);g.fillRect(sx+17,sy+24,6,4); /* tread feet */
   g.fillStyle=tin;g.beginPath();g.roundRect(sx+8,sy+11,16,13,3);g.fill(); /* the barrel */
@@ -7060,7 +7063,7 @@ function drawPersonApron(g,x,y,d){
   g.restore();}
 function drawPerson(g,sx,sy,lk,o){
   if(lk&&lk.robot)return drawRobot(g,sx,sy,lk,o);
-  o=o||{};const b=o.bob||o.idle||0,d=o.dir||"down",bh=b*0.5;
+  o=o||{};const b=o.bob||o.idle||0,d=flatDir(o.dir)||"down",bh=b*0.5;
   g.fillStyle="rgba(0,0,0,.2)";g.beginPath();g.ellipse(sx+16,sy+28,8,3.5,0,0,7);g.fill();
   g.fillStyle=trousersOf(lk);
   g.fillRect(sx+11,sy+20+b,4,7);g.fillRect(sx+17,sy+20-(o.moving?b:0),4,7);
@@ -7408,8 +7411,41 @@ function dogCard(g,cr,sx,sy){const k=cr&&cr.kind;
 drawButterfly=wild(drawButterfly,1,"butterfly",c=>c);drawColibri=wild(drawColibri,1,"colibri",c=>c);
 /* ---------- movement ---------- */
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-/* One quarter-turn of the camera, as a rename of the four directions. */
-const TURN={up:"left",left:"down",down:"right",right:"up"};
+/* ---------- DIAGONAL STEPS (mq-v388) ----------
+   `const DIAGTAKE=["player"];` in a pack file the page loads before engine/boot.js: who may step diagonally in that world, a list.
+   One word so far, `player`, the person you steer; a world that says nothing walks four ways, as before. The four diagonals are a
+   table of their own beside DIRS, which stays four: whatever reads or loops over DIRS keeps meaning a straight step. Each is named
+   its up or down first, then its side, so a diagonal's name holds the names of the two straight ways it is made of.
+     · Two arrow keys held together, or one of the on-screen pad's four corners, ask for a diagonal (`held`, as ever).
+     · It is taken where its square and BOTH squares it passes between are open (diagMay). Else he slides: one straight step along
+       whichever way is open, the key pressed last first. With neither open he turns to it and stays, as at any wall.
+     · The same pace: a diagonal is root 2 as long, and takes root 2 as long (loop).
+     · What stays straight: the motorbike and the drone (heldFour), the joystick and a swipe, and talking to whom you face.
+   Held by test/lib/diagonal.js. */
+const DIAGS=Object.freeze({upleft:[-1,-1],upright:[1,-1],downleft:[-1,1],downright:[1,1]});
+const DIAGKINDS=Object.freeze(["player"]);
+const DIAGON=new Set(typeof DIAGTAKE!=="undefined"&&Array.isArray(DIAGTAKE)?DIAGTAKE.filter(k=>DIAGKINDS.includes(k)):[]);
+/* what a world may say in DIAGTAKE, checked at boot as PANELTAKE is: a list written wrong turns nothing on, and says so once */
+function diagAudit(){if(typeof DIAGTAKE==="undefined")return [];
+  if(!Array.isArray(DIAGTAKE))return ["DIAGTAKE is not a list such as [\"player\"], so nobody steps diagonally in this world"];
+  const bad=DIAGTAKE.filter(k=>!DIAGKINDS.includes(k));
+  return bad.length?["DIAGTAKE names "+bad.slice(0,3).map(k=>typeof k==="string"?JSON.stringify(k.slice(0,24)):typeof k).join(", ")+(bad.length>3?" and more":"")+": nobody this engine steps diagonally ("+DIAGKINDS.join(", ")+")"]:[];}
+const wayOf=d=>DIRS[d]||DIAGS[d];
+/* a flat picture knows up, down, left and right: on a diagonal it shows its side */
+const flatDir=d=>DIAGS[d]?(DIAGS[d][0]>0?"right":"left"):d;
+/* the straight way held: of a diagonal, the key pressed last, or its side (the pad's corners) */
+function heldFour(){if(!DIAGS[held])return held;const k=[...KEYSDOWN.values()].pop();return k&&held.includes(k)?k:flatDir(held);}
+/* MAY HE STEP DIAGONALLY FROM WHERE HE STANDS: the one place that says so. A door, a stair or any way into another place is stepped
+   into straight, for now, and never brushed past; one shut corner refuses it, for now */
+function diagMay(dx,dy){const open=(x,y)=>!isSolid(x,y)&&!bikeInWay(x,y)&&!portalAt(world,x,y);
+  return open(px+dx,py+dy)&&open(px+dx,py)&&open(px,py+dy);}
+/* the way this step goes, in the world's directions: what is held, or, of a diagonal that may not be taken, the straight way that is open */
+function stepWay(){const four=worldDir(heldFour());if(!DIAGS[held]||bikeRidden())return four;
+  const d=worldDir(held);if(diagMay(...DIAGS[d]))return d;
+  const other=d.replace(four,""),shut=k=>isSolid(px+DIRS[k][0],py+DIRS[k][1])||bikeInWay(px+DIRS[k][0],py+DIRS[k][1]);
+  return shut(four)&&!shut(other)?other:four;}
+/* One quarter-turn of the camera, as a rename of the four directions, and of the four diagonals. */
+const TURN={up:"left",left:"down",down:"right",right:"up",upleft:"downleft",downleft:"downright",downright:"upright",upright:"upleft"};
 /* The 3D camera can be turned; the grid cannot. Input is screen-space intent ("I
    swiped up"), so it must be rotated into a WORLD direction by the camera's current
    quarter-turn — otherwise "up" keeps walking north no matter where you are standing.
@@ -7425,12 +7461,12 @@ function worldDir(d){
 }
 function tryStep(){
   if(moving||!held||RIDE.on||DRONE.on||DRONE.want)return;   /* you cannot walk off a moving tram — nor while the keys are flying the drone (#271) */
-  if(performance.now()<warpT)return;
+  if(performance.now()<warpT||performance.now()<heldWait)return;
   if(worldCovered())return;           /* nor behind a panel: a direction held when it opened waits for it to close (#274) */
   /* `dir` becomes the WORLD direction, so sprite facing and the move interpolation
-     at the bottom of loop() (which reads DIRS[dir]) stay in step with the actual move. */
+     at the bottom of loop() (which reads wayOf(dir)) stay in step with the actual move. */
   const was=dir;
-  dir=worldDir(held);const[dx,dy]=DIRS[dir],nx=px+dx,ny=py+dy;
+  dir=stepWay();const[dx,dy]=wayOf(dir),nx=px+dx,ny=py+dy;
   gearBarTouch(world,nx,ny);   /* a fallen bar you walk into, or press toward from beside it, is set back in its cups (mq-v292); nothing where no world takes the bar */
   /* RIDING (ride step 9b, his confirmed rows of 2026-12-13 and 2026-12-20): on the motorbike the same keys ride it, the
      motorbike under him; what stops a walk stops a ride, and a door, any way into another place, or a stair turns him with
@@ -7585,9 +7621,9 @@ function droneTick(dt){
     DRONE.mt=Math.min(1,DRONE.mt+dt/DRONE_STEPMS);const k=1-Math.pow(1-DRONE.mt,2);
     DRONE.fx=DRONE.sx+(DRONE.x-DRONE.sx)*k;DRONE.fy=DRONE.sy+(DRONE.y-DRONE.sy)*k;if(DRONE.mt>=1)DRONE.stopT=now;}
   if(DRONE.mt>=1&&held&&!worldCovered()){
-    const[dx,dy]=DIRS[worldDir(held)],w=CW(),
+    const way=heldFour(),[dx,dy]=DIRS[worldDir(way)],w=CW(),   /* four ways, whatever is held */
       nx=Math.max(0,Math.min(w.W-1,DRONE.x+dx)),ny=Math.max(0,Math.min(w.H-1,DRONE.y+dy));   /* no walls up here, but the world has edges */
-    if(nx!==DRONE.x||ny!==DRONE.y){const s=DIRS[held];
+    if(nx!==DRONE.x||ny!==DRONE.y){const s=DIRS[way];
       DRONE.sx=DRONE.x;DRONE.sy=DRONE.y;DRONE.x=nx;DRONE.y=ny;DRONE.mt=0;DRONE.sdx=s[0];DRONE.sdy=s[1];
       droneSound("step",s[0]-s[1]);}}
   /* the lean: into the move, and a damped spring back when it stops — two small wobbles, like
@@ -7896,14 +7932,14 @@ function loop(ts){
   const wts=ts-wStill;   /* the world's own clock, above */
   if(still){}
   else if(moving){
-    mt+=dt/(bikeRidden()?120:240);bob+=dt/70;   /* ridden, twice walking speed (ride step 9b) */
+    mt+=dt/(bikeRidden()?120:DIAGS[dir]?240*Math.SQRT2:240);bob+=dt/70;   /* ridden, twice walking speed (ride step 9b); a diagonal, root 2 as long */
     if(mt>=1){moving=false;fx=px;fy=py;petalDrop(world,px,py,HEROFEET);
       if(bikeBack("next")){}   /* rolling back on the motorbike before he gets off: the next square, or getting off begins (mq-v379, grep "THE MOTORBIKE SHUTS NOTHING") */
       else if(tryPortal(ts)){}
       else if(troIsStop(world,px,py)&&ts>portalT&&!bikeRidden()){   /* a tram stop is ridden over, with no menu (his row of 2026-12-13) */portalT=performance.now()+900;held=null;openTravel();}
       else{save();checkTalk();destCheck();tryStep();}
     }
-    else{const back=bikeBack(),[dx,dy]=back||DIRS[dir];if(back)held=null;fx=px-dx*(1-mt);fy=py-dy*(1-mt);}
+    else{const back=bikeBack(),[dx,dy]=back||wayOf(dir);if(back)held=null;fx=px-dx*(1-mt);fy=py-dy*(1-mt);}
   }else if(DRONE.on||DRONE.want)droneTick(dt);   /* the keys fly the drone: no door and no step for the hero while they do (#271) */
   else if(bikeBack()){}   /* never while he stands still: asked here so a roll back ended from elsewhere (another world) is forgotten before the next step (mq-v379) */
   else if(bikeMount())bikeMount(dt);   /* getting on or off the motorbike: its movement in place of a step (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
@@ -8581,6 +8617,10 @@ function checkRead(){
     b.textContent=(DCU().read||"📄")+(t?" — "+t.split(" — ")[0]:"");}
 }
 /* controls */
+/* the pad's four blank corners are buttons only where you may step diagonally (grep "DIAGONAL STEPS"), named in your language */
+const PADCORNERS=DIAGON.has("player")?[[0,"upleft","◤"],[2,"upright","◥"],[6,"downleft","◣"],[8,"downright","◢"]].map(([i,d,mark])=>{
+  const b=$("dpad").children[i];b.className="";b.type="button";b.dataset.d=d;b.textContent=mark;return b;}):[];
+function padWords(){const g=T().diag;PADCORNERS.forEach(b=>b.setAttribute("aria-label",(g&&g[b.dataset.d])||uiDef("diag",b.dataset.d)));}
 document.querySelectorAll(".dpad button[data-d]").forEach(b=>{
   const on=e=>{e.preventDefault();held=b.dataset.d;};
   const off=e=>{e.preventDefault();if(held===b.dataset.d)held=null;};
@@ -8590,6 +8630,17 @@ document.querySelectorAll(".dpad button[data-d]").forEach(b=>{
 const KEYS={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",
             W:"up",S:"down",A:"left",D:"right",KeyW:"up",KeyS:"down",KeyA:"left",KeyD:"right"};
 const keyDir=e=>KEYS[e.key]||KEYS[e.code]; /* a laptop keyboard: arrows or WASD, whatever the layout or caps lock says */
+/* THE KEYS HELD DOWN, in the order they were pressed, each with the way it says: kept only where you may step diagonally (grep
+   "DIAGONAL STEPS"). A keyboard repeats only the last key, so two held keys are known by remembering both. Two fingers never lift
+   at once: letting go of the first starts no step for HELDGRACE ms, so the other, still down, does not add a straight one. */
+const KEYSDOWN=new Map(),HELDGRACE=80;let heldWait=0;
+function heldByKeys(){const k=[...KEYSDOWN.values()].reverse();return (k.find(d=>DIRS[d][1])||"")+(k.find(d=>DIRS[d][0])||"")||null;}
+function keyDown(e){const d=keyDir(e),k=e.code||e.key;if(!DIAGON.has("player"))return d;
+  if(!KEYSDOWN.has(k)){KEYSDOWN.set(k,d);heldWait=0;}return heldByKeys();}
+/* what was held by the keys alone follows them; what a door, a panel or the pad has said since is left */
+function keyUp(e){const was=heldByKeys();if(!KEYSDOWN.delete(e.code||e.key)||held!==was)return;held=heldByKeys();
+  if(DIAGS[was]&&held&&!bikeRidden())heldWait=performance.now()+HELDGRACE;}
+function keysLost(){if(!KEYSDOWN.size)return;if(held===heldByKeys())held=null;KEYSDOWN.clear();}   /* the page left with keys down, or ⌘ let go: their lift is never heard */
 /* WHO A KEY BELONGS TO — one rule for every key (#266, #274). Whatever has the keyboard's focus, and
    any panel lying over the world, get a key first; the world — walking, talking, reading — gets it
    only when nothing else takes it. Before this, Enter on a focused button beside a person pressed the
@@ -8615,7 +8666,7 @@ window.addEventListener("keydown",e=>{
   if(typeof kitToolsKey==="function"&&kitToolsKey(e))return;   /* K opens the kitchen panel, Escape shuts it (grep "THE KITCHEN'S TOOLS"); nothing, in a world with no tools */
   const mine=keyForWorld(e);
   if(mine&&(bikeMount()||bikeBack())){e.preventDefault();return;}   /* getting on or off the motorbike, or rolling back on it first (mq-v379), the world's keys wait until it ends (ride step 19) */
-  if(mine&&keyDir(e)){held=keyDir(e);e.preventDefault();}
+  if(mine&&keyDir(e)){held=keyDown(e);e.preventDefault();}
   /* Enter beside a person talks; Enter or Space beside a readable thing reads it, as its button does —
      before this a keyboard reached Read only by Tabbing to it */
   if(mine&&(e.key==="Enter"||e.key===" ")){const b=(e.key==="Enter"&&!$("talk").hidden)?$("talk"):$("read");
@@ -8647,7 +8698,9 @@ function panelWayOut(p){if(!p)return null;
    itself, never on a click that happened inside the box and bubbled up */
 document.addEventListener("click",e=>{const p=topPanel();
   if(!p||e.target!==p)return;const w=panelWayOut(p);if(w)w.click();});
-window.addEventListener("keyup",e=>{if(keyDir(e)&&held===keyDir(e))held=null;});
+window.addEventListener("keyup",e=>{if(DIAGON.has("player")){if(e.key==="Meta")keysLost();else keyUp(e);}
+  else if(keyDir(e)&&held===keyDir(e))held=null;});
+window.addEventListener("blur",keysLost);
 $("read").addEventListener("click",()=>{const rb=$("read");
   if(rb.dataset.bike){bikePress();checkRead();return;}   /* the motorbike's Get on or Get off (grep "THE MOTORBIKE'S BUTTON") */
   if(rb.dataset.kit){kitPress();return;}            /* the slot is Open (grep "THE KITCHEN LAYOUT") */
@@ -9889,7 +9942,7 @@ document.addEventListener("visibilitychange",()=>{
 });
 /* ---------- language ---------- */
 function applyLang(){
-  const t=T();
+  const t=T();padWords();
   $("in1").textContent=t.in1;$("in2").textContent=t.in2;$("in3").textContent=t.in3;$("in4").textContent=t.in4;
   document.querySelectorAll(".classes button").forEach(b=>{
     const pair=t.classes[b.dataset.c];b.querySelector("b").textContent=pair[0];b.querySelector("small").textContent=pair[1];});
@@ -12777,7 +12830,7 @@ outlineAudit().forEach(function(m){mqwarn("outline",m,true);});   /* a building 
 structureAudit().forEach(function(m){mqwarn("structure",m,true);});   /* a pier no door may land on (grep "STRUCTURES STOOD IN A WORLD") */
 bikeBoot();   /* the motorbike parked, or one warning why not (grep "THE MOTORBIKE AT BOOT") */
 bikeWaysBoot();   /* the ways out ridden through, or one warning each why not (grep "THE MOTORBIKE ACROSS A WORLD'S EDGE") */
-panelAudit().forEach(function(m){mqwarn("panel",m,true);});panelInit();   /* the customizing panel a world takes (grep "THE CUSTOMIZING PANEL A WORLD TAKES") */
+panelAudit().forEach(function(m){mqwarn("panel",m,true);});panelInit();diagAudit().forEach(function(m){mqwarn("diag",m,true);});   /* the customizing panel a world takes (grep "THE CUSTOMIZING PANEL A WORLD TAKES") */
 if(buildOK())droneRow();
 const SV=loadSave();
 if(SV&&SV.n){$("continueBtn").hidden=false;
