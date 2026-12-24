@@ -1166,7 +1166,7 @@ const SHAPES=(function(){
        colours, and a bike with no metal handed to it (the first three colourways) has none */
     if(METAL)p.forEach((q,i)=>{if(q.c===METAL&&!["fairing","fairing_top","spine","tail","mudguard_front","belly","stripe"].includes(q.part))p[i]={...q,c:"#F4F6F8",cb:"#4A4E55"};});
     return p.map(B.grow);};
-  motorbike.points=BIKE.points;
+  motorbike.points=BIKE.points;motorbike.gripR=Math.round(BIKE.BAR.gripR*BIKE.SIZE*1e4)/1e4;   /* and how thick a grip is from its middle, which a hand closes to */
   motorbike.front=Object.freeze([0,0,1]);
   motorbike.tops=Object.freeze(["seat","fairing_top","spine","tail","mudguard_front","mudguard_rear"]);
   motorbike.wheels=Object.freeze({wheel_front:"axle_front",wheel_rear:"axle_rear"});
