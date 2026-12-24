@@ -4751,6 +4751,17 @@ function findChromium() {
     fails.push(...TN.map(m => 'a neighbour beside you: ' + m));
   }
 
+  /* ---- LINES TO LEARN IN ANOTHER LANGUAGE (mq-v391) ----
+     On pages of the check's own, with voices standing in for the device's: how a line looks at 390 and 1280 in both languages,
+     which voice speaks and when it stops, a device with no voice, and a pack that declares no lines loading and saving as before.
+     The check is test/lib/lines.js, a file of its own so a fault can be planted against it alone; its rules are asked there in
+     plain node too. */
+  {
+    const linesToLearn = require('./lib/lines.js');
+    const LT = await linesToLearn({ browser, file, boot });
+    fails.push(...LT.map(m => 'lines to learn: ' + m));
+  }
+
   /* ---- AFTER THE 3D CAMERA'S BUTTONS, ENTER TALKS (mq-v367) ----
      The turn and zoom buttons give the keyboard's focus back after a click, so the next Enter beside a person talks and
      does not press the button again. The check is test/lib/turn-focus.js, a file of its own, with a real click and a real key. */
