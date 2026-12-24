@@ -2880,7 +2880,7 @@ function bodyMake(skel,lk,build){
      little above the neck; its sides are straight through the shoulders' height, so each arm hangs from its side */
   const hx=Math.abs(at("upleg_l")[0])+Lm.leg,tw=Math.abs(at("shoulder_l")[0]),td=tw*0.85;
   part("hips",new THREE.SphereGeometry(1,16,10),"trousers",trousers,0,0.01*H,0,[hx,0.07*H,td*0.9]);
-  {const lo=-sp[1]-0.09*H*b.hang,hi=ch[1]+nk[1]+0.04*H,h=hi-lo;
+  {const lo=-sp[1]-0.09*H*b.hang,hi=ch[1]+nk[1]+0.04*H,h=hi-lo;M.torsoCap=h/5;
     part("spine",new THREE.CapsuleGeometry(1,3,6,20),"shirt",lk.shirt,0,(lo+hi)/2,0,[tw,h/5,td]);
     /* THE FORMAL OUTFIT'S COLLAR AND TIE, as his card draws them (mq-v273; the owner's answer of 2026-11-17): a white collar's
        V from the top of his chest, and the card's wine tie down the middle of it to about half his shirt, lying on the front
@@ -2922,11 +2922,22 @@ function bodyMake(skel,lk,build){
     /* a part from a form kept in head radii: its points made his size, and the shadow under his chin a tint over his skin */
     const made=F=>{const g=new THREE.BufferGeometry(),P=new Float32Array(F.pos.length),K=new Float32Array(F.pos.length);for(let i=0;i<P.length;i++){P[i]=F.pos[i]*r;K[i]=1+q[i%3]*dark*F.dark[(i-i%3)/3];}
       g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(F.nor),3));g.setAttribute("color",new THREE.BufferAttribute(K,3));g.setIndex(Array.from(F.index));return g;};
-    const g=made(N.skull);g.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(N.skull.uv),2));M.skull=part("head",g,"skin",lk.skin,0,hc,0);M.skull.material.vertexColors=true;
+    const g=made(N.skull);g.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(N.skull.uv),2));M.skull=part("head",g,"skin",lk.skin,0,hc,0);M.skull.material.vertexColors=true;M.swell=N.swell;
     const ng=made(N),n=N.top.length,ji=new Uint16Array(n*4),jw=new Float32Array(n*4);for(let i=0;i<n;i++){ji[4*i+1]=1;jw[4*i]=1-N.top[i];jw[4*i+1]=N.top[i];}
     ng.setAttribute("skinIndex",new THREE.BufferAttribute(ji,4));ng.setAttribute("skinWeight",new THREE.BufferAttribute(jw,4));
     const nm=part("neck",ng,"skin",lk.skin,0,0,0,null,THREE.SkinnedMesh);nm.material.vertexColors=true;root.updateMatrixWorld(true);nm.bind(new THREE.Skeleton([J.neck,J.head]));}
   M.r=r;M.hc=hc;M.hair=lk.hair;
+  /* WHERE HAIR DRAWN APART FROM A SHELL GOES. M.near: a spot drawn round a head as deep as it is tall, in head radii, where it lies on
+     his (HF.near). M.torso: how far from the middle of his head, front to back, his clothes stand at a height and a side (s 1 his
+     front, -1 his back), over his chest and his shoulders, so hair that falls past them lies on them, whatever his build; with a
+     hood on his back it lies over the hood */
+  M.near=HF.near;M.deep=HF.deep;
+  {const zc=-J.head.position.z/r,yc=-J.head.position.y/r-0.7,G=garmentsOf(lk),over=G.length?JACKETFIT:[1,1],hood=G.some(g=>GARMENTS[g].hood)?1.2*(HOODFIT.thick+HOODFIT.lean):0,
+      [ax,sy]=at("shoulder_l"),ay=yc+(sy-nk[1])/r,ar=Lm.arm*(G.length?1.3:1)/r,top=yc+0.04*H/r,cap=M.torsoCap/r,wide=tw*over[0]/r,deep=td*over[1]/r;
+    M.torso=(x,y,s)=>{const c=y>=top?0:y>top-cap?1-((y-top+cap)/cap)**2:1,e=ar*ar-(Math.abs(x)-ax/r)**2-Math.max(0,y-ay)**2;
+      return zc+s*Math.max(deep*Math.sqrt(Math.max(0,1-(x/wide)**2)*c)+(s<0?hood*hsm(top+0.1,top-0.3,y):0),e>0?Math.sqrt(e):0);};
+    /* where a lock lies once it has left his head: on his back (M.back) or on his front (M.front), as near as it lies on his clothes, and behind and before his arms, with room for them to swing */
+    M.back=(x,y)=>Math.min(M.torso(x,y,-1)-0.12,-0.46*hsm(0.3,0.55,Math.abs(x)));M.front=(x,y)=>Math.max(M.torso(x,y,1)+0.1,0.38*hsm(0.35,0.6,Math.abs(x)));}
   /* PAINT IS LAID IN LAYERS: every call adds one, and the sheet is painted from them all, lowest `z` first, so the
      hair's paint and the beard's (z 1, over the hair's) do not undo each other whichever is called first. Paint that grows
      from his face (`face`: the beard, round his nose and mouth) is laid where his face is, after the lowering below.
@@ -2942,12 +2953,12 @@ function bodyMake(skel,lk,build){
     g.fillStyle=new THREE.Color(lk.skin).getStyle();g.fillRect(0,0,w,h);
     const layers=f=>M.paints.filter(L=>L.face===f).sort((a,b)=>a.z-b.z||a.n-b.n).forEach(L=>{g.save();g.fillStyle=new THREE.Color(lk.hair).getStyle();L.fn(g,w,h);g.restore();});
     layers(false);
-    /* on a head with a jaw the whole painting sits lower over the face (M.brow), whoever painted it: each spot takes the
-       paint of the spot that much higher on the ball, so every style's hairline comes down the brow together. The face's
-       own paint is laid after it, where the face is */
-    if(Math.abs(M.brow)>0.001){const src=g.getImageData(0,0,w,h),out=g.createImageData(w,h),S=src.data,D=out.data;
-      for(let j=0;j<h;j++){const th=Math.PI*(j+0.5)/h,st=Math.sin(th),x=-Math.cos(th);
-        for(let i=0;i<w;i++){const ph=2*Math.PI*(i+0.5)/w,z=Math.sin(ph)*st,y=-Math.cos(ph)*st+M.brow*hsm(-0.1,0.5,z),l=Math.hypot(x,y,z)||1;
+    /* the whole painting is drawn in with the back of his skull (HF.far), and on a head with a jaw it sits lower over the face
+       (M.brow), whoever painted it: each spot takes the paint of the spot that much higher on the ball, so every style's hairline
+       comes down the brow together. The face's own paint is laid after it, where the face is */
+    if(M.paints.some(L=>!L.face)){const src=g.getImageData(0,0,w,h),out=g.createImageData(w,h),S=src.data,D=out.data,u=[0,0,0];
+      for(let j=0;j<h;j++){const th=Math.PI*(j+0.5)/h,st=Math.sin(th);
+        for(let i=0;i<w;i++){const ph=2*Math.PI*(i+0.5)/w;HF.far(-Math.cos(th),-Math.cos(ph)*st,Math.sin(ph)*st,u);const x=u[0],z=u[2],y=u[1]+M.brow*hsm(-0.1,0.5,z),l=Math.sqrt(x*x+y*y+z*z)||1;
           let a=Math.atan2(z,-y);if(a<0)a+=2*Math.PI;
           const sj=Math.min(h-1,Math.max(0,Math.floor(Math.acos(Math.max(-1,Math.min(1,-x/l)))/Math.PI*h))),si=Math.min(w-1,Math.floor(a/(2*Math.PI)*w)),k=4*(j*w+i),q=4*(sj*w+si);
           D[k]=S[q];D[k+1]=S[q+1];D[k+2]=S[q+2];D[k+3]=255;}}
@@ -2969,10 +2980,14 @@ function bodyMake(skel,lk,build){
      its light one light; `tex` paints its sheet (the skull's sheet: across runs chin, face, crown, nape; down runs ear to ear).
      Its `y` is moved by M.brow with the hairline; a fourth argument is the spot's own height, unmoved, for a shape cut to
      stand on the head as it is (a deck cut level) and not to follow the hairline. A shell that grows from his face (`face`:
-     the beard) is asked where his face is, not lowered with the hair (M.brow) */
+     the beard) is asked where his face is, not lowered with the hair (M.brow). Every other shell is asked, and pushed out, along the
+     directions of the head as deep as it is tall (HF.far), so its line, its thickness and its deck come in whole with his skull.
+     `trim`: only the shell's triangles where hair is are kept */
   M.shell=(fn,o)=>{o=o||{};const sw=o.seg||48,sh=o.rows||32,g=new THREE.SphereGeometry(1,sw,sh);if(!o.up)g.rotateZ(Math.PI/2);   /* `up`: the sheet's pinches at his crown and chin instead of his ears, for a rim that runs level round the head */
-    const p=g.attributes.position,v=new THREE.Vector3(),lo=o.face?0:M.brow;
-    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();const R=fn(v.x,v.y+lo*hsm(-0.1,0.5,v.z),v.z,v.y);v.multiplyScalar((face(v.x,v.y,v.z)+Math.max(0.9,R)-1)*r);p.setXYZ(i,v.x,v.y,v.z);}
+    const p=g.attributes.position,v=new THREE.Vector3(),lo=o.face?0:M.brow,u=[0,0,0],none=[];
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();const F=face(v.x,v.y,v.z)+M.swell(v.x,v.y,v.z);if(o.face){u[0]=v.x;u[1]=v.y;u[2]=v.z;}else HF.far(v.x,v.y,v.z,u);
+      const R=fn(u[0],u[1]+lo*hsm(-0.1,0.5,u[2]),u[2],u[1]),d=Math.max(0.9,R)-1;none.push(R<=0.9);p.setXYZ(i,(v.x*F+u[0]*d)*r,(v.y*F+u[1]*d)*r,(v.z*F+u[2]*d)*r);}
+    if(o.trim){const ix=g.index.array,keep=[];for(let t=0;t<ix.length;t+=3)if(!(none[ix[t]]&&none[ix[t+1]]&&none[ix[t+2]]))keep.push(ix[t],ix[t+1],ix[t+2]);g.setIndex(keep);}
     g.computeVertexNormals();if(!o.up)headSeam(g,sw,sh);
     const col=o.col||lk.hair,m=part("head",g,"hair",col,0,hc,0);m.material.side=THREE.DoubleSide;
     if(o.tex){const w=512,h=256,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle=new THREE.Color(col).getStyle();x.fillRect(0,0,w,h);
@@ -3350,7 +3365,13 @@ const headForm=(face,C)=>{const S=HEADSET[face]||HEADSET.round,c=S===HEADSET.rou
     for(let i=0;i<=U;i++){const a=Math.PI*i/U,s=Math.sin(a),q=Math.cos(a);let g=1;for(let j=0;j<=V;j++){const b=Math.PI*j/V,k=Math.sin(b);T[j*(U+1)+i]=g=headOut(F.val,s*k,Math.cos(b),q*k,g);}}
     const skin=(x,y,z)=>{const l=Math.sqrt(x*x+y*y+z*z)||1,fu=Math.atan2(Math.abs(x),z)/Math.PI*U,fv=Math.acos(Math.max(-1,Math.min(1,y/l)))/Math.PI*V,i=Math.min(U-1,Math.floor(fu)),j=Math.min(V-1,Math.floor(fv)),a=fu-i,b=fv-j,k=j*(U+1)+i;
       return (T[k]*(1-a)+T[k+1]*a)*(1-b)+(T[k+U+1]*(1-a)+T[k+U+2]*a)*b;};
-    return {key,S,skin,val:F.val,inn:F.inn,out:F.out,back:F.back,necks:new Map()};});};
+    /* HAIR IS STILL DRAWN ROUND A HEAD AS DEEP AS IT IS TALL, and is drawn in with the skull. far: the direction, on that deep head, of
+       the spot this skin has along a direction, into o, and how far out that deep head's skin is there; near: where a spot drawn round
+       the deep head lies on this one: on the skin it is the same spot of the skin, and off it it stands as far off as it did */
+    const far=(x,y,z,o)=>{const R=skin(x,y,z);x*=R;y*=R;z=F.out(z*R);const l=Math.sqrt(x*x+y*y+z*z)||1;o[0]=x/l;o[1]=y/l;o[2]=z/l;return l;},
+      deep=(x,y,z)=>{let t=1;for(let i=0;i<4;i++){const q=F.inn(z*t);t*=skin(x*t,y*t,q)/(Math.sqrt(x*x*t*t+y*y*t*t+q*q)||1);}return t;},   /* how far out the deep head's skin is along a direction of its own */
+      near=(x,y,z)=>{if(z>=HEADALL.in0)return[x,y,z];const l=Math.sqrt(x*x+y*y+z*z)||1,s=Math.min(l,deep(x/l,y/l,z/l))*z/l;return[x,y,z+F.inn(s)-s];};
+    return {key,S,skin,val:F.val,inn:F.inn,out:F.out,back:F.back,far,deep,near,necks:new Map()};});};
 /* HIS NECK, A PART OF ITS OWN (mq-v392). One round part from inside his collar up into his skull, held by two joints as a
    sleeve is by an arm's: its foot by his neck's, its top by his head's, and between them by a share of each, so however his
    head is turned the top goes with it and the foot stays where it is, and nothing has to be told that he moved (a
@@ -3383,14 +3404,16 @@ const neckForm=(H,nk,hy,hz)=>headKeep(H.necks,[nk,hy.toFixed(4),hz.toFixed(4)].j
     [i,A-i].forEach((i2,m)=>{const k=j*(A+1)+i2,sg=m?-1:1;pos[3*k]=sg*x;pos[3*k+1]=y+hy;pos[3*k+2]=z+hz;nor[3*k]=sg*o[0];nor[3*k+1]=o[1];nor[3*k+2]=o[2];dk[k]=D;top[k]=w;});}
   for(let j=0;j<R.length-1;j++)for(let i=0;i<A;i++){const a=j*(A+1)+i,b=a+A+1;ix.push(a,b,a+1,b,b+1,a+1);}
   /* and his skull's: the head's skin, swollen out to the joined skin where the neck joins it, with that skin's light */
-  const g=new THREE.SphereGeometry(1,N.HW,N.HH);g.rotateZ(Math.PI/2);const p=g.attributes.position,v=new THREE.Vector3(),m=p.count,W=N.HW+1,sp=p.array,sd=new Float32Array(m);
+  const g=new THREE.SphereGeometry(1,N.HW,N.HH);g.rotateZ(Math.PI/2);const p=g.attributes.position,v=new THREE.Vector3(),m=p.count,W=N.HW+1,sp=p.array,sd=new Float32Array(m),so=new Float32Array(m);
   for(let i=0;i<m;i++){v.fromBufferAttribute(p,i).normalize().multiplyScalar(H.skin(p.getX(i),p.getY(i),p.getZ(i)));p.setXYZ(i,v.x,v.y,v.z);}
   const at=[];for(let i=0;i<m;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y>0.1||z>0.7)continue;let u=both(x,y,z);const h=hf;if(!(h>0))continue;
     const Z=z-mid(y),bw=hsm(0,-0.7,Z/(Math.hypot(x,Z)||1)),l=Math.hypot(x,y,z),x1=x/l,y1=y/l,z1=z/l;let q=l;for(let k=0;k<8&&u<-1e-3;k++){q-=Math.max(-0.1,u);u=both(x1*q,y1*q,z1*q);}
-    const t=1+(Math.max(1,Math.min(1.1+0.25*bw,q/l))-1)*hsm(0.8+0.2*bw,0.55+0.2*bw,h);x*=t;y*=t;z*=t;p.setXYZ(i,x,y,z);nrm(x,y,z,o);both(x,y,z);at.push([i,o[0],o[1],o[2],hsm(0,0.06,hf)]);sd[i]=dark(x,y,z)*hsm(0,0.5,hf);}
+    const t=1+(Math.max(1,Math.min(1.1+0.25*bw,q/l))-1)*hsm(0.8+0.2*bw,0.55+0.2*bw,h);x*=t;y*=t;z*=t;so[i]=l*(t-1);p.setXYZ(i,x,y,z);nrm(x,y,z,o);both(x,y,z);at.push([i,o[0],o[1],o[2],hsm(0,0.06,hf)]);sd[i]=dark(x,y,z)*hsm(0,0.5,hf);}
   g.computeVertexNormals();headSeam(g,N.HW,N.HH);const sn=g.attributes.normal;
   at.forEach(([i,a,b,c,w])=>{v.set(sn.getX(i)*(1-w)+a*w,sn.getY(i)*(1-w)+b*w,sn.getZ(i)*(1-w)+c*w).normalize();sn.setXYZ(i,v.x,v.y,v.z);});
-  return {pos,nor,dark:dk,top,index:ix,skull:{pos:sp,nor:sn.array,uv:g.attributes.uv.array,index:g.index.array,dark:sd}};});
+  return {pos,nor,dark:dk,top,index:ix,skull:{pos:sp,nor:sn.array,uv:g.attributes.uv.array,index:g.index.array,dark:sd},
+    swell:(x,y,z)=>{let a=Math.atan2(z,-y);if(a<0)a+=2*Math.PI;const f=a/(2*Math.PI)*N.HW,e=Math.acos(Math.max(-1,Math.min(1,-x)))/Math.PI*N.HH,i=Math.min(N.HW-1,Math.floor(f)),j=Math.min(N.HH-1,Math.floor(e)),b=f-i,c=e-j,k=j*W+i;   /* how far his skull's skin is swollen out along a direction, for hair to lie on it */
+      return (so[k]*(1-b)+so[k+1]*b)*(1-c)+(so[k+W]*(1-b)+so[k+W+1]*b)*c;}};});
 /* a sheet wrapped from chin to chin: its two edges meet under his chin, one normal there, so no line shows; and at each pinch */
 const headSeam=(g,sw,sh)=>{const p=g.attributes.position,n=g.attributes.normal,a=new THREE.Vector3(),b=new THREE.Vector3();
   for(let i=0;i<=sw;i++)[i,sh*(sw+1)+i].forEach(k=>{a.fromBufferAttribute(p,k).normalize();n.setXYZ(k,a.x,a.y,a.z);});
@@ -3541,7 +3564,7 @@ const HAIRPART={
     const{part,r,hc}=M;
     let sd=7031;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
     const V=(x,y,z)=>new THREE.Vector3(x*r,hc+y*r,z*r);
-    const back=x=>-(1.21*Math.sqrt(Math.max(0.05,1-(x/1.43)*(x/1.43)))+0.14);   /* where his back is, behind his shoulders, at this far from his middle */
+    const back=M.back,fore=M.front;
     const lock=(P,wid,thk,col,tip)=>{const cv=new THREE.CatmullRomCurve3(P.map(p=>V(p[0],p[1],p[2]))),N=18,K=8,pos=[],idx=[],H=new THREE.Vector3(0,hc,0);
       for(let i=0;i<=N;i++){const t=i/N,c=cv.getPoint(t),T=cv.getTangent(t).normalize();
         const o=new THREE.Vector3(c.x,Math.max(0,c.y-hc),c.z);if(o.lengthSq()<1e-9)o.set(0,1,0);o.normalize();
@@ -3588,32 +3611,31 @@ const HAIRPART={
         const up=hsm(0.15,0.75,yt),crown=hsm(0.1,-0.4,z);
         return hsm(0,0.35,fromLine(x,yt,z))*(0.025+up*(0.09+0.03*crown))*groove;},
       rise=(x,y,z)=>hairRise(4*(edge(x,y,z)-0.015),mass(x,y,z));   /* it rises where the paint is wholly hair, and below that it is under the skin at once, so no edge of it shows through the skull */
-    const shell=M.shell(rise,{tex:(g,w,h)=>{const rnd=hairRnd(29),dk=shadeHex(M.hair,-0.13),lt=shadeHex(M.hair,0.08);g.lineWidth=1.5;
+    M.shell(rise,{tex:(g,w,h)=>{const rnd=hairRnd(29),dk=shadeHex(M.hair,-0.13),lt=shadeHex(M.hair,0.08);g.lineWidth=1.5;
         for(let i=0;i<420;i++){const s=rnd()<0.5?-1:1,u=rnd()*w,v=h/2+s*rnd()*h*0.45,l=h*(0.1+0.22*rnd());
           g.globalAlpha=0.25+0.3*rnd();g.strokeStyle=i%3?dk:lt;g.beginPath();g.moveTo(u,v);g.lineTo(u+0.3*l,v+s*l);g.stroke();}
         const pg=g.createLinearGradient(w*0.3,0,w*0.62,0);pg.addColorStop(0,"rgba(0,0,0,0)");pg.addColorStop(0.25,"rgba(0,0,0,0.35)");pg.addColorStop(0.8,"rgba(0,0,0,0.35)");pg.addColorStop(1,"rgba(0,0,0,0)");
-        g.globalAlpha=1;g.strokeStyle=pg;g.lineWidth=2.5;g.beginPath();g.moveTo(w*0.3,h/2);g.lineTo(w*0.62,h/2);g.stroke();},seg:72,rows:48});
+        g.globalAlpha=1;g.strokeStyle=pg;g.lineWidth=2.5;g.beginPath();g.moveTo(w*0.3,h/2);g.lineTo(w*0.62,h/2);g.stroke();},seg:72,rows:48,trim:true});
     /* where no hair grows the shell lies a tenth of a radius under his skin, and even there it showed through his face in
-       the preview as specks: so the shell keeps only the triangles with a corner where hair is */
-    {const g=shell.geometry,p=g.attributes.position,ix=g.index.array,v=new THREE.Vector3(),under=[],keep=[];
-      for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();under.push(rise(v.x,v.y+M.brow*hsm(-0.1,0.5,v.z),v.z)<=0.9);}
-      for(let t=0;t<ix.length;t+=3)if(!(under[ix[t]]&&under[ix[t+1]]&&under[ix[t+2]]))keep.push(ix[t],ix[t+1],ix[t+2]);
-      g.setIndex(keep);}
-    const over=(x,y,z)=>{const l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;return M.face(x,y,z)+Math.max(0.9,rise(x,y+M.brow*hsm(-0.1,0.5,z),z))-1;};   /* how far out the mass's surface is along a direction, in head radii, as M.shell sets it */
+       the preview as specks: so the shell keeps only the triangles with a corner where hair is (`trim`) */
+    const over=(x,y,z)=>{const l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;return M.deep(x,y,z)+Math.max(0.9,rise(x,y+M.brow*hsm(-0.1,0.5,z),z))-1;};   /* how far out the mass's surface is along a direction of the deep head, in head radii, as M.shell sets it */
     /* what is seen between the curtains, behind his neck: the underside of the sheet, in shadow */
-    {const g=new THREE.CylinderGeometry(1,1,1,16,1,true,Math.PI*0.5,Math.PI);
-      const m=part("head",g,"hair",shadeHex(M.hair,-0.14),0,hc-1.75*r,-0.1*r,[0.95*r,2.1*r,0.95*r]);m.material.side=THREE.DoubleSide;}
+    {const Y=[-0.3,-0.75,-1.2,-1.45,-1.8,-2.8],N=12,pos=[],ix=[];Y.forEach((y,j)=>{const k=hsm(-0.3,-1.05,y);for(let i=0;i<=N;i++){const x=0.9*Math.sin(Math.PI*(i/N-0.5)),b=back(x,Math.min(y,-1.45))+0.07;pos.push(x*r,hc+y*r,(b*k+(1-k)*Math.max(b,-0.42*Math.sqrt(1-x*x)))*r);
+          if(j&&i<N){const a=j*(N+1)+i,c=a-N-1;ix.push(a,a+1,c,c,a+1,c+1);}}});
+      const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();
+      part("head",g,"hair",shadeHex(M.hair,-0.14),0,0,0).material.side=THREE.DoubleSide;}
     /* a lock by where it leaves the head (the way round from his face, 0, to the back of his head, pi). Where it is on
        his head it lies on the mass: its root and the points over his head are lifted onto the mass's surface, it is thin
        there and bent round the head across its width (a flat ribbon's edges stood off a round head and bunched at the
        parting), and it takes its full thickness and lies flat once it hangs free of the head */
     const fall=(az,sx,kind,nw)=>{const dx=Math.sin(az)*sx,dz=Math.cos(az),R=1.07,zr=kind==="back"?-0.3:0.62-0.5*az/Math.PI*2;
       const P=[kind==="back"?[dx*0.12,1.02,zr+dz*0.12]:[0.02*sx,0.98,zr]];[0.38,0.75,1.12].forEach(a=>{const k=1-a/1.3;P.push([dx*Math.sin(a)*R,Math.cos(a)*R+0.02,zr*k+dz*Math.sin(a)*R]);});
-      for(let i=0;i<4;i++){const p=P[i],l=Math.hypot(p[0],p[1],p[2]),s=over(p[0],p[1],p[2])+0.005;if(l<s)P[i]=p.map(v=>v*s/l);}
+      for(let i=0;i<4;i++){const p=P[i],l=Math.hypot(p[0],p[1],p[2]),s=over(p[0],p[1],p[2])+0.005,q=i?Math.max(s,Math.min(l,s+0.02))-(i===1?0.03:0):s-0.05;P[i]=M.near(...p.map(v=>v*q/l));}
       const len=rnd(),wj=0.9+rnd()*0.25;let wid,tip=0.35;
-      if(kind==="front"){P.push([dx*1.1,-0.35,dz*1.1+0.02],[sx*1.0,-1.05,Math.max(dz*1.1+0.02,0)+0.08],[sx*0.92,-1.75,0.9],[sx*0.84,-2.25-0.3*len,1.0]);wid=0.3;}   /* it falls straight past his jaw by its own weight, and only the shoulder brings it forward */
-      else if(kind==="side"){const xe=0.98+0.1*len;P.push([dx*1.12,-0.4,dz*1.1-0.08],[sx*1.08,-1.15,-0.95],[sx*xe,-1.9,back(xe)+0.02],[sx*xe*0.96,-2.85-0.3*len,back(xe)-0.02]);wid=0.34;}
-      else{const xe=dx*1.25;P.push([dx*1.1,-0.4,dz*1.12],[xe*0.95,-1.2,Math.min(dz*1.15,back(xe)+0.12)],[xe,-2.0,back(xe)],[xe*0.97,-3.0-0.3*len,back(xe)-0.03]);wid=0.36;tip=0.3;}
+      const at=(x,y,f)=>P.push([x,y,f(x,y)]);
+      if(kind==="front"){P.push(M.near(dx*1.1,-0.35,dz*1.1+0.02));P.push([sx*0.99,-0.95,Math.max(dz,0)+0.06]);at(sx*0.82,-1.45,fore);at(sx*0.7,-1.85,fore);at(sx*0.64,-2.25-0.3*len,fore);wid=0.27;}   /* it falls straight past his jaw by its own weight, and only the shoulder brings it forward */
+      else if(kind==="side"){const xe=0.88+0.08*len;P.push(M.near(dx*1.12,-0.4,dz*1.1-0.08));at(sx*0.98,-1.15,back);at(sx*xe,-1.9,back);at(sx*xe*0.96,-2.85-0.3*len,back);wid=0.34;}
+      else{const xe=dx*1.15;P.push(M.near(dx*1.1,-0.4,dz*1.12));at(xe*0.95,-1.25,back);at(xe,-2.0,back);at(xe*0.97,-3.0-0.3*len,back);wid=0.36;tip=0.3;}
       lock(P,wid*wj*(nw||1),0.085,shadeHex(M.hair,(rnd()-0.5)*0.1),tip);};
     /* the curtain leaves his head behind his cheek, about where the front of his ear is, as hair parted in the middle does, so from the side his brow, eye, cheek, nose, mouth and chin show */
     [-1,1].forEach(sx=>{fall(1.45,sx,"front",0.72);fall(1.58,sx,"front");fall(1.72,sx,"front");fall(1.8,sx,"side");fall(2.12,sx,"side");
@@ -3676,16 +3698,16 @@ const HAIRPART={
       if(y>line)g.fillRect(px,py,1,1);}},256,128);
     /* the hair's body under the points, a shade down, so what shows between two points is hair in shadow and not skin */
     {const g=new THREE.SphereGeometry(r*1.045,20,8,0,Math.PI*2,0,Math.PI*0.3),R=r*1.045;
-      if(M.brow){g.rotateX(-0.3);const p=g.attributes.position;
-        for(let i=0;i<p.count;i++){const q=sink(p.getX(i)/R,p.getY(i)/R,p.getZ(i)/R);p.setXYZ(i,q[0]*R,q[1]*R,q[2]*R);}g.computeVertexNormals();}
-      const m=part("head",g,"hair",dark,0,hc,0);if(!M.brow)m.rotation.x=-0.3;}
+      g.rotateX(-0.3);const p=g.attributes.position;
+        for(let i=0;i<p.count;i++){const q=sink(p.getX(i)/R,p.getY(i)/R,p.getZ(i)/R);const n=M.near(q[0]*1.045,q[1]*1.045,q[2]*1.045);p.setXYZ(i,n[0]*r,n[1]*r,n[2]*r);}g.computeVertexNormals();
+      part("head",g,"hair",dark,0,hc,0);}
     /* the points, in rings round an axis that leans back as a hairline does */
     const tilt=-0.3,up=new THREE.Vector3(0,1,0),Y=new THREE.Vector3(0,1,0);
     const spike=(pol,az,len,wid)=>{
       const n=new THREE.Vector3(Math.sin(pol)*Math.sin(az),Math.cos(pol),Math.sin(pol)*Math.cos(az)).applyAxisAngle(new THREE.Vector3(1,0,0),tilt);
       n.fromArray(sink(n.x,n.y,n.z));
       const lift=pol>0.7?0.5:0.38,d=n.clone().multiplyScalar(1-lift).addScaledVector(up,lift).add(new THREE.Vector3((rnd()-0.5)*0.3,0,(rnd()-0.5)*0.3+(n.z>0?0.12:0))).normalize();
-      const m=part("head",new THREE.ConeGeometry(wid*r,len*r,6),"hair",M.hair,n.x*r*0.88+d.x*len*r/2,hc+n.y*r*0.88+d.y*len*r/2,n.z*r*0.88+d.z*len*r/2);
+      const o=M.near(n.x*0.88,n.y*0.88,n.z*0.88),m=part("head",new THREE.ConeGeometry(wid*r,len*r,6),"hair",M.hair,o[0]*r+d.x*len*r/2,hc+o[1]*r+d.y*len*r/2,o[2]*r+d.z*len*r/2);
       m.quaternion.setFromUnitVectors(Y,d);m.rotateY(rnd()*6);};
     spike(0.05,0,0.7,0.25);
     for(let i=0;i<7;i++)spike(0.5+(rnd()-0.5)*0.1,i/7*2*Math.PI+0.5+(rnd()-0.5)*0.3,0.55+rnd()*0.22,0.25);
@@ -3699,7 +3721,7 @@ const HAIRPART={
      Built so: the hairline is paint, the drawn-back hair a thin shell cut along that same hairline, the tie a band a
      shade darker, and the tail one tapered lock on a curve with two thinner locks beside it, a shade darker, that leave
      it at its end as loose hair does */
-  pony(M){const{part,r,hc}=M,dark=shadeHex(M.hair,-0.12),V=(x,y,z)=>new THREE.Vector3(x*r,hc+y*r,z*r);
+  pony(M){const{part,r,hc}=M,dark=shadeHex(M.hair,-0.12),in1=M.near(0,0.6,-1.1)[2]+1.1,V=(x,y,z)=>new THREE.Vector3(x*r,hc+y*r,(z+in1)*r);   /* the tie comes in with the back of his skull, and the tail with it */
     /* the hairline, on the head as a ball of radius one: high over the brow, down past the temple, behind the ear, to the nape */
     const edge=(ax,az)=>0.77-1.25*Math.pow((1-az)/2,0.8);
     M.scalp((g,w,h)=>{for(let py=0;py<h;py++)for(let px=0;px<w;px++){const ph=(px+0.5)/w*2*Math.PI,th=(py+0.5)/h*Math.PI,s=Math.sin(th);
@@ -3707,8 +3729,8 @@ const HAIRPART={
     /* the shell stops at the hairline exactly: a point of it that would lie on his face is drawn up to the line */
     {const g=new THREE.SphereGeometry(1,48,24),p=g.attributes.position;g.rotateZ(Math.PI/2);
       for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const d=Math.hypot(x,z)||1e-6,e=edge(x/d,z/d);
-        if(y<e){const k=Math.sqrt(1-e*e)/d;x*=k;z*=k;y=e;}p.setXYZ(i,x,y,z);}
-      g.computeVertexNormals();part("head",g,"hair",M.hair,0,hc,0,[r*1.035,r*1.035,r*1.035]);}
+        if(y<e){const k=Math.sqrt(1-e*e)/d;x*=k;z*=k;y=e;}const q=Math.min(1.035,M.deep(x,y,z)+0.06),n=M.near(x*q,y*q,z*q);p.setXYZ(i,n[0]*r,n[1]*r,n[2]*r);}
+      g.computeVertexNormals();part("head",g,"hair",M.hair,0,hc,0);}
     /* a lock: a tube along a curve, as thick at each place along it as `rad` says, wider than it is deep by `flat` */
     const lock=(pts,rad,col,flat)=>{const cv=new THREE.CatmullRomCurve3(pts.map(q=>V(q[0],q[1],q[2]))),N=18,S=8,P=[],I=[],ref=new THREE.Vector3(1,0,0);
       for(let i=0;i<=N;i++){const t=i/N,c=cv.getPoint(t),T=cv.getTangent(t),a=new THREE.Vector3().crossVectors(T,ref).normalize(),b=new THREE.Vector3().crossVectors(T,a),R=rad(t)*r;
@@ -3719,7 +3741,7 @@ const HAIRPART={
     lock([[0,0.42,-0.8],[0,0.6,-1.1],[0,0.56,-1.44],[0,0.14,-1.66],[0,-0.48,-1.58],[0,-1.05,-1.38]],t=>swell(t,0.15,0.27,0.03),M.hair,1.15);
     lock([[0.06,0.55,-1.05],[0.13,0.52,-1.42],[0.17,0.1,-1.62],[0.15,-0.4,-1.58],[0.1,-0.8,-1.48]],t=>swell(t,0.08,0.15,0.02),dark,1);
     lock([[-0.06,0.55,-1.05],[-0.14,0.5,-1.41],[-0.18,0.06,-1.6],[-0.14,-0.45,-1.57],[-0.08,-0.88,-1.45]],t=>swell(t,0.08,0.14,0.02),dark,1);
-    {const m=part("head",new THREE.CylinderGeometry(0.19*r,0.19*r,0.12*r,12),"hair",shadeHex(M.hair,-0.3),0,hc+0.6*r,-1.1*r);
+    {const m=part("head",new THREE.CylinderGeometry(0.19*r,0.19*r,0.12*r,12),"hair",shadeHex(M.hair,-0.3),0,hc+0.6*r,(in1-1.1)*r);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(0,0.15,-1).normalize());}},
   /* /HAIR:pony */
   /* HAIR:afro */
@@ -3755,8 +3777,8 @@ const HAIRPART={
     for(let i=0;i<K;i++){const u=i/(K-1),th=a0+(a1-a0)*u,tip=i%2===1;
       const tall=0.22+0.62*Math.sin(Math.PI*Math.min(1,u*1.22))**0.8+(rnd()-0.5)*0.14;
       const out=i===0||i===K-1?0.96:1+(tip?tall:tall*0.55),to=th+(tip?(rnd()-0.5)*0.1-(u-0.4)*0.22:0);
-      L.push([-wide,Math.sin(th)*r*0.9,Math.cos(th)*r*0.9]);R.push([wide,Math.sin(th)*r*0.9,Math.cos(th)*r*0.9]);
-      O.push([tip?(rnd()-0.5)*0.1*r:0,Math.sin(to)*r*out,Math.cos(to)*r*out]);}
+      const n=M.near(0,Math.sin(th)*0.9,Math.cos(th)*0.9),o=M.near(0,Math.sin(to)*out,Math.cos(to)*out);
+      L.push([-wide,n[1]*r,n[2]*r]);R.push([wide,n[1]*r,n[2]*r]);O.push([tip?(rnd()-0.5)*0.1*r:0,o[1]*r,o[2]*r]);}
     const v=[],tri=(a,b,c)=>v.push(...a,...b,...c);
     for(let i=0;i<K-1;i++){tri(L[i],O[i],O[i+1]);tri(L[i],O[i+1],L[i+1]);tri(R[i],O[i+1],O[i]);tri(R[i],R[i+1],O[i+1]);}
     tri(L[0],R[0],O[0]);tri(L[K-1],O[K-1],R[K-1]);
@@ -3806,7 +3828,7 @@ const HAIRPART={
       m.material.map=tx;m.userData.base=new THREE.Color("#FFFFFF");m.material.color.set("#FFFFFF");return m;};
     [1,-1].forEach(sd=>{const rnd=hairRnd(sd>0?4711:9257),len=(1+(rnd()-0.5)*0.08)*M.C.braidlen,lean=(rnd()-0.5)*0.06,ph=rnd()*Math.PI*2;
       /* the plait's centre line: gathered behind the ear and below it, where the neck begins, then down and forward over the shoulder to the tie */
-      const cv=new THREE.CatmullRomCurve3([[0.62,-0.38,-0.4],[0.8,-0.82,-0.12],[0.86+lean,-1.45*len,0.18],[0.8+lean,-2.1*len,0.3]].map(q=>new THREE.Vector3(sd*q[0]*r,hc+q[1]*r,q[2]*r)));
+      const cv=new THREE.CatmullRomCurve3([[0.62,-0.38,-0.4],[0.8,-0.82,-0.12],[0.86+lean,-1.45*len,0.18],[0.8+lean,-2.1*len,0.3]].map(q=>M.near(...q)).map(q=>new THREE.Vector3(sd*q[0]*r,hc+q[1]*r,q[2]*r)));
       const Fd=new THREE.Vector3(sd*0.6,0,1).normalize(),N=160,K=2.9,G={pos:[],uv:[],idx:[]};
       for(let s=0;s<3;s++){const P=[],w=[],d=[],V=[],c=new THREE.Vector3(),T=new THREE.Vector3(),F=new THREE.Vector3(),W=new THREE.Vector3();
         for(let i=0;i<=N;i++){const t=i/N;cv.getPoint(t,c);cv.getTangent(t,T);F.copy(Fd).addScaledVector(T,-Fd.dot(T)).normalize();W.crossVectors(T,F);
@@ -3854,7 +3876,7 @@ const HAIRPART={
         const ax=Math.abs(x),az=Math.atan2(ax*v.x+y*v.y+z*v.z,ax*u.x+y*u.y+z*u.z);   /* the way round the bun on its own side: each strand is pulled along a line to it */
         g.fillStyle=Math.sin(az*11+1.3*Math.sin(az*3))>0.55?dark:hair;g.fillRect(i,j,1,1);}},256,128);
     [1,-1].forEach(s=>{const d=bun(s),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d);
-      const put=(geo,col,o,sc)=>{const m=part("head",geo,"hair",col,d.x*o*r,hc+d.y*o*r,d.z*o*r,sc);m.quaternion.copy(q);return m;};
+      const in1=M.near(d.x,d.y,d.z)[2]-d.z,put=(geo,col,o,sc)=>{const m=part("head",geo,"hair",col,d.x*o*r,hc+d.y*o*r,(d.z*o+in1)*r,sc);m.quaternion.copy(q);return m;};
       const tor=(R,t)=>{const g=new THREE.TorusGeometry(R*r,t*r,6,14);g.rotateX(Math.PI/2);return g;};
       put(tor(0.3,0.13),dark,1.0);
       put(new THREE.SphereGeometry(0.36*r,12,8),M.hair,1.2,[1,0.85,1]);
@@ -3870,8 +3892,8 @@ const HAIRPART={
     M.scalp((g,w,h)=>{g.fillStyle=shadeHex(M.hair,-0.1);   /* clipped hair shows its roots, a shade deeper than the top */
       for(let j=0;j<h;j++)for(let i=0;i<w;i++){
       const th=(j+0.5)/h*Math.PI,ph=(i+0.5)/w*2*Math.PI,s=Math.sin(th),dy=-s*Math.cos(ph),dz=s*Math.sin(ph);
-      /* under the bowl: skin at the ear, a short shadow of hair just below the bowl's edge, and none on the face */
-      const a=dz>0.45?(dy>0.6?1:0):sm(0.2,0.6,dy+0.25*Math.max(0,-dz))*(dy>0.5?1:0.8);
+      /* under the bowl: skin at the ear, a short shadow of hair just below the bowl's edge, a little longer at the temple in front of the ear, and none on the face */
+      const a=dz>0.45?(dy>0.6?1:0):sm(0.2,0.6,dy+0.25*Math.max(0,-dz)+0.14*Math.exp(-Math.pow((dz-0.2)/0.14,2)))*(dy>0.5?1:0.8);
       if(a>0.004){g.globalAlpha=a;g.fillRect(i,j,1,1);}}
       g.globalAlpha=1;},256,128);
     /* the bowl's edge: blunt locks hung side by side round the head, round where they come out from under the top and
@@ -3879,13 +3901,13 @@ const HAIRPART={
     const line=0.67,N=16,lock=new THREE.SphereGeometry(1,8,4,0,Math.PI*2,0,Math.PI/2),rad=Math.sqrt(1-line*line);
     for(let i=0;i<N;i++){const t=(i+0.5)/N*Math.PI*2,c=Math.cos(t),s=Math.sin(t),front=Math.max(0,c);   /* t=0 is the middle of the brow */
       const wd=2*Math.PI*rad/N*(1.5+rnd()*0.15),dp=0.24+rnd()*0.04,at=rad+0.1+0.04*front+(i%2?0.025:0)-dp/2;
-      const m=part("head",lock,"hair",i%2?shadeHex(M.hair,-0.06):M.hair,s*at*r,hc+line*r,c*at*r,[wd/2*r,(0.46+rnd()*0.03)*r,dp/2*r]);
+      const m=part("head",lock,"hair",i%2?shadeHex(M.hair,-0.06):M.hair,s*at*r,hc+line*r,M.near(s*at,line,c*at)[2]*r,[wd/2*r,(0.46+rnd()*0.03)*r,dp/2*r]);
       m.rotation.order="YXZ";m.rotation.y=t;m.rotation.x=-0.3;}
     /* the top: locks combed from the crown forward over the bowl */
     const geo=new THREE.SphereGeometry(1,8,6),fwd=new THREE.Vector3(0,0.1,1);
     const tuft=(a,b,k,sx,sy,sz,col)=>{const n=new THREE.Vector3(Math.sin(b),Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a));
       const z=fwd.clone().addScaledVector(n,-fwd.dot(n)).normalize(),x=n.clone().cross(z);
-      const m=part("head",geo,"hair",col,n.x*k*r,hc+n.y*k*r,n.z*k*r,[sx*r,sy*r,sz*r]);
+      const m=part("head",geo,"hair",col,n.x*k*r,hc+n.y*k*r,M.near(n.x*k,n.y*k,n.z*k)[2]*r,[sx*r,sy*r,sz*r]);
       m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,n,z));return m;};
     [[0.5,5],[0.16,6],[-0.2,5],[-0.56,4]].forEach(([a,n],ri)=>{
       for(let i=0;i<n;i++){const b=(i-(n-1)/2)*0.24+(rnd()-0.5)*0.04;
@@ -3909,7 +3931,7 @@ const HAIRPART={
   mullet(M){const{part,r,hc}=M;
     let sd=9157;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
     const V=(x,y,z)=>new THREE.Vector3(x*r,hc+y*r,z*r);
-    const back=x=>-(1.21*Math.sqrt(Math.max(0.05,1-(x/1.43)*(x/1.43)))+0.14);   /* where his back is, behind his shoulders */
+    const back=M.back;
     const lock=(P,wid,thk,col,tip)=>{const cv=new THREE.CatmullRomCurve3(P.map(p=>V(p[0],p[1],p[2]))),N=14,K=8,pos=[],idx=[];
       for(let i=0;i<=N;i++){const t=i/N,c=cv.getPoint(t),T=cv.getTangent(t).normalize();
         const o=new THREE.Vector3(c.x,Math.max(0,c.y-hc),c.z);if(o.lengthSq()<1e-9)o.set(0,1,0);o.normalize();
@@ -3931,13 +3953,13 @@ const HAIRPART={
     const D=Math.PI/180;
     [[84,44,6,0.66,1.13],[108,62,6,0.64,1.1]].forEach(([a0,a1,n,sp,up])=>{for(let i=0;i<n;i++){
       const u=(i-(n-1)/2)/((n-1)/2),x=u*sp+(rnd()-0.5)*0.06,k=Math.sqrt(1-x*x),j=(rnd()-0.5)*8,lift=up+rnd()*0.04;
-      const at=(a,q,w)=>[x*w,q*k*Math.sin(a*D),q*k*Math.cos(a*D)],am=(a0+a1)/2+j;
+      const at=(a,q,w)=>M.near(x*w,q*k*Math.sin(a*D),q*k*Math.cos(a*D)),am=(a0+a1)/2+j;
       lock([at(a0+6,0.97,0.96),at((a0+am)/2,lift-0.04,1),at(am,lift,1.03),at(a1+j,lift+0.01,1.06)],0.2,0.07,tone(),0.45);}});
     /* the mane: an upper layer from the back of the crown to the nape, and under it the long layer to the collar, flicking out */
     for(let i=0;i<5;i++){const u=(i-2)/2,a=u*0.7,dx=Math.sin(a),dz=-Math.cos(a),len=rnd();
-      lock([[dx*0.3,1.0,-0.02],[dx*0.62,0.92,dz*0.6],[dx*0.86,0.66,dz*0.86],[dx*1.1,0.1,dz*1.12],[dx*1.08,-0.6,dz*1.12],[dx*1.1,-1.05-0.25*len,dz*1.16-0.06]],0.3,0.1,tone(),0.35);}
-    for(let i=0;i<6;i++){const u=(i-2.5)/2.5,a=u*0.85,dx=Math.sin(a),dz=-Math.cos(a),len=rnd(),xe=u*1.12;
-      lock([[dx*0.9,0.3,dz*0.9],[dx*1.06,-0.3,dz*1.08],[xe*0.8,-0.95,Math.min(-0.8,back(xe)+0.2)],[xe*0.95,-1.4,back(xe)-0.02],[xe*1.14,-1.65-0.22*len,back(xe)-0.26]],0.3,0.1,shadeHex(M.hair,-0.06-rnd()*0.06),0.3);}},
+      lock([[dx*0.3,1.0,-0.02],[dx*0.62,0.92,dz*0.6],[dx*0.86,0.66,dz*0.86],[dx*1.1,0.1,dz*1.12],[dx*1.08,-0.55,dz*1.1]].map(q=>M.near(...q)).concat([[dx*1.02,-1.05-0.25*len,back(dx,-1.3)-0.08]]),0.3,0.1,tone(),0.35);}
+    for(let i=0;i<6;i++){const u=(i-2.5)/2.5,a=u*0.85,dx=Math.sin(a),dz=-Math.cos(a),len=rnd(),xe=u*0.96;
+      lock([M.near(dx*0.9,0.3,dz*0.9),M.near(dx*1.06,-0.3,dz*1.08),[xe*0.8,-0.95,back(xe*0.8,-1.2)+0.01],[xe*0.9,-1.35,back(xe*0.9,-1.5)-0.03],[xe,-1.65-0.22*len,back(xe,-1.65)-0.12]],0.3,0.1,shadeHex(M.hair,-0.06-rnd()*0.06),0.3);}},
   /* /HAIR:mullet */
   /* HAIR:broccoli */
   /* THE BROCCOLI CUT. The sides and the back are faded to the skin, as a taper fade's are, and the top is left long and
