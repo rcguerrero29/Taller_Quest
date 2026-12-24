@@ -139,7 +139,7 @@ function kit(X) {
   const joints = B => { const J = B.userData.joints; B.updateMatrixWorld(true); return Object.keys(J).filter(n => !/^toe/.test(n)).map(n => [n, J[n].matrixWorld.elements.slice()]); };
   const sole = (B, s) => { let y = 9; B.userData.joints['ankle_' + s].traverse(q => { if (q.isMesh && q.userData.wears === 'shoe') tris(q).forEach(t => t.forEach(p => { y = Math.min(y, p.y); })); }); return y; };
   /* another motorbike in the library's place while f runs: the library's drawing with points of its own, and settings of its own when it brings any */
-  const model = (off, own, f) => { const real = SHAPES.motorbike, P = {}; Object.keys(real.points).forEach(k => { const d = off[k.replace(/_([lr]|front)$/, '')], sd = /_r$/.test(k) ? -1 : 1; P[k] = Object.freeze(real.points[k].map((v, i) => v + (d ? d[i] * (i ? 1 : sd) : 0))); });
+  const model = (off, own, f) => { const real = SHAPES.motorbike, P = {}; Object.keys(real.points).forEach(k => { const d = off[k.replace(/_([lr]|front|side)$/, '')], sd = /_r$/.test(k) ? -1 : 1; P[k] = Object.freeze(real.points[k].map((v, i) => v + (d ? d[i] * (i ? 1 : sd) : 0))); });
     const m = Object.assign(o => real(o), real, { points: Object.freeze(P) }, own); try { SHAPES.motorbike = m; } catch (e) {} if (SHAPES.motorbike !== m) throw new Error('the shape library\'s motorbike cannot be stood in for'); try { return f(m); } finally { SHAPES.motorbike = real; } };
   return { X, T, V, fn, SHAPES, LOOK, body, light, ride, seat, mount, pose, at, worn, tris, spread, faces, depth, skin, outlines, round, hand, arm, lean, point, joints, sole, model };
 }
@@ -204,7 +204,8 @@ const SENTENCES = {
   5(K, B0, bad, say) {
     const P = K.SHAPES.motorbike.points, was = BUILDS.slice(0, 4).map(([, b]) => JSON.stringify(K.joints(K.ride(b))));
     /* what it says about itself is what is drawn: the cover's top and its front edge, off the tail's own triangles; and the grip's thickness */
-    const tail = K.X.get('t3BakeParts')(K.SHAPES.motorbike({}).filter(q => q.part === 'tail'), h => h).pos; let top = -9, front = -9; for (let i = 0; i < tail.length; i += 3) { top = Math.max(top, tail[i + 1]); front = Math.max(front, tail[i + 2]); }
+    const tail = K.X.get('t3BakeParts')(K.SHAPES.motorbike({}).filter(q => q.part === 'tail'), h => h).pos; let top = -9, front = -9, broad = -9; for (let i = 0; i < tail.length; i += 3) { top = Math.max(top, tail[i + 1]); front = Math.max(front, tail[i + 2]); broad = Math.max(broad, tail[i]); }
+    if (!P.cover_side) bad('the library\'s motorbike does not say how broad the cover behind its seat is (points.cover_side, its left side), and a rider sits against it'); else if (Math.abs(P.cover_side[0] - broad) > 0.004) bad('the motorbike says the left side of its rear cover is ' + f4(P.cover_side[0]) + ' out, and it is drawn ' + f4(broad));
     if (!P.cover || !P.cover_front) bad('the library\'s motorbike does not say where the cover behind its seat is (points.cover its top, points.cover_front its front edge), and a rider sits against it and swings a leg over it');
     else { if (Math.abs(P.cover[1] - top) > 0.004) bad('the motorbike says its rear cover is ' + f4(P.cover[1]) + ' high, and it is drawn ' + f4(top)); if (Math.abs(P.cover_front[2] - front) > 0.004) bad('the motorbike says its rear cover starts at ' + f4(P.cover_front[2]) + ', and it is drawn from ' + f4(front)); }
     if (!(K.SHAPES.motorbike.gripR > 0)) bad('the library\'s motorbike does not say how thick its grips are (gripR), and a hand closes to that');

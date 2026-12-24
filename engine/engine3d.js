@@ -1681,7 +1681,7 @@ const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvi
    today is written into the pose. Everything from here to the end of getting on and off reads the motorbike through t3BikeModel, and a second model
    would be answered there and nowhere else. A motorbike says, in its own frame (+x its left, +z its front, up from the floor, in squares), where in
    its `points` its seat is, its grips (grip_l, grip_r), its footpegs (peg_l, peg_r) and the cover behind its seat (cover, its top; cover_front, its
-   front edge), its `front`, and how thick a grip is from its middle (gripR).
+   front edge; cover_side, its left side), its `front`, and how thick a grip is from its middle (gripR).
    A MODEL'S OWN POSE. It may bring `pose`, a small table of the settings it wants otherwise than the common ones, by the same names: a row of SITPOSE
    (tilt, elbow, back, straight, fore, tuck, look, neck, lean), `hold` (HANDHOLD), or `walk`, `on` and `off` (MOUNTWALK, MOUNTON, MOUNTOFF). What a row does not say
    is the common row's, and a model that brings no table is ridden by the common ones: a motorbike of about the same shape needs none, since the
@@ -1799,24 +1799,31 @@ function t3SitCloth(B,k){const U=B.userData,sp=U.joints.spine,H=U.skel.build.hei
       const a=-f*k*(1-ease((v.y-a0)/(a1-a0))),c=Math.cos(a),s=Math.sin(a);   /* turned back by the lean his back has on his hips, all of it below the waist and none above */
       turn(v,c,s).applyMatrix4(q.back);turn(n,c,s).applyMatrix3(q.nback).normalize();P.setXYZ(i,v.x,v.y,v.z);N.setXYZ(i,n.x,n.y,n.z);}
     P.needsUpdate=N.needsUpdate=true;q.o.geometry.computeBoundingSphere();});}
-/* THE SEAT OF HIS TROUSERS AGAINST THE COVER (mq-v393). He sits back until he is against the cover behind the seat (SITPOSE.back), and cloth and
-   what is in it give where they lean on something hard: the roundness at the back of his hips is pressed flat where it would go into the cover,
-   and nowhere else. The cover is taken as the curve from its front edge up to its top, the two points the motorbike says of it, and he is pressed
-   to the plane that touches that curve on the way he goes least into it. `place` puts a point of the motorbike's frame in the world. Worked
-   out again only when he moves against the motorbike; a motorbike that says no cover presses nothing */
-function t3SitPress(B,place){const C=B.userData.cloth,lib=t3BikeModel(),P=lib&&lib.points,J=B.userData.joints;if(!C||!P||!P.cover||!P.cover_front)return;
-  const V=THREE.Vector3;if(!C.seat){const o=J.hips.children.find(q=>q.isMesh&&q.userData.wears==="trousers");if(!o)return;const rest=o.geometry,g=rest.clone();rest.dispose();o.geometry=g;C.seat={o,rest,was:null};}
-  const S=C.seat,o=S.o;o.updateWorldMatrix(true,false);const M=o.matrixWorld,back=M.clone().invert(),O=new V(...place([0,0,0])),up=new V(0,1,0),on=new V(...place([0,0,1])).sub(O);
-  const [,y1,z0]=P.cover,[,y0,z1]=P.cover_front,a=Math.max(1e-4,z1-z0),b=Math.max(1e-4,y1-y0),mid=new V().setFromMatrixPosition(M).sub(O).addScaledVector(up,-y0).addScaledVector(on,-z0),N=new V();
-  /* how far his hips, round as they are made, go into the cover the way `t` points (0 forward, a quarter turn up), and the way that is least: he is pressed that way */
-  const into=t=>{N.copy(on).multiplyScalar(Math.cos(t)).addScaledVector(up,Math.sin(t));const m=M.elements,r=c=>N.x*m[c]+N.y*m[c+1]+N.z*m[c+2];return Math.hypot(a*Math.cos(t),b*Math.sin(t))+Math.hypot(r(0),r(4),r(8))-N.dot(mid);};
+/* THE SEAT OF HIS TROUSERS AGAINST THE COVER (mq-v393). He sits back until he is against the cover behind the seat (SITPOSE.back), and what is soft
+   gives where it leans on something hard: the roundness at the back of his hips is dented to the shape of the cover where it would go into it, and
+   nowhere else. The cover is taken as the egg its three points say, its sides fuller than an egg's for the stripe along them: its middle beside `cover_side`, as broad as that, as high as `cover` and as long as
+   `cover_front`. Each corner of the cloth inside it goes out the way its hips would leave it soonest, up and forward, to SITROOM off it (its stripe, and what the flat pieces
+   between the corners cut off). The hips are cut finer over the cover, once, as he comes to the seat (t3SitCut), and are the very piece they were made with
+   again once he is off (t3SitCloth). `place` puts a point of the motorbike's frame in the world. Worked out again only when he moves against the
+   motorbike; one that does not say all three points dents nothing */
+const SITROOM=0.006,SITDENT={cut:0.0175,back:[-0.15,-0.01]};
+function t3SitPress(B,place){const C=B.userData.cloth,lib=t3BikeModel(),P=lib&&lib.points,J=B.userData.joints;if(!C||!P||!P.cover||!P.cover_front||!P.cover_side)return;
+  const V=THREE.Vector3,[w0,y0,z0]=P.cover_side,w=w0+SITROOM,a=P.cover_front[2]-z0+SITROOM,b=P.cover[1]-y0+SITROOM,k=(P.cover_front[1]-y0)*a;   /* half as broad, as long and as high as it is; k: how far it is tipped */
+  if(!C.seat){const o=J.hips.children.find(q=>q.isMesh&&q.userData.wears==="trousers");if(!o)return;o.updateMatrix();const sc=B.scale.y||1,M=o.matrix,rest=o.geometry,across=[],along=[];
+    for(let x=-w-SITDENT.cut/2;x<w+SITDENT.cut;x+=SITDENT.cut)across.push(x/sc);for(let z=SITDENT.back[0];z<=SITDENT.back[1];z+=SITDENT.cut)along.push(z/sc);
+    const g1=t3SitCut(rest,new THREE.Matrix4().makeRotationZ(Math.PI/2).multiply(M),across),g=t3SitCut(g1,new THREE.Matrix4().makeRotationX(-Math.PI/2).multiply(M),along);   /* lines from front to back, then lines from side to side */
+    rest.dispose();o.geometry=g;C.seat={o,rest,p:g.attributes.position.clone(),was:null};}
+  const S=C.seat,o=S.o;o.updateWorldMatrix(true,false);const O=new V(...place([0,0,0])),up=new V(0,1,0),on=new V(...place([0,0,1])).sub(O),side=new V(...place([1,0,0])).sub(O);
+  const M=new THREE.Matrix4().makeBasis(side,up,on).setPosition(O).invert().multiply(o.matrixWorld),m=M.elements,was=S.was;if(was&&was.every((v,i)=>Math.abs(v-m[i])<1e-6))return;S.was=m.slice();   /* the hips in the motorbike's own frame */
+  /* the egg as a sum: 1 on it, less inside. And the way out: the one its hips, round as they were made, are least far into it */
+  const D=a*a*b*b-k*k,yy=a*a/D,zz=b*b/D,yz=-k/D,mid=new V().setFromMatrixPosition(M).sub(new V(0,y0,z0));
+  const into=t=>{const y=Math.sin(t),z=Math.cos(t),r=c=>y*m[c+1]+z*m[c+2];return Math.sqrt(z*z*a*a+2*y*z*k+y*y*b*b)+Math.hypot(r(0),r(4),r(8))-y*mid.y-z*mid.z;};
   let lo=0,hi=Math.PI/2;for(let i=0;i<24;i++){const p=lo+(hi-lo)/3,q=hi-(hi-lo)/3;if(into(p)<into(q))hi=q;else lo=p;}
-  const t=(lo+hi)/2;into(t);const off=N.dot(O.addScaledVector(up,y0).addScaledVector(on,z0))+Math.hypot(a*Math.cos(t),b*Math.sin(t));
-  const key=new THREE.Plane(N.clone(),-off).applyMatrix4(back),now=[key.normal.x,key.normal.y,key.normal.z,key.constant];if(S.was&&S.was.every((v,i)=>Math.abs(v-now[i])<1e-6))return;S.was=now;
-  const R=S.rest.attributes,p=o.geometry.attributes.position,n=o.geometry.attributes.normal,v=new V(),q=new V();
-  for(let i=0;i<p.count;i++){v.fromBufferAttribute(R.position,i);q.fromBufferAttribute(R.normal,i);v.applyMatrix4(M);const d=off-N.dot(v);if(d>0){v.addScaledVector(N,d);q.lerp(key.normal.clone().negate(),Math.min(1,d/0.01)).normalize();}
-    v.applyMatrix4(back);p.setXYZ(i,v.x,v.y,v.z);n.setXYZ(i,q.x,q.y,q.z);}
-  p.needsUpdate=n.needsUpdate=true;}
+  const ny=Math.sin((lo+hi)/2),nz=Math.cos((lo+hi)/2),A=ny*ny*yy+2*ny*nz*yz+nz*nz*zz,back=M.clone().invert(),v=new V(),pos=o.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(S.p,i).applyMatrix4(M);const y=v.y-y0,z=v.z-z0,c=Math.pow(v.x/w,4)+y*y*yy+2*y*z*yz+z*z*zz-1;
+    if(c<0){const h=y*ny*yy+(y*nz+z*ny)*yz+z*nz*zz,d=(-h+Math.sqrt(h*h-A*c))/A;v.y+=ny*d;v.z+=nz*d;}
+    v.applyMatrix4(back);pos.setXYZ(i,v.x,v.y,v.z);}
+  pos.needsUpdate=true;}
 /* off the motorbike: the hips level again (nothing else of a body on foot turns them) and his clothes as they were made; his back,
    neck and head are his stance's */
 function t3SitOff(B){B.userData.joints.hips.rotation.x=0;t3SitCloth(B,0);}

@@ -463,7 +463,7 @@ left, +z its front, up from the floor, in squares):
 | `points.seat` | the middle of the seat, where the hips go |
 | `points.grip_l` `grip_r`, and `gripR` | the middle of each grip and how thick it is from its middle: the hands close round it |
 | `points.peg_l` `peg_r` | the footpegs, where the feet rest |
-| `points.cover` `cover_front` | the cover behind the seat, its top and its front edge: the leg swings over it, and the rider sits no nearer to it |
+| `points.cover` `cover_front` `cover_side` | the cover behind the seat, its top, its front edge and its left side where it is broadest: the leg swings over it, the rider sits no nearer to it, and the seat of the trousers gives where it leans on it |
 | `points.axle_front` `axle_rear`, `wheels` | what turns as it rolls |
 | `front` | the way it points |
 
