@@ -1040,7 +1040,8 @@ const SHAPES=(function(){
        way from the grips to his shoulders, so a rider of the middle height holds them leaning about 13 degrees forward with his
        elbows at about 120 (the riding pose, mq-v390: SITPOSE and t3BikeHands, engine/engine3d.js). The bike keeps its size; only
        the bar's place moves, and with it everything drawn from GRIP: the handlebar, the grips, the mirrors and their stalks */
-    const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.35,0.062],PEG=[0.074,0.126,-0.088];   /* PEG raised (mq-v374), GRIP brought back (mq-v375) */
+    const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.35,0.062],PEG=[0.074,0.126,-0.088],   /* PEG raised (mq-v374), GRIP brought back (mq-v375) */
+      COVER=[0,0.266,-0.205],COVERFRONT=[0,0.225,-0.132];   /* the cover behind the seat (the `tail` part below): the top of it, over its middle, and its front edge (mq-v393) */
     /* THE BAR'S WIDTH AND GRIPS, IN ONE PLACE (mq-v375): how far out from the bike's middle the bar runs (`half`), where each
        grip's rubber starts and ends (`gripIn`, `gripOut`), how thick it is (`gripR`), its colour (`gripC`; null is the rubber's
        black), and where each mirror (`mirror`) and its stalk (`stalk`) stand. A wider bar with brighter grips, wanted later,
@@ -1054,6 +1055,7 @@ const SHAPES=(function(){
     const points=Object.freeze({seat:at(SEAT),
       grip_l:at(GRIP),grip_r:at([-GRIP[0],GRIP[1],GRIP[2]]),
       peg_l:at(PEG),peg_r:at([-PEG[0],PEG[1],PEG[2]]),
+      cover:at(COVER),cover_front:at(COVERFRONT),
       axle_front:at([0,AY,ZF]),axle_rear:at([0,AY,ZR])});
     /* a part made SIZE times bigger about the bike's own middle on the floor: where it stands and every size it has; its turn
        and its stretch are kept, so its shape is kept. The keys it scales are PARTKEYS' place and size keys (engine/engine3d.js,
