@@ -489,7 +489,7 @@
       A world with no body for him is said, not asked.
       Red first on the engine before (16 FAIL lines, exit 1), the first
           FAIL: the riding pose: at height 0.9 ridden, his shirt goes 0.0029 into the cover behind the seat, and he is clear of it
-      PLANTED 2026-12-24, eleven faults, each alone in engine/engine3d.js of a copy outside the repository, the copy's check asking this
+      PLANTED 2026-12-24, thirteen faults, each alone in engine/engine3d.js of a copy outside the repository, the copy's check asking this
       sentence alone, all red, exit 1, each with the first FAIL line it printed, word for word. Two (a deep body no further forward, the
       pieces he was made with not let go) were green on their first run, and the sentence was made to see them (the widest body, and
       the first clothes drawn on foot before he rides in them):
@@ -505,7 +505,7 @@
        FAIL: the riding pose: at height 0.75 getting on, frame 63 of 84 moves the outline of his trunk 0.0227, and 0.0030 on origin/main's engine: nothing jumps on the way (within 0.006 of it)
    · his hips tipped only once he is seated (9 FAIL lines):
        FAIL: the riding pose: at height 0.75, the frame he is seated in moves a joint of his 0.0102 and the outline of his trunk 0.0127, and nothing jumps there (each within 0.002)
-   · a tall chest not drawn in at the front (SITPOSE.tuck held at 0) (11 FAIL lines):
+   · a tall chest not drawn in at the front (SITPOSE.tuck held at 0) (14 FAIL lines):
        FAIL: the riding pose: at height 1.2 ridden, his shirt goes 0.0003 into a grip, and he is clear of it
    · a deep body no further forward on the seat (SITPOSE.fore held at 0) (1 FAIL line):
        FAIL: the riding pose: the widest body at height 1.25 ridden, its trousers goes 0.0109 into the cover behind the seat, and it sits far enough forward to go in 0.005 at most
@@ -515,6 +515,12 @@
        FAIL: the riding pose: at height 0.75, the graphics card holds 80 geometries before he rides and 81 once he is off, and riding leaves nothing there
    · the pieces he was made with not let go while the bent ones are worn (1 FAIL line):
        FAIL: the riding pose: his clothes changed while he rides, the graphics card holds 85 geometries once he is off, and 82 before, and riding leaves nothing there
+   · a tall chest drawn in half as far (SITPOSE.tuck held at 0.05) (8 FAIL lines, the last two the handlebar's):
+       FAIL: the riding pose: at height 1.25 ridden, his shirt goes 0.0014 into a grip, and he is clear of it
+       FAIL: the riding pose: at height 1.2 ridden, his shirt reaches 0.0085 past the back of the handlebar, and 0.0059 on origin/main's engine: no further than there
+   · his hands held 0.006 under the grips once he is seated (12 FAIL lines, the last six the hands'):
+       FAIL: the riding pose: at height 0.75, the frame he is seated in moves a joint of his 0.0060 and the outline of his trunk 0.0000, and nothing jumps there (each within 0.002)
+       FAIL: the riding pose: at height 0.85 ridden, his hand goes 0.0075 into a grip, and 0.0064 on origin/main's engine: no further than there (within 0.001)
    NOT COVERED: the widest build, whose front goes into the bodywork ahead of him, as before, and at the middle height the side of its
    shirt a little further into the grips, under its hands (0.0090 of a square, 0.0057 before; its hands as before, 0.0061 and 0.0060); an apron or a jacket on the tallest
    rider, a corner of which touches the grips; the folded motorbike's colour at night, asked only through t3BikeFolded copying the parked one's;
