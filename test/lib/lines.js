@@ -23,8 +23,10 @@
       one that failed is said at once.
    8. NO VOICE: no button, one sentence, and the written sound stays; voices that arrive late bring the buttons and take the
       sentence away.
-   9. NOTHING IS KEPT AND NOTHING IS ASKED FOR: the save and the storage are what they are without lines, no request leaves the
-      page's own files, and the page's content rules refuse nothing.
+   9. NOTHING IS KEPT AND NOTHING IS ASKED FOR: the save and the storage are what they are without lines, nothing is asked of another
+      site that the pack's own page does not ask for already, and the page's content rules refuse nothing.
+   10. WHO TEACHES THEM MAY STAND ON PLAIN FLOOR (`floor:true` in WNPC): the letter says where a person stands and is then "." on the
+      map and under him, as the game starts and after a rewind that puts him back; one who does not say so keeps the letter.
 
    PLANTED: see the foot of this file. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -201,6 +203,11 @@ DOCS.lnlost={title:{en:"Lost",es:"Perdida"},build:function(){return linesDoc("gh
 DOCS.lnplain={title:{en:"Plain",es:"Simple"},build:function(){return [{p:"x"}];}};
 })(window.__LNST);
 `;
+/* 10 · a street of the check's own with two people on it, one on plain floor and one who says nothing of it */
+const STREET = `;WORLD_DEFS.lnstreet=["..........","..........","...j..k...","..........",".........."];if(!PORTALS.lnstreet)PORTALS.lnstreet={};
+WNPC.lnstreet={j:{npc:"lnteacher",q:[],chat:1,still:true,floor:true},k:{npc:"lnother",q:[],chat:1,still:true}};
+NPCN.en.lnteacher=NPCN.es.lnteacher="Teacher";NPCN.en.lnother=NPCN.es.lnother="Other";
+`;
 /* the voices standing in for the device's: a speaker that writes down what it is told, starts and ends only when asked to.
    __mute: it says nothing of starting; __late: a line cut short says it ended, a moment later, as browsers do; __fails and
    __throws: it cannot speak; __quick: a wait of a second or more takes a tenth of it. `old`: a browser that tells of its voices
@@ -228,7 +235,7 @@ async function open(H, o) { const { browser, file, boot } = H, pp = await browse
   if (o.voices) await pp.addInitScript(STAND, { vs: o.voices, old: !!o.old });
   if (o.lines) await pp.addInitScript(d => { window.__LNST = d; }, declared());
   await pp.route('**', r => { const u = r.request().url(); asked.push(u); if (!u.startsWith('file://')) return r.abort();
-    if (o.lines && /engine\/boot\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: PREFIX + boots }); return r.continue(); });
+    if ((o.lines || o.street) && /engine\/boot\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: (o.lines ? PREFIX : '') + (o.street ? STREET : '') + boots }); return r.continue(); });
   await pp.goto('file://' + file); await boot(pp);
   return { pp, err, asked, refused }; }
 /* what a save and the storage hold: read on a page with lines and on one without, and held to be the same */
@@ -236,6 +243,7 @@ const KEPT = () => { const s = { n: 'Ana', w: PL.home, d: [], v: 2, hairV: 2 }; 
   return { keys: Object.keys(localStorage).filter(k => k !== SK('log')).sort().join(), save: Object.keys(JSON.parse(localStorage.getItem(SK('1'))) || {}).sort().join(),
     back: JSON.stringify(sanitizeSave(Object.assign({}, s))), more: JSON.stringify(sanitizeSave(Object.assign({ lines: { n: 3, w: { bread: [1, 1] } } }, s))) }; };
 
+const outside = u => !/^(file|data|blob):/.test(u);
 async function plainPage(H) { const F = [], { pp, err, asked } = await open(H, {});
   const r = await pp.evaluate(() => ({ has: typeof LINES !== 'undefined', api: typeof lineBlock, said: typeof LINES !== 'undefined' && typeof LN === 'object' ? LN.said.map(q => q.rule + ': ' + q.msg) : [], n: typeof LN === 'object' ? LN.lines.length : 0 })).catch(e => ({ err: e.message }));
   const kept = r.err ? null : await pp.evaluate(KEPT).catch(e => ({ err: e.message })); await pp.close();
@@ -244,7 +252,7 @@ async function plainPage(H) { const F = [], { pp, err, asked } = await open(H, {
   else if (!r.has) { if (hit || r.api !== 'undefined') F.push('this pack declares no lines and engine/lines.js was loaded all the same');
     if (kept.back !== kept.more) F.push('this pack declares no lines, and a save that says it knows some reads back differently: ' + kept.more.slice(-80)); }
   else { if (hit !== 1 || r.api !== 'function') F.push('this pack declares lines, and engine/lines.js was asked for ' + hit + ' time(s)'); if (r.said.length || !r.n) F.push('this pack\'s own lines are not all sound: ' + r.said.join(' | ')); }
-  return { F, kept, has: r.has, asked: asked.map(u => u.replace(/^.*\/(?=(engine|content|vendor)\/)/, '')) }; }
+  return { F, kept, has: r.has, asked: asked.map(u => u.replace(/^.*\/(?=(engine|content|vendor)\/)/, '')), out: asked.filter(outside) }; }
 
 /* 5 · everything that can be measured of the page as it stands */
 function look([L, page, wide, voice]) { const R = [], say = m => R.push(m), J = JSON.stringify, NEAR = 1.5, en = lang === 'es' ? 'es' : 'en';
@@ -351,6 +359,17 @@ async function voice([VS, NET]) { const R = [], say = m => R.push(m), J = JSON.s
   bt('bread', 0).click(); if (body.textContent !== t0) say('the voice started and the page still says no sound came'); window.__ends(); document.getElementById('docClose').click();
   window.__lnsaid = spoken().length; return R; }
 
+function floor() { const R = [], say = m => R.push(m), w = WORLDS.lnstreet, who = n => w && w.npcs.find(q => q.npc === n), him = who('lnteacher'), oth = who('lnother');
+  if (!him || !oth) return ['the street of this check has not its two people, so nothing was asked'];
+  const ink = (rows, x, y) => { const c = document.createElement('canvas'); c.width = c.height = 10; const g = c.getContext('2d'); planTile(g, Object.assign({}, w, { rows }), x, y, 0, 0, 10, BASECOL); return Array.from(g.getImageData(0, 0, 10, 10).data).join(); };
+  const bare = w.rows0.map(r => '.'.repeat(r.length)); if (ink(w.rows0, 3, 2) === ink(bare, 3, 2)) say('the letter of a person is drawn as plain floor here whatever is said, so nothing was asked of the map');
+  const at = when => { const g = w.rows[2][3]; if (g !== '.') say(when + ', the square under a person who stands on plain floor is "' + g + '", his own letter, and not "."');
+    if (ink(w.rows, 3, 2) !== ink(bare, 3, 2)) say(when + ', the map draws something under a person who stands on plain floor');
+    if (him.x !== 3 || him.y !== 2 || w.grid[2][3] !== 'N') say(when + ', a person who stands on plain floor is not at his place, or his square is open: ' + [him.x, him.y, w.grid[2][3]]);
+    if (w.rows[2][6] !== 'k' || oth.x !== 6 || w.grid[2][6] !== 'N') say(when + ', a person who never asked for plain floor lost his letter or his place: ' + [w.rows[2][6], oth.x, w.grid[2][6]]); };
+  at('as the game starts'); w.grid[2][3] = w.rows[2][3]; him.x = 4; w.grid[2][4] = 'N'; rebuildWorld('lnstreet'); at('after a rewind'); if (w.grid[2][4] !== '.') say('after a rewind the square he had moved to is still shut');
+  return R; }
+
 async function browserHalf(H) { const p0 = await plainPage(H), F = p0.F, g = GOOD(), told = []; let looks = 0;
   if (F.length) return F;
   /* a page in each language learned, with a voice and with none. The Spanish voice is there in both lists, the English one in neither */
@@ -363,8 +382,10 @@ async function browserHalf(H) { const p0 = await plainPage(H), F = p0.F, g = GOO
     F.push(...await pp.evaluate(voice, [VOICES, NETONLY]).catch(e => ['the page that speaks threw: ' + e.message.split('\n')[0]])); told.push(await pp.evaluate(() => window.__lnsaid).catch(() => 0));
     /* 9 */
     const kept = await pp.evaluate(KEPT).catch(e => ({ err: e.message })); ['keys', 'save', 'back', 'more'].forEach(k => { if (kept[k] !== p0.kept[k]) F.push('with lines declared, heard and closed, what is kept differs (' + k + '): ' + String(kept[k]).slice(-90) + ', and without it is ' + String(p0.kept[k]).slice(-90)); });
-    const names = asked.map(u => u.replace(/^.*\/(?=(engine|content|vendor)\/)/, '')), more = names.filter(u => !p0.asked.includes(u) && u !== 'engine/lines.js'); if (more.length || asked.some(u => !/^(file|data|blob):/.test(u))) F.push('a page with lines asked for ' + more.concat(asked.filter(u => !/^(file|data|blob):/.test(u))).join(', ')); if (names.filter(u => u === 'engine/lines.js').length !== 1) F.push('a pack that declares lines does not load engine/lines.js once');
+    const names = asked.map(u => u.replace(/^.*\/(?=(engine|content|vendor)\/)/, '')), more = names.filter(u => !p0.asked.includes(u) && u !== 'engine/lines.js'); const out = asked.filter(u => outside(u) && !p0.out.includes(u));   /* a pack may read a record of its own as it opens, lines or none: what its own page asked for is not the lines' asking */
+    if (more.length || out.length) F.push('a page with lines asked for ' + [...new Set(more.concat(out))].join(', ')); if (names.filter(u => u === 'engine/lines.js').length !== 1) F.push('a pack that declares lines does not load engine/lines.js once');
     if (refused.length) F.push('the page\'s content rules refused something of the lines: ' + refused[0]); if (err.length) F.push('the page that speaks threw: ' + err[0]); await pp.close(); }
+  { const { pp, err } = await open(H, { street: true }); F.push(...await pp.evaluate(floor).catch(e => ['the street with a person on plain floor threw: ' + e.message.split('\n')[0]])); if (err.length) F.push('the street with a person on plain floor threw: ' + err[0]); await pp.close(); }
   { /* a device with no speech at all: the page stands, with its sentence and no button */
     const { pp, err } = await open(H, { lines: true, dumb: true }); for (const l of ['en', 'es']) F.push(...await pp.evaluate(l2 => { lang = l2; }, l).then(() => pp.evaluate(look, [g, 'first', 390, false])).then(r => r.map(m => 'on a device that cannot speak at all: ' + m)).catch(e => ['a device with no speech threw: ' + e.message.split('\n')[0]]));
     if (err.length) F.push('a device with no speech threw: ' + err[0]); await pp.close(); }
@@ -425,4 +446,9 @@ if (require.main === module) (async () => {
    before it began, and the wide face for Latin letters, which only cost the meaning its place to the side.
    · GREEN and rightly, 17 of the rules: each only says less clearly what the line after it refuses (a symbol, `constructor` or
      `prototype` as a key, a gap in a list, an object where a list was meant, a page with no lines, a page's own `learn`, a line named
-     twice said once), or guards what nothing here can show (a copy with no prototype). */
+     twice said once), or guards what nothing here can show (a copy with no prototype).
+   PLANTED AGAIN (2026-12-24, on plain floor and what is asked for, in a browser): red first with the engine as it was ("the square
+   under a person who stands on plain floor is "j""), then a rewind that leaves the letter, everybody losing his letter, a rewind that
+   loses the person's place. A page of lines that reads another site its own policy lets it reach is red as "a page with lines asked
+   for …" in a pack that reads a record of its own as it opens, and nothing planted there is green; where the policy lets it reach
+   none, it is red as refused by the page's content rules. */

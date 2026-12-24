@@ -1,7 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
 const GAMEV="mq-v391";
-/* mq-v391 (2026-12-24): a pack may declare lines to learn in another language, with a page that shows and speaks them; no world here declares any, so nothing here changes */
+/* mq-v391 (2026-12-24): a pack may declare lines to learn in another language, with a page that shows and speaks them, and a person may stand on plain floor (floor:true); no world here does either, so nothing here changes */
 /* mq-v388 (2026-12-24): a world may let the person you steer step diagonally (DIAGTAKE), with two keys or the pad's corners; no world here does, so nothing here changes */
 /* mq-v387 (2026-12-24): behind a building or under a roof gone see-through, the motorbike shows as strongly as whoever rides it, and in the open its bar and its tank are drawn in front of them; no world here parks one, so nothing here changes */
 /* mq-v386 (2026-12-23): a building may say one more front piece, a whole shop with a name of its own; no world here says one, so nothing here changes */

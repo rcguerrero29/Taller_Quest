@@ -378,7 +378,7 @@ became visible once a second world existed:
 |---|---|---|
 | `WORLD_DEFS` | maps.js | every room, as rows of glyphs |
 | `PORTALS` | maps.js | which glyph in which world leads where |
-| `WNPC` | maps.js/npcs.js | which glyph in which world is which person |
+| `WNPC` | maps.js/npcs.js | which glyph in which world is which person; the glyph is drawn on the map as a small thing on the street, unless the person says `floor:true` (mq-v391) and stands on plain floor |
 | `NPCE` `NPCN` `NPCLOOK` | npcs.js | emoji, names (en/es), and the look of every person |
 | `QEN` `QES` `FQEN` `FQES` | quests.*.js | the quests, both languages |
 | `UI` | strings.js | every UI string — **about eighty keys, not one line.** `applyLang()` bare-dereferences ~82 of them; a missing key is a crash on the title screen, not a blank label. Copy Meridian's file whole and edit the words (measured 2026-09-10, `docs/GAUGE.md`) |
