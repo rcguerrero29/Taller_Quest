@@ -2325,6 +2325,9 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Checked.** `test/lib/heads.js`, in plain node: twenty sentences, on three heads, in eight poses, at both ends of eight choices and on builds from the narrowest to the widest, and its
   planted faults with `--selftest`. In `test/engine.smoke.js` the numbers the afro and the broccoli cut are held to were measured again
   where the smaller skull moves them, and the hood is asked to cover the skull where it is.
+  `test/lib/bike-3d.js` held the street with a parked motorbike to the engine before, picture for picture with him in it, so any change of
+  his head read as a change of the motorbike. It now compares them with the same plain figure in his place on both, and with him as he
+  is wherever both make him the same: every pixel is still held, and only his own shape is let change.
 - **Cost**: the first head worked out in a game 0.44 s on this machine, 1.0 s before; the same head again 0.15 s for the round one
   (0.13 before) and 0.13 s for the oval and the square (0.29 before). A round head with a neck not seen before costs about a third more than it did (0.24 s, 0.19 before). The heaviest body is 42332 triangles, of the 45000 allowed.
 - **Rejected.** Pushing the old ball's points about to bend it into a skull: each fix made a crease somewhere else.
