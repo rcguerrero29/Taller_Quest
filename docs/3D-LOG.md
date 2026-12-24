@@ -2407,8 +2407,9 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   MOTORBIKE FACES`: `bikeFace` is the one place that says which way it points, and both the motorbike and its rider are turned by it. Its parked turn is still
   one of four in every frame: on a diagonal it is the way of the key pressed last, or the side for a corner of the pad. Pressed to get off, it turns to that
   in 180 ms, eased at both ends, and only then is the getting off asked for, so the roll back and the movement off run as from a straight ride. The keys wait, as
-  they do while getting on or off. With no room to get off it does not turn. A way out ridden through at a world's edge is entered straight, and a tram's stop
-  is ridden over on a diagonal too.
+  they do while getting on or off, and a panel opened over the world holds the turn until it is shut. With no room to get off it does not turn. Off the
+  motorbike because the 3D camera is gone, in a world that names the motorbike alone, two keys still down walk him the way of the last one, and he stops when it is
+  let go. A way out ridden through at a world's edge is entered straight, and a tram's stop is ridden over on a diagonal too.
 - **The wheels.** The end of a step is drawn in the frame the next one begins, and was measured along the new front. On or off a diagonal it is measured along the
   front it was ridden with, so nothing of the way is lost; between two straight ways it is as it was, frame by frame.
 - **Checked.** `test/lib/diagonal.js`: sentences 18 to 23 are new, red first on the engine before (29 FAIL lines); sentence 8 keeps the motorbike straight where the player alone is named,

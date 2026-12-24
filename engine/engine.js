@@ -1109,7 +1109,8 @@ function bikeRidden(){const P=bikeAt();if(BIKERIDE&&(!P||P.world!==world||camMod
    BIKESTRAIGHTMS to its turn: the way of the key pressed last in that step, or its side. With true it begins (false: it stands
    straight already, nothing to do); with a number it moves on by that many ms, and at its end he is got off (bikePress), so all
    that follows is as from a straight ride; with nothing it says whether it runs. While it runs the keys and taps wait and nobody is
-   offered, as while he gets on or off (grep bikeStraight). BIKEHEAD is this block's own, named nowhere else */
+   offered, as while he gets on or off (grep bikeStraight); a panel or a card opened over the world holds it where it is until the
+   world is back, since nobody gets off behind one (bikeSwap). BIKEHEAD is this block's own, named nowhere else */
 const BIKESTRAIGHTMS=180;
 const BIKEHEAD={at:null,a:0,turn:null};
 function bikeFace(P){P=P||bikeAt();if(!P)return null;const H=BIKEHEAD;
@@ -1120,7 +1121,7 @@ function bikeStraight(a){const P=bikeAt(),H=BIKEHEAD;if(!bikeFace(P)||!H.at)retu
   if(a===true){const f=DIRS[BIKETURN[P.turn]],d=Math.atan2(f[0],f[1])-H.a;H.turn={from:H.a,by:Math.atan2(Math.sin(d),Math.cos(d)),t:0};   /* the short way round */
     held=null;dir=BIKETURN[P.turn];checkTalk();return true;}
   if(!H.turn)return false;
-  if(typeof a==="number"){held=null;H.turn.t+=a;const u=Math.min(1,H.turn.t/BIKESTRAIGHTMS);H.a=H.turn.from+H.turn.by*u*u*(3-2*u);
+  if(typeof a==="number"&&!$("world").hidden&&!worldCovered()){held=null;H.turn.t+=a;const u=Math.min(1,H.turn.t/BIKESTRAIGHTMS);H.a=H.turn.from+H.turn.by*u*u*(3-2*u);
     if(u>=1){H.at=H.turn=null;bikePress();checkTalk();return false;}}
   return true;}
 /* ═══════════ THE MOTORBIKE, GETTING ON AND OFF (ride step 8a, mq-v370) ═══════════
@@ -8713,7 +8714,8 @@ function keyDown(e){const d=keyDir(e),k=e.code||e.key;if(!keysKept())return d;
 /* what was held by the keys alone follows them; what a door, a panel or the pad has said since is left. No wait where one diagonal
    turns into another, nor for what goes four ways (the drone, a motorbike not named) where the key let go is not the one that says its way */
 function keyUp(e){const was=heldByKeys(),four=heldFour(),had=KEYSDOWN.delete(e.code||e.key);
-  if(!keysKept()){if(keyDir(e)&&held===keyDir(e))held=null;return;}
+  if(!keysKept()){if(had&&held===was)held=four;   /* off the motorbike with both keys still down (the 3D camera gone): of two, the last pressed */
+    if(keyDir(e)&&held===keyDir(e))held=null;return;}
   if(!had||held!==was)return;held=heldByKeys();
   if(heldFirst&&!held&&!moving)heldTap=was;
   if(DIAGS[was]&&DIRS[held]&&!((!diagNow()||DRONE.on)&&held===four))heldWait=performance.now()+HELDGRACE;}

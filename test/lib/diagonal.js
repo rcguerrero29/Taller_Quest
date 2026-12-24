@@ -48,9 +48,11 @@
       turns with him, no more than LEAP degrees between two frames and in no more than QUICK ms, to the way of the key pressed last,
       or to its side; from there every frame is that of getting off facing that way. Where it must roll back first, it turns, rolls
       back and is left straight. With no room to get off it does not turn. The flat camera in the middle of the turn leaves it straight.
+      A panel opened in the middle of the turn holds it, and he gets off once the panel is shut.
    22. TWO KEYS A MOMENT APART, landing or let go, as 15 and 6 ask of a walk; a key tapped rides one square.
    23. EACH WORD ALONE. "motorbike" without "player": it rides the diagonals, and every step on foot is the base's with no DIAGTAKE,
-      frame by frame; a corner walks him to its side.
+      frame by frame; a corner walks him to its side. The 3D camera left with two keys down, he is on foot and goes the way of the key
+      pressed last, stops when that one is let go, and never walks on with no key down.
    PLANTED (2026-12-24, each alone in a copy outside the repository, run there as `node test/lib/diagonal.js --index index.html`;
    all red, exit 1, with the first FAIL line it printed, cut short here): the switch and its table missing (the engine before): 2
    "the engine has no switch (DIAGON)"; root 2 taken out of the step's time: 4 "a diagonal walk goes 5.41 squares a second and a
@@ -76,9 +78,11 @@
    front: "rolled 4.1618 squares, and it has gone 4.2426"; a front longer than one: "rolled 0.1886 …"; the way forgotten as he stops:
    "it stands, facing -1,0"; a mesh drawn on a diagonal alone: "282" draw calls and "280". 21, off at once, and a turn of 40 ms: "it turned and it, or he on its
    seat, jumped"; 700 ms: "688 ms after the press"; its turn always the side: "facing 1,0 (turn 3), and it is 10,5, facing down"; turned with
-   no room, rolled back before it turns, kept through the flat camera: one each; a turn that is not one of the four: "its turn is "3"". 22, no wait at the
+   no room, rolled back before it turns, kept through the flat camera: one each; a turn that is not one of the four: "its turn is "3"";
+   a panel that does not hold the turn: "a panel opened 80 ms into the turn and shut again: he still sits on it". 22, no wait at the
    start, none at the let-go, a tap forgotten: "8 of 8", "6 times of 40", "4 time(s) of 7". 23, the keys remembered on foot (whole): "a walk on foot is not origin/main's"; the corners
-   for the player alone: "the pad's upright corner, on foot: he went []". 8 (whole), the motorbike let onto the diagonals where the
+   for the player alone: "the pad's upright corner, on foot: he went []"; the 3D camera left, the way of two keys never let go of: ""downright" still held",
+   turned to the key still down, and dropped with either key: one each. 8 (whole), the motorbike let onto the diagonals where the
    player alone is named: "he took 5 of 5 steps that are not straight" */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -280,7 +284,10 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
         { await bike(9, 4); await down('ArrowDown', 'ArrowRight'); await run(100); await up('ArrowDown', 'ArrowRight'); await run(400); await down('Escape'); await up('Escape'); const half = (await drawn(64)).pop(); await ev(() => camSet('top')); await run(64, 16); await ev(() => camSet('3d')); const e = (await drawn(400)).pop();
           if (!half.ridden || near(half.front, unit([1, 1])) || near(half.front, STR.right)) F.push('64 ms after the press he is not in the middle of the turn (facing ' + r3(half.front) + '), so leaving the 3D camera there was not asked'); else if (e.ridden || !near(e.front, STR.right) || e.turn !== 3) F.push('the flat camera in the middle of the turn: it stands facing ' + r3(e.front) + (e.ridden ? ', still ridden' : '') + ', and it is parked facing right');
           /* and got on again it is straight, and off again without a turn */
-          await ev(() => { px = fx = bikeAt().x - 1; py = fy = bikeAt().y; dir = 'right'; portalT = warpT = 0; }); const r = await ev(() => bikeSwap(true)); await run(1600, 16); const b = (await drawn(16))[0]; if (r !== 'on' || !b.ridden || !near(b.front, STR.right)) F.push('got on again after that (' + r + ') he rides facing ' + r3(b.front) + ', and it is right'); } }
+          await ev(() => { px = fx = bikeAt().x - 1; py = fy = bikeAt().y; dir = 'right'; portalT = warpT = 0; }); const r = await ev(() => bikeSwap(true)); await run(1600, 16); const b = (await drawn(16))[0]; if (r !== 'on' || !b.ridden || !near(b.front, STR.right)) F.push('got on again after that (' + r + ') he rides facing ' + r3(b.front) + ', and it is right'); }
+        /* a panel opened halfway through the turn, and shut again: at the first frame, in the middle, and at the last before its end */
+        for (const ms of [16, 80, 160]) { await bike(9, 4); await down('ArrowDown', 'ArrowRight'); await run(100); await up('ArrowDown', 'ArrowRight'); await run(400); await down('Escape'); await up('Escape'); const half = (await drawn(ms)).pop(); await ev(() => { document.getElementById('settings').hidden = false; }); const under = (await drawn(600)).pop(); await ev(() => { document.getElementById('settings').hidden = true; }); const L = await drawn(2400), e = L[L.length - 1]; let top = apart(L[0].front, half.front), prev = L[0]; for (const o of L.filter(o => o.ridden)) { top = Math.max(top, apart(o.front, prev.front)); prev = o; }
+          if (!half.ridden || near(half.front, STR.right)) F.push(ms + ' ms after the press he is not in the turn (facing ' + r3(half.front) + '), so a panel there was not asked'); else if (!under.ridden || top > LEAP || e.ridden || e.mount || !near(e.front, STR.right) || e.turn !== 3) F.push('a panel opened ' + ms + ' ms into the turn and shut again: he ' + (e.ridden ? 'still sits on it' : under.ridden ? 'is off it' : 'got off behind the panel') + ', it faces ' + r3(e.front) + ' and turned ' + top.toFixed(1) + ' degrees between two frames; the turn waits, goes on from where it was, and he gets off'); } }
 
       /* ── 22 ── */
       { const late = [], taps = []; for (const K of [['ArrowDown', 'ArrowRight'], ['ArrowRight', 'ArrowDown']]) for (const gap of [8, 16, 32, LAND]) { await bike(3, 2); await down(K[0]); const a = await run(gap); await down(K[1]); const b = await run(200), p = a.path.concat(b.path); await up(...K); await run(500); if (!p.length || p[0][2] !== 'downright') late.push(K[1] + ' ' + gap + ' ms after ' + K[0] + ': ' + sh(p)); }
@@ -296,7 +303,13 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
   async function eachWord() { const o = await open({ take: '["motorbike"]', bike: true }); if (o.warns.length) F.push('DIAGTAKE=["motorbike"] says a warning: ' + o.warns[0]);
       if (baseWalk) { const c = await walk(o, true); same('with DIAGTAKE=["motorbike"] a walk on foot', c, baseWalk.slice(0, c.length)); }
       await o.ev(() => { camSet('top'); ctl = 'pad'; applyCtl(); }); await o.put(9, 4); const p = (await o.press('upright', 100)).path; await o.run(500); if (!eq(p, [[10, 4, 'right']])) F.push('with DIAGTAKE=["motorbike"] the pad\'s upright corner, on foot: he went ' + sh(p) + ', and he walks one square right');
-      if (await mount(o)) { await o.ev(() => { T3.yaw = 0; __bike(9, 4, 'right'); }); await o.down('ArrowDown', 'ArrowRight'); const q = (await o.run(100)).path; await o.up('ArrowDown', 'ArrowRight'); await o.run(500); if (!eq(q, [[10, 5, 'downright']])) F.push('with DIAGTAKE=["motorbike"] and down and right held, riding: it went ' + sh(q) + ', and it is one square down and right'); }
+      if (await mount(o)) { await o.ev(() => { T3.yaw = 0; __bike(9, 4, 'right'); }); await o.down('ArrowDown', 'ArrowRight'); const q = (await o.run(100)).path; await o.up('ArrowDown', 'ArrowRight'); await o.run(500); if (!eq(q, [[10, 5, 'downright']])) F.push('with DIAGTAKE=["motorbike"] and down and right held, riding: it went ' + sh(q) + ', and it is one square down and right');
+        /* the 3D camera left (as when its picture is lost) with two keys down; K[1] is the key pressed last */
+        for (const K of [['ArrowDown', 'ArrowRight'], ['ArrowRight', 'ArrowDown']]) for (const first of K) { const way = K[1].slice(5).toLowerCase(), other = K.find(k => k !== first); await o.ev(() => { camSet('3d'); T3.yaw = 0; __bike(3, 2, 'right'); }); await o.down(...K); const rode = (await o.run(250)).path; await o.ev(() => camSet('top')); const foot = await o.ev(() => !bikeRidden()); await o.run(240); await o.up(first);
+          const a = (await o.run(700)).path, on = first === K[0]; await o.up(other); const b = (await o.run(300)).path, c = (await o.run(1500)).path, e = await o.st(), nm = 'with DIAGTAKE=["motorbike"], ' + K.join(' and then ') + ' held and the 3D camera left, ' + first + ' let go first: ';
+          if (!rode.length || rode.some(p => p[2] !== 'downright') || !foot) F.push(nm + 'he ' + (foot ? 'rode ' + sh(rode) : 'is still riding') + ' before it, so it was not asked');
+          else if ((on ? a.length < 2 : a.length) || a.some(p => p[2] !== way) || b.length || c.length || e.moving || e.held) F.push(nm + 'he went ' + sh(a) + ', then with no key down ' + sh(b.concat(c)) + (e.held ? ', "' + e.held + '" still held' : '') + '; he goes ' + way + ' while the key pressed last is down, and stands once it is let go');
+          await o.ev(() => { held = null; KEYSDOWN.clear(); }); await o.run(400); } }
       pageErrs('with DIAGTAKE=["motorbike"]', o); await o.pp.close(); }
 
   const g = await open({ take: '["player"]', bike: true }), { put, run, st, down, up, ev } = g;
