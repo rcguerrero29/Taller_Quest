@@ -1925,8 +1925,8 @@ function t3BikeLean(B,G){const J=B.userData.joints,sp=J.spine,keep=sp.rotation.x
    legs are short for the motorbike: standing, his hips are as high as the seat, so he rises on the footpeg to swing over, as the
    pictures show; his arms are short, so the far hand reaches its grip only once he is over the seat). */
 const MOUNTWALK={on:[0.15,0.3],off:[0.83,0.7],round:0.55};   /* the share of the time he walks, from beside it and from in front or behind; where he steps round */
-const MOUNTON={root:[[0,["peg",0.1262,0.0356]],[0.12,["peg",0.0612,0.0156]],[0.3,["seat",0.07,-0.016]],[0.6,["seat",0.04,-0.016]],[0.82,["seat",0.01,-0.01]],[0.98,"seat"],[1,"seat"]],
-  hips:[[0,"stand"],[0.06,"stand"],[0.25,"peg"],[0.5,"peg"],[0.8,"seat"],[1,"seat"]],
+const MOUNTON={root:[[0,["peg",0.1262,0.0356]],[0.12,["peg",0.0612,0.0156]],[0.3,["seat",0.07,-0.016]],[0.6,["seat",0.04,-0.006]],[0.75,["seat",0.018,-0.004]],[0.985,"seat"],[1,"seat"]],
+  hips:[[0,"stand"],[0.06,"stand"],[0.25,"peg"],[0.5,"peg"],[0.82,"seat"],[1,"seat"]],
   near:[[0,["peg",0.2112,0.0356]],[0.03,["peg",0.2112,0.0356]],[0.08,["peg",0.1112,0.0488,0.0056]],[0.14,"peg"],[1,"peg"]],
   far:[[0,["peg",0.0412,0.0356]],[0.08,["peg",0.0412,0.0356]],[0.2,["cover",0.1,-0.0192,-0.034]],[0.41,["cover",0,0.1408,-0.064]],[0.56,["cover",-0.13,0.0208,0.026]],[0.72,"peg"],[1,"peg"]],
   lean:[[0,0],[0.12,21],[0.41,26],[0.71,18],[1,"seat"]],hand:{near:[[0,0],[0.12,1],[1,1]],far:[[0,0],[0.12,0],[0.45,1],[1,1]]}};
