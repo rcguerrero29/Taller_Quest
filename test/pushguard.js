@@ -53,7 +53,8 @@
    formed request is as likely as a bad push. Until this day one it could not read was let through. Now nothing at
    all, text that is not JSON, JSON that is no tool call, and a shell call (or a call that names no tool) with no
    command are each refused, in a sentence that says what was wrong. A call that names a tool other than the shell
-   and carries no command pushes nothing, and passes as before.
+   and carries no command pushes nothing, and passes as before. A command that breaks the reader part way (nested or
+   repeated thousands deep) is refused too: a crash exits 1, which does not stop a call.
 
    Run:  node test/pushguard.js --hook       (Claude Code's PreToolUse hook: reads the command on stdin)
          node test/pushguard.js --selftest   (stubs, then throwaway repositories in the system's temporary folder; no network) */
@@ -467,6 +468,8 @@ function selftest() {
     [pushMain, 'what it was handed is not readable JSON', 'a bare command, not wrapped as a call, is refused'],
     [call({ tool_name: 'Bash', tool_input: { command: pushMain } }).slice(0, -3), 'what it was handed is not readable JSON', 'a call cut off before its end is refused'],
     ['null', 'what it was handed is JSON, but not a tool call', 'JSON that is no call (null) is refused'],
+    ['7', 'what it was handed is JSON, but not a tool call', 'JSON that is no call (a number) is refused'],
+    [call(pushMain), 'what it was handed is JSON, but not a tool call', 'JSON that is no call (a command as bare text) is refused'],
     [call([pushMain]), 'what it was handed is JSON, but not a tool call', 'JSON that is no call (a list) is refused'],
     ['{}', 'the call it was handed holds no command', 'a call with nothing in it is refused'],
     [call({ tool_name: 'Bash', tool_input: {} }), 'the call it was handed holds no command', 'a shell call with no command is refused'],
@@ -478,8 +481,6 @@ function selftest() {
     [call({ tool_input: { command: 'git status' } }), 'an ordinary command passes with no tool named, as a call fed by hand may be'],
     [call({ tool_name: 'Read', tool_input: { file_path: 'notes.md' } }), 'a call to a tool that is not the shell passes, as before']]
     .forEach(([input, what]) => { const r = fed(input); mark(r.status === 0 && !r.stderr, 'the hook: ' + what, heard(r)); });
-  const onto = fed(call({ tool_name: 'Bash', tool_input: { command: pushMain } }));
-  mark(onto.status === 2 && /this pushes to main/.test(onto.stderr), 'the hook: a readable call that pushes to main is refused for that, as before', heard(onto));
 
   /* THE SAME, ON REAL REPOSITORIES (2026-10-18): a made-up project with its own origin, an empty second repository,
      a clean copy, an unrelated repository, a full clone and a shallow clone, in the system's temporary folder, with
@@ -575,6 +576,47 @@ function selftest() {
     const whole = live(P('shallow'), P('shallow'));
     sr = JS(older, whole); mark(sr.length === 1 && /and that carries 2 commits of this repository's own history$/.test(sr[0].why), 'once the rest is fetched as it says, the older history is counted, and refused for what it carries', plain(sr));
     sr = JS(fresh, whole); mark(!sr.length, 'and a fresh history passes again', plain(sr));
+    /* a git that cannot say whether the checkout is short: an old one does not know the question and echoes it back. A
+       stand-in for it, first on the PATH, hands every other question to the real git. The same push passes above,
+       from the same whole checkout, with a git that answers */
+    const realGit = String(process.env.PATH).split(path.delimiter).map(d => path.join(d, 'git')).find(x => { try { fs.accessSync(x, fs.constants.X_OK); return fs.statSync(x).isFile(); } catch (e) { return false; } });
+    fs.mkdirSync(P('old')); fs.writeFileSync(path.join(P('old'), 'git'), '#!/bin/sh\nfor a in "$@"; do [ "$a" = --is-shallow-repository ] && { echo "$a"; exit 0; }; done\nexec "' + realGit + '" "$@"\n', { mode: 0o755 });
+    const PATH = process.env.PATH; let echoed = '';
+    process.env.PATH = P('old') + path.delimiter + PATH;
+    try { echoed = g(P('proj'), ['rev-parse', '--is-shallow-repository']); sr = JS(fresh, live(P('proj'), P('proj'))); } finally { process.env.PATH = PATH; }
+    mark(echoed === '--is-shallow-repository' && sr.length === 1 && sr[0].kind === 'history' && sr[0].why.indexOf('git could not say whether this checkout is a short (shallow) copy') >= 0,
+      'when git cannot say whether this checkout is a short copy, nothing is sent to another repository', 'git said ' + echoed + '; ' + plain(sr));
+    /* THE HOOK ITSELF, IN A MADE-UP CHECKOUT (2026-12-24): a copy of this file and its reader sits in a clone of the
+       made-up project, so every question it asks goes to the made-up origin and never to the one this file's own
+       checkout has. The clone has main checked out; the project it was made from has claude/x */
+    execFileSync('git', ['clone', '-q', P('own.git'), P('kit')]); fs.mkdirSync(path.join(P('kit'), 'test'));
+    ['pushguard.js', 'authors.js'].forEach(n => fs.copyFileSync(path.join(__dirname, n), path.join(P('kit'), 'test', n)));
+    const kit = path.join(P('kit'), 'test', 'pushguard.js'), kitHook = (command, cwd, from) => require('child_process').spawnSync(process.execPath, [kit, '--hook'],
+      { cwd: from || P('proj'), input: call({ tool_name: 'Bash', tool_input: { command }, cwd }), encoding: 'utf8', timeout: 60000 });
+    const kw = r => heard(r).split(T).join('<tmp>');
+    let kr = kitHook(pushMain, P('proj'));
+    mark(kr.status === 2 && /^PUSH REFUSED by test\/pushguard\.js: this pushes to main \(main\)\.\n/.test(kr.stderr), 'the hook: a readable call that pushes to main is refused for that, as before', kw(kr));
+    /* the directory it is handed is the one it reads, not the one it happens to run in */
+    kr = kitHook('git -C proj push origin claude/x', T, P('kit'));
+    mark(kr.status === 0 && !kr.stderr, 'the hook: a relative -C is read from the directory it was handed, and a branch pushed home from there passes', kw(kr));
+    kr = kitHook('git push', P('kit'), P('proj'));
+    mark(kr.status === 2 && /a bare push while main is checked out/.test(kr.stderr), 'the hook: a bare push is judged where it was handed (main checked out there), not where the hook runs (claude/x)', kw(kr));
+    /* A COMMAND THAT BREAKS THE READER is refused, never passed. `pu''sh` is a word the shell
+       joins into push, so the raw text does not show it and only the reader can */
+    const deep = n => ': ' + '$('.repeat(n) + ')'.repeat(n), split = "git pu''sh origin main\n";
+    const broke = r => r.status === 2 && /^PUSH REFUSED by test\/pushguard\.js: this command could not be read to its end /.test(r.stderr);
+    [[split + deep(5000), 'a push to main followed by thousands of nested substitutions is refused'],
+      [split + 'eval '.repeat(3000), 'a push to main followed by eval repeated thousands of times is refused'],
+      [deep(5000), 'thousands of nested substitutions with no push in sight are refused: it cannot say'],
+      ['git push origin claude/x\n' + deep(5000), 'a plain push followed by the same is refused, as before']]
+      .forEach(([cmd, what]) => { kr = kitHook(cmd, P('proj')); mark(broke(kr), 'the hook: ' + what, kw(kr)); });
+    kr = require('child_process').spawnSync('/bin/sh', ['-c', 'mkdir "$1" && cd "$1" && rmdir "$1" && exec "$2" "$3" --hook', 'sh', P('gone'), process.execPath, kit],
+      { input: call({ tool_input: { command: split } }), encoding: 'utf8', timeout: 60000 });
+    mark(broke(kr), 'the hook: a push handed with no directory, from one that has been removed, is refused', kw(kr));
+    kr = kitHook(split + deep(20), P('proj'));
+    mark(kr.status === 2 && /this pushes to main \(main\)/.test(kr.stderr), 'the hook: nested twenty deep it is still read, and refused for being main', kw(kr));
+    kr = kitHook('ls -l\n' + deep(20), P('proj'));
+    mark(kr.status === 0 && !kr.stderr, 'the hook: an ordinary command nested twenty deep passes', kw(kr));
     /* THE ADDRESS HOOK READS AN ALIAS TOO, end to end (the fix round, 2026-10-18: its wiring had no red case of its
        own, so a hook that stopped handing the reader liveAlias would have stayed green). test/authors.js --hook, on
        stdin as Claude Code sends it, in a made-up project whose branch holds one commit by a made-up personal address
@@ -620,11 +662,13 @@ if (require.main === module) {
       process.exit(2);
     }
     /* a relative cd or -C starts at the hook's cwd; this checkout's own repository is the one this file is in */
-    const L = live(cwd, ROOT);
-    if (cmd === null || !isPush(cmd, { alias: L.reach.alias })) process.exit(0);
+    if (cmd === null) process.exit(0);
     let why;
-    try { why = reasons(cmd, L.branchOf, L.headsOf, L.reach); }
-    catch (e) { why = [{ kind: 'main', why: 'the push could not be read, so it is not waved through' }]; }
+    try {                                                  /* all of the reading: whether it is a push at all, then where it goes */
+      const L = live(cwd, ROOT);
+      if (!isPush(cmd, { alias: L.reach.alias })) process.exit(0);
+      why = reasons(cmd, L.branchOf, L.headsOf, L.reach);
+    } catch (e) { why = [{ kind: 'unread', why: 'this command could not be read to its end (it may be nested or repeated too deeply), so this check cannot say whether it pushes, nor where, and does not let it through; write it out plainly' }]; }
     if (!why.length) process.exit(0);
     process.stderr.write('PUSH REFUSED by test/pushguard.js: ' + why.map(r => r.why).join('; ') + '.\n' +
       (why.some(r => r.kind === 'main') ?
