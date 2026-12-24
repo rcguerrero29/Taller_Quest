@@ -2278,6 +2278,34 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** A pitched roof is held at its highest point under the canopy, not along its slope, so a canopy that would just clear
   the slope can still be refused; it is never let through one.
 
+### 2026-12-24 · the ridden motorbike shows through with its rider (mq-v387)
+- **Asked** (a finding of 2026-12-23, taken up on 2026-12-24): behind a building, or under a roof, that has gone see-through, the
+  rider shows clearly and the motorbike under them almost vanishes. It has to show as its rider does; a parked one stays as it was.
+- **The cause.** What goes see-through is drawn last and lets through about a third of what is behind it (`T3GHOST`, 0.68). The person
+  you steer is drawn a second time after it, over the street with the depth cleared (`t3BodyThrough`), so it never tints them. That
+  second drawing holds only what is on layer 1, and the motorbike was not. Measured on the test street, in its own pixels: 0% of the
+  motorbike kept the colour it has in the open, behind the building and under the roof, and 100% of its rider.
+- **Built.** `engine/engine3d.js`, grep `THE MOTORBIKE UNDER HIM IS PART OF HIM`: while it is ridden, and while the rider steps on or off
+  it, the motorbike drawn that frame joins the second drawing. It leaves the same mark on the screen as the rider's parts and is drawn
+  first, so whoever stands nearer still stands in front of it, the animals too. Its panes are drawn again only over the two of them,
+  so none is laid twice on the street. `t3Body` says when, from the seat and the movement that pose the body (`userData.astride`).
+- **It changes the open street too, for the better.** The rider used to be painted whole over the motorbike there: seen from the front,
+  the bar, the mirrors, the screen and the tank were hidden behind them. Drawn together, each hides what is behind it.
+- **The animals nearer the camera, and what floats over them** (found in review, the same day). The first version drew again over the
+  motorbike the bodies of the nearer dogs and cats alone, so it covered their thought bubbles, and a nearer pigeon, butterfly or parrot,
+  bubble and all. A bubble is a flat picture (a sprite), not a shape, and a bird's hangs in the scene beside the bird, so neither was
+  handed on. Now every nearer animal is, and so is what floats over it (a bubble, a note, a heart), each only over the two of them and by
+  its own depth, and all put back as it was after the frame. The rider no longer covers those bubbles either while riding. A person's
+  marks were already in front: they are painted on a card, and a nearer card is drawn again. On foot nothing of this runs.
+- **Checked.** `test/lib/bike-3d.js` sentence 24, on the test street with a canopy six deep: turns 0 and 1, ridden by day and at night,
+  halfway through getting on and off, 97% or more of the motorbike in its own colour behind the building and under the roof, its screen
+  too, and 100% of the rider; a card, a body, a dog, a cat, a pigeon, a butterfly and a parrot nearer the camera stand in front of it, and
+  so do the animals' bubbles; parked, every frame the engine before's, also with an animal nearer the camera than the
+  person on foot. Red first on the engine before, 8 FAIL lines, and on the first version, 10; the plants are in the check's header.
+- **Cost**: one more draw of the motorbike a frame while it is ridden (its body and its panes, two draw calls); nothing otherwise.
+- **Not done.** On a screen too small for bodies the rider is a flat card, which is not drawn a second time: there both are tinted alike,
+  as before. The ground shadow stays on the ground, tinted with it.
+
 ### 2026-12-24 · a head on its shoulders (mq-v392)
 - **Asked** (his confirmed goal, and the pictures he approved): the ear over the middle of the shoulder; the neck follows the back; the
   skull runs into the neck in one curve; the jaw's edge fades a little before the ear; the face in profile unchanged. On the round, the
