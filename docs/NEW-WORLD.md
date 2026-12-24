@@ -388,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT LINES PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -442,6 +442,22 @@ nothing and says one warning at boot, the first fault's (`CRIT bike: …`); a ga
 nothing and says so, until the flat cameras' slice. Nothing is drawn and nothing is in the way yet (the ride's later steps).
 Say nothing and nothing changes. `node test/lib/bike-seam.js` (no browser) holds every rule to a red on its own plant, and
 `node test/lib/bike-boot.js --index index.html` (a browser, also called from `test/engine.smoke.js`) the boot.
+
+**`LINES`** (a file of the pack's own, before `engine/boot.js`; mq-v391) — lines to learn in another language:
+`const LINES={v:1,sets:[{id:"bakery",learn:"ja",name:{en:"At the bakery",es:"En la panadería"},lines:["bread"]}],`
+`lines:[{id:"bread",learn:"ja",parts:[["パンを","pan o"],["ください。","kudasai."]],mean:{en:"Bread, please.",es:"Pan, por favor."},tone:"polite"}]};`
+`learn` is `ja`, `es` or `en`; `parts` the line in pieces, each its writing and its sound in Latin letters; `mean` in both
+languages; `tone` `formal`, `polite` or `casual`, told to the player in words. A line may add `area`, `{en,es}`, the place people
+say it (it is read after "said in"), and `say`, what the voice is handed where it reads the writing wrong. A page of them is
+`DOCS.bakery={title:{en:"The bakery",es:"La panadería"},build:()=>linesDoc("bakery")}`, and any other page may hold one line with
+`lineBlock("bread")` among its sections. The writing stands on top, each sound under its piece, the meaning to the side. Listen
+and Slower come only where the device has a voice of its own for the language (one that would send the words away is never
+used), and speak only on a tap; with no voice the page says so once and the written sound stays. The most: 200 lines, 24 pages,
+40 lines a page, 16 pieces a line, 16 letters a piece. Everything is refused by default: a bad line alone, a bad page alone, each
+said once at boot (`CRIT lines: …`), and nothing written in a line is ever run or read as markup. Nothing is kept in the save. Copy
+and Download on such a page write its headings and not its lines. Say nothing and `engine/lines.js` is not even loaded; a pack that
+declares lines and lists its files anywhere (an offline list, a server's) must add that file. `node test/lib/lines.js` holds every
+rule to a red.
 
 **`ride:true`** on a way out in `PORTALS` (mq-v377) — a way out on a world's edge the motorbike is ridden through:
 `PORTALS.yard["2"]={to:"lane",x:1,y:3,dir:"right",ride:true};` — riding onto it takes the rider and the motorbike through
