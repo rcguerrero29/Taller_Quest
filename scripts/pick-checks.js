@@ -95,6 +95,9 @@ const CHECKS = [
      declared, every step is held to the base's engine/engine.js ({base}) (test/engine.smoke.js also calls it) */
   { self: 'test/lib/diagonal.js', run: 'node test/lib/diagonal.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/', 'test/lib/bike-boot.js', 'docs/TAGS.md', 'docs/NEW-WORLD.md', 'scripts/pick-checks.js'] },
   { self: 'test/lib/talk-neighbour.js', run: 'node test/lib/talk-neighbour.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/'] },
+  /* lines to learn in another language: their rules in plain node, then pages of its own in a browser (test/engine.smoke.js also
+     calls the browser half) */
+  { self: 'test/lib/lines.js', run: 'node test/lib/lines.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/'] },
   { self: 'test/lib/turn-focus.js', run: 'node test/lib/turn-focus.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/'] },
   /* the walkway's structures in plain node: the shape library's pieces bigger than a tile, each through the engine's builder,
      each measured by its own file in test/structures/ */
