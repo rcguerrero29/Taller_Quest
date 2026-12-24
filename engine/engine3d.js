@@ -1684,13 +1684,30 @@ const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvi
    front edge; cover_side, its left side), its `front`, and how thick a grip is from its middle (gripR).
    A MODEL'S OWN POSE. It may bring `pose`, a small table of the settings it wants otherwise than the common ones, by the same names: a row of SITPOSE
    (tilt, elbow, back, straight, fore, tuck, look, neck, lean), `hold` (HANDHOLD), or `walk`, `on` and `off` (MOUNTWALK, MOUNTON, MOUNTOFF). What a row does not say
-   is the common row's, and a model that brings no table is ridden by the common ones: a motorbike of about the same shape needs none, since the
+   is the common row's, and a model that brings no table is ridden by the common ones (t3PoseLaid says which forms a setting may take): a motorbike of about the same shape needs none, since the
    hands, the seat, the feet and the way on and off follow its points. A table that is changed is another table, never the old one written over */
 function t3BikeModel(){const M=typeof SHAPES==="object"&&SHAPES?SHAPES.motorbike:null;return typeof M==="function"&&M.points?M:null;}
 const RIDEPOSES=new Map();   /* each model's table with the common one under it, put together once */
 function t3RidePose(){const M=t3BikeModel(),own=M&&M.pose||null,was=RIDEPOSES.get(own);if(was)return was;
-  const row=v=>v&&typeof v==="object"&&!Array.isArray(v),lay=(S,o)=>{const L={...S};Object.keys(o).forEach(k=>{L[k]=row(S[k])&&row(o[k])?lay(S[k],o[k]):o[k];});return L;};
-  const S=lay({...SITPOSE,hold:HANDHOLD,walk:MOUNTWALK,on:MOUNTON,off:MOUNTOFF},own||{});RIDEPOSES.set(own,S);return S;}
+  const S=t3PoseLaid({...SITPOSE,hold:HANDHOLD,walk:MOUNTWALK,on:MOUNTON,off:MOUNTOFF},own||{},"pose");RIDEPOSES.set(own,S);return S;}
+/* a model's own table `o` laid over the common one `C`, setting by setting. Wherever the common table has a number or a row by build, a model may say either:
+   a number is that number for everybody, and of a row what it leaves out is the common row's. For a row worked out from the body (`fore`, `tuck`: `per` and
+   `from`) a number is that number for every body; for `lean`, whose ends are two, it is both, so everybody leans exactly so. A track of the movement
+   on or off is another list of keys, with a "seat" among them where the common one has it, since that is where the ride begins and ends. Anything else (a name
+   no table has, a word, no number) says nothing: it is told once, as the model is first ridden, and the common setting stays, so a slip in a table does not
+   leave a rider broken or stop the drawing. How far a number may go is not asked */
+function t3PoseLaid(C,o,at){const num=v=>typeof v==="number"&&isFinite(v),row=v=>!!v&&typeof v==="object"&&!Array.isArray(v),ends=v=>Array.isArray(v)&&v.length===2&&v.every(num),seat=q=>q[1]==="seat",L={...C};
+  const no=w=>{if(typeof console!=="undefined")console.warn("motorbike: "+w+" says nothing a rider can be posed from, and the common setting stays");};
+  if(!row(o)){no(at);return L;}
+  Object.keys(o).forEach(k=>{const c=Object.prototype.hasOwnProperty.call(C,k)?C[k]:undefined,v=o[k],name=at+"."+k;
+    if(num(c)||row(c)&&"mid" in c){if(num(v))L[k]=v;
+      else if(row(v)&&Object.keys(v).every(q=>q==="held"?ends(v[q]):["mid","less","more","wide","both"].includes(q)&&num(v[q])))L[k]={...(num(c)?{mid:c}:c),...v};else no(name);}
+    else if(row(c)&&num(v)&&"per" in c)L[k]={...c,per:0,held:[v,v]};
+    else if(row(c)&&num(v)&&"least" in c)L[k]={...c,least:v,most:v};
+    else if(row(c))L[k]=t3PoseLaid(c,v,name);
+    else if(Array.isArray(c)&&(ends(c)?ends(v):Array.isArray(v)&&v.length>1&&v.every(q=>Array.isArray(q)&&q.length===2&&num(q[0]))&&(!c.some(seat)||v.some(seat))))L[k]=v;
+    else no(name);});
+  return L;}
 /* ═══ SEATED (ride step 7b) ═══ While the motorbike is ridden (bikeRidden() answers its parked place, engine/engine.js; null
    when it is not ridden), his body B is set on it: on its square, at the seat the shape library gives (SHAPES.motorbike.points.seat,
    in the bike's own frame, turned as t3Bike turns the bike, from its `.front` onto DIRS[BIKETURN[turn]]), turned the way the
@@ -1710,7 +1727,7 @@ function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
 /* where body B sits on motorbike `lib`, in its own frame: behind the middle of its seat by SITPOSE.back, which leaves his arms room to open, a deep
    body a little forward of that (THE RIDING POSE), and on a motorbike whose rear cover comes nearer the middle of its seat than SITPOSE.fore.room,
    that much further forward, so his back is as far from it. t3BikeSeat and t3BikeMount both ask here, so the movement ends where the ride begins */
-function t3SitAt(B,lib){const[x,y,z]=lib.points.seat,c=lib.points.cover_front,F=t3RidePose().fore;return [x,y,z+t3SitPose(B).fore-t3SitBack(B,lib)+(c?Math.max(0,F.room-(z-c[2])):0)];}
+function t3SitAt(B,lib){const[x,y,z]=lib.points.seat,c=lib.points.cover_front,Z=t3SitPose(B);return [x,y,z+Z.fore-t3SitBack(B,lib)+(c?Math.max(0,Z.room-(z-c[2])):0)];}
 /* how far behind the seat's middle body B sits on motorbike `lib`: what SITPOSE.back says, or, where that would leave an arm straighter than
    SITPOSE.straight (thin arms, or a bar further from the seat), only so far that it is not, so every rider's hands reach whatever the motorbike. He is set
    over the seat's middle in the motorbike's own frame, leaned as he will ride and measured there; worked out once for a body and a motorbike */
@@ -1747,10 +1764,10 @@ const SITPOSE={
 function t3SitPose(B){const U=B.userData,S=t3RidePose();if(U.sitPose&&U.sitPose.of===S)return U.sitPose;
   const {height:h,width:w}=U.skel.build,R=Math.PI/180,hold=(v,[a,b])=>Math.max(a,Math.min(b,v)),by=r=>typeof r==="number"?r:hold(r.mid+(h<1?(r.less||0)*(1-h):(r.more||0)*(h-1))+((r.wide||0)+(r.both||0)*Math.max(0,h-1))*Math.max(0,w-1),r.held||[-Infinity,Infinity]);
   const deep=Math.abs(U.skel.joints.shoulder_l[1])*0.85,deeper=F=>hold(F.per*(deep-F.from),F.held);   /* half his chest's depth, as bodyMake cuts his shirt */
-  return U.sitPose={of:S,tilt:by(S.tilt)*R,elbow:by(S.elbow)*R,back:by(S.back),straight:S.straight*R,fore:deeper(S.fore),tuck:deeper(S.tuck),look:S.look*R,
+  return U.sitPose={of:S,tilt:by(S.tilt)*R,elbow:by(S.elbow)*R,back:by(S.back),straight:by(S.straight)*R,fore:deeper(S.fore),room:by(S.fore.room),tuck:deeper(S.tuck),least:by(S.lean.least)*R,most:by(S.lean.most)*R,look:by(S.look)*R,neck:by(S.neck),
     hold:Object.keys(S.hold).reduce((H,k)=>{H[k]={};Object.keys(S.hold[k]).forEach(q=>{H[k][q]=by(S.hold[k][q]);});return H;},{})};}
 /* the head turned back up by what the back and hips lean past `look`, `k` of the way (1 seated, less as he gets on or off) */
-function t3SitHead(B,k){const J=B.userData.joints,up=Math.max(0,J.hips.rotation.x+J.spine.rotation.x-t3SitPose(B).look)*k,share=t3RidePose().neck;
+function t3SitHead(B,k){const J=B.userData.joints,Z=t3SitPose(B),up=Math.max(0,J.hips.rotation.x+J.spine.rotation.x-Z.look)*k,share=Z.neck;
   J.neck.rotation.x=-share*up;J.head.rotation.x=-(1-share)*up;}
 /* THE WAIST BENDS. All he wears on his torso (shirt, collar and tie, apron, jacket) is one stiff piece each, hung on his back's
    joint, so a lean swung its hem back and down through the cover behind the seat. While he is seated each piece is cut along level
@@ -1889,7 +1906,7 @@ function t3HandsOff(B){const U=B.userData;if(!U.holding)return;U.holding=false;[
    (SITPOSE.back) opens his arms, not his lean, so the grips are taken that much nearer here. Worked out in his own frame once for a body and a place of
    the grips in it, and kept on the body (B.userData.lean): his proportions are the body's own (a body is made again when they
    change, t3Body), and the grips sit in the same place in his frame wherever the motorbike stands and whichever way it faces */
-function t3BikeLean(B,G){const J=B.userData.joints,sp=J.spine,keep=sp.rotation.x,tilt=J.hips.rotation.x,R=Math.PI/180,E=t3RidePose().lean,least=E.least*R-tilt,most=E.most*R-tilt,bend=t3SitPose(B).elbow;
+function t3BikeLean(B,G){const J=B.userData.joints,sp=J.spine,keep=sp.rotation.x,tilt=J.hips.rotation.x,Z=t3SitPose(B),least=Z.least-tilt,most=Z.most-tilt,bend=Z.elbow;
   const back=t3SitBack(B,t3BikeModel())/(B.scale.y||1),g={l:B.worldToLocal(G.l.clone()),r:B.worldToLocal(G.r.clone())};g.l.z-=back;g.r.z-=back;const key=[g.l,g.r].map(v=>v.toArray().map(n=>n.toFixed(4)).join(",")).join("|")+"|"+J.hips.position.y.toFixed(4)+"|"+[tilt,bend,least,most].map(n=>n.toFixed(5)).join("|");
   const C=B.userData.lean;if(C&&C.key===key)return C.a;
   const far=(s,a)=>{sp.rotation.x=a;sp.updateMatrixWorld(true);return B.worldToLocal(J["shoulder_"+s].getWorldPosition(new THREE.Vector3())).distanceTo(g[s]);};

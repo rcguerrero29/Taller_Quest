@@ -468,7 +468,11 @@ left, +z its front, up from the floor, in squares):
 | `front` | the way it points |
 
 That is all a motorbike of about the same shape needs: a taller bar, a lower seat or pegs further back move the hands, the hips and the feet,
-and the way on and off with them. Where the bar is out of a rider's reach the rider sits further forward, so no elbow opens past 140 degrees.
+and the way on and off with them. Where the bar is out of a rider's reach the rider sits further forward, as far as the middle of the seat, so no
+elbow opens past 140 degrees. **How far that goes:** every build the
+creator can make holds the grips up to 0.04 of a square further forward than the library's, 0.07 further back, 0.09 higher, 0.08 lower, or 0.05 wider
+or 0.07 narrower; most hold them at twice that. Beyond it the shortest riders' arms come out straight and the hand leaves the grip. A bar further
+forward needs a pose that sets riders nearer (`fore`); one much higher is out of the shortest riders' reach whatever the pose.
 **A model may bring a pose of its own**, `pose`, a small table laid over the common one. It says only what it wants otherwise, by the
 common names; what it leaves out is the common setting, and a model with no `pose` is ridden by the common ones whole:
 
@@ -480,8 +484,12 @@ cruiser.pose={tilt:{mid:4,held:[3,6]},          /* the hips tipped less */
 ```
 
 The names are the rows of `SITPOSE` (`tilt` · `elbow` · `back` · `straight` · `fore` · `tuck` · `lean` · `look` · `neck`), `hold` (`HANDHOLD`: how the
-hands lie on the grips, `seated` and `stand`), and `walk`, `on` and `off` (`MOUNTWALK`, `MOUNTON`, `MOUNTOFF`: the movement on and off). A row by
-build says a number for the middle build and what height and width add; one number alone is that number for everybody. A model with a much higher
+hands lie on the grips, `seated` and `stand`), and `walk`, `on` and `off` (`MOUNTWALK`, `MOUNTON`, `MOUNTOFF`: the movement on and off). Every setting may
+be said two ways, a number for everybody or a row by build: `mid` for the middle build, `less` and `more` for a whole height less and more, `wide` for a
+whole width more, `both`, and `held`, the least and most it may be. What a row leaves out is the common row's, its `held` too, so a `mid` outside that says
+a `held` of its own. Three rows are otherwise: `fore` and `tuck` are worked out from the chest (`from`, `per`, `held`), and a number is that number for every
+body; `lean` has two ends, `least` and `most`, and a number is both, so everybody leans exactly so. A name, a word or a missing number the table has
+no use for is said once in the console and the common setting stays. A model with a much higher
 cover behind the seat needs an `off` of its own, or the leg goes through the cover. Which model stands in a world is not asked yet:
 `t3BikeModel` answers the library's one, and a second is answered there. Held by `node test/lib/rider.js`, sentence 5, on made-up models.
 

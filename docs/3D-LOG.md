@@ -2352,13 +2352,18 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   grip the hand is set first and the arm reaches to it, the elbow turned out about the line from shoulder to wrist (`HANDHOLD`). How far
   back a rider sits is `SITPOSE.back`, less where an arm would open past 140 degrees, and the trousers are dented to the shape of the cover behind the seat where
   they lean on it (`t3SitPress`). What a motorbike says about itself, and a table of its own: `docs/NEW-WORLD.md`, *A motorbike of another shape*.
-- **Checked.** `test/lib/rider.js`, new, plain node, seven sentences; the made-up models are inside it alone. Red first on the engine before, and forty-two planted
+- **Checked.** `test/lib/rider.js`, new, plain node, seven sentences; the made-up models are inside it alone. Red first on the engine before, and fifty-four planted
   faults, each red. `test/lib/bike-3d.js`, sentences 13, 17, 20 and 25: the hand where the wrist was, the seat and the elbows as asked.
 - **Measured.** Hips 0.0350, 0.0550, 0.0679 and 0.0597 behind the seat's middle (the tallest and the widest have a small step forward of their own, for the depth of the
   body); lean 21.7, 13.0, 11.0 and 24.0; elbows 135, 120, 110 and 107, turned out 66, 57, 44 and 40 degrees. Nobody goes into the cover behind the seat.
   On the way on and off the near arm goes no deeper into the shirt than before.
-- **Cost**: a hand is 488 triangles, two a person, where the ball was 168; no draw call more. Twelve people of twelve builds share eight shapes of hand. While somebody rides, the seat of the trousers is cut
+- **Cost**: a hand is 488 triangles, two a person, where the ball was 140; no draw call more. Twelve people of twelve builds share eight shapes of hand. While somebody rides, the seat of the trousers is cut
   finer, 288 triangles to about 2300, once as the rider comes to the seat.
+- **After a second reading.** On thick arms the round end of the forearm, bare or in its sleeve, came out through the back of the hand (by up to 0.59 of a hand);
+  it is flatter now, and the sleeve, or the jacket's cuff, ends straight across the wrist. The first time a build got on there was a short stutter: a closed
+  hand that lies slantwise on the bar took about 12 ms to make and takes about 2. A model's own table may say any setting as a number or a row by build, and
+  one that says nothing usable is told so and ridden by the common ones.
 - **Not done.** The widest rider's arms still touch the belly, and the tallest and the widest sit against the cover behind the seat. Standing beside the
   motorbike the near forearm still passes through the shirt, as before, a little less. Pulling the hood, seen close from behind, the finger tips
-  come through the cloth. No check tells the bar's slant stretched with the hand from one that is not. How a grip or a petal sits in the hand was chosen by eye.
+  come through the cloth. The shortest people on the thinnest limbs
+  have hands too small to close all the way round a grip. No check tells the bar's slant stretched with the hand from one that is not. How a grip or a petal sits in the hand was chosen by eye.
