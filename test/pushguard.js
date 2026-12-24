@@ -46,6 +46,12 @@
    `gh repo create --source . --push` among them (test/authors.js). The empty-repository question above is still
    asked of the remote the push names, at its fetch URL (`git ls-remote`), not of the URL the push goes to.
 
+   WHAT IT IS HANDED (2026-12-24). A push is also checked by hand, by feeding this hook the command, so a badly
+   formed request is as likely as a bad push. Until this day one it could not read was let through. Now nothing at
+   all, text that is not JSON, JSON that is no tool call, and a shell call (or a call that names no tool) with no
+   command are each refused, in a sentence that says what was wrong. A call that names a tool other than the shell
+   and carries no command pushes nothing, and passes as before.
+
    Run:  node test/pushguard.js --hook       (Claude Code's PreToolUse hook: reads the command on stdin)
          node test/pushguard.js --selftest   (stubs, then throwaway repositories in the system's temporary folder; no network) */
 const fs = require('fs');
@@ -281,6 +287,18 @@ function reasons(cmd, branchOf, headsOf, reach) {
 }
 const judge = (cmd, branchOf, headsOf, reach) => reasons(cmd, branchOf, headsOf, reach).map(r => r.why);
 
+/* what the hook was handed: { why } when it cannot be read; { cmd, cwd } otherwise, cmd null for a call to another
+   tool, which carries no command. The request itself is never quoted back */
+function handed(input) {
+  if (!String(input == null ? '' : input).trim()) return { why: 'it was handed nothing at all' };
+  let j; try { j = JSON.parse(input); } catch (e) { return { why: 'what it was handed is not readable JSON' }; }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return { why: 'what it was handed is JSON, but not a tool call' };
+  const cmd = (j.tool_input || {}).command, cwd = j.cwd || null;
+  if (typeof cmd === 'string' && cmd.trim()) return { cmd, cwd };
+  if (typeof j.tool_name === 'string' && j.tool_name && j.tool_name !== 'Bash') return { cmd: null, cwd };
+  return { why: 'the call it was handed holds no command' };
+}
+
 function selftest() {
   let total = 0; const bad = [];
   const mark = (ok, what, why) => { total++; console.log((ok ? '  ok   ' : '  FAIL ') + what + (ok ? '' : '  (' + why + ')')); if (!ok) bad.push(what); };
@@ -432,6 +450,30 @@ function selftest() {
   mark(d2.unknown && d2.alias, 'an alias from a directory the words do not tell is a push the address hook refuses', JSON.stringify(d2));
   mark(d3.pushes === 0, 'without the alias reader the same words are no push (so a hook must hand it in)', JSON.stringify(d3));
 
+  /* 2026-12-24: WHAT THE HOOK IS HANDED, run as Claude Code runs it, on stdin. One it cannot read is refused in its
+     own sentence (exit 2, which stops the call; a crash exits 1, which does not), and the rest pass as before */
+  const fed = input => require('child_process').spawnSync(process.execPath, [__filename, '--hook'], { input, encoding: 'utf8', timeout: 60000 });
+  const heard = r => 'exit ' + r.status + (r.error ? ' (' + r.error.code + ')' : '') + ': ' + (String(r.stderr || r.stdout).split('\n')[0] || 'nothing said');
+  const call = o => JSON.stringify(o), pushMain = 'git push origin main';
+  [['', 'it was handed nothing at all', 'empty input is refused'],
+    ['  \n', 'it was handed nothing at all', 'input of blanks alone is refused'],
+    [pushMain, 'what it was handed is not readable JSON', 'a bare command, not wrapped as a call, is refused'],
+    [call({ tool_name: 'Bash', tool_input: { command: pushMain } }).slice(0, -3), 'what it was handed is not readable JSON', 'a call cut off before its end is refused'],
+    ['null', 'what it was handed is JSON, but not a tool call', 'JSON that is no call (null) is refused'],
+    [call([pushMain]), 'what it was handed is JSON, but not a tool call', 'JSON that is no call (a list) is refused'],
+    ['{}', 'the call it was handed holds no command', 'a call with nothing in it is refused'],
+    [call({ tool_name: 'Bash', tool_input: {} }), 'the call it was handed holds no command', 'a shell call with no command is refused'],
+    [call({ tool_name: 'Bash', tool_input: { command: '' } }), 'the call it was handed holds no command', 'a shell call whose command is empty is refused'],
+    [call({ tool_name: 'Bash', tool_input: { command: ['git', 'push', 'origin', 'main'] } }), 'the call it was handed holds no command', 'a shell call whose command is a list, not text, is refused'],
+    [call({ command: pushMain }), 'the call it was handed holds no command', 'a command in the wrong place is refused']]
+    .forEach(([input, why, what]) => { const r = fed(input); mark(r.status === 2 && String(r.stderr).indexOf('PUSH REFUSED by test/pushguard.js: ' + why + ',') === 0, 'the hook: ' + what, heard(r)); });
+  [[call({ tool_name: 'Bash', tool_input: { command: 'ls -l' } }), 'an ordinary command passes'],
+    [call({ tool_input: { command: 'git status' } }), 'an ordinary command passes with no tool named, as a call fed by hand may be'],
+    [call({ tool_name: 'Read', tool_input: { file_path: 'notes.md' } }), 'a call to a tool that is not the shell passes, as before']]
+    .forEach(([input, what]) => { const r = fed(input); mark(r.status === 0 && !r.stderr, 'the hook: ' + what, heard(r)); });
+  const onto = fed(call({ tool_name: 'Bash', tool_input: { command: pushMain } }));
+  mark(onto.status === 2 && /this pushes to main/.test(onto.stderr), 'the hook: a readable call that pushes to main is refused for that, as before', heard(onto));
+
   /* THE SAME, ON REAL REPOSITORIES (2026-10-18): a made-up project with its own origin, an empty second repository,
      a clean copy, an unrelated repository, a full clone and a shallow clone, in the system's temporary folder, with
      git's own answers. Nothing is pushed; settings outside them are shut out */
@@ -547,11 +589,15 @@ if (require.main === module) {
   if (process.argv.includes('--selftest')) return void selftest();
   if (process.argv.includes('--hook')) {
     let input = ''; try { input = fs.readFileSync(0, 'utf8'); } catch (e) {}
-    let cmd = null, cwd = null;
-    try { const j = JSON.parse(input) || {}; cmd = (j.tool_input || {}).command; cwd = j.cwd || null; } catch (e) {}
+    const { why: unread, cmd, cwd } = handed(input);
+    if (unread) {
+      process.stderr.write('PUSH REFUSED by test/pushguard.js: ' + unread + ', so this check cannot say whether it pushes, nor where, and does not let it through.\n' +
+        'It reads one tool call as JSON on stdin: {"tool_name":"Bash","tool_input":{"command":"git push origin <branch>"},"cwd":"<directory>"}\n');
+      process.exit(2);
+    }
     /* a relative cd or -C starts at the hook's cwd; this checkout's own repository is the one this file is in */
     const L = live(cwd, ROOT);
-    if (typeof cmd !== 'string' || !isPush(cmd, { alias: L.reach.alias })) process.exit(0);
+    if (cmd === null || !isPush(cmd, { alias: L.reach.alias })) process.exit(0);
     let why;
     try { why = reasons(cmd, L.branchOf, L.headsOf, L.reach); }
     catch (e) { why = [{ kind: 'main', why: 'the push could not be read, so it is not waved through' }]; }
