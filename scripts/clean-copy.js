@@ -595,7 +595,7 @@ function checksOf(rules) {
       (r.find || []).forEach(f => { if (!(r.path && r.path[f])) checks.push({ r, re: replaceRe(r, f, ''), files: filesRe(r), twice: / /.test(f) }); });
       (r.pattern || []).forEach(p => checks.push({ r, re: patternRe(r, p, ''), files: filesRe(r), twice: true }));
     }
-    if (r.rule === 'drop') dropRes(r).forEach((re, i) => checks.push({ r, re, with: withRe(r), files: filesRe(r), twice: i >= (r.find || []).length || / /.test(r.find[i]) }));
+    if (r.rule === 'drop') dropRes(r).forEach((re, i) => checks.push({ r, re, with: withRe(r), files: filesRe(r), twice: i >= (r.find || []).length || / /.test(r.find[i]) || (r.with || []).some(w => / /.test(w)) }));
     if (r.path) Object.keys(r.path).forEach(k => checks.push({ r, re: new RegExp('(?<![A-Za-z0-9])' + esc(k) + '(?![A-Za-z0-9])', r.ci ? 'i' : '') }));
   });
   return checks;
@@ -1095,9 +1095,11 @@ function selftest() {
   const lines = (find, rs) => survivors([{ file: 'a.md', text: find.map(t => 'then ' + t + ' again').join('\n') }], rs).length;
   const own = { id: 9, kind: 'schedule', rule: 'replace', pattern: ['\\bPlo' + 'ndrel\\b'], to: '[x]' }, renamed = { id: 8, kind: 'home', rule: 'replace', find: [lo + '-den'], to: '[home]', path: { [lo + '-den']: 'den' } };
   const pair = { id: 5, kind: 'place', rule: 'replace', find: ['Two Words'], to: '[city]' }, half = { id: 41, kind: 'health', rule: 'drop', find: [T.sick], with: [T.who], note: 'N.' };
+  const dropped = { id: 42, kind: 'health', rule: 'drop', find: ['Two Glims'], pattern: ['\\bplo' + 'nk\\b'], note: 'N.' }, both = { id: 43, kind: 'health', rule: 'drop', find: [T.sick], with: ['Uma Trell'], note: 'N.' };
   const seenBy = { 'a pattern with its own word edges': lines(touched('Plo' + 'ndrel'), [own]), 'a folder name the map renames': lines(touched(lo + '-den'), [renamed]), 'two words joined by one': lines(['Two_Words', '_Two_Words_', 'x_Two_Words_y'], [pair]),
-    'a word a drop is limited by': lines([T.sick + ' and _' + T.who + '_'], [half]), 'once a line': lines(['Two Words and Two_Words'], [pair]), 'longer words': lines(inLonger.concat('Plo' + 'ndrels_a', 'Two_Wordsy'), RU.concat(own, pair)) };
-  mark(Object.values(seenBy).join() === '6,6,3,1,1,0', 'the read-back finds a word an underscore touches by every kind of rule: a pattern with its own word edges, a renamed folder, a term of two words, a drop\'s "with"; it names one place once, and no longer word', JSON.stringify(seenBy));
+    'a word a drop is limited by': lines([T.sick + ' and _' + T.who + '_'], [half]), 'a drop of two words': lines(['Two_Glims', '_Two_Glims_'], [dropped]), 'a drop\'s pattern with its own word edges': lines(touched('plo' + 'nk'), [dropped]),
+    'a drop limited by two words': lines([T.sick + ' and Uma_Trell'], [both]), 'once a line': lines(['Two Words and Two_Words'], [pair]), 'longer words': lines(inLonger.concat('Plo' + 'ndrels_a', 'Two_Wordsy'), RU.concat(own, pair)) };
+  mark(Object.values(seenBy).join() === '6,6,3,1,2,6,1,1,0', 'the read-back finds a word an underscore touches by every kind of rule: a pattern with its own word edges, a renamed folder, a term of two words, a drop\'s term of two words, its pattern and its "with", of one word or two; it names one place once, and no longer word', JSON.stringify(seenBy));
   /* conditional and scoped rules */
   const R2 = [{ id: 41, kind: 'health', rule: 'drop', find: [T.sick], with: [T.who, 'she'], note: 'N.' }];
   const C2 = compile(R2), c2 = s => cleanText(s, 'a.md', C2, () => {});
