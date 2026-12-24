@@ -1683,7 +1683,7 @@ const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvi
    its `points` its seat is, its grips (grip_l, grip_r), its footpegs (peg_l, peg_r) and the cover behind its seat (cover, its top; cover_front, its
    front edge), its `front`, and how thick a grip is from its middle (gripR).
    A MODEL'S OWN POSE. It may bring `pose`, a small table of the settings it wants otherwise than the common ones, by the same names: a row of SITPOSE
-   (tilt, elbow, fore, back, tuck, look, neck, lean), `hold` (HANDHOLD), or `walk`, `on` and `off` (MOUNTWALK, MOUNTON, MOUNTOFF). What a row does not say
+   (tilt, elbow, back, straight, fore, tuck, look, neck, lean), `hold` (HANDHOLD), or `walk`, `on` and `off` (MOUNTWALK, MOUNTON, MOUNTOFF). What a row does not say
    is the common row's, and a model that brings no table is ridden by the common ones: a motorbike of about the same shape needs none, since the
    hands, the seat, the feet and the way on and off follow its points. A table that is changed is another table, never the old one written over */
 function t3BikeModel(){const M=typeof SHAPES==="object"&&SHAPES?SHAPES.motorbike:null;return typeof M==="function"&&M.points?M:null;}
@@ -1711,8 +1711,8 @@ function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
    body a little forward of that (THE RIDING POSE), and on a motorbike whose rear cover comes nearer the middle of its seat than SITPOSE.fore.room,
    that much further forward, so his back is as far from it. t3BikeSeat and t3BikeMount both ask here, so the movement ends where the ride begins */
 function t3SitAt(B,lib){const[x,y,z]=lib.points.seat,c=lib.points.cover_front,F=t3RidePose().fore;return [x,y,z+t3SitPose(B).fore-t3SitBack(B,lib)+(c?Math.max(0,F.room-(z-c[2])):0)];}
-/* how far behind the seat's middle body B sits on motorbike `lib`: what SITPOSE.back says, or, where that would leave an arm straighter than its
-   `straight` (thin arms, or a bar further from the seat), only so far that it is not, so every rider's hands reach whatever the motorbike. He is set
+/* how far behind the seat's middle body B sits on motorbike `lib`: what SITPOSE.back says, or, where that would leave an arm straighter than
+   SITPOSE.straight (thin arms, or a bar further from the seat), only so far that it is not, so every rider's hands reach whatever the motorbike. He is set
    over the seat's middle in the motorbike's own frame, leaned as he will ride and measured there; worked out once for a body and a motorbike */
 function t3SitBack(B,lib){const U=B.userData,Z=t3SitPose(B),P=lib.points,was=U.sitBack;if(was&&was.of===Z.of&&was.at===P)return was.back;
   const keep={of:Z.of,at:P,back:0};U.sitBack=keep;if(!P.grip_l||!P.grip_r)return keep.back=Z.back;
@@ -1737,7 +1737,8 @@ function t3SitBack(B,lib){const U=B.userData,Z=t3SitPose(B),P=lib.points,was=U.s
 const SITPOSE={
   tilt:{mid:10,less:12,more:-12,held:[9,13]},       /* degrees the hips are tipped forward: 13 for the shortest rider, 10, 9 for the tallest */
   elbow:{mid:120,less:60,more:-8,held:[118,135]},   /* degrees at the elbow, 180 being straight, that his lean is worked out from, for the wrist on the grip and him over the seat's middle (t3BikeLean): 135, 120, 118. With `back` and the hands closed on the grips the elbows come to about 135, 120 and 110, and 107 for the widest rider */
-  back:{mid:0.055,less:-0.08,more:0.06,wide:0.0286,held:[0,0.07],straight:140},   /* squares he sits behind the seat's middle (mq-v393): 0.035 for the shortest rider, 0.055, 0.07 for the tallest, and 0.065 for the widest. The tallest and the widest then sit against the cover behind the seat, so it goes no further; `straight`, the degrees no elbow opens past, for which a rider sits less far back (t3SitBack) */
+  back:{mid:0.055,less:-0.08,more:0.06,wide:0.0286,held:[0,0.07]},   /* squares he sits behind the seat's middle (mq-v393): 0.035 for the shortest rider, 0.055, 0.07 for the tallest, and 0.065 for the widest. The tallest and the widest then sit against the cover behind the seat, so it goes no further */
+  straight:140,                                     /* degrees no elbow opens past: a rider whose arms would sits less far back (t3SitBack) */
   fore:{from:0.151,per:0.25,held:[0,0.025],room:0.074},   /* squares the hips sit ahead of the seat's middle: `per` for each square the chest is deeper than `from`, so the back of a deep body clears the rear cover; `room`, how far behind the seat's middle that cover starts where these numbers were measured (t3SitAt) */
   tuck:{from:0.1275,per:4,held:[0,0.1]},            /* the share the front of his clothes is drawn in while he sits, `per` for each square his chest is deeper than `from`, the middle rider's: a taller chest would touch the bodywork and the grips in front of it (measured there: SITWAIST) */
   lean:{least:0,most:40},                           /* the least and most degrees he leans from upright, his hips' tilt and his back's together (t3BikeLean) */
@@ -1746,7 +1747,7 @@ const SITPOSE={
 function t3SitPose(B){const U=B.userData,S=t3RidePose();if(U.sitPose&&U.sitPose.of===S)return U.sitPose;
   const {height:h,width:w}=U.skel.build,R=Math.PI/180,hold=(v,[a,b])=>Math.max(a,Math.min(b,v)),by=r=>typeof r==="number"?r:hold(r.mid+(h<1?(r.less||0)*(1-h):(r.more||0)*(h-1))+((r.wide||0)+(r.both||0)*Math.max(0,h-1))*Math.max(0,w-1),r.held||[-Infinity,Infinity]);
   const deep=Math.abs(U.skel.joints.shoulder_l[1])*0.85,deeper=F=>hold(F.per*(deep-F.from),F.held);   /* half his chest's depth, as bodyMake cuts his shirt */
-  return U.sitPose={of:S,tilt:by(S.tilt)*R,elbow:by(S.elbow)*R,back:by(S.back),straight:(S.back.straight||180)*R,fore:deeper(S.fore),tuck:deeper(S.tuck),look:S.look*R,
+  return U.sitPose={of:S,tilt:by(S.tilt)*R,elbow:by(S.elbow)*R,back:by(S.back),straight:S.straight*R,fore:deeper(S.fore),tuck:deeper(S.tuck),look:S.look*R,
     hold:Object.keys(S.hold).reduce((H,k)=>{H[k]={};Object.keys(S.hold[k]).forEach(q=>{H[k][q]=by(S.hold[k][q]);});return H;},{})};}
 /* the head turned back up by what the back and hips lean past `look`, `k` of the way (1 seated, less as he gets on or off) */
 function t3SitHead(B,k){const J=B.userData.joints,up=Math.max(0,J.hips.rotation.x+J.spine.rotation.x-t3SitPose(B).look)*k,share=t3RidePose().neck;
@@ -3077,7 +3078,7 @@ function handOnBar(B,s,G,ax,w,thick,H){const J=B.userData.joints,wr=J["wrist_"+s
      hand straight below his shoulder there is no hanging to turn from, so toward there it goes over to where any other reach has it */
   const base=B.getWorldQuaternion(new THREE.Quaternion()).invert(),lean=base.multiply(sh.parent.getWorldQuaternion(new THREE.Quaternion())),dir=sh.parent.worldToLocal(at.clone()).sub(sh.position).normalize().applyQuaternion(lean);
   const hang=new V(0,-1,0).addScaledVector(dir,dir.y).normalize().applyAxisAngle(dir,sd*H.swing*R).applyQuaternion(lean.clone().invert()),k=hsm(0.45,0.9,Math.sqrt(Math.max(0,1-dir.y*dir.y)));
-  /* an arm that would open further than SITPOSE.back.straight comes to its full length little by little, a hair short of the grip: at full length an
+  /* an arm that would open further than SITPOSE.straight comes to its full length little by little, a hair short of the grip: at full length an
      elbow leaps for the least step of the hand, and standing beside a motorbike he is as far from its grips as his arm is long */
   const T=sh.parent.worldToLocal(at.clone()).sub(sh.position),L=el.position.length()+wr.position.length(),l=T.length(),from=0.95*L;
   if(l>from)at.copy(sh.parent.localToWorld(T.multiplyScalar((from+(L-from)*(1-Math.exp((from-l)/(L-from))))/l).add(sh.position)));

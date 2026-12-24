@@ -453,6 +453,38 @@ rails and stops, with plain floor beside it). `ride` is exactly `true` or it is 
 way out that says nothing, the map's travel, the tram) still gets him off first. Read only where a motorbike is parked; say
 nothing and nothing changes. Held by `node test/lib/bike-3d.js --index index.html`, sentence 21.
 
+**A motorbike of another shape** (mq-v393; room for one, and none is built) — whoever rides is posed from what the motorbike says
+about itself, never from numbers about the one the library has today (`engine/engine3d.js`, grep `WHAT A MOTORBIKE SAYS ABOUT ITSELF`).
+A model is a shape in `engine/shapes.js`, a function that answers its parts, and it keeps on that function, in its own frame (+x its
+left, +z its front, up from the floor, in squares):
+
+| It says | What for |
+|---|---|
+| `points.seat` | the middle of the seat, where the hips go |
+| `points.grip_l` `grip_r`, and `gripR` | the middle of each grip and how thick it is from its middle: the hands close round it |
+| `points.peg_l` `peg_r` | the footpegs, where the feet rest |
+| `points.cover` `cover_front` | the cover behind the seat, its top and its front edge: the leg swings over it, and the rider sits no nearer to it |
+| `points.axle_front` `axle_rear`, `wheels` | what turns as it rolls |
+| `front` | the way it points |
+
+That is all a motorbike of about the same shape needs: a taller bar, a lower seat or pegs further back move the hands, the hips and the feet,
+and the way on and off with them. Where the bar is out of a rider's reach the rider sits further forward, so no elbow opens past 140 degrees.
+**A model may bring a pose of its own**, `pose`, a small table laid over the common one. It says only what it wants otherwise, by the
+common names; what it leaves out is the common setting, and a model with no `pose` is ridden by the common ones whole:
+
+```js
+cruiser.pose={tilt:{mid:4,held:[3,6]},          /* the hips tipped less */
+  elbow:{mid:140,held:[135,150]},              /* the back leans less: only as far as straighter arms ask */
+  back:0.03,                                    /* everybody this far behind the seat's middle */
+  hold:{seated:{swing:35}}};                    /* the elbows less far out */
+```
+
+The names are the rows of `SITPOSE` (`tilt` · `elbow` · `back` · `straight` · `fore` · `tuck` · `lean` · `look` · `neck`), `hold` (`HANDHOLD`: how the
+hands lie on the grips, `seated` and `stand`), and `walk`, `on` and `off` (`MOUNTWALK`, `MOUNTON`, `MOUNTOFF`: the movement on and off). A row by
+build says a number for the middle build and what height and width add; one number alone is that number for everybody. A model with a much higher
+cover behind the seat needs an `off` of its own, or the leg goes through the cover. Which model stands in a world is not asked yet:
+`t3BikeModel` answers the library's one, and a second is answered there. Held by `node test/lib/rider.js`, sentence 5, on made-up models.
+
 **`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
 `const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a
 whole or a half tile and given once (the ring closes itself), `wall` its sides, `cap` its roof, `h` how tall in tiles. Every tile

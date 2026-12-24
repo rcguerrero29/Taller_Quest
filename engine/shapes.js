@@ -1015,7 +1015,9 @@ const SHAPES=(function(){
      WHAT A LATER STEP READS, kept on the function as the street's pieces keep `.walk` (all frozen):
        · every part says what it is (`part`); the two wheels are their own parts, "wheel_front" and "wheel_rear", each to
          be turned about its own axle (points.axle_front, points.axle_rear, an axle along x);
-       · `.points`: where a rider sits (seat), holds on (grip_l, grip_r) and puts his feet (peg_l, peg_r), and the axles;
+       · `.points`: where a rider sits (seat), holds on (grip_l, grip_r) and puts his feet (peg_l, peg_r), the cover behind the
+         seat (cover, cover_front), and the axles; `.gripR`, how thick a grip is. A rider is posed from these alone, and a
+         motorbike of another shape may add `.pose`, settings of its own (docs/NEW-WORLD.md, "A motorbike of another shape");
        · `.front`: the way it points, [0,0,1];
        · `.tops`: the parts whose tops face the sky (the seat, the fairing's top, the spine's cover, the tail, the two
          mudguards), so a later layer of snow or rain can find them. The mirrors are not among them: they face the rider.
