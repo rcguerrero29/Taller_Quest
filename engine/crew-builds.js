@@ -287,9 +287,12 @@ const crewOffered=L=>L.builds.map(crewBuild).filter(b=>b&&!b.retired);
 const crewSeen=()=>camMode==="3d"&&typeof THREE!=="undefined"&&typeof T3!=="undefined"&&!T3.fail;
 const crewGone=L=>{const n=crewOffered(L).length;return [crewWord("gone"),n>1?crewWord("goneMany"):n?crewWord("goneOne"):""].filter(Boolean).join(" ");};
 function crewTell(L){const s=crewSt[L.id],b=s&&crewOf(L,s.b);if(!b)return;s.t=1;const seen=crewSeen();toast(sayAs(L.crew,crewWord(seen?"here":"hereFlat",crewName(b.name))),seen?3200:5200);}
-/* the line that said it was waiting, taken down where it is up or still to come: it is no longer so. What stood behind it is shown */
-function crewUnsay(L){const m=sayAs(L.crew,crewWord("wait")),el=$("toast");toastQ=toastQ.filter(q=>q[0]!==m);toastHeld=toastHeld.filter(q=>q[0]!==m);
-  if(!el.classList.contains("on")||el.textContent!==m)return;clearTimeout(toastT);el.classList.remove("on");
+/* the line that says it is waiting, kept by lot as it was said: the language may change while it is up */
+const crewWaits=Object.create(null);
+function crewWait(L){const m=sayAs(L.crew,crewWord("wait"));(crewWaits[L.id]||(crewWaits[L.id]=new Set())).add(m);toast(m,3600);}
+/* and taken down where it is up or still to come: it is no longer so. What stood behind it is shown */
+function crewUnsay(L){const M=crewWaits[L.id],el=$("toast");if(!M)return;delete crewWaits[L.id];toastQ=toastQ.filter(q=>!M.has(q[0]));toastHeld=toastHeld.filter(q=>!M.has(q[0]));
+  if(!el.classList.contains("on")||!M.has(el.textContent))return;clearTimeout(toastT);el.classList.remove("on");
   if(toastQ.length){const[a,d]=toastQ.shift();toastShow(a,d);}}
 /* ---------- A PICTURE OF A BUILD, for the page ----------
    Drawn once by the 3D camera's own renderer into a picture of its own off the screen, as the body's preview is (engine3d.js,
@@ -323,17 +326,18 @@ function crewPic(b,W,H){const key=b.id+"|"+W+"|"+H;if(crewPics.has(key))return c
 function crewDoc(lotId){const L=crewLot(lotId),v=crewView;crewView=null;if(!L)return [{p:crewWord("none")}];
   const s=crewSt[L.id],now=s?crewOf(L,s.b):null,up=!!crewStands(L),offered=crewOffered(L),one=offered.length===1?offered[0]:null;
   const go=(id,mine)=>{crewView=id?{lot:L.id,id,mine:!!mine}:null;const fs=wasFs;docOpen(docCur,docBack);wasFs=wasFs||fs;crewFocus();};   /* the full screen he came from is still owed to him */
-  const flat=crewSeen()?[]:[{note:crewWord("flat")}],last=up&&now.retired?[{note:crewWord("last")}]:[];   /* what cannot come back is said before the buttons that take it away */
+  const flat=crewSeen()?[]:[{note:crewWord("flat")}],last=up&&now.retired?[{note:crewWord("last")}]:[];   /* what cannot come back is said right after the line that names it, and before the buttons that take it away */
+  const named=last.length?[{p:crewWord("up",crewName(now.name))}].concat(last):[];
   const show=b=>{const pic=crewPic(b,560,392);return [{h:crewName(b.name)},{p:crewName(b.tell)}].concat(pic?[{art:(g,W,H)=>{g.imageSmoothingEnabled=true;g.drawImage(pic,0,0,W,H);},aspect:0.7,kv:[[crewWord("pic"),crewName(b.name)]]}]:[]);};
   const put=(b,k)=>({btn:crewWord(k),run:()=>{const r=crewPick(L.id,b.id);$("docClose").click();
-    if(r===true)crewTell(L);else if(r==="waiting")toast(sayAs(L.crew,crewWord("wait")),3600);}});
+    if(r===true)crewTell(L);else if(r==="waiting")crewWait(L);}});
   if(v&&v.lot===L.id&&!one){const b=offered.find(q=>q.id===v.id);
-    if(b)return show(b).concat(v.mine?[{note:crewWord("mine")}]:[],up&&now.id===b.id?[{note:crewWord("that")}]:last.concat(put(b,"build")),[{btn:crewWord("back"),run:()=>go(null)}],flat);}
+    if(b)return show(b).concat(v.mine?[{note:crewWord("mine")}]:[],up&&now.id===b.id?[{note:crewWord("that")}]:named.concat(put(b,"build")),[{btn:crewWord("back"),run:()=>go(null)}],flat);}
   const say=!s?crewWord(one?"one":offered.length?"empty":"none"):!now?crewGone(L):!up?crewWord("waiting",crewName(now.name)):
     crewWord("up",crewName(now.name))+(now.retired?"":" "+crewWord(offered.some(b=>b.id!==now.id)?"swap":"take"));
-  return [{p:say}].concat(one?show(one):offered.length?[{grid:offered.map(b=>({pic:()=>{const c=crewPic(b,216,184);if(c)Object.assign(c.style,{width:"108px",height:"92px"});return c;},
+  return [{p:say}].concat(last,one?show(one):offered.length?[{grid:offered.map(b=>({pic:()=>{const c=crewPic(b,216,184);if(c)Object.assign(c.style,{width:"108px",height:"92px"});return c;},
       label:crewName(b.name),sub:crewName(b.tell),aria:crewName(b.name)+". "+crewName(b.tell),on:!!now&&now.id===b.id,run:()=>go(b.id)}))}]:[],
-    last,one?(now&&now.id===one.id?[]:[put(one,"buildOne")]):offered.length?[{btn:crewWord("choose"),run:()=>{const o=offered.filter(b=>!now||b.id!==now.id),b=DICE.pick("world",o.length?o:offered);go(b.id,true);}}]:[],
+    one?(now&&now.id===one.id?[]:[put(one,"buildOne")]):offered.length?[{btn:crewWord("choose"),run:()=>{const o=offered.filter(b=>!now||b.id!==now.id),b=DICE.pick("world",o.length?o:offered);go(b.id,true);}}]:[],
     now?[{btn:crewWord("clear"),run:()=>{crewClear(L.id);go(null);}}]:[],flat);}
 /* the page drawn again in place: the keyboard's place goes to its first button, not back to the top of the game */
 function crewFocus(){const b=$("docBody").querySelector("button");if(b)try{b.focus({preventScroll:true});}catch(e){}}

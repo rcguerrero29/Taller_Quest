@@ -81,7 +81,7 @@ function nodeHalf() {
   const second = (g, more) => { g.lots.push(Object.assign({}, L(g), { id: 'far', x: 10, y: 7, w: 2, h: 1, step: [9, 7] }, more)); };
   const him = (t, w) => t.people.find(p => p.world === w && p.who === 'cbmason');
   let ran = 0;
-  /* [rule, what it is, plant, 'build' (refused alone) or 'lot' (removed alone) or 'all'] */
+  /* [rule, what it is, plant, 'build' (refused alone) or 'lot' (removed alone) or 'all'] ; two rules in a list: one thing said under each, in that order */
   const P = [
     ['kind', 'a build with a function in it', g => { red(g).stages[0].say = () => { ran++; }; }, 'build'],
     ['kind', 'a part that is a getter', g => { Object.defineProperty(p0(g), 'x', { enumerable: true, get() { ran++; return 0; } }); }, 'build'],
@@ -100,6 +100,7 @@ function nodeHalf() {
     ['id', 'a lot named with a capital', g => { L(g).id = 'Corner'; }, 'lot'],
     ['id', 'two lots with one name', g => { second(g, { id: 'cb-lot' }); }, 'second'],
     ['id', 'a lot that offers the same build twice', g => { L(g).builds = ['red', 'blue', 'red']; }, 'lot'],
+    [['colour', 'id'], 'a lot left with no sound build', g => { p0(g).c = 'red'; L(g).builds = ['red']; }, 'bare'],
     ['id', 'two builds with one name', g => { g.builds.builds.push(LOOK('blue', '#111111')); }, 'none'],
     ['id', 'a lot that offers a build nobody wrote', g => { L(g).builds.push('ghost'); }, 'none'],
     ['shape', 'a part of a shape there is none of', g => { p0(g).s = 'teapot'; }, 'build'],
@@ -144,9 +145,12 @@ function nodeHalf() {
     ['who', 'a lot where a door sets you down', (g, t) => { t.places[0].y = 5; }, 'lot'],
     ['who', 'a lot under the motorbike', (g, t) => { t.places[1].x = 7; t.places[1].y = 4; }, 'lot'],
     ['who', 'a builder nobody knows', g => { L(g).crew = 'ghost'; }, 'lot'],
+    ['who', 'a builder with no name in the pack, who stands there', (g, t) => { t.people.push({ world: 'cb', x: 10, y: 3, who: 'ghost', still: true }); L(g).crew = 'ghost'; }, 'lot'],
     ['who', 'a builder who is not in that world', (g, t) => { t.people.shift(); }, 'lot'],
     ['who', 'a step inside the lot', g => { L(g).step = [5, 4]; }, 'lot'],
     ['who', 'a step in a wall', g => { L(g).step = [0, 4]; }, 'lot'],
+    ['who', 'a step on a wall right beside its lot', g => { Object.assign(L(g), { x: 1, step: [0, 4] }); }, 'lot'],
+    ['who', 'a step written with three numbers', g => { L(g).step = [4, 5, 1]; }, 'lot'],
     ['who', 'a step far from its lot', g => { L(g).step = [2, 7]; }, 'lot'],
     ['who', 'a step at the corner of its lot', g => { L(g).step = [4, 3]; }, 'lot'],
     ['who', 'a step where somebody stands', (g, t) => { t.people.push({ world: 'cb', x: 4, y: 5, who: 'cbsitter', still: true }); }, 'lot'],
@@ -156,16 +160,18 @@ function nodeHalf() {
     ['way', 'a lot that shuts the way past somebody who stands in the other half of it', (g, t) => { t.people.push({ world: 'gap', x: 3, y: 2, who: 'cbsitter', still: true }); small(g, { world: 'gap', x: 4, y: 2, w: 1, h: 1, step: [4, 1] }); }, 'lot'],
     ['way', 'a second lot that shuts the way the first one left', g => { small(g, { world: 'ring', x: 1, y: 3, w: 1, h: 1, step: [1, 2] }); second(g, { x: 5, y: 3, w: 1, h: 1, step: [5, 2] }); }, 'second'],
     ['way', 'a lot that walls in its own builder', (g, t) => { Object.assign(him(t, 'nook'), { x: 3, y: 1 }); small(g, { world: 'nook', x: 2, y: 2, w: 3, h: 1, step: [1, 2] }); }, 'lot'],
+    ['way', 'a lot that shuts the way past its own builder, one who walks about, in the other half of it', (g, t) => { Object.assign(him(t, 'gap'), { x: 3, y: 2, still: false }); small(g, { world: 'gap', x: 4, y: 2, w: 1, h: 1, step: [4, 1] }); }, 'lot'],
     ['way', 'a lot that walls in somebody else', (g, t) => { t.people.push({ world: 'nook', x: 3, y: 1, who: 'cbsitter', still: true }); small(g, { world: 'nook', x: 2, y: 2, w: 3, h: 1, step: [1, 2] }); }, 'lot'],
   ];
   const rules = ['kind', 'key', 'id', 'shape', 'colour', 'count', 'size', 'place', 'text', 'floor', 'who', 'way'];
   rules.filter(r => !P.some(p => p[0] === r)).forEach(r => F.push('no plant asks the rule ' + r));
   P.forEach(([rule, what, plant, goes]) => { let r; try { r = ask((g, t) => { plant(g, t); }); } catch (e) { F.push(what + ': the rules threw, ' + e.message); return; }
-    if (r.said.length !== 1 || r.said[0].rule !== rule) F.push(what + ' was to be refused once, under ' + rule + ', and was said: ' + (said(r) || 'nothing'));
+    const want = [].concat(rule); if (r.said.map(s => s.rule).join() !== want.join()) F.push(what + ' was to be refused once, under ' + want.join(' and then ') + ', and was said: ' + (said(r) || 'nothing'));
     const lots = r.lots.length, offers = lots ? r.lots[0].builds.join() : '';
     if (goes === 'build' && (lots !== 1 || !/^blue/.test(offers))) F.push(what + ': the lot was to stay, offering the rest, and offers ' + JSON.stringify(offers));
     if (goes === 'lot' && lots !== 0) F.push(what + ': the lot was to be removed, and stands');
     if (goes === 'lot' && r.builds.length !== 3) F.push(what + ': the builds were to be left alone, and ' + r.builds.length + ' of 3 are');
+    if (goes === 'bare' && (lots || r.builds.length !== 2)) F.push(what + ': the lot was to be removed and the other two builds left alone, and there are ' + lots + ' lot(s) and ' + r.builds.length + ' builds');
     if (goes === 'retired' && offers !== 'red,blue') F.push(what + ': the lot was to stay, offering the rest, and offers ' + JSON.stringify(offers));
     if (goes === 'second' && (lots !== 1 || r.lots[0].id !== 'cb-lot')) F.push(what + ': the first was to stay and the second go');
     if (goes === 'none' && lots !== 1) F.push(what + ': the lot was to stay, and is gone');
@@ -350,12 +356,19 @@ function inPage(HATES) { const R = window.__crewR = [], say = m => R.push(m), J 
     docOpen('cbdoc'); reads(at1); if (!has(S.up(b.name[l])) || !has(S.take) || has(S.swap)) say(at1 + ' once it stands says ' + body.textContent.slice(0, 120)); if (bt().length !== 1 || !byText(S.clear)) say(at1 + ' once it stands has the buttons ' + J(bt().map(q => q.textContent)));
     if (byText(S.clear)) byText(S.clear).click(); if (crewSt[ID]) say(at1 + ' does not clear the lot'); $('docClose').click();
     crewRestore({ [ID]: { b: 'old-name', s: 0, t: 1 } }); docOpen('cbdoc'); reads(at1); if (!has(S.gone) || !has(S.goneOne) || has(S.goneMany) || !byText(S.buildOne) || byText(S.clear)) say(at1 + ' after a look no longer made says ' + body.textContent.slice(0, 160)); $('docClose').click(); crewRestore(); });
+  /* one build is offered and another, no longer made, stands: the warning is about the one standing, so it comes before the new one's name and picture */
+  CREW.lots = Object.freeze([Object.freeze(Object.assign(Object.create(null), L, { builds: Object.freeze(['blue', 'old']) }))]);
+  ['en', 'es'].forEach(l => { lang = l; const S = CREWSAY[l]; crewRestore({ [ID]: { b: 'old', s: 2, t: 1 } }); docOpen('cbdoc'); reads('the page of one build with another standing');
+    const seq = [...body.children].map(k => k.textContent.trim()), a1 = seq.indexOf(S.up(crewBuild('old').name[l])), w1 = seq.indexOf(S.last), n1 = seq.indexOf(crewBuild('blue').name[l]), pic1 = body.querySelector('canvas');
+    if (a1 < 0 || w1 !== a1 + 1 || n1 < w1 || !pic1 || !byText(S.buildOne)) say('in ' + l + ', with one build offered and one no longer made standing, the line that it cannot come back was to follow the line that names the one standing, before the new one and its picture, and the page reads ' + J(seq)); $('docClose').click(); crewRestore(); });
   CREW.lots = Object.freeze([Object.freeze(Object.assign(Object.create(null), L, { builds: Object.freeze(['old']) }))]); docOpen('cbdoc'); reads('the page with nothing to offer'); if (bt().length || body.textContent.indexOf(CREWSAY[lang].none) < 0) say('the page of a lot with nothing to offer says ' + body.textContent.slice(0, 120)); $('docClose').click();
   CREW.lots = lots0;
   /* 12, a build no longer made says so before it can be lost; one that is made does not */
   ['en', 'es'].forEach(l => { lang = l; const S = CREWSAY[l], has = t => body.textContent.indexOf(t) >= 0; crewRestore({ [ID]: { b: 'old', s: 2, t: 1 } });
     docOpen('cbdoc'); reads('the page'); const note = [...body.querySelectorAll('p')].find(q => q.textContent === S.last), clr = byText(S.clear); if (!note || !clr || !(note.compareDocumentPosition(clr) & 4)) say('in ' + l + ', the page lets him clear a build no longer made without saying first that it cannot come back'); if (has(S.swap) || has(S.take)) say('in ' + l + ', the page says a build no longer made can be changed whenever he likes');
-    byText(crewBuild('red').name[l]).click(); if (!has(S.last)) say('in ' + l + ', another look can take the place of a build no longer made without a word'); $('docClose').click();
+    const over = () => { const q = [...body.querySelectorAll('p')].find(k => k.textContent === S.last), b4 = q && q.previousElementSibling; return !!b4 && b4.textContent.trim() === S.up(crewBuild('old').name[l]); };   /* the line just above it names the one it is about */
+    if (!over()) say('in ' + l + ', the line that a build is no longer made does not follow the line that names the one standing');
+    byText(crewBuild('red').name[l]).click(); if (has(S.last) && !over()) say('in ' + l + ', beside another look, the line that a build is no longer made does not say it is the one standing that is meant'); if (!has(S.last)) say('in ' + l + ', another look can take the place of a build no longer made without a word'); $('docClose').click();
     crewPick(ID, 'red'); docOpen('cbdoc'); if (has(S.last)) say('in ' + l + ', the page says a build that is made is no longer made'); if (!has(S.swap)) say('in ' + l + ', the page does not say it can be changed'); $('docClose').click(); crewClear(ID); });
   /* 12, the pictures: one a look, and nothing of them left in the 3D camera; with no 3D, words */
   lang = 'en'; crewPick(ID, 'red'); up(); crewPics.clear(); const mem = () => J([T3.renderer.info.memory.geometries, T3.renderer.info.memory.textures, T3.tintables.length, T3.group.children.length]), m0 = (docOpen('cbdoc'), mem());
@@ -366,6 +379,10 @@ function inPage(HATES) { const R = window.__crewR = [], say = m => R.push(m), J 
   ['en', 'es'].forEach(l => { lang = l; const S = CREWSAY[l]; quiet(); at(6, 4); docOpen('cbdoc'); byText(crewBuild('red').name[l]).click(); byText(S.build).click(); if (el.textContent.indexOf(S.wait) < 0 || !el.classList.contains('on')) say('in ' + l + ', a build that has to wait does not say so: ' + el.textContent);
     toastQ.push(['Another line', 900]); at(4, 7); crewBeat(); if (!crewStands(L)) say('in ' + l + ', the build that waited did not go up'); if (el.classList.contains('on') && el.textContent.indexOf(S.wait) >= 0) say('in ' + l + ', the build stands and the screen still says it waits');
     if (el.textContent !== 'Another line' || !toastQ.some(q => q[0].indexOf(S.here(crewBuild('red').name[l])) >= 0)) say('in ' + l + ', the line behind the one taken down was lost, or the build going up was not said: ' + J([el.textContent, toastQ])); crewClear(ID); });
+  /* and in the words it was said in: he chooses, the language changes, he chooses again, and neither line outlives the wait */
+  [['en', 'es'], ['es', 'en']].forEach(([l, o]) => { quiet(); at(6, 4); [l, o].forEach(k => { lang = k; docOpen('cbdoc'); byText(crewBuild('red').name[k]).click(); byText(CREWSAY[k].build).click(); });
+    const lines = () => (el.classList.contains('on') ? [el.textContent] : []).concat(toastQ.map(q => q[0])).filter(q => [l, o].some(k => q.indexOf(CREWSAY[k].wait) >= 0)), n1 = lines().length; at(4, 7); crewBeat();
+    if (n1 !== 2 || !crewStands(L)) say('a build that has to wait, chosen in ' + l + ' and again in ' + o + ', was said ' + n1 + ' time(s), or did not go up'); if (lines().length) say('the language changed from ' + l + ' to ' + o + ' while a build waited, and once it stands the screen still says it waits: ' + J(lines())); crewClear(ID); });
   /* 14, the flat cameras: every square it shuts is marked and none beside it is, and he says where it shows */
   const shot = () => { draw(); const T2 = ctx.getTransform(), d = ctx.getImageData(0, 0, cv.width, cv.height).data; return (X, Y) => { const p = T2.transformPoint(new DOMPoint(X, Y)), i = (Math.round(p.y) * cv.width + Math.round(p.x)) * 4; return d[i] + ',' + d[i + 1] + ',' + d[i + 2]; }; };
   lang = 'en'; quiet(); ['top', 'front', 'iso'].filter(c2 => CAMS.includes(c2)).forEach(c2 => { at(4, 7); camSet(c2); const a = shot(); crewPick(ID, 'red'); const b = shot(); crewClear(ID); const z = shot(), off = { top: 0, front: 0, iso: 0 };
