@@ -252,8 +252,8 @@ function crewRestore(cb){crewSt=Object.create(null);crewView=null;const kept=cre
       const at=[L.step];for(let y=L.y-1;y<=L.y+L.h;y++)for(let x=L.x-1;x<=L.x+L.w;x++)if(!crewOn(L,x,y))at.push([x,y]);
       const to=at.find(([x,y])=>!isSolid(x,y));if(to){px=fx=to[0];py=fy=to[1];moving=false;held=null;}}});
   crewStamp();
-  if(!gone.length&&!lost.length)return;const mine=crewSt;
-  setTimeout(()=>{if(crewSt!==mine)return;   /* a new game was begun meanwhile */
+  if(!gone.length&&!lost.length)return;
+  setTimeout(()=>{   /* asked of the game as it is by then: a new one begun meanwhile has nothing of this and is told nothing */
     gone.forEach(L=>{const s=crewSt[L.id];if(!s||s.t||crewOf(L,s.b))return;s.t=1;toast(sayAs(L.crew,crewGone(L)),4600);});
     const l=lost.filter(id=>crewSt[id]&&!crewSt[id].t);l.forEach(id=>{crewSt[id].t=1;});if(l.length)toast(crewWord("lost"),4600);
     save();},1500);}

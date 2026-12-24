@@ -416,17 +416,28 @@ if (require.main === module) (async () => {
   process.exitCode = F.length ? 1 : 0;
 })();
 
-/* PLANTED (2026-12-24, 32 faults, each alone in a copy outside the repository, run there as `node test/lib/crew-builds.js` for the
-   rules and with `--index index.html` for the rest; every one red, two of them only after this check was sharpened):
-   · each of the twelve rules made to refuse nothing: red under its own plants ("a colour by name was to be refused once, under
-     colour, and was said: nothing").
-   · in the way: the player, a person stepping there, the star dog, the motorbike, each not asked: "with the star dog on the lot,
-     choosing answered true …; it waits". The end of a step not asked: "the player walked off the lot and the build he chose never
-     went up".
+/* PLANTED (2026-12-24, 108 faults, each alone in a copy outside the repository, run there as `node test/lib/crew-builds.js` for the
+   rules (34) and with `--index index.html` for the rest (74); every one red, four of them only after this check was sharpened):
+   · each of the twelve rules made to refuse nothing, and each clause on its own: the words of a build, of a stage, a stage's word,
+     its passing parts, `retired`; two lots of one name, a build offered twice, none or thirteen offered; a tram's stop and its row;
+     lots touching; a step not beside, at a corner, or where somebody stands; the builder walled in, somebody else walled in, a
+     second lot asked as if the first were open; markup; half a square. Red under its own rule ("a step at the corner of its lot was
+     to be refused once, under who, and was said: nothing").
+   · somebody moved to make room. In the way: the player, a person stepping there, the star dog, the cat, the pigeon, the parrot, the motorbike, the ball, sticks
+     and bowls, where a thrown one will land, a bowl half over it, a floor changed since: "with a dog's stick lying there on the lot,
+     choosing answered true …; it waits". The end of a step not asked: "the build he chose never went up".
+   · what is said: fifteen Spanish lines taken out one at a time, one left empty, one that forgets its name, a missing one said as
+     "undefined"; the line that waits left up, the line behind it lost; a flat camera told he can see it, a page with no 3D too.
+   · the save: said before it is said, said each time, a lot that is gone unsaid or forgotten, a look replaced by another; names every
+     object has, 33 letters and nine lots let through; a player saved on the lot sent home; a new game keeping the build.
+   · the flat cameras: no boards in each of the three, an empty lot marked, one square short, one over.
+   · the page: one build that asks to choose, "Build it" missing or offered over itself, a build no longer made cleared without a word
+     or with the word under the button, "Clear" with nothing there, no picture, a blank one, a picture that leaves its target, its mesh
+     or the camera behind, "You choose" starting a build.
    · clearing leaves a square shut; a rewind forgets the lot; the old mesh left in the scene; the old materials left on the time of
-     day's list; the swap building the whole scene again; a build left off the list of what hides him: each by its own sentence.
-   · the save: names every object has, 33 letters and nine lots let through; a look no longer made replaced by another; a player
-     saved on the lot sent home ("comes back at hq (10,11), and the lot's step is cb (4,5)"); a new game keeping the build.
-   · a pack with no lots loading the file, and reading `cb`: one red each. "You choose" starting a build: red on the page.
+     day's list; the swap building the whole scene again; a build left off the list of what hides him; a pack with no lots loading
+     the file, and reading `cb`.
    · FIRST GREEN, then sharpened: somebody moved to make room (the rewind a few lines on put him back before he was looked at; now
-     asked before it), and the passing parts of a stage left standing (they were lower than the roof; now they are higher). */
+     asked before it), the passing parts of a stage left standing (they were lower than the roof; now they are higher), a lot at half
+     a square (its own parts reached out of it first; now it is three and a half wide), and a line in the engine that stopped the last
+     game's news in a new one, which nothing could tell from the line after it: it was taken out. */
