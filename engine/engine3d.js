@@ -1846,12 +1846,12 @@ function t3BikeHands(B,seat){const J=B.userData.joints,lib=t3BikeModel(),P=lib&&
   t3BikeHold(B,G,{l:1,r:1},1);}
 /* both hands on grips G (world points, by side), each by its weight `w`, closed round the grip, which runs toward the other one. `k`: how far into the
    seated pose he is; standing over the bar as he gets on or off, his hands come down onto it from above (HANDHOLD.stand) and turn to the seated
-   hold as he sits, the slant in a few steps, since each is a shape of hand of its own (handShared). Seated, the bar lies slantwise across his palm and
+   hold as he sits, smoothly, and the shape of the hand to its slant in a few steps, since each is a shape of its own (handShared). Seated, the bar lies slantwise across his palm and
    his elbows point outward (`swing`; handOnBar says what each number is); the rows go by his build as SITPOSE's do */
 const GRIPR=0.0126;   /* how thick a grip is taken to be on a motorbike that does not say */
 const HANDHOLD={seated:{phi:{mid:0,less:20,more:-20,wide:28.6,held:[-5,15]},psi:{mid:28,less:-12},swing:{mid:57,less:36,more:-48,wide:-48.6,held:[40,66]},slide:{mid:0,less:-0.024,more:-0.024,wide:0.002,both:-0.08}},
-  stand:{phi:-50,psi:0,swing:27,slide:0}};
-function t3BikeHold(B,G,w,k){const lib=t3BikeModel(),{stand:A,seated:Z}=t3SitPose(B).hold,at=q=>A[q]+(Z[q]-A[q])*k,H=k>=1?Z:{phi:at("phi"),psi:Math.round(at("psi")/7)*7,swing:at("swing"),slide:at("slide")},ax=G.r.clone().sub(G.l).normalize();
+  stand:{phi:-80,psi:0,swing:27,slide:0.012}};
+function t3BikeHold(B,G,w,k){const lib=t3BikeModel(),{stand:A,seated:Z}=t3SitPose(B).hold,at=q=>A[q]+(Z[q]-A[q])*k,H=k>=1?Z:{phi:at("phi"),psi:at("psi"),shape:Math.round(at("psi")/7)*7,swing:at("swing"),slide:at("slide")},ax=G.r.clone().sub(G.l).normalize();
   B.userData.holding=true;
   ["l","r"].forEach(s=>{if(w[s]>0)handOnBar(B,s,G[s],s==="l"?ax:ax.clone().negate(),Math.min(1,w[s]),lib.gripR||GRIPR,H);else{B.userData.joints["wrist_"+s].rotation.set(0,0,0);handPose(B,s,"rest");}});B.updateWorldMatrix(true,true);}
 /* his hands off the grips, open and hanging straight on their arms again: nothing of the hold is left on him however he left the motorbike */
@@ -3077,9 +3077,13 @@ function handOnBar(B,s,G,ax,w,thick,H){const J=B.userData.joints,wr=J["wrist_"+s
      hand straight below his shoulder there is no hanging to turn from, so toward there it goes over to where any other reach has it */
   const base=B.getWorldQuaternion(new THREE.Quaternion()).invert(),lean=base.multiply(sh.parent.getWorldQuaternion(new THREE.Quaternion())),dir=sh.parent.worldToLocal(at.clone()).sub(sh.position).normalize().applyQuaternion(lean);
   const hang=new V(0,-1,0).addScaledVector(dir,dir.y).normalize().applyAxisAngle(dir,sd*H.swing*R).applyQuaternion(lean.clone().invert()),k=hsm(0.45,0.9,Math.sqrt(Math.max(0,1-dir.y*dir.y)));
+  /* an arm that would open further than SITPOSE.back.straight comes to its full length little by little, a hair short of the grip: at full length an
+     elbow leaps for the least step of the hand, and standing beside a motorbike he is as far from its grips as his arm is long */
+  const T=sh.parent.worldToLocal(at.clone()).sub(sh.position),L=el.position.length()+wr.position.length(),l=T.length(),from=0.95*L;
+  if(l>from)at.copy(sh.parent.localToWorld(T.multiplyScalar((from+(L-from)*(1-Math.exp((from-l)/(L-from))))/l).add(sh.position)));
   armReach(B,s,at,w,new V(sd*0.5,-1,-0.2).lerp(hang,k));B.updateWorldMatrix(true,true);
   const own=el.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(Q);wr.rotation.set(0,0,0);wr.quaternion.slerp(own,w);
-  handPose(B,s,w>0.7?"grip":"rest",thick,H.psi*R);}
+  handPose(B,s,w>0.7?"grip":"rest",thick,(H.shape===undefined?H.psi:H.shape)*R);}
 /* THE ONE MAKER: joints as Object3Ds named for themselves, and on each the part it carries, each part saying what it wears.
    Every size is read off the skeleton (its joints, its limbs, its head) and the build it was made for, never typed here
    apart from the share of a part that overlaps the next, so the parts meet at the joints whatever the build.
