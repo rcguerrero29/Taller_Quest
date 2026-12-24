@@ -11,7 +11,8 @@
    4. HIS JAW'S EDGE IS GONE BEFORE HIS EAR: just in front of his ear the skin turns under in a curve, not at an edge.
    5. NO HARD STEP AT HIS NAPE: from the back of his skull to his collar his outline runs in one curve, no ledge and no corner.
    6. HIS FACE IN PROFILE IS KEPT: brow, cheek and lip where they were, and his chin at its own height.
-   In every pose (standing, two moments of a step, looking down and up, turned aside, seated and leaning to a motorbike's bar):
+   In every pose (standing, two moments of a step, looking down and up, turned aside, seated on a motorbike and leaning to its bar, and
+   seated with his hips tilted and his neck and head turned back up):
    7. HIS NECK HOLDS HIS HEAD TO HIS BODY: its top goes where his head goes, its foot stays in his collar, and no daylight shows
       between the two.
    At both ends of each choice he has over his head and neck:
@@ -26,6 +27,10 @@
    14. NO RIM OF COLLAR UNDER A RAISED HOOD: seen from behind, the hood comes down to his collar without stepping out at its foot.
    15. THE LIGHT BODY'S HEAD IS WHERE HIS IS: the plain shapes that stand in for him far away, or while his body is made, have their head as
        high, as far forward and as far back as his, so nothing jumps when he takes over.
+   On every build (as narrow and as wide as he goes, his head and his neck at both their ends):
+   16. HIS NECK GOES DOWN INTO HIS SHIRT: its foot ends inside it, and no skin of it lies on the outside of his shirt, behind or beside.
+   And of his hair again, in every pose:
+   17. HAIR THAT FALLS STAYS ON HIS BACK: turned, nodding, looking up or riding, his shirt never comes through it, and it does not swing off.
    And what it costs:
    9. A HEAD ALREADY WORKED OUT IS NOT WORKED OUT AGAIN: counted in powers taken, never timed; and his neck is few points.
 
@@ -83,7 +88,8 @@ const POSES = [
   ['walking, a foot ahead', () => {}, 0.4], ['walking, his feet passing', () => {}, 1.9],
   ['looking down', J => J.head.rotation.set(0.45, 0, 0)], ['looking up', J => J.head.rotation.set(-0.35, 0, 0)],
   ['looking down and to the side', J => J.head.rotation.set(0.25, -0.5, -0.12)],
-  ['seated on a motorbike, leaning to its bar', J => { J.spine.rotation.x = 0.28; J.head.rotation.x = -0.22; ['l', 'r'].forEach(s => { J['upleg_' + s].rotation.x = -1.25; J['knee_' + s].rotation.x = 1.35; J['shoulder_' + s].rotation.x = -1.05; }); }]];
+  ['seated on a motorbike, leaning to its bar', J => { J.spine.rotation.x = 0.28; J.head.rotation.x = -0.22; ['l', 'r'].forEach(s => { J['upleg_' + s].rotation.x = -1.25; J['knee_' + s].rotation.x = 1.35; J['shoulder_' + s].rotation.x = -1.05; }); }],
+  ['seated on a motorbike, his hips tilted and his head up', J => { J.hips.rotation.x = 0.2; J.spine.rotation.x = 0.12; J.neck.rotation.x = -0.12; J.head.rotation.x = -0.15; ['l', 'r'].forEach(s => { J['upleg_' + s].rotation.x = -1.4; J['knee_' + s].rotation.x = 1.35; J['shoulder_' + s].rotation.x = -1.05; }); }]];
 function make(X, body, pose, look, maker) { const C = X.E.bodyChoicesOf(body), S = X.E.bodySkeleton('person', C), B = X.E[maker || 'bodyMake'](S, Object.assign({}, LOOK, look, { body: C }), C);
   X.E.t3BodyPose(B, pose && pose[2] || 0, !!(pose && pose[2])); if (pose) pose[1](B.userData.joints); B.updateMatrixWorld(true); return { B, r: S.head }; }
 /* every point of a part where the graphics card draws it: moved by the joints that hold it, where more than one does */
@@ -91,6 +97,12 @@ function drawn(X, m) { const p = m.geometry.attributes.position, out = new Float
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (m.isSkinnedMesh) m.boneTransform(i, v); v.applyMatrix4(m.matrixWorld); out[3 * i] = v.x; out[3 * i + 1] = v.y; out[3 * i + 2] = v.z; } return out; }
 const partsOf = B => { const k = { skull: null, neck: [], shirt: [], ears: [] }; B.traverse(o => { if (!o.isMesh || !o.visible) return; const w = o.userData.wears, j = o.parent.name;
     if (j === 'head' && w === 'skin' && !k.skull) k.skull = o; else if (j === 'neck' && (w === 'skin' || w === 'shade')) k.neck.push(o); else if (j === 'spine' && w === 'shirt') k.shirt.push(o); else if (w === 'ear') k.ears.push(o); }); return k; };
+
+/* how far a point of the world stands out of his shirt (below 0, inside it), in head radii: his shirt is a capsule, and is read as one, its size and its place its own */
+function shirtOf(X, B, r) { const m = partsOf(B).shirt.find(o => o.geometry.type === 'CapsuleGeometry'); if (!m || !(m.geometry.parameters.height > 0)) return null; const p = m.geometry.parameters, h = p.height / 2, I = m.matrixWorld.clone().invert(), v = new X.T.Vector3();
+  const k = m.getWorldScale(new X.T.Vector3()), at = (x, y, z) => v.set(x, y, z).applyMatrix4(I);
+  return { out: (x, y, z) => { at(x, y, z); const e = v.y - Math.max(-h, Math.min(h, v.y)), d = Math.hypot(v.x, e, v.z) || 1e-6, u = (1 - p.radius / d); return Math.hypot(v.x * u * k.x, e * u * k.y, v.z * u * k.z) * Math.sign(u) / r; },
+    down: (x, y, z) => { at(x, y, z); return (h + p.radius - v.y) * k.y / r; }, behind: (x, y, z) => at(x, y, z).z < 0 }; }   /* down: how far under the top of his shirt; behind: on his back's side of it */
 
 /* ---- as seen from his left side ---- */
 const D = 0.02, Z0 = -1.6, Y0 = -2.2, NZ = 160, NY = 185, row = y => Math.round((y - Y0) / D), yOf = j => Y0 + j * D, zOf = i => Z0 + i * D;
@@ -126,7 +138,11 @@ function pieces(X, B, r, wears) { const K = partsOf(B), v = new X.T.Vector3(), M
       at = k => Math.hypot(q.getX(k), q.getY(k), q.getZ(k)) / r, k = j * W + i; return (at(k) * (1 - b) + at(k + 1) * b) * (1 - c) + (at(k + W) * (1 - b) + at(k + W + 1) * b) * c; };
   const out = []; (wears === 'hood' ? B : B.userData.joints.head).traverse(o => { if (!o.isMesh || !o.visible || o.userData.wears !== wears) return; const p = drawn(X, o), l = []; for (let i = 0; i < p.length; i += 3) { v.set(p[i], p[i + 1], p[i + 2]).applyMatrix4(M).divideScalar(r).sub(new X.T.Vector3(0, 0.7, 0)); const d = v.length() || 1e-6; l.push([v.x, v.y, v.z, d - skin(v.x, v.y, v.z, d)]); } out.push(l); }); return out; }
 /* 10: the styles made of pieces, and how far the furthest of them may start from his skin (a ponytail's band sits on the hair, not on the skin); 12: the styles that fall down his back */
+const NECKLOW = 0.6;   /* 16: how far under his shirt's top the last of his neck's skin may show, in radii */
 const APART = [['spiky', 0.06], ['edgar', 0.06], ['mullet', 0.06], ['long', 0.06], ['pony', 0.2]], FALLS = ['long', 'mullet'];
+
+/* 16: the builds his neck is asked on: how wide he is, how big his head and how thick his neck, each at its ends in the table of his choices */
+const BUILDS = X => { const e = k => { const R = X.E.bodyRows('person').find(q => q.key === k); return R ? [R.min, R.max] : [1]; }, L = []; e('width').forEach(width => e('head').concat(1).forEach(head => e('neckw').concat(1).forEach(neckw => L.push({ width, head, neckw })))); return L; };
 
 const f2 = v => v === null || v === undefined ? 'nowhere' : v.toFixed(2);
 /* the choices over his head and neck, and what each moves: its measure, and which way up it goes */
@@ -136,7 +152,7 @@ const MOVES = [
   ['jaw', 'his jaw is no wider', 0.05, S => S.wide(-0.5)], ['chin', 'his chin is no lower', 0.06, S => -lowest(S.V)], ['cheeks', 'his cheekbones are no wider', 0.03, S => S.wide(-0.15)],
   ['crown', 'the top of his head is no higher', 0.05, S => S.top], ['skullw', 'his skull is no wider', 0.03, S => S.wide(0.35)], ['skulld', 'his skull goes no further back', 0.05, S => -skullBack(S.V)]];
 
-/* only: what a planted fault is asked, so it is asked quickly: `faces`, and in `parts` s (standing), p (poses), c (choices), h (his hair), w (what he wears), k (what it costs) */
+/* only: what a planted fault is asked, so it is asked quickly: `faces`, and in `parts` s (standing), p (poses), b (his build), c (choices), h (his hair), t (his hair in every pose), w (what he wears), k (what it costs) */
 function ask(X, say, only) { const has = q => !only || only.parts.includes(q); const bad = [], notes = [], P = m => bad.push(m);
   for (const face of only ? only.faces : FACES) { const W = WANT[face], on = 'the ' + face + ' head: ', { B, r } = make(X, { face }), V = side(X, B, r);
     if (!V || V.collar === null) { P(on + 'his skull, his neck, his shirt or his ears are missing, so nothing was measured'); continue; }
@@ -168,6 +184,13 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
       let hole = null; for (let j = VQ.collar + 2; j < row(-0.3); j++) { let i = 0; while (i < NZ && !VQ.who[j * NZ + i]) i++; let n = 0; while (i + n < NZ && VQ.who[j * NZ + i + n]) n++; if (n * D < 0.3) hole = [yOf(j), n * D]; }
       if (hole !== null) P(at + 'daylight shows through his neck: ' + f2(-hole[0]) + ' of a radius under the middle of his head only ' + f2(hole[1]) + ' of it holds together'); }
 
+    /* 16: his neck and his shirt, on every build */
+    if (has('b')) for (const b of BUILDS(X)) { const Q = make(X, Object.assign({ face }, b)), G = shirtOf(X, Q.B, Q.r), end = on + 'width ' + b.width + ', head ' + b.head + ', neck ' + b.neckw + ': '; if (!G) { P(end + 'his shirt is not there, so where his neck goes was not asked'); continue; }
+      const N = partsOf(Q.B).neck.map(m => drawn(X, m)); let lo = Infinity, foot = -9, skin = null; N.forEach(p => { for (let i = 1; i < p.length; i += 3) lo = Math.min(lo, p[i]); });
+      N.forEach(p => { for (let i = 0; i < p.length; i += 3) { const d = G.out(p[i], p[i + 1], p[i + 2]), u = G.down(p[i], p[i + 1], p[i + 2]); if (p[i + 1] < lo + 0.02 * Q.r) foot = Math.max(foot, d); if (d > 0 && (skin === null || u > skin)) skin = u; } });
+      if (!(foot <= -0.03)) P(end + 'the foot of his neck comes out of his shirt: it stands ' + f2(foot) + ' of a radius outside it, where it ends inside');
+      else if (skin === null || skin > NECKLOW) P(end + 'his neck lies on the outside of his shirt down to ' + f2(skin) + ' of a radius under its top, where it goes into it within ' + NECKLOW); }
+
     /* 8: each choice at its two ends */
     if (has('c')) for (const [key, words, least, get] of MOVES) { if (only && only.key && only.key !== key) continue; const R = X.E.bodyRows('person').find(q => q.key === key); if (!R) { P('the choice "' + key + '" is gone from the table of the body\'s choices'); continue; }
       if (R.needs === 'jaw' && face === 'round') continue;
@@ -189,6 +212,14 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
           if (back > 1.05) P(on + 'the hair "' + style + '" stands off his back: it reaches ' + f2(back) + ' of a radius behind the middle of his head, where it lies within 1.05'); } }
       let low = null; worn('cap').forEach(l => l.forEach(([x, y, z, o]) => { if (Math.abs(x) < 0.25 && z < -0.2 && o > -0.005) low = low === null ? y : Math.min(low, y); }));
       if (low === null || Math.abs(low + 0.42) > 0.07) P(on + 'behind, his short hair ends ' + f2(low === null ? null : -low) + ' of a radius under the middle of his head, where it comes down to 0.42'); }
+
+    /* 17: the hair that falls, in every pose: each of its points that lies behind him under his shirt's top as he stands, and where it is then */
+    if (has('t')) for (const style of FALLS) { const hairOf = pose => { const Q = make(X, { face }, pose, { style }), L = []; Q.B.traverse(o => { if (o.isMesh && o.visible && o.userData.wears === 'hair') L.push(drawn(X, o)); }); return { L, G: shirtOf(X, Q.B, Q.r) }; };
+      const S = hairOf(null), at = [], a3 = (p, i) => [p[i], p[i + 1], p[i + 2]]; if (S.G) S.L.forEach((p, k) => { for (let i = 0; i < p.length; i += 3) { const d = S.G.out(...a3(p, i)); if (S.G.down(...a3(p, i)) > 0 && S.G.behind(...a3(p, i)) && d > 0) at.push([k, i, d]); } });
+      if (at.length < 100) { P(on + 'the hair "' + style + '" has ' + at.length + ' points behind his shirt, so whether it stays there was not asked'); continue; }
+      for (const pose of POSES) { const Q = hairOf(pose); let n = 0, deep = 0, off = 0; at.forEach(([k, i, d0]) => { const d = Q.G.out(...a3(Q.L[k], i)); if (d < -0.02) n++; deep = Math.max(deep, -d); off = Math.max(off, d - d0); });
+        if (n) P(on + pose[0] + ', his shirt comes through the hair "' + style + '" on his back: ' + n + ' of its ' + at.length + ' points there are inside his shirt, the furthest ' + f2(deep) + ' of a radius');
+        if (off > 0.35) P(on + pose[0] + ', the hair "' + style + '" swings ' + f2(off) + ' of a radius off his back, where it stays on it'); } }
 
     /* 13 to 15: what he wears, and the light body */
     if (has('w')) { const far = (L, up) => { let m = null; L.forEach(l => l.forEach(q => { if (q[1] > up && (m === null || -q[2] > m)) m = -q[2]; })); return m; };
