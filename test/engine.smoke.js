@@ -10018,14 +10018,16 @@ function findChromium() {
     const fnv = (a, h) => { h = 2166136261; for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619) >>> 0; } return h; };
     /* ---- 1 · PAINTED ONCE, THE SAME PIXELS ---- */
     const base = { skin: '#C68B59', hair: '#2B1B12', shirt: '#3C6E9F', outfit: 'casual', pattern: 'plain' };
-    /* the look, and the fingerprints of its head's paint and of its parts as mq-v292 made them (measured 2026-11-22, before the change) */
+    /* the look, and the fingerprints of its head's paint and of its parts as mq-v292 made them (measured 2026-11-22, before the change),
+       and measured again 2026-12-24 as mq-v393 makes them: his head was drawn anew on his shoulders. The beards' paint follows his mouth
+       and his chin, which moved, and the round head is made of the same parts as the other two (its parts' numbers are theirs now) */
     const TYPED = [
-      ['cap hair and a beard', { ...base, style: 'cap', body: { beard: 'beard' } }, 3743275805, 2459211004],
-      ['braids and a beard', { ...base, style: 'braids', body: { beard: 'beard' } }, 3217614645, 2700081884],
-      ['a mullet and a beard', { ...base, style: 'mullet', body: { beard: 'beard' } }, 914405977, 4036678401],
-      ['a bald head and a beard', { ...base, style: 'bald', body: { beard: 'beard' } }, 3548820805, 1360020201],
-      ['a fade, an oval face and a goatee', { ...base, style: 'fade', body: { face: 'oval', beard: 'goatee' } }, 184842813, 3171321598],
-      ['a mullet, a square face and a moustache', { ...base, style: 'mullet', body: { face: 'square', beard: 'moustache' } }, 1616035617, 389615295]];
+      ['cap hair and a beard', { ...base, style: 'cap', body: { beard: 'beard' } }, 426321753, 3171321598],
+      ['braids and a beard', { ...base, style: 'braids', body: { beard: 'beard' } }, 231094921, 2655498334],
+      ['a mullet and a beard', { ...base, style: 'mullet', body: { beard: 'beard' } }, 3352533461, 389615295],
+      ['a bald head and a beard', { ...base, style: 'bald', body: { beard: 'beard' } }, 4232061905, 326180743],
+      ['a fade, an oval face and a goatee', { ...base, style: 'fade', body: { face: 'oval', beard: 'goatee' } }, 1818527181, 3171321598],
+      ['a mullet, a square face and a moustache', { ...base, style: 'mullet', body: { face: 'square', beard: 'moustache' } }, 846384021, 389615295]];
     const gc = HTMLCanvasElement.prototype.getContext, RD = Date, pn = performance.now.bind(performance);
     const make = lk => { const Ch = bodyChoicesOf(lk.body); let sheets = 0, B = null, ms = null;
       HTMLCanvasElement.prototype.getContext = function () { if (this.width === 256 && this.height === 128) sheets++; return gc.apply(this, arguments); };
@@ -10041,8 +10043,8 @@ function findChromium() {
       out.push(name + ': its head painted ' + r.sheets + ' time(s), fingerprints ' + r.skull + ' / ' + r.parts + ', made in ' + r.ms.toFixed(1) + ' ms');
       if (r.sheets > ONCE) P.push('making the body of a person with ' + name + ', the paint on their head is painted ' + r.sheets + ' times, where once is enough: the body takes longer to appear than it needs to');
       if (!r.painted) P.push('a person with ' + name + ' has no paint on their head at all: the skin shows where their hair and beard lie');
-      else if (r.skull !== wantSkull) P.push('a person with ' + name + ' looks different from before: the paint on their head is not the paint mq-v292 laid (fingerprint ' + r.skull + ', where it was ' + wantSkull + ')');
-      if (r.parts !== wantParts) P.push('a person with ' + name + ' looks different from before: their parts or their colours are not those mq-v292 made (fingerprint ' + r.parts + ', where it was ' + wantParts + ')');
+      else if (r.skull !== wantSkull) P.push('a person with ' + name + ' looks different from before: the paint on their head is not the paint mq-v393 laid (fingerprint ' + r.skull + ', where it was ' + wantSkull + ')');
+      if (r.parts !== wantParts) P.push('a person with ' + name + ' looks different from before: their parts or their colours are not those mq-v393 made (fingerprint ' + r.parts + ', where it was ' + wantParts + ')');
       times.push([name, r.ms]); }
     /* the world's own people: the person you steer and each named one, painted once too */
     const own = [['the person you steer', look]];
@@ -20118,6 +20120,11 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   /* MQ_ONLY_PEOPLE=1 asks only THE OTHER PEOPLE'S BODIES below, as 8a and 8b can be asked alone: everything before it in this part is
      passed over (mq-v303; a builder's red-first rounds on the people's checks took the whole part each time) */
   if (!process.env.MQ_ONLY_PEOPLE) {
+  /* ---- HIS HEAD ON HIS SHOULDERS ---- how far back his skull goes, his neck, his ear over his shoulder, his jaw's edge, his nape
+     and his face from the side, in every pose and at both ends of his choices: test/lib/heads.js, in plain node on the engine's own
+     text, so it is asked once and not at every page */
+  fails.push(...require('./lib/heads.js').ask(null, n => console.log('  heads: ' + n)).map(m => 'heads: ' + m));
+
   /* ---- THE PERSON YOU STEER STANDS AS A JOINTED BODY, ONLY WHERE THE WORLD ASKS (mq-v259) ----
      A world that names `person` in its own `BODYTAKE` list sees the person you steer, up close in the 3D camera, as a body of
      rounded parts hung on a skeleton of named joints (engine/engine3d.js, grep "THE JOINTED BODY"); farther than BODYNEAR
@@ -20553,6 +20560,14 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                     if (l.length() > R) c = d.multiplyScalar(R); }
                   else if (l.length() > q.radius) c = l.clone().setLength(q.radius); }
                 else if (g.type === 'BoxGeometry') c.set(Math.max(-q.width / 2, Math.min(q.width / 2, l.x)), Math.max(-q.height / 2, Math.min(q.height / 2, l.y)), Math.max(-q.depth / 2, Math.min(q.depth / 2, l.z)));
+                /* mq-v393: his skull and his neck are lists of points, of no shape with a name: a joint inside the skin (a line from it
+                   crosses the skin an odd number of times) is on the part, and one outside is as far off as the nearest of its points,
+                   each where it is drawn: his neck's are moved by the two joints that hold it */
+                else if (g.index && g.attributes.position) { const p = g.attributes.position, V = []; if (m.isSkinnedMesh) m.skeleton.update();
+                  for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); if (m.isSkinnedMesh) m.boneTransform(i, v); V.push(v); }
+                  const ray = new THREE.Ray(l.clone(), new THREE.Vector3(1, 0.0131, 0.0173).normalize()), hit = new THREE.Vector3(), ix = g.index.array; let n = 0;
+                  for (let t = 0; t < ix.length; t += 3) if (ray.intersectTriangle(V[ix[t]], V[ix[t + 1]], V[ix[t + 2]], false, hit)) n++;
+                  if (n % 2 === 0) c = V.reduce((x, v) => v.distanceToSquared(l) < x.distanceToSquared(l) ? v : x).clone(); }
                 else return Infinity;
                 return m.localToWorld(c).distanceTo(Pw); };
               const carries = (X, n) => { const j = X.getObjectByName(n); return j ? j.children.filter(o => o.isMesh && o.userData.wears && !/^(hair|eye|apron)$/.test(o.userData.wears)) : []; };
@@ -21046,9 +21061,9 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                two, one each side, showing to the camera from each side, and hair that may cover them is counted only; and each ear lies ON his head for
                every end of where it sits, how big it is and how far it stands off, each kind of ear, on each shape of head:
                some of it touching the skin and most of it outside it (not floating, not sunk).
-           M · HIS HEAD: the round head is the ball it was, every point of its skin one radius from its centre; every other shape
-               has a chin below the ball and is deeper front to back than it is wide, and from the side, from each side, shows a
-               neck under it (in the camera, D);
+           M · HIS HEAD: the round head has a skull under it and its face stays the roundest; every other shape has a chin lower
+               than the round head's; the back of every skull stops short of where a ball's would (test/lib/heads.js holds the
+               number), and from the side, from each side, a neck shows under it (in the camera, D);
                and on every shape his eyes, brows, nose and mouth lie on his face, each standing a little proud of the skin and
                inside the outline of his head seen from in front, at both ends of every measure of them and for each mouth.
            N · EVERY ROW MOVES WHAT IT NAMES: each measure of the table at its two ends makes a different body, and each word of
@@ -21111,6 +21126,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             const hashA = (a, h) => { for (let i = 0; i < a.length; i++) h = Math.imul(h ^ Math.round(a[i] * 1e4), 16777619) >>> 0; return h; };
             const sig = X => { const s = []; X.updateWorldMatrix(true, true); X.traverse(o => { if (!o.isMesh) return;
                 let h = hashA(o.matrixWorld.elements, 2166136261); h = hashA(o.geometry.attributes.position.array, h); if (o.geometry.index) h = hashA(o.geometry.index.array, h);
+                if (o.material.vertexColors && o.geometry.attributes.color) h = hashA(o.geometry.attributes.color.array, h);   /* a tint laid on its points: his chin's shadow (mq-v393) */
                 const im = sheet(o); if (im) h = hashA(im.getContext('2d').getImageData(0, 0, im.width, im.height).data, h);
                 s.push([o.parent && o.parent.name, o.userData.wears, o.visible ? 1 : 0, (o.userData.base || o.material.color).getHexString(), h].join(':')); }); return s.join('|'); };
             /* the skin of his head along a direction from its centre, in the skull's own frame: the ray from the centre through
@@ -21177,25 +21193,27 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             const MST = {};
             for (const face of FACES) { const X = make('bald', { face }), sk = skullOf(X), r = X.userData.r;
               if (!sk) { P.push('on the ' + face + ' head there is no skull to measure'); free(X); continue; }
-              const p = sk.geometry.attributes.position, v = new THREE.Vector3(); let dev = 0, x0 = 9, x1 = -9, y0 = 9, z0 = 9, z1 = -9;
-              for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); dev = Math.max(dev, Math.abs(v.length() / r - 1)); x0 = Math.min(x0, v.x / r); x1 = Math.max(x1, v.x / r); y0 = Math.min(y0, v.y / r); z0 = Math.min(z0, v.z / r); z1 = Math.max(z1, v.z / r); }
+              /* mq-v393: the back of every skull is drawn in, so how round a head is is asked of its front half, his face, as the
+                 mean distance of its skin from a ball; over the whole head no shape is near a ball any more, by design */
+              const p = sk.geometry.attributes.position, v = new THREE.Vector3(); let dev = 0, far = 0, sum = 0, n = 0, low = 9, z0 = 9;
+              for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const o = Math.abs(v.length() / r - 1); dev = Math.max(dev, o); if (v.z > 0) { sum += o; n++; far = Math.max(far, o); } if (v.z / r > 0.55) low = Math.min(low, v.y / r); z0 = Math.min(z0, v.z / r); }
               /* how wide he is at the jaw: the widest of his skin between half and seven tenths of a radius under his head's centre */
               let wj = 0; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y / r < -0.5 && v.y / r > -0.7) wj = Math.max(wj, Math.abs(v.x) / r); }
-              MST[face] = { dev, wj, y0 };
-              /* mq-v272: the round head has a skull under it. It is no longer a ball (off one by 3% of its radius or more: a jaw
-                 and a chin) and it stays the roundest head: within 16% of a ball, and nearer a ball and fuller at the jaw than
-                 every other shape (asked after the loop). (Written first as "narrower at the jaw than a ball": measured, the
-                 blend is wider there, 0.85 of a radius against a ball's 0.80, so that sentence asked for the wrong thing) */
+              MST[face] = { round: sum / n, wj, low };
+              /* mq-v272: the round head has a skull under it: it is no longer a ball (off one by 3% of its radius or more: a jaw
+                 and a chin), and its face stays the roundest: within 3.5% of a ball on the mean and 20% at its furthest
+                 spot, and nearer a ball than every other shape's (asked after the loop) */
               if (face === ROUND) { if (!(dev >= 0.03)) P.push('the round head is a plain ball again: its skin is off a ball by ' + (dev * 100).toFixed(1) + '% of its radius, where a skull under it gives it a jaw and a chin (3% or more)');
-                if (!(dev <= 0.16)) P.push('the round head is off a ball by ' + (dev * 100).toFixed(1) + '% of its radius, where it stays round (16% at most)');
- }
-              else { if (!(y0 < -1.02)) P.push('the ' + face + ' head has no chin below the ball: its lowest point is ' + (-y0).toFixed(2) + ' of a radius under its centre, where the round head\'s is 1');
-                if (!(z1 - z0 > x1 - x0)) P.push('the ' + face + ' head is ' + (x1 - x0).toFixed(2) + ' wide and only ' + (z1 - z0).toFixed(2) + ' deep, where a head is deeper front to back than it is wide'); }
+                if (!(far <= 0.2)) P.push('a spot of the round head\'s face is off a ball by ' + (far * 100).toFixed(1) + '% of its radius, where the furthest is 20% off at most');
+                if (!(MST[face].round <= 0.035)) P.push('the round head\'s face is off a ball by ' + (MST[face].round * 100).toFixed(1) + '% of its radius on the mean, where it stays round (3.5% at most)'); }
+              if (!(z0 > -0.7)) P.push('the back of the ' + face + ' skull stands ' + (-z0).toFixed(2) + ' of a radius behind its centre, where it stops at 0.7 at most and is not a ball behind');
               free(X); }
             if (MST[ROUND]) { FACES.filter(f => f !== ROUND && MST[f]).forEach(f => {
-                if (!(MST[ROUND].dev < MST[f].dev)) P.push('the round head is off a ball by ' + (MST[ROUND].dev * 100).toFixed(1) + '% of its radius and the ' + f + ' head by ' + (MST[f].dev * 100).toFixed(1) + '%, where the round head is the rounder');
-                if (!(MST[ROUND].wj > MST[f].wj)) P.push('the round head is ' + MST[ROUND].wj.toFixed(2) + ' of a radius wide at the jaw and the ' + f + ' head ' + MST[f].wj.toFixed(2) + ', where the round head is the fuller there'); });
-              N.push('his head off a ball, and its width at the jaw: ' + FACES.filter(f => MST[f]).map(f => f + ' ' + (MST[f].dev * 100).toFixed(1) + '% and ' + MST[f].wj.toFixed(2)).join('; ')); }
+                if (!(MST[ROUND].round < MST[f].round)) P.push('the round head\'s face is off a ball by ' + (MST[ROUND].round * 100).toFixed(1) + '% of its radius and the ' + f + ' head\'s by ' + (MST[f].round * 100).toFixed(1) + '%, where the round head is the rounder');
+                if (!(MST[f].low < MST[ROUND].low - 0.1)) P.push('the ' + f + ' head has no chin of its own: the lowest of its face is ' + (-MST[f].low).toFixed(2) + ' of a radius under its centre and the round head\'s ' + (-MST[ROUND].low).toFixed(2) + ', where it hangs a tenth or more lower'); });
+              if (MST.oval && !(MST[ROUND].wj > MST.oval.wj)) P.push('the round head is ' + MST[ROUND].wj.toFixed(2) + ' of a radius wide at the jaw and the oval head ' + MST.oval.wj.toFixed(2) + ', where the round head is the fuller there');
+              if (MST.oval && MST.square && !(MST.square.wj > MST.oval.wj)) P.push('the square head is ' + MST.square.wj.toFixed(2) + ' of a radius wide at the jaw and the oval head ' + MST.oval.wj.toFixed(2) + ', where the square jaw is the wider');
+              N.push('his face off a ball, its width at the jaw and its lowest: ' + FACES.filter(f => MST[f]).map(f => f + ' ' + (MST[f].round * 100).toFixed(1) + '%, ' + MST[f].wj.toFixed(2) + ' and ' + (-MST[f].low).toFixed(2)).join('; ')); }
             { const FM = ['eyesize', 'eyegap', 'noselen', 'nosew', 'noseout', 'mouthw'].map(k => [k, row(k)]), MR = row('mouth');
               FM.filter(([, r]) => !r).forEach(([k]) => P.push('his face has no measure ' + k + ', so it was not asked at its ends'));
               const cases = []; FACES.forEach(face => { FM.filter(([, r]) => r).forEach(([k, r]) => [r.min, r.max].forEach(v => cases.push([face, { [k]: v }, 'with his ' + say(k) + ' at its ' + (v === r.min ? 'least' : 'most') + ' (' + v + ')'])));
@@ -21388,9 +21406,14 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                his skin (the faded sides, the hair's own flat part), and the share of his skull painted his hair's colour, each to
                BROCPIN. A head with no pinned numbers is a failure. Measured 2026-11-15 on the code before this change; the round head's
                pins measured again 2026-11-16 (mq-v272), when it took a skull's basis and its hair came down the brow with its eyes: the
-               afro's lift, height, width and low reach, and the share of the broccoli cut's skull painted his hair's colour */
+               afro's lift, height, width and low reach, and the share of the broccoli cut's skull painted his hair's colour. And measured
+               again 2026-12-24 (mq-v393), when the back of every skull was drawn in over his neck and his hair came in with it: the
+               afro's lift on the round head and its low reach behind on the other two (its lowest point sits one step of the shell's
+               grid higher), the broccoli cut's faded and painted shares (there is less skull behind to be bare), and its roundness from
+               the side on the oval and the square head, 1.1 times what it reads there: the dome is the same, and the skull it is drawn
+               in with is flatter behind than before, so the two together are further from one ellipse */
             { const AFROEDGE = 0.05, TOL = 0.03, LOWTOL = 0.1, BROWTOL = 0.07, DEG = 180 / Math.PI, BIN1 = 5, BIN3 = 6,
-                AFROPIN = {round: {'lift': 0.717, 'top': 1.710, 'half': 1.423, 'low': {'left': -0.207, 'right': -0.207, 'behind': -0.438}}, oval: {'lift': 0.747, 'top': 1.714, 'half': 1.409, 'low': {'left': -0.207, 'right': -0.207, 'behind': -0.523}}, square: {'lift': 0.747, 'top': 1.714, 'half': 1.411, 'low': {'left': -0.207, 'right': -0.207, 'behind': -0.523}}}, BROCPIN = {round: {'brow': 0.307, 'sides': 0.795, 'paint': 0.361}, oval: {'brow': 0.379, 'sides': 0.755, 'paint': 0.428}, square: {'brow': 0.379, 'sides': 0.755, 'paint': 0.428}}, BROCCURL = {round: 0.0163, oval: 0.0156, square: 0.0156}, BROCROUND = {round: {front: 0.0226, side: 0.0551, above: 0.0431}, oval: {front: 0.0074, side: 0.0385, above: 0.0403}, square: {front: 0.0072, side: 0.0385, above: 0.0437}};
+                AFROPIN = {round: {'lift': 0.759, 'top': 1.710, 'half': 1.423, 'low': {'left': -0.207, 'right': -0.207, 'behind': -0.438}}, oval: {'lift': 0.747, 'top': 1.714, 'half': 1.409, 'low': {'left': -0.207, 'right': -0.207, 'behind': -0.406}}, square: {'lift': 0.747, 'top': 1.714, 'half': 1.411, 'low': {'left': -0.207, 'right': -0.207, 'behind': -0.406}}}, BROCPIN = {round: {'brow': 0.307, 'sides': 0.833, 'paint': 0.395}, oval: {'brow': 0.379, 'sides': 0.800, 'paint': 0.458}, square: {'brow': 0.379, 'sides': 0.800, 'paint': 0.458}}, BROCCURL = {round: 0.0163, oval: 0.0156, square: 0.0156}, BROCROUND = {round: {front: 0.0226, side: 0.0551, above: 0.0431}, oval: {front: 0.0074, side: 0.0711, above: 0.0403}, square: {front: 0.0072, side: 0.0711, above: 0.0437}};
               const az = p => Math.atan2(p.x, p.z) * DEG, el = p => Math.atan2(p.y, Math.hypot(p.x, p.z)) * DEG, fin = v => typeof v === 'number' && isFinite(v);
               const mine = (st, face) => { const X = make(st, { ...(face ? { face } : {}), chinshade: 0 }), pts = [];   /* no chin shadow: the paint counted below is his hair's */ parts(X, wears('hair')).forEach(o => pts.push(...outOf(X, o, 8000))); return { X, pts }; };
               const FS = FACES.length ? FACES : [null], noPin = tb => FS.filter(f => tb[f || ''] === undefined);
@@ -21604,14 +21627,16 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                 /* his body as this frame stands, drawn again alone: code(o) is [r,g,b] of 0s and 1s, a Float32Array of a colour for each
                    point of its shape (the regions of his face), or null for black */
                 const coded = code => { const r = T3.renderer, sc = T3.scene, kept = [], bg = sc.background, ml = cam.layers.mask;
-                  T3.body.traverse(o => { if (!o.isMesh) return; kept.push([o, o.material, o.visible]); if (o.userData.shadow) { o.visible = false; return; }
+                  T3.body.traverse(o => { if (!o.isMesh) return; kept.push([o, o.material, o.visible, o.geometry.getAttribute('color')]); if (o.userData.shadow) { o.visible = false; return; }
                     let c = code(o) || [0, 0, 0], k;
                     if (c instanceof Float32Array) { o.geometry.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); k = 'vc' + o.material.side; o.material = MATS[k] || (MATS[k] = new THREE.MeshBasicMaterial({ vertexColors: true, side: o.material.side })); }
                     else { k = c.join('') + o.material.side; o.material = MATS[k] || (MATS[k] = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), side: o.material.side })); }
                     o.layers.enable(7); });
                   const px = new Uint8Array(RW * RH * 4);
                   try { sc.background = new THREE.Color(0, 0, 0); cam.layers.set(7); r.render(sc, cam); gl.readPixels(RX, RY, RW, RH, gl.RGBA, gl.UNSIGNED_BYTE, px); }
-                  finally { kept.forEach(([o, m, v]) => { o.material = m; o.visible = v; o.layers.disable(7); if (o.geometry.getAttribute('color')) o.geometry.deleteAttribute('color'); }); sc.background = bg; cam.layers.mask = ml; }
+                  /* each part is given back the colours it had on its points (mq-v393: his skull carries his chin's shadow there, and a
+                     skull left without them drew black in every frame after, so his painted hair read as none from the second side) */
+                  finally { kept.forEach(([o, m, v, own]) => { o.material = m; o.visible = v; o.layers.disable(7); if (own) o.geometry.setAttribute('color', own); else if (o.geometry.getAttribute('color')) o.geometry.deleteAttribute('color'); }); sc.background = bg; cam.layers.mask = ml; }
                   return px; };
                 /* which pure colour each pixel is: 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white; 0 black; 255 neither */
                 const pure = px => { const n = px.length / 4, c = new Uint8Array(n);
@@ -23036,6 +23061,8 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
       const boxOf = (B, w) => { const bb = new THREE.Box3(); B.traverse(o => { if (o.isMesh && o.userData.wears === w) bb.expandByObject(o); }); return bb.isEmpty() ? null : bb; };
       const print = B => { const a = []; B.traverse(o => { if (o.isMesh) { const pp = o.geometry.attributes.position.array; let h = 0; for (let k = 0; k < pp.length; k += 7) h = (h * 31 + Math.round(pp[k] * 1e4)) | 0; a.push((o.userData.wears || '') + h + o.matrixWorld.elements.map(v => Math.round(v * 1e4)).join(',')); } }); return a.join(';'); };
       const wp = (B, n) => { const v = new THREE.Vector3(); B.userData.joints[n].getWorldPosition(v); return v; };
+      /* the back of his skull, where it is (mq-v393: until then a ball's, a whole radius behind its centre) */
+      const skullBack = B => new THREE.Box3().setFromObject(B.userData.joints.head.children.find(o => o.isMesh && o.userData.wears === 'skin')).min.z;
       /* the points of the hood's cloth where they stand (mq-v304, the builder's: a box round the hood is a proxy for the hood,
          and a hand in front of his face is inside it) */
       const cloth = B => { const a = []; B.traverse(o => { if (o.isMesh && o.userData.wears === 'hood') { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) a.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)); } }); return a; };
@@ -23056,7 +23083,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         /* the hood up frames his face: none of its cloth in front of his eyes, brows and mouth */
         const eb = boxOf(B, 'eye'), mb = boxOf(B, 'mouth'), bw = boxOf(B, 'brow');
         if (hb && eb && mb && bw) row.face = cloth(B).filter(v => v.x > eb.min.x && v.x < eb.max.x && v.y > mb.min.y && v.y < bw.max.y && v.z > eb.min.z).length;
-        if (hb) { row.hoodTop = +(hb.max.y - (hc.y + hr)).toFixed(3); row.hoodBack = +((hc.z - hr) - hb.min.z).toFixed(3); row.hoodSide = +Math.min(hb.max.x - (hc.x + hr * 0.9), (hc.x - hr * 0.9) - hb.min.x).toFixed(3); }
+        if (hb) { row.hoodTop = +(hb.max.y - (hc.y + hr)).toFixed(3); row.hoodBack = +(skullBack(B) - hb.min.z).toFixed(3); row.hoodSide = +Math.min(hb.max.x - (hc.x + hr * 0.9), (hc.x - hr * 0.9) - hb.min.x).toFixed(3); }
         if (jb && sb) { const ch = wp(B, 'chest').y; row.jacketWide = +Math.min(jb.max.x - sb.max.x, sb.min.x - jb.min.x).toFixed(3); row.jacketDeep = +Math.min(jb.max.z - sb.max.z, sb.min.z - jb.min.z).toFixed(3); row.jacketSpan = jb.min.y < ch && jb.max.y > ch; }
         /* the pull: the hand at the hood by the middle, the hood down and the arm at rest at the end */
         const arm = (typeof hoodArmOf === 'function' ? hoodArmOf(B) : 'right') === 'left' ? 'l' : 'r', P = GARMENTS.jacket.pull;
@@ -23090,7 +23117,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         const hc = wp(B, 'head').add(new THREE.Vector3(0, 0.7 * sk.head * B.scale.y, 0)), hr = sk.head * B.scale.y, hair = []; B.traverse(o => { if (o.isMesh && o.userData.wears === 'hair') hair.push(o.visible); });
         const want = '#' + new THREE.Color(lk.shirt).lerp(new THREE.Color(1, 1, 1), GARMENTS.hoodie.lining).getHexString().toUpperCase();
         out.hoodie = { jacket: !!boxOf(B, 'jacket'), hood: !!hb, state: B.userData.hood, out: outC, lin: linC, shirt: lk.shirt.toUpperCase(), linWant: want,
-          covers: hb ? Math.min(hb.max.y - (hc.y + hr), (hc.z - hr) - hb.min.z) : null, hairShown: hair.filter(Boolean).length, hairAll: hair.length };
+          covers: hb ? Math.min(hb.max.y - (hc.y + hr), skullBack(B) - hb.min.z) : null, hairShown: hair.filter(Boolean).length, hairAll: hair.length };
         hoodPull(B, GARMENTS.hoodie.pull); out.hoodie.end = B.userData.hood; t3Dispose(B);
         const Ch = bodyChoicesOf(undefined), L = lightMake(bodySkeleton('person', Ch), { ...lk, body: Ch }), lw = {}; L.traverse(o => { if (o.isMesh && o.userData.wears) lw[o.userData.wears] = '#' + o.material.userData.base.getHexString().toUpperCase(); });
         out.hoodie.light = lw; }

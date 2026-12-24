@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v392";
+const GAMEV="mq-v393";
+/* mq-v393 (2026-12-24): a person's head sits on his shoulders as a head does: his ear over the middle of his shoulder, his neck following his back, his skull running into it in one curve, on the round, the oval and the square head; his face is the one he had */
 /* mq-v392 (2026-12-24): a pack may keep an empty lot and let you choose which of its ready-made builds the crew puts up there; no world here keeps one, so nothing here changes */
 /* mq-v391 (2026-12-24): a pack may declare lines to learn in another language, with a page that shows and speaks them, and a person may stand on plain floor (floor:true); no world here does either, so nothing here changes */
 /* mq-v390 (2026-12-24): whoever rides the motorbike sits with the hips tipped forward and the back bent at the waist, clear of the cover behind the seat, and looks ahead; no world here parks one, so nothing here changes */
