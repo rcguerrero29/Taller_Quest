@@ -1708,17 +1708,66 @@ const SITPOSE={
   tilt:{mid:10,less:12,more:-12,held:[9,13]},       /* degrees the hips are tipped forward: 13 for the shortest rider, 10, 9 for the tallest */
   elbow:{mid:120,less:60,more:-8,held:[118,135]},   /* degrees at the elbow, 180 being straight: 135, 120, 118 */
   fore:{from:0.151,per:0.25,held:[0,0.025]},        /* squares the hips sit ahead of the seat's middle: `per` for each square the chest is deeper than `from`, so the back of a deep body clears the rear cover */
+  tuck:{from:0.1275,per:4,held:[0,0.1]},            /* the share the front of his clothes is drawn in while he sits, `per` for each square his chest is deeper than `from`, the middle rider's: a taller chest would touch the bodywork and the grips in front of it (measured there: SITWAIST) */
   look:4,neck:0.45};                                /* degrees the head still looks down, however far the back leans; and the neck's share of turning it back, the head's the rest */
 /* those numbers for body B, in radians and squares: worked out once and kept on the body, which is made again when its build changes */
 function t3SitPose(B){const U=B.userData;if(U.sitPose)return U.sitPose;
   const h=U.skel.build.height,R=Math.PI/180,hold=(v,[a,b])=>Math.max(a,Math.min(b,v)),by=r=>hold(r.mid+(h<1?r.less*(1-h):r.more*(h-1)),r.held)*R;
-  const deep=Math.abs(U.skel.joints.shoulder_l[1])*0.85,F=SITPOSE.fore;   /* half his chest's depth, as bodyMake cuts his shirt */
-  return U.sitPose={tilt:by(SITPOSE.tilt),elbow:by(SITPOSE.elbow),fore:hold(F.per*(deep-F.from),F.held),look:SITPOSE.look*R};}
+  const deep=Math.abs(U.skel.joints.shoulder_l[1])*0.85,deeper=F=>hold(F.per*(deep-F.from),F.held);   /* half his chest's depth, as bodyMake cuts his shirt */
+  return U.sitPose={tilt:by(SITPOSE.tilt),elbow:by(SITPOSE.elbow),fore:deeper(SITPOSE.fore),tuck:deeper(SITPOSE.tuck),look:SITPOSE.look*R};}
 /* the head turned back up by what the back and hips lean past `look`, `k` of the way (1 seated, less as he gets on or off) */
 function t3SitHead(B,k){const J=B.userData.joints,up=Math.max(0,J.hips.rotation.x+J.spine.rotation.x-t3SitPose(B).look)*k;
   J.neck.rotation.x=-SITPOSE.neck*up;J.head.rotation.x=-(1-SITPOSE.neck)*up;}
-/* off the motorbike: the hips level again (nothing else of a body on foot turns them); his back, neck and head are his stance's */
-function t3SitOff(B){B.userData.joints.hips.rotation.x=0;}
+/* THE WAIST BENDS. All he wears on his torso (shirt, collar and tie, apron, jacket) is one stiff piece each, hung on his back's
+   joint, so a lean swung its hem back and down through the cover behind the seat. While he is seated each piece is cut along level
+   lines at the waist and bent there: below it the cloth goes with his hips, above it with his back, eased between; and what hangs
+   below the back's joint is drawn up, so the shirt's edge rests about on the seat. The numbers were found by the study SITPOSE
+   comes from, by measuring the cloth against the rear cover at every height: `hem`, how far under his hips' joint the shirt's edge
+   comes, in squares (the joint is SITLIFT over the seat); `from` and `to`, where the bend begins and ends, up from the back's
+   joint, for each square his height is; `chest`, up to where the front of a deep body is drawn in whole (SITPOSE.tuck) and where that has
+   ended; and `cut`, how far apart the lines lie, from `from` to `to`: under them the cloth turns as one piece and needs none */
+const SITWAIST={hem:0.026,from:-0.03,to:0.09,cut:0.03,chest:[0.1,0.18]};
+/* geometry `g` cut along level lines, `M` its mesh's matrix (the lines are level in the joint's frame), so it can bend with no gap
+   between its pieces: a triangle that crosses a line becomes three or fewer that do not, all its corners carry (its colours, its
+   pattern's place) worked out along the edge cut. An edge two triangles share is cut once, so they go on sharing its corner. A new
+   geometry; `g` is only read */
+function t3SitCut(g,M,levels){
+  const A=Object.keys(g.attributes).map(n=>[n,g.attributes[n]]),e=M.elements,R=[],Y=[],P=g.attributes.position,E=1e-6;   /* R: each corner's numbers in one row; Y: how high it is */
+  for(let i=0;i<P.count;i++){const r=[];A.forEach(([n,a])=>{for(let c=0;c<a.itemSize;c++)r.push(a.array[i*a.itemSize+c]);});R.push(r);Y.push(e[1]*P.getX(i)+e[5]*P.getY(i)+e[9]*P.getZ(i)+e[13]);}
+  let T=[];if(g.index)for(let i=0;i<g.index.count;i++)T.push(g.index.getX(i));else for(let i=0;i<P.count;i++)T.push(i);
+  levels.forEach(L=>{const out=[],cut=new Map(),
+      at=(a,b)=>{const k=Math.min(a,b)*67108864+Math.max(a,b);if(!cut.has(k)){const w=(L-Y[a])/(Y[b]-Y[a]);cut.set(k,R.length);R.push(R[a].map((v,j)=>v+(R[b][j]-v)*w));Y.push(L);}return cut.get(k);};
+    for(let i=0;i<T.length;i+=3){const t=[T[i],T[i+1],T[i+2]],lo=Math.min(Y[t[0]],Y[t[1]],Y[t[2]]),hi=Math.max(Y[t[0]],Y[t[1]],Y[t[2]]);
+      if(lo>=L-E||hi<=L+E){out.push(t[0],t[1],t[2]);continue;}
+      const up=[],down=[];t.forEach((a,j)=>{const b=t[(j+1)%3],p=Y[a]-L,q=Y[b]-L;if(p>=-E)up.push(a);if(p<=E)down.push(a);if((p>E&&q<-E)||(p<-E&&q>E)){const m=at(a,b);up.push(m);down.push(m);}});
+      [up,down].forEach(p=>{for(let j=1;j+1<p.length;j++)out.push(p[0],p[j],p[j+1]);});}
+    T=out;});
+  const o=new THREE.BufferGeometry();let w=0;
+  A.forEach(([n,a])=>{const k=a.itemSize,F=new Float32Array(R.length*k);R.forEach((r,i)=>{for(let c=0;c<k;c++)F[i*k+c]=r[w+c];});w+=k;o.setAttribute(n,new THREE.BufferAttribute(F,k));});
+  o.setIndex(T);return o;}
+/* what he wears on his torso bent for the pose he is in, `k` of the way (1 seated, less as he gets on or off, 0 as it was made): cut
+   once as he comes to the seat, moved only when his pose changes, so a rider sitting still costs nothing, and at 0 every piece is
+   the very geometry it was made with again. Each piece it was made with is let go by the graphics card while the bent one is worn,
+   so a body made again while he rides (his clothes changed) leaves nothing behind (t3Dispose disposes what is worn) */
+function t3SitCloth(B,k){const U=B.userData,sp=U.joints.spine,H=U.skel.build.height;
+  if(!(k>0)){if(U.cloth){U.cloth.parts.forEach(q=>{q.o.geometry.dispose();q.o.geometry=q.rest;});U.cloth=null;}return;}
+  if(!U.cloth){const levels=[];for(let y=SITWAIST.from;y<=SITWAIST.to+1e-9;y+=SITWAIST.cut)levels.push(y*H);
+    let low=0;const parts=sp.children.filter(o=>o.isMesh).map(o=>{o.updateMatrix();const rest=o.geometry,M=o.matrix.clone(),back=M.clone().invert(),g=t3SitCut(rest,M,levels);
+      if(o.userData.wears==="shirt"){rest.computeBoundingBox();low=Math.min(low,rest.boundingBox.clone().applyMatrix4(M).min.y);}
+      const p=g.attributes.position.clone().applyMatrix4(M).array,n=g.attributes.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(M)).array;   /* its corners and the way they face, as made, in the joint's frame */
+      rest.dispose();o.geometry=g;return {o,rest,p,n,back,nback:new THREE.Matrix3().getNormalMatrix(back)};});
+    U.cloth={parts,low,k:-1,f:0};}   /* low: how far his shirt hangs below his back's joint, as made */
+  const C=U.cloth,f=sp.rotation.x;if(C.k===k&&C.f===f)return;C.k=k;C.f=f;
+  const hem=-(U.skel.joints.spine[2]+SITWAIST.hem/(B.scale.y||1)),draw=C.low<hem?1+(hem/C.low-1)*k:1,a0=SITWAIST.from*H,a1=SITWAIST.to*H,[t0,t1]=SITWAIST.chest.map(q=>q*H),tuck=t3SitPose(B).tuck*k,ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},v=new THREE.Vector3(),n=new THREE.Vector3(),turn=(q,c,s)=>q.set(q.x,q.y*c-q.z*s,q.y*s+q.z*c);
+  C.parts.forEach(q=>{const P=q.o.geometry.attributes.position,N=q.o.geometry.attributes.normal;
+    for(let i=0;i<P.count;i++){v.fromArray(q.p,3*i);n.fromArray(q.n,3*i);if(v.y<0){v.y*=draw;n.y/=draw;}
+      if(v.z>0&&tuck){const z=1-tuck*ease((v.y-t1)/(t0-t1));v.z*=z;n.z/=z;}
+      const a=-f*k*(1-ease((v.y-a0)/(a1-a0))),c=Math.cos(a),s=Math.sin(a);   /* turned back by the lean his back has on his hips, all of it below the waist and none above */
+      turn(v,c,s).applyMatrix4(q.back);turn(n,c,s).applyMatrix3(q.nback).normalize();P.setXYZ(i,v.x,v.y,v.z);N.setXYZ(i,n.x,n.y,n.z);}
+    P.needsUpdate=N.needsUpdate=true;q.o.geometry.computeBoundingSphere();});}
+/* off the motorbike: the hips level again (nothing else of a body on foot turns them) and his clothes as they were made; his back,
+   neck and head are his stance's */
+function t3SitOff(B){B.userData.joints.hips.rotation.x=0;t3SitCloth(B,0);}
 /* ═══ FEET ON THE FOOTPEGS (ride step 18) ═══ While he is seated (t3BikeSeat answered), after his stance is set (t3BodyPose, which
    lets his legs hang), each leg is reached to its footpeg: the footpegs the shape library gives (SHAPES.motorbike.points.peg_l and
    peg_r, in the bike's own frame, set in the world by the seat's `place`), his left foot on the bike's left peg (the bike's +x is
@@ -1761,7 +1810,7 @@ function t3BikeHands(B,seat){const J=B.userData.joints,lib=typeof SHAPES==="obje
   if(!seat||!seat.place||!J||!J.spine||!J.wrist_l||!J.wrist_r||!P||!P.grip_l||!P.grip_r)return;   /* not seated, or no grips: his arms as his stance left them */
   B.updateWorldMatrix(true,true);
   const G={l:new THREE.Vector3(...seat.place(P.grip_l)),r:new THREE.Vector3(...seat.place(P.grip_r))};
-  J.spine.rotation.x=t3BikeLean(B,G);t3SitHead(B,1);B.updateWorldMatrix(true,true);
+  J.spine.rotation.x=t3BikeLean(B,G);t3SitHead(B,1);t3SitCloth(B,1);B.updateWorldMatrix(true,true);
   armReach(B,"l",G.l,1);armReach(B,"r",G.r,1);B.updateWorldMatrix(true,true);}
 /* how far forward his back leans on his hips to hold grips G (world points, by side), in radians: for each arm, the lean at which
    his shoulder is as far from its grip as the arm spans with its elbow bent as SITPOSE says, found by halving (leaning brings his
@@ -1857,11 +1906,11 @@ function t3BikeMount(B){const m=typeof bikeMount==="function"?bikeMount():null;
    movement puts it (legReach); walking, the walk's own legs */
 function t3BikeMountLegs(B,mo){if(!mo||!mo.feet)return;B.userData.joints.hips.rotation.x=t3SitPose(B).tilt*mo.sit;B.updateMatrixWorld(true);["l","r"].forEach(s=>legReach(B,s,mo.feet[s]));B.updateWorldMatrix(true,true);}
 /* his back and arms, after the stance: he leans by the keys (the seated lean worked out by t3BikeLean where the keys say "seat",
-   eased to and from it by `sit`), his head turned up by the same share, and each hand goes toward its grip by its weight (armReach) */
+   eased to and from it by `sit`), his head turned up and his clothes bent by the same share, and each hand goes toward its grip by its weight (armReach) */
 function t3BikeMountArms(B,mo){const J=B.userData.joints;if(!mo||!mo.hands||!J||!J.spine)return;B.updateWorldMatrix(true,true);
   const tilt=J.hips.rotation.x;let lean=mo.lean.deg*Math.PI/180;
   if(mo.sit>0)lean+=(tilt+t3BikeLean(B,mo.grips)-mo.lean.by*Math.PI/180)*mo.sit;
-  J.spine.rotation.x=lean-tilt;t3SitHead(B,mo.sit);B.updateWorldMatrix(true,true);
+  J.spine.rotation.x=lean-tilt;t3SitHead(B,mo.sit);t3SitCloth(B,mo.sit);B.updateWorldMatrix(true,true);
   ["l","r"].forEach(s=>{if(mo.hands[s]>0)armReach(B,s,mo.grips[s],Math.min(1,mo.hands[s]));});B.updateWorldMatrix(true,true);}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
