@@ -2024,6 +2024,7 @@ function hud(){const hs=livesOn()?("❤".repeat(Math.max(0,hearts))+"♡".repeat
   $("status").textContent=`${hs}  ${xp}XP`.trim();$("status").hidden=false;}
 /* save */
 function save(){const st={n:heroName,c:cls,lk:look,xp,he:hearts,d:[...done],px,py,tr:treats,fq:fredQ,w:world,wr:wear,wc:wearCat,qa,cs:chSeen,mk:marks,so:[...seenOpen],hd:[...handedDocs],bl:bldPicks,v:2,hairV:2};  /* hairV 2: "long" means long hair, not the beard it used to draw (#132) */
+  if(typeof crewKept==="function"){const cb=crewKept();if(cb)st.cb=cb;}   /* what the crew was asked to build, only when something was (engine/crew-builds.js) */
   const kept=mqStore(SK("1"),JSON.stringify(st),true);   /* CRITICAL: this is their afternoon */
   if(NET.enabled)NET.sync(st);
   return kept;}   /* callers can ask whether it actually went in; the guard does */
@@ -2234,6 +2235,16 @@ function peerLook(p){const lk=saveLook(p&&typeof p==="object"?p.look:null),d=sav
    today, NET payloads tomorrow — is coerced to known-good shapes here. Numbers clamp,
    strings trim, colors must be hex, unknown keys drop, non-numeric qa keys (e.g.
    "__proto__") are filtered. Local saves pass through it too: corruption-proofing. */
+/* WHAT THE CREW WAS ASKED TO BUILD (mq-v389; engine/crew-builds.js), read out of a save by its form alone: {lot id:{b,s,t}},
+   short plain names, eight lots at most, each entry whole or not at all, and no name every object already answers to. Whether a
+   build still ships is asked where the builds are known (crewRestore), which loads after this. null when there is nothing, and
+   always null for a pack that keeps no lots, so its save reads exactly as it did. */
+function crewKeep(cb){if(typeof CREWLOTS==="undefined"||!cb||typeof cb!=="object"||Array.isArray(cb))return null;
+  const nm=(v,n)=>typeof v==="string"&&v.length<=n&&/^[a-z0-9][a-z0-9-]*$/.test(v)&&!(v in Object.prototype)&&v!=="prototype",o={};let n=0;
+  Object.keys(cb).slice(0,64).forEach(k=>{const e=cb[k];if(n>=8||!nm(k,IDLEN)||!e||typeof e!=="object"||Array.isArray(e))return;
+    if(!nm(e.b,32)||!Number.isInteger(e.s)||e.s<0||e.s>6||(e.t!==0&&e.t!==1))return;
+    o[k]={b:e.b,s:e.s,t:e.t};n++;});
+  return n?o:null;}
 function sanitizeSave(s){
   if(!s||typeof s!=="object")return null;
   const num=(v,lo,hi,d2)=>{v=Number(v);return Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):d2;};
@@ -2273,6 +2284,7 @@ function sanitizeSave(s){
     const v=s.bl[k];if(!v||typeof v!=="object")return;const o={};
     Object.keys(v).slice(0,32).forEach(pk=>{if(typeof v[pk]==="string")o[String(pk).slice(0,32)]=v[pk].slice(0,32);});
     if(String(k).length<=IDLEN)bl[String(k)]=o;});   /* #269: whole or not at all — a cut id is some other lot's */
+  const cb=crewKeep(s.cb);
   return{n,c:str2(s.c,24,""),lk,xp:num(s.xp,0,999,0),he:num(s.he,0,3,3),d,
     px:num(s.px,0,63,10),py:num(s.py,0,63,11),tr:num(s.tr,0,9999,0),fq:num(s.fq,0,3,0),
     /* #269: the place you stood in, whole or not at all (IDLEN) — and never a name every object already
@@ -2287,7 +2299,8 @@ function sanitizeSave(s){
        its own meaning, so a hero who crossed on a Trolley Pass grew a beard on arrival. Found by
        the security crew reading sanitizeSave for injection and noticing a field that goes in and
        does not come out. */
-    hairV:s.hairV===undefined?undefined:num(s.hairV,0,9,0)};
+    hairV:s.hairV===undefined?undefined:num(s.hairV,0,9,0),
+    ...(cb?{cb}:{})};   /* last, and only when there is one */
 }
 function loadSave(){try{return sanitizeSave(JSON.parse(localStorage.getItem(SK("1"))||""));}catch(e){return null;}}
 /* belt & suspenders: flush progress when the tab is backgrounded or closed (only once a run exists) */
@@ -7898,6 +7911,7 @@ function loop(ts){
   else if(moving){
     mt+=dt/(bikeRidden()?120:240);bob+=dt/70;   /* ridden, twice walking speed (ride step 9b) */
     if(mt>=1){moving=false;fx=px;fy=py;petalDrop(world,px,py,HEROFEET);
+      if(typeof crewBeat==="function")crewBeat();   /* a build that waited for its lot to be clear is tried again (engine/crew-builds.js) */
       if(bikeBack("next")){}   /* rolling back on the motorbike before he gets off: the next square, or getting off begins (mq-v379, grep "THE MOTORBIKE SHUTS NOTHING") */
       else if(tryPortal(ts)){}
       else if(troIsStop(world,px,py)&&ts>portalT&&!bikeRidden()){   /* a tram stop is ridden over, with no menu (his row of 2026-12-13) */portalT=performance.now()+900;held=null;openTravel();}
@@ -9351,6 +9365,7 @@ $("begin").addEventListener("click",()=>{
   if(chairOpen){closeChair();return;}
   heroName=($("heroname").value.trim()||"Rookie").slice(0,14);
   xp=0;hearts=startHearts();done=new Set();qa={};marks={};world=PL.home;px=fx=PL.spawn[0];py=fy=PL.spawn[1];dir="down";
+  if(typeof crewRestore==="function")crewRestore();   /* a new game starts with every lot empty */
   save();enterWorld(true);
   const eg=eggFor(heroName); /* a legendary name gets a nod once the tutorial clears */
   if(eg)setTimeout(()=>toast(eggLines(eg,heroName)[0],3600),7400);
@@ -9417,6 +9432,7 @@ $("replay").addEventListener("click",()=>{
     return;}
   clearTimeout(replayTimer);replayTimer=null;$("replay").textContent=T().replay;
   xp=0;hearts=startHearts();done=new Set();qa={};marks={};chSeen=0;world=PL.home;px=fx=PL.spawn[0];py=fy=PL.spawn[1];dir="down";
+  if(typeof crewRestore==="function")crewRestore();   /* and so does one played again */
   applyGrowth();save();
   seenOpen=new Set();handedDocs=new Set();
   $("settings").hidden=true;$("end").hidden=true;$("card").hidden=true;showWorld();
@@ -12493,6 +12509,7 @@ function rebuildWorld(id){
   w.rows.forEach((row,y)=>[...row].forEach((ch,x)=>{
     if(defs[ch]){const n=w.npcs.find(m=>m.key===ch);if(n){n.x=x;n.y=y;}}}));
   w.npcs.forEach(n=>{if(w.grid[n.y]&&w.grid[n.y][n.x]!==undefined)w.grid[n.y][n.x]="N";});
+  if(typeof crewStamp==="function")crewStamp(id);   /* what the crew built here is not progress: a rewind leaves it standing (engine/crew-builds.js) */
 }
 /* The city is a pure function of progress: rewind the street, then build back
    exactly what has been earned. So "New game +" really does hand you an empty lot —
@@ -12802,6 +12819,7 @@ if(SV&&SV.n){$("continueBtn").hidden=false;
     world=WORLDS[SV.w]?SV.w:PL.home;
     px=fx=SV.px??10;py=fy=SV.py??11;
     applyGrowth();parkRescue();
+    if(typeof crewRestore==="function")crewRestore(SV.cb);   /* what the crew built stands again, and nobody is left under it: before the next line asks if his square is shut */
     if(px>=CW().W||py>=CW().H||isSolid(px,py)){world=PL.home;px=fx=PL.spawn[0];py=fy=PL.spawn[1];}
     if(chDue()){finish(livesOn()&&hearts<=0);$("intro").hidden=true;$("hud").hidden=false;$("xpbarwrap").hidden=(typeof HUDFACT==="function");applyCtl();hud();}
     else{enterWorld(false);lateOpenToast();ribbonSay();}   /* anything that arrived while the phone was away */

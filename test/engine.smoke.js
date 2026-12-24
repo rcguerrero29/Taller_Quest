@@ -4751,6 +4751,16 @@ function findChromium() {
     fails.push(...TN.map(m => 'a neighbour beside you: ' + m));
   }
 
+  /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v389) ----
+     On a street of the check's own: choosing, changing and clearing a build, somebody in the way, the save, the page he shows,
+     and a pack that keeps no lots loading and saving as before. The check is test/lib/crew-builds.js, a file of its own so a
+     fault can be planted against it alone; its rules are asked there in plain node too. */
+  {
+    const crewBuilds = require('./lib/crew-builds.js');
+    const CB = await crewBuilds({ browser, file, boot });
+    fails.push(...CB.map(m => 'what a crew builds: ' + m));
+  }
+
   /* ---- AFTER THE 3D CAMERA'S BUTTONS, ENTER TALKS (mq-v367) ----
      The turn and zoom buttons give the keyboard's focus back after a click, so the next Enter beside a person talks and
      does not press the button again. The check is test/lib/turn-focus.js, a file of its own, with a real click and a real key. */

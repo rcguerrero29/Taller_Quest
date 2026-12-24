@@ -92,6 +92,9 @@ const CHECKS = [
      also calls it) */
   { self: 'test/lib/bike-3d.js', run: 'node test/lib/bike-3d.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/bike-boot.js', 'docs/TAGS.md', 'docs/3D-LOG.md', 'docs/BEAUTIFY.md', 'scripts/pick-checks.js'] },
   { self: 'test/lib/talk-neighbour.js', run: 'node test/lib/talk-neighbour.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/'] },
+  /* what a crew builds on a pack's empty lot: its rules in plain node, then a street of its own in a browser (test/engine.smoke.js
+     also calls the browser half) */
+  { self: 'test/lib/crew-builds.js', run: 'node test/lib/crew-builds.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/parts.js'] },
   { self: 'test/lib/turn-focus.js', run: 'node test/lib/turn-focus.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/'] },
   /* the walkway's structures in plain node: the shape library's pieces bigger than a tile, each through the engine's builder,
      each measured by its own file in test/structures/ */
