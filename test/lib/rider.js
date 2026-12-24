@@ -23,11 +23,11 @@
       GRIPOPEN degrees at the most, no deeper into the rubber than GRIPIN and no further off it.
    5. ROOM FOR ANOTHER MOTORBIKE. A made-up model, here alone (OTHERS), says where its seat, its grips, its pegs and the cover behind its seat are: the
       hands close round its grips, the rider's hips are over its seat and the soles are on its pegs, seated and as the movement on and off it ends and
-      begins; the leg clears its cover on the way on; and a cover nearer
+      begins; no arm is straighter than STRAIGHT, and where one would be the rider sits only so much further forward; the leg clears its cover on the way on; and a cover nearer
       the middle of the seat moves the rider that much forward. One that brings pose settings of its own (`.pose`) is ridden by them; one that
       brings none is ridden by the common ones; and the motorbike the library has, asked before and after, is ridden the same, to the last joint.
    6. THE ELBOWS OUT. On the library's motorbike the four builds of RIDERS sit as far back, lean as far and bend their elbows as they were
-      confirmed, their elbows swung out from hanging by OUTWARD degrees at least; and from build to build in between nothing leaps.
+      confirmed, their elbows swung out from hanging by OUTWARD degrees at least; so do the elbows of the creator's far corners, none straighter than STRAIGHT; and from build to build in between nothing leaps.
    7. ON AND OFF. For three heights and the widest build from the left, and the middle one from the right too, once the walk up to it is done, no frame of getting on or off moves a hand or an elbow further
       than STEP in a sixtieth of a second (or a quarter more than at the base, where that is more), and the arm on the side the rider gets on from goes no deeper through the shirt than at the base (ARMMORE).
    RED FIRST, on the engine before (a ball for a hand): 1, 20 FAIL lines; 3, 1; 4, 44; 5, 51; 6, 77. The first of each:
@@ -55,7 +55,7 @@ const FIST = 0.4;   /* in hands, a hand being the limbs' own measure (skel.limb.
    their lean and the bend of their elbows (degrees), and how near */
 const RIDERS = [['shortest', { height: 0.75 }, { back: 0.035, lean: 21.7, elbow: 135 }], ['middle', {}, { back: 0.055, lean: 13, elbow: 120 }],
   ['tallest', { height: 1.25 }, { back: 0.068, lean: 11, elbow: 110 }], ['widest', { width: 1.35, limbs: 1.5 }, { back: 0.060, lean: 24, elbow: 107 }]];
-const NEAR = { back: 0.003, lean: 0.15, elbow: 2 }, OUTWARD = 30, LEAP = 7;
+const NEAR = { back: 0.003, lean: 0.15, elbow: 2 }, OUTWARD = 30, LEAP = 7, STRAIGHT = 140;
 const STEP = 0.03, ARMMORE = 0.002;
 /* the made-up models: how far each of its points stands from the library's, in squares */
 const OTHERS = [['a taller bar, wider', { grip: [0.03, 0.05, -0.02] }], ['a higher seat, further back', { seat: [0, 0.03, -0.05], cover: [0, 0.03, -0.05] }],
@@ -210,8 +210,10 @@ const SENTENCES = {
     if (!(K.SHAPES.motorbike.gripR > 0)) bad('the library\'s motorbike does not say how thick its grips are (gripR), and a hand closes to that');
     const hipsOver = b => { const B = K.ride(b), h = K.at(B, 'hips'), q = K.point('seat'); return [h.x - q.x, h.y - q.y, h.z - q.z]; };
     for (const [mn, off] of OTHERS) for (const [name, b] of BUILDS.slice(0, 4)) { const home = hipsOver(b); K.model(off, {}, () => { const at = 'on ' + mn + ', the ' + name + ' rider\'s ', B = K.ride(b); SENTENCES.grips(K, B, at, bad, say);
-        /* over its seat; or, where its cover comes nearer the middle of the seat, that much forward of it */
-        const h = K.at(B, 'hips'), q = K.point('seat'), cf = K.point('cover_front'), on = cf && P.cover_front ? Math.max(0, P.seat[2] - P.cover_front[2] - (q.z - cf.z)) : 0, d = [h.x - q.x, h.y - q.y, h.z - q.z - on].map((v, i) => Math.abs(v - home[i])); if (Math.max(...d) > 0.001) bad(at + 'hips are not over its seat as they are over the library\'s' + (on ? ', ' + f4(on) + ' forward for its cover' : '') + ': ' + d.map(f4).join(', ') + ' off');
+        /* over its seat; or, where its cover comes nearer the middle of the seat, that much forward of it; or, where that would leave the arms straighter
+           than STRAIGHT, only as far forward again as leaves them bent so */
+        const h = K.at(B, 'hips'), q = K.point('seat'), cf = K.point('cover_front'), on = cf && P.cover_front ? Math.max(0, P.seat[2] - P.cover_front[2] - (q.z - cf.z)) : 0, bent = K.arm(B, 'l').elbow, reach = h.z - q.z - on - home[2]; if (reach > 0.001 && Math.abs(bent - STRAIGHT) < 0.5) { say(at + 'arms would not reach bent, so the hips are ' + f4(reach) + ' further forward'); h.z -= reach; if (h.z + reach > q.z + on + 0.03) bad(at + 'hips are ' + f4(h.z + reach - q.z) + ' ahead of its seat\'s middle, to reach'); }
+        if (bent > STRAIGHT + 0.5) bad(at + 'elbow is at ' + bent.toFixed(1) + ' degrees, and no arm on a bar is straighter than ' + STRAIGHT); const d = [h.x - q.x, h.y - q.y, h.z - q.z - on].map((v, i) => Math.abs(v - home[i])); if (Math.max(...d) > 0.001) bad(at + 'hips are not over its seat as they are over the library\'s' + (on ? ', ' + f4(on) + ' forward for its cover' : '') + ': ' + d.map(f4).join(', ') + ' off');
         for (const [s, side] of SIDES) { const p = K.point('peg_' + s), an = K.at(B, 'ankle_' + s), y = K.sole(B, s), off2 = Math.hypot(an.x - p.x, an.z - p.z); if (off2 > 0.02 || Math.abs(y - p.y - 0.009) > 0.01) bad(at + side + ' foot is ' + f4(off2) + ' from over its peg and the sole ' + f4(y - p.y) + ' over its middle, and it stands on it'); }
         /* the movement ends where the ride begins, and begins its way off where it ends; and the leg over the back clears the cover */
         const seated = K.joints(B), near = (Q, w) => { const J = K.joints(Q); let m = 0, who = ''; J.forEach(([n, e], i) => { const g = seated[i][1], v = Math.hypot(e[12] - g[12], e[13] - g[13], e[14] - g[14]); if (v > m) { m = v; who = n; } }); if (m > 0.002) bad('on ' + mn + ', the ' + name + ' rider ' + w + ' is ' + f4(m) + ' from the seated pose at the ' + who + ', and nothing jumps there'); };
@@ -231,10 +233,13 @@ const SENTENCES = {
     for (const [name, b, want] of RIDERS) { const g = ask(name, b), at = 'riding, the ' + name + ' person '; say(name + ': back ' + f4(g.back) + ', lean ' + g.lean.toFixed(2) + ', elbows ' + g.elbow.toFixed(1) + ' and ' + g.right.toFixed(1) + ', swung out ' + g.swing.toFixed(0));
       if (Math.abs(g.back - want.back) > NEAR.back) bad(at + 'has the hips ' + f4(g.back) + ' behind the seat\'s middle, and ' + f4(want.back) + ' was confirmed'); if (Math.abs(g.lean - want.lean) > NEAR.lean) bad(at + 'leans ' + g.lean.toFixed(1) + ' degrees, and ' + want.lean + ' was confirmed');
       [g.elbow, g.right].forEach((e, i) => { if (Math.abs(e - want.elbow) > NEAR.elbow) bad(at + 'has the ' + SIDES[i][1] + ' elbow at ' + e.toFixed(1) + ' degrees, and ' + want.elbow + ' was confirmed'); }); if (g.swing < OUTWARD) bad(at + 'has the elbows ' + g.swing.toFixed(0) + ' degrees out from hanging, and they point outward (' + OUTWARD + ')'); }
+    /* and the far corners of the creator, thin limbs and thick: arms that hold a bar, and point outward */
+    for (const height of [0.75, 1, 1.25]) for (const width of [0.6, 1, 1.35]) for (const limbs of [0.7, 1.5]) { const g = ask('x', { height, width, limbs }), at = 'riding, ' + height + ' high, ' + width + ' wide, limbs ' + limbs + ', '; say(at + 'back ' + f4(g.back) + ', lean ' + g.lean.toFixed(1) + ', elbow ' + g.elbow.toFixed(1) + ', out ' + g.swing.toFixed(0));
+      if (g.elbow < 95 || g.elbow > STRAIGHT + 0.5) bad(at + 'the elbow is at ' + g.elbow.toFixed(1) + ' degrees, and between 95 and ' + STRAIGHT + ' it is an arm holding a bar'); if (g.swing < OUTWARD) bad(at + 'the elbows are ' + g.swing.toFixed(0) + ' degrees out from hanging, and they point outward (' + OUTWARD + ')'); }
     /* in between: the heights, and the widths and limbs, a step of the creator at a time */
     for (const [what, list] of [['height', Array.from({ length: 11 }, (_, i) => ({ height: 0.75 + 0.05 * i }))], ['width', Array.from({ length: 16 }, (_, i) => ({ width: 0.6 + 0.05 * i }))], ['limbs', Array.from({ length: 17 }, (_, i) => ({ limbs: 0.7 + 0.05 * i }))], ['width and limbs', Array.from({ length: 11 }, (_, i) => ({ width: 1 + 0.035 * i, limbs: 1 + 0.05 * i }))], ['height, wide', Array.from({ length: 11 }, (_, i) => ({ height: 0.75 + 0.05 * i, width: 1.35, limbs: 1.5 }))]]) {
       let last = null; list.forEach(b => { const g = ask('x', b), at = 'riding, by ' + what + ' ' + JSON.stringify(b).replace(/["{}]/g, '').replace(/(\.\d\d)\d+/g, '$1') + ', '; say(at + 'back ' + f4(g.back) + ', lean ' + g.lean.toFixed(1) + ', elbow ' + g.elbow.toFixed(1) + ', out ' + g.swing.toFixed(0));
-        if (g.elbow < 95 || g.elbow > 140) bad(at + 'the elbow is at ' + g.elbow.toFixed(1) + ' degrees, and between 95 and 140 it is an arm holding a bar'); if (g.swing < OUTWARD) bad(at + 'the elbows are ' + g.swing.toFixed(0) + ' degrees out from hanging, and they point outward (' + OUTWARD + ')');
+        if (g.elbow < 95 || g.elbow > STRAIGHT + 0.5) bad(at + 'the elbow is at ' + g.elbow.toFixed(1) + ' degrees, and between 95 and ' + STRAIGHT + ' it is an arm holding a bar'); if (g.swing < OUTWARD) bad(at + 'the elbows are ' + g.swing.toFixed(0) + ' degrees out from hanging, and they point outward (' + OUTWARD + ')');
         if (last) { const j = Math.abs(g.elbow - last.elbow); if (j > LEAP) bad(at + 'the elbow is ' + j.toFixed(1) + ' degrees from the build one step before, and nothing leaps (' + LEAP + ')'); if (Math.abs(g.back - last.back) > 0.012) bad(at + 'the seat is ' + f4(Math.abs(g.back - last.back)) + ' from the build one step before, and nothing leaps (0.012)'); } last = g; }); }
   },
   7(K, B0, bad, say) {
