@@ -53,12 +53,17 @@
 
    17. HANDS ON THE GRIPS (ride step 18, mq-v375). Ridden, at every height of his body (0.75, 1 and 1.25), each wrist is within
       HANDOFF of its grip, the library's grip_l and grip_r carried through the drawn motorbike's own place and turn; he leans his
-      upper body forward (the way from his spine's joint up to his neck's, turned toward the way he faces), the medium rider (1)
-      LEAN degrees and a shorter rider at least as far as a taller one; and the medium rider's elbows are bent to ELBOW degrees
-      between his upper arm and his forearm. Off it, before riding and after, his back is straight and each arm hangs at his
-      side. Asked at turns 0 and 1, the numbers printed in the said line. Red first on the engine before the step (18 FAIL lines:
+      upper body forward (the way from his spine's joint up to his neck's, turned toward the way he faces) LEAN degrees and his
+      elbows are bent to ELBOW degrees between his upper arm and his forearm, each at its height, a shorter rider leaning at least
+      as far as a taller one. Off it, before riding and after, his back is straight and each arm hangs at his side.
+      THE RIDING POSE (mq-v390, confirmed 2026-12-24): his hips are tipped forward TILT degrees at each height, so his lean is the
+      hips' and the back's together, and his head is turned back up, LOOK degrees down; off it the hips and the head are level.
+      Three numbers were changed to the confirmed ones, and every one is asked closer than before: the medium rider's lean from 15
+      within 4 to 13 within 1, his elbows from 126 within 12 to 120 within 1, and both, asked of the medium rider alone, asked at
+      every height. Red first on the engine before (30 FAIL lines), the first
+          FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left elbow is bent to 126.0 degrees, and he holds the grips with his elbows at 135 within 1 Asked at turns 0 and 1, the numbers printed in the said line. Red first on the engine before the step (18 FAIL lines:
       the hands 0.19 to 0.21 from the grips, no lean, the elbows at 171.4). PLANTED 2026-12-21, five faults, each alone in a cp -a
-      copy outside the repository, all red, exit 1, each with the first FAIL line it printed, word for word:
+      copy outside the repository, all red, exit 1, each with the first FAIL line it printed, word for word (the numbers of the pose of that day):
       · no hand reaches (t3BikeHands never called):
           FAIL: seated, in bk, turn 0, no colourway said (the first): at height 0.75 ridden, his left hand is 0.174 from its grip (his arm reaches 0.131, the grip is 0.164 from his shoulder), and it holds the grip within 0.01
       · one arm only (the left reaches, the right does not):
@@ -472,11 +477,12 @@ const KNEEMID = [60, 10];
 const STANDCLEAR = 0.05;
 /* his hands on the grips (sentence 17, ride step 18): how far a wrist may be from its grip, in squares (a hand's width is about 0.03) */
 const HANDOFF = 0.01;
-/* how he holds them (sentence 17): the medium rider (height 1) leans his upper body forward LEAN[0] degrees, within LEAN[1], and
-   each elbow is bent to ELBOW[0] degrees between his upper arm and his forearm, within ELBOW[1]; a shorter rider leans further
-   and a taller one less. Off it his back is straight (within UPRIGHT degrees) and each arm hangs, his wrist within HANG degrees
-   of straight under his shoulder (at rest an arm hangs a little out and its elbow a little bent: about 7) */
-const LEAN = [15, 4], ELBOW = [126, 12], UPRIGHT = 0.5, HANG = 15;
+/* how he holds himself (sentence 17; the riding pose confirmed on 2026-12-24), in degrees, a number for each of SEATH's heights and,
+   last, how far from it he may be: how far he leans his upper body forward from upright (LEAN), the bend at each elbow between his
+   upper arm and his forearm (ELBOW, 180 straight), how far his hips are tipped forward (TILT), and how far down his head looks
+   (LOOK). Off it his back, his hips and his head are straight (within UPRIGHT degrees) and each arm hangs, his wrist within HANG
+   degrees of straight under his shoulder (at rest an arm hangs a little out and its elbow a little bent: about 7) */
+const LEAN = [22, 13, 11, 1], ELBOW = [135, 120, 118, 1], TILT = [13, 10, 9, 0.5], LOOK = [4, 4, 4, 0.5], UPRIGHT = 0.5, HANG = 15;
 /* getting on and off as a movement (sentence 20, ride step 19): about how long each takes, in ms, and how far the engine's named
    numbers (BIKEONMS, BIKEOFFMS) may be from it; and how near the middle of the motorbike, across it, an ankle passes when its leg
    goes over the back */
@@ -1201,10 +1207,12 @@ function seatOf([d, heights]) {
       Object.assign(o[s], { off: w.distanceTo(g), reach: (J['elbow_' + s].position.length() + J['wrist_' + s].position.length()) * sc, need: sh.distanceTo(g), out: el.x * sd, down: -el.y }); });
     return o; };
   /* how he holds himself, read off his joints in world space (sentence 17): his lean, the way from his spine's joint up to his neck's
-     turned forward from upright, in degrees, toward the way he faces (backward below 0); and for each arm, the angle at the elbow
+     turned forward from upright, in degrees, toward the way he faces (backward below 0); his hips' and his head's own turn forward,
+     read the same way off the way each joint's own up points (tilt, look); and for each arm, the angle at the elbow
      between his upper arm and his forearm (180 straight), and how far his wrist is from straight under his shoulder */
   const arms = () => { const B = T3.body; if (!B || !B.visible) return null; const J = B.userData.joints, deg = r => r * 180 / Math.PI, P = n => J[n].getWorldPosition(new THREE.Vector3());
-    B.updateMatrixWorld(true); const up = P('neck').sub(P('spine')), fw = new THREE.Vector3(Math.sin(B.rotation.y), 0, Math.cos(B.rotation.y)), o = { lean: deg(Math.atan2(up.dot(fw), up.y)) };
+    B.updateMatrixWorld(true); const up = P('neck').sub(P('spine')), fw = new THREE.Vector3(Math.sin(B.rotation.y), 0, Math.cos(B.rotation.y)), fwd = v => deg(Math.atan2(v.dot(fw), v.y)), upOf = n => new THREE.Vector3(0, 1, 0).applyQuaternion(J[n].getWorldQuaternion(new THREE.Quaternion()));
+    const o = { lean: fwd(up), tilt: fwd(upOf('hips')), look: fwd(upOf('head')) };
     ['l', 'r'].forEach(s => { const sh = P('shoulder_' + s), el = P('elbow_' + s), w = P('wrist_' + s);
       o[s] = { elbow: deg(sh.clone().sub(el).angleTo(w.clone().sub(el))), hang: deg(w.clone().sub(sh).angleTo(new THREE.Vector3(0, -1, 0))) }; });
     return o; };
@@ -1595,7 +1603,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
     if (r.err) F.push(nm + ': ' + r.err + ', so nothing was asked');
     else if (r.nobody) said.push(nm + ': this world takes no body for him (BODYTAKE), so his card stands and nothing was seated');
     else { const got = [], foot = [], grip = [], held = [], bent = [];
-      r.out.forEach(o => { const at = 'at height ' + o.h;
+      r.out.forEach((o, hi) => { const at = 'at height ' + o.h;
         if (!o.off0.at || !o.on.at || !o.off1.at) { F.push(nm + ': ' + at + ' his body was not drawn, so nothing was measured'); return; }
         if (!o.off0.f || o.off0.f !== o.off1.f) F.push(nm + ': ' + at + ' the frame after riding and getting off differs from the frame before, and nothing of his is left on it');
         if (Math.abs(o.off1.at.bx - r.stand[0]) > 1e-6 || Math.abs(o.off1.at.bz - r.stand[1]) > 1e-6) F.push(nm + ': ' + at + ' set off, he stands at ' + o.off1.at.bx.toFixed(3) + ',' + o.off1.at.bz.toFixed(3) + ', and he stands where he is, ' + r.stand.join(','));
@@ -1612,12 +1620,15 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
           /* his elbow bent out and down, as he bends it to reach for anything (armReach): not folded up or in toward his middle */
           if (!(q.out > 0 && q.down > 0)) F.push(nm + ': ' + at + ' ridden, his ' + side + ' elbow is ' + q.out.toFixed(3) + ' out from his middle and ' + q.down.toFixed(3) + ' below the line from his shoulder to his wrist, and it is bent out and down (both above 0)');
           else bent.push(o.h + ' ' + side + ' ' + q.out.toFixed(3) + ' out, ' + q.down.toFixed(3) + ' down');
-          if (o.h === 1 && !(Math.abs(q.elbow - ELBOW[0]) <= ELBOW[1])) F.push(nm + ': ' + at + ' ridden, his ' + side + ' elbow is bent to ' + q.elbow.toFixed(1) + ' degrees, and the medium rider holds the grips with his elbows at ' + ELBOW[0] + ' within ' + ELBOW[1]); });
-          if (o.h === 1 && !(Math.abs(hd.lean - LEAN[0]) <= LEAN[1])) F.push(nm + ': ' + at + ' ridden, he leans ' + hd.lean.toFixed(1) + ' degrees forward, and the medium rider leans ' + LEAN[0] + ' within ' + LEAN[1]);
-          held.push({ h: o.h, lean: hd.lean, el: [hd.l.elbow, hd.r.elbow] }); }
+          if (!(Math.abs(q.elbow - ELBOW[hi]) <= ELBOW[3])) F.push(nm + ': ' + at + ' ridden, his ' + side + ' elbow is bent to ' + q.elbow.toFixed(1) + ' degrees, and he holds the grips with his elbows at ' + ELBOW[hi] + ' within ' + ELBOW[3]); });
+          if (!(Math.abs(hd.lean - LEAN[hi]) <= LEAN[3])) F.push(nm + ': ' + at + ' ridden, he leans ' + hd.lean.toFixed(1) + ' degrees forward, and he leans ' + LEAN[hi] + ' within ' + LEAN[3]);
+          if (!(Math.abs(hd.tilt - TILT[hi]) <= TILT[3])) F.push(nm + ': ' + at + ' ridden, his hips are tipped ' + hd.tilt.toFixed(1) + ' degrees forward, and they are tipped ' + TILT[hi] + ' within ' + TILT[3]);
+          if (!(Math.abs(hd.look - LOOK[hi]) <= LOOK[3])) F.push(nm + ': ' + at + ' ridden, his head is turned ' + hd.look.toFixed(1) + ' degrees down, and he looks ahead, ' + LOOK[hi] + ' down within ' + LOOK[3]);
+          held.push({ h: o.h, lean: hd.lean, tilt: hd.tilt, el: [hd.l.elbow, hd.r.elbow] }); }
         /* off it, before riding and after: his back straight and his arms hanging at his sides, as he stood */
         [['before riding', o.off0.arms], ['set off again', o.off1.arms]].forEach(([when, a]) => { if (!a) return;
           if (Math.abs(a.lean) > UPRIGHT) F.push(nm + ': ' + at + ' ' + when + ', he leans ' + a.lean.toFixed(1) + ' degrees, and off the motorbike his back is straight (within ' + UPRIGHT + ')');
+          [['hips are tipped ', a.tilt], ['head is turned ', a.look]].forEach(([what, v]) => { if (Math.abs(v) > UPRIGHT) F.push(nm + ': ' + at + ' ' + when + ', his ' + what + v.toFixed(1) + ' degrees forward, and off the motorbike they are level (within ' + UPRIGHT + ')'); });
           ['l', 'r'].forEach(s => { if (a[s].hang > HANG) F.push(nm + ': ' + at + ' ' + when + ', his ' + (s === 'l' ? 'left' : 'right') + ' wrist is ' + a[s].hang.toFixed(1) + ' degrees from straight under his shoulder, and off the motorbike his arms hang at his sides (within ' + HANG + ')'); }); });
         const ft = o.on.feet; if (!ft) F.push(nm + ': ' + at + ' ridden, his feet or the motorbike were not drawn, so his feet were not measured');
         else ['l', 'r'].forEach(s => { const q = ft[s], side = s === 'l' ? 'left' : 'right', why = ' (his leg reaches ' + q.reach.toFixed(3) + ', the peg is ' + q.need.toFixed(3) + ' from his hip)';
@@ -1641,7 +1652,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (n !== 1) F.push(nm + ': the scene built again ' + when + ', ' + which + ', held aside, ' + (n === null ? 'was not there to watch' : 'heard dispose ' + n + ' time(s)') + ', and it is disposed once with the scene it belongs to'); });
       if (r.out.every(o => o.on.stand.n === 1 && o.on.stand.up && o.off1.stand.n === 1 && o.off1.stand.down) && r.standLow >= STANDCLEAR) said.push(nm + ': the side stand folded up while he rides, ' + r.standLow.toFixed(3) + ' above the floor at its lowest, and down again once he is off' + (r.spare.on === 1 && r.spare.off === 1 ? '; the mesh held aside disposed with its scene, riding and off' : ''));
       if (foot.length === 2 * SEATH.length) said.push(nm + ': feet on the footpegs, each knee bent to (180 is straight): ' + foot.join('; '));
-      if (grip.length === 2 * SEATH.length) said.push(nm + ': hands on the grips, each this far from its grip: ' + grip.join('; ') + '; leaning ' + held.map(q => q.lean.toFixed(1) + ' degrees at ' + q.h).join(', ') +
+      if (grip.length === 2 * SEATH.length) said.push(nm + ': hands on the grips, each this far from its grip: ' + grip.join('; ') + '; leaning ' + held.map(q => q.lean.toFixed(1) + ' degrees at ' + q.h + ', his hips ' + q.tilt.toFixed(1) + ' of them').join(', ') +
         '; elbows (left, right) ' + held.map(q => q.el.map(e => e.toFixed(1)).join(' and ') + ' at ' + q.h).join(', ') +
         (bent.length === 2 * SEATH.length ? '; each elbow out and below the line from shoulder to wrist: ' + bent.join('; ') : ''));
       /* the pose he confirmed for the middle height, and a shorter rider never more folded than the middle one (his shorter legs reach
