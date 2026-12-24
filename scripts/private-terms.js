@@ -528,6 +528,23 @@ function selftest() {
   catch (e) { gluedHits = [e.message]; }
   mark(gluedHits.length === 4 && gluedHits.every((h, k) => h === 'a file name holds a private detail: file ' + (k + 2) + ' in git ls-files order, fingerprint ' + CC.fingerprint(gluedNames[k]) + ' (no name is printed on a public log)'),
     'a file name holding a word of the list glued onto other letters or a digit, or split into two of its words, is a red, and is not printed; one made by chance across a separator, and a clean name, still pass', JSON.stringify(gluedHits));
+  /* an underscore was read as a letter, so a listed word it touched (a word in Markdown's italics or bold, a word of a
+     code name) passed in a file and in a commit's message. In a repository made here: each shape on a line of its own in
+     a file and in a message, and as a file's name; beside them, longer words that only hold the letters */
+  const touched = ['_' + T.who, T.who + '_', '_' + T.who + '_', '__' + T.who, T.who + '__', '__' + T.who + '__', lo + '_count', 'MAX_' + T.who.toUpperCase() + '_COUNT'];
+  const longer = [lo + 'es_count', 'max_' + lo + 'es', 'ba' + lo + '_n', '_' + lo + '2_'], shapes = touched.concat(longer).map(t => 'then ' + t + ' again').join('\n') + '\n';
+  const UL = lab({ 'a.md': 'clean words' });
+  let under = {};
+  try {
+    const from = sh(UL, ['rev-parse', 'HEAD']), only = [JSON.parse(map)[0]], n = files => check(JSON.stringify(only), files).hits;
+    fs.writeFileSync(path.join(UL, 'a.md'), shapes); sh(UL, ['add', '-A']); sh(UL, ['commit', '-qm', shapes]);
+    const lineOf = (hits, what) => hits.filter(h => h.includes(what)).map(h => +(/at line (\d+) of/.exec(h) || [])[1]).join();
+    const H = noGit(() => historyFiles(UL, from, 'HEAD')).entries;
+    under = { file: lineOf(n(noGit(() => trackedFiles(UL))), ' of file 1 '), message: lineOf(n(H), ' of the message of commit '), added: lineOf(n(H), ' of the file commit '),
+      name: touched.map(t => n([{ file: 'docs/' + t + '.md', text: 'clean words' }]).length).join('') };
+  } catch (e) { under.err = 'it threw'; } finally { fs.rmSync(UL, { recursive: true, force: true }); }
+  mark(under.file === '1,2,3,4,5,6,7,8' && under.message === under.file && under.added === under.file && under.name === '11111111',
+    'a listed word with an underscore before it, after it, or on both sides, single or double, or as one word of a code name, is a red in a file, a file name, a commit\'s message and a line a commit adds; a longer word that only holds its letters passes', JSON.stringify(under));
   /* who made a commit was first read through a format string asking git for names and addresses, which test/authors.js
      forbids every script but itself: whatever such a script prints lands in a public log. It is read from the commit as
      git stores it, and the address check's own reading of every script finds no such request here */

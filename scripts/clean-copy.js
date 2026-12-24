@@ -70,7 +70,7 @@
      {"id":4, "kind":"health", "rule":"drop", "find":["..."], "with":["..."], "note":"...", "files":"^docs/"}
      {"id":9, "kind":"schedule", "rule":"drop", "pattern":["<regex>"], "files":"^docs/.*\\.md$"}
      {"id":1, "kind":"pet-name", "rule":"keep", "find":["..."]}
-   replace: whole words (any alphabet: a letter with an accent counts as part of the word), case as
+   replace: whole words (any alphabet: a letter with an accent counts as part of the word, an underscore does not), case as
    written unless "ci"; "suffix" also catches the term followed by one of those endings, and keeps it.
    drop: anywhere, any case; the sentence around it goes. A sentence ends at . ! ? before a space or line
    break, at a table cell's |, or at a blank line. "with" limits a drop to sentences that also hold one of
@@ -93,10 +93,12 @@ const OVERLAY = 'public-overlay';
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const words = f => esc(f).replace(/ +/g, '\\s+');   // a two-word term is still found across a line break
-const W = '\\p{L}\\p{N}_';                            // a word character in any alphabet
+/* a word character in any alphabet: a letter or a digit. Never an underscore: it is Markdown's italics and bold, and it
+   joins the words of a code name, so counted as a letter it hid a listed word it touched (_word_, word_count) */
+const W = '\\p{L}\\p{N}';
 /* a whole-word match; a term that starts or ends with a space or a mark is bounded by that, not by a letter */
 const wordRe = (body, flags, open = true, shut = true) => new RegExp((open ? '(?<![' + W + '])' : '') + '(?:' + body + ')' + (shut ? '(?![' + W + '])' : ''), flags + 'u');
-const isWordEdge = ch => /[\p{L}\p{N}_]/u.test(ch || '');
+const isWordEdge = ch => /[\p{L}\p{N}_]/u.test(ch || '');   // a term that itself starts or ends with _ keeps an edge there: _box is not in mail_box
 /* a name that starts with two dots (..foo) is a name inside, not a step out */
 const inside = (p, root) => { const r = path.relative(root, path.resolve(p)); return r === '' || (r !== '..' && !r.startsWith('..' + path.sep) && !path.isAbsolute(r)); };
 /* what stands at a name, looked at without following a shortcut: null only when nothing does (ENOENT); any other
@@ -590,11 +592,11 @@ function checksOf(rules) {
   const checks = [];
   rules.forEach(r => {
     if (r.rule === 'replace') {
-      (r.find || []).forEach(f => { if (!(r.path && r.path[f])) checks.push({ r, re: replaceRe(r, f, ''), files: filesRe(r) }); });
-      (r.pattern || []).forEach(p => checks.push({ r, re: patternRe(r, p, ''), files: filesRe(r) }));
+      (r.find || []).forEach(f => { if (!(r.path && r.path[f])) checks.push({ r, re: replaceRe(r, f, ''), files: filesRe(r), twice: / /.test(f) }); });
+      (r.pattern || []).forEach(p => checks.push({ r, re: patternRe(r, p, ''), files: filesRe(r), twice: true }));
     }
-    if (r.rule === 'drop') dropRes(r).forEach(re => checks.push({ r, re, with: withRe(r), files: filesRe(r) }));
-    if (r.path) Object.keys(r.path).forEach(k => checks.push({ r, re: new RegExp('(?<![A-Za-z0-9_])' + esc(k) + '(?![A-Za-z0-9_])', r.ci ? 'i' : '') }));
+    if (r.rule === 'drop') dropRes(r).forEach((re, i) => checks.push({ r, re, with: withRe(r), files: filesRe(r), twice: i >= (r.find || []).length || / /.test(r.find[i]) || (r.with || []).some(w => / /.test(w)) }));
+    if (r.path) Object.keys(r.path).forEach(k => checks.push({ r, re: new RegExp('(?<![A-Za-z0-9])' + esc(k) + '(?![A-Za-z0-9])', r.ci ? 'i' : '') }));
   });
   return checks;
 }
@@ -643,18 +645,29 @@ function survivors(files, rules, bare = false) {
   const found = files.map(({ file, text, lines }) => {
     const H = [];
     if (text == null) return H;
+    const spaced = text.replace(/_/g, ' ');
     checks.forEach(c => {
       /* a "files" limit names paths, and a commit's message is not one */
       if (c.files && (file == null || !c.files.test(file))) return;
       const g = new RegExp(c.re.source, c.re.flags.replace('g', '') + 'g');
-      let m;
-      while ((m = g.exec(text))) {
-        if (m[0] === '') { g.lastIndex++; continue; }
-        if (c.with) { const [x, y] = sentenceSpan(text, m.index); if (!c.with.test(text.slice(x, y))) continue; }
-        const line = text.slice(0, m.index).split('\n').length, last = line + m[0].split('\n').length - 1;
-        if (lines) { let added = false; for (let k = line; k <= last && !added; k++) added = lines.has(k); if (!added) continue; }
-        H.push({ c, m: m[0], line });
-      }
+      /* a pattern, and a term of two words, are read a second time with each underscore as a space, as a name is read
+         below: a pattern brings its own word edges (\b counts an underscore as a letter), and an underscore may join the
+         two words (two_words). A line the first reading named for this check is not named again. The copy's cleaning does
+         not read so: what only this finds is a red to put right by hand, never rewritten */
+      const seen = new Set();
+      (spaced !== text && c.twice ? [text, spaced] : [text]).forEach((t, again) => {
+        let m;
+        g.lastIndex = 0;
+        while ((m = g.exec(t))) {
+          if (m[0] === '') { g.lastIndex++; continue; }
+          if (c.with) { const [x, y] = sentenceSpan(t, m.index); if (!c.with.test(t.slice(x, y))) continue; }
+          const line = t.slice(0, m.index).split('\n').length, last = line + m[0].split('\n').length - 1;
+          if (lines) { let added = false; for (let k = line; k <= last && !added; k++) added = lines.has(k); if (!added) continue; }
+          if (again && seen.has(line)) continue;
+          seen.add(line);
+          H.push({ c, m: m[0], line });
+        }
+      });
     });
     return H;
   });
@@ -1068,6 +1081,25 @@ function selftest() {
   o = cleanText('(owner, ' + day + ', ' + hour + ': "go") and day and ' + hour + '.', 'a.md', compile(R5), () => {});
   mark(o === '(owner, ' + day + ': "go") and day and ' + hour + '.', 'a pattern stand-in keeps the group it names ($1) and nothing it does not', o);
   mark(survivors([{ file: 'a.md', text: 'seen 20:52 UTC' }], R4).length === 1 && survivors([{ file: 'a.md', text: 'a role the owner wants ' + T.town }], R4).length === 1, 'the read-back checks a replace rule\'s patterns and space-bounded phrases', 'it missed one');
+  /* an underscore was read as a letter, so a listed word it touched (Markdown's italics and bold, a word of a code name)
+     was neither replaced nor read back. One is found on either side, single or double; a longer word that only holds its
+     letters is not it, with an underscore or without */
+  const touched = w => ['_' + w, w + '_', '_' + w + '_', '__' + w, w + '__', '__' + w + '__'];
+  const inLonger = [lo + 'es_count', 'max_' + lo + 'es', 'ba' + lo + '_n', '_' + lo + '2_'];
+  o = clean('We met ' + touched(T.who).join(' and ') + '.');
+  mark(o === 'We met ' + touched('[partner]').join(' and ') + '.', 'a listed word with an underscore before it, after it, or on both sides, single or double, becomes its stand-in', o);
+  const RU = [{ id: 3, kind: 'partner', rule: 'replace', find: [T.who], to: '[partner]', ci: true }], CU = compile(RU), cu = (s, f) => cleanText(s, f, CU, () => {});
+  o = cu('// ' + lo + '_count, then ' + inLonger.join(' ') + '\nlet ' + lo + '_count = 0;', 'x.js');
+  mark(o === '// [partner]_count, then ' + inLonger.join(' ') + '\nlet ' + lo + '_count = 0;' && survivors([{ file: 'x.js', text: o }], RU).join() === 'rule #3 (partner) survives at x.js:2 (in code: a string or code is never rewritten; decide it)',
+    'a code name with the word as one of its words is replaced in a comment, and in code is never rewritten but fails the read-back; a longer word holding its letters is left alone in both', o);
+  const lines = (find, rs) => survivors([{ file: 'a.md', text: find.map(t => 'then ' + t + ' again').join('\n') }], rs).length;
+  const own = { id: 9, kind: 'schedule', rule: 'replace', pattern: ['\\bPlo' + 'ndrel\\b'], to: '[x]' }, renamed = { id: 8, kind: 'home', rule: 'replace', find: [lo + '-den'], to: '[home]', path: { [lo + '-den']: 'den' } };
+  const pair = { id: 5, kind: 'place', rule: 'replace', find: ['Two Words'], to: '[city]' }, half = { id: 41, kind: 'health', rule: 'drop', find: [T.sick], with: [T.who], note: 'N.' };
+  const dropped = { id: 42, kind: 'health', rule: 'drop', find: ['Two Glims'], pattern: ['\\bplo' + 'nk\\b'], note: 'N.' }, both = { id: 43, kind: 'health', rule: 'drop', find: [T.sick], with: ['Uma Trell'], note: 'N.' };
+  const seenBy = { 'a pattern with its own word edges': lines(touched('Plo' + 'ndrel'), [own]), 'a folder name the map renames': lines(touched(lo + '-den'), [renamed]), 'two words joined by one': lines(['Two_Words', '_Two_Words_', 'x_Two_Words_y'], [pair]),
+    'a word a drop is limited by': lines([T.sick + ' and _' + T.who + '_'], [half]), 'a drop of two words': lines(['Two_Glims', '_Two_Glims_'], [dropped]), 'a drop\'s pattern with its own word edges': lines(touched('plo' + 'nk'), [dropped]),
+    'a drop limited by two words': lines([T.sick + ' and Uma_Trell'], [both]), 'once a line': lines(['Two Words and Two_Words'], [pair]), 'longer words': lines(inLonger.concat('Plo' + 'ndrels_a', 'Two_Wordsy'), RU.concat(own, pair)) };
+  mark(Object.values(seenBy).join() === '6,6,3,1,2,6,1,1,0', 'the read-back finds a word an underscore touches by every kind of rule: a pattern with its own word edges, a renamed folder, a term of two words, a drop\'s term of two words, its pattern and its "with", of one word or two; it names one place once, and no longer word', JSON.stringify(seenBy));
   /* conditional and scoped rules */
   const R2 = [{ id: 41, kind: 'health', rule: 'drop', find: [T.sick], with: [T.who, 'she'], note: 'N.' }];
   const C2 = compile(R2), c2 = s => cleanText(s, 'a.md', C2, () => {});
