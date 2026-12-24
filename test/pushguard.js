@@ -35,14 +35,17 @@
      starts), and so does one that only deletes there. One that carries any is refused, and so is one this cannot
      read: a directory the words do not tell, a word only the run knows, settings given another way, a source it
      cannot find. The refusal says what to do instead: seed the new repository from a clean copy.
+   - While this checkout is itself a short (shallow) copy, nothing is sent to another repository at all (2026-12-24):
+     it holds only the newest part of its history, so older commits of it, sent from a fuller clone, were counted as
+     none and let through. The refusal says how to fetch the rest. A push to this checkout's own repository does not
+     need it, and passes from a short copy as before.
    WHAT STILL PASSES, said plainly: origin itself repointed (`git remote set-url origin <elsewhere>`), since own is
    what origin says; a fresh commit of this repository's files (`git checkout --orphan`, `git commit-tree`), which
    carries no history and leaves its contents to the other checks; this history REWRITTEN (`git subtree split`,
    `git filter-repo`, a rebase onto a new root), which carries the same messages, authors and old versions of the
    files under new hashes, where this check counts hashes; the history of ANOTHER repository (a checkout of another
    repository pushed from here to a third, or commits of this one fetched into another checkout and pushed to that
-   checkout's own origin), since this check knows only the history of the checkout it is in; a branch made only of
-   commits older than a shallow checkout holds, pushed from a deeper clone; and a push made by another program,
+   checkout's own origin), since this check knows only the history of the checkout it is in; and a push made by another program,
    `gh repo create --source . --push` among them (test/authors.js). The empty-repository question above is still
    asked of the remote the push names, at its fetch URL (`git ls-remote`), not of the URL the push goes to.
 
@@ -217,6 +220,10 @@ function live(cwd, root) {
   /* this repository's own history: every commit of its main (origin/main; HEAD where there is none) */
   const mine = () => {
     if (history) return history;
+    /* a short copy cannot say what is NOT its history (2026-12-24), so only a plain `false` goes on */
+    let short = ''; try { short = run(['-C', root, 'rev-parse', '--is-shallow-repository']).trim(); } catch (e) { short = ''; }
+    if (short === 'true') throw said('this checkout is a short (shallow) copy and does not hold its whole history to compare with; fetch the rest with `git -C ' + root + ' fetch --unshallow origin`, then push again');
+    if (short !== 'false') throw said('git could not say whether this checkout is a short (shallow) copy');
     let tip = '';
     for (const ref of ['refs/remotes/origin/main', 'HEAD']) {
       try { tip = run(['-C', root, 'rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}']).trim(); } catch (e) { tip = ''; }
@@ -551,6 +558,23 @@ function selftest() {
     const said = J2(C + 'push https://someone:t0ken-made-up@example.com/someone/simmer.git claude/x');
     mark(said.length === 1 && /to https:\/\/example\.com\/someone\/simmer\.git, which is not this checkout's own repository, and that carries 3 commits of this repository's own history$/.test(said[0].why) && said[0].why.indexOf('t0ken') < 0,
       'the refusal names where the push goes and counts what it carries (the 3 commits of main), without the token in the URL', JSON.stringify(said.map(r => r.why.split(T).join('<tmp>'))));
+    /* 2026-12-24: WHILE THIS CHECKOUT IS A SHORT COPY. The guard's own checkout is now the one-commit clone; the full
+       clone pushes only commits older than it holds. Refused with the way to fix it, which is then followed */
+    const S = live(P('shallow'), P('shallow')), JS = (cmd, l) => { l = l || S; return reasons(cmd, l.branchOf, l.headsOf, l.reach); };
+    const older = 'git -C ' + P('clone') + ' push ' + P('empty.git') + ' claude/x~2:refs/heads/claude/old', fresh = 'git -C ' + P('copy') + ' push origin main';
+    const plain = R => R.length ? R.map(r => r.kind + ': ' + r.why.split(T).join('<tmp>')).join(' | ') : 'allowed';
+    const fix = 'this checkout is a short (shallow) copy and does not hold its whole history to compare with; fetch the rest with `git -C ' + P('shallow') + ' fetch --unshallow origin`, then push again';
+    const isShort = R => R.length === 1 && R[0].kind === 'history' && R[0].why.indexOf(fix) >= 0;
+    const held = g(P('shallow'), ['rev-list', '--all']).split('\n'), sends = g(P('clone'), ['rev-list', 'claude/x~2']).split('\n');
+    mark(sends.length === 2 && held.length === 1 && !sends.some(c => held.includes(c)), 'the older commits are ones the short copy does not hold (so there is something to miss)', JSON.stringify({ held: held.length, sends: sends.length }));
+    let sr = JS(older); mark(isShort(sr), 'from a short copy, older history sent to another repository is refused, saying how to fetch the rest', plain(sr));
+    sr = JS(fresh); mark(isShort(sr), 'from a short copy, anything sent to another repository is refused, a fresh history included', plain(sr));
+    sr = JS('git push -u origin HEAD:refs/heads/claude/z'); mark(!sr.length, 'from a short copy, a branch pushed home (this checkout\'s own origin) passes', plain(sr));
+    sr = JS('git push origin main'); mark(sr.length === 1 && sr[0].kind === 'main', 'from a short copy, main at home is refused for being main, as before', plain(sr));
+    g(P('shallow'), ['fetch', '-q', '--unshallow', 'origin']);
+    const whole = live(P('shallow'), P('shallow'));
+    sr = JS(older, whole); mark(sr.length === 1 && /and that carries 2 commits of this repository's own history$/.test(sr[0].why), 'once the rest is fetched as it says, the older history is counted, and refused for what it carries', plain(sr));
+    sr = JS(fresh, whole); mark(!sr.length, 'and a fresh history passes again', plain(sr));
     /* THE ADDRESS HOOK READS AN ALIAS TOO, end to end (the fix round, 2026-10-18: its wiring had no red case of its
        own, so a hook that stopped handing the reader liveAlias would have stayed green). test/authors.js --hook, on
        stdin as Claude Code sends it, in a made-up project whose branch holds one commit by a made-up personal address
