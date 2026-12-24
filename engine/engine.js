@@ -205,8 +205,8 @@ const IDLEN=40;
    and a stucco pillar at each end and between each two pieces, in `trim` (#rrggbb; left out, the wall a shade lighter); `upper`
    (#rrggbb) colours the upper storey (left out, it is the wall); `urns` (true) sets an urn on the roofline at each end of it;
    `tiles` (#rrggbb; mq-v334) lays a sloped band of clay tiles along the wall at the eave, in that colour, with a cream band
-   under it and the wall above it standing as the parapet; the band stops at an entrance block (a gate) or a portal and goes
-   on past it.
+   under it and the wall above it standing as the parapet; the band stops at an entrance block (a gate), a portal or a shop and
+   goes on past it.
    The kinds of piece (OLFRONT, below), every one a solid in front of the wall, so walking and the tiles are as before:
      bay    a round-arched window below the band and a framed window with two shutters above it; it may say `awn` (a cloth
             awning over the lower window, #rrggbb) or `canopy` (a metal canopy there instead, #rrggbb), `shutter` (#rrggbb;
@@ -225,6 +225,14 @@ const IDLEN=40;
      portal (mq-v335) the way into a covered walkway: a tall round-arched opening from the floor, its crown higher than a
             shop arch's, between two pilasters, with a keystone; the tile band stops at it. It is the look only: the outline
             stays solid, and nobody walks through it. It may say `c` (#rrggbb; left out, the trim), the colour of its surround
+     shop   (mq-v386) a whole shop, 6 to 12 wide, in a wall and under a roofline of its own (engine3d.js, grep "A SHOP OF ITS OWN"):
+            rough stucco on a stone foot, three wide openings under low arches, the last of them its door standing open, a room
+            of goods behind the glass, its name in raised letters, a hanging sign, a lantern, and a clay tile roof `rise` tiles
+            high over the building's own; `name` a word in capitals the sign has shapes for, `c` its stucco and `roof` its tiles
+            (#rrggbb). The room stands inside the building and nobody walks into it. It needs a building SHOPFRONT.h tall, and
+            SHOPFRONT.back deep behind the whole of it, clear of another shop's room; a flat roof with no ledge, its low wall
+            under the shop's tiles; and no urns at an end where it stands. It is a dear piece: about 35,000 triangles at 8 wide,
+            and under 55,000 at the widest whatever its name (an arch 4 wide with a shoe display is about 45,000)
      wall   plain stucco
    A bay, a gate and a fan have two storeys and an arch and a niche one tall one, so each needs a building at least FRONTMINH
    tiles tall, and so does a front that says `tiles`; a portal rises through both storeys and needs PORTALMINH. Like a roof, a
@@ -328,10 +336,16 @@ const OLFRONT=Object.freeze({
   arch:Object.freeze({w:Object.freeze([1,4]),num:Object.freeze({}),col:Object.freeze(["awn"]),flag:Object.freeze([]),pick:Object.freeze({display:FRONTDISPLAY})}),
   niche:Object.freeze({w:Object.freeze([1,2]),num:Object.freeze({}),col:Object.freeze(["c"]),flag:Object.freeze([])}),
   portal:Object.freeze({w:Object.freeze([2,4]),num:Object.freeze({}),col:Object.freeze(["c"]),flag:Object.freeze([])}),
+  shop:Object.freeze({w:Object.freeze([6,12]),num:Object.freeze({rise:Object.freeze([0.3,1.5])}),col:Object.freeze(["c","roof"]),flag:Object.freeze([]),word:Object.freeze(["name"])}),
   wall:Object.freeze({w:Object.freeze([0.5,12]),num:Object.freeze({}),col:Object.freeze([]),flag:Object.freeze([])})});
+/* a whole shop (grep "A SHOP OF ITS OWN" in engine3d.js): the building under it is `h` tiles tall or more, for its arches, its
+   name and its eave; its room goes `back` tiles into that building; and its name is in capitals the sign has a shape for (`abc`,
+   the letters T3ABC draws), `wide` of a tile each and `side` to spare. Its eave stands `eave` over the building's `h` and `out`
+   from the side; its roof runs `roof` back from the side, up to its `rise` over the eave, and its ridge tiles `ridge` over that */
+const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ALNOPSU",wide:0.6,side:0.6,eave:0.1,out:0.88,roof:1.1,ridge:0.15,low:0.08,climb:0.39});
 const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,PORTALMINH=2,FRONTFIT=1e-6;
 /* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height */
-function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},r3=v=>Math.round(v*1000)/1000;
+function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],r3=v=>Math.round(v*1000)/1000;
   if(!Array.isArray(F)){say("front",at,"fronts is "+olSay(F)+", and fronts are a list");return;}
   F.forEach((f,k)=>{const fa="front "+k;
     if(!f||typeof f!=="object"||Array.isArray(f)){say("front",at,fa+" is "+olSay(f)+", and a front is an object");return;}
@@ -347,8 +361,8 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
     const a=P[e],b=P[(e+1)%n],len=Math.hypot(b[0]-a[0],b[1]-a[1]);let sum=0,whole=true;
     f.pieces.forEach((p,i)=>{const pa=fa+" piece "+i;
       if(!p||typeof p!=="object"||Array.isArray(p)){say("front",at,pa+" is "+olSay(p)+", and a piece is an object");whole=false;return;}
-      if(!Object.prototype.hasOwnProperty.call(OLFRONT,p.kind)){say("front",at,pa+" kind is "+olSay(p.kind)+", and a piece is \"bay\", \"arch\", \"niche\", \"portal\", \"gate\", \"fan\" or \"wall\"");whole=false;return;}
-      const K=OLFRONT[p.kind],an=(/^[aeiou]/.test(p.kind)?"an ":"a ")+p.kind,pick=K.pick||{},may=["kind","w"].concat(Object.keys(K.num),K.col,K.flag,Object.keys(pick));
+      if(!Object.prototype.hasOwnProperty.call(OLFRONT,p.kind)){say("front",at,pa+" kind is "+olSay(p.kind)+", and a piece is \"bay\", \"arch\", \"niche\", \"portal\", \"gate\", \"fan\", \"shop\" or \"wall\"");whole=false;return;}
+      const K=OLFRONT[p.kind],an=(/^[aeiou]/.test(p.kind)?"an ":"a ")+p.kind,pick=K.pick||{},word=K.word||[],may=["kind","w"].concat(Object.keys(K.num),K.col,K.flag,Object.keys(pick),word);
       Object.keys(p).forEach(key=>{if(may.indexOf(key)<0)say("front",at,pa+" says "+JSON.stringify(key)+", which "+an+" does not have");});
       if(typeof p.w!=="number"||!isFinite(p.w)||p.w<K.w[0]||p.w>K.w[1]){say("front",at,pa+" w is "+olSay(p.w)+", and "+an+" is from "+K.w[0]+" to "+K.w[1]+" tiles wide");whole=false;}
       else sum+=p.w;
@@ -357,9 +371,27 @@ function olFrontFaults(F,P,h,say,at){const n=P.length,hex=v=>typeof v==="string"
       K.col.forEach(key=>{if(p[key]!==undefined&&!hex(p[key]))say("front",at,pa+" "+key+" is "+olSay(p[key])+", not #rrggbb");});
       K.flag.forEach(key=>{if(p[key]!==undefined&&typeof p[key]!=="boolean")say("front",at,pa+" "+key+" is "+olSay(p[key])+", and it is true or false");});
       Object.keys(pick).forEach(key=>{if(p[key]!==undefined&&pick[key].indexOf(p[key])<0)say("front",at,pa+" "+key+" is "+olSay(p[key])+", and "+an+"'s "+key+" is one of "+pick[key].map(v=>JSON.stringify(v)).join(", "));});
+      word.forEach(key=>{const v=p[key],odd=typeof v==="string"?[...v].find(q=>SHOPFRONT.abc.indexOf(q)<0):undefined,max=Math.floor((p.w-SHOPFRONT.side)/SHOPFRONT.wide+1e-9);
+        if(typeof v!=="string"||!v.length)say("front",at,pa+" "+key+" is "+olSay(v)+", and "+an+"'s "+key+" is a word in capitals");
+        else if(odd!==undefined)say("front",at,pa+" "+key+" holds "+JSON.stringify(odd)+", and the sign has a shape for "+[...SHOPFRONT.abc].join(", ")+" and no other");
+        else if(v.length>max)say("front",at,pa+" "+key+" is "+v.length+" letters long, and "+an+" "+p.w+" tiles wide has room for "+max);});
       if(p.awn!==undefined&&p.canopy!==undefined)say("front",at,pa+" says both an awning and a canopy, and a bay has one or the other");
       const mh=p.kind==="portal"?PORTALMINH:FRONTMINH;
-      if(p.kind!=="wall"&&typeof h==="number"&&isFinite(h)&&h<mh)say("front",at,pa+" is "+(p.kind==="arch"||p.kind==="niche"?an+", which is one tall storey":p.kind==="portal"?"a portal, which rises through both storeys":"a "+p.kind+", which has two storeys")+", and the building is "+h+" tiles tall: it needs "+mh+" or more");});
+      if(p.kind!=="wall"&&p.kind!=="shop"&&typeof h==="number"&&isFinite(h)&&h<mh)say("front",at,pa+" is "+(p.kind==="arch"||p.kind==="niche"?an+", which is one tall storey":p.kind==="portal"?"a portal, which rises through both storeys":"a "+p.kind+", which has two storeys")+", and the building is "+h+" tiles tall: it needs "+mh+" or more");});
+    /* a shop: a building tall enough for it, and deep enough behind it for its room */
+    let u0=0;f.pieces.forEach((p,i)=>{const w=p&&typeof p.w==="number"&&isFinite(p.w)?p.w:0;if(p&&p.kind==="shop"&&whole){const pa=fa+" piece "+i;
+        if(typeof h==="number"&&isFinite(h)&&h<SHOPFRONT.h)say("front",at,pa+" is a shop, with its name over its arches, and the building is "+h+" tiles tall: it needs "+SHOPFRONT.h+" or more");
+        const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,sg=outlineIn(P,(a[0]+b[0])/2+uy*0.01,(a[1]+b[1])/2-ux*0.01,true)?1:-1,
+          Q=[[0.2,0.05],[w-0.2,0.05],[w-0.2,SHOPFRONT.back-0.01],[0.2,SHOPFRONT.back-0.01]].map(([t,d])=>[a[0]+ux*(u0+t)+sg*uy*d,a[1]+uy*(u0+t)-sg*ux*d]),   /* the ground its room stands on */
+          meet=R=>R.some((p,j)=>outlineIn(Q,p[0],p[1],true)||Q.some((q,m)=>olCross(p,R[(j+1)%R.length],q,Q[(m+1)%4]))),room=Q.every(q=>outlineIn(P,q[0],q[1],true))&&!meet(P);
+        if(!room)say("front",at,pa+" is a shop, and the building is not "+SHOPFRONT.back+" tiles deep behind the whole of it: its room would stand out of the back");
+        if(rooms.some(R=>meet(R)||Q.some(q=>outlineIn(R,q[0],q[1],true))))say("front",at,pa+" is a shop, and its room would stand in the room of another shop of this building");
+        rooms.push(Q);
+        if(roof&&roof.kind==="flat"&&roof.ledge!==undefined)say("front",at,pa+" is a shop, with a roof of its own, and the building's roof says a ledge, which would run across it");
+        const top=typeof p.rise==="number"?Math.floor((SHOPFRONT.low+SHOPFRONT.climb*p.rise)*100)/100:NaN;   /* the shop's tiles stand this far over the building's roof where its low wall is */
+        if(roof&&roof.kind==="flat"&&typeof roof.wall==="number"&&roof.wall>top)say("front",at,pa+" is a shop whose roof rises "+p.rise+", and the building's low wall, "+roof.wall+" high, would stand through its tiles: "+top+" or less");
+        if(f.urns===true&&(i===0||i===f.pieces.length-1))say("front",at,fa+" says urns, which stand on the roofline at its two ends, and "+pa+" is a shop, with its own roof there");}
+      u0+=w;});
     if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}
 /* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
    olCap     the colour the flat cameras and the map show its top in: a sloped roof's own colour where it gives one, else the cap
@@ -474,8 +506,9 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
              front stands on, no pieces; a piece is not an object,
              names no kind there is, says a key its kind does not have, a width or a number out of its range or not finite,
              a colour not #rrggbb, a flag not true or false (a gate's crest too), an awning and a canopy both; a piece of
-             two storeys, an arch or a niche on a building under FRONTMINH, a portal under PORTALMINH; or pieces whose widths
-             do not fill their side exactly */
+             two storeys, an arch or a niche on a building under FRONTMINH, a portal under PORTALMINH; a shop whose name is not
+             a word its sign can write or is too long for it, on a building under SHOPFRONT.h or not SHOPFRONT.back deep behind
+             the whole of it, whose room meets another shop's, under a ledge or a low wall its tiles do not clear, or beside urns; or pieces whose widths do not fill their side exactly */
 function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
   if(decl===undefined)return F;
   if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","OUTLINES","is not an object of worlds");return F;}
@@ -507,7 +540,7 @@ function outlineFaults(decl,defs,places){const F=[],say=(rule,at,msg)=>F.push({r
         else if(olTouch(e0,e1,f0,f1)){say("cross",at,"crosses itself (edges "+a+" and "+b+")");ok=false;}}
       if(!ok)return;
       if(kind)olRoofShape(kind,P,say,at,o.roof);
-      if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at);
+      if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof);
       const T=outlineTiles(P,W,H);
       if(!T.length){say("empty",at,"holds no tile's centre, so nothing would stand there");return;}
       T.forEach(([x,y])=>{const ch=rows[y][x];if(ch!==".")say("floor",at,"would stand on "+JSON.stringify(ch)+" at ("+x+","+y+"), and a building stands on plain floor only");});
@@ -728,7 +761,7 @@ function structWalk(e,foot,over,rows,stand,front){const odd=e.turn===1||e.turn==
 /* how high a building from an outline stands anywhere over a box of ground [x0,y0,x1,y1], or -Infinity when none of it is there
    (mq-v384): a flat roof the top of its low wall, or of its ledge as far out as that
    stands; a sloped one its highest point wherever the box is, a roof in sections those the box is over; and what
-   stands on a front over the box: a tall entrance block (a gate) and its crest, and the urn at either end (the heights the 3D
+   stands on a front over the box: a tall entrance block (a gate) and its crest, a shop's roof, and the urn at either end (the heights the 3D
    camera builds them to: engine/engine3d.js, grep "T3CREST" and "f.urns") */
 const STRUCTCREST=0.6,STRUCTURN=0.36;
 function structTop(o,b){const clip=(P,k,v,s)=>{const R=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=s*(p[k]-v),c=s*(q[k]-v);
@@ -740,7 +773,8 @@ function structTop(o,b){const clip=(P,k,v,s)=>{const R=[];P.forEach((p,i)=>{cons
   o.pts.forEach((p,i)=>{const q=o.pts[(i+1)%n];A+=p[0]*q[1]-q[0]*p[1];});
   (o.fronts||[]).forEach(f=>{const p=o.pts[f.edge],q=o.pts[(f.edge+1)%n];if(!p||!q)return;const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L,g=A>0?1:-1;let t=0;
     const on=(u,v,a,c)=>over([[u,a],[v,a],[v,c],[u,c]].map(([d,z])=>[p[0]+ux*d+g*uy*z,p[1]+uy*d-g*ux*z]));   /* the ground from u to v along the front, a to c out from it */
-    (f.pieces||[]).forEach(c=>{const u=t;t+=num(c.w);if(c.kind==="gate"&&on(u,t,-0.05,0.4))top=Math.max(top,o.h+num(c.lift)+(c.crest?STRUCTCREST:0));});
+    (f.pieces||[]).forEach(c=>{const u=t;t+=num(c.w);if(c.kind==="gate"&&on(u,t,-0.05,0.4))top=Math.max(top,o.h+num(c.lift)+(c.crest?STRUCTCREST:0));
+      if(c.kind==="shop"&&on(u,t,-SHOPFRONT.roof,SHOPFRONT.out))top=Math.max(top,o.h+SHOPFRONT.eave+num(c.rise)+SHOPFRONT.ridge);});
     if(f.urns&&(on(0,0.24,-0.18,0.06)||on(L-0.24,L,-0.18,0.06)))top=Math.max(top,o.h+(o.roof&&o.roof.kind==="flat"?rise:0)+STRUCTURN);});
   return top;}
 /* whether any of a straight line on the ground is inside a ring, or lies along its edge, or ends on it (a wall is asked 0.05 short

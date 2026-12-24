@@ -509,13 +509,21 @@ the floor with a keystone, glass with slim bars and an iron fan in the arch, no 
 glass, a moulded arch and a sill round a back a shade darker than the wall, its crown a little under an arch's; it may say `c`,
 the colour of its back); `portal` (2 to 4 wide, mq-v335: the way into a covered walkway, a tall round-arched opening from the
 floor between two pilasters, with a keystone, its crown at the eave of a front without tiles, so above any shop arch's; it may
-say `c`, the colour of its surround; the look only, the outline stays solid and nobody walks through it); `wall` (0.5 to 12
-wide: plain stucco). Every front carries a cornice, a band at the upper storey (none across an arch, a niche or a portal) and a
-pillar at each end and between pieces (none against a gate or a portal, which stand on their own), in `trim` (left out, the
+say `c`, the colour of its surround; the look only, the outline stays solid and nobody walks through it); `shop` (6 to 12
+wide, mq-v386: a whole shop in a wall and under a roofline of its own: rough stucco on a stone foot, three wide openings under
+low arches, the last one its door standing open, a room of goods seen through the glass, a hanging sign, a lantern and a clay
+tile roof; it says `name`, a word in capitals from the letters A L N O P S U, no longer than its width has room for, and
+`rise` (0.3 to 1.5), how high its roof climbs over the building's own, and may say `c`, its stucco, and `roof`, its tiles; the
+room is inside the building, and nobody walks into it: the building must be 3.3 tiles tall and two deep behind the whole of
+the shop, clear of any other shop's room; a flat roof says no ledge there, and a low wall no higher than the shop's tiles clear
+(0.33 at a `rise` of 0.65); and a front with `urns` has no shop at its ends. It costs about 35,000 triangles at 8 wide and under
+55,000 at the widest, so say a few and not a street of them); `wall` (0.5 to 12
+wide: plain stucco). Every front carries a cornice, a band at the upper storey (none across an arch, a niche, a portal or a shop) and a
+pillar at each end and between pieces (none against a gate, a portal or a shop, which stand on their own), in `trim` (left out, the
 wall a shade lighter); `upper` colours
 the upper storey; `urns:true` sets an urn on the roofline at each end; `tiles` (a colour, mq-v334) lays a sloped clay-tile
 band along the front at the eave with a cream band in `trim` under it, the wall above it standing as the parapet, and the band
-stops at each `gate` and each `portal` and starts again after it. A bay, an arch, a niche, a gate and a fan need a building at
+stops at each `gate`, each `portal` and each `shop` and starts again after it. A bay, an arch, a niche, a gate and a fan need a building at
 least 1.5 tiles tall, and so does a front that says `tiles`; a portal needs 2; an arch springs as high as its eave allows and
 is pressed flatter where it is too wide for a round arch under it, and so is a portal under its crown. A front is part of the building's one mesh in 3D and stands in no other camera; walking and the tiles are as
 before. Any fault in a front is a fault of its outline, `CRIT outline: front: …`, and stands nothing. An outline that says no

@@ -13483,6 +13483,13 @@ function findChromium() {
           /* A PLACE WITH A PAGE OF ITS OWN is held to the engine before only where that engine draws pages too: before it did,
              its map there was the street's, and the page is the change. What the page must be is asked in section 1 */
           const oldPages = await o.evaluate(() => typeof planPageNow === 'function'), pageOff = new Set();
+          /* AND A WORLD WHOSE BUILDINGS THE ENGINE BEFORE CANNOT READ is not held to it either: a front piece of a kind this
+             engine has and that one has not makes it refuse the pack's OUTLINES, every building of them, so its map there has
+             none. Only that: this engine refuses nothing, and all that one says is that it does not know a kind this one knows.
+             It ends by itself, once the engine before knows the kind, and a fault of any other sort beside it ends it at once */
+          const refuses = q => q.evaluate(() => typeof OUTLBAD !== 'undefined' ? OUTLBAD.map(f => { const m = /^\S+ front \d+ piece \d+ kind is "([a-z]+)", and a piece is /.exec(f.msg); return f.rule === 'front' && m ? m[1] : '!' + f.msg; }) : []);
+          const newKinds = [...new Set(await refuses(o))], ours = await p.evaluate(ks => ks.every(k => Object.prototype.hasOwnProperty.call(typeof OLFRONT === 'object' ? OLFRONT : {}, k)), newKinds), wordOff = new Set();
+          const unread = newKinds.length && ours && !(await refuses(p)).length ? await p.evaluate(() => Object.keys(OUTLINES)) : [];
           /* the plan drawn now, kept in the page, with a fingerprint for each 10×10 block of it; where your own door is and
              whether a marker the engine paints stands on it; and where the destination is drawn, drawn alone */
           const snapNow = () => {
@@ -13527,9 +13534,9 @@ function findChromium() {
             const when = grown ? 'with every district open and every quest still to do' : 'at the start of a game';
             const grow = g2 => { if (g2 && typeof CHAPTERS !== 'undefined' && Array.isArray(CHAPTERS) && typeof applyGrowth === 'function') { done.clear(); chSeen = CHAPTERS.length; applyGrowth(); } return true; };
             await p.evaluate(grow, grown); await o.evaluate(grow, grown);
-            const places = await p.evaluate(() => __mqMap.placesNow()), bads = [], own = oldPages ? [] : await p.evaluate(() => __mqPages());
+            const places = await p.evaluate(() => __mqMap.placesNow()), bads = [], own = (oldPages ? [] : await p.evaluate(() => __mqPages())).concat(unread);
             for (const pl of places) {
-              if (own.includes(pl.id)) { pageOff.add(pl.name); continue; }
+              if (own.includes(pl.id)) { (unread.includes(pl.id) ? wordOff : pageOff).add(pl.name); continue; }
               await p.evaluate(put, [pl.id, pl.at[0], pl.at[1]]); await o.evaluate(put, [pl.id, pl.at[0], pl.at[1]]);
               const a = await p.evaluate(snapNow), b = await o.evaluate(snapNow);
               if (!twice++) { const a2 = await p.evaluate(snapNow), b2 = await o.evaluate(snapNow);
@@ -13563,6 +13570,7 @@ function findChromium() {
           }
           if (oErr.length) MP.push('the engine before this change threw while its maps were drawn for the comparison: ' + oErr[0]);
           if (pageOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' draws no page of its own, so the map in ' + [...pageOff].join(', ') + ' was not held to it');
+          if (wordOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' does not know a front piece of kind ' + newKinds.join(', ') + ', so it stands no building in ' + [...wordOff].join(', ') + ', and the map there was not held to it');
           MN.push('COUNT-ONLY: the map was held pixel for pixel against the engine at ' + before.base + ' in ' + placesHeld + ' place(s) with nothing chosen (' + ringsHeld + ' of them at a door where a marker stands, where 16 px round that door may differ) and with ' + destsHeld + ' destination(s) chosen' + (before.same ? ' — that engine is this one, byte for byte, so this is green by construction' : ''));
         }
         await c2.close(); await ctx.close();
