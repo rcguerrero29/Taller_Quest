@@ -7,22 +7,29 @@
    IN PLAIN NODE. The rules are cut out of engine/crew-builds.js between its two marks and run with PARTKEYS from the engine's own
    shape builder and nothing else.
    1. A GOOD PACK IS SAID NOTHING ABOUT, and is handed back frozen all the way down.
-   2. EVERY RULE, ON ITS OWN PLANT: each bad declaration is refused under its own rule, said once, and nothing else is said; a bad
-      build is refused alone and the lot offers the rest; a bad lot is removed alone.
+   2. EVERY RULE, ON ITS OWN PLANTS, one for each thing the rule asks: each bad declaration is refused under its own rule, said
+      once, and nothing else is said; a bad build is refused alone and the lot offers the rest; a bad lot is removed alone. And
+      somebody nobody could reach before the lot was there does not count against it.
    3. NOTHING IN THE DATA IS EVER RUN: a function, a getter, a class's object, each refused unrun.
    4. HOW FAR A PART REACHES is worked out as the shape builder draws it: every baked corner is inside it, and a box's exactly.
    IN A BROWSER, on a small street of this check's own (a pack's own lots set aside on that page):
    5. A PACK WITH NO LOTS loads no engine/crew-builds.js, and what its save keeps and reads back is unchanged by a `cb` in it.
    6. CHOOSING shuts every square of the lot and stands one mesh; choosing another swaps that one mesh, the old one disposed and
       off the time of day's list; clearing opens every square and leaves nothing. Nothing else is built again, nobody is moved.
-   7. SOMEBODY IN THE WAY: the player, a step not finished, a person, one stepping there, a dog, a critter and the motorbike each
-      keep it waiting; it goes up by itself once a step has ended with the lot clear.
+   7. SOMETHING IN THE WAY: the player, a step not finished, a person, one stepping there, every animal, a ball, a stick, a bowl
+      of water, the motorbike and floor that is no longer plain each keep it waiting; it goes up by itself once a step has ended
+      with the lot clear, and the line that said it was waiting comes down with it.
    8. A REWIND of the world (rebuildWorld) leaves it standing, squares and all.
-   9. THE SAVE: hostile entries are dropped whole; a look no longer made leaves the lot empty, is said once and replaced by no other; a
-      player saved where a build stands is set on the lot's step in the same world; a new game starts empty.
+   9. THE SAVE: hostile entries are dropped whole; a look no longer made leaves the lot empty, is said once and replaced by no other, and
+      it counts as said only when it has been; a lot that is gone is said once too; a player saved where a build stands is set on
+      the lot's step in the same world; a new game starts empty.
    10. WALKED BACK INTO: a change made while he was elsewhere shows on the first frame he is back, once.
    11. IT MAY HIDE HIM: with him behind it, it is on the list of what hides him and goes to glass, and a swap leaves no material behind.
    12. THE PAGE: one button a look, a tap starts nothing, "You choose" starts nothing, "Build this one" does; in both languages.
+      Where a lot offers ONE build the page is that build, with nothing to choose. A build no longer made says so before it can be
+      lost. Its picture is drawn, is not blank, and leaves nothing behind; with no 3D the page is words alone.
+   13. EVERY LINE is there in both languages, and nothing on the page or said out loud ever reads "undefined".
+   14. THE FLAT CAMERAS mark every square a build shuts and no other, and what is said there says where the build shows.
 
    PLANTED: see the foot of this file. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -40,8 +47,13 @@ const GOOD = () => ({
   builds: { v: 1, builds: [LOOK('red', '#C0392B'), LOOK('blue', '#2B6CB0'), LOOK('old', '#777777', { retired: true })] } });
 const CB = ['##############', '#............#', '#..m.........#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '######E#######'];
 const CB2 = ['##########', '#........#', '#........#', '#........#', '####E#####'];
-const LAND = () => ({ worlds: { cb: { rows: CB.slice(), W: 14, H: 10 }, thin: { rows: ['#######', '#.....#', '###.###', '#.....#', '#######'], W: 7, H: 5 } },
-  people: [{ world: 'cb', x: 3, y: 2, who: 'cbmason', still: true }, { world: 'cb', x: 10, y: 2, who: 'cbwalker', still: false }, { world: 'thin', x: 1, y: 1, who: 'cbmason', still: true }],
+const ROOM = rows => ({ rows, W: rows[0].length, H: rows.length });
+const LAND = () => ({ worlds: { cb: { rows: CB.slice(), W: 14, H: 10 }, thin: ROOM(['#######', '#.....#', '###.###', '#.....#', '#######']),
+    nook: ROOM(['#######', '###.###', '#.....#', '#.....#', '#.....#', '#######']), gap: ROOM(['#######', '#.....#', '###..##', '#.....#', '#######']),
+    pocket: ROOM(['#########', '#.....#.#', '###.###.#', '#.....#.#', '#########']), ring: ROOM(['#######', '#.....#', '#.....#', '#.###.#', '#.....#', '#.....#', '#######']) },
+  people: [{ world: 'cb', x: 3, y: 2, who: 'cbmason', still: true }, { world: 'cb', x: 10, y: 2, who: 'cbwalker', still: false }, { world: 'thin', x: 1, y: 1, who: 'cbmason', still: true },
+    { world: 'cb', x: 0, y: 0, who: 'cbwalled', still: true },   /* in the wall: nobody could ever reach him, so no lot is to blame for it */
+    { world: 'nook', x: 5, y: 4, who: 'cbmason', still: true }, { world: 'gap', x: 1, y: 1, who: 'cbmason', still: true }, { world: 'ring', x: 3, y: 1, who: 'cbmason', still: true }, { world: 'pocket', x: 1, y: 1, who: 'cbmason', still: true }],
   places: [{ world: 'cb', x: 6, y: 8, why: 'the landing of a door from cb2' }, { world: 'cb', x: 11, y: 5, why: 'the parked motorbike' }],
   lines: [{ world: 'cb', row: 1, from: 12, to: 1, stops: [{ x: 9, y: 2 }] }], stops: l => l.stops, shut: g => g === '#' || g === 'N', known: k => k === 'cbmason' });
 
@@ -62,6 +74,10 @@ function nodeHalf() {
   g0.lots.forEach((l, i) => loose(l, 'lot ' + i)); g0.builds.forEach((l, i) => loose(l, 'build ' + i));
 
   const red = g => g.builds.builds[0], p0 = g => red(g).stages[0].parts[0], L = g => g.lots[0], many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  /* a lot of one square or a few in a small room, with builds small enough for it */
+  const small = (g, lot) => { Object.assign(L(g), lot); g.builds.builds.forEach(b => { b.stages = [{ parts: [box(0, 0.3, 0, 0.5, 0.5, 0.5, '#123456')] }, { parts: [] }]; }); };
+  const second = (g, more) => { g.lots.push(Object.assign({}, L(g), { id: 'far', x: 10, y: 7, w: 2, h: 1, step: [9, 7] }, more)); };
+  const him = (t, w) => t.people.find(p => p.world === w && p.who === 'cbmason');
   let ran = 0;
   /* [rule, what it is, plant, 'build' (refused alone) or 'lot' (removed alone) or 'all'] */
   const P = [
@@ -71,18 +87,26 @@ function nodeHalf() {
     ['kind', 'a number that is not finite', g => { p0(g).x = NaN; }, 'build'],
     ['kind', 'a place written as text', g => { p0(g).x = '0'; }, 'build'],
     ['kind', 'a key named __proto__', g => { g.builds.builds[0] = Object.assign(JSON.parse('{"__proto__":{"a":1}}'), red(g)); Object.defineProperty(g.builds.builds[0], '__proto__', { value: { a: 1 }, enumerable: true, configurable: true, writable: true }); }, 'build'],
+    ['kind', 'a build retired by a word', g => { g.builds.builds[2].retired = 'no'; }, 'retired'],
     ['kind', 'another format', g => { g.builds.v = 2; }, 'all'],
     ['key', 'a part with a key of its own', g => { p0(g).lit = 1; }, 'build'],
     ['key', 'a lot that can be turned', g => { L(g).turn = 0; }, 'lot'],
     ['id', 'a build named with a capital', g => { red(g).id = 'Red'; L(g).builds = ['blue']; }, 'build'],
     ['id', 'a build named as every object is', g => { red(g).id = 'constructor'; L(g).builds = ['blue']; }, 'build'],
     ['id', 'a build named with 33 letters', g => { red(g).id = 'r'.repeat(33); L(g).builds = ['blue']; }, 'build'],
+    ['id', 'a stage\'s word that is not a plain name', g => { red(g).stages[0].word = 'La tabla <b>'; }, 'build'],
+    ['id', 'a lot named with a capital', g => { L(g).id = 'Corner'; }, 'lot'],
+    ['id', 'two lots with one name', g => { second(g, { id: 'cb-lot' }); }, 'second'],
+    ['id', 'a lot that offers the same build twice', g => { L(g).builds = ['red', 'blue', 'red']; }, 'lot'],
     ['id', 'two builds with one name', g => { g.builds.builds.push(LOOK('blue', '#111111')); }, 'none'],
     ['id', 'a lot that offers a build nobody wrote', g => { L(g).builds.push('ghost'); }, 'none'],
     ['shape', 'a part of a shape there is none of', g => { p0(g).s = 'teapot'; }, 'build'],
     ['colour', 'a colour by name', g => { p0(g).c = 'red'; }, 'build'],
     ['colour', 'no colour at all', g => { delete p0(g).c; }, 'build'],
     ['colour', 'a second colour that is not one', g => { p0(g).cb = '#12345'; }, 'build'],
+    ['colour', 'a passing part\'s colour by name', g => { red(g).stages[0].temp[0].c = 'red'; }, 'build'],
+    ['count', 'a lot that offers nothing', g => { L(g).builds = []; }, 'lot'],
+    ['count', 'a lot that offers thirteen', g => { L(g).builds = many(13, i => 'b' + i); }, 'lot'],
     ['count', '261 parts', g => { red(g).stages[1].parts = many(259, () => box(0, 0.3, 0, 0.1, 0.1, 0.1, '#123456')); }, 'build'],
     ['count', 'one stage', g => { red(g).stages.pop(); }, 'build'],
     ['count', 'nine lots', g => { g.lots = many(9, i => Object.assign({}, L(g), { id: 'l' + i })); }, 'all'],
@@ -94,15 +118,24 @@ function nodeHalf() {
     ['place', 'a counter out of the lot', g => { p0(g).x = 0.4; }, 'build'],
     ['place', 'a counter turned out of the lot', g => { p0(g).ry = Math.PI / 2; }, 'build'],
     ['place', 'a roof 0.6 past the lot', g => { red(g).stages[1].parts[1].x = 0.5; }, 'build'],
+    ['place', 'a passing part out of the lot', g => { red(g).stages[0].temp[0].x = 2.2; }, 'build'],
     ['place', 'a part under the floor', g => { p0(g).y = 0.3; }, 'build'],
     ['place', 'a part over 3 high', g => { red(g).stages[1].parts[1].y = 2.95; }, 'build'],
     ['text', 'a name in one language', g => { red(g).name.es = ''; }, 'build'],
     ['text', 'a name with markup in it', g => { red(g).name.en = '<b>Red</b>'; }, 'build'],
     ['text', 'a name of 41 letters', g => { red(g).name.en = 'r'.repeat(41); }, 'build'],
+    ['text', 'a line on how it differs, in one language', g => { delete red(g).tell.es; }, 'build'],
+    ['text', 'a line on how it differs, with markup in it', g => { red(g).tell.en = 'Red <img src=x>'; }, 'build'],
+    ['text', 'a line on how it differs, of 121 letters', g => { red(g).tell.es = 'r'.repeat(121); }, 'build'],
+    ['text', 'a stage\'s line in one language', g => { red(g).stages[0].say.es = ' '; }, 'build'],
+    ['text', 'a stage\'s line with markup in it', g => { red(g).stages[0].say.es = 'Ya van <b>las tablas</b>'; }, 'build'],
+    ['text', 'a stage\'s line of 141 letters', g => { red(g).stages[0].say.en = 'r'.repeat(141); }, 'build'],
     ['floor', 'a lot on a wall', g => { L(g).x = 11; }, 'lot'],
     ['floor', 'a lot outside its world', g => { L(g).x = 12; }, 'lot'],
     ['floor', 'a lot in no world', g => { L(g).world = 'nowhere'; }, 'lot'],
     ['floor', 'a lot on the tram\'s way', (g, t) => { t.lines[0].row = 4; }, 'lot'],
+    ['floor', 'a lot where the tram stops', (g, t) => { t.lines[0].stops[0] = { x: 6, y: 4 }; }, 'lot'],
+    ['floor', 'a lot three squares and a half wide', g => { L(g).w = 3.5; }, 'lot'],
     ['floor', 'a lot five squares wide', g => { L(g).w = 5; }, 'lot'],
     ['floor', 'two lots that touch', g => { g.lots.push(Object.assign({}, L(g), { id: 'near', x: 8 })); }, 'second'],
     ['who', 'a lot where somebody stands', (g, t) => { t.people[1].x = 6; t.people[1].y = 4; }, 'lot'],
@@ -112,7 +145,16 @@ function nodeHalf() {
     ['who', 'a builder who is not in that world', (g, t) => { t.people.shift(); }, 'lot'],
     ['who', 'a step inside the lot', g => { L(g).step = [5, 4]; }, 'lot'],
     ['who', 'a step in a wall', g => { L(g).step = [0, 4]; }, 'lot'],
-    ['way', 'a lot that shuts the only way through', g => { Object.assign(L(g), { world: 'thin', x: 3, y: 2, w: 1, h: 1, step: [2, 1] }); g.builds.builds.forEach(b => { b.stages = [{ parts: [box(0, 0.3, 0, 0.5, 0.5, 0.5, '#123456')] }, { parts: [] }]; }); }, 'lot'],
+    ['who', 'a step far from its lot', g => { L(g).step = [2, 7]; }, 'lot'],
+    ['who', 'a step at the corner of its lot', g => { L(g).step = [4, 3]; }, 'lot'],
+    ['who', 'a step where somebody stands', (g, t) => { t.people.push({ world: 'cb', x: 4, y: 5, who: 'cbsitter', still: true }); }, 'lot'],
+    ['who', 'a step that lies on another lot', g => { second(g, { step: [7, 5] }); }, 'second'],
+    ['who', 'a lot that shuts the only way, with its step in a closed pocket where nobody can tell', g => { small(g, { world: 'pocket', x: 3, y: 2, w: 1, h: 1, step: [7, 1] }); }, 'lot'],
+    ['way', 'a lot that shuts the only way through', g => { small(g, { world: 'thin', x: 3, y: 2, w: 1, h: 1, step: [3, 1] }); }, 'lot'],
+    ['way', 'a lot that shuts the way past somebody who stands in the other half of it', (g, t) => { t.people.push({ world: 'gap', x: 3, y: 2, who: 'cbsitter', still: true }); small(g, { world: 'gap', x: 4, y: 2, w: 1, h: 1, step: [4, 1] }); }, 'lot'],
+    ['way', 'a second lot that shuts the way the first one left', g => { small(g, { world: 'ring', x: 1, y: 3, w: 1, h: 1, step: [1, 2] }); second(g, { x: 5, y: 3, w: 1, h: 1, step: [5, 2] }); }, 'second'],
+    ['way', 'a lot that walls in its own builder', (g, t) => { Object.assign(him(t, 'nook'), { x: 3, y: 1 }); small(g, { world: 'nook', x: 2, y: 2, w: 3, h: 1, step: [1, 2] }); }, 'lot'],
+    ['way', 'a lot that walls in somebody else', (g, t) => { t.people.push({ world: 'nook', x: 3, y: 1, who: 'cbsitter', still: true }); small(g, { world: 'nook', x: 2, y: 2, w: 3, h: 1, step: [1, 2] }); }, 'lot'],
   ];
   const rules = ['kind', 'key', 'id', 'shape', 'colour', 'count', 'size', 'place', 'text', 'floor', 'who', 'way'];
   rules.filter(r => !P.some(p => p[0] === r)).forEach(r => F.push('no plant asks the rule ' + r));
@@ -122,9 +164,13 @@ function nodeHalf() {
     if (goes === 'build' && (lots !== 1 || !/^blue/.test(offers))) F.push(what + ': the lot was to stay, offering the rest, and offers ' + JSON.stringify(offers));
     if (goes === 'lot' && lots !== 0) F.push(what + ': the lot was to be removed, and stands');
     if (goes === 'lot' && r.builds.length !== 3) F.push(what + ': the builds were to be left alone, and ' + r.builds.length + ' of 3 are');
+    if (goes === 'retired' && offers !== 'red,blue') F.push(what + ': the lot was to stay, offering the rest, and offers ' + JSON.stringify(offers));
     if (goes === 'second' && (lots !== 1 || r.lots[0].id !== 'cb-lot')) F.push(what + ': the first was to stay and the second go');
     if (goes === 'none' && lots !== 1) F.push(what + ': the lot was to stay, and is gone');
     if (goes === 'all' && (lots || r.builds.length)) F.push(what + ': nothing was to be taken, and something was'); });
+  /* the same small rooms with nothing wrong in them are taken, so it is the fault that is refused and not the room */
+  [['a way two squares wide, one of them kept', g => small(g, { world: 'gap', x: 4, y: 2, w: 1, h: 1, step: [4, 1] })], ['a room with a way round', g => small(g, { world: 'ring', x: 1, y: 3, w: 1, h: 1, step: [1, 2] })],
+    ['a nook with nobody in it that stays open', g => small(g, { world: 'nook', x: 1, y: 3, w: 3, h: 1, step: [4, 3] })], ['two lots apart', g => { small(g, {}); second(g, {}); }]].forEach(([what, f]) => { const r = ask(f); if (r.said.length || r.lots.length !== ask(f).lots.length || !r.lots.length) F.push(what + ' was to be taken, and was said: ' + (said(r) || 'nothing')); });
   if (ran) F.push('something written in a build was run, ' + ran + ' time(s)');
   [[undefined, 1], [null, {}], [7, GOOD().builds], [GOOD().lots, undefined]].forEach(([l, b]) => { let r; try { r = R.crewFaults(l, b, LAND()); } catch (e) { F.push('a pack that hands ' + JSON.stringify([l, b]).slice(0, 40) + ' makes the rules throw'); return; } if (r.lots.length || !r.said.length) F.push('a pack that hands nothing readable is not refused out loud'); });
 
@@ -148,7 +194,7 @@ if(typeof CAMERAS!=="undefined"&&CAMERAS.indexOf("3d")<0)CAMERAS.push("3d");
 WNPC.cb={m:{npc:"cbmason",q:[],chat:1,still:true,doc:"cbdoc"}};if(typeof NPCN!=="undefined"){NPCN.en.cbmason="Mason";NPCN.es.cbmason="Mason";}
 if(typeof NPCLOOK!=="undefined")NPCLOOK.cbmason=S.look;if(typeof CHILL==="undefined")window.CHILL=[];CHILL.push({name:{en:"Walker",es:"Walker"},world:"cb",x:10,y:2,look:S.look});
 if(typeof CRITTERS==="undefined")window.CRITTERS=[];CRITTERS.push({world:"cb",x:11,y:7,kind:"dog",name:"Probe",leashOnly:false});
-if(typeof ANIMALS==="undefined")window.ANIMALS={};ANIMALS.dog={world:"cb2",x:2,y:2};
+if(typeof ANIMALS==="undefined")window.ANIMALS={};ANIMALS.dog={world:"cb2",x:2,y:2};ANIMALS.cat={world:"cb2",x:3,y:2};ANIMALS.pig={world:"cb2",x:5,y:2};ANIMALS.loro={world:"cb2",x:6,y:2};
 if(typeof DOCS==="undefined")window.DOCS={};DOCS.cbdoc={title:{en:"The lot",es:"El lote"},build:function(){return crewDoc("cb-lot");}};
 if(typeof CREWLOTS==="undefined")window.CREWLOTS=[];CREWLOTS.splice.apply(CREWLOTS,[0,CREWLOTS.length].concat(S.lots));
 if(typeof CREWBUILDS==="undefined")window.CREWBUILDS={v:1,builds:[]};CREWBUILDS.builds.splice.apply(CREWBUILDS.builds,[0,CREWBUILDS.builds.length].concat(S.builds));
@@ -174,7 +220,7 @@ async function plainPage(H) { const { browser, file, boot } = H, F = [], pp = aw
   return F; }
 
 /* everything that can be asked of the street in one page; each line of R is a thing wrong */
-function inPage(HATES) { const R = [], say = m => R.push(m), J = JSON.stringify;
+function inPage(HATES) { const R = window.__crewR = [], say = m => R.push(m), J = JSON.stringify;
   if (typeof crewPick !== 'function' || typeof crewFaults !== 'function' || typeof t3CrewSync !== 'function') return ['the engine has no crewPick, crewFaults or t3CrewSync, so nothing can be built'];
   enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
   if (typeof troTick === 'function') window.troTick = function () {};
@@ -222,11 +268,20 @@ function inPage(HATES) { const R = [], say = m => R.push(m), J = JSON.stringify;
     ['a dog of the pack\'s', () => { c.k = [c.x, c.y]; c.x = c.fx = 7; c.y = c.fy = 5; }, () => { c.x = c.fx = c.k[0]; c.y = c.fy = c.k[1]; }],
     ['a dog drawn over it', () => { c.k = [c.x, c.y]; c.fx = 6.8; c.fy = 5; }, () => { c.fx = c.k[0]; c.fy = c.k[1]; }],
     ['the motorbike', () => { window.bikeAt = () => ({ world: 'cb', x: 5, y: 5, turn: 0 }); }, () => { window.bikeAt = bike0; }]];
+  [['the kitchen cat', 'cat', CAT], ['the pigeon', 'pig', PIG], ['the parrot', 'loro', LORO]].forEach(([who, k, o]) => { const a = ANI(k), k0 = Object.assign({}, o), w0 = a && a.world; if (!a) return say('the street has no place of its own for ' + who);
+    WAY.push([who, () => { a.world = 'cb'; o.x = o.fx = 7; o.y = o.fy = 4; }, () => { a.world = w0; Object.assign(o, k0); }]); });
+  WAY.push(['a ball lying there', () => { BALL = { world: 'cb', fx: 6, fy: 4, tx: 6, ty: 4, phase: 'ground' }; }, () => { BALL = null; }], ['a ball on its way there', () => { BALL = { world: 'cb', fx: 2, fy: 7, tx: 5, ty: 5, phase: 'fly' }; }, () => { BALL = null; }]);
+  const thing = o => [() => { DOGTHINGS.push(Object.assign({ world: 'cb' }, o)); }, () => { DOGTHINGS.length = 0; }];
+  WAY.push(['a dog\'s stick lying there', ...thing({ kind: 'stick', fx: 7, fy: 4, phase: 'ground' })], ['a dog\'s stick on its way there', ...thing({ kind: 'stick', fx: 2, fy: 7, tx: 6, ty: 5, phase: 'fly' })], ['a bowl of water half over it', ...thing({ kind: 'bowl', fx: 4.45, fy: 5, phase: 'ground' })]);
   WAY.push(['the star dog', () => { dogAt.world = 'cb'; DOG.x = DOG.fx = 6; DOG.y = DOG.fy = 5; }, () => { dogAt.world = keepW; Object.assign(DOG, keepD); }]);
   WAY.forEach(([who, on, off]) => { on(); const a = crewPick(ID, 'red'), s = sq(), m1 = crewStands(L);
     if (a !== 'waiting' || s !== OPEN || m1) say('with ' + who + ' on the lot, choosing answered ' + J(a) + ' and the squares are ' + s + '; it waits');
     crewBeat(); if (crewStands(L)) say('with ' + who + ' still on the lot, the build went up at the end of a step');
     off(); crewBeat(); if (!crewStands(L) || sq() !== SHUT) say('once ' + who + ' had left, the end of a step did not start the build'); crewClear(ID); });
+  if (BALL || DOGTHINGS.length) say('the check left a ball or a stick behind');
+  /* and what is in another world is in nobody's way; nor is a floor that is no longer plain built on */
+  DOGTHINGS.push({ kind: 'stick', world: 'cb2', fx: 6, fy: 4, phase: 'ground' }); if (crewPick(ID, 'red') !== true) say('a stick in another world keeps the build waiting'); DOGTHINGS.length = 0; crewClear(ID);
+  { const r4 = w.rows[4]; w.rows[4] = r4.slice(0, 6) + 'g' + r4.slice(7); w.grid[4][6] = 'g'; const a = crewPick(ID, 'red'); if (a !== 'waiting' || w.grid[4][6] !== 'g' || w.grid[4][5] !== '.') say('with something growing on the lot, choosing answered ' + J(a) + ' and the row is ' + w.grid[4].join('')); w.rows[4] = r4; w.grid[4][6] = '.'; crewClear(ID); }
   /* 9, the cleaning */
   const good = { b: 'red', s: 2, t: 1 }, wash = cb => { const s = sanitizeSave({ n: 'Ana', w: 'cb', d: [], v: 2, hairV: 2, cb }); return s.cb; };
   if (J(wash({ [ID]: good })) !== J({ [ID]: good })) say('a good entry does not come back out of the save: ' + J(wash({ [ID]: good })));
@@ -240,7 +295,16 @@ function inPage(HATES) { const R = [], say = m => R.push(m), J = JSON.stringify;
     crewRestore(kept()); if (said.length !== 1) say('a look no longer made is said again the next time');
     crewRestore({ [ID]: { b: 'old', s: 2, t: 1 } }); if (!crewStands(L) || said.length !== 1) say('a look that is only no longer offered does not stay standing');
     crewRestore({ [ID]: { b: 'red', s: 0, t: 0 } }); if (!crewStands(L)) say('a choice that was waiting is not begun when the game is opened again');
-    crewRestore({}); if (crewStands(L) || sq() !== OPEN) say('a save with no choice leaves the last one standing'); } finally { window.toast = t0; window.setTimeout = st0; }
+    crewRestore({}); if (crewStands(L) || sq() !== OPEN) say('a save with no choice leaves the last one standing');
+    /* it counts as said only once it has been: saved and closed before that, it is still to say; a new game begun meanwhile hears nothing */
+    let later = []; window.setTimeout = f => { later.push(f); return 0; }; const go = () => { const l = later; later = []; l.forEach(f => f()); };
+    said.length = 0; crewRestore({ [ID]: { b: 'gone-look', s: 2, t: 1 } }); save(); if (said.length || (kept()[ID] || {}).t !== 0) say('a look no longer made is kept as said before anybody said it: ' + J(kept()));
+    crewRestore(kept()); later.shift(); go(); if (said.length !== 1 || (kept()[ID] || {}).t !== 1) say('closed before it was said, a look no longer made is said ' + said.length + ' time(s) the next time, and the save keeps ' + J(kept()));
+    said.length = 0; crewRestore({ [ID]: { b: 'gone-look', s: 2, t: 1 } }); crewRestore(); go(); if (said.length) say('a new game is told about the last one\'s build: ' + said[0]);
+    /* a lot this pack no longer has: said once, and what he chose is kept */
+    window.setTimeout = f => { f(); return 0; }; said.length = 0; crewRestore({ 'lot-away': { b: 'red', s: 2, t: 1 }, 'lot-too': { b: 'red', s: 2, t: 1 } }); if (said.length !== 1 || said[0].indexOf(CREWSAY[lang].lost) < 0) say('two lots that are gone are said ' + said.length + ' time(s): ' + J(said));
+    if (J(kept()) !== J({ 'lot-away': { b: 'red', s: 0, t: 1 }, 'lot-too': { b: 'red', s: 0, t: 1 } })) say('a lot that is gone leaves ' + J(kept()) + ' in the save'); crewRestore(kept()); if (said.length !== 1) say('a lot that is gone is said again the next time');
+    crewRestore(); } finally { window.toast = t0; window.setTimeout = st0; }
   /* 10 */
   crewPick(ID, 'red'); up(); world = 'cb2'; px = fx = 4; py = fy = 2; draw3d(); if (T3.group.children.some(o => o.userData && o.userData.crew)) say('the build is drawn in another world');
   crewPick(ID, 'blue'); draw3d(); at(4, 7); m = up(); if (m.length !== 1 || (T3.group.userData.crewAt || {})[ID].key.indexOf('blue') !== 0) say('a change made from another world shows as ' + m.length + ' meshes, ' + J(((T3.group.userData.crewAt || {})[ID] || {}).key));
@@ -263,6 +327,47 @@ function inPage(HATES) { const R = [], say = m => R.push(m), J = JSON.stringify;
       tap(S.build); if (!crewStands(L) || crewStands(L).b.id !== 'blue') say('"' + S.build + '" did not build it'); if (!document.getElementById('reader').hidden) say('the page stays open over the build'); }
     docOpen('cbdoc'); if (tap(S.clear) && crewSt[ID]) say('"' + S.clear + '" did not clear the lot'); $('docClose').click(); });
   lang = l0;
+  /* 12, a lot that offers one build: the page is that build, and there is nothing to choose */
+  const lots0 = CREW.lots, el = document.getElementById('toast'), quiet = () => { clearTimeout(toastT); el.classList.remove('on'); toastQ = []; toastHeld = []; }, inked = c => { if (!c || !c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set(); let n2 = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n2++; seen.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); } return seen.size > 3 ? n2 / (d.length / 4) : 0; };
+  const heard = [], t1 = toast; window.toast = function (m2, ...a) { heard.push(m2); return t1(m2, ...a); };
+  const reads = what => { if (/undefined|\[object|NaN/.test(body.textContent)) say(what + ' reads ' + J(body.textContent.slice(0, 160))); };
+  CREW.lots = Object.freeze([Object.freeze(Object.assign(Object.create(null), L, { builds: Object.freeze(['blue']) }))]);
+  ['en', 'es'].forEach(l => { lang = l; const S = CREWSAY[l], b = crewBuild('blue'), has = t => body.textContent.indexOf(t) >= 0, at1 = 'the page of the one build, in ' + l + ','; quiet();
+    docOpen('cbdoc'); reads(at1); if (!has(b.name[l]) || !has(b.tell[l]) || !has(S.one)) say(at1 + ' does not say what it is: ' + body.textContent.slice(0, 120));
+    if (bt().length !== 1 || !byText(S.buildOne)) say(at1 + ' was to have one button, ' + J(S.buildOne) + ', and has ' + J(bt().map(q => q.textContent))); if (has(S.empty)) say(at1 + ' asks which one he likes');
+    const c1 = body.querySelector('canvas'), ink = inked(c1); if (!(ink > 0.1)) say(at1 + ' shows no picture of it (' + ink + ')'); else if (!c1.getAttribute('aria-label') || c1.getAttribute('aria-label').indexOf(b.name[l]) < 0) say(at1 + ' has a picture that does not say what it is');
+    if (byText(S.buildOne)) byText(S.buildOne).click(); if (!crewStands(crewLot(ID))) say(at1 + ' does not build it'); if (!document.getElementById('reader').hidden) say(at1 + ' stays open over the build');
+    docOpen('cbdoc'); reads(at1); if (!has(S.up(b.name[l])) || !has(S.take) || has(S.swap)) say(at1 + ' once it stands says ' + body.textContent.slice(0, 120)); if (bt().length !== 1 || !byText(S.clear)) say(at1 + ' once it stands has the buttons ' + J(bt().map(q => q.textContent)));
+    if (byText(S.clear)) byText(S.clear).click(); if (crewSt[ID]) say(at1 + ' does not clear the lot'); $('docClose').click();
+    crewRestore({ [ID]: { b: 'old-name', s: 0, t: 1 } }); docOpen('cbdoc'); reads(at1); if (!has(S.gone) || !has(S.goneOne) || has(S.goneMany) || !byText(S.buildOne) || byText(S.clear)) say(at1 + ' after a look no longer made says ' + body.textContent.slice(0, 160)); $('docClose').click(); crewRestore(); });
+  CREW.lots = Object.freeze([Object.freeze(Object.assign(Object.create(null), L, { builds: Object.freeze(['old']) }))]); docOpen('cbdoc'); reads('the page with nothing to offer'); if (bt().length || body.textContent.indexOf(CREWSAY[lang].none) < 0) say('the page of a lot with nothing to offer says ' + body.textContent.slice(0, 120)); $('docClose').click();
+  CREW.lots = lots0;
+  /* 12, a build no longer made says so before it can be lost; one that is made does not */
+  ['en', 'es'].forEach(l => { lang = l; const S = CREWSAY[l], has = t => body.textContent.indexOf(t) >= 0; crewRestore({ [ID]: { b: 'old', s: 2, t: 1 } });
+    docOpen('cbdoc'); reads('the page'); const note = [...body.querySelectorAll('p')].find(q => q.textContent === S.last), clr = byText(S.clear); if (!note || !clr || !(note.compareDocumentPosition(clr) & 4)) say('in ' + l + ', the page lets him clear a build no longer made without saying first that it cannot come back'); if (has(S.swap) || has(S.take)) say('in ' + l + ', the page says a build no longer made can be changed whenever he likes');
+    byText(crewBuild('red').name[l]).click(); if (!has(S.last)) say('in ' + l + ', another look can take the place of a build no longer made without a word'); $('docClose').click();
+    crewPick(ID, 'red'); docOpen('cbdoc'); if (has(S.last)) say('in ' + l + ', the page says a build that is made is no longer made'); if (!has(S.swap)) say('in ' + l + ', the page does not say it can be changed'); $('docClose').click(); crewClear(ID); });
+  /* 12, the pictures: one a look, and nothing of them left in the 3D camera; with no 3D, words */
+  lang = 'en'; crewPick(ID, 'red'); up(); crewPics.clear(); const mem = () => J([T3.renderer.info.memory.geometries, T3.renderer.info.memory.textures, T3.tintables.length, T3.group.children.length]), m0 = (docOpen('cbdoc'), mem());
+  const cells = [...body.querySelectorAll('.dcell canvas')]; if (cells.length !== 2 || cells.some(c2 => !(inked(c2) > 0.1))) say('the two looks show ' + cells.length + ' pictures, of ' + J(cells.map(inked))); for (let i = 0; i < 4; i++) { crewPics.clear(); docOpen('cbdoc'); }
+  if (mem() !== m0) say('drawing the pictures four more times leaves something behind: ' + mem() + ', and it was ' + m0); if (T3.renderer.getRenderTarget() !== null) say('drawing a picture leaves the camera drawing off the screen');
+  T3.fail = true; crewPics.clear(); docOpen('cbdoc'); if (body.querySelector('canvas') || !byText(crewBuild('red').name.en)) say('with no 3D the page was to be words alone, with every look on it'); if (body.textContent.indexOf(CREWSAY.en.flat) < 0) say('with no 3D the page does not say where the build shows'); T3.fail = false; $('docClose').click(); crewClear(ID);
+  /* 7, the line that said it was waiting comes down when the build goes up, and another in the queue is not lost */
+  ['en', 'es'].forEach(l => { lang = l; const S = CREWSAY[l]; quiet(); at(6, 4); docOpen('cbdoc'); byText(crewBuild('red').name[l]).click(); byText(S.build).click(); if (el.textContent.indexOf(S.wait) < 0 || !el.classList.contains('on')) say('in ' + l + ', a build that has to wait does not say so: ' + el.textContent);
+    toastQ.push(['Another line', 900]); at(4, 7); crewBeat(); if (!crewStands(L)) say('in ' + l + ', the build that waited did not go up'); if (el.classList.contains('on') && el.textContent.indexOf(S.wait) >= 0) say('in ' + l + ', the build stands and the screen still says it waits');
+    if (el.textContent !== 'Another line' || !toastQ.some(q => q[0].indexOf(S.here(crewBuild('red').name[l])) >= 0)) say('in ' + l + ', the line behind the one taken down was lost, or the build going up was not said: ' + J([el.textContent, toastQ])); crewClear(ID); });
+  /* 14, the flat cameras: every square it shuts is marked and none beside it is, and he says where it shows */
+  const shot = () => { draw(); const T2 = ctx.getTransform(), d = ctx.getImageData(0, 0, cv.width, cv.height).data; return (X, Y) => { const p = T2.transformPoint(new DOMPoint(X, Y)), i = (Math.round(p.y) * cv.width + Math.round(p.x)) * 4; return d[i] + ',' + d[i + 1] + ',' + d[i + 2]; }; };
+  lang = 'en'; quiet(); ['top', 'front', 'iso'].filter(c2 => CAMS.includes(c2)).forEach(c2 => { at(4, 7); camSet(c2); const a = shot(); crewPick(ID, 'red'); const b = shot(); crewClear(ID); const z = shot(), off = { top: 0, front: 0, iso: 0 };
+    for (let y = 3; y < 7; y++) for (let x = 4; x < 9; x++) { const mid = c2 === 'iso' ? [(x - y) * ISW / 2 + isoOg[0], (x + y) * ISH / 2 + isoOg[1]] : [x * TS - camXg + TS / 2, y * TS - camYg + TS / 2], k2 = c2 === 'iso' ? 3 : 7, P5 = [[0, 0], [-k2, 0], [k2, 0], [0, -k2], [0, k2]].map(([u, v]) => [mid[0] + u, mid[1] + v]);
+      const on = P5.filter(([u, v]) => a(u, v) !== b(u, v)).length, back = P5.filter(([u, v]) => a(u, v) !== z(u, v)).length, inside = x >= 5 && x < 8 && y >= 4 && y < 6; if (inside ? on < 4 : on) say('in the ' + c2 + ' camera the square (' + x + ',' + y + ')' + (inside ? ', which a build shuts, is not marked' : ', which is open, is marked') + ' (' + on + ' of 5)'); if (back) say('in the ' + c2 + ' camera the square (' + x + ',' + y + ') stays marked once the lot is cleared'); }
+    ['en', 'es'].forEach(l => { lang = l; const S = CREWSAY[l], n2 = crewBuild('red').name[l]; heard.length = 0; docOpen('cbdoc'); if (body.textContent.indexOf(S.flat) < 0) say('in the ' + c2 + ' camera the page does not say where the build shows'); byText(n2).click(); byText(S.build).click(); if (heard.length !== 1 || heard[0].indexOf(S.hereFlat(n2)) < 0) say('in the ' + c2 + ' camera, in ' + l + ', building was to be said as ' + J(S.hereFlat(n2)) + ', and is ' + J(heard)); crewClear(ID); quiet(); }); lang = 'en'; });
+  camSet('3d'); heard.length = 0; draw3d(); docOpen('cbdoc'); byText(crewBuild('red').name.en).click(); byText(CREWSAY.en.build).click(); if (heard.length !== 1 || heard[0].indexOf(CREWSAY.en.here(crewBuild('red').name.en)) < 0) say('in 3D, building is said as ' + J(heard)); crewClear(ID); quiet();
+  /* 13 */
+  const both = Object.keys(CREWSAY.en), es2 = Object.keys(CREWSAY.es); if (both.slice().sort().join() !== es2.slice().sort().join()) say('the lines are not the same in both languages: ' + both.filter(k => es2.indexOf(k) < 0).concat(es2.filter(k => both.indexOf(k) < 0)).join(', '));
+  ['en', 'es'].forEach(l => both.forEach(k => { const v = CREWSAY[l][k], out = typeof v === 'function' ? v('Qq') : v; if (typeof v !== typeof CREWSAY.en[k] || typeof out !== 'string' || !out.trim() || /undefined/.test(out) || (typeof v === 'function' && out.indexOf('Qq') < 0)) say('the line ' + k + ' says ' + J(out) + ' in ' + l); }));
+  lang = 'es'; { const o = crewWord('no-such-line'); if (o !== '') say('a line nobody wrote is said as ' + J(o)); } lang = l0;
+  heard.concat(tickerLines).forEach(m2 => { if (/undefined/.test(m2)) say('he said ' + J(m2)); }); window.toast = t1; at(4, 7);
   /* 9, a new game */
   crewPick(ID, 'red'); crewRestore(); if (crewSt[ID] || sq() !== OPEN) say('a new game starts with a build standing');
   crewPick(ID, 'red'); m = up(); const tr = m[0] && m[0].geometry ? m[0].geometry.attributes.position.count / 3 : 0; crewClear(ID); up();
@@ -278,7 +383,7 @@ async function browserHalf(H) { const { browser, file, boot } = H, F = await pla
     if (seed) { await pp.evaluate(s => { localStorage.setItem(SK('1'), s); }, JSON.stringify(seed)); await pp.reload(); await boot(pp); } return { pp, err }; };
   const HATES = [['an id every object has', '{"__proto__":{"b":"red","s":2,"t":1}}'], ['a look every object has', '{"cb-lot":{"b":"constructor","s":2,"t":1}}'], ['a look of 33 letters', JSON.stringify({ 'cb-lot': { b: 'r'.repeat(33), s: 2, t: 1 } })],
     ['a lot of 41 letters', JSON.stringify({ ['l'.repeat(41)]: { b: 'red', s: 2, t: 1 } })], ['markup for a look', '{"cb-lot":{"b":"<img>","s":2,"t":1}}'], ['a stage of 7', '{"cb-lot":{"b":"red","s":7,"t":1}}'], ['a stage of a half', '{"cb-lot":{"b":"red","s":0.5,"t":1}}'], ['a list', '[{"b":"red","s":2,"t":1}]'], ['a word', '"red"'], ['no stage', '{"cb-lot":{"b":"red"}}']];
-  { const { pp, err } = await open(); const r = await pp.evaluate(inPage, HATES).catch(e => ['the street\'s page threw: ' + e.message.split('\n')[0]]); r.forEach(m => F.push(m)); const s = await pp.evaluate(() => window.__crewsaid).catch(() => ''); if (s) said.push(s);
+  { const { pp, err } = await open(); const r = await pp.evaluate(inPage, HATES).catch(async e => (await pp.evaluate(() => window.__crewR || []).catch(() => [])).concat('the street\'s page threw: ' + e.message.split('\n')[0])); r.forEach(m => F.push(m)); const s = await pp.evaluate(() => window.__crewsaid).catch(() => ''); if (s) said.push(s);
     /* 7, by walking: he chooses standing on the lot, steps off with a key, and the engine's own loop starts it */
     if (!r.length) { const p = await pp.evaluate(() => { world = 'cb'; px = fx = 5; py = fy = 5; moving = false; held = null; crewPick('cb-lot', 'red'); return [typeof crewStands(crewLot('cb-lot')), !!crewStands(crewLot('cb-lot'))]; });
       if (p[1]) F.push('with the player on the lot, choosing stood a build on him');

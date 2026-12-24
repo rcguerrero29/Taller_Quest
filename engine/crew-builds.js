@@ -1,7 +1,7 @@
 /* ═══════════ THE CREW BUILDS WHAT YOU CHOOSE (mq-v389) ═══════════
    A pack may keep an empty LOT in one of its worlds, name the person who builds on it, and offer a few ready-made BUILDS. The
    player talks to that person, sees the looks, picks one, and it stands in the 3D camera; he may change it or clear the lot
-   whenever he likes. The builder is ordinary code: nothing is fetched, nothing is run from the data, and a build ships with
+   whenever he likes. A lot that offers one build shows that one, with nothing to choose; the flat cameras mark its place. The builder is ordinary code: nothing is fetched, nothing is run from the data, and a build ships with
    the pack as one of its files.
 
    This file is written by engine/boot.js after engine/engine3d.js, and ONLY when a pack declares CREWLOTS; engine.js asks
@@ -31,8 +31,8 @@
      place   a part reaches out of its lot, under the floor or too high
      text    words missing in a language, too long, or holding < or >
      floor   (a lot) not plain floor inside its world, on the tram's way, or touching another lot
-     who     (a lot) where somebody stands or is set down, or a step or a builder that is not there
-     way     (a lot) with it shut, a square that could be reached no longer can
+     who     (a lot) where somebody stands or is set down, a builder who is not there, or a step that is not open floor right beside it
+     way     (a lot) with it shut, a square that could be reached no longer can, or somebody who could be talked to no longer can
    Held by test/lib/crew-builds.js. */
 /* ---- crew-rules:begin ---- (from here to crew-rules:end nothing is read but what the functions are handed, and PARTKEYS) */
 const CREWKEYS=Object.freeze({lot:["id","world","x","y","w","h","step","crew","builds"],all:["v","builds"],build:["id","name","tell","stages","retired"],stage:["parts","temp","say","word"],words:["en","es"]});
@@ -129,8 +129,11 @@ function crewLotOK(L,at,land,good){crewIs(L,at);crewOnly(L,CREWKEYS.lot,at);
   const by=land.people.filter(p=>p.world===L.world&&p.who===L.crew);
   if(!by.length)crewNo("who",here+" is built by "+L.crew+", who does not stand in "+L.world);
   const st=crewIsList(L.step,here+"'s step");
-  if(st.length!==2||!st.every(Number.isInteger)||st[0]<0||st[1]<0||st[0]>=W.W||st[1]>=W.H||inL(st[0],st[1])||ch(st[0],st[1])!=="."||land.people.some(p=>p.still&&p.world===L.world&&p.x===st[0]&&p.y===st[1]))
-    crewNo("who",here+" has the step "+JSON.stringify(st)+", not an open square of floor beside it");
+  /* right beside it: one square from an edge of it, not from a corner. What the way is asked from has to be where the lot is; and as
+     no two lots touch, a square right beside this one is on no other */
+  const by1=(x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>inL(x+a,y+b));
+  if(st.length!==2||!st.every(Number.isInteger)||st[0]<0||st[1]<0||st[0]>=W.W||st[1]>=W.H||inL(st[0],st[1])||!by1(st[0],st[1])||ch(st[0],st[1])!=="."||land.people.some(p=>p.still&&p.world===L.world&&p.x===st[0]&&p.y===st[1]))
+    crewNo("who",here+" has the step "+JSON.stringify(st)+", not an open square of floor right beside it");
   /* every square a person can reach from the step with the lot open can still be reached with it shut */
   const stood=new Set(land.people.filter(p=>p.world===L.world&&(p.still||p.who===L.crew)).map(p=>p.x+","+p.y));
   const walk=shut=>{const seen=new Set([st[0]+","+st[1]]),q=[st];
@@ -139,7 +142,11 @@ function crewLotOK(L,at,land,good){crewIs(L,at);crewOnly(L,CREWKEYS.lot,at);
       seen.add(k);q.push([X,Y]);});}
     return seen;};
   const open=walk(false),after=walk(true),lost=[...open].find(k=>!after.has(k)&&!inL(...k.split(",").map(Number)));
-  if(lost)crewNo("way",here+" would shut the way to ("+lost+")");}
+  if(lost)crewNo("way",here+" would shut the way to ("+lost+")");
+  /* and everybody who stands still here, its own builder first of all, can still be walked up to if he could be before */
+  const near1=(p,seen)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>seen.has((p.x+a)+","+(p.y+b)));
+  const alone=land.people.find(p=>p.world===L.world&&stood.has(p.x+","+p.y)&&near1(p,open)&&!near1(p,after));
+  if(alone)crewNo("way",here+" would leave nobody able to reach "+alone.who+", at ("+alone.x+","+alone.y+")");}
 /* EVERY DECLARATION HELD TO THE RULES: {lots, builds, said}, only what is sound, and one {rule,msg} for each thing refused. Pure */
 function crewFaults(lots,builds,land){const out={lots:[],builds:[],said:[]};
   const held=(at,f)=>{try{f();return true;}catch(e){let r="kind",m;try{if(e&&typeof e.crew==="string"){r=e.crew;m=e.msg;}else m=at+" could not be read: "+String(e&&e.message||e).slice(0,60);}catch(x){m=at+" could not be read";}
@@ -189,15 +196,18 @@ function crewLand(){const W=Object.create(null),people=[],places=outlinePlaces()
 const crewOn=(L,x,y)=>x>=L.x&&y>=L.y&&x<L.x+L.w&&y<L.y+L.h;
 /* where a thing on the move is: the square it is on or going to, and the one it is still drawn over */
 const crewUnder=(L,o)=>!!o&&(crewOn(L,o.x,o.y)||(o.fx!==undefined&&o.fy!==undefined&&crewOn(L,Math.round(o.fx),Math.round(o.fy)))||(!!o.mv&&crewOn(L,o.mv[0],o.mv[1])));
-/* NOBODY ON IT, and its floor still the plain floor it was: the player, everybody in that world standing or stepping, every animal,
-   the ball, the motorbike. `but` leaves the player out, for a save that has him where his own build stands */
+/* a ball, a stick, a bowl: every square it is drawn over any of, and where it will land; one carried is where its dog is */
+const crewUnderToy=(L,o)=>!!o&&o.world===L.world&&o.phase!=="carried"&&([Math.floor(o.fx),Math.ceil(o.fx)].some(x=>[Math.floor(o.fy),Math.ceil(o.fy)].some(y=>crewOn(L,x,y)))||crewOn(L,o.tx,o.ty));
+/* NOBODY ON IT, nothing of theirs, and its floor still the plain floor it was: the player, everybody in that world standing or
+   stepping, every animal, the ball, the dogs' sticks and bowls, the motorbike. `but` leaves the player out, for a save that has him
+   where his own build stands */
 function crewFree(L,but){const w=WORLDS[L.world];
   for(let y=L.y;y<L.y+L.h;y++)for(let x=L.x;x<L.x+L.w;x++)if(w.rows[y][x]!=="."&&w.rows[y][x]!==STRUCTG)return false;
   if(!but&&world===L.world&&crewUnder(L,{x:px,y:py,fx,fy}))return false;
   if((w.npcs||[]).some(n=>crewUnder(L,n)))return false;
   if(CRIT.some(c=>c.world===L.world&&crewUnder(L,c)))return false;
   if([["dog",DOG],["cat",CAT],["pig",PIG],["loro",LORO]].some(([k,o])=>AW(k)===L.world&&crewUnder(L,o)))return false;
-  if(BALL&&BALL.world===L.world&&(crewUnder(L,BALL)||crewOn(L,BALL.tx,BALL.ty)))return false;
+  if(crewUnderToy(L,BALL)||DOGTHINGS.some(o=>crewUnderToy(L,o)))return false;
   const b=bikeAt();return !(b&&b.world===L.world&&crewOn(L,b.x,b.y));}
 /* what a lot shows: the parts of every stage up to the one it is at, and that stage's own passing ones, placed in the world */
 function crewParts(L,b,n){const X=L.x+L.w/2,Z=L.y+L.h/2,o=[];
@@ -219,57 +229,121 @@ function crewPick(lotId,buildId){const L=crewLot(lotId);if(!L)return "no-lot";
 function crewStart(L,but){const s=crewSt[L.id],b=s&&crewOf(L,s.b);if(!b)return false;
   /* its own build standing there already keeps everybody off it; otherwise it starts only where nobody is */
   if(!crewShut(L)&&!crewFree(L,but)){s.s=0;s.t=0;crewStamp(L.world);return false;}
-  s.s=b.stages.length;crewStamp(L.world);return true;}
+  s.s=b.stages.length;crewStamp(L.world);crewUnsay(L);return true;}
 const crewShut=L=>{const w=WORLDS[L.world];for(let y=L.y;y<L.y+L.h;y++)for(let x=L.x;x<L.x+L.w;x++)if(w.grid[y][x]!==STRUCTG)return false;return true;};
-function crewClear(lotId){const L=crewLot(lotId);if(!L)return "no-lot";delete crewSt[L.id];crewStamp(L.world);save();checkTalk();return true;}
+function crewClear(lotId){const L=crewLot(lotId);if(!L)return "no-lot";delete crewSt[L.id];crewUnsay(L);crewStamp(L.world);save();checkTalk();return true;}
 /* a step just ended, in any world (engine.js, loop): a choice that was waiting is tried again */
 function crewBeat(){CREW.lots.forEach(L=>{const s=crewSt[L.id];if(!s||s.s>0||!crewOf(L,s.b))return;
-  if(crewStart(L)){if(world===L.world)crewTell(L,"here");save();}});}
+  if(crewStart(L)){if(world===L.world)crewTell(L);save();}});}
 /* what the save keeps: the lots of this pack first, then a choice whose lot is gone, eight at most; null when there is nothing */
 function crewKept(){const ids=CREW.lots.map(l=>l.id).filter(id=>crewSt[id]);Object.keys(crewSt).forEach(id=>{if(ids.indexOf(id)<0)ids.push(id);});
   if(!ids.length)return null;const o={};ids.slice(0,CREWMAX.lots).forEach(id=>{const s=crewSt[id];o[id]={b:s.b,s:s.s,t:s.t};});return o;}
 /* A SAVE READ BACK (Continue), or a new game (nothing handed). A look that no longer ships keeps its place in the save, the lot
-   stands empty, and that is said once; nothing is chosen for him. If he was saved where a build now stands he is set on the lot's
-   own step, before engine.js asks whether his square is shut */
-function crewRestore(cb){crewSt=Object.create(null);crewView=null;const kept=crewKeep(cb)||{},gone=[];
-  Object.keys(kept).forEach(id=>{crewSt[id]=kept[id];});
+   stands empty, and that is said once; nothing is chosen for him. A lot this pack no longer has is said once too, and what he had on
+   it is kept for the day it is back. `t` says it has been said, so it is set as it is said and not before: a game closed in between
+   says it the next time. If he was saved where a build now stands he is set on the lot's own step, before engine.js asks whether his
+   square is shut */
+function crewRestore(cb){crewSt=Object.create(null);crewView=null;const kept=crewKeep(cb)||{},gone=[],lost=[],told=s=>s.s===0&&s.t===1;
+  Object.keys(kept).forEach(id=>{const s=crewSt[id]=kept[id];if(!crewLot(id)){if(!told(s)){lost.push(id);s.t=0;}s.s=0;}});
   CREW.lots.forEach(L=>{const s=crewSt[L.id];if(!s)return;
-    if(!crewOf(L,s.b)){if(!(s.s===0&&s.t===1))gone.push(L);s.s=0;s.t=1;return;}
+    if(!crewOf(L,s.b)){if(!told(s)){gone.push(L);s.t=0;}s.s=0;return;}
     const stood=s.s>0;crewStart(L,stood);
     if(s.s>0&&world===L.world&&crewOn(L,px,py)){
       const at=[L.step];for(let y=L.y-1;y<=L.y+L.h;y++)for(let x=L.x-1;x<=L.x+L.w;x++)if(!crewOn(L,x,y))at.push([x,y]);
       const to=at.find(([x,y])=>!isSolid(x,y));if(to){px=fx=to[0];py=fy=to[1];moving=false;held=null;}}});
   crewStamp();
-  gone.forEach(L=>setTimeout(()=>{toast(sayAs(L.crew,crewWord("gone")),4600);save();},1500));}
+  if(!gone.length&&!lost.length)return;const mine=crewSt;
+  setTimeout(()=>{if(crewSt!==mine)return;   /* a new game was begun meanwhile */
+    gone.forEach(L=>{const s=crewSt[L.id];if(!s||s.t||crewOf(L,s.b))return;s.t=1;toast(sayAs(L.crew,crewGone(L)),4600);});
+    const l=lost.filter(id=>crewSt[id]&&!crewSt[id].t);l.forEach(id=>{crewSt[id].t=1;});if(l.length)toast(crewWord("lost"),4600);
+    save();},1500);}
 /* ---------- what is said, in the two languages the game is read in ---------- */
 const CREWSAY=Object.freeze({
-  en:{empty:"This lot is empty. Tap the one you like; nothing starts until you say so, and you can change it whenever you like.",now:n=>"Standing here now: "+n+". You can change it whenever you like.",
-    waiting:n=>"You chose "+n+". As soon as the lot is clear, we start.",wait:"As soon as the lot is clear, we start.",gone:"The one you had on the lot is no longer made. Pick another when you like.",
-    none:"There is nothing to build here for now.",choose:"You choose",mine:"I would go with this one.",build:"Build this one",back:"Back",clear:"Clear the lot",
-    here:n=>"There it is: "+n+".",that:"This is the one standing now.",flat:"What we build shows in the 3D camera."},
-  es:{empty:"Este lote está vacío. Toca el que te guste; no empezamos hasta que tú digas, y lo puedes cambiar cuando quieras.",now:n=>"Ahorita está puesto: "+n+". Lo puedes cambiar cuando quieras.",
-    waiting:n=>"Escogiste: "+n+". En cuanto se desocupe el lote, empezamos.",wait:"En cuanto se desocupe el lote, empezamos.",gone:"El que tenías en el lote ya no se hace. Escoge otro cuando quieras.",
-    none:"Por ahora no hay nada que construir aquí.",choose:"Escoge tú",mine:"Yo me iría por este.",build:"Construir este",back:"Regresar",clear:"Despejar el lote",
-    here:n=>"Ahí está: "+n+".",that:"Este es el que está puesto ahorita.",flat:"Lo que construimos se ve en la cámara 3D."}});
-const crewWord=(k,...a)=>{const w=(CREWSAY[lang]||CREWSAY.en)[k];return typeof w==="function"?w(...a):w;};
+  en:{empty:"This lot is empty. Tap the one you like; nothing starts until you say so, and you can change it whenever you like.",
+    one:"This lot is empty. I can build this for you, and you can take it down whenever you like.",
+    up:n=>"Standing here now: "+n+".",swap:"You can change it whenever you like.",take:"You can take it down whenever you like.",
+    last:"This one is no longer made. If you take it down, it cannot come back.",
+    waiting:n=>"You chose "+n+". As soon as the lot is clear, we start.",wait:"As soon as the lot is clear, we start.",
+    gone:"The one you had on the lot is no longer made.",goneMany:"Pick another when you like.",goneOne:"I can build this one when you like.",
+    lost:"The lot you had built on is not here any more.",
+    none:"There is nothing to build here for now.",choose:"You choose",mine:"I would go with this one.",build:"Build this one",buildOne:"Build it",back:"Back",clear:"Clear the lot",
+    here:n=>"There it is: "+n+".",hereFlat:n=>"It is up: "+n+". You can see it in the 3D camera; here its place is marked on the ground.",
+    that:"This is the one standing now.",flat:"What we build shows in the 3D camera; here only its place is marked on the ground.",pic:"Picture"},
+  es:{empty:"Este lote está vacío. Toca el que te guste; no empezamos hasta que tú digas, y lo puedes cambiar cuando quieras.",
+    one:"Este lote está vacío. Aquí te puedo construir esto, y lo quitamos cuando quieras.",
+    up:n=>"Lo que hay aquí ahorita: "+n+".",swap:"Lo puedes cambiar cuando quieras.",take:"Lo puedes quitar cuando quieras.",
+    last:"Este ya no se hace. Si lo quitas, ya no se puede volver a poner.",
+    waiting:n=>"Escogiste: "+n+". En cuanto se desocupe el lote, empezamos.",wait:"En cuanto se desocupe el lote, empezamos.",
+    gone:"El que tenías en el lote ya no se hace.",goneMany:"Escoge otro cuando quieras.",goneOne:"Si quieres, te construyo este.",
+    lost:"El lote donde habías construido ya no está.",
+    none:"Por ahora no hay nada que construir aquí.",choose:"Escoge tú",mine:"Yo me iría por este.",build:"Construir este",buildOne:"Construirlo",back:"Regresar",clear:"Despejar el lote",
+    here:n=>"Ahí está: "+n+".",hereFlat:n=>"Ya quedó: "+n+". Se ve en la cámara 3D; aquí nada más se marca su lugar en el piso.",
+    that:"Este es el que está puesto ahorita.",flat:"Lo que construimos se ve en la cámara 3D; aquí nada más se marca su lugar en el piso.",pic:"Imagen"}});
+/* one line, in the language the game is read in, or in English where that one is missing, or nothing: never "undefined" */
+const crewWord=(k,...a)=>{const w=[CREWSAY[lang],CREWSAY.en].map(o=>o&&o[k]).find(v=>v!==undefined);return typeof w==="function"?w(...a):typeof w==="string"?w:"";};
 const crewName=o=>o[lang]||o.en;
-function crewTell(L,k){const s=crewSt[L.id],b=s&&crewOf(L,s.b);if(!b)return;s.t=1;toast(sayAs(L.crew,crewWord(k,crewName(b.name))),3200);}
+const crewOffered=L=>L.builds.map(crewBuild).filter(b=>b&&!b.retired);
+/* he sees what is built only in the 3D camera, where it draws; the flat cameras, and the one drawn in its place where it cannot, mark the ground */
+const crewSeen=()=>camMode==="3d"&&typeof THREE!=="undefined"&&typeof T3!=="undefined"&&!T3.fail;
+const crewGone=L=>{const n=crewOffered(L).length;return [crewWord("gone"),n>1?crewWord("goneMany"):n?crewWord("goneOne"):""].filter(Boolean).join(" ");};
+function crewTell(L){const s=crewSt[L.id],b=s&&crewOf(L,s.b);if(!b)return;s.t=1;const seen=crewSeen();toast(sayAs(L.crew,crewWord(seen?"here":"hereFlat",crewName(b.name))),seen?3200:5200);}
+/* the line that said it was waiting, taken down where it is up or still to come: it is no longer so. What stood behind it is shown */
+function crewUnsay(L){const m=sayAs(L.crew,crewWord("wait")),el=$("toast");toastQ=toastQ.filter(q=>q[0]!==m);toastHeld=toastHeld.filter(q=>q[0]!==m);
+  if(!el.classList.contains("on")||el.textContent!==m)return;clearTimeout(toastT);el.classList.remove("on");
+  if(toastQ.length){const[a,d]=toastQ.shift();toastShow(a,d);}}
+/* ---------- A PICTURE OF A BUILD, for the page ----------
+   Drawn once by the 3D camera's own renderer into a picture of its own off the screen, as the body's preview is (engine3d.js,
+   t3BodyPreview), whole and in daylight, from the street camera's own slope, a little to one side; then kept. null where it cannot draw, and the
+   page is words alone. The street's frame, its size, its camera and its list of what the time of day tints are left as they were */
+const crewPics=new Map();
+function crewPic(b,W,H){const key=b.id+"|"+W+"|"+H;if(crewPics.has(key))return crewPics.get(key);
+  if(typeof THREE==="undefined"||typeof T3==="undefined"||T3.fail)return null;
+  let m=null,rt=null,cv2=null;const sc=new THREE.Scene();
+  try{if(!T3.renderer)t3Init();
+    m=t3MeshOf(b.stages.reduce((o,s)=>o.concat(s.parts),[]).map(p=>Object.assign({},p)),{},{world,x:0,y:0});sc.add(m);
+    const sun=new THREE.DirectionalLight(0xfff2dd,DAY_SUN);sun.position.set(14,22,8);sc.add(new THREE.AmbientLight(0xffffff,DAY_AMB),sun);
+    /* seen a little from the side, and just far enough back that every corner of every part is in the picture, in the middle of it */
+    const cam=new THREE.PerspectiveCamera(26,W/H,0.1,60),a=Math.atan2(T3CAMH,T3CAMD)*0.72,to=new THREE.Vector3(Math.sin(0.3)*Math.cos(a),Math.sin(a),Math.cos(0.3)*Math.cos(a));
+    const side=new THREE.Vector3(0,1,0).cross(to).normalize(),up=to.clone().cross(side),pts=[],lo=[1e9,1e9],hi=[-1e9,-1e9],v=new THREE.Vector3(),t=Math.tan(13*Math.PI/180)*0.94;let d=2;
+    m.updateMatrixWorld(true);m.traverse(o=>{const q=o.geometry&&o.geometry.attributes.position;for(let i=0;q&&i<q.count;i++){v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld);const e=[v.dot(side),v.dot(up),v.dot(to)];
+      pts.push(e);for(let k=0;k<2;k++){lo[k]=Math.min(lo[k],e[k]);hi[k]=Math.max(hi[k],e[k]);}}});
+    const cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2;pts.forEach(e=>{d=Math.max(d,e[2]+Math.abs(e[0]-cx)/(t*W/H),e[2]+Math.abs(e[1]-cy)/t);});
+    cam.position.copy(side).multiplyScalar(cx).addScaledVector(up,cy).addScaledVector(to,d);cam.lookAt(cam.position.clone().sub(to));
+    rt=new THREE.WebGLRenderTarget(W,H,{samples:4});const px=new Uint8Array(W*H*4),r=T3.renderer,cc=r.getClearColor(new THREE.Color()),ca=r.getClearAlpha(),was=r.getRenderTarget();
+    try{r.setRenderTarget(rt);r.setClearColor(0x000000,0);r.clear();r.render(sc,cam);r.readRenderTargetPixels(rt,0,0,W,H,px);}finally{r.setRenderTarget(was);r.setClearColor(cc,ca);}
+    cv2=document.createElement("canvas");cv2.width=W;cv2.height=H;const g=cv2.getContext("2d"),img=g.createImageData(W,H),row=W*4;
+    for(let y=0;y<H;y++)img.data.set(px.subarray((H-1-y)*row,(H-y)*row),y*row);   /* it comes back upside down */
+    g.putImageData(img,0,0);}
+  catch(e){t3Note("crew picture",e);cv2=null;}
+  if(rt)rt.dispose();if(m)t3CrewOut(sc,m);
+  if(cv2)crewPics.set(key,cv2);return cv2;}
 /* ---------- THE PAGE he shows you: a pack names it as a document whose build() is crewDoc("<lot id>") ----------
-   The looks, each with one line on how it differs; a tap opens one on its own; nothing starts before "Build this one". */
+   The looks, each with its picture and one line on how it differs; a tap opens one on its own; nothing starts before "Build this
+   one". A lot that offers ONE build shows that one at once: what it is, its picture, "Build it", and nothing to choose. */
 function crewDoc(lotId){const L=crewLot(lotId),v=crewView;crewView=null;if(!L)return [{p:crewWord("none")}];
-  const s=crewSt[L.id],now=s?crewOf(L,s.b):null,up=!!crewStands(L),offered=L.builds.map(crewBuild).filter(b=>b&&!b.retired);
+  const s=crewSt[L.id],now=s?crewOf(L,s.b):null,up=!!crewStands(L),offered=crewOffered(L),one=offered.length===1?offered[0]:null;
   const go=(id,mine)=>{crewView=id?{lot:L.id,id,mine:!!mine}:null;const fs=wasFs;docOpen(docCur,docBack);wasFs=wasFs||fs;crewFocus();};   /* the full screen he came from is still owed to him */
-  const flat=camMode!=="3d"?[{note:crewWord("flat")}]:[];
-  if(v&&v.lot===L.id){const b=offered.find(q=>q.id===v.id);
-    if(b)return [{h:crewName(b.name)},{p:crewName(b.tell)}].concat(v.mine?[{note:crewWord("mine")}]:[],
-      up&&now&&now.id===b.id?[{note:crewWord("that")}]:[{btn:crewWord("build"),run:()=>{const r=crewPick(L.id,b.id);$("docClose").click();
-        if(r===true)crewTell(L,"here");else if(r==="waiting")toast(sayAs(L.crew,crewWord("wait")),3600);}}],[{btn:crewWord("back"),run:()=>go(null)}],flat);}
-  const say=!s?crewWord("empty"):!now?crewWord("gone"):crewWord(up?"now":"waiting",crewName(now.name));
-  return [{p:say}].concat(offered.length?[{grid:offered.map(b=>({label:crewName(b.name),sub:crewName(b.tell),aria:crewName(b.name)+". "+crewName(b.tell),on:!!now&&now.id===b.id,run:()=>go(b.id)}))},
-    {btn:crewWord("choose"),run:()=>{const o=offered.filter(b=>!now||b.id!==now.id),b=DICE.pick("world",o.length?o:offered);go(b.id,true);}}]:[],
-    s?[{btn:crewWord("clear"),run:()=>{crewClear(L.id);go(null);}}]:[],flat);}
+  const flat=crewSeen()?[]:[{note:crewWord("flat")}],last=up&&now.retired?[{note:crewWord("last")}]:[];   /* what cannot come back is said before the buttons that take it away */
+  const show=b=>{const pic=crewPic(b,560,392);return [{h:crewName(b.name)},{p:crewName(b.tell)}].concat(pic?[{art:(g,W,H)=>{g.imageSmoothingEnabled=true;g.drawImage(pic,0,0,W,H);},aspect:0.7,kv:[[crewWord("pic"),crewName(b.name)]]}]:[]);};
+  const put=(b,k)=>({btn:crewWord(k),run:()=>{const r=crewPick(L.id,b.id);$("docClose").click();
+    if(r===true)crewTell(L);else if(r==="waiting")toast(sayAs(L.crew,crewWord("wait")),3600);}});
+  if(v&&v.lot===L.id&&!one){const b=offered.find(q=>q.id===v.id);
+    if(b)return show(b).concat(v.mine?[{note:crewWord("mine")}]:[],up&&now.id===b.id?[{note:crewWord("that")}]:last.concat(put(b,"build")),[{btn:crewWord("back"),run:()=>go(null)}],flat);}
+  const say=!s?crewWord(one?"one":offered.length?"empty":"none"):!now?crewGone(L):!up?crewWord("waiting",crewName(now.name)):
+    crewWord("up",crewName(now.name))+(now.retired?"":" "+crewWord(offered.some(b=>b.id!==now.id)?"swap":"take"));
+  return [{p:say}].concat(one?show(one):offered.length?[{grid:offered.map(b=>({pic:()=>{const c=crewPic(b,216,184);if(c)Object.assign(c.style,{width:"108px",height:"92px"});return c;},
+      label:crewName(b.name),sub:crewName(b.tell),aria:crewName(b.name)+". "+crewName(b.tell),on:!!now&&now.id===b.id,run:()=>go(b.id)}))}]:[],
+    last,one?(now&&now.id===one.id?[]:[put(one,"buildOne")]):offered.length?[{btn:crewWord("choose"),run:()=>{const o=offered.filter(b=>!now||b.id!==now.id),b=DICE.pick("world",o.length?o:offered);go(b.id,true);}}]:[],
+    now?[{btn:crewWord("clear"),run:()=>{crewClear(L.id);go(null);}}]:[],flat);}
 /* the page drawn again in place: the keyboard's place goes to its first button, not back to the top of the game */
 function crewFocus(){const b=$("docBody").querySelector("button");if(b)try{b.focus({preventScroll:true});}catch(e){}}
+/* ---------- IN THE FLAT CAMERAS: its place marked ----------
+   Every square a build shuts is drawn as boards laid on the ground, so nobody walks into something he cannot see. `lay(x,y,paint)`
+   is the camera's own: it hands `paint` the square's upper left corner, 32 to a square (engine.js, draw, drawFront and drawIso) */
+function crewMark(lay){CREW.lots.forEach(L=>{if(L.world!==world||!crewStands(L))return;
+  for(let y=L.y;y<L.y+L.h;y++)for(let x=L.x;x<L.x+L.w;x++)lay(x,y,(sx,sy)=>{ctx.fillStyle=tc("#8A5A34");ctx.fillRect(sx,sy,TS,TS);
+    ctx.fillStyle=tc("#B98A4E");for(let i=0;i<4;i++)ctx.fillRect(sx,sy+i*8+1,TS,6);
+    ctx.fillStyle=tc("#5E4128");[[x===L.x,2],[x===L.x+L.w-1,TS-5]].forEach(([edge,at])=>{if(edge)for(let i=0;i<4;i++)ctx.fillRect(sx+at,sy+i*8+3,2,2);});});});}   /* the nails, at its two ends */
 /* ---------- IN 3D: one mesh a lot, and only that mesh swapped when what the lot shows changes ----------
    Called every frame the 3D camera draws, after the scene is built or taken back out of the cache (engine3d.js, draw3d): each
    scene remembers which lots it shows and how, so one left standing elsewhere catches up on the first frame he is back. The old

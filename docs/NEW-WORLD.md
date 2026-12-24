@@ -451,9 +451,14 @@ A part is written as every part is (`PARTKEYS`), its `x` and `z` from the middle
 floor, its front +z. What is under 1 high stays inside the lot, what is higher may hang over by half a square, nothing is over 3
 high, and a build has 260 parts at most. The person offers the builds on a page of the pack's own:
 `DOCS.lot={title:{en:"The lot",es:"El lote"},build:()=>crewDoc("corner-lot")}`, named as his `doc` in `WNPC` with `chat:1`. The
-choice is kept in the save. Everything is refused by default: a bad build alone, a bad lot alone, each said once at boot
+choice is kept in the save. `step` is a square of open floor right beside the lot, from an edge and not a corner; with the lot shut,
+every other square must still be reachable from it, and everybody who stands still there must still be reachable too. A lot that
+offers one build shows that one, with "Build it" and nothing to choose; the page draws each build's picture itself. The page shows
+its title and never its `sub`, so the title says what is built. A build stands in the 3D camera; the flat cameras mark its squares
+as boards on the ground. Everything is refused by default: a bad build alone, a bad lot alone, each said once at boot
 (`CRIT crew: …`), and nothing written in a build is ever run. Say nothing and `engine/crew-builds.js` is not even loaded; a pack
-that declares lots and lists its files anywhere must add that file. `node test/lib/crew-builds.js` holds every rule to a red.
+that declares lots and lists its files anywhere must add that file. `node test/lib/crew-builds.js` plants a fault for each thing the
+rules ask.
 
 **`ride:true`** on a way out in `PORTALS` (mq-v377) — a way out on a world's edge the motorbike is ridden through:
 `PORTALS.yard["2"]={to:"lane",x:1,y:3,dir:"right",ride:true};` — riding onto it takes the rider and the motorbike through

@@ -2514,6 +2514,7 @@ function drawIso(){
   const lay=(x,y,paint)=>{const[cx,cy]=P(x,y);
     if(cx<-ISW||cx>VW+ISW||cy<-ISH-24||cy>VH+ISH+24)return;
     ctx.save();ctx.transform(ISW/2/TS,ISH/2/TS,-ISW/2/TS,ISH/2/TS,cx,cy);paint(-TS/2,-TS/2);ctx.restore();};
+  if(typeof crewMark==="function")crewMark(lay);   /* where the crew built, boards on the ground (engine/crew-builds.js) */
   petalTrail(world,null,lay);
   const decs=decalsNow();
   decs.forEach(({dc,a})=>{if(DECALFLAT[dc.kind])lay(dc.x,dc.y,(sx,sy)=>drawDecal(ctx,sx,sy,dc,a));});
@@ -4580,6 +4581,7 @@ function drawFront(){
     if(y>0&&SOLID.has(flatG(w.grid[y-1][x]))&&!SOLID.has(flatG(w.grid[y][x]))){
       ctx.fillStyle="rgba(15,12,20,.16)";ctx.fillRect(sx,sy,TS,8);}
   }
+  if(typeof crewMark==="function")crewMark((x,y,paint)=>paint(x*TS-camX,y*TS-camY));   /* where the crew built, boards on the ground (engine/crew-builds.js) */
   /* depth pass: facades, decor and actors interleaved by row, back to front. Declared before the
      fiesta is drawn because a prop on a solid tile is queued into it (fiestaDraw2D's `defer`) */
   const R=[];
@@ -4716,6 +4718,7 @@ function draw(){
     if(y>0&&SOLID.has(flatG(w.grid[y-1][x]))&&!SOLID.has(flatG(w.grid[y][x]))){
       ctx.fillStyle="rgba(15,12,20,.13)";ctx.fillRect(sx,sy,TS,6);}
   }
+  if(typeof crewMark==="function")crewMark((x,y,paint)=>paint(x*TS-camX,y*TS-camY));   /* where the crew built, boards on the ground (engine/crew-builds.js) */
   olTop(camX,camY);   /* the roofs of the buildings from outlines, each its own shape, over the floor they stand on */
   petalTrail(world,(x,y)=>[x*TS-camX,y*TS-camY]);troDraw2D(world,(x,y)=>[x*TS-camX,y*TS-camY],false);fiestaDraw2D(world,(x,y)=>[x*TS-camX,y*TS-camY],false);
   drawDecals(camX,camY);drawDecor(camX,camY);
