@@ -1,0 +1,175 @@
+/* ═══════════ LINES TO LEARN (mq-v391) ═══════════
+   A pack may declare LINES: things to say in a language the player is learning. Each has its writing in pieces, how each piece
+   sounds in Latin letters, what it means in English and in Spanish, and how formal it is. Any page the reader opens can hold one
+   line, or a page of them: the writing on top, its sound right under each piece, the meaning in the player's own language to the
+   side, and Listen and Slower where the device itself has a voice for it.
+
+   This file is written by engine/boot.js after engine/engine3d.js, and ONLY when a pack declares LINES. A pack that declares none
+   loads exactly what it loaded before. Nothing here is kept: not in the save, not on the device.
+
+     const LINES={v:1,
+       sets:[{id:"bakery",learn:"ja",name:{en:"At the bakery",es:"En la panadería"},lines:["bread"]}],
+       lines:[{id:"bread",learn:"ja",parts:[["パンを","pan o"],["ください。","kudasai."]],mean:{en:"Bread, please.",es:"Pan, por favor."},tone:"polite"}]};
+     DOCS.bakery={title:{en:"The bakery",es:"La panadería"},build:()=>linesDoc("bakery")};   (or, among other sections, lineBlock("bread"))
+
+   A line may also say `area`, {en,es}, where people say it so, and `say`, what the voice is handed when it reads the writing wrong.
+
+   CLOSED BY DEFAULT. Everything is read once, copied into plain frozen data and held to the rules below; a bad line is refused
+   alone, a bad page alone, and each refusal is one warning (CRIT lines: …). The rules, by name:
+     kind    not a plain object, list or word (a function, a getter, a class's object), or another format than v:1
+     key     a key the lists below do not have                    id      not a plain short name, used twice, or a line not there
+     learn   not a language named in LNLEARN, or a page in another language than its line
+     tone    not one of LNTONES                                   count   too many or too few lines, pages or pieces
+     text    words missing in a language, too long, or holding a letter that is not writing (< > and the unseen ones); a sound that
+             is not in Latin letters
+   Words go on the page as text, never as markup. THE VOICE is only ever one on the device itself (localService===true, so a line
+   is never sent anywhere to be spoken), in the language learned, and only after a tap. Held by test/lib/lines.js. */
+/* ---- lines-rules:begin ---- (from here to lines-rules:end nothing is read but what the functions are handed) */
+const LNKEYS=Object.freeze({all:["v","sets","lines"],set:["id","learn","name","lines"],line:["id","learn","parts","say","mean","tone","area"],words:["en","es"]});
+const LNMAX=Object.freeze({lines:200,sets:24,page:40,parts:16,id:40,writing:16,sound:40,say:160,mean:160,name:60,area:60,word:28});
+const LNLEARN=Object.freeze(["ja","es","en"]),LNTONES=Object.freeze(["formal","polite","casual"]);
+const lnNo=(rule,msg)=>{throw {lines:rule,msg};};
+const lnShow=v=>typeof v==="string"?JSON.stringify(v.length>24?v.slice(0,24)+"…":v):Array.isArray(v)?"a list":v===null?"null":typeof v==="object"?"an object":typeof v==="function"?"a function":String(v);
+const lnIdOK=v=>typeof v==="string"&&v.length<=LNMAX.id&&/^[a-z0-9][a-z0-9-]*$/.test(v)&&!(v in Object.prototype)&&v!=="prototype";
+/* what a key was written as, without reading a getter: undefined where nothing is written */
+function lnRead(o,k,at){const d=Object.getOwnPropertyDescriptor(o,k);if(!d)return undefined;
+  if(!("value" in d))lnNo("kind",at+"."+String(k)+" is worked out when read, not written down");return d.value;}
+/* a plain copy, frozen all the way down: words, lists and plain objects of them, and nothing else */
+function lnCopy(v,at,left,deep){left=left||{n:400};deep=deep||0;
+  if(typeof v==="string")return v;
+  if(--left.n<0||deep>4)lnNo("kind",at+" is too deep or too long");
+  if(!v||typeof v!=="object")lnNo("kind",at+" is "+lnShow(v)+", not plain words");
+  const list=Array.isArray(v),proto=Object.getPrototypeOf(v);
+  if(!list&&proto!==Object.prototype&&proto!==null)lnNo("kind",at+" is not a plain object");
+  const o=list?[]:Object.create(null);
+  Reflect.ownKeys(v).forEach(k=>{if(list&&k==="length")return;
+    if(typeof k!=="string"||k==="__proto__"||k==="constructor"||k==="prototype"||(list&&String(k>>>0)!==k)||!Object.prototype.propertyIsEnumerable.call(v,k))lnNo("kind",at+" says "+String(k).slice(0,24)+", which no plain data does");
+    o[k]=lnCopy(lnRead(v,k,at),at+"."+k.slice(0,24),left,deep+1);});
+  if(list&&(v.length!==o.length||Object.keys(o).length!==o.length))lnNo("kind",at+" is a list with a gap");
+  return Object.freeze(o);}
+const lnIs=(v,at)=>{if(!v||typeof v!=="object"||Array.isArray(v))lnNo("kind",at+" is "+lnShow(v)+", not an object");return v;};
+const lnIsList=(v,at)=>{if(!Array.isArray(v))lnNo("kind",at+" is "+lnShow(v)+", not a list");return v;};
+const lnOnly=(o,keys,at)=>Object.keys(o).forEach(k=>{if(keys.indexOf(k)<0)lnNo("key",at+" says "+lnShow(k)+", which is not one of its keys");});
+/* the letters that are not writing: the two that open markup, the control ones, and the unseen ones that join, hide or turn text round */
+const LNUNSEEN=/[<>\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/;
+function lnText(t,most,at){if(typeof t!=="string"||!t.trim())lnNo("text",at+" has no words");
+  if(t.length>most)lnNo("text",at+" is "+t.length+" letters, and "+most+" is the most");
+  if(LNUNSEEN.test(t))lnNo("text",at+" holds a letter that is not writing (< > or one nobody sees)");}
+function lnWords(o,most,at){lnIs(o,at);lnOnly(o,LNKEYS.words,at);
+  LNKEYS.words.forEach(l=>{lnText(o[l],most,at+" in "+l);
+    if(o[l].split(/\s+/).some(w=>w.length>LNMAX.word))lnNo("text",at+" in "+l+" has a word of more than "+LNMAX.word+" letters, too long for a phone");});}
+function lnLineOK(l,at){lnIs(l,at);lnOnly(l,LNKEYS.line,at);
+  if(!lnIdOK(l.id))lnNo("id",at+" has the id "+lnShow(l.id)+", not a short plain name");
+  if(LNLEARN.indexOf(l.learn)<0)lnNo("learn",at+" is in "+lnShow(l.learn)+", not one of "+LNLEARN.join(", "));
+  if(LNTONES.indexOf(l.tone)<0)lnNo("tone",at+" has the tone "+lnShow(l.tone)+", not one of "+LNTONES.join(", "));
+  const P=lnIsList(l.parts,at+"'s parts");if(P.length<1||P.length>LNMAX.parts)lnNo("count",at+" has "+P.length+" pieces, and a line has 1 to "+LNMAX.parts);
+  P.forEach((p,i)=>{const a=at+" piece "+(i+1);if(lnIsList(p,a).length!==2)lnNo("count",a+" says "+p.length+" things, and a piece is its writing and its sound");
+    lnText(p[0],LNMAX.writing,a+"'s writing");lnText(p[1],LNMAX.sound,a+"'s sound");
+    if(!/^[\p{Script=Latin}\p{M}0-9 '’.,;:!?¡¿…-]+$/u.test(p[1]))lnNo("text",a+"'s sound is "+lnShow(p[1])+", not in Latin letters");});
+  if(l.say!==undefined)lnText(l.say,LNMAX.say,at+"'s say");
+  lnWords(l.mean,LNMAX.mean,at+"'s meaning");if(l.area!==undefined)lnWords(l.area,LNMAX.area,at+"'s area");}
+/* THE WHOLE DECLARATION: what is sound, frozen, and what was refused, each said once */
+function lnFaults(D){const out={lines:[],sets:[],said:[]},by=new Map(),gone=new Set(),pages=new Set();
+  const ask=(f,at)=>{try{return f();}catch(e){out.said.push(e&&e.lines?{rule:e.lines,msg:e.msg}:{rule:"kind",msg:at+" could not be read"});return null;}};
+  const top=ask(()=>{lnIs(D,"LINES");const v=lnRead(D,"v","LINES");if(v!==1)lnNo("kind","LINES has v "+lnShow(v)+", and the format is 1");
+    return {lines:lnIsList(lnRead(D,"lines","LINES"),"LINES.lines"),sets:lnIsList(lnRead(D,"sets","LINES"),"LINES.sets")};},"LINES");
+  if(!top)return out;
+  ask(()=>lnOnly(D,LNKEYS.all,"LINES"),"LINES");
+  const each=(list,most,what,f)=>{const n=lnRead(list,"length",what);
+    if(n>most)ask(()=>lnNo("count","there are "+n+" "+what+"s, and only the first "+most+" are read"));
+    for(let i=0;i<Math.min(n,most);i++){let at=what+" "+(i+1),id;
+      try{const w=lnRead(list,i,at),d=w&&typeof w==="object"?Object.getOwnPropertyDescriptor(w,"id"):null;if(d&&typeof d.value==="string"){id=d.value;at=what+" "+(id.length>24?id.slice(0,24)+"…":id);}}catch(e){}
+      const ok=ask(()=>{const o=lnCopy(lnRead(list,i,what),at);f(o,at);return o;},at);if(ok)out[what==="line"?"lines":"sets"].push(ok);else if(id!==undefined&&what==="line"&&!by.has(id))gone.add(id);}};
+  each(top.lines,LNMAX.lines,"line",(l,at)=>{lnLineOK(l,at);if(by.has(l.id))lnNo("id","two lines are named "+l.id+", and only the first is read");by.set(l.id,l);});
+  each(top.sets,LNMAX.sets,"page",(s,at)=>{lnIs(s,at);lnOnly(s,LNKEYS.set,at);
+    if(!lnIdOK(s.id))lnNo("id",at+" has the id "+lnShow(s.id)+", not a short plain name");
+    if(pages.has(s.id))lnNo("id","two pages are named "+s.id+", and only the first is read");
+    if(LNLEARN.indexOf(s.learn)<0)lnNo("learn",at+" is in "+lnShow(s.learn)+", not one of "+LNLEARN.join(", "));
+    lnWords(s.name,LNMAX.name,at+"'s name");lnIsList(s.lines,at+"'s lines");
+    if(s.lines.length<1||s.lines.length>LNMAX.page)lnNo("count",at+" has "+s.lines.length+" lines, and a page has 1 to "+LNMAX.page);
+    s.lines.forEach(i=>{const l=typeof i==="string"&&by.get(i);if(l&&l.learn!==s.learn)lnNo("learn",at+" is in "+s.learn+", and its line "+l.id+" is in "+l.learn);});
+    pages.add(s.id);});
+  /* a page keeps the lines that are sound; one refused was said already, one nobody wrote is said here */
+  out.sets=out.sets.map(s=>{const had=new Set(),keep=s.lines.filter(i=>{const ok=typeof i==="string"&&by.has(i)&&!had.has(i);
+      if(had.has(i))ask(()=>lnNo("id","page "+s.id+" names the line "+lnShow(i)+" twice"));else if(!ok&&!gone.has(i))ask(()=>lnNo("id","page "+s.id+" names the line "+lnShow(i)+", which nobody wrote"));
+      had.add(i);return ok;});
+    if(!keep.length){ask(()=>lnNo("count","page "+s.id+" has no sound line left, so it is not there"));return null;}
+    return keep.length===s.lines.length?s:Object.freeze(Object.assign(Object.create(null),s,{lines:Object.freeze(keep)}));}).filter(Boolean);
+  return out;}
+/* ---- lines-rules:end ---- */
+const LN=(()=>{const r=lnFaults(LINES),by=Object.create(null),page=Object.create(null);r.lines.forEach(l=>{by[l.id]=l;});r.sets.forEach(s=>{page[s.id]=s;});
+  r.said.forEach(s=>mqwarn("lines",s.rule+": "+s.msg,true));
+  return {lines:r.lines,said:r.said,by,page,cards:new Set(),turn:0,now:null};})();
+
+/* ---- what the player reads, in his own language ---- */
+const LNSAY=Object.freeze({
+  en:{listen:"Listen",slow:"Slower",tone:{formal:"Formal",polite:"Polite",casual:"Casual"},area:"said in ",tongue:{ja:"Japanese",es:"Spanish",en:"English"},
+    none:t=>"This device has no "+t+" voice of its own, so there is no Listen button; read the sound written under each piece.",
+    quiet:"No sound came. Check the volume and the silent switch, then tap again.",lost:"There are no lines here right now."},
+  es:{listen:"Escuchar",slow:"Más despacio",tone:{formal:"Formal",polite:"Cortés",casual:"Informal"},area:"se dice en ",tongue:{ja:"japonés",es:"español",en:"inglés"},
+    none:t=>"Este aparato no tiene una voz propia en "+t+", así que no hay botón de escuchar; lee el sonido escrito debajo de cada parte.",
+    quiet:"No se oyó nada. Revisa el volumen y el botón de silencio, y toca otra vez.",lost:"Por ahora no hay frases aquí."}});
+const lnTongue=()=>lang==="es"?"es":"en",lnS=()=>LNSAY[lnTongue()];
+
+/* ---- THE DEVICE'S OWN VOICE ----
+   A voice that is not on the device sends the words to a server to be spoken; `localService` is how a browser says which are, and
+   anything but exactly true is taken as not. Kyoko first; then the rest; last the novelty voices, which are made to be funny. */
+const lnVox=()=>typeof SpeechSynthesisUtterance==="function"&&window.speechSynthesis||null;
+const LNTOYS=/^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Junior|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/i;
+const lnTag=v=>String(v.lang||"").replace(/_/g,"-");
+const lnRank=v=>{const n=String(v.name||"");return (/^Kyoko\b/i.test(n)?0:LNTOYS.test(n)?20:10)-(/premium|enhanced|プレミアム|拡張/i.test(n+" "+v.voiceURI)?1:0);};
+function lnVoice(learn){const S=lnVox();let all=[];try{all=S?Array.from(S.getVoices()||[]):[];}catch(e){}
+  return all.filter(v=>v&&v.localService===true&&lnTag(v).toLowerCase().split("-")[0]===learn).sort((a,b)=>lnRank(a)-lnRank(b))[0]||null;}
+const LNRATE=Object.freeze({listen:1,slow:0.7}),LNWAIT=3000;
+const lnTell=(e,txt)=>{e.textContent=txt;e.style.marginTop=txt?"8px":"0";};
+/* the voice is stopped, and the button it was started from is let go */
+function lnStop(){const n=LN.now,S=lnVox();LN.turn++;LN.now=null;if(n)n.btn.removeAttribute("aria-busy");if(S)try{S.cancel();}catch(e){}}
+function lnSpeak(l,rate,btn,tell){const v=lnVoice(l.learn),S=lnVox();if(!v||!S)return;lnStop();lnTell(tell,"");
+  const turn=LN.turn,mine=()=>turn===LN.turn,u=new SpeechSynthesisUtterance(l.say||l.parts.map(p=>p[0]).join(l.learn==="ja"?"":" "));let began=false;
+  const failed=()=>{if(!mine())return;lnStop();lnTell(tell,lnS().quiet);};
+  u.voice=v;u.lang=lnTag(v);u.rate=rate;u.onstart=()=>{began=true;};u.onend=()=>{if(mine()){LN.now=null;btn.removeAttribute("aria-busy");}};u.onerror=failed;
+  LN.now={btn,u};btn.setAttribute("aria-busy","true");   /* the words are held here while they are spoken: a browser may drop ones nobody holds */
+  try{S.speak(u);}catch(e){failed();}
+  setTimeout(()=>{if(!began)failed();},LNWAIT);}
+
+/* ---- ONE LINE, on any page the reader opens ---- */
+const lnEl=(tag,css,txt)=>{const e=document.createElement(tag);Object.assign(e.style,css||{});if(txt!==undefined)e.textContent=txt;return e;};
+const LNFACE={ja:'"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",IPAGothic,sans-serif',es:"inherit",en:"inherit"};
+/* A card is put on a page and asked again whenever the voices change, for the browser may hand over its list late. Only its
+   buttons and the one sentence come and go; the words stay as they are, and where the voice is as it was nothing is touched. */
+function lnPut(card){LN.cards.forEach(c=>{if(!c.box.isConnected)LN.cards.delete(c);});
+  const told=[...LN.cards].some(c=>c.learn===card.learn);LN.cards.add(card);card.voice=!!lnVoice(card.learn);card.show(card.voice,!card.voice&&!told);}
+function lnAgain(){const told=new Set();LN.cards.forEach(c=>{if(!c.box.isConnected){LN.cards.delete(c);return;}
+    const v=!!lnVoice(c.learn);if(v!==c.voice){c.voice=v;c.show(v,!v&&!told.has(c.learn));}told.add(c.learn);});
+  if(LN.now&&!LN.now.btn.isConnected)lnStop();}
+/* the one sentence a page says where the device has no voice for a language: the first thing on it in that language carries it */
+const lnNote=learn=>{const p=lnEl("p",{},lnS().none(lnS().tongue[learn]));p.className="dnote";return p;};
+function lnCard(box,l,first){const S=lnS(),me=lnTongue();box.dataset.line=l.id;Object.assign(box.style,{borderTop:first?"none":"1px solid rgba(127,127,127,.35)",padding:"14px 0"});
+  const row=lnEl("div",{display:"grid",gridTemplateColumns:"minmax(0,1.9fr) minmax(min-content,1fr)",gap:"14px",alignItems:"start"});
+  const said=lnEl("div",{display:"flex",flexWrap:"wrap",alignItems:"flex-start",gap:"8px 12px"});
+  l.parts.forEach(p=>{const c=lnEl("div",{maxWidth:"100%"}),w=lnEl("div",{fontSize:"22px",lineHeight:"1.35",fontWeight:"600",fontFamily:LNFACE[l.learn]},p[0]);
+    c.dataset.piece="";w.lang=l.learn;c.append(w,lnEl("div",{fontSize:"13px",lineHeight:"1.4",overflowWrap:"anywhere"},p[1]));said.append(c);});
+  const side=lnEl("div",{borderLeft:"3px solid #C2A15A",paddingLeft:"10px",fontFamily:"'IBM Plex Sans',sans-serif"}),mean=lnEl("div",{fontSize:"15px",lineHeight:"1.4"},l.mean[me]);
+  const tone=lnEl("div",{fontSize:"12.5px",lineHeight:"1.4",opacity:".8",marginTop:"4px"},S.tone[l.tone]+(l.area?", "+S.area+l.area[me]:""));
+  mean.dataset.mean="";tone.dataset.tone="";side.append(mean,tone);row.append(said,side);
+  const keys=lnEl("div",{display:"none",alignItems:"center",gap:"8px",marginTop:"10px"}),tell=lnEl("div",{fontSize:"13px",lineHeight:"1.4",fontFamily:"'IBM Plex Sans',sans-serif"});tell.setAttribute("role","status");
+  const key=(txt,rate,css)=>{const b=lnEl("button",Object.assign({width:"auto",margin:"0",minHeight:"44px"},css),txt);b.type="button";b.className="dbtn";
+    b.setAttribute("aria-label",txt+": "+l.mean[me]);b.addEventListener("click",()=>lnSpeak(l,rate,b,tell));return b;};
+  let note=null;box.append(row,keys,tell);
+  lnPut({box,learn:l.learn,show:(voice,alone)=>{keys.style.display=voice?"flex":"none";
+    keys.replaceChildren(...(voice?[key(S.listen,LNRATE.listen,{padding:"9px 18px",fontSize:"14.5px"}),key(S.slow,LNRATE.slow,{padding:"9px 12px",fontSize:"12.5px",background:"transparent",color:"inherit"})]:[]));
+    lnTell(tell,"");if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});}
+/* a line or a page asked for by a name nobody wrote: said once, and the player reads a sentence and not a hole */
+const lnLost=(what,id)=>{mqwarn("lines","id: a page asks for the "+what+" "+lnShow(id)+", which is not there",true);return {note:lnS().lost};};
+function lineBlock(id){const l=typeof id==="string"&&LN.by[id];return l?{node:box=>lnCard(box,l)}:lnLost("line",id);}
+/* ---- A PAGE OF LINES: its name, the sentence where there is no voice, then each line ---- */
+function linesDoc(id){const s=typeof id==="string"&&LN.page[id];if(!s)return [lnLost("page",id)];
+  return [{h:s.name[lnTongue()]},{node:box=>lnPut({box,learn:s.learn,show:(voice,alone)=>box.replaceChildren(...(alone?[lnNote(s.learn)]:[]))})}].concat(s.lines.map((i,k)=>({node:box=>lnCard(box,LN.by[i],k===0)})));}
+
+/* ---- NOTHING SPEAKS ON BEHIND THE PLAYER ---- the page put down, another over it, or the game hidden: the voice stops */
+(()=>{const S=lnVox(),R=$("reader"),B=$("docBody");
+  const see=new MutationObserver(()=>{if(LN.now&&(!LN.now.btn.isConnected||LN.now.btn.closest("[hidden]")))lnStop();});
+  if(R)see.observe(R,{attributes:true,attributeFilter:["hidden"]});if(B)see.observe(B,{childList:true});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&LN.now)lnStop();});window.addEventListener("pagehide",()=>{if(LN.now)lnStop();});
+  if(S){if(typeof S.addEventListener==="function")S.addEventListener("voiceschanged",lnAgain);else S.onvoiceschanged=lnAgain;}
+  lnVoice("");})();   /* asked once now, because some browsers only fetch the device's list when it is first asked for */

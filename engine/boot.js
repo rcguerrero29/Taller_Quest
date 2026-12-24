@@ -59,4 +59,6 @@
      Found by the gauge in one run: dropping the file too turned "this world has no 3D" into
      "this world cannot be checked at all". */
   w("engine/engine3d.js");
+  /* lines to learn in another language (mq-v391), only for a pack that declares them: it reads engine.js's names */
+  if(typeof LINES!=="undefined")w("engine/lines.js");
 })();
