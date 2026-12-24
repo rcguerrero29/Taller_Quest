@@ -596,6 +596,11 @@ function selftest() {
     const kw = r => heard(r).split(T).join('<tmp>');
     let kr = kitHook(pushMain, P('proj'));
     mark(kr.status === 2 && /^PUSH REFUSED by test\/pushguard\.js: this pushes to main \(main\)\.\n/.test(kr.stderr), 'the hook: a readable call that pushes to main is refused for that, as before', kw(kr));
+    /* an alias is read by the hook itself, not only by the reader when a test hands it one: with that hand-over gone, a
+       push to main under another name passes */
+    g(P('kit'), ['config', 'alias.shipit', 'push']);
+    kr = kitHook('git shipit origin main', P('kit'));
+    mark(kr.status === 2 && /this pushes to main \(main\)/.test(kr.stderr), 'the hook: a push to main under a git alias (shipit = push) is refused for being main', kw(kr));
     /* the directory it is handed is the one it reads, not the one it happens to run in */
     kr = kitHook('git -C proj push origin claude/x', T, P('kit'));
     mark(kr.status === 0 && !kr.stderr, 'the hook: a relative -C is read from the directory it was handed, and a branch pushed home from there passes', kw(kr));
