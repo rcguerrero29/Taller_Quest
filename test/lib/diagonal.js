@@ -66,7 +66,20 @@
    went down 3 times of 10", "2 times of 10 with a pause or a straight step"; and alone: a door never entered with two keys down: 12;
    a panel that forgets nothing, and a keyup heard on its way up only: 13, one each; a tap forgotten, a tap judged by the clock and not
    by the frame, and the wait put on every step: 15; the motorbike held up whichever key is let go: 16 "it stood still"; a stop left
-   out of what leads off: 14 */
+   out of what leads off: 14.
+   PLANTED for 18 to 23 (2026-12-24, each alone in a copy outside the repository, on the motorbike's own pages alone, or on all where it says
+   whole; all red, exit 1). On the engine before, 29 FAIL lines, 18 first: "went wrong 48 times of 48". Then: 18, root 2 left out of
+   the ridden step: "goes 11.55 squares a second on a diagonal and 8.33 straight". 19, a stop that refuses the rider: "went
+   [[9,4,"right"]]"; a way out ridden through taken for any square: "from 18,3 … it went to 19,3"; one of the two sides enough: "one shut
+   corner: … it went to 11,8 facing downright". 20, the motorbike turned by its turn: "its front points along 1,0, and it is
+   0.707,0.707"; he turned by it: "he faces 1,0"; the slide of a straight step alone: "it is drawn at 4,3"; the roll along the new
+   front: "rolled 4.1618 squares, and it has gone 4.2426"; a front longer than one: "rolled 0.1886 …"; the way forgotten as he stops:
+   "it stands, facing -1,0"; a mesh drawn on a diagonal alone: "282" draw calls and "280". 21, off at once, and a turn of 40 ms: "it turned and it, or he on its
+   seat, jumped"; 700 ms: "688 ms after the press"; its turn always the side: "facing 1,0 (turn 3), and it is 10,5, facing down"; turned with
+   no room, rolled back before it turns, kept through the flat camera: one each; a turn that is not one of the four: "its turn is "3"". 22, no wait at the
+   start, none at the let-go, a tap forgotten: "8 of 8", "6 times of 40", "4 time(s) of 7". 23, the keys remembered on foot (whole): "a walk on foot is not origin/main's"; the corners
+   for the player alone: "the pad's upright corner, on foot: he went []". 8 (whole), the motorbike let onto the diagonals where the
+   player alone is named: "he took 5 of 5 steps that are not straight" */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
 const { packOwnOut } = require('./bike-boot.js');   /* a pack's own motorbike taken out of a page of a check's own, never copied */
@@ -231,16 +244,17 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
         await ev(h => { if (h) TROLLEYAT.pop(); if (window.__travel) openTravel = __travel; }, has); }
 
       /* ── 20 · [keys down, keys up, ms], drawn frame by frame ── */
-      { await bike(3, 2); const rest = (await drawn(16))[0], bad = []; let was = rest, gone = 0, slant = 0;
+      { await bike(3, 2); const rest = (await drawn(16))[0], bad = []; let was = rest, gone = 0, slant = 0, odd = '';
         for (const [d, u, ms] of [[['ArrowDown', 'ArrowRight'], [], 420], [['ArrowUp'], ['ArrowDown'], 400], [[], ['ArrowUp'], 300], [[], ['ArrowRight'], 300], [['ArrowDown', 'ArrowLeft'], [], 400], [[], ['ArrowDown', 'ArrowLeft'], 400]]) { await down(...d); await up(...u);
           for (const o of await drawn(ms)) { const go = unit(DIAG[o.dir] ? DIAG[o.dir].slice(2) : STR[o.dir]), way = [o.at[0] - was.at[0], o.at[1] - was.at[1]], far = Math.hypot(...way), say = s => bad.push('riding ' + o.dir + ' at ' + r3(o.f) + ', ' + s); gone += far; if (DIAG[o.dir]) slant++;
             if (!near(o.front, go)) say('its front points along ' + r3(o.front) + ', and it is ' + r3(go)); if (!near(o.his, go)) say('he faces ' + r3(o.his) + ', and it is ' + r3(go));
             if (!near(o.at, o.f)) say('it is drawn at ' + r3(o.at)); if (!near(o.seat, rest.seat)) say('he sits at ' + r3(o.seat) + ' of its own frame, and at rest at ' + r3(rest.seat));
-            if (Math.abs(o.roll - rest.roll - gone) > 1e-6) say('its wheels have rolled ' + (o.roll - rest.roll).toFixed(4) + ' squares, and it has gone ' + gone.toFixed(4)); if (o.n !== rest.n) say('the scene holds ' + o.n + ' of it'); was = o; } }
-        if (slant < 60) F.push('only ' + slant + ' frames of the ride were on a diagonal, too few to say how it faces there'); if (bad.length) F.push('the motorbike ridden on the diagonals is drawn wrong ' + bad.length + ' times: ' + bad[0]);
+            if (Math.abs(o.roll - rest.roll - gone) > 1e-6) say('its wheels have rolled ' + (o.roll - rest.roll).toFixed(4) + ' squares, and it has gone ' + gone.toFixed(4)); if (o.n !== rest.n) say('the scene holds ' + o.n + ' of it');
+            if (![0, 1, 2, 3].includes(o.turn)) odd = odd || 'ridden ' + o.dir + ' its turn is ' + sh(o.turn) + ', and whoever reads it sees one of the four'; was = o; } }
+        if (odd) F.push(odd); if (slant < 60) F.push('only ' + slant + ' frames of the ride were on a diagonal, too few to say how it faces there'); if (bad.length) F.push('the motorbike ridden on the diagonals is drawn wrong ' + bad.length + ' times: ' + bad[0]);
         if (was.moving || was.dir !== 'downleft' || !near(was.front, unit([-1, 1]))) F.push('stopped after a diagonal, down and left: it ' + (was.moving ? 'still moves' : 'stands') + ', facing ' + r3(was.front) + ', and it keeps the way it faces');
-        const cost = await ev(() => { const c = () => { draw3d(); draw3d(); let n = 0; T3.scene.traverse(o => { if (o.isMesh) n++; }); return [T3.renderer.info.render.calls, T3.renderer.info.render.triangles, n]; }, a = c(); bikeAt({ x: px, y: py, dir: 'left' }); return [a, c()]; });
-        if (cost[0][2] !== cost[1][2] || cost[0][0] > cost[1][0]) F.push('facing a diagonal the scene is ' + sh(cost[0]) + ' (draw calls, triangles, meshes) and facing straight on the same square ' + sh(cost[1]) + ', and it costs no more'); said.push('facing a diagonal ' + cost[0] + ' and straight ' + cost[1] + ' (draw calls, triangles, meshes)'); }
+        const cost = await ev(() => { const I = T3.renderer.info, c = () => { draw3d(); I.autoReset = false; I.reset(); draw3d(); /* every pass of the frame, not the last alone */ const r = [I.render.calls, I.render.triangles]; I.autoReset = true; let n = 0; T3.scene.traverse(o => { if (o.isMesh) n++; }); return r.concat(n); }, a = c(); bikeAt({ x: px, y: py, dir: 'left' }); return [a, c()]; });
+        if (cost[0][2] !== cost[1][2] || cost[0][0] > cost[1][0] || cost[0][1] > cost[1][1] || !cost[1][0]) F.push('facing a diagonal the scene is ' + sh(cost[0]) + ' (draw calls, triangles, meshes) and facing straight on the same square ' + sh(cost[1]) + ', and it costs no more'); said.push('facing a diagonal ' + cost[0] + ' and straight ' + cost[1] + ' (draw calls, triangles, meshes)'); }
 
       /* ── 21 ── */
       { const off = async (from, K, how) => { await bike(...from); if (how) await g.press(how, 100); else { await down(...K); await run(100); await up(...K); } await run(400); const on = (await drawn(16))[0]; await down('Escape'); await up('Escape'); return [on, await drawn(2400)]; };
@@ -266,8 +280,7 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
         { await bike(9, 4); await down('ArrowDown', 'ArrowRight'); await run(100); await up('ArrowDown', 'ArrowRight'); await run(400); await down('Escape'); await up('Escape'); const half = (await drawn(64)).pop(); await ev(() => camSet('top')); await run(64, 16); await ev(() => camSet('3d')); const e = (await drawn(400)).pop();
           if (!half.ridden || near(half.front, unit([1, 1])) || near(half.front, STR.right)) F.push('64 ms after the press he is not in the middle of the turn (facing ' + r3(half.front) + '), so leaving the 3D camera there was not asked'); else if (e.ridden || !near(e.front, STR.right) || e.turn !== 3) F.push('the flat camera in the middle of the turn: it stands facing ' + r3(e.front) + (e.ridden ? ', still ridden' : '') + ', and it is parked facing right');
           /* and got on again it is straight, and off again without a turn */
-          await ev(() => { px = fx = bikeAt().x - 1; py = fy = bikeAt().y; dir = 'right'; portalT = warpT = 0; }); const r = await ev(() => bikeSwap(true)); await run(1600, 16); const b = (await drawn(16))[0]; if (r !== 'on' || !b.ridden || !near(b.front, STR.right)) F.push('got on again after that (' + r + ') he rides facing ' + r3(b.front) + ', and it is right'); }
-        { await bike(3, 2); await down('ArrowDown', 'ArrowRight'); const L = await drawn(500); await up('ArrowDown', 'ArrowRight'); const M = L.concat(await drawn(400)), odd = M.filter(o => ![0, 1, 2, 3].includes(o.turn)); if (odd.length) F.push('ridden on a diagonal its turn is ' + sh(odd[0].turn) + ', and whoever reads it sees one of the four'); } }
+          await ev(() => { px = fx = bikeAt().x - 1; py = fy = bikeAt().y; dir = 'right'; portalT = warpT = 0; }); const r = await ev(() => bikeSwap(true)); await run(1600, 16); const b = (await drawn(16))[0]; if (r !== 'on' || !b.ridden || !near(b.front, STR.right)) F.push('got on again after that (' + r + ') he rides facing ' + r3(b.front) + ', and it is right'); } }
 
       /* ── 22 ── */
       { const late = [], taps = []; for (const K of [['ArrowDown', 'ArrowRight'], ['ArrowRight', 'ArrowDown']]) for (const gap of [8, 16, 32, LAND]) { await bike(3, 2); await down(K[0]); const a = await run(gap); await down(K[1]); const b = await run(200), p = a.path.concat(b.path); await up(...K); await run(500); if (!p.length || p[0][2] !== 'downright') late.push(K[1] + ' ' + gap + ' ms after ' + K[0] + ': ' + sh(p)); }
@@ -405,7 +418,7 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
   pageErrs('with DIAGTAKE=["player"]', g); await g.pp.close();
   if (base) { const [a, b] = [await open({ take: '["player"]', bike: true }), await open({ take: '["player"]', bike: true, engine: base })];
     same('with DIAGTAKE=["player"] a walk and a ride by the keys and the pad', await walk(a), await walk(b)); await a.pp.close(); await b.pp.close(); }
-  await ridden(); await eachWord();
+  await ridden(); try { await eachWord(); } catch (e) { F.push('the page with DIAGTAKE=["motorbike"] stopped the check: ' + String(e.message).split('\n')[0].slice(0, 200)); }
   if (!F.length) console.log('  COUNT-ONLY: diagonal steps: ' + said.join('; '));
   return F;
 }

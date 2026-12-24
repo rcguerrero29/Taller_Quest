@@ -2411,8 +2411,8 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   is ridden over on a diagonal too.
 - **The wheels.** The end of a step is drawn in the frame the next one begins, and was measured along the new front. On or off a diagonal it is measured along the
   front it was ridden with, so nothing of the way is lost; between two straight ways it is as it was, frame by frame.
-- **Checked.** `test/lib/diagonal.js`: sentences 18 to 23 are new, red first on the engine before (28 FAIL lines); sentence 8 keeps the motorbike straight where the player alone is named,
+- **Checked.** `test/lib/diagonal.js`: sentences 18 to 23 are new, red first on the engine before (29 FAIL lines); sentence 8 keeps the motorbike straight where the player alone is named,
   a whole walk and ride there held to the base frame by frame. The plants are in its header. `test/lib/bike-seam.js` keeps `BIKEHEAD` to its own block.
-- **Measured.** Ridden straight 8.33 squares a second, on a diagonal 8.32. On one square, facing a diagonal and facing straight: 35 draw calls, 27342 triangles and 117 meshes, both.
+- **Measured.** Ridden straight 8.33 squares a second, on a diagonal 8.32. On one square, facing a diagonal and facing straight: 280 draw calls over the frame's passes, 55126 triangles and 117 meshes, both.
 - **Not done.** Rounded corners, leaning, the front wheel steering, free steering: the way it faces is kept as an angle, so they have one place to write. A change of way while riding is still at
   once. At a corner between two straight ways the wheels still miss the last few hundredths of a square of the step before, as they did.

@@ -1110,7 +1110,8 @@ function bikeRidden(){const P=bikeAt();if(BIKERIDE&&(!P||P.world!==world||camMod
    straight already, nothing to do); with a number it moves on by that many ms, and at its end he is got off (bikePress), so all
    that follows is as from a straight ride; with nothing it says whether it runs. While it runs the keys and taps wait and nobody is
    offered, as while he gets on or off (grep bikeStraight). BIKEHEAD is this block's own, named nowhere else */
-const BIKESTRAIGHTMS=180,BIKEHEAD={at:null,a:0,turn:null};
+const BIKESTRAIGHTMS=180;
+const BIKEHEAD={at:null,a:0,turn:null};
 function bikeFace(P){P=P||bikeAt();if(!P)return null;const H=BIKEHEAD;
   if(H.at&&(H.at!==P||!bikeRidden()))H.at=H.turn=null;
   return H.at?[Math.sin(H.a),Math.cos(H.a)]:DIRS[BIKETURN[P.turn]];}

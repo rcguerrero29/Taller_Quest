@@ -4744,8 +4744,8 @@ function findChromium() {
 
   /* ---- STEPPING DIAGONALLY, ONLY WHERE A WORLD ASKS (mq-v388, engine/engine.js grep "DIAGONAL STEPS") ----
      With no DIAGTAKE every step is the base engine's; on pages of its own that declare it, two keys or the pad's corners step
-     one diagonal square at a straight walk's pace, never between two corners that touch, and the motorbike and the drone stay
-     four-way. The check is test/lib/diagonal.js, a file of its own so a fault can be planted against it alone. */
+     one diagonal square at a straight walk's pace, never between two corners that touch, and the drone stays
+     four-way, as does a motorbike the world does not name; one it names rides the diagonals, facing them, and parks straight. The check is test/lib/diagonal.js, a file of its own so a fault can be planted against it alone. */
   {
     const diagonal = require('./lib/diagonal.js');
     const DG = await diagonal({ browser, file, boot, records });
