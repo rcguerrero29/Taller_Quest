@@ -82,6 +82,9 @@ const CHECKS = [
   /* the motorbike's parking rules in plain node: it cuts the rules out of the engine and the motorbike out of the shape library,
      asks every rule on its own plant in worlds of its own, and reads every pack and every engine file for a BIKEAT or a call */
   { self: 'test/lib/bike-seam.js', run: 'node test/lib/bike-seam.js', quick: true, reads: ['engine/', 'content/', 'index.html'] },
+  /* the rider and the hands in plain node: it makes the engine's bodies whole and asks their triangles about the hands, what they hold, and
+     a rider on the library's motorbike and on made-up ones, some of it held to the same code at {base} */
+  { self: 'test/lib/rider.js', run: 'node test/lib/rider.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'engine/shapes.js', 'vendor/'] },
   /* the motorbike at boot, in a browser: pages of its own stand a test street by the boot's first lines and a BIKEAT by init
      script, and read what the boot parked or said; the pack as it ships is held to the base's engine/engine.js ({base}), and
      the record (its rows in the docs and this row) is read in plain node (test/engine.smoke.js also calls it) */
