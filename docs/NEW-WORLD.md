@@ -457,9 +457,9 @@ nothing and nothing changes. Held by `node test/lib/bike-3d.js --index index.htm
 `player`, the person you steer, is the only word so far. Two arrow keys (or two of W A S D) held together walk him diagonally,
 and the on-screen pad's four blank corners become buttons, named in your language (`diag` in your `UI`, or the engine's own
 words). A diagonal takes as long as it is long, so he is no faster. It needs its own square and both squares it passes between
-open; where it is shut he slides along whichever way is open, and between two corners that touch he stays. A door is stepped into
-straight, the motorbike rides four ways, and the joystick and a swipe still say four. Say nothing and nothing changes: no buttons,
-and the last key pressed wins, as before. Held by `node test/lib/diagonal.js --index index.html`.
+open; where it is shut he slides along whichever way is open, and between two corners that touch he stays. A door and
+a tram's stop are stepped into straight, and he slides past one while his other way is open; the motorbike rides four ways, and
+the joystick and a swipe still say four. Say nothing and nothing changes: no buttons, and the last key pressed wins, as before. Held by `node test/lib/diagonal.js --index index.html`.
 
 **`OUTLINES`** (maps.js, by world, mq-v323) — a building laid as a SHAPE rather than as tiles:
 `const OUTLINES={yard:[{pts:[[2,1],[6,1],[6,3],[2.5,3]],wall:"#B5653A",cap:"#6B3A26",h:2.4}]};` — corners in tile units, each on a

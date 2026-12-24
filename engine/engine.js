@@ -7418,7 +7418,8 @@ const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
    its up or down first, then its side, so a diagonal's name holds the names of the two straight ways it is made of.
      · Two arrow keys held together, or one of the on-screen pad's four corners, ask for a diagonal (`held`, as ever).
      · It is taken where its square and BOTH squares it passes between are open (diagMay). Else he slides: one straight step along
-       whichever way is open, the key pressed last first. With neither open he turns to it and stays, as at any wall.
+       whichever way is open, the key pressed last first, and never into a door or a tram's stop while the other way is open.
+       With neither open he turns to it and stays, as at any wall.
      · The same pace: a diagonal is root 2 as long, and takes root 2 as long (loop).
      · What stays straight: the motorbike and the drone (heldFour), the joystick and a swipe, and talking to whom you face.
    Held by test/lib/diagonal.js. */
@@ -7435,15 +7436,18 @@ const wayOf=d=>DIRS[d]||DIAGS[d];
 const flatDir=d=>DIAGS[d]?(DIAGS[d][0]>0?"right":"left"):d;
 /* the straight way held: of a diagonal, the key pressed last, or its side (the pad's corners) */
 function heldFour(){if(!DIAGS[held])return held;const k=[...KEYSDOWN.values()].pop();return k&&held.includes(k)?k:flatDir(held);}
-/* MAY HE STEP DIAGONALLY FROM WHERE HE STANDS: the one place that says so. A door, a stair or any way into another place is stepped
-   into straight, for now, and never brushed past; one shut corner refuses it, for now */
-function diagMay(dx,dy){const open=(x,y)=>!isSolid(x,y)&&!bikeInWay(x,y)&&!portalAt(world,x,y);
+/* a square that takes him somewhere or asks him where to: a door, a stair, any way into another place, a tram's stop */
+const leadsOff=(x,y)=>!!portalAt(world,x,y)||troIsStop(world,x,y);
+/* MAY HE STEP DIAGONALLY FROM WHERE HE STANDS: the one place that says so. A square that leads off is stepped into straight, for
+   now, and never brushed past; one shut corner refuses it, for now */
+function diagMay(dx,dy){const open=(x,y)=>!isSolid(x,y)&&!bikeInWay(x,y)&&!leadsOff(x,y);
   return open(px+dx,py+dy)&&open(px+dx,py)&&open(px,py+dy);}
 /* the way this step goes, in the world's directions: what is held, or, of a diagonal that may not be taken, the straight way that is open */
 function stepWay(){const four=worldDir(heldFour());if(!DIAGS[held]||bikeRidden())return four;
   const d=worldDir(held);if(diagMay(...DIAGS[d]))return d;
-  const other=d.replace(four,""),shut=k=>isSolid(px+DIRS[k][0],py+DIRS[k][1])||bikeInWay(px+DIRS[k][0],py+DIRS[k][1]);
-  return shut(four)&&!shut(other)?other:four;}
+  const other=d.replace(four,""),at=k=>[px+DIRS[k][0],py+DIRS[k][1]],shut=k=>isSolid(...at(k))||bikeInWay(...at(k));
+  if(shut(other))return four;
+  return shut(four)||(leadsOff(...at(four))&&!leadsOff(...at(other)))?other:four;}   /* sliding past a door is not asking for it: one key alone, or no other way open, still goes in */
 /* One quarter-turn of the camera, as a rename of the four directions, and of the four diagonals. */
 const TURN={up:"left",left:"down",down:"right",right:"up",upleft:"downleft",downleft:"downright",downright:"upright",upright:"upleft"};
 /* The 3D camera can be turned; the grid cannot. Input is screen-space intent ("I
@@ -7463,6 +7467,7 @@ function tryStep(){
   if(moving||!held||RIDE.on||DRONE.on||DRONE.want)return;   /* you cannot walk off a moving tram — nor while the keys are flying the drone (#271) */
   if(performance.now()<warpT||performance.now()<heldWait)return;
   if(worldCovered())return;           /* nor behind a panel: a direction held when it opened waits for it to close (#274) */
+  heldFirst=false;   /* asked for a step: a key let go from here on is no tap (keyUp) */
   /* `dir` becomes the WORLD direction, so sprite facing and the move interpolation
      at the bottom of loop() (which reads wayOf(dir)) stay in step with the actual move. */
   const was=dir;
@@ -7491,6 +7496,8 @@ function tryStep(){
   if(B)bikeAt({x:nx,y:ny,dir});
   moving=true;mt=0;px=nx;py=ny;
 }
+/* a key tapped and let go before the start's wait was over (grep "STARTGRACE") still takes its one step, on the next frame */
+function tapStep(){if(!heldTap)return;const h=held;held=heldTap;heldTap=null;heldWait=0;tryStep();held=h;}
 /* A door is checked whenever you are STANDING on it, not only on the frame a step ends.
    Before this, walking out of HQ and straight back in was swallowed: the step ended
    inside portalT's 900ms anti-ping-pong window, the tile was rejected once and never
@@ -7620,7 +7627,7 @@ function droneTick(dt){
   if(DRONE.mt<1){
     DRONE.mt=Math.min(1,DRONE.mt+dt/DRONE_STEPMS);const k=1-Math.pow(1-DRONE.mt,2);
     DRONE.fx=DRONE.sx+(DRONE.x-DRONE.sx)*k;DRONE.fy=DRONE.sy+(DRONE.y-DRONE.sy)*k;if(DRONE.mt>=1)DRONE.stopT=now;}
-  if(DRONE.mt>=1&&held&&!worldCovered()){
+  if(DRONE.mt>=1&&held&&now>=heldWait&&!worldCovered()){
     const way=heldFour(),[dx,dy]=DIRS[worldDir(way)],w=CW(),   /* four ways, whatever is held */
       nx=Math.max(0,Math.min(w.W-1,DRONE.x+dx)),ny=Math.max(0,Math.min(w.H-1,DRONE.y+dy));   /* no walls up here, but the world has edges */
     if(nx!==DRONE.x||ny!==DRONE.y){const s=DIRS[way];
@@ -7943,7 +7950,8 @@ function loop(ts){
   }else if(DRONE.on||DRONE.want)droneTick(dt);   /* the keys fly the drone: no door and no step for the hero while they do (#271) */
   else if(bikeBack()){}   /* never while he stands still: asked here so a roll back ended from elsewhere (another world) is forgotten before the next step (mq-v379) */
   else if(bikeMount())bikeMount(dt);   /* getting on or off the motorbike: its movement in place of a step (grep "THE MOTORBIKE, THE MOVEMENT ON AND OFF") */
-  else if(!tryPortal(ts))tryStep(); /* standing on a door whose cooldown just ran out: go through */
+  else if(!tryPortal(ts)){tapStep();tryStep();} /* standing on a door whose cooldown just ran out: go through */
+  heldTap=null;   /* a tap is this frame's or nobody's */
   if(!still){
   petalMomentTick(dt);
   troTick(dt);
@@ -7956,7 +7964,7 @@ function loop(ts){
      SHOWN now: it was written in the record when it was said (#278). */
   const covered=worldCovered();
   if(covered!==wasCovered){
-    wasCovered=covered;
+    wasCovered=covered;if(covered)keysLost();   /* what is let go behind a panel may never be heard: a key still down says so again when it repeats */
     if(!covered&&toastHeld.length){const held=toastHeld;toastHeld=[];
       setTimeout(()=>held.forEach(([m,d,c],i)=>setTimeout(()=>toastShow(m,d,c),i*120)),260);}
     /* and the keyboard comes back to the game with the street (#266). The button that opened a panel
@@ -8632,14 +8640,19 @@ const KEYS={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:
 const keyDir=e=>KEYS[e.key]||KEYS[e.code]; /* a laptop keyboard: arrows or WASD, whatever the layout or caps lock says */
 /* THE KEYS HELD DOWN, in the order they were pressed, each with the way it says: kept only where you may step diagonally (grep
    "DIAGONAL STEPS"). A keyboard repeats only the last key, so two held keys are known by remembering both. Two fingers never lift
-   at once: letting go of the first starts no step for HELDGRACE ms, so the other, still down, does not add a straight one. */
-const KEYSDOWN=new Map(),HELDGRACE=80;let heldWait=0;
+   at once: letting go of the first starts no step for HELDGRACE ms, so the other, still down, does not add a straight one. Nor do
+   they land at once: from standing still the first key starts no step for STARTGRACE ms, or until a second one lands, and once he
+   walks nothing waits. A key let go before he was asked for a step is a tap, and takes its one step (tapStep). */
+const KEYSDOWN=new Map(),HELDGRACE=80,STARTGRACE=45;let heldWait=0,heldFirst=false,heldTap=null;
 function heldByKeys(){const k=[...KEYSDOWN.values()].reverse();return (k.find(d=>DIRS[d][1])||"")+(k.find(d=>DIRS[d][0])||"")||null;}
 function keyDown(e){const d=keyDir(e),k=e.code||e.key;if(!DIAGON.has("player"))return d;
-  if(!KEYSDOWN.has(k)){KEYSDOWN.set(k,d);heldWait=0;}return heldByKeys();}
-/* what was held by the keys alone follows them; what a door, a panel or the pad has said since is left */
-function keyUp(e){const was=heldByKeys();if(!KEYSDOWN.delete(e.code||e.key)||held!==was)return;held=heldByKeys();
-  if(DIAGS[was]&&held&&!bikeRidden())heldWait=performance.now()+HELDGRACE;}
+  if(!KEYSDOWN.has(k)){heldFirst=!KEYSDOWN.size&&!held&&!moving&&!bikeRidden()&&!DRONE.on&&!DRONE.want;   /* the motorbike and the drone go four ways: nothing to wait for */
+    heldWait=heldFirst?performance.now()+STARTGRACE:0;KEYSDOWN.set(k,d);}return heldByKeys();}
+/* what was held by the keys alone follows them; what a door, a panel or the pad has said since is left. No wait where one diagonal
+   turns into another, nor on the motorbike or the drone where the key let go is not the one that says its way */
+function keyUp(e){const was=heldByKeys(),four=heldFour();if(!KEYSDOWN.delete(e.code||e.key)||held!==was)return;held=heldByKeys();
+  if(heldFirst&&!held&&!moving)heldTap=was;
+  if(DIAGS[was]&&DIRS[held]&&!((bikeRidden()||DRONE.on)&&held===four))heldWait=performance.now()+HELDGRACE;}
 function keysLost(){if(!KEYSDOWN.size)return;if(held===heldByKeys())held=null;KEYSDOWN.clear();}   /* the page left with keys down, or ⌘ let go: their lift is never heard */
 /* WHO A KEY BELONGS TO — one rule for every key (#266, #274). Whatever has the keyboard's focus, and
    any panel lying over the world, get a key first; the world — walking, talking, reading — gets it
@@ -8699,7 +8712,7 @@ function panelWayOut(p){if(!p)return null;
 document.addEventListener("click",e=>{const p=topPanel();
   if(!p||e.target!==p)return;const w=panelWayOut(p);if(w)w.click();});
 window.addEventListener("keyup",e=>{if(DIAGON.has("player")){if(e.key==="Meta")keysLost();else keyUp(e);}
-  else if(keyDir(e)&&held===keyDir(e))held=null;});
+  else if(keyDir(e)&&held===keyDir(e))held=null;},DIAGON.has("player"));   /* heard on the way down where the keys are remembered, so a view laid over the page that keeps its keys to itself cannot hide a key let go */
 window.addEventListener("blur",keysLost);
 $("read").addEventListener("click",()=>{const rb=$("read");
   if(rb.dataset.bike){bikePress();checkRead();return;}   /* the motorbike's Get on or Get off (grep "THE MOTORBIKE'S BUTTON") */

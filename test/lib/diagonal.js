@@ -25,6 +25,16 @@
    9. A CONE KICKED ON A DIAGONAL goes on, or to a side, never between two things that touch and never back.
    10. HOW HE LOOKS: his flat picture on a diagonal is his side; his body in 3D turns 45 degrees.
    11. LEFT WITH KEYS DOWN (the page loses the keyboard): he stops, and the next key walks its own way alone.
+   12. PAST A DOOR: walking along a wall with a door in it, the key toward it held too and pressed last, he walks on past; one key
+      alone goes in, and so do two where the other way is shut.
+   13. A KEY LET GO UNHEARD (a view over the page that keeps its keys to itself, a panel, a keyup nothing hears): he does not walk
+      on his own after it, and the next key walks its own way alone.
+   14. A TRAM'S STOP is refused on a diagonal and slid past, as a door is, and opens no menu; one key alone steps onto it, and it does.
+   15. TWO KEYS LANDING A MOMENT APART, from standing still, up to LAND ms: the first step is the diagonal; a key tapped for any time
+      at all still takes its one step, and the wait is not added to the steps of a walk.
+   16. THE MOTORBIKE AND THE DRONE, two keys let go a moment apart: neither goes a square the way of the key it was not following,
+      and letting that one go first does not hold them up.
+   17. ONE DIAGONAL INTO ANOTHER, a third key pressed before the first is let go: no straight step and no frame standing still.
    PLANTED (2026-12-24, each alone in a copy outside the repository, run there as `node test/lib/diagonal.js --index index.html`;
    all red, exit 1, with the first FAIL line it printed, cut short here): the switch and its table missing (the engine before): 2
    "the engine has no switch (DIAGON)"; root 2 taken out of the step's time: 4 "a diagonal walk goes 5.41 squares a second and a
@@ -33,12 +43,19 @@
    … he went to 10,7"; on by default: 2 "with no DIAGTAKE 1 kind(s) step diagonally"; the drone reading what is held: 8 "the drone
    under two keys went nowhere, stopped by an error"; the motorbike let through stepWay: 8 "he took 6 of 6 steps that are not
    straight"; no grace, or a repeated key ending it: 6; the cone's old three tries: 9; TURN turning a diagonal the wrong way: 4; the
-   flat picture and the 3D body not told: 10; the page's loss of the keyboard unheard: 11; a corner's Spanish in English: 7. */
+   flat picture and the 3D body not told: 10; the page's loss of the keyboard unheard: 11; a corner's Spanish in English: 7.
+   PLANTED for 12 to 17: on the engine as this slice first had it, all of 12, 13, 14 and 17, the pair of 15 and the first half of 16: "along
+   a wall with a door in it, right and then down held: he went … [7,11,"down"]", "with right held [[4,3,"upright"]…", "a tram's stop on
+   a diagonal: … the travel menu opened 1 time(s)", "8 of 8 began with no diagonal step", "it went a square down 4 times of 10", "it
+   went down 3 times of 10", "2 times of 10 with a pause or a straight step"; and alone: a door never entered with two keys down: 12;
+   a panel that forgets nothing, and a keyup heard on its way up only: 13, one each; a tap forgotten, a tap judged by the clock and not
+   by the frame, and the wait put on every step: 15; the motorbike held up whichever key is let go: 16 "it stood still"; a stop left
+   out of what leads off: 14 */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
 const { packOwnOut } = require('./bike-boot.js');   /* a pack's own motorbike taken out of a page of a check's own, never copied */
-const PACE = 0.02, GAP = 70, FRAME = 4;
-/* the check's own world: open ground above; two corners that touch round (5,7)→(6,8); one wall at (10,8); a door, E, alone at (15,8) */
+const PACE = 0.02, GAP = 70, LAND = 40, FRAME = 4;
+/* the check's own world: open ground above; two corners that touch round (5,7)→(6,8); one wall at (10,8); a door, E, alone at (15,8), and another in the bottom wall at (7,11) */
 const DG = [
   '####################',
   '#..................#',
@@ -51,11 +68,13 @@ const DG = [
   '#....#....#....E...#',
   '#..................#',
   '#..................#',
-  '####################',
+  '#######E############',
 ];
 const PREFIX = `;WORLD_DEFS.dg=${JSON.stringify(DG)};PORTALS.dg={E:{to:"dg",x:1,y:1,dir:"down"}};\n`;
 const CLOCK = `(()=>{let now=1000,q=[];performance.now=()=>now;window.requestAnimationFrame=f=>q.push(f);
-window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};})();`;
+window.__lag=ms=>{now+=ms;};window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};
+/* a view that keeps a key let go to itself ("view"), and a keyup nothing at all hears ("lost"): both only while asked for (13) */
+window.addEventListener('keyup',e=>{if(window.__deaf==='view')e.stopPropagation();if(window.__deaf==='lost')e.stopImmediatePropagation();},true);})();`;
 const DIAG = { upleft: ['ArrowUp', 'ArrowLeft', -1, -1], upright: ['ArrowUp', 'ArrowRight', 1, -1], downleft: ['ArrowDown', 'ArrowLeft', -1, 1], downright: ['ArrowDown', 'ArrowRight', 1, 1] };
 const PACKDIAG = /^([ \t]*)(?:const|let|var)[ \t]+DIAGTAKE[ \t]*=/gm;
 
@@ -206,17 +225,63 @@ async function diagonalCheck({ browser, file, boot, alone }) {
     await put(9, 4); await down('ArrowUp', 'ArrowRight'); await run(100); await ev(() => window.dispatchEvent(new Event('blur'))); await run(500); const s1 = await st(); await run(500); const s2 = await st(); await down('ArrowDown'); await run(100); const s3 = await st(); await up('ArrowDown', 'ArrowUp', 'ArrowRight'); await run(500);
     if (s1.x !== s2.x || s1.y !== s2.y || s2.moving || s3.x !== s2.x || s3.y !== s2.y + 1) F.push('the page left with two keys down: he was at ' + s1.x + ',' + s1.y + ', then ' + s2.x + ',' + s2.y + ', and down took him to ' + s3.x + ',' + s3.y + '; he stops, and down is one square down');
 
+    /* ── 12 · along the bottom wall, a door in it at (7,11) ── */
+    { const at = async (from, K, ms) => { await put(...from); await down(K[0]); const a = await run(K[1] ? 100 : ms); if (!K[1]) return a.path; await down(K[1]); const b = await run(ms); return a.path.concat(b.path); }, off = async (...K) => { await up(...K); await run(1500); };
+      const along = await at([4, 10], ['ArrowRight', 'ArrowDown'], 2000); await off('ArrowRight', 'ArrowDown');
+      if (along.length < 7 || along.some(p => p[1] !== 10 || p[2] !== 'right')) F.push('along a wall with a door in it, right and then down held: he went ' + sh(along) + ', and he walks on past the door');
+      await put(15, 7); await down('ArrowRight', 'ArrowDown'); const side = await run(60); await off('ArrowRight', 'ArrowDown'); if (!eq(side.path, [[16, 7, 'right']])) F.push('a door below him in the open, down pressed last: he went ' + sh(side.path) + ', and it is one square right, past it');
+      const one = await at([7, 10], ['ArrowDown'], 60); await up('ArrowDown'); await run(1500); const e = await st();
+      if (!eq(one, [[7, 11, 'down']]) || e.x !== 1 || e.y !== 1) F.push('down alone at the door: he went ' + sh(one) + ' and stands at ' + e.x + ',' + e.y + ', and he goes in');
+      await ev(() => { WORLDS.dg.grid[10][8] = '#'; }); await put(7, 10); await down('ArrowRight', 'ArrowDown'); const two = await run(60); await off('ArrowRight', 'ArrowDown'); await ev(() => { WORLDS.dg.grid[10][8] = '.'; });
+      if (!eq(two.path, [[7, 11, 'down']])) F.push('at the door with the way beside it shut, right and down held: he went ' + sh(two.path) + ', and he goes in'); }
+
+    /* ── 13 · up held, let go where the engine does not hear it; then right alone ── */
+    for (const [nm, deaf, panel] of [['a view over the page that keeps its keys to itself', 'view', false], ['a panel, and a keyup nothing hears', 'lost', true]]) {
+      await put(3, 5); await down('ArrowUp'); await run(100); await ev(([d, p]) => { window.__deaf = d; if (p) document.getElementById('settings').hidden = false; held = null; }, [deaf, panel]); await run(400);
+      await up('ArrowUp'); await run(100); await ev(p => { window.__deaf = ''; if (p) document.getElementById('settings').hidden = true; }, panel); const a = await run(600); await down('ArrowRight'); const b = await run(700); await up('ArrowRight'); const c = await run(1200);
+      if (a.path.length || b.path.length < 2 || b.path.concat(c.path).some(p => p[2] !== 'right') || c.path.length) F.push('up let go behind ' + nm + ': he then went ' + sh(a.path) + ', with right held ' + sh(b.path) + ' and with nothing held ' + sh(c.path) + '; he stands, walks right, and stands');
+      await ev(() => { KEYSDOWN.clear(); held = null; }); await run(400); }
+
+    /* ── 14 · a stop of this check's own at (9,5) ── */
+    { const has = await ev(() => { if (typeof TROLLEYAT === 'undefined' || !Array.isArray(TROLLEYAT)) return false; window.__menu = 0; window.__travel = openTravel; openTravel = () => { __menu++; }; TROLLEYAT.push({ world: 'dg', row: 6, from: 0, to: 19, stops: [{ x: 9, y: 5 }] }); return troIsStop('dg', 9, 5); });
+      if (!has) said.push('no tram line can be laid in this shell, so a stop was not asked');
+      else { for (const [nm, at, K, to, menu] of [['on a diagonal', [8, 4], ['ArrowDown', 'ArrowRight'], [9, 4, 'right'], 0], ['below him, down pressed last', [9, 4], ['ArrowRight', 'ArrowDown'], [10, 4, 'right'], 0], ['below him, down alone', [9, 4], ['ArrowDown'], [9, 5, 'down'], 1]]) {
+          await put(...at); await ev(() => { __menu = 0; }); await down(...K); const o = await run(60); await up(...K); await run(600); const n = await ev(() => __menu);
+          if (!eq(o.path, [to]) || n !== menu) F.push('a tram\'s stop ' + nm + ': he went ' + sh(o.path) + ' and the travel menu opened ' + n + ' time(s), and it is ' + sh(to) + ' and ' + menu); }
+        await ev(() => { TROLLEYAT.pop(); openTravel = __travel; }); } }
+
+    /* ── 15 ── */
+    { const bad = [], taps = []; for (const K of [['ArrowDown', 'ArrowRight'], ['ArrowRight', 'ArrowDown']]) for (const gap of [8, 16, 32, LAND]) { await put(3, 2); await down(K[0]); const a = await run(gap); await down(K[1]); const b = await run(300), p = a.path.concat(b.path); await up(...K); await run(600); if (!p.length || p[0][2] !== 'downright') bad.push(K[1] + ' ' + gap + ' ms after ' + K[0] + ': ' + sh(p)); }
+      if (bad.length) F.push('two keys pressed up to ' + LAND + ' ms apart from standing still: ' + bad.length + ' of 8 began with no diagonal step (' + bad[0] + ')');
+      for (const f of [4, 16, 50]) for (const n of f === 4 ? [1, 5, 10, 11, 12, 13, 25] : [1, 2, 3, 4]) { await put(3, 3); await down('ArrowRight'); const a = await run(n * f, f); await up('ArrowRight'); const b = await run(600, f), p = a.path.concat(b.path); if (!eq(p, [[4, 3, 'right']])) taps.push(n * f + ' ms in frames of ' + f + ': ' + sh(p)); }
+      for (const late of [12, 15]) { await put(3, 3); await down('ArrowRight'); await run(32, 16); await ev(ms => __lag(ms), late); await up('ArrowRight'); const p = (await run(600, 16)).path; if (!eq(p, [[4, 3, 'right']])) taps.push(32 + late + ' ms, let go between two frames: ' + sh(p)); }
+      if (taps.length) F.push('one key tapped takes one step, and it did not ' + taps.length + ' time(s) of 17: ' + taps[0]);
+      await put(3, 3); await down('ArrowRight'); const o = await run(45 + 5 * 240 + 30); await up('ArrowRight'); await run(500); if (o.path.length !== 6) F.push('right held for ' + (45 + 5 * 240 + 30) + ' ms: he began ' + o.path.length + ' steps, and it is 6, the wait before the first alone'); }
+
+    /* ── 17 · up and right, down pressed, then up let go, at every phase of a step ── */
+    { let n = 0, bad = 0, first = ''; for (let t = 340; t < 680; t += 34) { await put(2, 5); await down('ArrowRight', 'ArrowUp'); const a = await run(t); await down('ArrowDown'); const b = await run(48); await up('ArrowUp'); const c = await run(400); await up('ArrowDown', 'ArrowRight'); await run(600); n++;
+        const p = a.path.concat(b.path, c.path), still = t + 48 + 400 - a.ms - b.ms - c.ms; if (still > 4 * FRAME || p.some(q => q[2].length < 6) || p[p.length - 1][2] !== 'downright') { bad++; first = first || t + ' ms in: ' + sh(p) + ', standing still for ' + still + ' ms'; } }
+      if (bad) F.push('up and right turned into down and right ' + bad + ' times of ' + n + ' with a pause or a straight step (' + first + ')'); }
+
     /* ── 8 · last, since it leaves him on the motorbike ── */
     { await put(9, 4); await ev(() => { camSet('top'); if (!droneUp()) Object.assign(DRONE, { on: true, land: false, want: 0, w: world, x: px, y: py, fx, fy, sx: px, sy: py, mt: 1, sdx: 1, sdy: 0 }); });
       const fly = async f => { const a = await ev(() => [DRONE.x, DRONE.y]); try { await f(); } catch (e) { return 'nowhere, stopped by an error: ' + String(e.message).split('\n')[0].slice(0, 120); } finally { await up('ArrowDown', 'ArrowRight'); await g.pp.mouse.up(); } const b = await ev(() => [DRONE.x, DRONE.y]); return [b[0] - a[0], b[1] - a[1]]; }, e0 = g.err.length;
       const a = await fly(async () => { await down('ArrowDown', 'ArrowRight'); await run(20); await up('ArrowDown', 'ArrowRight'); await run(600); }), b = await fly(async () => { await g.press('downleft', 20); await run(600); }), s = await st();
       if (!eq(a, [1, 0]) || !eq(b, [-1, 0]) || g.err.length > e0) F.push('the drone under two keys went ' + a + ' and under the pad\'s corner ' + b + (g.err.length > e0 ? ', and the page threw: ' + g.err[e0] : '') + '; it flies one straight square, right and then left');
       if (s.x !== 9 || s.y !== 4) F.push('the drone\'s keys walked him to ' + s.x + ',' + s.y);
+      /* 16, the drone: down and then right, so it flies right */
+      let n = 0, stray = 0; for (let t = 300; t < 460; t += 16) { await ev(() => Object.assign(DRONE, { x: 5, y: 2, fx: 5, fy: 2, sx: 5, sy: 2, mt: 1 })); await down('ArrowDown', 'ArrowRight'); await run(t); await up('ArrowRight'); await run(48); await up('ArrowDown'); await run(500); n++; if (await ev(() => DRONE.y) !== 2) stray++; }
+      if (stray) F.push('the drone flown right with down held too, right let go and down 48 ms after: it went a square down ' + stray + ' times of ' + n);
       await ev(() => { dronePut(false); }); }
     { const m = await mount(g); if (m === null) said.push('no 3D camera in this shell, so the motorbike was not ridden'); else if (!m) F.push('the motorbike could not be got on, so two keys on it were not asked');
       else { const ride = async f => { const a = await ev(() => [px, py]), o = await f(), b = await ev(() => ({ at: bikeAt(), front: DIRS[BIKETURN[bikeAt().turn]] })); let q = a; const bad = o.path.filter(p => { const r = Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) !== 1 || p[2].length > 5; q = p; return r; });
           return !o.path.length ? 'did not move' : bad.length ? 'took ' + bad.length + ' of ' + o.path.length + ' steps that are not straight (' + sh(bad[0]) + ')' : !eq([q[0], q[1]], [b.at.x, b.at.y]) ? 'left the motorbike behind' : !eq(b.front, await ev(() => DIRS[dir])) ? 'faces another way than he goes' : ''; };
         const a = await ride(async () => { await down('ArrowDown', 'ArrowRight'); const o = await run(700); await up('ArrowDown', 'ArrowRight'); await run(300); return o; }), b = await ride(async () => { const o = await g.press('downright', 300); await run(300); return o; });
+        /* 16, the motorbike: the same, and then down let go first */
+        const back = () => ev(() => { px = fx = 3; py = fy = 2; moving = false; held = null; bikeAt({ x: 3, y: 2, dir: 'right' }); }); let n = 0, stray = 0, slow = 0; for (let t = 300; t < 460; t += 16) { await back(); await down('ArrowDown', 'ArrowRight'); await run(t); await up('ArrowRight'); const p = await run(48); await up('ArrowDown'); const q = await run(500); n++; if (p.path.concat(q.path).some(s => s[2] !== 'right')) stray++;
+          await back(); await down('ArrowDown', 'ArrowRight'); await run(t); await up('ArrowDown'); const o = await run(480); await up('ArrowRight'); await run(300); if (480 - o.ms > 4 * FRAME) slow++; }
+        if (stray) F.push('the motorbike ridden right with down held too, right let go and down 48 ms after: it went down ' + stray + ' times of ' + n);
+        if (slow) F.push('the motorbike ridden right with down held too, down let go first: it stood still in the middle of the ride ' + slow + ' times of ' + n);
         if (a) F.push('on the motorbike with two keys held he ' + a + '; it is ridden four ways'); if (b) F.push('on the motorbike with the pad\'s corner pressed he ' + b + '; it is ridden four ways'); } }
   } catch (e) { F.push('the switch-on page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 200)); }
   pageErrs('with DIAGTAKE=["player"]', g); await g.pp.close();
