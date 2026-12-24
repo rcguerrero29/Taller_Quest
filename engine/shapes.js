@@ -1037,9 +1037,9 @@ const SHAPES=(function(){
        in the bike check's sentence 18; the pegs' tops stay under a standing person's knee (test/engine.smoke.js) */
     /* THE BAR BROUGHT BACK TO HIM (ride step 18, mq-v375): the rider's arms are short for his body, so the grips come back toward
        him, 0.03 back and 0.04 up (from 0.31 high and 0.092 forward), 0.05 in all here and 0.06 of a square once sized up: along the
-       way from the grips to his shoulders, so a rider of the middle height holds them leaning about 15 degrees forward with his
-       elbows at about 126 (t3BikeHands, engine/engine3d.js). The bike keeps its size; only the bar's place moves, and with it
-       everything drawn from GRIP: the handlebar, the grips, the mirrors and their stalks */
+       way from the grips to his shoulders, so a rider of the middle height holds them leaning about 13 degrees forward with his
+       elbows at about 120 (the riding pose, mq-v390: SITPOSE and t3BikeHands, engine/engine3d.js). The bike keeps its size; only
+       the bar's place moves, and with it everything drawn from GRIP: the handlebar, the grips, the mirrors and their stalks */
     const SEAT=[0,0.25,-0.07],GRIP=[0.093,0.35,0.062],PEG=[0.074,0.126,-0.088];   /* PEG raised (mq-v374), GRIP brought back (mq-v375) */
     /* THE BAR'S WIDTH AND GRIPS, IN ONE PLACE (mq-v375): how far out from the bike's middle the bar runs (`half`), where each
        grip's rubber starts and ends (`gripIn`, `gripOut`), how thick it is (`gripR`), its colour (`gripC`; null is the rubber's
