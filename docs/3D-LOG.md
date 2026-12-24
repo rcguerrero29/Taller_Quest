@@ -2306,7 +2306,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** On a screen too small for bodies the rider is a flat card, which is not drawn a second time: there both are tinted alike,
   as before. The ground shadow stays on the ground, tinted with it.
 
-### 2026-12-24 · a head on its shoulders (mq-v392)
+### 2026-12-24 · a head on its shoulders (mq-v393)
 - **Asked** (his confirmed goal, and the pictures he approved): the ear over the middle of the shoulder; the neck follows the back; the
   skull runs into the neck in one curve; the jaw's edge fades a little before the ear; the face in profile unchanged. On the round, the
   oval and the square head. It takes the place of the round head's join and chin shadow of November; the eyes, the nose and the
@@ -2333,3 +2333,38 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Rejected.** Pushing the old ball's points about to bend it into a skull: each fix made a crease somewhere else.
 - **Not done.** A flat top still stands through a hard hat, as it did. The chest, the arms, the legs, the hands and the way he sits on the
   motorbike are as they were.
+
+### 2026-12-24 · the rider sits as a rider does (mq-v390)
+- **Asked** (confirmed 2026-12-24): the lower back tips forward and the back bends at the waist; the rider leans about 22, 13 and 11
+  degrees at the shortest, middle and tallest height; hands on the grips and feet on the pegs; the shirt clear of the cover behind the
+  seat at every height in the default build; the motorbike itself unchanged. Not asked: the tallest rider's bent knees.
+- **The cause.** The back was one stiff piece hung on level hips, so leaning it swung the shirt's hem back and down: 0.0139 of a square
+  into the cover at the middle height and 0.0339 at the tallest, and in it from height 0.9 up.
+- **Built.** `engine/engine3d.js`, grep `THE RIDING POSE`: a table, `SITPOSE`, says for each height how far the hips tip (13, 10 and 9
+  degrees), how bent the elbows are (135, 120, 118), how far ahead on the seat a deep body sits, how far the front of its clothes is
+  drawn in, and that the head looks 4 degrees down however far the back leans. The lean is still worked out from the arms: it comes to
+  21.7, 13.0 and 11.0. Grep `THE WAIST BENDS`: all that is worn on the torso is cut along level lines at the waist once and bent there,
+  its edge drawn up to the seat (`SITWAIST`). Off the motorbike the pieces made with the body are worn again, not copies of them.
+- **Getting on and off.** The hips, the head and the clothes follow the same share the seated lean already came and went by, so there is
+  no jump at the seat. Where the movement is not drawn at all, the rider is seated, or on foot, at once, as before.
+- **Checked.** `test/lib/bike-3d.js`. Sentence 25 is new: clear of the motorbike seated, on foot corner by corner the engine before's, the
+  clothes changed on the way, no jump; no further into the mirrors nor past the handlebar's back than before, and the hands no deeper
+  into what they hold. Red first on the engine before, 16 FAIL lines; the plants are in the check's header. Sentence 17
+  held the old lean, so three of its numbers are the confirmed ones now, each asked closer than before: the medium rider's lean from
+  15 within 4 to 13 within 1; the medium rider's elbows from 126 within 12 to 120 within 1; and both, asked of the medium rider alone, are
+  asked at every height (22, 13, 11 and 135, 120, 118).
+- **Measured, in squares.** The least gap to the cover behind the seat: 0.0370 at the shortest, 0.0184 at the middle, 0.0018 at the tallest,
+  and clear at every height between, in steps of 0.05. On the way on and off nobody goes deeper into it than before; the middle and
+  tallest riders go less deep.
+- **Cost**: 800 triangles more on a plain shirt while it is ridden (1000 to 1800), 2592 with a jacket (1576 to 4168), cut once each time
+  the rider comes to the seat, 2 to 4 ms in a desktop browser; about 0.3 ms a frame while getting on or off; nothing for one sitting still.
+- **Not done.** The widest build: at the tallest its front goes as far into the bodywork ahead as before (0.0322, 0.0334 before) and into
+  the top of it (0.0180, 0.0183 before; measured finely, where a coarse measure had it clear before), and its trousers 0.0033 into the
+  cover behind (its shirt went 0.0324 in before). At the middle height the side of its shirt, not its hand, goes 0.0090 into a grip
+  (0.0057 before): a third of a pixel on a phone, under the hand. Drawing its front in further takes it out of the bodywork and deeper
+  into the grip, so that is left for the hands' own rebuild. The tallest rider's chest still touches the mirrors (0.0042, and 0.0053
+  before) and comes 0.0078 past the back of the handlebar (0.0117 before), a corner of an apron touches a grip there (0.0092, clear before) and of a
+  jacket too (0.0065, and 0.0027 before), and stepping off it the clothes come 0.0114 into a grip on the way (0.0089 before),
+  and the middle rider's 0.0069 (clear before). With the head
+  turned up, a sliver shows between a jacket's hood and its collar at the front. The angles of the hips and the place on the seat were
+  chosen by eye and by these measures, not taken from a published table.

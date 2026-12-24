@@ -4723,7 +4723,7 @@ function findChromium() {
   /* the motorbike's records: read here unless --records-elsewhere is given in a tree that does not keep them (see the top) */
   const tagsHere = (() => { try { return require('fs').readFileSync(require('path').join(__dirname, '..', 'docs', 'TAGS.md'), 'utf8'); } catch (e) { return ''; } })();
   if (recordsElsewhere && /BIKEAT/.test(tagsHere)) fails.push('--records-elsewhere was given, and this tree\'s docs/TAGS.md records the motorbike (BIKEAT), so its records are here and are read');
-  else if (recordsElsewhere) console.log('  COUNT-ONLY: the motorbike\'s records were not read: --records-elsewhere, and this tree\'s docs/TAGS.md does not record it');
+  else if (recordsElsewhere) console.log('  COUNT-ONLY: the motorbike\'s records, and the diagonal steps\', were not read: --records-elsewhere, and this tree\'s docs/TAGS.md does not record the motorbike');
   const records = !(recordsElsewhere && !/BIKEAT/.test(tagsHere));
   {
     const bikeBoot = require('./lib/bike-boot.js');
@@ -4748,7 +4748,7 @@ function findChromium() {
      four-way. The check is test/lib/diagonal.js, a file of its own so a fault can be planted against it alone. */
   {
     const diagonal = require('./lib/diagonal.js');
-    const DG = await diagonal({ browser, file, boot });
+    const DG = await diagonal({ browser, file, boot, records });
     fails.push(...DG.map(m => 'diagonal steps: ' + m));
   }
 
@@ -4759,6 +4759,27 @@ function findChromium() {
     const talkNeighbour = require('./lib/talk-neighbour.js');
     const TN = await talkNeighbour({ browser, file, boot });
     fails.push(...TN.map(m => 'a neighbour beside you: ' + m));
+  }
+
+  /* ---- LINES TO LEARN IN ANOTHER LANGUAGE (mq-v391) ----
+     On pages of the check's own, with voices standing in for the device's: how a line looks at 390 and 1280 in both languages,
+     which voice speaks and when it stops, a device with no voice, and a pack that declares no lines loading and saving as before.
+     The check is test/lib/lines.js, a file of its own so a fault can be planted against it alone; its rules are asked there in
+     plain node too. */
+  {
+    const linesToLearn = require('./lib/lines.js');
+    const LT = await linesToLearn({ browser, file, boot });
+    fails.push(...LT.map(m => 'lines to learn: ' + m));
+  }
+
+  /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v392) ----
+     On a street of the check's own: choosing, changing and clearing a build, somebody in the way, the save, the page he shows,
+     and a pack that keeps no lots loading and saving as before. The check is test/lib/crew-builds.js, a file of its own so a
+     fault can be planted against it alone; its rules are asked there in plain node too. */
+  {
+    const crewBuilds = require('./lib/crew-builds.js');
+    const CB = await crewBuilds({ browser, file, boot });
+    fails.push(...CB.map(m => 'what a crew builds: ' + m));
   }
 
   /* ---- AFTER THE 3D CAMERA'S BUTTONS, ENTER TALKS (mq-v367) ----
@@ -9998,7 +10019,7 @@ function findChromium() {
     /* ---- 1 · PAINTED ONCE, THE SAME PIXELS ---- */
     const base = { skin: '#C68B59', hair: '#2B1B12', shirt: '#3C6E9F', outfit: 'casual', pattern: 'plain' };
     /* the look, and the fingerprints of its head's paint and of its parts as mq-v292 made them (measured 2026-11-22, before the change),
-       and measured again 2026-12-24 as mq-v392 makes them: his head was drawn anew on his shoulders. The beards' paint follows his mouth
+       and measured again 2026-12-24 as mq-v393 makes them: his head was drawn anew on his shoulders. The beards' paint follows his mouth
        and his chin, which moved, and the round head is made of the same parts as the other two (its parts' numbers are theirs now) */
     const TYPED = [
       ['cap hair and a beard', { ...base, style: 'cap', body: { beard: 'beard' } }, 426321753, 3171321598],
@@ -10022,8 +10043,8 @@ function findChromium() {
       out.push(name + ': its head painted ' + r.sheets + ' time(s), fingerprints ' + r.skull + ' / ' + r.parts + ', made in ' + r.ms.toFixed(1) + ' ms');
       if (r.sheets > ONCE) P.push('making the body of a person with ' + name + ', the paint on their head is painted ' + r.sheets + ' times, where once is enough: the body takes longer to appear than it needs to');
       if (!r.painted) P.push('a person with ' + name + ' has no paint on their head at all: the skin shows where their hair and beard lie');
-      else if (r.skull !== wantSkull) P.push('a person with ' + name + ' looks different from before: the paint on their head is not the paint mq-v392 laid (fingerprint ' + r.skull + ', where it was ' + wantSkull + ')');
-      if (r.parts !== wantParts) P.push('a person with ' + name + ' looks different from before: their parts or their colours are not those mq-v392 made (fingerprint ' + r.parts + ', where it was ' + wantParts + ')');
+      else if (r.skull !== wantSkull) P.push('a person with ' + name + ' looks different from before: the paint on their head is not the paint mq-v393 laid (fingerprint ' + r.skull + ', where it was ' + wantSkull + ')');
+      if (r.parts !== wantParts) P.push('a person with ' + name + ' looks different from before: their parts or their colours are not those mq-v393 made (fingerprint ' + r.parts + ', where it was ' + wantParts + ')');
       times.push([name, r.ms]); }
     /* the world's own people: the person you steer and each named one, painted once too */
     const own = [['the person you steer', look]];
@@ -13500,6 +13521,14 @@ function findChromium() {
              none. Only that: this engine refuses nothing, and all that one says is that it does not know a kind this one knows.
              It ends by itself, once the engine before knows the kind, and a fault of any other sort beside it ends it at once */
           const refuses = q => q.evaluate(() => typeof OUTLBAD !== 'undefined' ? OUTLBAD.map(f => { const m = /^\S+ front \d+ piece \d+ kind is "([a-z]+)", and a piece is /.exec(f.msg); return f.rule === 'front' && m ? m[1] : '!' + f.msg; }) : []);
+          /* A PERSON ON PLAIN FLOOR (floor:true in WNPC): the engine before this change may not know the word, and then draws the
+             person's letter as a thing on the street. Its page is given what the word means, a "." at that one square, and nothing
+             else: any other square, and this engine's own drawing of that one, are still held pixel for pixel */
+          const knowsFloor = /floor===true/.test(before.files['engine/engine.js'] || ''); let floored = [];
+          const plainFloor = () => { const out = [];
+            Object.keys(WNPC).forEach(id => { const w = WORLDS[id]; if (w) Object.keys(WNPC[id]).forEach(ch => { if (WNPC[id][ch].floor !== true) return;
+              w.rows0.forEach((row, y) => [...row].forEach((c, x) => { if (c === ch && w.rows[y][x] === ch) { w.rows[y] = w.rows[y].slice(0, x) + '.' + w.rows[y].slice(x + 1); out.push(id + ' ' + x + ',' + y); } })); }); });
+            return out; };
           const newKinds = [...new Set(await refuses(o))], ours = await p.evaluate(ks => ks.every(k => Object.prototype.hasOwnProperty.call(typeof OLFRONT === 'object' ? OLFRONT : {}, k)), newKinds), wordOff = new Set();
           const unread = newKinds.length && ours && !(await refuses(p)).length ? await p.evaluate(() => Object.keys(OUTLINES)) : [];
           /* the plan drawn now, kept in the page, with a fingerprint for each 10×10 block of it; where your own door is and
@@ -13546,6 +13575,7 @@ function findChromium() {
             const when = grown ? 'with every district open and every quest still to do' : 'at the start of a game';
             const grow = g2 => { if (g2 && typeof CHAPTERS !== 'undefined' && Array.isArray(CHAPTERS) && typeof applyGrowth === 'function') { done.clear(); chSeen = CHAPTERS.length; applyGrowth(); } return true; };
             await p.evaluate(grow, grown); await o.evaluate(grow, grown);
+            if (!knowsFloor) floored = await o.evaluate(plainFloor);   /* after every rebuild, which gives the letter back */
             const places = await p.evaluate(() => __mqMap.placesNow()), bads = [], own = (oldPages ? [] : await p.evaluate(() => __mqPages())).concat(unread);
             for (const pl of places) {
               if (own.includes(pl.id)) { (unread.includes(pl.id) ? wordOff : pageOff).add(pl.name); continue; }
@@ -13582,6 +13612,7 @@ function findChromium() {
           }
           if (oErr.length) MP.push('the engine before this change threw while its maps were drawn for the comparison: ' + oErr[0]);
           if (pageOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' draws no page of its own, so the map in ' + [...pageOff].join(', ') + ' was not held to it');
+          if (floored.length) MN.push('COUNT-ONLY: the engine at ' + before.base + ' does not know floor:true, so its page was given plain floor under ' + floored.length + ' person(s): ' + floored.join('; '));
           if (wordOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' does not know a front piece of kind ' + newKinds.join(', ') + ', so it stands no building in ' + [...wordOff].join(', ') + ', and the map there was not held to it');
           MN.push('COUNT-ONLY: the map was held pixel for pixel against the engine at ' + before.base + ' in ' + placesHeld + ' place(s) with nothing chosen (' + ringsHeld + ' of them at a door where a marker stands, where 16 px round that door may differ) and with ' + destsHeld + ' destination(s) chosen' + (before.same ? ' — that engine is this one, byte for byte, so this is green by construction' : ''));
         }
@@ -14573,11 +14604,11 @@ function findChromium() {
             const F = window.__fadeKit = { kept: [], drew: { petal: false, leash: false, marks: [] }, cur: null };
             if (typeof PETALS !== 'undefined' && typeof PETAL_MS === 'number') {
               F.kept = PETALS.filter(q => q.w === world); for (let k = PETALS.length - 1; k >= 0; k--) if (PETALS[k].w === world) PETALS.splice(k, 1);
-              F.petal = { w: world, x: px, y: py, t: __clk.WD() - PETAL_MS + 1500, s: 7 }; PETALS.push(F.petal); }
-            if (typeof DECALS !== 'undefined') { F.mark = { world, x: px, y: py, kind: 'hole', until: __clk.WD() + 1500 }; DECALS.push(F.mark); }
+              F.petal = { w: world, x: px, y: py, t: __clk.WD(), s: 7 }; PETALS.push(F.petal); }
+            if (typeof DECALS !== 'undefined') { F.mark = { world, x: px, y: py, kind: 'hole', until: __clk.WD() + 60000 }; DECALS.push(F.mark); }
             const dog = typeof CRIT !== 'undefined' && typeof isDog === 'function' ? CRIT.find(isDog) : null;
             if (dog) { F.dog = dog; F.was = { world: dog.world, x: dog.x, y: dog.y, fx: dog.fx, fy: dog.fy, next: dog.next, sit: dog.sit, task: dog.task, follow: dog.follow, leashT: dog.leashT };
-              Object.assign(dog, { world, x: px, y: py, fx: px, fy: py, next: __clk.W() + 60000, sit: true, task: null, follow: false, leashT: __clk.W() + 1500 }); }
+              Object.assign(dog, { world, x: px, y: py, fx: px, fy: py, next: __clk.W() + 60000, sit: true, task: null, follow: false, leashT: __clk.W() + 60000 }); }
             /* a flat camera, watched as it paints: what each frame drew, kept once the frame is done */
             const dr = draw, pt = petalTrail, ps = petalShape, dl = drawLeash, dd = drawDecal; let inTrail = false;
             draw = function () { F.cur = { petal: false, leash: false, marks: [] }; try { return dr.apply(this, arguments); } finally { F.drew = F.cur; F.cur = null; } };
@@ -14594,8 +14625,11 @@ function findChromium() {
                 leash: !F.dog ? null : leash ? F.dog.leashT - __clk.W() : 'gone' }; };
             return { cam: camMode === '3d' ? 'in the 3D camera' : 'in the ' + camMode + ' camera', petal: !!F.petal, mark: !!F.mark, dog: !!F.dog }; }, w < 1280);
           await rafs(p, 3);
-          /* drawn, then held 2.5 s: read the instant the map opens, and in the frame after it closes */
-          const fb = await p.evaluate(() => { const l = __fade(); document.getElementById('mapbtn').click(); return l; });
+          /* drawn with time to spare, so a slow machine's three frames cannot use it up; given their 1.5 s in the same breath as the
+             map opens, then held 2.5 s: read the instant it opens, and in the frame after it closes */
+          const fb = await p.evaluate(() => { const F = __fadeKit;
+            if (F.petal) F.petal.t = __clk.WD() - PETAL_MS + 1500; if (F.mark) F.mark.until = __clk.WD() + 1500; if (F.dog) F.dog.leashT = __clk.W() + 1500;
+            const l = __fade(); document.getElementById('mapbtn').click(); return l; });
           await p.waitForTimeout(2500);
           const fa = await p.evaluate(() => new Promise(res => { const c = document.getElementById('mapClose'); if (c) c.click(); else document.getElementById('mapov').hidden = true;
             requestAnimationFrame(() => res(__fade())); }));
@@ -18442,7 +18476,8 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
       const carried = await op.evaluate(() => (JSON.parse(localStorage.getItem(SK('1')) || '{}') || {}).w);
       if (carried !== odd) IR.push('a save whose place is called "' + odd + '" could not be planted — the game holds "' + carried + '" — so nothing was measured, which is not a pass');
       else {
-        try { await op.click('#continueBtn', { timeout: 5000 }); } catch (e) { oErr.push('Continue could not be pressed: ' + String(e.message || e).split('\n')[0]); }
+        /* 30 s, not 5: only how long a slow machine is waited for; a Continue that cannot be pressed is still said */
+        try { await op.click('#continueBtn', { timeout: 30000 }); } catch (e) { oErr.push('Continue could not be pressed: ' + String(e.message || e).split('\n')[0]); }
         await until(op, () => !document.getElementById('world').hidden, null, 2100); await rafs(op);
         const r = await op.evaluate(() => ({ w: String(world), shown: !document.getElementById('world').hidden }));
         if (oErr.length || !r.shown || r.w === odd) IR.push('a save whose place is called "' + odd + '" — a name every object answers to — ' +
@@ -20525,7 +20560,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                     if (l.length() > R) c = d.multiplyScalar(R); }
                   else if (l.length() > q.radius) c = l.clone().setLength(q.radius); }
                 else if (g.type === 'BoxGeometry') c.set(Math.max(-q.width / 2, Math.min(q.width / 2, l.x)), Math.max(-q.height / 2, Math.min(q.height / 2, l.y)), Math.max(-q.depth / 2, Math.min(q.depth / 2, l.z)));
-                /* mq-v392: his skull and his neck are lists of points, of no shape with a name: a joint inside the skin (a line from it
+                /* mq-v393: his skull and his neck are lists of points, of no shape with a name: a joint inside the skin (a line from it
                    crosses the skin an odd number of times) is on the part, and one outside is as far off as the nearest of its points,
                    each where it is drawn: his neck's are moved by the two joints that hold it */
                 else if (g.index && g.attributes.position) { const p = g.attributes.position, V = []; if (m.isSkinnedMesh) m.skeleton.update();
@@ -21091,7 +21126,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             const hashA = (a, h) => { for (let i = 0; i < a.length; i++) h = Math.imul(h ^ Math.round(a[i] * 1e4), 16777619) >>> 0; return h; };
             const sig = X => { const s = []; X.updateWorldMatrix(true, true); X.traverse(o => { if (!o.isMesh) return;
                 let h = hashA(o.matrixWorld.elements, 2166136261); h = hashA(o.geometry.attributes.position.array, h); if (o.geometry.index) h = hashA(o.geometry.index.array, h);
-                if (o.material.vertexColors && o.geometry.attributes.color) h = hashA(o.geometry.attributes.color.array, h);   /* a tint laid on its points: his chin's shadow (mq-v392) */
+                if (o.material.vertexColors && o.geometry.attributes.color) h = hashA(o.geometry.attributes.color.array, h);   /* a tint laid on its points: his chin's shadow (mq-v393) */
                 const im = sheet(o); if (im) h = hashA(im.getContext('2d').getImageData(0, 0, im.width, im.height).data, h);
                 s.push([o.parent && o.parent.name, o.userData.wears, o.visible ? 1 : 0, (o.userData.base || o.material.color).getHexString(), h].join(':')); }); return s.join('|'); };
             /* the skin of his head along a direction from its centre, in the skull's own frame: the ray from the centre through
@@ -21158,7 +21193,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             const MST = {};
             for (const face of FACES) { const X = make('bald', { face }), sk = skullOf(X), r = X.userData.r;
               if (!sk) { P.push('on the ' + face + ' head there is no skull to measure'); free(X); continue; }
-              /* mq-v392: the back of every skull is drawn in, so how round a head is is asked of its front half, his face, as the
+              /* mq-v393: the back of every skull is drawn in, so how round a head is is asked of its front half, his face, as the
                  mean distance of its skin from a ball; over the whole head no shape is near a ball any more, by design */
               const p = sk.geometry.attributes.position, v = new THREE.Vector3(); let dev = 0, far = 0, sum = 0, n = 0, low = 9, z0 = 9;
               for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const o = Math.abs(v.length() / r - 1); dev = Math.max(dev, o); if (v.z > 0) { sum += o; n++; far = Math.max(far, o); } if (v.z / r > 0.55) low = Math.min(low, v.y / r); z0 = Math.min(z0, v.z / r); }
@@ -21372,7 +21407,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                BROCPIN. A head with no pinned numbers is a failure. Measured 2026-11-15 on the code before this change; the round head's
                pins measured again 2026-11-16 (mq-v272), when it took a skull's basis and its hair came down the brow with its eyes: the
                afro's lift, height, width and low reach, and the share of the broccoli cut's skull painted his hair's colour. And measured
-               again 2026-12-24 (mq-v392), when the back of every skull was drawn in over his neck and his hair came in with it: the
+               again 2026-12-24 (mq-v393), when the back of every skull was drawn in over his neck and his hair came in with it: the
                afro's lift on the round head and its low reach behind on the other two (its lowest point sits one step of the shell's
                grid higher), the broccoli cut's faded and painted shares (there is less skull behind to be bare), and its roundness from
                the side on the oval and the square head, 1.1 times what it reads there: the dome is the same, and the skull it is drawn
@@ -21599,7 +21634,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                     o.layers.enable(7); });
                   const px = new Uint8Array(RW * RH * 4);
                   try { sc.background = new THREE.Color(0, 0, 0); cam.layers.set(7); r.render(sc, cam); gl.readPixels(RX, RY, RW, RH, gl.RGBA, gl.UNSIGNED_BYTE, px); }
-                  /* each part is given back the colours it had on its points (mq-v392: his skull carries his chin's shadow there, and a
+                  /* each part is given back the colours it had on its points (mq-v393: his skull carries his chin's shadow there, and a
                      skull left without them drew black in every frame after, so his painted hair read as none from the second side) */
                   finally { kept.forEach(([o, m, v, own]) => { o.material = m; o.visible = v; o.layers.disable(7); if (own) o.geometry.setAttribute('color', own); else if (o.geometry.getAttribute('color')) o.geometry.deleteAttribute('color'); }); sc.background = bg; cam.layers.mask = ml; }
                   return px; };
@@ -23026,7 +23061,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
       const boxOf = (B, w) => { const bb = new THREE.Box3(); B.traverse(o => { if (o.isMesh && o.userData.wears === w) bb.expandByObject(o); }); return bb.isEmpty() ? null : bb; };
       const print = B => { const a = []; B.traverse(o => { if (o.isMesh) { const pp = o.geometry.attributes.position.array; let h = 0; for (let k = 0; k < pp.length; k += 7) h = (h * 31 + Math.round(pp[k] * 1e4)) | 0; a.push((o.userData.wears || '') + h + o.matrixWorld.elements.map(v => Math.round(v * 1e4)).join(',')); } }); return a.join(';'); };
       const wp = (B, n) => { const v = new THREE.Vector3(); B.userData.joints[n].getWorldPosition(v); return v; };
-      /* the back of his skull, where it is (mq-v392: until then a ball's, a whole radius behind its centre) */
+      /* the back of his skull, where it is (mq-v393: until then a ball's, a whole radius behind its centre) */
       const skullBack = B => new THREE.Box3().setFromObject(B.userData.joints.head.children.find(o => o.isMesh && o.userData.wears === 'skin')).min.z;
       /* the points of the hood's cloth where they stand (mq-v304, the builder's: a box round the hood is a proxy for the hood,
          and a hand in front of his face is inside it) */
