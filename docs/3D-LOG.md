@@ -2277,3 +2277,24 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Cost**: 2244 triangles alone (2164 before), still one mesh and its name; with a palm, two names. No light of its own any more.
 - **Not done.** A pitched roof is held at its highest point under the canopy, not along its slope, so a canopy that would just clear
   the slope can still be refused; it is never let through one.
+
+### 2026-12-24 · a head on its shoulders (mq-v392)
+- **Asked** (his confirmed goal, and the pictures he approved): the ear over the middle of the shoulder; the neck follows the back; the
+  skull runs into the neck in one curve; the jaw's edge fades a little before the ear; the face in profile unchanged. On the round, the
+  oval and the square head. It takes the place of the round head's join and chin shadow of November; the eyes, the nose and the
+  mouth keep their order. Saved characters open as they were and every choice still works at both its ends.
+- **Built.** `engine/engine3d.js`, grep `A HEAD BUILT AS A SKULL IS`: one shape for the three heads, a row of `HEADSET` each, worked out once
+  and kept (24 heads at most). Grep `HIS NECK, A PART OF ITS OWN`: one round part held by two joints, its foot by the neck's and its top
+  by the head's, so no pose has to be told of it; it and the skull swell to the same join and carry one light.
+- **His hair** is still drawn round a head as deep as it is tall and drawn in with the skull (`far` for a direction, `near` for a spot), so no style was
+  drawn again. Long hair and the mullet lie on his back and front as his clothes and arms stand (`M.torso`, `M.back`, `M.front`).
+- **What he wears**: the hard hat and a raised hood follow the back of the skull; the hood comes down over the collar. The light body's
+  head stands where the full body's does.
+- **Checked.** `test/lib/heads.js`, in plain node: fifteen sentences, on three heads, in seven poses and at both ends of eight choices, and its
+  planted faults with `--selftest`. In `test/engine.smoke.js` the numbers the afro and the broccoli cut are held to were measured again
+  where the smaller skull moves them, and the hood is asked to cover the skull where it is.
+- **Cost**: the first head worked out in a game 0.44 s on this machine, 1.0 s before; the same head again 0.15 s for the round one
+  (0.13 before) and 0.13 s for the oval and the square (0.29 before). The heaviest body is 42332 triangles, of the 45000 allowed.
+- **Rejected.** Pushing the old ball's points about to bend it into a skull: each fix made a crease somewhere else.
+- **Not done.** A flat top still stands through a hard hat, as it did. The chest, the arms, the legs, the hands and the way he sits on the
+  motorbike are as they were.
