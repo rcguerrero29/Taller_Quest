@@ -1838,11 +1838,11 @@ function t3WalkFade(m,o){m.visible=o>0;if(!m.visible)return;
   [m].concat(m.children).forEach(k=>{const u=k.userData;if(!k.isMesh)return;if(u.glass){if(u.a0===undefined)u.a0=k.material.opacity;k.material.opacity=u.a0*o;return;}
     if(o>=1){if(u.whole3){k.material=u.whole3;k.renderOrder=0;}return;}
     if(!u.fade3){u.whole3=u.solid3||k.material;u.fade3=u.whole3.clone();u.fade3.transparent=true;}u.fade3.color.copy(u.whole3.color);u.fade3.opacity=o;k.material=u.fade3;k.renderOrder=1450;});}
-function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.userData&&o.userData.walkin);if(!G.length)return;const [tx,ty]=focusTile(),now=performance.now();
+function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.userData&&o.userData.walkin);if(!G.length)return;const [tx,ty]=focusTile(),now=performance.now();let ask;const still=()=>ask===undefined?(ask=bodyStill()):ask;
   G.forEach(g=>{const s=g.userData.walkin,inn=!DRONE.on&&s.has(tx,ty),sill=inn&&s.door[0]===tx&&s.door[1]===ty,b=T3.group.children.find(o=>o.userData&&o.userData.building&&o.userData.outline===g.userData.outline),
       q=((Math.round((T3.yaw-g.rotation.y)/(Math.PI/2))%4)+4)%4,cut=!!b&&!!b.userData.solid3&&b.material===b.userData.glass3;
-    const was=g.userData.seen,jump=!was||Math.max(Math.abs(was.x-tx),Math.abs(was.y-ty))>1||Math.abs(was.yaw-T3.yaw)>0.6||bodyStill(),by=jump?1:Math.max(0,now-was.t)/T3WALKMS,V=was&&was.v||{},
-      to=(k,want)=>{const v=V[k]===undefined?want:V[k];return V[k]=jump?want:v<want?Math.min(want,v+by):Math.max(want,v-by);};
+    const was=g.userData.seen,jump=!was||Math.max(Math.abs(was.x-tx),Math.abs(was.y-ty))>1||Math.abs(was.yaw-T3.yaw)>0.6,by=jump?1:Math.max(0,now-was.t)/T3WALKMS,V=was&&was.v||{},
+      to=(k,want)=>{const v=V[k]===undefined?want:V[k];return V[k]=v===want||jump||still()?want:v<want?Math.min(want,v+by):Math.max(want,v-by);};   /* `still` is asked of the page only when something has to move */
     g.userData.seen={x:tx,y:ty,yaw:T3.yaw,t:now,v:V};
     const inside=to("in",inn?1:0),faces=n=>Math.cos(T3.yaw-g.rotation.y-n*Math.PI/2),part={},was0={};   /* how squarely the camera looks through side `n`, 1 to -1 */
     g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors")return;if(p!=="roof"&&n<0){m.visible=true;return;}was0[p]=V[p];
