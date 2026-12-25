@@ -6729,6 +6729,8 @@ function peopleHood(B,n,dt){const g=B.userData.hoodRow||GARMENTS.jacket,P=g.pull
     B.userData.hoodWait=g.wait[0]+((h>>>0)%1000)/1000*(g.wait[1]-g.wait[0]);B.userData.hoodT=0;}
   B.userData.hoodT+=Math.max(0,dt||0);const t=B.userData.hoodT-B.userData.hoodWait;
   if(t>0){hoodPull(B,Math.min(P,t));if(t>=P)n.hoodDown=true;}}
+/* which way whoever keeps a shop faces (engine.js, shopYaw), or null; null too beside an engine.js that knows no such shop, as the motorbike's check runs this file */
+const t3PostYaw=n=>typeof shopYaw==="function"?shopYaw(n):null;
 function t3PeopleBodies(dt){
   const on=T3.peopleOn||(T3.peopleOn=new Map()),shown=new Set();
   const drop=n=>{const B=on.get(n);if(B){B.parent&&B.parent.remove(B);t3Dispose(B);}on.delete(n);};
@@ -6758,12 +6760,12 @@ function t3PeopleBodies(dt){
       open=win&&([[0,1],[0,-1],[1,0],[-1,0]].find(([dx,dy])=>!isSolidAt(world,n.x+dx,n.y+dy))||[0,1]);   /* the street side, as the counter is built */
     if(!B){wait.push({n,key});   /* their card stands in until the body is made; where the world asks, a light body (THE LIGHT STAND-IN) */
       if(lit){const ox=open?open[0]*PEOPLEWIN:0,oy=open?open[1]*PEOPLEWIN:0;
-        light.set(n,lightStand(n,lk,x+ox,y+oy,lift,!walking&&shopYaw(n)!==null?shopYaw(n):lightYaw(x+ox,y+oy,n.mv,n.x,n.y),walking,dt,(a,b)=>stairLift(w,Math.floor(a),Math.floor(b))));shown.add(n);}
+        light.set(n,lightStand(n,lk,x+ox,y+oy,lift,!walking&&t3PostYaw(n)!==null?t3PostYaw(n):lightYaw(x+ox,y+oy,n.mv,n.x,n.y),walking,dt,(a,b)=>stairLift(w,Math.floor(a),Math.floor(b))));shown.add(n);}
       return;}
     if(lit){const from=lightDrop(n);if(from!==null)B.userData.turn={from,t:0};}   /* ready: the light body goes, and the person turns round */
     if(walking){const hx=n.mv[0]-n.x,hy=n.mv[1]-n.y;if(hx||hy)B.userData.yaw=Math.atan2(hx,hy);}
     else if(open)B.userData.yaw=Math.atan2(open[0],open[1]);
-    else if(shopYaw(n)!==null)B.userData.yaw=shopYaw(n);   /* who keeps a shop walked into faces the counter, whichever way the camera is turned (engine.js, grep "ACROSS THE COUNTER") */
+    else if(t3PostYaw(n)!==null)B.userData.yaw=t3PostYaw(n);   /* who keeps a shop walked into faces the counter, whichever way the camera is turned (engine.js, grep "ACROSS THE COUNTER") */
     else B.userData.yaw=Math.atan2(cam.x-(x+0.5),cam.z-(y+0.5));
     const S=B.userData.skel,at=B.userData.at,go=at?Math.hypot(x-at[0],y-at[1]):0;B.userData.at=[x,y];
     if(walking&&go>0&&go<1&&dt>0){const k=Math.min(BODYSTEPS[1],Math.max(BODYSTEPS[0],go/dt/(2*S.stride*sc)));
