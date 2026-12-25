@@ -402,7 +402,8 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
    as its people and doors are said. `door` the square its doorway stands on: the side must run through the middle of that row of
    squares, so whoever goes in stands exactly in the doorway, and the pair of doors is that one square wide, centred on it by
    construction. `things` its furniture (WALKTHING): `at` the square nearest the world's corner (0,0), `w` across x and `d` down y in
-   whole squares (left out, 1); `goods` what is on it (WALKGOODS). One of them, and one only, is the counter, and `keeper` is the
+   whole squares (left out, 1); `goods` what is on it (WALKGOODS; a frame, for what hangs, and a stand that turns each take one kind
+   alone: WALKHOLDS). One of them, and one only, is the counter, and `keeper` is the
    square whoever keeps the shop stands on, beside it. Its look: `h` how tall this shop is (left out, its building's h), `top` and
    `windows` (WALKLOOK), `awn` a cloth awning, `floor`, `inner` (its walls inside) and `wood` colours (#rrggbb).
    WALKING. The open squares stay the plain floor they were; the furniture's are stamped with a solid letter of their own (SHOPG,
@@ -417,8 +418,9 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
    A shop that says no `walk` is checked, stamped and built exactly as before. The 3D camera stands it apart from its building, so
    it alone opens when somebody is in it (engine3d.js, grep "A SHOP WALKED INTO, IN 3D"). Held by test/lib/walkin.js. */
 const WALKIN=Object.freeze({deep:Object.freeze([3,8]),h:Object.freeze([SHOPFRONT.h,6]),side:0.2,wall:0.15,body:0.2,jamb:0.6,size:Object.freeze([1,6]),most:12,out:0.75,over:0.42});   /* `body` is BODYR, a person's half width; `out` how far its eave stands out and `over` how far its roofline stands over its height and its rise, at the most (structTop) */
-const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood"]),WALKTHING=Object.freeze(["counter","shelf","table"]),WALKGOODS=Object.freeze(["bread","cakes"]);
-const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge"]),windows:Object.freeze(["arches","square"])});
+const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood"]),WALKTHING=Object.freeze(["counter","shelf","table","frame","stand"]),WALKGOODS=Object.freeze(["bread","cakes","lamps","candles","notebooks","paper","pens","cards"]);
+const WALKHOLDS=Object.freeze({frame:Object.freeze(["lamps"]),stand:Object.freeze(["cards"])});   /* what a thing made for one kind of goods takes: a frame has lamps hung from it, a stand that turns holds cards (2026-12-25); every other thing takes any */
+const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps"]),windows:Object.freeze(["arches","square"])});
 const olWalkDeep=v=>typeof v==="number"&&isFinite(v)&&v*2===Math.round(v*2)&&v>=WALKIN.deep[0]&&v<=WALKIN.deep[1];
 const olSquare=v=>Array.isArray(v)&&v.length===2&&v.every(q=>Number.isInteger(q));
 const olWalkBack=k=>k&&olWalkDeep(k.deep)?k.deep+WALKIN.wall:SHOPFRONT.back;
@@ -451,7 +453,8 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
     if(WALKTHING.indexOf(q.kind)<0)bad(qa+" kind is "+olSay(q.kind)+": one of "+WALKTHING.map(v=>JSON.stringify(v)).join(", "));
     if(!olSquare(q.at))bad(qa+" at is "+olSay(q.at)+": a square, [x,y] in whole numbers");
     ["w","d"].forEach(v=>{if(q[v]!==undefined&&!(Number.isInteger(q[v])&&q[v]>=WALKIN.size[0]&&q[v]<=WALKIN.size[1]))bad(qa+" "+v+" is "+olSay(q[v])+": whole squares, "+WALKIN.size[0]+" to "+WALKIN.size[1]);});
-    if(q.goods!==undefined&&WALKGOODS.indexOf(q.goods)<0)no(qa+" goods is "+olSay(q.goods)+": one of "+WALKGOODS.map(v=>JSON.stringify(v)).join(", "));});
+    if(q.goods!==undefined&&WALKGOODS.indexOf(q.goods)<0)no(qa+" goods is "+olSay(q.goods)+": one of "+WALKGOODS.map(v=>JSON.stringify(v)).join(", "));
+    else if(q.goods!==undefined&&typeof q.kind==="string"&&Object.prototype.hasOwnProperty.call(WALKHOLDS,q.kind)&&WALKHOLDS[q.kind].indexOf(q.goods)<0)no(qa+", a "+q.kind+", says goods "+olSay(q.goods)+", and it holds "+WALKHOLDS[q.kind].join(", ")+" and nothing else");});
   if(roof&&(roof.kind!=="flat"||roof.ledge!==undefined))no("its building's roof is not a flat one with a low wall, which its block can be cut from");
   const a=P[e],b=P[(e+1)%P.length];
   if(a[0]!==b[0]&&a[1]!==b[1]){no("side "+e+" runs along neither x nor y");return;}
