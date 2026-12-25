@@ -2429,10 +2429,14 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   from it a shaped trunk, a leg that is one skin from hip to hem and bends at the knee with no seam (`legSkin`, `halfJoint`), and a laceless sneaker (`shoeMake`), at the proportions the game has. His arms, hands, neck, head,
   hair, joints and every choice are `bodyMake`'s own, and today's round parts are made only where the row is today's. An apron (`startApron`) and a jacket (`startJacket`) go round his trunk; his shirt
   lies over his thighs as he walks (`clothOver`), bends at his waist as he crouches, and clears the motorbike as he rides (`sitFit`).
+- **Built, the fuller body.** `BODYFULLER`, one more row and no code of its own: a rounder chest and seat, a shirt that hangs from where he is widest, a heavier leg and a grey sneaker. The drawings it comes from
+  had a thin line of light down the back of a thigh. It was where a leg's skin is sewn: the first and the last point of each ring stood a ten-millionth of a square apart, and a pixel now and then fell between them. They are
+  now the very same point (`ringPoint`), on both bodies, on every skin made of rings.
 - **Checked.** `test/lib/bodies.js`, new, plain node, nine sentences. The first holds today's body to the base to the last bit on 27 people in up to seven poses, asked after everybody else was made and ridden. Fifteen
   planted faults, each in a copy, are listed in its header. Looked at in a browser beside today's: front, side, behind, walking, crouching, riding, slim, heavy, in each garment.
 - **Measured.** The heaviest person as the engine's check asks it (braids and a beard) 44,300 triangles, today's 43,028, the limit 45,000; in a jacket and an apron 51,820, today's 49,348, which that check does not ask. Drawn in six parts
   fewer. Laying his shirt over his thighs costs about half a millisecond of a frame for each person who walks, a whole one in a jacket, on the machine that builds this; today's body has no such work.
+  The leg alone, against a colour nobody wears, 216 pictures of it from the front and behind, standing and walking: sewn a ten-millionth apart 21 pixels of light, sewn at one point none.
 - **Not done.** Heads tall and kinds of shirt are later parts, and so is the button. His arm meets his trunk in a step at the shoulder and keeps its dark ring at the elbow, as today's. The light stand-in and the flat card
   keep today's shape, so he changes shape as one takes over. A joint a world moves by hand (`BODYREST`) moves the joint and not the rings. A sliver of an apron shows under a jacket on the motorbike, the jacket's lining
   shows as a thin line where it folds over a thick thigh, and the slimmest body with the thickest legs shows a little trouser at the side of his shirt.
