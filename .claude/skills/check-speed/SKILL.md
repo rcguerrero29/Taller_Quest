@@ -38,7 +38,11 @@ red, whatever the clock says.
 
 - **One long part holding up the rest.** The engine's check ran as one part of about 19 minutes; as three parts side by
   side the whole check took about 11. Splitting works when a check already has parts that need nothing from each other.
-  A guard should know the parts exist, so a part added later is never left unrun.
+  A guard should know the parts exist, so a part added later is never left unrun, and that every check stands in exactly
+  one of them, so a check added later is neither left unrun nor run twice (`test/gate.js` asks both).
+- **A part that grew past its stop.** On 2026-12-25 one part of the engine's check passed its 480 s with nothing wrong in the
+  game. The stop did not move: the part became two, cut between blocks where they stand. The log GitHub keeps has a time on
+  every line, so where a part spends its minutes is read there, from several runs, without running anything again.
 - **Work before or after everything else.** A step every part waits for, or a step that waits for every part, adds its
   whole length to every run. The cheap gate that must come first (the privacy scans take seconds) belongs first; long
   text checks that need no browser could run beside the other parts instead of after them.
