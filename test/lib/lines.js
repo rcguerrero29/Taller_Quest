@@ -2,7 +2,7 @@
 /* LINES TO LEARN — the check (engine/lines.js, mq-v391).
 
    Run alone: `node test/lib/lines.js` asks the rules, in plain node; `--index <shell>` asks the browser half too. The browser half
-   is also called from test/engine.smoke.js, in the part `rest`.
+   is also called from test/engine.smoke.js, in the part `street`.
 
    IN PLAIN NODE. The rules are cut out of engine/lines.js between its two marks and run with nothing of the engine's.
    1. A GOOD DECLARATION IS SAID NOTHING ABOUT, and is handed back frozen all the way down.

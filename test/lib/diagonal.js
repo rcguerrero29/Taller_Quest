@@ -1,7 +1,7 @@
 'use strict';
 /* STEPPING DIAGONALLY, ONLY WHERE A WORLD ASKS — the check (engine/engine.js, grep "DIAGONAL STEPS"; mq-v388, slice 1: the
    person you steer, on open ground, with the keyboard and the on-screen pad).
-   Run alone: `node test/lib/diagonal.js --index <shell> [--base <ref>]`; also from test/engine.smoke.js's rest part, beside the
+   Run alone: `node test/lib/diagonal.js --index <shell> [--base <ref>]`; also from test/engine.smoke.js's street part, beside the
    motorbike in 3D. Sentence 1 is plain node; the rest stand on pages of this check's own, where a small world of its own ("dg")
    is laid before the engine loads and DIAGTAKE is declared as a pack declares it. The clock is held and moved by hand, frame by
    frame, so no answer hangs on how fast the machine is; the keys are the browser's own, pressed and let go.

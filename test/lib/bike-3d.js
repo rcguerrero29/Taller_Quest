@@ -2,7 +2,7 @@
 /* THE MOTORBIKE PARKED IN 3D — ride step 3 of 17 (mq-v362). The motorbike a world parks (BIKEPARK.at, engine/engine.js, grep
    "THE MOTORBIKE AT BOOT") stands in the 3D camera on its square, lit by the hour; nothing else of the ride (engine/engine3d.js,
    grep "THE MOTORBIKE PARKED IN 3D"). A browser check of its own, so a fault can be planted against it alone, run from
-   test/engine.smoke.js's rest part as test/lib/bike-boot.js is, or alone:
+   test/engine.smoke.js's street part as test/lib/bike-boot.js is, or alone:
      node test/lib/bike-3d.js --index <shell> [--base <ref>]        the check
      node test/lib/bike-3d.js --shots <folder>                       the pictures (by hand, never in CI; sentence 9)
      node test/lib/bike-3d.js --cross-shots <folder>                 sentence 21's three pictures (by hand, never in CI)
