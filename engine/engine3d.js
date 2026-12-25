@@ -3001,15 +3001,30 @@ const BODYBUILD=Object.freeze(Object.fromEntries(bodyRows("person").filter(r=>r.
 function bodyBuildOf(b){const c=bodyChoicesOf(b),o={};
   bodyRows("person").forEach(r=>{if(r.kind==="measure")o[r.key]=c[r.key];});
   return o;}
+/* ---- THE STARTING BODIES (mq-v397, 2026-12-25): what a person's body is drawn from, a row each, before any of his choices ----
+   The choices (BODYCHOICE) make a body taller, wider or thicker than the one it starts as; a row here is what it starts as. The FIRST ROW IS
+   TODAY'S BODY and shapes nothing: bodyMake's own round parts, as they always were, to the last point (held by test/lib/bodies.js). A row
+   under it is a more lifelike body laid beside today's, never in its place, as numbers alone.
+   ONE PLACE SAYS WHICH ONE everybody is drawn from: bodyStart(). It is today's until bodyStartSet(name) says another, and only a check or
+   somebody at the page's console calls that: nothing the game loads does, it is no choice of a look, it is not kept, not sent, and no pack can say it. A
+   name the list does not have is today's. It may be changed while the game runs, as a setting of the device's own would: a body's key says what
+   it was drawn from (bodyStartKey), so each is made again the next time it is shown, and one that could not be made is tried again */
+const BODYSTART=Object.freeze(Object.assign(Object.create(null),{today:null}));
+let BODYSTARTNOW="today";
+const bodyStartOf=n=>typeof n==="string"&&n in BODYSTART?n:"today";
+function bodyStart(){return BODYSTARTNOW;}
+function bodyStartSet(n){n=bodyStartOf(n);if(n!==BODYSTARTNOW){BODYSTARTNOW=n;if(typeof T3!=="undefined")T3.peopleBad=null;}return n;}
+const bodyStartKey=()=>BODYSTARTNOW==="today"?"":"|from:"+BODYSTARTNOW;   /* added to a body's key only when it is not today's, so every key there was is the string it was */
 /* the skeleton a world gets: the engine's, with any joint the world moves by hand (a list of three numbers) put there, and
-   every joint, the head, the limbs and the walk sized for the build (BODYBUILD unless one is handed in) */
-function bodySkeleton(kind,build){const s=SKELETONS[kind],J={},b=bodyBuildOf(build||BODYBUILD),H=b.height,W=b.width*b.height;
+   every joint, the head, the limbs and the walk sized for the build (BODYBUILD unless one is handed in). `from`: the starting body it is for (BODYSTART), today's unless a person is
+   drawn (t3Body, t3BodyPreview, t3PeopleMake hand in bodyStart()); the light stand-in, a tin man and a dog are always today's */
+function bodySkeleton(kind,build,from){const s=SKELETONS[kind],J={},b=bodyBuildOf(build||BODYBUILD),H=b.height,W=b.width*b.height;
   const over=typeof BODYREST!=="undefined"&&BODYREST&&typeof BODYREST==="object"?BODYREST:{};
   Object.keys(s.joints).forEach(n=>{const j=s.joints[n],o=Object.prototype.hasOwnProperty.call(over,n)?over[n]:null;
     const[x,y,z]=Array.isArray(o)&&o.length===3&&o.every(v=>typeof v==="number"&&isFinite(v)&&Math.abs(v)<1)?o:j.slice(1);
     J[n]=[j[0],x*W,y*H,z*H];});
   const limb={};Object.keys(s.limb).forEach(k=>{limb[k]=s.limb[k]*b.limbs*H;});
-  return {...s,joints:J,limb,head:s.head*b.head*(build&&typeof build.face==="string"&&build.face!=="round"&&HEADSET[build.face]?1:ROUNDSIZE)*H,stride:s.stride*H,lift:s.lift*H,drop:s.drop*H,build:b};}   /* the round head is ROUNDSIZE larger: a neck under it made him taller, and his head keeps the cards' share of him */
+  return {...s,joints:J,limb,head:s.head*b.head*(build&&typeof build.face==="string"&&build.face!=="round"&&HEADSET[build.face]?1:ROUNDSIZE)*H,stride:s.stride*H,lift:s.lift*H,drop:s.drop*H,build:b,...(kind==="person"&&BODYSTART[bodyStartOf(from)]?{start:BODYSTART[from]}:{})};}   /* the round head is ROUNDSIZE larger: a neck under it made him taller, and his head keeps the cards' share of him */
 /* ═══ HANDS (mq-v394) ═══ A person's hand: a palm, four separate fingers and a thumb, one closed skin from the forearm to the tips.
    The palm is a ring of points carried down from the wrist; at the knuckles the ring opens into four, each finger growing out of the
    palm's own points, and at its edge into the thumb, so no line shows where they leave it. Everybody in the 3D view has two (bodyMake);
@@ -4392,6 +4407,8 @@ function bodyPetal(B,ms,pose){const J=B.userData.joints;if(!J||!J.spine||!J.wris
   if(H>0){const q0=p.quaternion.clone(),at=J.head.getWorldPosition(new THREE.Vector3());
     if(typeof T3!=="undefined"&&T3.cam)at.lerp(T3.cam.position,0.5);
     p.lookAt(at);p.quaternion.copy(q0.slerp(p.quaternion.clone(),H));p.updateWorldMatrix(false,true);}}
+/* what his body is made from, as one string: a body whose key is another is made again (his own, and the creator's preview; the people's is peopleKey) */
+const bodyKey=(lk,Ch)=>[lk.skin,lk.hair,lk.shirt,lk.outfit,lk.pattern,hairStyleOf(lk),beardOf(lk),JSON.stringify(Ch||bodyChoicesOf(lk.body))].join("|")+bodyStartKey();
 /* each frame: is the person you steer a body here, and if he is, where he stands, which way he faces and how he steps.
    True when the body stands, so the card is not drawn as well (t3Actors) */
 function t3Body(dt){
@@ -4401,14 +4418,14 @@ function t3Body(dt){
   /* his body is made to his look's choices (mq-v262: the table of the body's choices, read through bodyChoicesOf), and
      made again when any of them, or a colour he wears, changes */
   /* the pattern is in the key since mq-v273, when the body began to wear it (beto, run 2026-11-17-claude-b92c) */
-  const Ch=bodyChoicesOf(look.body),key=[look.skin,look.hair,look.shirt,look.outfit,look.pattern,hairStyleOf(look),beardOf(look),JSON.stringify(Ch)].join("|");
+  const Ch=bodyChoicesOf(look.body),key=bodyKey(look,Ch);
   if(T3.body&&(T3.body.userData.key!==key||T3.body.parent!==T3.scene)){T3.body.parent&&T3.body.parent.remove(T3.body);t3Dispose(T3.body);T3.body=null;}
   const lit=LIGHTON.has("person");
   if(!T3.bodyOn){if(T3.body)T3.body.visible=false;if(lit)lightDrop("me");return false;}
-  if(!T3.body){if(!lit){T3.body=bodyMake(bodySkeleton("person",Ch),look,Ch);T3.body.userData.key=key;T3.scene.add(T3.body);}
+  if(!T3.body){if(!lit){T3.body=bodyMake(bodySkeleton("person",Ch,bodyStart()),look,Ch);T3.body.userData.key=key;T3.scene.add(T3.body);}
     /* WHERE THE WORLD ASKS (THE LIGHT STAND-IN): a body whose making fails is not tried again until his look changes, and in every
        frame he has no body ready a light body stands in for him, turned away from the camera, walking where he walks */
-    else if(T3.bodyBad!==key){try{T3.body=bodyMake(bodySkeleton("person",Ch),look,Ch);T3.body.userData.key=key;T3.scene.add(T3.body);}catch(err){t3Note("his body",err);T3.bodyBad=key;T3.body=null;}}}
+    else if(T3.bodyBad!==key){try{T3.body=bodyMake(bodySkeleton("person",Ch,bodyStart()),look,Ch);T3.body.userData.key=key;T3.scene.add(T3.body);}catch(err){t3Note("his body",err);T3.bodyBad=key;T3.body=null;}}}
   const way=DIRS[dir]||(typeof DIAGS!=="undefined"&&DIAGS[dir])||[0,1];   /* a diagonal turns him 45 degrees (engine/engine.js, grep "DIAGONAL STEPS") */
   if(lit&&!T3.body){const w=CW(),mv=moving?[fx+way[0],fy+way[1]]:null;
     lightStand("me",{...look,body:Ch},fx,fy,stairLift(w,Math.round(fx),Math.round(fy)),lightYaw(fx,fy,mv,fx,fy),moving,dt,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z)));lightLit();return true;}
@@ -4506,9 +4523,9 @@ function t3BodyPreview(cv,lk,ang){
       amb:new THREE.AmbientLight(0xffffff,DAY_AMB),sun:new THREE.DirectionalLight(0xfff2dd,DAY_SUN)};
       P.sun.position.set(14,22,8);P.scene.add(P.amb,P.sun);}
     if(!P.rt||P.rt.width!==W||P.rt.height!==Hh){if(P.rt)P.rt.dispose();P.rt=new THREE.WebGLRenderTarget(W,Hh,{samples:4});P.px=new Uint8Array(W*Hh*4);}
-    const Ch=bodyChoicesOf(lk.body),key=[lk.skin,lk.hair,lk.shirt,lk.outfit,lk.pattern,hairStyleOf(lk),beardOf(lk),JSON.stringify(Ch)].join("|");
+    const Ch=bodyChoicesOf(lk.body),key=bodyKey(lk,Ch);
     if(P.body&&P.body.userData.key!==key){P.scene.remove(P.body);t3Dispose(P.body);P.body=null;}
-    if(!P.body){P.body=bodyMake(bodySkeleton("person",Ch),lk,Ch);P.body.userData.key=key;P.scene.add(P.body);}
+    if(!P.body){P.body=bodyMake(bodySkeleton("person",Ch,bodyStart()),lk,Ch);P.body.userData.key=key;P.scene.add(P.body);}
     const B=P.body;B.rotation.set(0,ang||0,0);t3BodyPose(B,0,false);
     /* framed on the tallest body the table allows, so a taller choice is seen as taller, not as the same size */
     const top=bodyRows("person").find(r=>r.key==="height"),tall=0.95*(top?top.max:1),tilt=Math.atan2(T3CAMH,T3CAMD),d=tall*1.8;
@@ -6192,7 +6209,7 @@ const PEOPLEMARK=28/32,PEOPLEMARKGAP=0.05;
    at the street edge of it (grep "a person at work inside this wall"): a body there stood whole above the counter, feet and all.
    Their body stands PEOPLEWIN toward the street, up against the counter so it hides them to the waist, and faces the street */
 const PEOPLEWIN=0.2;
-const peopleKey=lk=>[lk.skin,lk.hair,lk.shirt,lk.outfit,lk.pattern,hairStyleOf(lk),beardOf(lk),lk.hat||"",JSON.stringify(bodyChoicesOf(lk.body))].concat(lk.robot?["robot"]:[]).concat(garmentsOf(lk).length?["wear:"+garmentsOf(lk).join(",")]:[]).join("|");   /* the hat is in it from mq-v277; a tin man from mq-v303 (A TIN MAN'S BODY), added only to his own key so every other key is the string it was; what a look wears from mq-v304 (THE HOODED JACKET), added only for a look that wears something, for the same reason */
+const peopleKey=lk=>[lk.skin,lk.hair,lk.shirt,lk.outfit,lk.pattern,hairStyleOf(lk),beardOf(lk),lk.hat||"",JSON.stringify(bodyChoicesOf(lk.body))].concat(lk.robot?["robot"]:[]).concat(garmentsOf(lk).length?["wear:"+garmentsOf(lk).join(",")]:[]).join("|")+bodyStartKey();   /* the hat is in it from mq-v277; a tin man from mq-v303 (A TIN MAN'S BODY), added only to his own key so every other key is the string it was; what a look wears from mq-v304 (THE HOODED JACKET), added only for a look that wears something, for the same reason */
 /* ---- THE LIGHT STAND-IN (mq-v294; the owner's confirmed goal of 2026-11-22 on the light stand-in body) ----
    A full body takes time to make (its head, scalp and hair are painted), so until it is made a person a world names stood as
    their card. A world that names `person` in its own LIGHTTAKE list (engine/engine.js) has, instead, a LIGHT BODY stand in,
@@ -6316,7 +6333,7 @@ function t3PeopleMake(){
     const wait=T3.peopleWait||[],on=T3.peopleOn;T3.peopleWait=[];
     const e=wait.find(e=>on&&!on.has(e.n)&&T3.scene&&CW().npcs.includes(e.n));
     if(!e)return;
-    try{const lk=npcWhimsy(e.n),Ch=bodyChoicesOf(lk.body),B=lk.robot?robotMake(bodySkeleton("person",Ch),lk):bodyMake(bodySkeleton("person",Ch),{...lk,body:Ch},Ch);   /* a tin man as his card draws him (A TIN MAN'S BODY) */
+    try{const lk=npcWhimsy(e.n),Ch=bodyChoicesOf(lk.body),B=lk.robot?robotMake(bodySkeleton("person",Ch),lk):bodyMake(bodySkeleton("person",Ch,bodyStart()),{...lk,body:Ch},Ch);   /* a tin man as his card draws him (A TIN MAN'S BODY) */
       /* NOT THROUGH A WALL: the maker puts every part on layer 1, the layer t3BodyThrough draws again over the street so a wall
          never hides the person you steer. Another person is hidden by a wall as their card is, so their parts leave it (found on
          the first pictures, 2026-11-17: a body at a window was drawn over the counter in front of it) */

@@ -148,6 +148,20 @@ jobs:
           else
             node test/lib/rider.js --base HEAD
           fi
+      # The bodies a person may be drawn from (test/lib/bodies.js): today's is held to the base's, point by point; the base is chosen as above.
+      - name: Today's body is to the last point what it was, and another one is drawn only where the one place says so
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            node test/lib/bodies.js --base "origin/$BASE_REF"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            node test/lib/bodies.js --base "$BEFORE"
+          else
+            node test/lib/bodies.js --base HEAD
+          fi
       # Lines to learn in another language (test/lib/lines.js, grep `function nodeHalf`): each of the seven rules on its own plants,
       # and nothing in a line ever run. The browser half, how a page looks and when it speaks, runs with the engine's checks.
       - name: A line to learn is refused for each fault on its own plant, alone and said once, and nothing written in one is ever run

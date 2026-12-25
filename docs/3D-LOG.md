@@ -2417,3 +2417,11 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Measured.** Ridden straight 8.33 squares a second, on a diagonal 8.32. On one square, facing a diagonal and facing straight: 280 draw calls over the frame's passes, 55126 triangles and 117 meshes, both.
 - **Not done.** Rounded corners, leaning, the front wheel steering, free steering: the way it faces is kept as an angle, so they have one place to write. A change of way while riding is still at
   once. At a corner between two straight ways the wheels still miss the last few hundredths of a square of the step before, as they did.
+
+### 2026-12-25 · the bodies a person may start from (mq-v397)
+
+- **Asked.** Two more lifelike starting bodies as rows of one table, every slider moving from the one picked, and all of the new look a choice of its own beside today's 3D
+  look, which stays exactly as it is, supported and tested. The button that picks it is a later part; nothing is switched on for a player.
+- **Built** (`engine/engine3d.js`, grep `THE STARTING BODIES`). `BODYSTART`, a frozen table whose first row is today's body and shapes nothing. `bodyStart()` says which row everybody is drawn
+  from, and `bodyStartSet(name)` changes it: a name the table does not have is today's, no pack, save or look says one, and nothing the game loads calls it. A body's key says
+  what it was drawn from (`bodyKey`, `peopleKey`), today's key being the string it was, so a change while the game runs makes each body again the next time it is shown.

@@ -88,6 +88,10 @@ const CHECKS = [
   /* the rider and the hands in plain node: it makes the engine's bodies whole and asks their triangles about the hands, what they hold, and
      a rider on the library's motorbike and on made-up ones, some of it held to the same code at {base} */
   { self: 'test/lib/rider.js', run: 'node test/lib/rider.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'engine/shapes.js', 'vendor/'] },
+  /* the starting bodies in plain node: it holds today's body to the same code at {base}, point by point, on differently built and dressed people,
+     asks the list and the one place that says which body is drawn, and reads every file the game loads for one that changes it
+     (test/engine.smoke.js also calls it, `--part body`, without a base) */
+  { self: 'test/lib/bodies.js', run: 'node test/lib/bodies.js --base {base}', quick: true, reads: ['engine/', 'content/', 'index.html', 'sw.js', 'test/lib/rider.js', 'vendor/'] },
   /* the motorbike at boot, in a browser: pages of its own stand a test street by the boot's first lines and a BIKEAT by init
      script, and read what the boot parked or said; the pack as it ships is held to the base's engine/engine.js ({base}), and
      the record (its rows in the docs and this row) is read in plain node (test/engine.smoke.js also calls it) */

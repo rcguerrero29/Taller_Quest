@@ -20124,6 +20124,10 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
      and his face from the side, in every pose and at both ends of his choices: test/lib/heads.js, in plain node on the engine's own
      text, so it is asked once and not at every page */
   fails.push(...require('./lib/heads.js').ask(null, n => console.log('  heads: ' + n)).map(m => 'heads: ' + m));
+  /* ---- THE STARTING BODIES (mq-v397) ---- the list of bodies a person may be drawn from, the one place that says which, and that no look, pack or
+     file of the game comes to another than today's: test/lib/bodies.js, in plain node on the engine's own text, so it is asked once and needs no
+     person in this world to stand as a body. That today's is what it was at the base is asked by its own run, with --base */
+  fails.push(...require('./lib/bodies.js').ask(null, n => console.log('  bodies: ' + n)).map(m => 'bodies: ' + m));
 
   /* ---- THE PERSON YOU STEER STANDS AS A JOINTED BODY, ONLY WHERE THE WORLD ASKS (mq-v259) ----
      A world that names `person` in its own `BODYTAKE` list sees the person you steer, up close in the 3D camera, as a body of
