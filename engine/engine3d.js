@@ -2113,11 +2113,13 @@ function t3WalkWake(){const G=T3.group&&T3.group.userData.shops;if(!G)return;con
    is still a square behind). So it is asked from where the camera is, and from where the step he is taking brings it: does it stand
    before him, before the room, or before the five squares out from the front? From the street, before the front itself too. Asked again
    only when the camera has moved.
-   ALL OF IT BY DEGREES (t3WalkClear): a building that has gone clear for a shop comes back as softly as it went, for as long as it
-   takes, and so does the shop's own; until then it goes solid or to glass at once, as any building does.
-   AS ONE FILM (2026-12-25): its walls, bays, tiles and back, each let through a little, lay over the shop as a fog. So a building on its
-   way to that is first laid in depth alone, with no colour (t3WalkFilm), and only the nearest of it is coloured; and it comes after
-   whatever else is glass, so that nothing behind it is lost.
+   ALL OF IT BY DEGREES (t3WalkClear): a building that has gone clear for a shop comes back as softly as it went, and so does the shop's
+   own, its panes and its lights with its walls (t3WalkPane); at rest it is any building again, solid or glass at once.
+   AS ONE FILM (2026-12-25): its walls, bays, tiles and back, each let through a little, lay over the shop as a fog. So a building that is
+   clear is first laid in depth alone, with no colour, and only the nearest of it is coloured; and it comes after whatever else is glass, so
+   that nothing behind it is lost. THE FILM TOO COMES AND GOES BY DEGREES, and it is worn for a shop and no longer (t3WalkCoat): put on
+   whole, it took the inside of a building that was ordinary glass away in one frame; and kept on after he had walked past the shops, it
+   left the front of a building as blank boards hanging over the walk, where whoever was set down saw the building.
    THE SHOP ITSELF WHILE IT IS SEEN THROUGH (2026-12-25): each piece writes its depth, so it is one skin and at its thickest looks as it does
    whole; and they are laid from the far side to the near (T3WALKLAY), the floor and what stands on it first. Laid the other way a
    roof hardly there yet hid the floor and all the furniture, for a quarter of a second, as he stepped out with the camera behind.
@@ -2133,9 +2135,23 @@ function t3WalkFade(m,o,lay){m.visible=o>0;if(!m.visible)return;
   [m].concat(m.children).forEach(k=>{const u=k.userData;if(!k.isMesh||k.material.colorWrite===false||(u.lit&&m.userData.part==="things"))return;if(u.glass){if(u.a0===undefined)u.a0=k.material.opacity;k.material.opacity=u.a0*o;return;}
     if(o>=1){if(u.solid3){k.material=u.solid3;k.renderOrder=0;}return;}
     if(!u.glass3){u.solid3=u.solid3||k.material;u.glass3=u.solid3.clone();u.glass3.transparent=true;}u.glass3.color.copy(u.solid3.color);u.glass3.opacity=o;k.material=u.glass3;k.renderOrder=lay;});}
-function t3WalkFilm(b,on){const u=b.userData;if(on&&(!u.film3||u.film3.parent!==T3.group)){const m=u.film3=new THREE.Mesh(b.geometry,new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false}));   /* beside the building, not in it: nothing that reads a building's panes meets it, and no look is stopped by it */
-    m.position.copy(b.position);m.rotation.copy(b.rotation);m.scale.copy(b.scale);m.renderOrder=1502;m.raycast=()=>{};T3.group.add(m);}
-  if(u.film3)u.film3.visible=on;if(on)b.renderOrder=1503;}
+/* what a building on its way needs beside its own mesh, made once and kept: its film (depth alone, no colour) and its first coat, the same shape in a see-through
+   copy of its material. Beside the building, not in it: nothing that reads a building's panes meets them, and no look is stopped by them */
+function t3WalkCoats(b){const u=b.userData;if(u.film3&&u.film3.parent===T3.group)return u;const mk=mt=>{const m=new THREE.Mesh(b.geometry,mt);m.position.copy(b.position);m.rotation.copy(b.rotation);m.scale.copy(b.scale);m.visible=false;m.raycast=()=>{};T3.group.add(m);return m;},c=u.solid3.clone();
+  c.transparent=true;c.depthWrite=false;u.film3=mk(new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false}));u.coat3=mk(c);return u;}
+/* a building drawn `v` of itself, 1 whole and 0 gone, `f` of the way to being one film (grep "AS ONE FILM"). With f at 0 it is wholly its first coat: `skin`, the nearest of
+   it alone, as it is when it is solid; or its layers, exactly the glass any building goes to. With f at 1 it is wholly the film. Between, some of each, and through
+   the two together one sees as much as through `v` of it. */
+function t3WalkCoat(b,v,f,skin){const u=b.userData,plain=f===0&&(v===1||!skin);if(plain&&u.coat3)u.film3.visible=u.coat3.visible=false;
+  if(plain&&v===1){if(u.solid3){b.material=u.solid3;b.renderOrder=0;}return;}
+  if(!u.glass3){u.solid3=b.material;const c=u.glass3=b.material.clone();c.transparent=true;c.depthWrite=false;}u.glass3.color.copy(u.solid3.color);b.material=u.glass3;
+  if(plain){u.glass3.opacity=v;b.renderOrder=1500;return;}
+  t3WalkCoats(b);const one=v*(1-f),box=u.box3=u.box3||new THREE.Box3().setFromObject(b),at=one>0?1502+0.5/(1+box.distanceToPoint(T3.cam.position)):1502.9;   /* those on their way from the far to the near, each film before its own coat, and those that are all film after them: so one that leaves solid behind another's film is not lost at once */
+  u.film3.visible=true;u.film3.renderOrder=at;u.coat3.visible=one>0;u.coat3.renderOrder=skin?at+1e-6:1500;u.coat3.material.opacity=one;u.coat3.material.color.copy(u.solid3.color);u.glass3.opacity=1-(1-v)/(1-one);b.renderOrder=1503;}
+/* a pane of a building, or its lights, drawn `k` of itself: its very own material while it is whole, and a see-through copy, made once, on its way. The lights go
+   before the panes in front of them, as they do whole */
+function t3WalkPane(c,k){const u=c.userData;c.visible=k>0;if(!c.visible)return;if(k>=1){if(u.whole3&&c.material!==u.whole3){c.material=u.whole3;c.renderOrder=0;}return;}
+  if(!u.pale3){u.whole3=c.material;u.pale3=c.material.clone();u.pale3.transparent=true;}u.pale3.color.copy(u.whole3.color);u.pale3.opacity=u.whole3.opacity*k;c.material=u.pale3;c.renderOrder=u.whole3.transparent?0:-1;}
 /* the outlines of this world that stand between the camera and the shop `s` he is in or before, or him: a Set of which. `out`: he is on the street.
    What is not in the frame, nor soon to be (half as much again), is not asked for, and a building nowhere near is dropped by the box round it */
 function t3WalkBars(s,out){const C=T3.cam.position,A=t3WalkAt(s),[qx,qy]=focusXY(),[tx,ty]=focusTile(),v=new THREE.Vector3(),hit=new Set(),cs=Math.cos(A.yaw),sn=Math.sin(A.yaw),P=[[qx+0.5,0.1,qy+0.5],[qx+0.5,1,qy+0.5]],from=qx===tx&&qy===ty?[[C.x,C.z]]:[[C.x,C.z],[C.x+tx-qx,C.z+ty-qy]],W=s.w/2-0.4,n=Math.ceil(W*2/0.9),
@@ -2145,14 +2161,16 @@ function t3WalkBars(s,out){const C=T3.cam.position,A=t3WalkAt(s),[qx,qy]=focusXY
   OUTL[world].forEach((o,i)=>{const xs=o.pts.map(p=>p[0]),zs=o.pts.map(p=>p[1]);if(Math.max(...xs)<x0||Math.min(...xs)>x1||Math.max(...zs)<z0||Math.min(...zs)>z1)return;const own=(o.shops||[]).indexOf(s)>=0;
     if(from.some(([cx,cz])=>P.some(p=>{const dx=p[0]-cx,dy=p[1]-C.y,dz=p[2]-cz,l=Math.hypot(dx,dz);for(let t=0;t<l-0.3;t+=0.3){const k=t/l,x=cx+dx*k,z=cz+dz*k,y=C.y+dy*k;if(outlineIn(o.pts,x,z)&&!(own&&outlineIn(s.block,x,z))&&y<olTopAt(o,x,z))return true;}return false;})))hit.add(i);});
   return hit;}
-/* every building of a world with such shops, each frame, after t3Reveal has said which are glass. `want` those that go clear, `inside` how far in he still is
-   of one he has left, `jump` he was set down here. u.view: how much of it is drawn now; u.by: it goes by degrees */
+/* every building of a world with such shops, each frame, after t3Reveal has said which are glass. `want` those that go clear, `own` how far in he still is
+   of one he has left, `jump` he was set down here. u.view: how much of it is drawn now; u.film: how far it is one film; u.skin: what its first coat is (t3WalkCoat);
+   u.by: it goes by degrees, until it is at rest as any building is */
 function t3WalkClear(want,own,jump,still){const now=performance.now();T3.group.children.forEach(b=>{const u=b.userData;if(!u||!u.building)return;const cut=!!u.glass3&&b.material===u.glass3,w=want.has(b),to=w?T3WALKGLASS:cut?T3GHOST:1,gone=now-(u.viewT===undefined?-1e9:u.viewT);u.viewT=now;
-    const mine=w||own.get(b)>0;if(mine)u.by=true;if(!u.by){u.view=to;return;}
-    const was=u.view===undefined?to:u.view,by=gone/T3WALKMS*(1-T3WALKGLASS),v=u.view=was===to||jump||gone>1000||still()?to:to<was?Math.max(to,was-by):Math.min(to,was+by);
-    if(v<1){if(!u.glass3){u.solid3=b.material;const c=u.glass3=b.material.clone();c.transparent=true;c.depthWrite=false;}u.glass3.color.copy(u.solid3.color);u.glass3.opacity=v;b.material=u.glass3;}
-    if(!mine&&(v===1||jump)){u.by=false;if(u.glass3)u.glass3.opacity=T3GHOST;}   /* whole again, or he is set down elsewhere: any building once more */
-    t3WalkFilm(b,v<1&&u.by);b.children.forEach(c=>{c.visible=v>(T3GHOST+T3WALKGLASS)/2;});});}
+    const mine=w||own.get(b)>0;if(mine&&!u.by){u.by=true;u.film=0;if(u.view===undefined)u.skin=!cut;}if(!u.by){u.view=to;u.skin=!cut;return;}
+    const was=u.view===undefined?to:u.view,at=()=>jump||gone>1000||still(),v=u.view=was===to||at()?to:to<was?Math.max(to,was-gone/T3WALKMS*(1-T3WALKGLASS)):Math.min(to,was+gone/T3WALKMS*(1-T3WALKGLASS));
+    /* its first coat changes from the one kind to the other only while none of it is drawn */
+    const skin=w?u.skin:!cut;let f=u.film;if(f===1)u.skin=skin;const end=w||u.skin!==skin?1:0;if(f!==end){if(at()){f=w?1:0;u.skin=skin;}else f=end?Math.min(1,f+gone/T3WALKMS):Math.max(0,f-gone/T3WALKMS);}u.film=f;
+    if(!mine&&v===to&&f===0&&u.skin===skin){u.by=false;if(u.glass3)u.glass3.opacity=T3GHOST;}   /* at rest, he gone from the shop: any building once more, whichever way he came */
+    t3WalkCoat(b,v,f,u.skin);b.children.forEach(c=>t3WalkPane(c,Math.min(1,(v-T3WALKGLASS)/(T3GHOST-T3WALKGLASS))));});}
 function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.userData&&o.userData.walkin);if(!G.length)return;const [tx,ty]=focusTile(),now=performance.now(),own=new Map(),want=new Set();let ask,leap=false;const still=()=>ask===undefined?(ask=bodyStill()):ask,
       B=new Map();T3.group.children.forEach(o=>{const u=o.userData;if(u&&u.building)B.set(u.outline,o);});const glass=b=>!!b&&!!b.userData.solid3&&b.material===b.userData.glass3;
   /* whichever building stands in the way of a shop he is in, or before with the camera toward its front; its own only while he is in it */
