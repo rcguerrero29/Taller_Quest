@@ -11,7 +11,8 @@
    3. CUT FROM ITS BUILDING. The building's one mesh holds nothing inside the shop's block and reaches it on every side; the group
       stands where the block does, and each square of the room, taken to the shop's frame, lies in the room.
    4. OFF WHERE NOTHING ASKS. Buildings whose fronts say no `walk` (a shop of the old kind, urns, tiles, a low wall, a ledge) are built byte
-      for byte as the base's engine builds them, and stand no group.
+      for byte as the base's engine builds them, and stand no group. And WHO STANDS BESIDE ONE is as he was: a whole shop on either
+      side of a shop walked into, on one front, is triangle for triangle the shop the base's engine builds beside a plain wall.
    5. IN AND OUT ON FOOT, by real keys, with no change of place: straight up into the shop, to the keeper's side of the counter, and
       out again; and with two keys held, from either side of the doors, wherever diagonals are on. The furniture stops him, the walls and
       windows stop him, and nobody else's square changed.
@@ -149,6 +150,18 @@ function askOff(E, B, F, say) { const old = (more, f) => { const b = building(nu
     const u = [a.mesh, ...a.mesh.children].map(hx), v = [b.mesh, ...b.mesh.children].map(hx); if (u.join() !== v.join()) F.push('4 · off where nothing asks: building ' + i + ', side ' + k + ', is not the base\'s byte for byte'); }));
   say.push(n + ' buildings with no shop walked into are the base\'s byte for byte'); }
 
+/* two whole shops with one walked into between them on a side 20 wide, each held to the shop the base builds beside a plain wall as wide:
+   every triangle of the building, its panes and its lights that stands in that shop's own width, clear of the line it shares (2026-12-25:
+   the whole neighbour could go undrawn, and no check said so) */
+function askBeside(E, B, F, say) { const row = walk => { const o = building(walk ? WALK : null), whole = (name, c) => ({ kind: 'shop', w: 6, rise: 0.4, name, c, roof: '#8A5A3A' }); o.roof.wall = 0.2; o.pts = [[2, 5], [22, 5], [22, 14.5], [2, 14.5]]; o.fronts[0].pieces = [whole('SOL', '#F2E4D9'), walk ? o.fronts[0].pieces[1] : { kind: 'wall', w: 8 }, whole('PAN', '#B9D2C0')]; return o; };
+  let n = 0; const past = 0.01, dp = q => Math.round(q * 1e3) / 1e3 || 0;
+  for (let k = 0; k < 4; k++) { const [o, w] = [turned(row(true), k), turned(row(false), k)], bad = E.outlineFaults({ t: [o] }, { t: ROWS }, []).concat(B.outlineFaults({ t: [w] }, { t: ROWS }, [])); if (bad.length) { F.push('4 · who stands beside it: the row on side ' + k + ' is refused: ' + bad[0].msg); continue; }
+    const a = stand(E, o), b = stand(B, w), sh = a.s.shops[0], of = (m, side) => { const P = m.geometry.attributes.position, C = m.geometry.attributes.color, L = []; for (let i = 0; i < P.count; i += 3) { const v = [i, i + 1, i + 2], u = v.map(j => sh.of(P.getX(j), P.getZ(j))[0]); if (side ? u.every(t => t < -past) : u.every(t => t > sh.w + past)) L.push(v.map(j => [P.getX(j), P.getY(j), P.getZ(j), C.getX(j), C.getY(j), C.getZ(j)].map(dp).join()).sort().join('|')); } return L; };
+    [0, 1].forEach(side => { const got = [a, b].map(q => [q.mesh, ...q.mesh.children].map(m => of(m, side))), at = '4 · who stands beside it, side ' + k + ', the shop ' + (side ? 'before' : 'after') + ' it: ';
+      if (got[1].length !== 3 || got[1].some(L => L.length < 100)) { F.push(at + 'the base stands ' + got[1].map(L => L.length) + ' triangles of it, its panes and its lights, too few to be a shop, so nothing was asked'); return; }
+      got[1].forEach((L, i) => { const what = ['its walls, name and goods', 'its panes', 'its lights'][i], mine = got[0][i] || [], A = new Set(mine), Z = new Set(L), gone = L.filter(t => !A.has(t)).length, more = mine.filter(t => !Z.has(t)).length; n += L.length; if (gone || more) F.push(at + 'of the ' + L.length + ' triangles of ' + what + ', ' + gone + ' are not drawn and ' + more + ' are new'); }); }); }
+  say.push('a whole shop on either side of one, ' + n + ' triangles the base\'s'); }
+
 /* ── a page of the check's own: `outl` the world's OUTLINES (a list), `more` lines laid before the engine, `engine` another engine's two files ── */
 const CLOCK = `(()=>{let now=1000,q=[];performance.now=()=>now;window.requestAnimationFrame=f=>q.push(f);window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};})();`;
 function inPage() {
@@ -222,7 +235,7 @@ async function walkinCheck({ browser, file, boot, node, only, ready, base = 'ori
   const game = node || !file || path.resolve(file) === path.join(ROOT, 'index.html');
   let E, B; try { E = loadEngine(fromTree, 'this tree'); } catch (e) { return ['the engine could not be read: ' + e.message]; }
   if (own) { try { B = loadEngine(fromGit(base), base); } catch (e) { F.push('4 · off where nothing asks: today\'s engine (' + base + ') could not be read: ' + String(e.message).split('\n')[0]); }
-    if (game) { askRules(E, F, say); askSquares(E, F); askCut(E, F); if (B) askOff(E, B, F, say); } }
+    if (game) { askRules(E, F, say); askSquares(E, F); askCut(E, F); if (B) { askOff(E, B, F, say); askBeside(E, B, F, say); } } }
   if (!game) say.push('NOT ASKED again, being the same whatever page is open: the rules and the shapes, and the pictures of the engine\'s own things');
   if (game) for (const m of lanes) for (const s of m.sentences) { if (!s.node && !s.page) F.push('NOT YET (' + m.lane + '): ' + s.says); else if (s.node) await s.node({ E, F, say, building, WALK, turned, stand }); }
   if (!node && browser) { const ctx = { browser, file, boot, base, lanes, game }; if (own || lanes.some(m => m.sentences.some(s => s.page))) try { await askPage(ctx, F, say); } catch (e) { F.push('the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); }
