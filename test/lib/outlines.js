@@ -61,10 +61,19 @@ const SHOPRECT = [[0, 0], [8, 0], [8, 3], [0, 3]];
 const WIDE = { t: Array(14).fill('.'.repeat(22)) };   /* a world wide enough for a building with more than one shop */
 /* the letters of a shop's sign as a person reads them, five across and seven down, written here by hand and not taken from the engine */
 const LETTERS = {
-  A: '..#../..#../.###./.#.#./#####/##.##/#...#', L: '##.../##.../##.../##.../##.../##.../#####',
-  N: '##.##/##.##/#####/#####/#.###/#..##/#..##', O: '.###./##.##/#...#/#...#/#...#/##.##/.###.',
-  P: '####./##.##/##.##/#####/###../##.../##...', S: '.###./##.##/##.../.###./...##/##.##/.###.',
-  U: '##.##/##.##/##.##/##.##/##.##/##.##/.###.' };
+  A: '..#../..#../.###./.#.#./#####/##.##/#...#', B: '####./##.##/##.##/####./##.##/##.##/####.',
+  C: '.###./##.##/#..../#..../#..../##.##/.###.', D: '####./##.##/#...#/#...#/#...#/##.##/####.',
+  E: '#####/##.../##.../####./##.../##.../#####', F: '#####/##.../##.../####./##.../##.../##...',
+  G: '.###./##.##/#..../#.###/#..##/##.##/.###.', H: '##.##/##.##/##.##/#####/##.##/##.##/##.##',
+  I: '#####/.###./.###./.###./.###./.###./#####', J: '.####/...##/...##/...##/...##/##.##/.###.',
+  K: '##.##/##.#./####./###../####./##.#./##.##', L: '##.../##.../##.../##.../##.../##.../#####',
+  M: '#...#/##.##/##.##/#####/#.#.#/#...#/#...#', N: '##.##/##.##/#####/#####/#.###/#..##/#..##',
+  O: '.###./##.##/#...#/#...#/#...#/##.##/.###.', P: '####./##.##/##.##/#####/###../##.../##...',
+  Q: '.###./##.##/#...#/#...#/#.###/##.##/.####', R: '####./##.##/##.##/####./##.#./##.##/##.##',
+  S: '.###./##.##/##.../.###./...##/##.##/.###.', T: '#####/#####/..#../..#../..#../..#../..#..',
+  U: '##.##/##.##/##.##/##.##/##.##/##.##/.###.', V: '#...#/##.##/##.##/.#.#./.###./..#../..#..',
+  W: '#...#/#...#/#.#.#/#####/#####/.#.#./.#.#.', X: '##.##/.#.#./.###./..#../.###./.#.#./##.##',
+  Y: '##.##/##.##/.###./.###./..#../..#../..#..', Z: '#####/...##/..##./..#../.##../##.../#####' };
 const REDS = [
   ['shape', 'OUTLINES is a list', [OK]],
   ['shape', 'an outline is a word', { t: ['a building'] }],
@@ -273,8 +282,9 @@ const REDS = [
       ['a shop with its tiles one digit short', { roof: '#B5583' }, 'front 0 piece 0 roof is "#B5583", not #rrggbb'],
       ['a shop with no name', { name: undefined }, 'front 0 piece 0 name is undefined, and a shop\'s name is a word in capitals'],
       ['a shop with an empty name', { name: '' }, 'front 0 piece 0 name is "", and a shop\'s name is a word in capitals'],
-      ['a shop named in small letters', { name: 'PASOluna' }, 'front 0 piece 0 name holds "l", and the sign has a shape for A, L, N, O, P, S, U and no other'],
-      ['a shop named with a letter the sign has no shape for', { name: 'LUZ' }, 'front 0 piece 0 name holds "Z"'],
+      ['a shop named in small letters', { name: 'PASOluna' }, 'front 0 piece 0 name holds "l", and the sign has a shape for A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z and no other'],
+      ['a shop named with a letter the sign has no shape for', { name: 'PEÑA' }, 'front 0 piece 0 name holds "Ñ"'],   /* every plain capital has one since mq-v399; an accent has none */
+      ['a shop named with an accent', { name: 'LÚZ' }, 'front 0 piece 0 name holds "Ú"'],
       ['a shop named with markup', { name: '<LUNA' }, 'front 0 piece 0 name holds "<"'],
       ['a shop with a name too long for it', { name: 'PASOLUNAPASOL' }, 'front 0 piece 0 name is 13 letters long, and a shop 8 tiles wide has room for 12'],
       ['a shop that says a window display', { display: 'shoes' }, 'front 0 piece 0 says "display", which a shop does not have'],
@@ -1261,7 +1271,8 @@ function nodeCheck(argv) {
        on the faces that are seen and no others; its colours the ones it says; its lights lit; and what it costs held ---- */
     let shops = 0; const SF = T.SHOPFRONT, SH = T.T3SHOP;
     if (!SF || !SH || !T.T3ABC) F.push(T.label + ' has no SHOPFRONT, T3SHOP or T3ABC, so no shop can be built');
-    else { if ([...SF.abc].sort().join('') !== Object.keys(T.T3ABC).sort().join('')) F.push('a shop\'s name may be written in ' + SF.abc + ', and its sign has shapes for ' + Object.keys(T.T3ABC).join(''));
+    else { if (Object.keys(LETTERS).sort().join('') !== Object.keys(T.T3ABC).sort().join('')) F.push('a shop\'s sign has shapes for ' + Object.keys(T.T3ABC).join('') + ', and there is a picture by hand of ' + Object.keys(LETTERS).join(''));
+      if ([...SF.abc].sort().join('') !== Object.keys(T.T3ABC).sort().join('')) F.push('a shop\'s name may be written in ' + SF.abc + ', and its sign has shapes for ' + Object.keys(T.T3ABC).join(''));
       FRONTS.filter(k => SHOP(k[4])).forEach(([why, pts, h, roof, fronts]) => { shops++; const bad = m => F.push(why + ': ' + m);
         const f = fronts.find(q => q.pieces.some(p => p.kind === 'shop')), i = f.pieces.findIndex(p => p.kind === 'shop'), p = f.pieces[i], u0 = f.pieces.slice(0, i).reduce((s, q) => s + q.w, 0);
         const a = pts[f.edge], b = pts[(f.edge + 1) % pts.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, sg = T.outlineIn(pts, (a[0] + b[0]) / 2 + uz * 0.01, (a[1] + b[1]) / 2 - ux * 0.01, true) ? -1 : 1;
@@ -1311,5 +1322,5 @@ function nodeCheck(argv) {
   if (!F.length) console.log('OK: outlines in plain node: ' + said.join('; '));
   return F.length ? 1 : 0;
 }
-module.exports.nodeCheck = nodeCheck;
+module.exports.nodeCheck = nodeCheck; module.exports.LETTERS = LETTERS;   /* the pictures by hand, for every check that reads a sign */
 if (require.main === module) process.exitCode = nodeCheck(process.argv.slice(2));
