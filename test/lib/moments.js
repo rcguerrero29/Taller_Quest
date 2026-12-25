@@ -380,4 +380,12 @@ if (require.main === module) (async () => {
      asked; the room's shapes never built again.
    · the page not drawn again when the language changes; Escape and Close not heard; the keyboard left behind when a page turns; a page
      that turns itself after four seconds; the no-voice sentence said by a card and not the page; who says it to whom the other way round.
-   Red on the engine before: the page beside the world and the small card, 16 lines. */
+   Red on the engine before: the page beside the world and the small card, 16 lines.
+   Planted after a second reading, sixteen, and red on the engine as that reading found it, 36 lines:
+   · somebody who walks about may be moved; a person with no name in Spanish accepted; a doorway open floor; a wall open floor. These four
+     were GREEN until the engine was asked in a room of its own (YARD).
+   · a turned page not brought back to its top, GREEN until asked on a window small enough for it to scroll.
+   · the quick second click heard; the slow one heard; a place that stays shut to every later press; one that stays shut after the mouse has
+     moved away; Listen held to one tap too.
+   · Escape puts down the page before the panel beside it; the panel first where the page covers the view; the page over the right of the view
+     in full screen; a panel under the page; moments with no lines and nothing said; something said to a pack that declares neither. */
