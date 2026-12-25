@@ -42,7 +42,7 @@
 const MORULES=Object.freeze(["kind","key","id","learn","world","who","line","clock","square","show","count","text","way"]);
 const MOKEYS=Object.freeze({all:["v","list"],moment:["id","world","learn","start","cast","note","steps"],step:["id","clock","ask","say","board","tell","show","at","choices"],choice:["to","say","act"]});
 const MOMAX=Object.freeze({list:24,things:1500,deep:6,steps:12,choices:4,say:6,board:6,at:12,cast:6,tell:240,ask:80,act:80,note:160,more:60,name:24});
-const MOSHOWS=Object.freeze(["burned","on-bench"]);   /* what a room's art may be asked to show; a new one is written here first */
+const MOSHOWS=Object.freeze(["burned","on-bench","bread-out","answered"]);   /* what a room's art may be asked to show; a new one is written here first */
 /* a plain copy, frozen all the way down. Its own, and not the lines' (lnCopy), whose limits would refuse a sound moment and are not
    to be loosened for one: it is deeper, it is longer, and a whole number may stand in a square's two places and nowhere else */
 const MOSQUARE=/^\.steps\.\d+\.at\.\d+\.[12]$/;

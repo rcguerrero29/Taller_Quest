@@ -477,7 +477,7 @@ Each step says its own time and the whole picture of its moment, so Back only sh
 `say` is who says which of the pack's `LINES` to whom, in order (`you` is the player, a person is named by the `npc` of `WNPC`, and `cast` names those who have no body);
 `board`, words to learn that say how the room stands, `[line,{en,es}]`; `ask` and `tell`, his own language; `note`, one sentence for the first page;
 `at`, who stands on another square while the step is open, `[who,x,y]`, only somebody who stands still in that room; `show`, what the room's own art draws
-while the step is open, by a name in `MOSHOWS` (`burned`, `on-bench`): the art asks `typeof momentShows==="function"&&momentShows("burned")`.
+while the step is open, by a name in `MOSHOWS` (`burned`, `on-bench`, `bread-out`, `answered`): the art asks `typeof momentShows==="function"&&momentShows("burned")`.
 A step with no choices ends the event; one choice alone may have no line, and then it turns a page and the clock, the people and the things stay as they are.
 Give a word of formal speech to whoever would use it: the page tells the player how formal each line is, and who says it to whom.
 Everything is refused by default: a bad moment alone, once at boot (`CRIT moments: <rule>: …`), and nothing written in one is ever run or read as markup.
