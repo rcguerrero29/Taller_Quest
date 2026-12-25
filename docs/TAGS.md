@@ -677,7 +677,7 @@ helper, and the person who hits it will be reading their content files, not `san
   post or pier itself stops a person on, and drawn as plain floor in every camera; the structure is the 3D camera's
   alone, for now, as today. Like `▓` for outlines, a world that says nothing gets no `▒` in any row.
 - **Registered 2026-12-25 — `walk` on a shop piece, and the reserved letter `⊡`** (mq-v400). `⊡` is stamped only on the squares the
-  furniture of a shop walked into stands on, and drawn as plain floor in the flat cameras; its open squares stay plain floor. A world
+  furniture of a shop walked into stands on, and drawn in the flat cameras as floor with the thing on it (plain floor on the map); its open squares stay plain floor. A world
   that lays no such shop gets no `⊡` in any row.
 - **Registered 2026-12-12, after the fact — `PLANTDIALS` and the plant part kinds `leaf` and `leaf_fill`** (the dials from
   mq-v328, 2026-12-07, on the goals of 2026-12-06 and 2026-12-07; the inventory rows above). A world that wants the dials says exactly `const PLANTDIALS=true;`; a world that

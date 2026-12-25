@@ -11,7 +11,8 @@
    3. CUT FROM ITS BUILDING. The building's one mesh holds nothing inside the shop's block and reaches it on every side; the group
       stands where the block does, and each square of the room, taken to the shop's frame, lies in the room.
    4. OFF WHERE NOTHING ASKS. Buildings whose fronts say no `walk` (a shop of the old kind, urns, tiles, a low wall, a ledge) are built byte
-      for byte as the base's engine builds them, and stand no group.
+      for byte as the base's engine builds them, and stand no group. And WHO STANDS BESIDE ONE is as he was: a whole shop on either
+      side of a shop walked into, on one front, is triangle for triangle the shop the base's engine builds beside a plain wall.
    5. IN AND OUT ON FOOT, by real keys, with no change of place: straight up into the shop, to the keeper's side of the counter, and
       out again; and with two keys held, from either side of the doors, wherever diagonals are on. The furniture stops him, the walls and
       windows stop him, and nobody else's square changed.
@@ -88,10 +89,24 @@ const REDS = [
   ['a keeper across the room', W_(w => { w.keeper = [13, 9]; }), 'does not stand beside the counter'], ['a keeper on the counter', W_(w => { w.keeper = [10, 10]; }), 'does not stand beside the counter'],
   ['a counter with its back to the wall', W_(w => { w.things[0].at = [9, 9]; w.keeper = [10, 8]; }), 'at the keeper\'s side of the counter is not clear'],
   ['a corner nobody can reach', W_(w => { w.things = [{ kind: 'counter', at: [9, 10], w: 6 }, { kind: 'shelf', at: [8, 12] }]; w.door = [12, 14]; w.keeper = [10, 9]; }), null, b => { b.fronts[0].pieces[1].walk.things = [{ kind: 'counter', at: [10, 9], d: 5 }]; b.fronts[0].pieces[1].walk.keeper = [11, 10]; return b; }, 'cannot be walked to from its doors'],
+  /* read again after its rules named it, a bad one stopped the page at boot (2026-12-25): each of these is refused in words, and nothing is thrown */
+  ...[['null', null], ['a number', 5], ['nothing', undefined], ['an object', {}], ['words', 'x'], ['one number', [1]]].map(([n, v]) => ['a keeper that is ' + n, W_(w => { w.keeper = v; }), 'keeper is ']),
+  ['no keeper', W_(w => { delete w.keeper; }), 'keeper is undefined'], ['a doorway that is null', W_(w => { w.door = null; }), 'door is null'], ['a thing with no place', W_(w => { delete w.things[1].at; }), 'thing 1 at is undefined'],
+  ['a gap in the list of things', W_(w => { delete w.things[1]; }), 'things is '], ['a list of things that carries a name of its own', W_(w => { w.things.constructor = 'x'; }), 'things is '], ['a keeper that carries a name of its own', W_(w => { w.keeper = Object.assign([10, 9], { constructor: 'x' }); }), 'keeper is '],
+  ['a side by a name every object has', W_((w, p, b) => { b.fronts[0].edge = '__proto__'; }), 'edge is "__proto__"'], ['a piece that is null beside it', W_((w, p, b) => { b.fronts[0].pieces[0] = null; }), 'piece 0 is null'],
   ['a building under a hip roof', W_((w, p, b) => { b.roof = { kind: 'hip', rise: 1 }; }), 'is not a flat one with a low wall'],
   ['a door that opens over a planter', W_(() => {}), null, null, 'its doors open over (12,15)', rows => rows.map((r, y) => y === 15 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
   ['a door with a planter two squares off', W_(() => {}), null, null, 'its doors open over (12,16)', rows => rows.map((r, y) => y === 16 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
 ];
+/* a size or a place out of all measure: refused at once, never counted out square by square until the page stops. Asked in a process of
+   its own, with a little memory and a time to be done in, so a fault is a red and not a check that never ends: [why, the change, the words] */
+const HUGE = [1e9, 1e300, Infinity].flatMap(v => [['a thing ' + v + ' wide', W_(w => { w.things[0].w = v; }), 'thing 0 w is '], ['a thing ' + v + ' deep', W_(w => { w.things[1].d = v; }), 'thing 1 d is '], ['a shop ' + v + ' wide', W_((w, p) => { p.w = v; }), 'piece 1 w is '], ['a shop ' + v + ' deep', W_(w => { w.deep = v; }), 'deep is ']])
+  .concat([[2 ** 53, 2], [2 ** 53, 1], [1e300, 1], [-(2 ** 53), 3]].map(([v, n]) => ['a thing ' + n + ' wide at ' + v, W_(w => { w.things[3].at = [v, 11]; w.things[3].w = n; }), 'thing 3']), [['a doorway at ' + 2 ** 53, W_(w => { w.door = [2 ** 53, 14]; }), 'door'], ['a keeper at 1e300', W_(w => { w.keeper = [1e300, 9]; }), 'keeper']]);
+function askHuge(F) { const kid = i => { try { return execFileSync(process.execPath, ['--max-old-space-size=300', __filename, '--huge', String(i)], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return String(e.stdout || ''); } };
+  /* one process for them all; the one it stops at is named, and the next carries on after it */
+  for (let i = 0, stops = 0; i < HUGE.length && stops < 3;) { const got = kid(i).split('\n').filter(Boolean).map(l => JSON.parse(l)); got.forEach(([why, ok, named]) => { if (!ok) F.push('1 · the rules: ' + why + ' is not refused in words: ' + named); }); i += got.length; if (i < HUGE.length) { F.push('1 · the rules: ' + HUGE[i][0] + ' is not refused at once: the engine counted it out until it was stopped'); i++; stops++; } } }
+function hugeKid(E, from) { HUGE.slice(from).forEach(([why, make, words]) => { let got; try { got = E.outlineFaults({ t: [make()] }, { t: ROWS }, []); } catch (e) { got = [{ rule: 'threw', msg: e.message }]; }
+  fs.writeSync(1, JSON.stringify([why, got.some(f => f.rule === 'front' && f.msg.includes(words)), got.map(f => f.rule + ' (' + f.msg + ')').slice(0, 3).join('; ') || 'nothing named']) + '\n'); }); }
 function askRules(E, F, say) {
   let n = 0; const ask = (o, rows, people) => E.outlineFaults({ t: [o].flat() }, { t: rows || ROWS }, [], people);
   for (const [why, make, words, more, words2, rows] of REDS) { let b = make(); if (more) b = more(b); n++; const want = words || words2; let got;
@@ -106,7 +121,8 @@ function askRules(E, F, say) {
   if (floor(ask(building(WALK), lay(10, 9), P))) F.push('1 · the rules: the keeper laid as a person on his own square is refused');
   if (!floor(ask(building(WALK), lay(12, 12), P))) F.push('1 · the rules: a person laid on another square of the shop is let through');
   if (!floor(ask(building(WALK), lay(10, 9), { t: { k: { npc: 'x' } } })) || !floor(ask(building(WALK), lay(10, 9)))) F.push('1 · the rules: a letter that is nobody on plain floor is let through on the keeper\'s square');
-  say.push(n + ' plants each named their rule, and the good shop named nothing on four sides and two ways round');
+  askHuge(F);
+  say.push((n + HUGE.length) + ' plants each named their rule, and the good shop named nothing on four sides and two ways round');
 }
 function askSquares(E, F) { const S = L => L.map(String).sort().join(' ');
   for (let k = 0; k < 4; k++) for (const [nm, o] of [['', turned(building(WALK), k)], [' (its ring backward)', backward(turned(building(WALK), k))]]) { const L = E.olWalks(o), at = '2 · the squares, side ' + k + nm + ': ', s = L[0];
@@ -134,10 +150,23 @@ function askOff(E, B, F, say) { const old = (more, f) => { const b = building(nu
     const u = [a.mesh, ...a.mesh.children].map(hx), v = [b.mesh, ...b.mesh.children].map(hx); if (u.join() !== v.join()) F.push('4 · off where nothing asks: building ' + i + ', side ' + k + ', is not the base\'s byte for byte'); }));
   say.push(n + ' buildings with no shop walked into are the base\'s byte for byte'); }
 
+/* two whole shops with one walked into between them on a side 20 wide, each held to the shop the base builds beside a plain wall as wide:
+   every triangle of the building, its panes and its lights that stands in that shop's own width, clear of the line it shares (2026-12-25:
+   the whole neighbour could go undrawn, and no check said so) */
+function askBeside(E, B, F, say) { const row = walk => { const o = building(walk ? WALK : null), whole = (name, c) => ({ kind: 'shop', w: 6, rise: 0.4, name, c, roof: '#8A5A3A' }); o.roof.wall = 0.2; o.pts = [[2, 5], [22, 5], [22, 14.5], [2, 14.5]]; o.fronts[0].pieces = [whole('SOL', '#F2E4D9'), walk ? o.fronts[0].pieces[1] : { kind: 'wall', w: 8 }, whole('PAN', '#B9D2C0')]; return o; };
+  let n = 0; const past = 0.01, dp = q => Math.round(q * 1e3) / 1e3 || 0;
+  for (let k = 0; k < 4; k++) { const [o, w] = [turned(row(true), k), turned(row(false), k)], bad = E.outlineFaults({ t: [o] }, { t: ROWS }, []).concat(B.outlineFaults({ t: [w] }, { t: ROWS }, [])); if (bad.length) { F.push('4 · who stands beside it: the row on side ' + k + ' is refused: ' + bad[0].msg); continue; }
+    const a = stand(E, o), b = stand(B, w), sh = a.s.shops[0], of = (m, side) => { const P = m.geometry.attributes.position, C = m.geometry.attributes.color, L = []; for (let i = 0; i < P.count; i += 3) { const v = [i, i + 1, i + 2], u = v.map(j => sh.of(P.getX(j), P.getZ(j))[0]); if (side ? u.every(t => t < -past) : u.every(t => t > sh.w + past)) L.push(v.map(j => [P.getX(j), P.getY(j), P.getZ(j), C.getX(j), C.getY(j), C.getZ(j)].map(dp).join()).sort().join('|')); } return L; };
+    [0, 1].forEach(side => { const got = [a, b].map(q => [q.mesh, ...q.mesh.children].map(m => of(m, side))), at = '4 · who stands beside it, side ' + k + ', the shop ' + (side ? 'before' : 'after') + ' it: ';
+      if (got[1].length !== 3 || got[1].some(L => L.length < 100)) { F.push(at + 'the base stands ' + got[1].map(L => L.length) + ' triangles of it, its panes and its lights, too few to be a shop, so nothing was asked'); return; }
+      got[1].forEach((L, i) => { const what = ['its walls, name and goods', 'its panes', 'its lights'][i], mine = got[0][i] || [], A = new Set(mine), Z = new Set(L), gone = L.filter(t => !A.has(t)).length, more = mine.filter(t => !Z.has(t)).length; n += L.length; if (gone || more) F.push(at + 'of the ' + L.length + ' triangles of ' + what + ', ' + gone + ' are not drawn and ' + more + ' are new'); }); }); }
+  say.push('a whole shop on either side of one, ' + n + ' triangles the base\'s'); }
+
 /* ── a page of the check's own: `outl` the world's OUTLINES (a list), `more` lines laid before the engine, `engine` another engine's two files ── */
 const CLOCK = `(()=>{let now=1000,q=[];performance.now=()=>now;window.requestAnimationFrame=f=>q.push(f);window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};})();`;
 function inPage() {
   enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
+  window.__draw = draw;   /* a flat camera's picture, for whoever asks one */
   ['draw', 'troTick', 'dogUpdate', 'catUpdate', 'pigUpdate', 'loroTick', 'critUpdate', 'ballUpdate', 'dogThingsUpdate', 'wanderUpdate', 'fredCheck', 'petalMomentTick', 'save'].forEach(f => { if (typeof window[f] === 'function') window[f] = () => {}; });
   window.__put = (x, y, d) => { world = 'wk'; moving = false; held = null; mt = 0; px = fx = x; py = fy = y; dir = d || 'up'; portalHold = ''; portalT = warpT = 0; };
   window.__run = (ms, f) => { const o = []; let a = px + ',' + py; for (let n = Math.round(ms / (f || 8)); n-- > 0;) { __tick(f || 8); const b = px + ',' + py; if (b !== a) { o.push([px, py]); a = b; } } return o; };
@@ -193,9 +222,11 @@ async function askOffPage(ctx, F, say) {
     const w = WORLDS.wk, geo = m => m.geometry ? [...['position', 'color'].map(t => { const a = m.geometry.attributes[t]; if (!a) return 0; let h = 7; for (let i = 0; i < a.array.length; i++) h = (h * 31 + Math.round(a.array[i] * 1e4)) | 0; return h; }), m.geometry.attributes.position.count] : 0;
     const steps = []; camSet('top'); const keep = [checkTalk, toast]; checkTalk = toast = () => {}; for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) { world = 'wk'; if (isSolid(x, y)) continue; for (const d of ['up', 'down', 'left', 'right']) { __put(x, y); held = d; tryStep(); steps.push(px - x, py - y); } } [checkTalk, toast] = keep; moving = false; held = null;
     __put(12, 17); const c = document.createElement('canvas'); c.width = c.height = 800; const was = ctx; ctx = c.getContext('2d'); olTop(0, 0); ctx = was; const top = c.toDataURL();
+    /* the whole picture in each flat camera, nobody in it and no hour over it */
+    const kept = [drawPerson, drawAmbient, drawDaylight, drawWindows, Date.now], flat = {}; drawPerson = drawAmbient = drawDaylight = drawWindows = () => {}; Date.now = () => 1e12; for (const k of ['top', 'front', 'iso']) if (CAMS.includes(k)) { camMode = k; __put(12, 15); __draw(); flat[k] = cv.toDataURL(); } [drawPerson, drawAmbient, drawDaylight, drawWindows, Date.now] = kept;
     const see = [], d3 = CAMS.indexOf('3d') >= 0; if (d3) { camSet('3d'); T3.yaw = 0; draw3d(); T3.group.traverse(o => { if (o.isMesh) see.push([geo(o), o.visible, o.position.toArray(), o.material && o.material.opacity]); }); }
-    return { rows: w.rows.join('\n'), grid: w.grid.map(r => r.join('')).join('\n'), solid: [...SOLID].join(''), outl: JSON.stringify(OUTL), steps: steps.join(''), top, see: JSON.stringify(see), fail: d3 && T3.fail }; })); if (g.err.length) F.push('7 · off, in a page: it threw: ' + g.err[0].slice(0, 160)); } finally { await g.pp.close(); } }
-  for (const k of Object.keys(out[0])) if (out[0][k] !== out[1][k]) F.push('7 · off, in a page: with no shop walked into, its ' + ({ rows: 'rows are', grid: 'squares are', solid: 'solid letters are', outl: 'buildings are', steps: 'steps are', top: 'roofs from above are', see: 'scene is', fail: '3D camera is' })[k] + ' not ' + ctx.base + '\'s');
+    return { rows: w.rows.join('\n'), grid: w.grid.map(r => r.join('')).join('\n'), solid: [...SOLID].join(''), outl: JSON.stringify(OUTL), steps: steps.join(''), top, flat: JSON.stringify(flat), see: JSON.stringify(see), fail: d3 && T3.fail }; })); if (g.err.length) F.push('7 · off, in a page: it threw: ' + g.err[0].slice(0, 160)); } finally { await g.pp.close(); } }
+  for (const k of Object.keys(out[0])) if (out[0][k] !== out[1][k]) F.push('7 · off, in a page: with no shop walked into, its ' + ({ rows: 'rows are', grid: 'squares are', solid: 'solid letters are', outl: 'buildings are', steps: 'steps are', top: 'roofs from above are', flat: 'pictures in the flat cameras are', see: 'scene is', fail: '3D camera is' })[k] + ' not ' + ctx.base + '\'s');
   if (out[0].fail) F.push('7 · off, in a page: the 3D camera gave up'); say.push('off in a page, ' + out[0].steps.length + ' steps and the scene the base\'s');
 }
 /* everything: `only` the lanes asked (left out, all of them), `node` the node half alone */
@@ -207,7 +238,7 @@ async function walkinCheck({ browser, file, boot, node, only, ready, base = 'ori
   const game = node || !file || path.resolve(file) === path.join(ROOT, 'index.html');
   let E, B; try { E = loadEngine(fromTree, 'this tree'); } catch (e) { return ['the engine could not be read: ' + e.message]; }
   if (own) { try { B = loadEngine(fromGit(base), base); } catch (e) { F.push('4 · off where nothing asks: today\'s engine (' + base + ') could not be read: ' + String(e.message).split('\n')[0]); }
-    if (game) { askRules(E, F, say); askSquares(E, F); askCut(E, F); if (B) askOff(E, B, F, say); } }
+    if (game) { askRules(E, F, say); askSquares(E, F); askCut(E, F); if (B) { askOff(E, B, F, say); askBeside(E, B, F, say); } } }
   if (!game) say.push('NOT ASKED again, being the same whatever page is open: the rules and the shapes, and the pictures of the engine\'s own things');
   if (game) for (const m of lanes) for (const s of m.sentences) { if (!s.node && !s.page) F.push('NOT YET (' + m.lane + '): ' + s.says); else if (s.node) await s.node({ E, F, say, building, WALK, turned, stand }); }
   if (!node && browser) { const ctx = { browser, file, boot, base, lanes, game }; if (own || lanes.some(m => m.sentences.some(s => s.page))) try { await askPage(ctx, F, say); } catch (e) { F.push('the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); }
@@ -217,7 +248,8 @@ async function walkinCheck({ browser, file, boot, node, only, ready, base = 'ori
 }
 module.exports = Object.assign(walkinCheck, { building, WALK, turned, backward, stand, loadEngine, openPage, HANDOPEN, HANDSHUT, ROWS });
 
-if (require.main === module) (async () => {
+if (require.main === module && process.argv[2] === '--huge') hugeKid(loadEngine(fromTree, 'this tree'), +process.argv[3] || 0);
+else if (require.main === module) (async () => {
   const args = process.argv.slice(2), arg = k => args.includes(k) ? args[args.indexOf(k) + 1] : undefined, node = args.includes('--node'), only = arg('--only') && arg('--only').split(','), ready = args.includes('--ready');
   if (only && only.some(l => !['skeleton'].concat(LANES).includes(l))) { console.log('FAIL: --only takes skeleton, ' + LANES.join(', ')); process.exitCode = 1; return; }
   let browser, F; if (!node) { const { chromium } = require('playwright-core'), C = [process.env.CHROMIUM_PATH, '/opt/pw-browsers/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
