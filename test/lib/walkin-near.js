@@ -6,7 +6,7 @@
    frame is how many parts the library was asked to copy while the engine's two makers of shops ran (each part baked is one copy); and what is seen is the picture read back, held
    to the one with every shop made and every piece of it drawn.
    The faults planted are listed at the foot of the file. */
-const { ACROSS } = require('./walkin-front.js');
+const { ACROSS } = require('./walkin-front.js'), { flatSees, flatSays } = require('./walkin-inside.js');
 const LONG = 104, DEEP = 44, STEP = 200;   /* the most parts one frame may bake for a shop nobody sees yet */
 /* six shops of the trades there are, two of bread where the most is asked of one: whatever a trade sells sleeps and wakes alike (2026-12-25) */
 const { CLOTHES, BAGS } = require('./walkin-wear.js'), { LAMPS, PAPER } = require('./walkin-lamps-paper.js'), TRADES = WALK => [['lamps and candles', LAMPS], ['paper and pens', PAPER], ['bread', WALK], ['clothes', CLOTHES], ['bags', BAGS], ['bread again', WALK]];
@@ -26,8 +26,9 @@ function inNear() { checkTalk = () => {}; camSet('3d'); const v = new THREE.Vect
   window.__blind = f => { const r = T3.renderer, was = r.render; r.render = () => {}; try { return f(); } finally { r.render = was; } };   /* all of a frame but the drawing, for a long walk */
   window.__px = () => { const gl = T3.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
   window.__differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; return n; };
-  /* this very frame again, with every shop whole and all of it drawn; and what it drew, in triangles */
-  window.__again = all => { if (all) { __shops().forEach(g => { if (typeof t3WalkMade === 'function') t3WalkMade(g); g.visible = true; g.children.forEach(m => { if (m.userData.part === 'things') m.visible = true; }); }); T3.tintables.forEach(m => m.color.copy(T3.tint)); } const i = T3.renderer.info; i.autoReset = false; i.reset(); T3.renderer.render(T3.scene, T3.cam); t3BodyThrough(); const n = i.render.triangles; i.autoReset = true; return n; };
+  /* this very frame again, with every shop whole and all of it drawn, lit as the hour and its own lamps light it (by the hour's wash alone every lamp was
+     put out, and 25 frames that were right were called wrong, 2026-12-25); and what it drew, in triangles */
+  window.__again = all => { if (all) { __shops().forEach(g => { if (typeof t3WalkMade === 'function') t3WalkMade(g); g.visible = true; g.children.forEach(m => { if (m.userData.part === 'things') m.visible = true; }); }); t3Light(); } const i = T3.renderer.info; i.autoReset = false; i.reset(); T3.renderer.render(T3.scene, T3.cam); t3BodyThrough(); const n = i.render.triangles; i.autoReset = true; return n; };
   window.__fresh = () => { T3.dirty++; };   /* the place built anew on the next frame, as a new day does */
 }
 const open = ({ ctx, building, WALK, openPage }, n) => openPage(Object.assign({}, ctx, { outl: street(building, WALK, n), more: 'WORLD_DEFS.wk=' + JSON.stringify(rows) + ';\n' }));
@@ -73,10 +74,16 @@ module.exports = { lane: 'near', ready: true, sentences: [
         for (const k of [0, 1]) for (const yaw of [Math.PI, Math.PI / 2, -Math.PI / 2]) { const [x, y] = S[k].door; for (let i = 0; i < 12; i++) __look(x, y - 2, yaw, 60); const a = __px(), P = T3.pool.filter(p => p.live && p.spr.visible && p.spr.material.depthWrite && p.spr.material.depthTest), was = P.map(p => p.spr.material.alphaTest), glass = __shops()[1 - k].children.some(m => m.userData.glass3 && m.material === m.userData.glass3);
           const set = f => P.forEach((p, i) => { p.spr.material.alphaTest = f(i); p.spr.material.needsUpdate = true; }); set(() => 0.02); __again(false); const b = __px(); set(i => was[i]); __again(false); out.push([yaw, glass ? P.length : 0, __differ(a, b), __differ(a, __px())]); } return out; });
       if (!r.some(q => q[1])) F.push(at + 'nobody was drawn as a card with a shop of glass beside him, so nothing was asked'); r.forEach(([yaw, n, hole, still]) => { if (still) F.push(at + 'turned ' + yaw.toFixed(1) + ' the same frame twice is ' + still + ' pixels apart, so nothing was asked'); if (hole) F.push(at + 'turned ' + yaw.toFixed(1) + ' the clear part of ' + n + ' card(s) hides ' + hole + ' pixels of what is behind it'); }); say.push('cards beside a shop of glass ' + r.map(q => q[1])); if (g.err.length) F.push(at + 'the page threw: ' + g.err[0]); } finally { await g.pp.close(); } } },
+  { game: true, says: 'N8 · in the flat cameras every trade is furnished: each kind of thing and of goods there is has its height and its colour there, and what is asked of one shop (I8) holds in a shop of each trade',
+    page: page(async ({ g, F, say, building, WALK }) => { const at = 'N8 · every trade in the flat cameras: ', r = await g.ev(() => ({ h: WALKTHING.filter(k => !(WALKFLAT.h[k] > 0 && WALKFLAT.h[k] <= 1)), c: WALKGOODS.filter(k => !/^#[0-9A-Fa-f]{6}$/.test(WALKFLAT.goods[k] || '')), same: new Set(WALKGOODS.map(k => WALKFLAT.goods[k])).size }));
+      if (r.h.length) F.push(at + 'no height for a ' + r.h.join(', a ')); if (r.c.length) F.push(at + 'no colour for ' + r.c.join(', ')); else if (r.same < 8) F.push(at + 'all its goods are of ' + r.same + ' colours');
+      const n = []; for (const [k, [trade]] of TRADES(WALK).slice(0, 5).entries()) { const q = await g.ev(flatSees, [k, 16 * k]); flatSays(q, at + trade + ', ', F); n.push(trade + ' ' + Object.keys(q).length); } say.push('flat cameras asked of ' + n.join(', ')); }) },
 ] };
 /* PLANTED, each alone in a copy of the engine held in memory (2026-12-25), and red on the sentence named: every shop made with the place (N2), a
    step ten times as long (N2), no pause between the pieces (N2), made only from 6 squares off (N2), made however far off (N2), none made for the
    frame that holds it (N3), a box that leaves the front out (N2 and N3), not drawn in the frame (N3), made after the light is set (N3), drawn
    wherever it is (N4), kept on the card when he leaves for a new place (N5), for one that stands already (N5), and down the street (N5), the shape
    thrown away with it (N5), leaves hung shut (N6), a square asked of the shop as it stands (N6). The engine before this: N2, N4, N5 and N6.
+   The light on a front laid only by the frame after (N3, once the lamps were left on in what the first frame is held to; and I5): the engine as it was, 40,830 to 56,193 pixels, set down inside at night.
+   A thing with no height, goods with no colour (N8): the engine as it was when the first shop's furniture was drawn there and four trades had come.
    Every card with its clear part left in the depth (N7): the engine as it was when the sentence was written, 8,049 pixels gone in one turn. */

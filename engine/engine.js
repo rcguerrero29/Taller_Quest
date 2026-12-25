@@ -4724,14 +4724,15 @@ function drawDecals(camX,camY){ /* the top and front cameras: on the ground, und
    one (olCap); a flat roof's top is its cap, as before. No roof is drawn here: its shape is the 3D camera's. */
 /* A SHOP WALKED INTO, IN THE FLAT CAMERAS (2026-12-25). Its furniture stopped him and was not drawn there, and the wall between him and
    the camera hid him. So each square of a thing wears it, plainly: a block of its wood as tall as such a thing is, its top paler (stone,
-   on the counter), and what is on it as a few spots; from above, the thing's own rectangle. And while he is in the shop, whatever of its
+   on the counter; a mirror's glass), and what is on it as a few spots; from above, the thing's own rectangle. And while he is in the shop, whatever of its
    building stands between the camera and the room (walkLow) is let down to a low wall, as an inside wall is. Nothing of this is asked
    where no such shop stands.
      walkFlat(id,x,y)       what stands on a shut square of a world: {q the thing, wood, top, goods (a colour, or null), h (of a tile)}, or null
      walkLow(o,x,y,iso)     whether the square (x,y) of the building o is let down */
-const WALKFLAT=Object.freeze({h:Object.freeze({counter:0.6,table:0.45,shelf:0.85}),goods:Object.freeze({bread:"#D39A4E",cakes:"#E08AA2"}),low:5});
+const WALKFLAT=Object.freeze({h:Object.freeze({counter:0.6,table:0.45,shelf:0.85,rail:0.75,form:0.8,hooks:0.8,mirror:0.85,frame:0.85,stand:0.75}),
+  goods:Object.freeze({bread:"#D39A4E",cakes:"#E08AA2",shirts:"#5C7F9E",trousers:"#40597F",dresses:"#C4593B",handbags:"#8C4A2B",backpacks:"#2F6F73",marketbags:"#D9822F",lamps:"#FFE2A3",candles:"#FBF3E2",notebooks:"#2F5D73",paper:"#F6F0E2",pens:"#B5473C",cards:"#7FB3BD"}),low:5});   /* every kind of WALKTHING and of WALKGOODS */
 function walkFlat(id,x,y){const s=olShopAt(id,x,y),q=s&&s.things.find(q=>olThingSquares(q).some(t=>t[0]===x&&t[1]===y));if(!q)return null;const wood=s.walk.wood||"#8A5A38";
-  return {q,wood,top:q.kind==="counter"?"#B49F84":mixHex(wood,"#F0DCB8",q.kind==="table"?0.5:0.2),goods:WALKFLAT.goods[q.goods]||null,h:WALKFLAT.h[q.kind]};}
+  return {q,wood,top:q.kind==="counter"?"#B49F84":q.kind==="mirror"?"#C9DADF":mixHex(wood,"#F0DCB8",q.kind==="table"?0.5:0.2),goods:WALKFLAT.goods[q.goods]||null,h:WALKFLAT.h[q.kind]};}
 function walkLow(o,x,y,iso){if(!o.shops||DRONE.on)return false;const [tx,ty]=focusTile(),s=o.shops.find(q=>q.has(tx,ty));if(!s)return false;
   if(!iso)return s.has(x,y-1)||s.has(x,y-2);
   for(let i=0;i<=3;i++)for(let j=Math.max(0,i-1);j<=Math.min(3,i+1);j++)if(i+j&&s.has(x-i,y-j))return true;return false;}

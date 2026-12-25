@@ -1515,9 +1515,11 @@ function t3WalkAt(s){const c=s.at(s.w/2,0),yaw=Math.atan2(s.out[0],s.out[1]),cs=
   return {x:c[0],z:c[1],yaw,in:(wx,wy)=>{const a=wx-c[0],b=wy-c[1];return [a*cs-b*sn,a*sn+b*cs];}};}
 /* BY LAMPLIGHT (2026-12-25): at night the lamps on its walls light the room: its floor, walls, furniture and goods, warm, about as bright
    as by day, so it is a lit shop from the street too; its front, which stands half in the street, less so, but for somebody in the
-   shop, who sees the inside of it (t3WalkSee says which). The wash of the hour on each,
+   shop, who sees the inside of it: `lampIn` says how far in he is, 0 to 1, so it brightens as he comes in and never at once (t3WalkSee
+   says it, and lights it there and then, for the hour's light is laid before). The wash of the hour on each,
    for t3Light. By day and in the evening it is what everything else has. */
 const T3WALKLAMP=Object.freeze((r=>({floor:r,back:r,left:r,right:r,things:r,front:[1.15,1.05,0.95]}))([1.72,1.46,1.12]));
+function t3WalkLit(m){const k=m.userData.lampIn||0,a=T3WALKLAMP[m.userData.lamp],b=T3WALKLAMP.back;m.color.setRGB(...a.map((v,i)=>v*(1-k)+b[i]*k));}
 /* one piece of the shop, a mesh of its own parts in its frame, its see-through parts (`a` under 1) and its lights (`lit`) children of it */
 function t3WalkPiece(g,part,parts){const K=t3WalkBake(g,part,parts);let k;do k=K.next();while(!k.done);return k.value;}
 /* the same, a step at a time (THE SHOPS OF A LONG STREET, below): it stops after every T3WALKWAKE.step parts baked, and hangs the piece in
@@ -2129,11 +2131,11 @@ function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.u
       to=(k,want)=>{const v=V[k]===undefined?want:V[k];return V[k]=v===want||jump||still()?want:v<want?Math.min(want,v+by):Math.max(want,v-by);};   /* `still` is asked of the page only when something has to move */
     g.userData.seen={x:tx,y:ty,yaw:T3.yaw,t:now,v:V};
     const inside=to("in",inn?1:0),faces=n=>Math.cos(T3.yaw-g.rotation.y-n*Math.PI/2),part={},was0={};   /* how squarely the camera looks through side `n`, 1 to -1 */
-    g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors")return;if(p!=="roof"&&n<0){m.visible=true;return;}was0[p]=V[p];if(p==="front")(m.userData.whole3||m.userData.solid3||m.material).userData.lamp=inn?"back":p;   /* grep "BY LAMPLIGHT" */
+    g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors")return;if(p!=="roof"&&n<0){m.visible=true;return;}was0[p]=V[p];if(p==="front"){const k=m.userData.whole3||m.userData.solid3||m.material;if(k.userData.lampIn!==inside){k.userData.lampIn=inside;if(T3.lamplit)t3WalkLit(k);}}   /* grep "BY LAMPLIGHT" */
       part[p]=to(p,inn&&(p==="roof"||faces(n)>0.5||(sill&&n===0&&faces(0)>-0.5))?1:0);});t3WalkDoorTick(g,s);
     if(b)own.set(b,Math.max(own.get(b)||0,inside));if(!DRONE.on&&faces(0)>0.5&&t3WalkBefore(s,tx,ty))near.add(b);
     const gl=cut&&!inn;g.traverse(m=>{const u=m.userData;if(!m.isMesh||u.glass||u.lit)return;if(gl&&!u.glass3){u.solid3=u.whole3||m.material;const c=u.solid3.clone();c.transparent=true;c.opacity=u.part==="roof"||T3WALKSIDE.includes(u.part)?T3WALKTHRU:T3GHOST;c.depthWrite=false;u.glass3=c;}
-      if(u.solid3){m.material=gl?u.glass3:u.solid3;m.renderOrder=gl?1500:0;}});
+      if(u.solid3){if(gl)u.glass3.color.copy(u.solid3.color);m.material=gl?u.glass3:u.solid3;m.renderOrder=gl?1500:0;}});   /* its glass in the light of the hour and of its lamps, not in the one it was first made in */
     /* the walls and the roof on their way, over the glass or the whole of them just worn. `gh`: how far a piece has gone to glass with its
        building. On the street that is at once, as for any building; with him in it, and on his way in or out, by degrees; and a piece on its
        way to nothing stays as clear as it was, so it never thickens first */
@@ -7501,7 +7503,7 @@ function t3Light(){
   T3.tint.set(tint);
   T3.scene.background.set(bg);
   T3.tintables.forEach(m=>m.color.copy(T3.tint));
-  if(night&&OUTL[world])T3.tintables.forEach(m=>{const k=m.userData.lamp;if(k)m.color.setRGB(...T3WALKLAMP[k]);});   /* a shop walked into has its lamps lit (grep "BY LAMPLIGHT") */
+  T3.lamplit=night&&!!OUTL[world];if(T3.lamplit)T3.tintables.forEach(m=>{if(m.userData.lamp)t3WalkLit(m);});   /* a shop walked into has its lamps lit (grep "BY LAMPLIGHT") */
 }
 function draw3d(){ /* returns true when it rendered; false → caller falls back */
   if(T3.fail)return false;
