@@ -152,6 +152,11 @@ jobs:
       # and nothing in a line ever run. The browser half, how a page looks and when it speaks, runs with the engine's checks.
       - name: A line to learn is refused for each fault on its own plant, alone and said once, and nothing written in one is ever run
         run: node test/lib/lines.js
+      # A moment to decide, spoken in those lines (test/lib/moments.js, grep `function nodeHalf`): the event it was built for passes
+      # whole, then each of the thirteen rules on its own plants, and nothing in a moment ever run. The browser half, all the ways
+      # through and whether they fit, runs with the engine's checks.
+      - name: A moment to decide is refused for each fault on its own plant, alone and said once, and nothing written in one is ever run
+        run: node test/lib/moments.js
       # What a crew may build on a pack's empty lot (test/lib/crew-builds.js, grep `function nodeHalf`): each of the twelve rules on
       # its own plants, one for each thing it asks, nothing in a build ever run, and how far a part reaches held to the shape builder. The browser half runs
       # with the engine's checks.
