@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v395";
+const GAMEV="mq-v399";
+/* mq-v399 (2026-12-25): a building's front may hold a shop that is walked straight into (`walk` on a shop piece): its rules, its squares and the way it opens; no world here asks for one, so nothing here changes */
 /* mq-v395 (2026-12-24): a world may let the motorbike you ride go diagonally too (DIAGTAKE), facing the way it goes and left standing straight; no world here parks one, so nothing here changes */
 /* mq-v394 (2026-12-24): everybody in the 3D view has hands of four separate fingers and a thumb, which close round what they hold; no world here parks a motorbike, so of whoever rides one nothing here changes */
 /* mq-v393 (2026-12-24): a person's head sits on his shoulders as a head does: his ear over the middle of his shoulder, his neck following his back, his skull running into it in one curve, on the round, the oval and the square head; his face is the one he had */

@@ -961,10 +961,13 @@ function t3Roof(o,tri,cw){const P=o.pts,n=P.length,h=o.h,r=o.roof,top=h+olRise(o
       if(outlineIn(P,(a[0]+b[0])/2+nx*0.01,(a[1]+b[1])/2+nz*0.01,true)){nx=-nx;nz=-nz;}N.push([nx,nz]);}
     for(let j=0;j<n;j++){const u=N[(j+n-1)%n],v=N[j],k=Math.min(4,1/(1+u[0]*v[0]+u[1]*v[1]));   /* the mitre, kept short at a sharp corner */
       I.push([P[j][0]-T3PARAPET*k*(u[0]+v[0]),P[j][1]-T3PARAPET*k*(u[1]+v[1])]);}
-    for(let j=0;j<n;j++){const a=P[j],b=P[(j+1)%n],ia=I[j],ib=I[(j+1)%n],o3=[N[j][0],0,N[j][1]],i3=[-N[j][0],0,-N[j][1]];
+    for(let j=0;j<n;j++)t3WalkRuns(o,j,Math.hypot(P[(j+1)%n][0]-P[j][0],P[(j+1)%n][1]-P[j][1])).forEach(([u0,u1],k,runs)=>{const A=P[j],B=P[(j+1)%n],len=Math.hypot(B[0]-A[0],B[1]-A[1]),o3=[N[j][0],0,N[j][1]],i3=[-N[j][0],0,-N[j][1]];
+      /* the whole side, or, beside a shop walked into, the stretches of it that are left, cut square where the shop stands */
+      const at=u=>[A[0]+(B[0]-A[0])*u/len,A[1]+(B[1]-A[1])*u/len],inn=u=>{const p=at(u);return [p[0]-T3PARAPET*N[j][0],p[1]-T3PARAPET*N[j][1]];};
+      const a=u0===0?A:at(u0),b=u1===len?B:at(u1),ia=u0===0?I[j]:inn(u0),ib=u1===len?I[(j+1)%n]:inn(u1);
       tri([a[0],h,a[1]],[b[0],h,b[1]],[b[0],top,b[1]],o3,cr,cr,cr);tri([a[0],h,a[1]],[b[0],top,b[1]],[a[0],top,a[1]],o3,cr,cr,cr);
       tri([ia[0],h,ia[1]],[ib[0],h,ib[1]],[ib[0],top,ib[1]],i3,cr,cr,cr);tri([ia[0],h,ia[1]],[ib[0],top,ib[1]],[ia[0],top,ia[1]],i3,cr,cr,cr);
-      tri([a[0],top,a[1]],[b[0],top,b[1]],[ib[0],top,ib[1]],[0,1,0],cr,cr,cr);tri([a[0],top,a[1]],[ib[0],top,ib[1]],[ia[0],top,ia[1]],[0,1,0],cr,cr,cr);}
+      tri([a[0],top,a[1]],[b[0],top,b[1]],[ib[0],top,ib[1]],[0,1,0],cr,cr,cr);tri([a[0],top,a[1]],[ib[0],top,ib[1]],[ia[0],top,ia[1]],[0,1,0],cr,cr,cr);});
     return;}
   /* a gable that says its ends (mq-v358): its own triangles (engine.js, olGableTris), the slopes in the roof's colour and the
      end walls in the wall's, each turned away from the middle of its ridge at h: a point every slope and every end wall faces
@@ -1262,7 +1265,7 @@ const T3FRONT=Object.freeze({
    eave on timber rafters. The frame is every piece's: x along the side, z out from the wall, y up. */
 const T3SHOP=Object.freeze({deep:0.3,room:1.9,end:0.42,pier:0.5,spring:1.72,crown:2.02,get over(){return SHOPFRONT.out-0.46;},get back(){return SHOPFRONT.roof;}});   /* the last two read as a shop is built, not as this file loads */
 /* the holes a side's shops make in the building's own wall, [from, to, up to], along the side */
-function t3ShopHoles(o,j){const out=[];(o.fronts||[]).forEach(f=>{if(f.edge!==j)return;let u=0;f.pieces.forEach(p=>{if(p.kind==="shop")out.push([u+0.2,u+p.w-0.2,T3SHOP.crown+0.1]);u+=p.w;});});return out;}
+function t3ShopHoles(o,j){const out=[];(o.fronts||[]).forEach(f=>{if(f.edge!==j)return;let u=0;f.pieces.forEach(p=>{if(p.kind==="shop")out.push(p.walk?[u,u+p.w,o.h]:[u+0.2,u+p.w-0.2,T3SHOP.crown+0.1]);u+=p.w;});});return out;}
 /* letters as strokes through points, on a grid 2.4 wide and 4 tall, each stroke round at its corners */
 const T3ABC=(()=>{const arc=(cx,cy,rx,ry,a,b,n)=>Array.from({length:n+1},(_,i)=>{const t=(a+(b-a)*i/n)*Math.PI/180;return [cx+rx*Math.cos(t),cy+ry*Math.sin(t)];});
   return Object.freeze({P:[[[0,0],[0,4]].concat([[1.2,4]],arc(1.2,2.9,1.1,1.1,90,-90,6).slice(1),[[0,1.8]])],A:[[[0,0],[1.2,4],[2.4,0]],[[0.42,1.25],[1.98,1.25]]],
@@ -1400,7 +1403,7 @@ function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb;let u=0;
     const left=i===0||(!own(ps[i-1].kind)&&!own(p.kind));
     if(left&&!own(p.kind))L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x0+(i===0?T3F.pillar/2:0)));
     if(i===ps.length-1&&!own(p.kind))L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x1-T3F.pillar/2));});
-  L.push({s:"box",w:len,h:0.05,d:0.1,x:len/2,y:h-0.12,z:0.05,c:c.trim},{s:"box",w:len,h:0.08,d:T3F.cornice,x:len/2,y:h-0.04,z:T3F.cornice/2,c:shadeHex(c.trim,0.08)});
+  t3WalkRuns(o,f.edge,len).forEach(([a,b])=>L.push({s:"box",w:b-a,h:0.05,d:0.1,x:(a+b)/2,y:h-0.12,z:0.05,c:c.trim},{s:"box",w:b-a,h:0.08,d:T3F.cornice,x:(a+b)/2,y:h-0.04,z:T3F.cornice/2,c:shadeHex(c.trim,0.08)}));   /* the whole side, but for a shop walked into */
   if(f.tiles){const T=T3TILE,ye=c.eave,sl=Math.hypot(T.deep,T.rise),tilt=Math.atan2(T.rise,T.deep),dk=shadeHex(f.tiles,-0.22),rb=shadeHex(f.tiles,0.08),runs=[];
     let r0=null;u=0;ps.forEach(p=>{const x0=u,x1=u+p.w;u=x1;                          /* the runs of pieces between gates, portals and shops */
       if(TILESTOP.indexOf(p.kind)>=0){if(r0!==null)runs.push([r0,x0]);r0=null;}else if(r0===null)r0=x0;});
@@ -1424,7 +1427,7 @@ function t3FrontParts(o){const P=o.pts,n=P.length,out=[];
     const place=(L,u)=>L.forEach(q=>{const x=(q.x||0)*s,z=q.z||0,ou=u+x;   /* along the side, from corner a; out from the wall */
       out.push(Object.assign({},q,{x:a[0]+ux*ou+nx*z,z:a[1]+uz*ou+nz*z,ry:(q.ry||0)+yaw}));});
     t3FrontTrim(o,f,len,c).forEach(q=>place([Object.assign({},q,{x:0})],q.x));
-    let u=0;f.pieces.forEach(p=>{place(T3FRONT[p.kind](p,c),u+p.w/2);u+=p.w;});});
+    let u=0;f.pieces.forEach(p=>{if(!p.walk)place(T3FRONT[p.kind](p,c),u+p.w/2);u+=p.w;});   /* a shop walked into stands apart (t3WalkIns) */});
   return out;}
 /* A PART THAT SAYS WHICH OF ITS FACES CAN BE SEEN: `skin:"out"` keeps the faces turned out from the wall (a mark on the stucco, a
    shadow painted on it), `skin:"up"` those that are not turned down (a roof tile lying on its boards). The others are never seen
@@ -1450,7 +1453,7 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
         tri(at(u0,y0),at(u1,y0),at(u1,y1),nv,k0,k0,k1);tri(at(u0,y0),at(u1,y1),at(u0,y1),nv,k0,k1,k1);};
       let u=0;holes.forEach(([u0,u1,y1])=>{wq(u,u0,0,h);wq(u0,u1,y1,h);u=u1;});wq(u,len,0,h);}
     if(!o.roof||o.roof.kind==="flat"||o.roof.kind==="sections"){   /* the top at h: a building's roof, the floor a flat roof's low wall stands round, or the flat top a roof in sections stands on (mq-v359) */
-    const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1]))),sg=new THREE.ShapeGeometry(sh);
+    const sh=new THREE.Shape(t3WalkCut(o).map(p=>new THREE.Vector2(p[0],-p[1]))),sg=new THREE.ShapeGeometry(sh);
     const sp=sg.attributes.position.array,ix=sg.index?sg.index.array:null,cnt=ix?ix.length:sp.length/3;
     for(let t=0;t<cnt;t+=3){const v=q=>{const k=(ix?ix[t+q]:t+q)*3;return [sp[k],h,-sp[k+1]];};tri(v(0),v(1),v(2),[0,1,0],cc,cc,cc);}
     sg.dispose();}
@@ -1478,6 +1481,81 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
     if(glassP.length){const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false});T3.tintables.push(gm);
       kid(glassP,gm,{glass:true,a:T3DSP.ga});}
     if(litP.length)kid(litP,new THREE.MeshBasicMaterial({vertexColors:true}),{lit:true});});}   /* not a tintable: the night does not dim it */
+/* ═══════════ A SHOP WALKED INTO, IN 3D (mq-v399; engine.js, grep "A SHOP WALKED INTO") ═══════════
+   Such a shop is no part of its building's one mesh: its whole block is cut out of the building (its side, its flat top, its low
+   wall and the trim along it: t3WalkCut, t3WalkRuns), and it stands there as a thing of its own, a group in the scene, so it alone
+   opens when he is in it. THE FRAME of everything in the group, in tiles: x across the front, to the right of a person facing it
+   from the street; z out toward the street, the building's side at 0, the room behind it below 0; y up from the floor; x is 0 at
+   the middle of the front. t3WalkAt(s) says where that frame stands, and takes a point of the world to it.
+   ITS PIECES (`userData.part`), each with its own solid material and its own glass one: "front" what faces the street, "roof" what
+   is over the room, "back", "left", "right" the room's walls, "floor", "things" one for each piece of furniture with its goods
+   (`userData.thing`, which of s.things), "doors" the two leaves.
+   WHAT HIDES (t3WalkSee, once a frame): while he is in the shop (its doorway counts) the roof is lifted away, and so is every wall
+   between him and the camera, whichever way it is turned; the building round it goes nearly clear if it stands in the way. Out of
+   the shop it is whole, and goes to glass with its building when the building does. A world with no such shop builds, draws and
+   asks nothing here. */
+const T3WALKGLASS=0.12;   /* how much is left of the building round him, while he is inside a shop of it and it stands in the way */
+/* the building's own side, top, low wall and trim without the shops walked into: the ring with each such block cut out of it, and the
+   stretches of side `j` that are still the building's, [from, to] along it */
+function t3WalkCut(o){if(!o.shops)return o.pts;const out=[],push=p=>{const q=out[out.length-1];if(!q||Math.hypot(q[0]-p[0],q[1]-p[1])>1e-6)out.push(p);};
+  o.pts.forEach((p,j)=>{push(p);o.shops.filter(s=>s.edge===j).sort((a,b)=>a.u0-b.u0).forEach(s=>{[s.block[0],s.block[3],s.block[2],s.block[1]].forEach(push);});});
+  if(out.length>1&&Math.hypot(out[0][0]-out[out.length-1][0],out[0][1]-out[out.length-1][1])<1e-6)out.pop();return out;}
+function t3WalkRuns(o,j,len){const R=[];let u=0;(o.shops||[]).filter(s=>s.edge===j).sort((a,b)=>a.u0-b.u0).forEach(s=>{if(s.u0-u>1e-6)R.push([u,s.u0]);u=s.u0+s.w;});if(len-u>1e-6)R.push([u,len]);return R;}
+/* where the shop's frame stands: `x`,`z` in the world, `yaw`, and `in(wx,wy)` a point of the world in the frame, [x,z] */
+function t3WalkAt(s){const c=s.at(s.w/2,0),yaw=Math.atan2(s.out[0],s.out[1]),cs=Math.cos(yaw),sn=Math.sin(yaw);
+  return {x:c[0],z:c[1],yaw,in:(wx,wy)=>{const a=wx-c[0],b=wy-c[1];return [a*cs-b*sn,a*sn+b*cs];}};}
+/* one piece of the shop, a mesh of its own parts in its frame, its see-through parts (`a` under 1) and its lights (`lit`) children of it */
+function t3WalkPiece(g,part,parts){const bare=q=>{const r=Object.assign({},q);delete r.lit;delete r.fine;delete r.skin;return r;},geo=L=>{const B=t3BakeParts(L.map(bare),tc,null),b=new THREE.BufferGeometry();
+    b.setAttribute("position",new THREE.Float32BufferAttribute(B.pos,3));b.setAttribute("normal",new THREE.Float32BufferAttribute(B.nor,3));b.setAttribute("color",new THREE.Float32BufferAttribute(B.col,3));return b;};
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true}),m=new THREE.Mesh(geo(parts.filter(q=>!q.lit&&!(q.a<1))),mat);T3.tintables.push(mat);m.userData={part};
+  const see=parts.filter(q=>q.a<1),lit=parts.filter(q=>q.lit);
+  if(see.length){const k=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false}),c=new THREE.Mesh(geo(see),k);T3.tintables.push(k);c.userData={glass:true};m.add(c);}
+  if(lit.length){const c=new THREE.Mesh(geo(lit),new THREE.MeshBasicMaterial({vertexColors:true}));c.userData={lit:true};m.add(c);}
+  g.add(m);return m;}
+/* the way in, in the shop's frame: the middle of the doorway, and half its width */
+const t3WalkDoorX=s=>t3WalkAt(s).in(s.door[0]+0.5,s.door[1]+0.5)[0];
+/* ---- THE FRONT, AND HOW IT OPENS (skeleton: filled with the sentences of test/lib/walkin-front.js) ----
+   t3WalkFront(s) {front, roof}: two lists of parts in the shop's frame. `front` everything in the plane of the building's side
+     and out from it: the wall from the floor to s.h with its windows (see-through, `a` under 1) and the doorway left open, one
+     square wide, 2.05 high or more, its middle at t3WalkDoorX(s); the name s.name in raised letters; its awning, its lamp.
+     `roof` everything over the room, and the block's walls above it: whatever must be lifted for him to be seen.
+   The look comes from s: c, roof, rise, h and walk.top, .windows, .awn. */
+function t3WalkFront(s){return {front:[],roof:[]};}
+/* ---- WHAT IS INSIDE (skeleton: filled with the sentences of test/lib/walkin-inside.js) ----
+   t3WalkThings(s) one list of parts for each of s.things, in its order and in the shop's frame: the thing (kind, at, w, d, goods)
+     standing on its own squares and no others (t3WalkAt(s).in takes a point of the world to the frame), its goods on it, the till
+     on the counter. Each list is a piece of its own, so each can go to glass alone.
+   t3WalkThingSee(g,s,q) once a frame while he is in the shop, last of all, the camera turned `q` quarters from the front: which of
+     the things goes to glass so he is seen. */
+function t3WalkThings(s){return s.things.map(()=>[]);}
+function t3WalkThingSee(g,s,q){}
+/* ---- THE DOORS (skeleton: filled with the sentences of test/lib/walkin-doors.js) ----
+   t3WalkDoors(g,s) hangs the two glass leaves in the shop's group `g`, each a THREE.Group of its own that turns about its hinge,
+     with userData {part:"doors", leaf:-1 or 1}: t3WalkSee leaves every part "doors" to them.
+   t3WalkDoorTick(g,s) once a frame: swings them outward, or shut, toward what walkDoorWant(s) says (engine.js). */
+function t3WalkDoors(g,s){}
+function t3WalkDoorTick(g,s){}
+/* the room: its floor, its back and its two side walls, and the outside of its block over the building's roof */
+function t3WalkRoom(s){const W=s.w,D=s.deep,S=WALKIN.side,T=WALKIN.wall,H=s.h,inner=s.walk.inner||"#EFE3CF",wall=s.c||"#D8C6BA",floor=s.walk.floor||"#B98A5E",b=(x,y,z,w,h,d,c,m)=>Object.assign({s:"box",x,y,z,w,h,d,c},m||{});
+  const F=[b(0,0.006,-D/2+0.1,W-0.02,0.012,D+0.2,floor)];
+  return {floor:F,back:[b(0,H/2,-D-T/2,W,H,T,inner,{cb:shadeHex(inner,-0.12)})],
+    left:[b(-W/2+S/2,H/2,-D/2,S,H,D,inner,{cb:shadeHex(inner,-0.16)})],right:[b(W/2-S/2,H/2,-D/2,S,H,D,inner,{cb:shadeHex(inner,-0.16)})]};}
+/* the shops walked into of this world, each a group in `grp` */
+function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world];(L||[]).forEach((o,i)=>(o.shops||[]).forEach((s,k)=>{const A=t3WalkAt(s),g=new THREE.Group(),R=t3WalkRoom(s);
+  g.position.set(A.x,0,A.z);g.rotation.y=A.yaw;g.userData={walkin:s,outline:i,shop:k};
+  ["floor","back","left","right"].forEach(p=>t3WalkPiece(g,p,R[p]));
+  const f=t3WalkFront(s);t3WalkPiece(g,"front",f.front);t3WalkPiece(g,"roof",f.roof);const T=t3WalkThings(s);s.things.forEach((q,n)=>{t3WalkPiece(g,"things",T[n]||[]).userData.thing=n;});t3WalkDoors(g,s);
+  grp.add(g);}));}
+/* what stands between him and the camera, and is lifted while he is inside: `yaw` the camera's quarter turn. In the shop's frame
+   the camera is out the front, to the right, out the back or to the left */
+const T3WALKSIDE=Object.freeze(["front","right","back","left"]);
+function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.userData&&o.userData.walkin);if(!G.length)return;const [tx,ty]=focusTile();
+  G.forEach(g=>{const s=g.userData.walkin,inn=s.has(tx,ty),sill=inn&&s.door[0]===tx&&s.door[1]===ty,b=T3.group.children.find(o=>o.userData&&o.userData.building&&o.userData.outline===g.userData.outline),
+      q=((Math.round((T3.yaw-g.rotation.y)/(Math.PI/2))%4)+4)%4,cut=!!b&&!!b.userData.solid3&&b.material===b.userData.glass3;
+    g.children.forEach(m=>{const p=m.userData.part;if(p!=="doors")m.visible=!(inn&&(p==="roof"||p===T3WALKSIDE[q]||(sill&&q!==2&&p==="front")));});t3WalkDoorTick(g,s);
+    if(b){if(b.userData.glass3)b.userData.glass3.opacity=cut&&inn?T3WALKGLASS:T3GHOST;b.children.forEach(k=>{k.visible=!(cut&&inn);});}
+    const gl=cut&&!inn;g.traverse(m=>{const u=m.userData;if(!m.isMesh||u.glass||u.lit)return;if(gl&&!u.glass3){u.solid3=m.material;const c=m.material.clone();c.transparent=true;c.opacity=T3GHOST;c.depthWrite=false;u.glass3=c;}
+      if(u.solid3){m.material=gl?u.glass3:u.solid3;m.renderOrder=gl?1500:0;}});if(inn)t3WalkThingSee(g,s,q);});}
 /* ═══════════ STRUCTURES IN 3D (mq-v356; slice 1b of the shaping step, confirmed on 2026-12-11) ═══════════
    engine.js (grep "STRUCTURES STOOD IN A WORLD") stands each structure of STRUCT[world] on the walk: its parts already placed
    in the world (structParts: each part's x and z are the world's x and y, y is up, a tile (x,y) spans x..x+1 and y..y+1, the
@@ -2365,7 +2443,7 @@ function t3Build(key){
     }
     if(!SOLID.has(gch))continue;
     if(gch===OUTLINEG)continue;   /* a building from an outline stands once, as its shape (t3Outlines, after this loop) */
-    if(gch===STRUCTG)continue;    /* a tile a structure shuts stands nothing of its own: it is the floor it was (engine.js, grep "STRUCTURES STOOD IN A WORLD"; the structure is stood as one mesh of its own, grep "STRUCTURES IN 3D") */
+    if(gch===STRUCTG||gch===SHOPG)continue;    /* a tile a structure shuts stands nothing of its own: it is the floor it was (engine.js, grep "STRUCTURES STOOD IN A WORLD"; the structure is stood as one mesh of its own, grep "STRUCTURES IN 3D") */
     const m=TILES[gch]||{lift:7,kind:"prop"},kd=m.kind;
     if(kd==="water")continue; /* painted into the ground */
     if(t3MeshTile(gch,x,y,cx,cz))continue; /* the `mesh` view beats box, billboard and even wall: the pack said what shape it is */
@@ -2449,6 +2527,7 @@ function t3Build(key){
     }
   }
   t3Outlines(grp);   /* the buildings from outlines, one mesh each */
+  t3WalkIns(grp);    /* the shops of theirs that are walked into, each a thing of its own (grep "A SHOP WALKED INTO, IN 3D") */
   t3Structures(grp); /* the structures stood in this world, one mesh each (grep "STRUCTURES IN 3D") */
   t3Bike(grp);       /* the motorbike parked in this world, one mesh, or nothing (grep "THE MOTORBIKE PARKED IN 3D") */
   /* Decor: the pack's landmarks. A flat thing declared on a SOLID tile is paint — it goes on
@@ -6542,6 +6621,7 @@ function draw3d(){ /* returns true when it rendered; false → caller falls back
     t3Light();
     t3Glow();
     t3Reveal();
+    t3WalkSee();   /* a shop walked into opens round him (grep "A SHOP WALKED INTO, IN 3D") */
     t3Trolley();   /* the car first: the people ask where it stands (t3Actors, tramBetween) */
     {const tn=performance.now();t3Body(T3.bodyT?Math.min(0.25,(tn-T3.bodyT)/1000):0);T3.bodyT=tn;t3DogBodies(T3.dogT?Math.min(0.25,(tn-T3.dogT)/1000):0);T3.dogT=tn;t3LoroBodies();t3SmallBirdBodies();t3PeopleBodies(T3.pplT?Math.min(0.25,(tn-T3.pplT)/1000):0);T3.pplT=tn;}      /* before the people: where the person you steer is a body, his card is not drawn (THE JOINTED BODY) */
     t3Actors();
@@ -6790,9 +6870,9 @@ function t3Near(x,y,yaw,fake){ /* the pieces nearest (x,y) that hide you at this
      building under a steep roof hides you behind its slope though its walls could not, and a spire's point is over its middle,
      not over the edge you stand by. With no roof olTopAt is h, so a building without one is asked exactly as before. */
   const blds=fake?[]:T3.group.children.filter(o=>o.userData&&o.userData.building&&typeof OUTL==="object"&&OUTL[world]&&OUTL[world][o.userData.outline])
-    .filter(o=>{const ol=OUTL[world][o.userData.outline];
+    .filter(o=>{const ol=OUTL[world][o.userData.outline],inn=(ol.shops||[]).find(q=>q.has(x,y));   /* the shop of it he stands in opens by itself (t3WalkSee): only the building beyond it can hide him */
       for(let t=T3WAY.from;t<T3CAMD;t+=0.25)for(const s of [-T3WAY.side,0,T3WAY.side]){const px=hx+ux*t+uz*s,pz=hz+uz*t-ux*s;
-        if(outlineIn(ol.pts,px,pz)&&t3Hides(olTopAt(ol,px,pz),t))return true;}
+        if(outlineIn(ol.pts,px,pz)&&!(inn&&outlineIn(inn.block,px,pz))&&t3Hides(olTopAt(ol,px,pz),t))return true;}
       return false;}).map(o=>{const ol=OUTL[world][o.userData.outline];return {x:hx,z:hz,h:ol.h+olRise(ol),o};});
   /* the buildings join the list in ONE place, whether or not anything else hides you (a check that asks one case asks both) */
   const dmin=hits.length?Math.min(...hits.map(e=>e.d)):0; /* the nearest thing; its neighbours one tile either side, in the same row */

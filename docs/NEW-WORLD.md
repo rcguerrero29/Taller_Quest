@@ -615,6 +615,31 @@ is pressed flatter where it is too wide for a round arch under it, and so is a p
 before. Any fault in a front is a fault of its outline, `CRIT outline: front: …`, and stands nothing. An outline that says no
 fronts is built exactly as before. `node test/lib/outlines.js` plants every rule and measures every kind.
 
+**A shop that is walked into** (`walk` on a `shop` piece, mq-v399) — its inside is squares of the same world: whoever plays walks in
+off the street with no change of place. Every square is a square of the WORLD, as people and doors are said:
+
+```js
+{kind:"shop", w:8, rise:0.4, name:"SOLPAN", c:"#E9C98F", roof:"#8A5A3A", walk:{
+  deep:5.5,            // tiles from the building's side to the back wall: 3 to 8, on a half tile
+  door:[12,14],        // the doorway's square; the building's side runs through the middle of this row of squares
+  keeper:[10,9],       // where whoever keeps it stands: beside the counter
+  things:[{kind:"counter",at:[9,10],w:3},{kind:"shelf",at:[15,9],d:4,goods:"bread"},{kind:"table",at:[13,11],d:2,goods:"bread"}],
+                       // counter | shelf | table; `at` the square nearest (0,0), w across x, d down y, 1 to 6; goods bread | cakes
+  h:4.6,               // this shop's own height, 3.3 to 6 (left out, its building's)
+  top:"tiles",         // or "ledge"
+  windows:"arches",    // or "square"
+  awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45" }}   // colours, each may be left out
+```
+
+Refused at boot, `CRIT outline: front: …`, and nothing stands: a side along neither x nor y, or not through the middle of a row; a block
+that does not lie whole in its building, or a building whose roof is not flat with a low wall; a thing not whole in the room; two things
+without one clear square between them, corner to corner too; anything on the square inside the doors, or on the keeper's side of the
+counter; no counter, or two; a square nobody can walk to; and anything but plain floor on the two squares in front of the doors. A person
+the world lays on plain floor (`floor:true`) may stand on `keeper` and on no other square of a building. Two keys held beside the doorway
+go in by it. A world that says no `walk` has the squares, the steps and the buildings it had. `node test/lib/walkin.js` plants every rule.
+**Being built:** the front, the doors and the furniture are drawn by three parts still to come (test/lib/walkin-front.js,
+walkin-doors.js, walkin-inside.js); until each says `ready`, a shop stands without them.
+
 **Window displays on a bay** (`display`, mq-v331) — a `bay` may say `display`, one of `clothes`, `shoes`, `sport`, `bags`,
 `jewellery` or `cafe`. Its lower window becomes a shallow glass case standing out from the wall, wider than the plain window
 and under a flatter arch: a lit back panel, a stage, a light bar, clear glass at the front and sides, and the goods of its kind,
