@@ -140,12 +140,14 @@ function setUp() {
   window.__run = (n, ms) => { const o = { path: [], far: 0, ms: 0 }; let a = px + ',' + py, x = fx, y = fy;
     for (; n-- > 0;) { __tick(ms); const d = Math.hypot(fx - x, fy - y); if (d > 1e-9) { o.far += d; o.ms += ms; } x = fx; y = fy; const b = px + ',' + py; if (b !== a) { o.path.push([px, py, dir]); a = b; } } return o; };
 }
-/* ridden, once he has got on: him and the motorbike set on a square, facing d; and n frames of ms each, drawn, each read off the picture's own things */
+/* ridden, once he has got on: him and the motorbike set on a square, facing d; and n frames of ms each, drawn, each read off the picture's own things.
+   A world that takes no body for him (BODYTAKE) draws his flat card, which has no seat and no front: there his, seat and body are null, and what is
+   asked is the motorbike under him. Where he stands as a body it is read, and a body missing there stops the check. */
 function setRide() {
   window.__bike = (x, y, d) => { __put(x, y, d); KEYSDOWN.clear(); BIKERIDE = true; bikeAt({ world: 'dg', x, y, dir: d }); };
-  window.__look = () => { draw3d(); const m = T3.group.userData.bikeMesh, B = T3.body, P = bikeAt(), flat = (v, q) => { const w = new THREE.Vector3(...v).applyQuaternion(q); return [w.x, w.z]; };
-    m.updateMatrixWorld(true); const L = m.worldToLocal(B.position.clone()); let n = 0; T3.group.traverse(o => { if (o.userData && o.userData.bike) n++; });
-    return { p: [px, py], f: [fx, fy], dir, moving, ridden: !!bikeRidden(), mount: !!bikeMount(), turn: P.turn, park: [P.x, P.y], at: [m.position.x - 0.5, m.position.z - 0.5], front: flat(SHAPES.motorbike.front, m.quaternion), his: flat([0, 0, 1], B.quaternion), seat: [L.x, L.y, L.z], body: B.position.toArray(), roll: m.t3Roll, n }; };
+  window.__look = () => { draw3d(); const m = T3.group.userData.bikeMesh, B = BODYON && bodyScreenOK() ? T3.body : null, P = bikeAt(), flat = (v, q) => { const w = new THREE.Vector3(...v).applyQuaternion(q); return [w.x, w.z]; };
+    m.updateMatrixWorld(true); if (BODYON && bodyScreenOK() && !B) throw new Error('this world stands him as a body here, and there is none'); const L = B && m.worldToLocal(B.position.clone()); let n = 0; T3.group.traverse(o => { if (o.userData && o.userData.bike) n++; });
+    return { p: [px, py], f: [fx, fy], dir, moving, ridden: !!bikeRidden(), mount: !!bikeMount(), turn: P.turn, park: [P.x, P.y], at: [m.position.x - 0.5, m.position.z - 0.5], front: flat(SHAPES.motorbike.front, m.quaternion), his: B && flat([0, 0, 1], B.quaternion), seat: L && [L.x, L.y, L.z], body: B && B.position.toArray(), roll: m.t3Roll, n }; };
   window.__ride = (n, ms) => { const o = []; for (; n-- > 0;) { __tick(ms); o.push(__look()); } return o; };
 }
 /* every open square of every world, stepped each of the four ways by the engine's own step */
@@ -226,7 +228,7 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
     try { if (g.warns.length) F.push('DIAGTAKE=' + TAKE + ' says a warning: ' + g.warns[0]);
       const m = await mount(g); if (m === null) { said.push('no 3D camera in this shell, so the motorbike was asked nothing on the diagonals'); return; } if (!m) { F.push('with DIAGTAKE=' + TAKE + ' the motorbike could not be got on, so its diagonals were not asked'); return; }
       await ev(() => { window.__said = []; toast = t => { __said.push(String(t)); }; ctl = 'pad'; applyCtl(); T3.yaw = 0; T3.turn = null; });
-      const near = (a, b, e = 1e-6) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= e), unit = v => { const n = Math.hypot(...v); return v.map(c => c / n); }, deg = v => Math.atan2(v[0], v[1]) * 180 / Math.PI, r3 = v => v.map(n => +n.toFixed(3)), apart = (a, b) => { const d = Math.abs(deg(a) - deg(b)) % 360; return Math.min(d, 360 - d); }, STR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      const near = (a, b, e = 1e-6) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= e), him = (a, b, e) => a === null || near(a, b, e) /* of his body, where he has one */, unit = v => { const n = Math.hypot(...v); return v.map(c => c / n); }, deg = v => Math.atan2(v[0], v[1]) * 180 / Math.PI, r3 = v => v.map(n => +n.toFixed(3)), apart = (a, b) => { const d = Math.abs(deg(a) - deg(b)) % 360; return Math.min(d, 360 - d); }, STR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
       /* ── 18 ── */
       { const bad = []; let n = 0; for (let q = 0; q < 4; q++) { await ev(a => { T3.yaw = a * Math.PI / 2; }, q);
@@ -236,6 +238,7 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
         const time = async (...K) => { await bike(3, 1); await down(...K); const o = await run(60 + RIDEMS * 6, 1); await up(...K); await run(500); return [o.far / o.ms * 1000, o.path.map(p => p[2])]; }, [[p1], [p2, how]] = [await time('ArrowRight'), await time('ArrowDown', 'ArrowRight')];
         if (how[0] !== 'downright') F.push('down and right held on the motorbike: it began ' + how[0] + ', so the pace of a diagonal was not asked');
         else if (!(Math.abs(p1 * RIDEMS / 1000 - 1) <= PACE && Math.abs(p2 / p1 - 1) <= PACE)) F.push('the motorbike goes ' + p2.toFixed(2) + ' squares a second on a diagonal and ' + p1.toFixed(2) + ' straight, and both are ' + (1000 / RIDEMS).toFixed(2));
+        const bodied = await ev(() => !!BODYON && bodyScreenOK()); if (!bodied) said.push('this world draws him riding as a flat card, so his seat and his front were asked nothing');
         said.push('ridden straight ' + p1.toFixed(2) + ' squares a second, diagonal ' + p2.toFixed(2)); }
 
       /* ── 19 ── */
@@ -251,8 +254,8 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
       { await bike(3, 2); const rest = (await drawn(16))[0], bad = []; let was = rest, gone = 0, slant = 0, odd = '';
         for (const [d, u, ms] of [[['ArrowDown', 'ArrowRight'], [], 420], [['ArrowUp'], ['ArrowDown'], 400], [[], ['ArrowUp'], 300], [[], ['ArrowRight'], 300], [['ArrowDown', 'ArrowLeft'], [], 400], [[], ['ArrowDown', 'ArrowLeft'], 400]]) { await down(...d); await up(...u);
           for (const o of await drawn(ms)) { const go = unit(DIAG[o.dir] ? DIAG[o.dir].slice(2) : STR[o.dir]), way = [o.at[0] - was.at[0], o.at[1] - was.at[1]], far = Math.hypot(...way), say = s => bad.push('riding ' + o.dir + ' at ' + r3(o.f) + ', ' + s); gone += far; if (DIAG[o.dir]) slant++;
-            if (!near(o.front, go)) say('its front points along ' + r3(o.front) + ', and it is ' + r3(go)); if (!near(o.his, go)) say('he faces ' + r3(o.his) + ', and it is ' + r3(go));
-            if (!near(o.at, o.f)) say('it is drawn at ' + r3(o.at)); if (!near(o.seat, rest.seat)) say('he sits at ' + r3(o.seat) + ' of its own frame, and at rest at ' + r3(rest.seat));
+            if (!near(o.front, go)) say('its front points along ' + r3(o.front) + ', and it is ' + r3(go)); if (!him(o.his, go)) say('he faces ' + r3(o.his) + ', and it is ' + r3(go));
+            if (!near(o.at, o.f)) say('it is drawn at ' + r3(o.at)); if (!him(o.seat, rest.seat)) say('he sits at ' + r3(o.seat) + ' of its own frame, and at rest at ' + r3(rest.seat));
             if (Math.abs(o.roll - rest.roll - gone) > 1e-6) say('its wheels have rolled ' + (o.roll - rest.roll).toFixed(4) + ' squares, and it has gone ' + gone.toFixed(4)); if (o.n !== rest.n) say('the scene holds ' + o.n + ' of it');
             if (![0, 1, 2, 3].includes(o.turn)) odd = odd || 'ridden ' + o.dir + ' its turn is ' + sh(o.turn) + ', and whoever reads it sees one of the four'; was = o; } }
         if (odd) F.push(odd); if (slant < 60) F.push('only ' + slant + ' frames of the ride were on a diagonal, too few to say how it faces there'); if (bad.length) F.push('the motorbike ridden on the diagonals is drawn wrong ' + bad.length + ' times: ' + bad[0]);
@@ -265,9 +268,9 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
         let whole = 0; for (const [K, how, to] of [[['ArrowDown', 'ArrowRight'], null, 'right'], [['ArrowRight', 'ArrowDown'], null, 'down'], [['ArrowUp', 'ArrowLeft'], null, 'left'], [['ArrowLeft', 'ArrowUp'], null, 'up'], [null, 'upright', 'right'], [null, 'downleft', 'left']]) {
           const nm = 'got off after ' + (how ? 'the pad\'s ' + how + ' corner' : K.join(' and ')), [on, L] = await off([9, 4], K, how), i = L.findIndex(o => !o.ridden), want = ['down', 'left', 'up', 'right'].indexOf(to);
           if (!on.ridden || !DIAG[on.dir]) { F.push(nm + ': he was ' + (on.ridden ? 'facing ' + on.dir : 'off it') + ' before, and he sits facing a diagonal'); continue; } if (i < 0) { F.push(nm + ': he never got off'); continue; }
-          const T = L.slice(0, i + 1); let prev = on, top = 0; for (const o of T) { top = Math.max(top, apart(o.front, prev.front), apart(o.his, prev.his)); if (!near(o.at, on.at) || (o.ridden ? !near(o.seat, on.seat) : Math.hypot(o.body[0] - prev.body[0], o.body[2] - prev.body[2]) > 0.005)) top = 999; prev = o; }
+          const T = L.slice(0, i + 1); let prev = on, top = 0; for (const o of T) { top = Math.max(top, apart(o.front, prev.front), o.his ? apart(o.his, prev.his) : 0); if (!near(o.at, on.at) || (o.ridden ? !him(o.seat, on.seat) : o.body && Math.hypot(o.body[0] - prev.body[0], o.body[2] - prev.body[2]) > 0.005)) top = 999; prev = o; }
           if (top > LEAP) F.push(nm + ': it turned ' + (top === 999 ? 'and it, or he on its seat, jumped' : top.toFixed(1) + ' degrees between two frames') + ', and it is no more than ' + LEAP); if (i * 16 > QUICK || i < 2) F.push(nm + ': he began to get off ' + i * 16 + ' ms after the press, and it turns straight first, in no more than ' + QUICK);
-          if (!T.every(o => near(o.front, o.his, 1e-6) || !o.ridden)) F.push(nm + ': he did not turn with it'); whole = Math.max(whole, i * 16);
+          if (!T.every(o => him(o.his, o.front) || !o.ridden)) F.push(nm + ': he did not turn with it'); whole = Math.max(whole, i * 16);
           const e = L[L.length - 1]; if (e.turn !== want || !near(e.front, STR[to]) || e.mount || e.ridden || !eq(e.park, on.p)) F.push(nm + ': it is left at ' + e.park + ' facing ' + r3(e.front) + ' (turn ' + e.turn + '), and it is ' + on.p + ', facing ' + to);
           /* the same square, facing that way from the start */
           await bike(...on.p, to); await drawn(16); await down('Escape'); await up('Escape'); const S = await drawn(1500), j = S.findIndex(o => !o.ridden), n = 1200 / 16 - 2, w = (A, k) => A.slice(k, k + n).map(o => [o.body, o.his, o.front, o.at, o.p].flat());
@@ -275,7 +278,7 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
           if (j < 0 || a.length < n || k >= 0) F.push(nm + ': once straight, getting off is not what it is facing ' + to + ' from the start (frame ' + k + ' of ' + a.length + ': ' + sh(a[k]) + ' and ' + sh(b[k]) + ')'); }
         said.push('turned straight in ' + whole + ' ms before he gets off');
         /* over the door at (7,11), which it would shut */
-        { const [on, L] = await off([6, 9], ['ArrowDown', 'ArrowRight']), e = L[L.length - 1]; let top = 0, slid = 0, prev = on; for (const o of L.filter(o => o.ridden)) { top = Math.max(top, apart(o.front, prev.front), apart(o.his, prev.his)); slid = Math.max(slid, Math.hypot(o.at[0] - prev.at[0], o.at[1] - prev.at[1])); prev = o; }
+        { const [on, L] = await off([6, 9], ['ArrowDown', 'ArrowRight']), e = L[L.length - 1]; let top = 0, slid = 0, prev = on; for (const o of L.filter(o => o.ridden)) { top = Math.max(top, apart(o.front, prev.front), o.his ? apart(o.his, prev.his) : 0); slid = Math.max(slid, Math.hypot(o.at[0] - prev.at[0], o.at[1] - prev.at[1])); prev = o; }
           if (!eq(on.p, [7, 10]) || on.dir !== 'downright') F.push('ridden down and right to 7,10 it is at ' + on.p + ' facing ' + on.dir); else if (top > LEAP || slid > 16 / RIDEMS + 1e-6 || eq(e.park, [7, 10]) || e.ridden || !near(e.front, STR.right) || e.turn !== 3) F.push('got off after a diagonal where it would shut a door: it turned ' + top.toFixed(1) + ' degrees and slid ' + slid.toFixed(3) + ' between two frames, and is left at ' + e.park + ' facing ' + r3(e.front) + '; it turns, rolls back off 7,10 and is left straight'); }
         /* no room: every side shut once he is there */
         { await bike(9, 4); await down('ArrowDown', 'ArrowRight'); await run(100); await up('ArrowDown', 'ArrowRight'); await run(400); await ev(() => { __said.length = 0; const G = WORLDS.dg.grid; [[10, 4], [10, 6], [9, 5], [11, 5]].forEach(([x, y]) => { G[y][x] = '#'; }); }); await down('Escape'); await up('Escape'); const e = (await drawn(400)).pop(), t = await ev(() => { const G = WORLDS.dg.grid; [[10, 4], [10, 6], [9, 5], [11, 5]].forEach(([x, y]) => { G[y][x] = '.'; }); return __said.length; });
