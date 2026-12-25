@@ -354,7 +354,7 @@ jobs:
 
   # PART: the engine's test against the game, the longest single run (about ten minutes on 2026-11-12)
   # PART: the engine, its four parts side by side (a confirmed goal of 2026-11-25; timed alone on the trial branch
-  # on 2026-11-25: map about 11 min, body about 5, rest about 6, where the whole was about 18). The rest had grown to 13 to 17
+  # on 2026-11-25: map about 11 min, body about 5, rest about 6, where the whole was about 18). The rest had grown to 11 to 17
   # min by 2026-12-25, so about half of it became the part `street` that day. test/engine.smoke.js knows
   # the same four (`--part`), and test/gate.js is red when this list and the file's parts differ, and when a check in the file
   # stands in no part or in two. One part failing does not stop the others.
@@ -400,7 +400,7 @@ jobs:
     runs-on: ubuntu-24.04
     # 35 min: test/gauge.js runs its world in four parts one after another, each stopped at 480 s (32 min), and the setup before
     # them took under a minute on 2026-12-24 and 25: about two minutes to spare if every part ran to its stop, where the four
-    # together took about 10 to 17 those days. A fifth part would not fit in 35
+    # together took about 6 to 17 those days. A fifth part would not fit in 35
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -435,8 +435,9 @@ jobs:
     # The browser is installed with its system packages, which GitHub's newest image (Ubuntu 26.04) does not carry yet,
     # so this part runs on the previous image until the browser's installer supports the new one (the owner's choice of 2026-12-10).
     runs-on: ubuntu-24.04
-    # 35 min: test/horno.js runs the oven world in four parts one after another, each stopped at 480 s (32 min), plus setup (under
-    # a minute): the same room as the gauge above
+    # 35 min: test/horno.js plays the oven world in a browser of its own first (50 to 60 s on 2026-12-25), then runs it in four
+    # parts one after another, each stopped at 480 s (32 min), and the setup before that took under a minute: about one minute to
+    # spare if every part ran to its stop, less than the gauge above has. The whole took about 10 to 17 those days
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
