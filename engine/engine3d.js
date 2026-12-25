@@ -5026,7 +5026,7 @@ function dogMake(skel,lk){
   /* his note, as his card sings it: a small card of its own over his head, shown only while he howls (dogHold) */
   {const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#8B6FC8";g.font="26px serif";g.textAlign="center";g.textBaseline="middle";g.fillText("♪",16,17);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=THREE.NearestFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));
-    sp.scale.setScalar(r*1.5*(b.fore&&typeof b.head==="number"&&isFinite(b.head)&&b.head>0?1/b.head:1));   /* a note is his card's, not his head's: a build with a real dog's smaller head (mq-v316) sings one as big as a whole head's would be, or it is a quarter the size */
+    sp.scale.setScalar(r*1.65*(b.fore&&typeof b.head==="number"&&isFinite(b.head)&&b.head>0?1/b.head:1));   /* a note is his card's, not his head's: a build with a real dog's smaller head (mq-v316) sings one as big as a whole head's would be, or it is a quarter the size */
     sp.visible=false;sp.userData={note:true};root.add(sp);root.userData.note=sp;}
   /* his hearts (mq-v278), as his card shows them: one while he is happy, three rising while he shows his love (dogMore) */
   {const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#C4586B";g.font="24px serif";g.textAlign="center";g.textBaseline="middle";g.fillText("\u2764",16,17);
@@ -5126,7 +5126,7 @@ const DOGCOAT={
       /* the white freckles across it: the card's four down one side of him, and four of their own down the other */
       ["freckles",(g,w,h,paint)=>{g.fillStyle=paint.body;
         [[0.4,0.7,0.3],[0.38,0.36,1.1],[0.45,0.53,2],[0.36,0.5,0.7],[0.6,0.66,2.4],[0.62,0.4,0.2],[0.55,0.47,1.5],[0.64,0.56,0.9]]
-          .forEach(([u,v,a])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.013,h*0.018,a,0,7);g.fill();});}]],
+          .forEach(([u,v,a])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.0145,h*0.02,a,0,7);g.fill();});}]],
     skull:[
       /* the lemon of his head: over the top of his skull and down his nape, ear to ear, and forward on either side round
          his eyes and over his cheeks, its edge soft; between his eyes it stops higher, and his muzzle and throat are white */
