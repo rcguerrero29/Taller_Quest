@@ -86,6 +86,7 @@
    player alone is named: "he took 5 of 5 steps that are not straight" */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
+const { unread, unreadFaults } = require('./unread.js');   /* a world the base's engine cannot read */
 const { packOwnOut } = require('./bike-boot.js');   /* a pack's own motorbike taken out of a page of a check's own, never copied */
 const PACE = 0.02, GAP = 70, LAND = 40, FRAME = 4;
 const RIDEMS = 120, LEAP = 8, QUICK = 300;   /* a ridden straight step, ms; the most it may turn between two frames of 16 ms, degrees; the longest it may take to turn straight */
@@ -151,9 +152,9 @@ function setRide() {
   window.__ride = (n, ms) => { const o = []; for (; n-- > 0;) { __tick(ms); o.push(__look()); } return o; };
 }
 /* every open square of every world, stepped each of the four ways by the engine's own step */
-function everyStep() {
+function everyStep(not) {   /* not: the worlds left out (unread, below) */
   const out = []; let n = 0; const keep = [checkTalk, toast, DICE.roll]; checkTalk = toast = () => {}; DICE.roll = () => 0.5;
-  try { for (const id of Object.keys(WORLDS)) { const w = WORLDS[id];
+  try { for (const id of Object.keys(WORLDS)) { if (not && not.includes(id)) continue; const w = WORLDS[id];
     for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) { world = id; if (isSolid(x, y)) continue;
       for (const d of ['up', 'down', 'left', 'right']) { moving = false; px = fx = x; py = fy = y; dir = 'down'; warpT = 0; held = d; tryStep(); n++; out.push(px - x, py - y, dir[0], +moving); propsReset(); } } } }
   finally { [checkTalk, toast, DICE.roll] = keep; moving = false; held = null; }
@@ -161,7 +162,7 @@ function everyStep() {
 }
 
 async function diagonalCheck({ browser, file, boot, alone, records = true }) {   /* records: false only from --records-elsewhere (test/engine.smoke.js) */
-  const F = recordFaults(records), said = [];
+  const F = recordFaults(records).concat(unreadFaults()), said = [];
   const i = process.argv.indexOf('--base'), ref = i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'origin/main';
   let base = null; try { base = Object.fromEntries(['engine.js', 'engine3d.js'].map(f => [f, require('./resized.js').resized(f, execFileSync('git', ['-C', ROOT, 'show', ref + ':engine/' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }), fs.readFileSync(path.join(ROOT, 'engine', f), 'utf8'))])); }   /* its two that name each other: the walking and the 3D camera */
   catch (e) { F.push('the engine at ' + ref + ' could not be read, so the switch-off page was held to nothing: fetch it first (git fetch origin), or name with --base a commit this clone holds'); }
@@ -203,7 +204,9 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
     const s = await off.ev(() => ({ on: typeof DIAGON === 'undefined' ? null : DIAGON.size, pad: document.querySelectorAll('.dpad button[data-d]').length, blank: document.querySelectorAll('.dpad .blank').length }));
     if (s.on !== 0) F.push('with no DIAGTAKE ' + (s.on === null ? 'the engine has no switch (DIAGON)' : s.on + ' kind(s) step diagonally') + ', and nobody does until a world asks');
     if (s.pad !== 4 || s.blank !== 5) F.push('with no DIAGTAKE the pad has ' + s.pad + ' buttons and ' + s.blank + ' blanks, and it has 4 and 5');
-    if (base) { const was = await open({ engine: base, bike: true }), [a, b] = [await off.ev(everyStep), await was.ev(everyStep)];
+    if (base) { const was = await open({ engine: base, bike: true }), told = g => g.ev(() => typeof OUTLBAD === 'undefined' ? [] : OUTLBAD), news = unread(await told(was), await told(off)),
+        not = news ? await off.ev(() => Object.keys(OUTLINES)) : [], [a, b] = [await off.ev(everyStep, not), await was.ev(everyStep, not)];
+      if (news) said.push('NOT ASKED, the engine at ' + ref + ' not knowing ' + news.join(', ') + ' and so standing no building there: single steps in ' + not.join(', '));
       if (a.n < 400) F.push('only ' + a.n + ' steps were asked of the worlds, too few to say they are the base\'s');
       if (a.s !== b.s) F.push('with no DIAGTAKE a single step is not ' + ref + '\'s: ' + a.n + ' steps asked and ' + b.n + ' there');
       const [c, d] = [await walk(off), await walk(was)]; same('with no DIAGTAKE a walk by the keys and the pad', c, d); baseWalk = d;
