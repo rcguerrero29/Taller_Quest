@@ -1835,15 +1835,17 @@ function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world],G=[];(L||[])
                        last, once it is whole, what t3WalkThingSee asks of its things (t3WalkHulls)
      t3WalkMade(g)     makes whatever of it is not made yet, now, until it is whole
      t3WalkWake()      once a frame, the camera set and the light not yet: every shop IN THE FRAME (t3WalkBox) is made, now, whole, so none
-                       is ever seen half made, however he came there; of those within `near` of what the camera looks at and
-                       not finished, the nearest is made one step further, so by the time he has walked to it, it stands. One out of the frame and more than
-                       `hide` away is not drawn; its round bounds, which the library asks, are half as wide again as the shop
+                       is ever seen half made, however he came there; of those within `near` of what the camera looks at, the
+                       nearest not whole is made one step further, so by the time he has walked to it, it stands. One out of the
+                       frame and more than `hide` away is not drawn: the round bounds the library asks by are wider than the shop, and
+                       let a shop just out of the frame be drawn for nothing
      t3WalkRest(g)     takes what the shop holds off the graphics card. The shape itself is kept, and goes up again by itself the first
                        time it is drawn: done past `far`, and to every shop of a place he leaves (t3Reuse, t3Build)
    `near` is past where the frame reaches at the game's camera (31 tiles at 16:9, 37 at 21:9), with some to spare for a motorbike, and all
-   three are counted in what the zoom shows. WHAT DOES NOT WAIT: its squares, its walls, its keeper and its place on the map (engine.js, which asks no mesh); and its
-   doors, which open and shut for whoever passes by the same count, so its leaves, once hung, are found where they should be. The pieces are made
-   in the one order always, for where two faces lie at one depth the later made is the one seen. A world with no such shop does nothing here. */
+   three are counted in what the zoom shows. WHAT DOES NOT WAIT: its squares, its walls, its keeper and its place on the map (engine.js,
+   which asks no mesh); and its doors, which open and shut for whoever passes by the same count, so its leaves, once hung, are found where
+   they should be. The pieces are made in the one order always, for where two faces lie at one depth the later made is the one seen. A
+   world with no such shop does nothing here. */
 const T3WALKWAKE=Object.freeze({step:120,near:42,far:54,hide:12});
 function* t3WalkMake(g,s){const R=t3WalkRoom(s);for(const p of ["floor","back","left","right"]){yield* t3WalkBake(g,p,R[p]);yield;}
   const f=t3WalkFront(s);yield;for(const p of ["front","roof"]){yield* t3WalkBake(g,p,f[p]);yield;}
@@ -1855,9 +1857,9 @@ function t3WalkBox(s){const X=s.block.map(q=>q[0]),Z=s.block.map(q=>q[1]),m=0.8;
 function t3WalkRest(g){g.traverse(m=>{if(m.isMesh)m.geometry.dispose();});g.userData.rest=true;}
 function t3WalkLeave(grp){const G=grp&&grp.userData.shops;if(G)G.forEach(t3WalkRest);}
 function t3WalkWake(){const G=T3.group&&T3.group.userData.shops;if(!G)return;const W=T3WALKWAKE,zf=Math.max(1,camZoomF()),[x,y]=focusXY(),at=new THREE.Vector3(x+0.5,0,y+0.5);T3.cam.updateMatrixWorld();
-  const F=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(T3.cam.projectionMatrix,T3.cam.matrixWorldInverse));let next=null,best=W.near*zf;
+  const F=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(T3.cam.projectionMatrix,T3.cam.matrixWorldInverse));let next=null,best=Infinity;
   G.forEach(g=>{const u=g.userData,B=u.box=u.box||t3WalkBox(u.walkin),d=B.distanceToPoint(at),seen=F.intersectsBox(B);g.visible=seen||d<=W.hide*zf;
-    if(g.visible)u.rest=false;if(seen)t3WalkMade(g);if(d>W.far*zf&&!g.visible){if(!u.rest)t3WalkRest(g);}else if(u.make&&d<=best){best=d;next=g;}});
+    if(g.visible)u.rest=false;if(seen)t3WalkMade(g);if(d>W.far*zf&&!g.visible){if(!u.rest)t3WalkRest(g);}else if(u.make&&d<=W.near*zf){const k=d+(u.whole?1e4:0);if(k<best){best=k;next=g;}}});   /* one that is whole already waits for those that are not */
   if(next)t3WalkMade(next,true);}
 /* what stands between him and the camera, and is lifted while he is inside. In the shop's frame the camera is out the front, to the
    right, out the back or to the left, in quarters `q`; the wall it looks through is lifted while it stands within a third of a turn of
