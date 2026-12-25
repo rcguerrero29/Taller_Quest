@@ -2417,3 +2417,20 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Measured.** Ridden straight 8.33 squares a second, on a diagonal 8.32. On one square, facing a diagonal and facing straight: 280 draw calls over the frame's passes, 55126 triangles and 117 meshes, both.
 - **Not done.** Rounded corners, leaning, the front wheel steering, free steering: the way it faces is kept as an angle, so they have one place to write. A change of way while riding is still at
   once. At a corner between two straight ways the wheels still miss the last few hundredths of a square of the step before, as they did.
+
+### 2026-12-25 · a neck as short and as thick as you like, seen from behind (mq-v398)
+
+- **Asked.** Seen from behind, a person's neck looks far too long: let it thicken toward the skull, or give a slider that puts it right.
+- **Measured.** From straight behind, short haired, the neck between hair and collar showed 41 % of the head's height on the round head (40 % on the oval and the
+  square), where a real one shows a quarter to a third; and it was 27 % as wide as the head, one width all the way up, where a real one runs into the skull nearly as wide as its base.
+- **Built.** Two sliders in the character maker's neck group (`BODYCHOICE`, `engine/engine.js`). *Length of the neck* is every head's now, the round one's too, and goes down to 0.2, where it
+  went to 0.6 on the heads with a jaw. *Neck: how much it thickens toward the head* (`neckf`, 0 to 1) is new: a little wider at its narrowest, a lot where it runs into the skull, and again at the
+  collar (`NECK`, `engine/engine3d.js`: `waist`, `head`, `spread`), never wider than the back of the skull, and no wider down the collar than the shirt has room for. The plain body far away follows both.
+- **Nothing is changed for anybody yet.** `NECKSTART` (`engine/engine.js`) is the one line that says what neck a person has whose sliders nobody moved, with the numbers of the three looks that were
+  drawn beside today's. It moves what the middle of the length's slider draws, not the number a look has saved, because a saved look says 1 even where nobody touched it.
+- **On the way.** On a short neck the bottom of a raised hood went down through its own collar and showed its lining behind; its foot stays at the collar now. So an oval or a square head that
+  already had a neck shorter than 1, with a hood on it, is drawn a little differently round the foot of the hood.
+- **Checked.** `test/lib/heads.js`: sentences 21 to 24 are new, red first on the engine before, and 7, 16 and 17 are asked at the ends of the two sliders too; `--base <ref>` compares every point of dressed
+  people with the engine at a git ref. The light body's neck is asked along its edges, not only at its corners. The three other starts were each tried in a copy: every sentence holds with them.
+- **Not done.** The plain body far away still takes no notice of the thickness slider (`neckw`), as before. Looking far down on the shortest neck, the chin dips into the shirt, as it did at the
+  shortest neck a head with a jaw could have, and by more; the mouth stays in view.

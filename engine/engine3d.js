@@ -3194,11 +3194,11 @@ function bodyMake(skel,lk,build){
       const v=new THREE.Shape();v.moveTo(-0.32*tw,0);v.lineTo(0.32*tw,0);v.lineTo(0,-0.42*len);v.closePath();
       part("spine",new THREE.ShapeGeometry(v),"collar","#F2F1EA",0,top,fz);
       part("spine",new THREE.BoxGeometry(0.13*tw,0.62*len,0.012*tw),"necktie","#8E2F3C",0,top-0.36*len,fz+0.006*tw);}}
-  /* his neck, and where his head sits on it: ROUNDNECK up on the round head, and on a head with a jaw as far as his own choice of
-     neck says; a little ahead of his neck's joint, so his ear stands over the middle of his shoulder. The neck itself is one part
+  /* his neck, and where his head sits on it: ROUNDNECK up on the round head, and on a head with a jaw 0.25 and its own
+     lift, and each as much more or less as his own choice of length says (neckUp); a little ahead of his neck's joint, so his ear stands over the middle of his shoulder. The neck itself is one part
      held by two joints (HIS NECK, A PART OF ITS OWN), made with his skull below, since the two run into each other */
   const REAL=C.face!=="round"&&!!HEADSET[C.face],HF=headForm(C.face,C);
-  J.head.position.y+=(REAL?0.25*C.neckl+HF.S.lift:ROUNDNECK)*skel.head;J.head.position.z+=HEADALL.fwd*skel.head;
+  J.head.position.y+=neckUp(HF.S,C)*skel.head;J.head.position.z+=HEADALL.fwd*skel.head;
   /* the head sits on its joint, its centre 0.7 of a radius above it. The eyes sit where the card has them, a little above the
      middle of the face; the nose under them and between them, a shade off his skin and standing a little proud of the face,
      so it is seen from the front by its colour and from the side by its shape. The hair is the cut's (BODYPART.cut) */
@@ -3223,7 +3223,7 @@ function bodyMake(skel,lk,build){
   /* where the skin is for a spot given from in front (x across, y up) or from the side (y up, z forward) */
   const frontZ=(x,y)=>{let z=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);z=Math.sqrt(Math.max(0.01,R*R-x*x-y*y));}return z;};
   const sideX=(y,z)=>{let x=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);x=Math.sqrt(Math.max(0.01,R*R-y*y-z*z));}return x;};
-  {const N=neckForm(HF,C.neckw,J.head.position.y/r+0.7,J.head.position.z/r,tw/r,td/r),sc=new THREE.Color(lk.skin),sh=chinShadeCol(lk.skin),dark=NECK.shade*(REAL?1:C.chinshade),q=["r","g","b"].map(k=>sc[k]>0?sh[k]/sc[k]-1:0);
+  {const N=neckForm(HF,C.neckw,C.neckf,J.head.position.y/r+0.7,J.head.position.z/r,tw/r,td/r),sc=new THREE.Color(lk.skin),sh=chinShadeCol(lk.skin),dark=NECK.shade*(REAL?1:C.chinshade),q=["r","g","b"].map(k=>sc[k]>0?sh[k]/sc[k]-1:0);
     /* a part from a form kept in head radii: its points made his size, and the shadow under his chin a tint over his skin */
     const made=F=>{const g=new THREE.BufferGeometry(),P=new Float32Array(F.pos.length),K=new Float32Array(F.pos.length);for(let i=0;i<P.length;i++){P[i]=F.pos[i]*r;K[i]=1+q[i%3]*dark*F.dark[(i-i%3)/3];}
       g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(F.nor),3));g.setAttribute("color",new THREE.BufferAttribute(K,3));g.setIndex(Array.from(F.index));return g;};
@@ -3231,7 +3231,7 @@ function bodyMake(skel,lk,build){
     const ng=made(N),n=N.top.length,ji=new Uint16Array(n*4),jw=new Float32Array(n*4);for(let i=0;i<n;i++){ji[4*i+1]=1;jw[4*i]=1-N.top[i];jw[4*i+1]=N.top[i];}
     ng.setAttribute("skinIndex",new THREE.BufferAttribute(ji,4));ng.setAttribute("skinWeight",new THREE.BufferAttribute(jw,4));
     const nm=part("neck",ng,"skin",lk.skin,0,0,0,null,THREE.SkinnedMesh);nm.material.vertexColors=true;root.updateMatrixWorld(true);M.held=new THREE.Skeleton([J.neck,J.head,J.spine]);nm.bind(M.held);}
-  M.r=r;M.hc=hc;M.hair=lk.hair;
+  M.r=r;M.hc=hc;M.hair=lk.hair;M.sunk=Math.max(0,1-neckLong(C.neckl))*0.25*r;   /* how much nearer his collar his head sits than on a neck of length 1 (mq-v398): a raised hood's foot reads it */
   /* WHERE HAIR DRAWN APART FROM A SHELL GOES. M.near: a spot drawn round a head as deep as it is tall, in head radii, where it lies on
      his (HF.near). M.torso: how far from the middle of his head, front to back, his clothes stand at a height and a side (s 1 his
      front, -1 his back), over his chest and his shoulders, so hair that falls past them lies on them, whatever his build; with a
@@ -3486,10 +3486,11 @@ function hoodMake(M,o){const{J,part,r,hc}=M,jt=J[o.joint],hj=J.head,NR=24,NC=36,
   R*=F.over;const deep=Math.min(1,(R+rear*F.over+F.room*r)/(2*R));   /* and drawn in behind to the back of his skull, or his hair's, as his head is (the front of it stays) */
   const top=Math.acos(Math.max(-1,Math.min(1,F.brow*r/R))),foot=Math.PI*0.62;   /* the opening's top (its brow), and where the dome turns down to the collar */
   const fw=th=>th<top?0:F.open*Math.sqrt(Math.min(1,(th-top)/0.45))*(1-hsm(foot,Math.PI,th))+o.gap*hsm(foot,Math.PI,th);
+  const low=th=>hsm(Math.PI*0.62,Math.PI*0.86,th);   /* on a shorter neck its foot stays where the collar is and only its sides are drawn in, or the bottom of the dome goes down through the collar and shows its lining */
   const up=[],pin=[],tone=[],back=new THREE.Vector3(0,0.6,-0.8).normalize();
   for(let i=0;i<=NR;i++){const th=Math.PI*i/NR,w=fw(th),s=hsm(foot,Math.PI,th);
     for(let j=0;j<=NC;j++){const ph=w+(2*Math.PI-2*w)*j/NC,d=new THREE.Vector3(Math.sin(th)*Math.sin(ph),Math.cos(th),Math.sin(th)*Math.cos(ph));
-      const p=c.clone().addScaledVector(d,R*(1+F.peak*hsm(0.5,1,d.dot(back))));p.z=c.z+R-(c.z+R-p.z)*deep;const q=new THREE.Vector3(o.rx*Math.sin(ph),o.y-0.01*M.H,o.rz*Math.cos(ph));   /* its foot a little inside the collar, so the two edges do not lie on each other */
+      const p=c.clone().addScaledVector(d,R*(1+F.peak*hsm(0.5,1,d.dot(back))));p.z=c.z+R-(c.z+R-p.z)*deep;p.y+=M.sunk*low(th);const q=new THREE.Vector3(o.rx*Math.sin(ph),o.y-0.01*M.H,o.rz*Math.cos(ph));   /* its foot a little inside the collar, so the two edges do not lie on each other */
       p.lerp(q,s);
       /* behind and at his sides it comes down to the collar no narrower than the collar is, so no rim of it stands out under the hood */
       if(s>0){const w=Math.hypot(p.x/o.rx,p.z/o.rz),b=hsm(0.3,-0.2,Math.cos(ph))*hsm(0,0.6,s);if(w>1e-3&&w<1){const k=1+b*(1/w-1);p.x*=k;p.z*=k;}}
@@ -3708,21 +3709,30 @@ const headForm=(face,C)=>{const S=HEADSET[face]||HEADSET.round,c=S===HEADSET.rou
      sink              from this height up it draws in, to end inside the skull
      rings around      the heights its points stand at (over the collar, in shares of the way up to the skull; then in the skull), and how many round it
      room              how much of his shirt's half width and half depth its foot may fill: on a narrow body it draws in on its way down, so it goes into his shirt
+     waist head spread his choice of thickening at its most (mq-v398): how much wider to each side his neck is at its narrowest, where it runs into his skull,
+                       and again at his collar, where it goes over into his shoulders; most: and no wider than the back of his skull is there;
+                       far: how much wider the plain neck of the light body, one width all the way, is then
      shade             how much of the shadow under his chin lies on it, at his choice of 1 */
-const NECK=Object.freeze({foot:-0.11,top:0.02,nape:0.5,chin:0.12,sink:-0.75,shade:0.35,around:28,room:0.82,
+const NECK=Object.freeze({foot:-0.11,top:0.02,nape:0.5,chin:0.12,sink:-0.75,shade:0.35,around:28,room:0.82,waist:0.14,head:0.48,spread:0.1,most:0.61,far:0.25,
   rings:Object.freeze([-0.2,-0.3,-0.4,-0.48,-0.56,-0.64,-0.72,-0.8,-0.88,-0.96,-1.05]),HW:64,HH:44});
-const neckForm=(H,nk,hy,hz,tw,td)=>{const S=H.S,N=NECK,val=H.val,nw=S.neckw*nk,nd=S.neckd*(0.4+0.6*nk),   /* a thicker neck widens more than it deepens */
+/* how far up his neck's joint his head sits, in head radii, by his choice of length: at its 1 ROUNDNECK on the round head, and 0.25 and its own `lift` on the others */
+const neckUp=(S,C)=>{const n=neckLong(C.neckl===undefined?1:C.neckl);return S===HEADSET.round?ROUNDNECK+0.25*(n-1):0.25*n+S.lift;};
+const neckForm=(H,nk,nf,hy,hz,tw,td)=>{const S=H.S,N=NECK,val=H.val,nw=S.neckw*nk,nd=S.neckd*(0.4+0.6*nk),   /* a thicker neck widens more than it deepens */
     fw=Math.min(nw,N.room*tw),fb=Math.max(N.foot-nd,-N.room*td),ff=Math.min(N.foot+nd,N.room*td),fd=(ff-fb)/2,foot=(fb+ff)/2-hz;   /* and no more of it goes down his collar than his shirt has room for: `tw` by `td`, half as wide and half as deep as his shirt */
-  return headKeep(H.necks,[nk,hy,hz,fw,fd,foot].map(v=>v.toFixed(4)).join(),()=>{
+  return headKeep(H.necks,[nk,nf,hy,hz,fw,fd,foot].map(v=>v.toFixed(4)).join(),()=>{
   const mid=y=>{let t=(y+hy)/(hy-0.55);t=t>1.25?1:t>0.75?t-(t-0.75)*(t-0.75):Math.max(0,t);return foot+(N.top-foot)*t;};
+  /* how far down his neck a height is, 0 in his skull to 1 in his collar; and how wide his neck is there to each side: the post, and what his
+     choice of thickening lays on it, the more the nearer his skull, and a little again where it goes down to his shoulders */
+  const down=y=>hsm(N.sink,0.1-hy,y),half=(y,t)=>{const w=nw+(fw-nw)*t;if(!nf)return w;const m=Math.max(w,N.most),a=Math.min(m-w,nf*N.waist),b=Math.min(m-w,nf*N.head);
+    return Math.min(w+a+(b-a)*hsm(0.2-hy,-0.55,y)+nf*N.spread*hsm(0.5-hy,0.1-hy,y),m+(Math.max(w,N.room*tw)-m)*t);};
   /* the joined field at a point: how far out of the joined skin it is, and in hf how much of the neck there is there, 0 to 1 */
-  let hf=0;const both=(x,y,z)=>{const Z=z-mid(y),q=Math.sqrt(x*x+Z*Z)||1e-6,cz=Z/q,bk=hsm(0.1,-0.9,cz),fr=hsm(0,0.9,cz),k=S.join+(N.nape-S.join)*bk+(N.chin-S.join)*fr,t=hsm(N.sink,0.1-hy,y),sx=x/q/(nw+(fw-nw)*t),sz=cz/(nd+(fd-nd)*t),
+  let hf=0;const both=(x,y,z)=>{const Z=z-mid(y),q=Math.sqrt(x*x+Z*Z)||1e-6,cz=Z/q,bk=hsm(0.1,-0.9,cz),fr=hsm(0,0.9,cz),k=S.join+(N.nape-S.join)*bk+(N.chin-S.join)*fr,t=down(y),sx=x/q/half(y,t),sz=cz/(nd+(fd-nd)*t),
       e=q-1/Math.sqrt(sx*sx+sz*sz)+(y>N.sink?(y-N.sink)*(y-N.sink):0),l=Math.sqrt(x*x+y*y+z*z),b=l-l/val(x,y,z),h=hf=Math.max(0,Math.min(1,0.5+0.5*(b-e)/k));return b+(e-b)*h-k*h*(1-h);};
   const E=0.004,nrm=(x,y,z,o)=>{const u=both(x,y,z);o[0]=both(x+E,y,z)-u;o[1]=both(x,y+E,z)-u;o[2]=both(x,y,z+E)-u;const l=Math.hypot(o[0],o[1],o[2])||1;o[0]/=l;o[1]/=l;o[2]/=l;return o;};
   const dark=(x,y,z)=>{const Z=z-mid(y);return hsm(-0.5,0.9,Z/(Math.hypot(x,Z)||1))*hsm(-1.3,-0.7,y);},o=[0,0,0];
   /* his neck's points, in head radii in his neck's joint's frame: rings from inside his skull down to inside his collar */
   const R=N.rings.filter(y=>y>-hy+0.12).concat([-hy+0.05,-hy-0.35]),A=N.around,n=(A+1)*R.length,pos=new Float32Array(n*3),nor=new Float32Array(n*3),dk=new Float32Array(n),top=new Float32Array(n),ix=[];
-  for(let j=0;j<R.length;j++)for(let i=0;i<=A/2;i++){const y=R[j],a=2*Math.PI*i/A,s=Math.sin(a),c=Math.cos(a),zc=mid(y),t=hsm(N.sink,0.1-hy,y),r0=1/Math.hypot(s/(nw+(fw-nw)*t),c/(nd+(fd-nd)*t)),most=r0+0.06+0.3*(1-hsm(0,0.9,c))+0.75*hsm(0.1,-0.9,c);
+  for(let j=0;j<R.length;j++)for(let i=0;i<=A/2;i++){const y=R[j],a=2*Math.PI*i/A,s=Math.sin(a),c=Math.cos(a),zc=mid(y),t=down(y),r0=1/Math.hypot(s/half(y,t),c/(nd+(fd-nd)*t)),most=r0+0.06+0.3*(1-hsm(0,0.9,c))+0.75*hsm(0.1,-0.9,c);
     let q=Math.max(0.03,r0-(y>N.sink?(y-N.sink)*(y-N.sink):0)-0.02),d=0;for(let k=0;k<14&&q<most;k++){d=both(s*q,y,zc+c*q);if(d>-1e-3)break;q-=Math.max(-0.08,d);}q=Math.min(q,most);
     both(s*q,y,zc+c*q);const h=hf;q-=0.04*(1-hsm(0.3,0.5,h))+0.05*hsm(-0.2,0.5,c)*(1-hsm(0,0.12,h));   /* under his jaw it sinks further, so a far nod does not lay the two skins on each other */
     
@@ -6228,11 +6238,11 @@ function lightMake(skel,lk){const gw=garmentsOf(lk),jk=gw.includes("jacket")?GAR
     part("wrist_"+s,"ball","skin",lk.skin,0,-Lm.hand*0.5,0,Lm.hand,Lm.hand,Lm.hand);});
   const hx=Math.abs(at("upleg_l")[0])+Lm.leg,tw=Math.abs(at("shoulder_l")[0]),td=tw*0.85,sp=at("spine"),ch=at("chest"),nk=at("neck"),hd=at("head");
   /* his head stands as high and as far back as the full body's (his row of HEADSET, read and never worked out), so nothing of it moves when the full body takes over */
-  const C=lk.body||{},S=HEADSET[C.face]||HEADSET.round,up=(S!==HEADSET.round?0.25*(C.neckl||1)+S.lift:ROUNDNECK)*r,rear=S.back*r;J.head.position.y+=up;J.head.position.z+=HEADALL.fwd*r;hd[1]+=up;
+  const C=lk.body||{},S=HEADSET[C.face]||HEADSET.round,up=neckUp(S,C)*r,rear=S.back*r;J.head.position.y+=up;J.head.position.z+=HEADALL.fwd*r;hd[1]+=up;
   const onHead=(wears,col,y,x,h,front,back)=>part("head","ball",wears,col,0,y,(front+back)/2,x,h,(front-back)/2);
   part("hips","ball","trousers",trousers,0,0.01*H,0,hx,0.07*H,td*0.9);
   {const lo=-sp[1]-0.09*H*b.hang,hi=ch[1]+nk[1]+0.04*H;part("spine","cap","shirt",top,0,(lo+hi)/2,0,tw,(hi-lo)/4,td);}
-  {const room=NECK.room*td/r+NECK.foot*0.6,w=Math.min(hood?0.62:S.neckw,(hood?1:NECK.room)*tw/r),d=hood?Math.min(0.6,td/r):Math.min(S.neckd,room);part("neck","cap",hood?"hood":"skin",hood?top:lk.skin,0,hd[1]/2,NECK.foot*0.6*r,w*r,(hd[1]+S.neckw*r)/4,d*r);}   /* no wider or deeper than goes into its shirt, as the full body's (NECK.room); a raised hood comes down over it to his collar */
+  {const room=NECK.room*td/r+NECK.foot*0.6,w=Math.min(hood?0.62:S.neckw+(C.neckf===undefined?NECKSTART.neckf:C.neckf)*NECK.far,(hood?1:NECK.room)*tw/r),d=hood?Math.min(0.6,td/r):Math.min(S.neckd,room);part("neck","cap",hood?"hood":"skin",hood?top:lk.skin,0,hd[1]/2,NECK.foot*0.6*r,w*r,(hd[1]+S.neckw*r)/4,d*r);}   /* no wider or deeper than goes into its shirt, as the full body's (NECK.room); a raised hood comes down over it to his collar */
   /* the head as a ball flattened behind as the full body's skull is, its centre 0.7 of a radius over its joint as the full body's; the hair a cap over its crown and back */
   onHead("skin",lk.skin,0.7*r,r,r,r,rear);
   /* IN A HOODED JACKET (the owner's answers of 2026-11-26: the hood matters most here, where the light body stands in, turned
