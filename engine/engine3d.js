@@ -1513,6 +1513,11 @@ function t3WalkRuns(o,j,len){const R=[];let u=0;(o.shops||[]).filter(s=>s.edge==
 /* where the shop's frame stands: `x`,`z` in the world, `yaw`, and `in(wx,wy)` a point of the world in the frame, [x,z] */
 function t3WalkAt(s){const c=s.at(s.w/2,0),yaw=Math.atan2(s.out[0],s.out[1]),cs=Math.cos(yaw),sn=Math.sin(yaw);
   return {x:c[0],z:c[1],yaw,in:(wx,wy)=>{const a=wx-c[0],b=wy-c[1];return [a*cs-b*sn,a*sn+b*cs];}};}
+/* BY LAMPLIGHT (2026-12-25): at night the lamps on its walls light the room: its floor, walls, furniture and goods, warm, about as bright
+   as by day, so it is a lit shop from the street too; its front, which stands half in the street, less so, but for somebody in the
+   shop, who sees the inside of it (t3WalkSee says which). The wash of the hour on each,
+   for t3Light. By day and in the evening it is what everything else has. */
+const T3WALKLAMP=Object.freeze((r=>({floor:r,back:r,left:r,right:r,things:r,front:[1.15,1.05,0.95]}))([1.72,1.46,1.12]));
 /* one piece of the shop, a mesh of its own parts in its frame, its see-through parts (`a` under 1) and its lights (`lit`) children of it */
 function t3WalkPiece(g,part,parts){const K=t3WalkBake(g,part,parts);let k;do k=K.next();while(!k.done);return k.value;}
 /* the same, a step at a time (THE SHOPS OF A LONG STREET, below): it stops after every T3WALKWAKE.step parts baked, and hangs the piece in
@@ -1520,7 +1525,7 @@ function t3WalkPiece(g,part,parts){const K=t3WalkBake(g,part,parts);let k;do k=K
 function* t3WalkBake(g,part,parts){const bare=q=>{const r=Object.assign({},q);delete r.lit;delete r.fine;delete r.skin;return r;},N=T3WALKWAKE.step;
   const geo=function*(L){const B=[];for(let i=0;i===0||i<L.length;i+=N){if(i)yield;B.push(t3BakeParts(L.slice(i,i+N).map(bare),tc,null));}
     const b=new THREE.BufferGeometry();[["position","pos"],["normal","nor"],["color","col"]].forEach(([k,f])=>{const A=new Float32Array(B.reduce((n,q)=>n+q[f].length,0));let u=0;B.forEach(q=>{A.set(q[f],u);u+=q[f].length;});b.setAttribute(k,new THREE.BufferAttribute(A,3));});return b;};
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true}),m=new THREE.Mesh(yield* geo(parts.filter(q=>!q.lit&&!(q.a<1))),mat);T3.tintables.push(mat);m.userData={part};
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true}),m=new THREE.Mesh(yield* geo(parts.filter(q=>!q.lit&&!(q.a<1))),mat);T3.tintables.push(mat);m.userData={part};if(T3WALKLAMP[part])mat.userData={lamp:part};   /* a copy of it, see-through, carries this with it */
   const see=parts.filter(q=>q.a<1),lit=parts.filter(q=>q.lit);
   if(see.length){const k=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false}),c=new THREE.Mesh(yield* geo(see),k);T3.tintables.push(k);c.userData={glass:true};m.add(c);}
   if(lit.length){const c=new THREE.Mesh(yield* geo(lit),new THREE.MeshBasicMaterial({vertexColors:true}));c.userData={lit:true};if(lit.some(q=>q.it!==undefined))c.userData.goods=true;m.add(c);}
@@ -2101,6 +2106,9 @@ function t3WalkWake(){const G=T3.group&&T3.group.userData.shops;if(!G)return;con
    own arches lay over the front, so the shop could not be seen from its own street. With him in the shop or before it (t3WalkBefore) and
    the camera toward its front, whatever other building is in the way goes as clear as the shop's own does round him, T3WALKGLASS, its
    panes and lights with it. Worked out once for each building, after all the shops, so two shops in one building do not undo each other.
+   AS ONE FILM (2026-12-25): its walls, bays, tiles and back, each let through a little, lay over the shop as a fog. So a building on its
+   way to that is first laid in depth alone, with no colour (t3WalkFilm), and only the nearest of it is coloured; and it comes after
+   whatever else is glass, so that nothing behind it is lost.
    THE DRONE over the shop is over its roof: nobody is inside because of it, and the shop stays shut under it. */
 /* is a square before the shop: in it, or on the street out to T3WALKNEAR[0] from its front and T3WALKNEAR[1] past its ends */
 const T3WALKNEAR=Object.freeze([6,1.5]);
@@ -2111,6 +2119,9 @@ function t3WalkFade(m,o){m.visible=o>0;if(!m.visible)return;
   [m].concat(m.children).forEach(k=>{const u=k.userData;if(!k.isMesh)return;if(u.glass){if(u.a0===undefined)u.a0=k.material.opacity;k.material.opacity=u.a0*o;return;}
     if(o>=1){if(u.whole3){k.material=u.whole3;k.renderOrder=0;}return;}
     if(!u.fade3){u.whole3=u.solid3||k.material;u.fade3=u.whole3.clone();u.fade3.transparent=true;}u.fade3.color.copy(u.whole3.color);u.fade3.opacity=o;k.material=u.fade3;k.renderOrder=1450;});}
+function t3WalkFilm(b,on){const u=b.userData;if(on&&(!u.film3||u.film3.parent!==T3.group)){const m=u.film3=new THREE.Mesh(b.geometry,new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false}));   /* beside the building, not in it: nothing that reads a building's panes meets it, and no look is stopped by it */
+    m.position.copy(b.position);m.rotation.copy(b.rotation);m.scale.copy(b.scale);m.renderOrder=1502;m.raycast=()=>{};T3.group.add(m);}
+  if(u.film3)u.film3.visible=on;if(on)b.renderOrder=1503;}
 function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.userData&&o.userData.walkin);if(!G.length)return;const [tx,ty]=focusTile(),now=performance.now(),own=new Map(),near=new Set();let ask;const still=()=>ask===undefined?(ask=bodyStill()):ask;
   G.forEach(g=>{const s=g.userData.walkin,inn=!DRONE.on&&s.has(tx,ty),sill=inn&&s.door[0]===tx&&s.door[1]===ty,b=T3.group.children.find(o=>o.userData&&o.userData.building&&o.userData.outline===g.userData.outline),
       q=((Math.round((T3.yaw-g.rotation.y)/(Math.PI/2))%4)+4)%4,cut=!!b&&!!b.userData.solid3&&b.material===b.userData.glass3;
@@ -2118,7 +2129,7 @@ function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.u
       to=(k,want)=>{const v=V[k]===undefined?want:V[k];return V[k]=v===want||jump||still()?want:v<want?Math.min(want,v+by):Math.max(want,v-by);};   /* `still` is asked of the page only when something has to move */
     g.userData.seen={x:tx,y:ty,yaw:T3.yaw,t:now,v:V};
     const inside=to("in",inn?1:0),faces=n=>Math.cos(T3.yaw-g.rotation.y-n*Math.PI/2),part={},was0={};   /* how squarely the camera looks through side `n`, 1 to -1 */
-    g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors")return;if(p!=="roof"&&n<0){m.visible=true;return;}was0[p]=V[p];
+    g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors")return;if(p!=="roof"&&n<0){m.visible=true;return;}was0[p]=V[p];if(p==="front")(m.userData.whole3||m.userData.solid3||m.material).userData.lamp=inn?"back":p;   /* grep "BY LAMPLIGHT" */
       part[p]=to(p,inn&&(p==="roof"||faces(n)>0.5||(sill&&n===0&&faces(0)>-0.5))?1:0);});t3WalkDoorTick(g,s);
     if(b)own.set(b,Math.max(own.get(b)||0,inside));if(!DRONE.on&&faces(0)>0.5&&t3WalkBefore(s,tx,ty))near.add(b);
     const gl=cut&&!inn;g.traverse(m=>{const u=m.userData;if(!m.isMesh||u.glass||u.lit)return;if(gl&&!u.glass3){u.solid3=u.whole3||m.material;const c=u.solid3.clone();c.transparent=true;c.opacity=u.part==="roof"||T3WALKSIDE.includes(u.part)?T3WALKTHRU:T3GHOST;c.depthWrite=false;u.glass3=c;}
@@ -2132,7 +2143,7 @@ function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.u
     if(inn)t3WalkThingSee(g,s,q);});
   T3.group.children.forEach(b=>{const u=b.userData;if(!u||!u.building||!u.glass3)return;const cut=b.material===u.glass3,want=cut&&[...near].some(o=>o!==b),dt=now-(u.thinT||0);
     u.thinT=now;u.thin=!want?0:dt>1000||still()?1:Math.min(1,(u.thin||0)+dt/T3WALKMS);const k=Math.max(u.thin,cut&&own.get(b)||0);
-    u.glass3.opacity=T3GHOST+(T3WALKGLASS-T3GHOST)*k;b.children.forEach(c=>{c.visible=!(cut&&k>0.5);});});}
+    u.glass3.opacity=T3GHOST+(T3WALKGLASS-T3GHOST)*k;t3WalkFilm(b,cut&&k>0);b.children.forEach(c=>{c.visible=!(cut&&k>0.5);});});}
 /* ═══════════ STRUCTURES IN 3D (mq-v356; slice 1b of the shaping step, confirmed on 2026-12-11) ═══════════
    engine.js (grep "STRUCTURES STOOD IN A WORLD") stands each structure of STRUCT[world] on the walk: its parts already placed
    in the world (structParts: each part's x and z are the world's x and y, y is up, a tile (x,y) spans x..x+1 and y..y+1, the
@@ -7490,6 +7501,7 @@ function t3Light(){
   T3.tint.set(tint);
   T3.scene.background.set(bg);
   T3.tintables.forEach(m=>m.color.copy(T3.tint));
+  if(night&&OUTL[world])T3.tintables.forEach(m=>{const k=m.userData.lamp;if(k)m.color.setRGB(...T3WALKLAMP[k]);});   /* a shop walked into has its lamps lit (grep "BY LAMPLIGHT") */
 }
 function draw3d(){ /* returns true when it rendered; false → caller falls back */
   if(T3.fail)return false;

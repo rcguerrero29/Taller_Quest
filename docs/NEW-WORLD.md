@@ -670,7 +670,8 @@ whatever its building's. `top:"tiles"` is a sloped roof between two end walls, `
 over the middle, `"steps"` the same rising in steps. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
 frames and the furniture; `floor` and `inner` the boards and the plaster. Its `name` is written in raised letters lit from within: every
 capital from A to Z has a shape, and a letter that has none, an accented one too, is refused. With no `goods` a shelf, a table or a counter
-stands empty; `goods` on the counter gives it a case of glass. A shelf stands with its back to the wall it runs along: of two, the longer.
+stands empty; `goods` on the counter gives it a case of glass. By night its lamps light it. In the flat cameras
+what stands in it is plain blocks, and the wall nearest whoever looks is let down while the person played is in the shop. A shelf stands with its back to the wall it runs along: of two, the longer.
 
 *Clothes and bags.* `shirts`, `trousers` and `dresses`, `handbags`, `backpacks` and `marketbags` go on a counter, a shelf or a table as bread
 does, folded or stood up; and four things are made for them. A `rail` is what goods hang from: clothes on hangers, side on and some facing
