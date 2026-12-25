@@ -6,7 +6,7 @@
    step and then the shop's own look (t3WalkSee), with the angle of both leaves and the nearest body noted in each; the keys are the
    browser's own. The dog of D4 follows by the engine's own rule (critUpdate, kept from before the page stills it) and a person who
    wanders steps at the engine's own pace. The motorbike of D6 stands on pages of its own.
-   PLANTED: see the list at the foot of the file. */
+   The faults planted are listed at the foot of the file. */
 const OPENED = 85, BODY = 0.2, PACE = 240;
 const sh = v => JSON.stringify(v), r2 = v => Math.round(v * 100) / 100;
 
@@ -31,7 +31,7 @@ const cuts = L => L.filter(f => f[3] < BODY - 1e-3).sort((a, b) => a[3] - b[3])[
 const hung = async g => (await g.ev(() => { const L = __leaves(); return L.length === 2 && L[0].userData.leaf === -1 && L[1].userData.leaf === 1; }));
 const SIDES = [['straight up from the street', [12, 20, 'up'], ['ArrowUp'], 2600], ['on the diagonal from the left', [8, 18, 'up'], ['ArrowUp', 'ArrowRight'], 2400], ['on the diagonal from the right', [16, 18, 'up'], ['ArrowUp', 'ArrowLeft'], 2400], ['along the front from the left', [7, 15, 'right'], ['ArrowUp', 'ArrowRight'], 2600], ['along the front from the right', [17, 15, 'left'], ['ArrowUp', 'ArrowLeft'], 2600]];
 
-module.exports = { lane: 'doors', ready: false, sentences: [
+module.exports = { lane: 'doors', ready: true, sentences: [
   { says: 'D1 · two leaves of glass in dark frames, each hung on its own side of the doorway, together filling its one square with no more than 0.04 between them, shut in the plane of the front',
     node: ({ E, F, building, WALK, turned, stand }) => { for (let k = 0; k < 4; k++) { const at = 'D1 · side ' + k + ': ', { s, groups } = stand(E, turned(building(WALK), k)), g = groups[0], w = s.shops[0], X = E.t3WalkDoorX(w), T = E.THREE;
       const L = g.children.filter(m => m.userData.part === 'doors').sort((a, b) => a.userData.leaf - b.userData.leaf); if (L.length !== 2 || L.some(m => !m.isGroup) || L[0].userData.leaf !== -1 || L[1].userData.leaf !== 1) { F.push(at + L.length + ' leaves hang, and they are two groups, leaf -1 and leaf 1'); continue; }
@@ -120,3 +120,15 @@ module.exports = { lane: 'doors', ready: false, sentences: [
       try { await rest(g, 12, 20, 'up'); const L = (await keyed(g, ['ArrowUp'], 2700)).concat(await film(g, 1500)), full = Math.max(...L.map(f => f[1])), mid = L.find(f => f[1] !== 0 && f[1] !== full); if (full < OPENED) F.push('D8 · with less motion asked for they never opened'); if (mid) F.push('D8 · with less motion asked for they stood at ' + r2(mid[1]) + ' degrees on the way'); if (!shut(L[L.length - 1])) F.push('D8 · with less motion asked for they never shut'); const c = cuts(L); if (c) F.push('D8 · a leaf came ' + r2(c[3]) + ' from him'); } finally { await g.pp.emulateMedia({ reducedMotion: 'no-preference' }); }
       await rest(g, 12, 20, 'up'); const L = await film(g, 1500, 16, 'if(t===0)__put(12,14)'); if (new Set(L.map(f => r2(f[1]))).size < 8) F.push('D8 · with motion asked for they no longer swing'); } },
 ] };
+/* PLANTED (2026-12-25, 23 faults, each alone in a copy outside the repository, run there as `node test/lib/walkin.js --only doors`;
+   every one red, under its own sentence):
+   D1  a leaf 0.45 wide (0.09 between them); hinged 0.1 out; pale frames.
+   D2  turned the other way (into the room); one leaf left shut.
+   D3  opened only from 1.2 away (32 degrees when he came); no slack at the edge and no wait (they turned about 8 times); never shut; a
+       fixed part of the swing each frame in place of the time passed (open after 68 ms on a fast machine).
+   D4  nobody asked for before a swing; the dogs left out; the keeper at her post counted as somebody near; opened to 57 degrees only.
+   D5  two keys take him along the wall, as before.
+   D6  no stop for a rider; the rider stopped where two keys should take him on past; left in front of them; rolled back in through
+       them; a rider inside never let out; opened for a rider outside; the boot not told of the doorway.
+   D7  turned in every frame, moving or not (408 times in 200 frames).
+   D8  the wish for less motion not asked. */
