@@ -20127,7 +20127,10 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   /* ---- THE STARTING BODIES (mq-v397) ---- the list of bodies a person may be drawn from, the one place that says which, and that no look, pack or
      file of the game comes to another than today's; and that every other body is whole, sewn shut, rides, walks and takes every choice: test/lib/bodies.js, in plain node on the engine's own text, so it is asked once and needs no
      person in this world to stand as a body. That today's is what it was at the base is asked by its own run, with --base */
-  fails.push(...require('./lib/bodies.js').ask(null, n => console.log('  bodies: ' + n)).map(m => 'bodies: ' + m));
+  /* it reads the engine's files and no page, so its answer is the same whichever world was opened, and it takes two minutes or more: it is asked where the game itself is, and
+     the worlds made only to be measured (test/gauge.js, test/horno.js) say they left it to that run and ask nothing twice (2026-12-25) */
+  if (/(^|\/)content\/(gauge|horno)\//.test(path.resolve(idx).split(path.sep).join('/'))) console.log('  COUNT-ONLY: the starting bodies are asked once, where the game itself is opened, and not again in this world');
+  else fails.push(...require('./lib/bodies.js').ask(null, n => console.log('  bodies: ' + n)).map(m => 'bodies: ' + m));
 
   /* ---- THE PERSON YOU STEER STANDS AS A JOINTED BODY, ONLY WHERE THE WORLD ASKS (mq-v259) ----
      A world that names `person` in its own `BODYTAKE` list sees the person you steer, up close in the 3D camera, as a body of
