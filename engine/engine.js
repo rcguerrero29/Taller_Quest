@@ -406,7 +406,7 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
    square whoever keeps the shop stands on, beside it. Its look: `h` how tall this shop is (left out, its building's h), `top` and
    `windows` (WALKLOOK), `awn` a cloth awning, `floor`, `inner` (its walls inside) and `wood` colours (#rrggbb).
    WALKING. The open squares stay the plain floor they were; the furniture's are stamped with a solid letter of their own (SHOPG,
-   drawn as plain floor in the flat cameras and on the map, for now); every other square stays the building's. So walking,
+   plain floor on the map, for now, and in the flat cameras floor with the thing drawn on it); every other square stays the building's. So walking,
    bumping, the diagonals and the paths ask SOLID as they always have. The room's squares are those a person fits on: WALKIN.body
    clear of its walls. In front of the doors two squares of plain floor are kept: no building, no structure, no parked motorbike.
    THE RULES, each said as the outline's rule "front": every key and number above; the side runs along x or y, through the middle
@@ -772,7 +772,7 @@ const BODYR=0.2,KNEE=0.35;   /* a person's half width, and the height under whic
 const STEPH=0.06,STRUCTREACH=0.25;
 /* the letter a flat camera and the map draw for a tile: a tile a structure shuts is drawn as the plain floor it was ("." ),
    since only the 3D camera stands the structure (engine3d.js, grep "STRUCTURES IN 3D"), and the map and the flat views do not show it, for now */
-const flatG=g=>g===STRUCTG||g===SHOPG?".":g;   /* a shop's furniture too, for now (grep "A SHOP WALKED INTO") */
+const flatG=g=>g===STRUCTG||g===SHOPG?".":g;   /* a shop's furniture too: floor, with what stands on it drawn after (grep "WALKED INTO, IN THE FLAT CAMERAS") */
 /* the footprint of an entry, turned, as [x0,y0,x1,y1] in world tiles: span [w,d] across and deep; an odd turn swaps them */
 function structFoot(e,span){const odd=e.turn===1||e.turn===3,w=odd?span[1]:span[0],d=odd?span[0]:span[1];
   return [e.x-w/2,e.y-d/2,e.x+w/2,e.y+d/2];}
@@ -2617,7 +2617,7 @@ const izh=g=>IZH[g]||((TILES[g]&&TILES[g].lift)?Math.round(TILES[g].lift*1.5):14
    marks (#271), so the lamp's corners sit on the roof this camera actually drew and cannot drift from it */
 const isoH=(w,x,y)=>{const gch=w.grid[y][x],wg=winAt(w,x,y);if(wg)return Math.round(izh(wg)*0.45);
   if(gch==="J")return 12;if(gch===KITCOL){const k=kitIso(w,x,y);if(k)return k.h;}
-  if(gch===OUTLINEG){const o=olAt(world,x,y);if(o)return Math.round(Math.min(o.h,3)*20);}   /* a building from an outline: its own height, a wall a tile (grep "BUILDINGS FROM OUTLINES") */
+  if(gch===OUTLINEG){const o=olAt(world,x,y);if(o)return walkLow(o,x,y,true)?WALKFLAT.low:Math.round(Math.min(o.h,3)*20);}   /* a building from an outline: its own height, a wall a tile (grep "BUILDINGS FROM OUTLINES") */
   return IZH[gch]||izh(w.rows[y][x]);};
 const shadeHex=(h,amt)=>amt>=0?mixHex(h,"#FFFFFF",amt):mixHex(h,"#000000",-amt);
 function isoDiamond(cx,cy,col){ctx.fillStyle=col;ctx.beginPath();
@@ -2691,10 +2691,11 @@ function drawIso(){
   /* depth pass: blocks + actors, painter's order */
   const R=[];
   for(let y=0;y<w.H;y++)for(let x=0;x<w.W;x++){
-    const gch=flatG(w.grid[y][x]),wg=winAt(w,x,y);
-    if(!SOLID.has(gch)&&!wg)continue;
+    const gch=flatG(w.grid[y][x]),wg=winAt(w,x,y),shop=w.grid[y][x]===SHOPG;
+    if(!SOLID.has(gch)&&!wg&&!shop)continue;
     const[cx,cy]=P(x,y);
     if(cx<-ISW||cx>VW+ISW||cy<-ISH-40||cy>VH+ISH+40)continue;
+    if(shop){const k=walkFlat(world,x,y);if(k)R.push({d:x+y,f:()=>walkIso(k,cx,cy)});continue;}   /* a shop's furniture (grep "WALKED INTO, IN THE FLAT CAMERAS") */
     if(wg)R.push({d:x+y,f:()=>isoBlock(cx,cy,ISOCOL[wg]||C.wall,isoH(w,x,y))}); /* the counter she stands behind */
     else if(gch==="J")R.push({d:x+y,f:()=>{isoBlock(cx,cy,"#6E4A2C",isoH(w,x,y));
       const t2=Math.sin(Date.now()/900+x)*1.2;
@@ -4700,13 +4701,35 @@ function drawDecals(camX,camY){ /* the top and front cameras: on the ground, und
    tiles); a slanted wall reads as steps there. The map paints the tile in the roof colour. A world with no outline draws none.
    A ROOF (mq-v329) changes one thing here: the top of a building with a sloped roof is shown in its roof's colour where it gives
    one (olCap); a flat roof's top is its cap, as before. No roof is drawn here: its shape is the 3D camera's. */
+/* A SHOP WALKED INTO, IN THE FLAT CAMERAS (2026-12-25). Its furniture stopped him and was not drawn there, and the wall between him and
+   the camera hid him. So each square of a thing wears it, plainly: a block of its wood as tall as such a thing is, its top paler (stone,
+   on the counter), and what is on it as a few spots; from above, the thing's own rectangle. And while he is in the shop, whatever of its
+   building stands between the camera and the room (walkLow) is let down to a low wall, as an inside wall is. Nothing of this is asked
+   where no such shop stands.
+     walkFlat(id,x,y)       what stands on a shut square of a world: {q the thing, wood, top, goods (a colour, or null), h (of a tile)}, or null
+     walkLow(o,x,y,iso)     whether the square (x,y) of the building o is let down */
+const WALKFLAT=Object.freeze({h:Object.freeze({counter:0.6,table:0.45,shelf:0.85}),goods:Object.freeze({bread:"#D39A4E",cakes:"#E08AA2"}),low:5});
+function walkFlat(id,x,y){const s=olShopAt(id,x,y),q=s&&s.things.find(q=>olThingSquares(q).some(t=>t[0]===x&&t[1]===y));if(!q)return null;const wood=s.walk.wood||"#8A5A38";
+  return {q,wood,top:q.kind==="counter"?"#B49F84":mixHex(wood,"#F0DCB8",q.kind==="table"?0.5:0.2),goods:WALKFLAT.goods[q.goods]||null,h:WALKFLAT.h[q.kind]};}
+function walkLow(o,x,y,iso){if(!o.shops||DRONE.on)return false;const [tx,ty]=focusTile(),s=o.shops.find(q=>q.has(tx,ty));if(!s)return false;
+  if(!iso)return s.has(x,y-1)||s.has(x,y-2);
+  for(let i=0;i<=3;i++)for(let j=Math.max(0,i-1);j<=Math.min(3,i+1);j++)if(i+j&&s.has(x-i,y-j))return true;return false;}
+/* the spots of what is on a thing's square, about (cx,cy), `k` as wide and `v` as tall as from above */
+function walkSpots(c,cx,cy,k,v){ctx.fillStyle=tc(c);[[-7,-6],[1,-6],[9,-6],[-7,2],[1,2],[9,2]].forEach(([a,b])=>{ctx.beginPath();ctx.ellipse(cx+(a-1)*k,cy+(b+2)*v,2.7*k,2.7*v,0,0,7);ctx.fill();});}
+function walkTop(s,camX,camY){s.things.forEach(q=>{const w=(q.w||1)*TS,d=(q.d||1)*TS,sx=q.at[0]*TS-camX,sy=q.at[1]*TS-camY,k=walkFlat(world,q.at[0],q.at[1]);if(!k||sx>VW||sy>VH||sx+w<0||sy+d<0)return;
+    ctx.fillStyle="rgba(15,12,20,.16)";ctx.fillRect(sx+3,sy+5,w-4,d-4);ctx.fillStyle=tc(shadeHex(k.wood,-0.2));ctx.fillRect(sx+2,sy+2,w-4,d-4);ctx.fillStyle=tc(k.top);ctx.fillRect(sx+4,sy+4,w-8,d-8);
+    if(k.goods)olThingSquares(q).forEach(([x,y])=>walkSpots(k.goods,x*TS-camX+16,y*TS-camY+16,1,1));});}
+function walkFront(k,x,y,sx,sy){const L=Math.round(20*k.h),same=(a,b)=>olThingSquares(k.q).some(t=>t[0]===a&&t[1]===b),l=same(x-1,y)?0:2,r=same(x+1,y)?0:2,u=same(x,y-1)?0:3;
+  ctx.fillStyle=tc(k.top);ctx.fillRect(sx+l,sy+u-L,TS-l-r,TS-u);if(k.goods)walkSpots(k.goods,sx+16,sy+16-L,1,1);
+  if(!same(x,y+1)){ctx.fillStyle=tc(k.wood);ctx.fillRect(sx+l,sy+TS-L,TS-l-r,L);ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(sx+l,sy+TS-L,TS-l-r,1.5);ctx.fillStyle="rgba(15,12,20,.25)";ctx.fillRect(sx+l,sy+TS-1.5,TS-l-r,1.5);}}
+function walkIso(k,cx,cy){const h=Math.round(20*k.h);isoBlock(cx,cy,k.wood,h);isoDiamond(cx,cy-h,tc(k.top));if(k.goods){ctx.fillStyle=tc(k.goods);[[-9,0],[0,-4],[0,4],[9,0]].forEach(([a,b])=>{ctx.beginPath();ctx.ellipse(cx+a,cy-h+b,3.4,2.2,0,0,7);ctx.fill();});}}
 function olTop(camX,camY){const L=OUTL[world];if(!L)return;
   ctx.save();ctx.lineJoin="round";
   L.forEach(o=>{ctx.beginPath();o.pts.forEach((p,j)=>{const sx=p[0]*TS-camX,sy=p[1]*TS-camY;if(j)ctx.lineTo(sx,sy);else ctx.moveTo(sx,sy);});ctx.closePath();
     (o.shops||[]).forEach(s=>{s.ring.forEach((p,j)=>{const sx=p[0]*TS-camX,sy=p[1]*TS-camY;if(j)ctx.lineTo(sx,sy);else ctx.moveTo(sx,sy);});ctx.closePath();});   /* a shop walked into is open from above */
-    ctx.fillStyle=tc(olCap(o));ctx.fill("evenodd");ctx.strokeStyle=tc(shadeHex(o.wall,-0.3));ctx.lineWidth=3;ctx.stroke();});
+    ctx.fillStyle=tc(olCap(o));ctx.fill("evenodd");ctx.strokeStyle=tc(shadeHex(o.wall,-0.3));ctx.lineWidth=3;ctx.stroke();(o.shops||[]).forEach(s=>walkTop(s,camX,camY));});
   ctx.restore();}
-function olFront(w,o,x,y,sx,sy){const L=Math.round(13*Math.min(o.h,3));
+function olFront(w,o,x,y,sx,sy){const L=walkLow(o,x,y)?WALKFLAT.low:Math.round(13*Math.min(o.h,3));
   ctx.fillStyle=tc(o.wall);ctx.fillRect(sx,sy,TS,TS);
   if(y===0||olAt(world,x,y-1)!==o){ctx.fillStyle=tc(olCap(o));ctx.fillRect(sx,sy-L,TS,L);
     ctx.fillStyle="rgba(255,255,255,.16)";ctx.fillRect(sx,sy-L,TS,1.5);
@@ -4773,6 +4796,7 @@ function drawFront(){
     if(sx<-TS||sy<-TS||sx>VW||sy>VH)return;
     R.push({d:d.y+0.05,f:()=>f(sx,sy,d)});}); /* after its row's facade, before actors */
   for(let y=Math.max(0,y0-1);y<=yEnd;y++)for(let x=x0;x<=xEnd;x++){
+    if(w.grid[y][x]===SHOPG){const k=walkFlat(world,x,y),sx=x*TS-camX,sy=y*TS-camY;if(k)R.push({d:y,f:()=>walkFront(k,x,y,sx,sy)});continue;}   /* a shop's furniture (grep "WALKED INTO, IN THE FLAT CAMERAS") */
     const gch0=flatG(w.grid[y][x]),wg=winAt(w,x,y);if(!SOLID.has(gch0)&&!standsUp(gch0)&&!wg)continue;
     const gch=wg||gch0,ch=wg||w.rows[y][x],sx=x*TS-camX,sy=y*TS-camY;
     if(gch0===OUTLINEG){const o=olAt(world,x,y);if(o){R.push({d:y,f:()=>olFront(w,o,x,y,sx,sy)});continue;}}   /* a building from an outline (grep "BUILDINGS FROM OUTLINES") */

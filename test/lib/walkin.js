@@ -166,6 +166,7 @@ function askBeside(E, B, F, say) { const row = walk => { const o = building(walk
 const CLOCK = `(()=>{let now=1000,q=[];performance.now=()=>now;window.requestAnimationFrame=f=>q.push(f);window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};})();`;
 function inPage() {
   enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
+  window.__draw = draw;   /* a flat camera's picture, for whoever asks one */
   ['draw', 'troTick', 'dogUpdate', 'catUpdate', 'pigUpdate', 'loroTick', 'critUpdate', 'ballUpdate', 'dogThingsUpdate', 'wanderUpdate', 'fredCheck', 'petalMomentTick', 'save'].forEach(f => { if (typeof window[f] === 'function') window[f] = () => {}; });
   window.__put = (x, y, d) => { world = 'wk'; moving = false; held = null; mt = 0; px = fx = x; py = fy = y; dir = d || 'up'; portalHold = ''; portalT = warpT = 0; };
   window.__run = (ms, f) => { const o = []; let a = px + ',' + py; for (let n = Math.round(ms / (f || 8)); n-- > 0;) { __tick(f || 8); const b = px + ',' + py; if (b !== a) { o.push([px, py]); a = b; } } return o; };

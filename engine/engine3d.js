@@ -1513,10 +1513,14 @@ function t3WalkRuns(o,j,len){const R=[];let u=0;(o.shops||[]).filter(s=>s.edge==
 /* where the shop's frame stands: `x`,`z` in the world, `yaw`, and `in(wx,wy)` a point of the world in the frame, [x,z] */
 function t3WalkAt(s){const c=s.at(s.w/2,0),yaw=Math.atan2(s.out[0],s.out[1]),cs=Math.cos(yaw),sn=Math.sin(yaw);
   return {x:c[0],z:c[1],yaw,in:(wx,wy)=>{const a=wx-c[0],b=wy-c[1];return [a*cs-b*sn,a*sn+b*cs];}};}
+/* BY LAMPLIGHT (2026-12-25): at night the lamps on its walls light the room: its floor, walls, furniture and goods, warm, about as bright
+   as by day, so it is a lit shop from the street too; its front, which stands half in the street, less so. The wash of the hour on each,
+   for t3Light. By day and in the evening it is what everything else has. */
+const T3WALKLAMP=Object.freeze((r=>({floor:r,back:r,left:r,right:r,things:r,front:[1.15,1.05,0.95]}))([1.72,1.46,1.12]));
 /* one piece of the shop, a mesh of its own parts in its frame, its see-through parts (`a` under 1) and its lights (`lit`) children of it */
 function t3WalkPiece(g,part,parts){const bare=q=>{const r=Object.assign({},q);delete r.lit;delete r.fine;delete r.skin;return r;},geo=L=>{const B=t3BakeParts(L.map(bare),tc,null),b=new THREE.BufferGeometry();
     b.setAttribute("position",new THREE.Float32BufferAttribute(B.pos,3));b.setAttribute("normal",new THREE.Float32BufferAttribute(B.nor,3));b.setAttribute("color",new THREE.Float32BufferAttribute(B.col,3));return b;};
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true}),m=new THREE.Mesh(geo(parts.filter(q=>!q.lit&&!(q.a<1))),mat);T3.tintables.push(mat);m.userData={part};
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true}),m=new THREE.Mesh(geo(parts.filter(q=>!q.lit&&!(q.a<1))),mat);T3.tintables.push(mat);m.userData={part};if(T3WALKLAMP[part])mat.userData={lamp:part};   /* a copy of it, see-through, carries this with it */
   const see=parts.filter(q=>q.a<1),lit=parts.filter(q=>q.lit);
   if(see.length){const k=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false}),c=new THREE.Mesh(geo(see),k);T3.tintables.push(k);c.userData={glass:true};m.add(c);}
   if(lit.length){const c=new THREE.Mesh(geo(lit),new THREE.MeshBasicMaterial({vertexColors:true}));c.userData={lit:true};m.add(c);}
@@ -6918,6 +6922,7 @@ function t3Light(){
   T3.tint.set(tint);
   T3.scene.background.set(bg);
   T3.tintables.forEach(m=>m.color.copy(T3.tint));
+  if(night&&OUTL[world])T3.tintables.forEach(m=>{const k=m.userData.lamp;if(k)m.color.setRGB(...T3WALKLAMP[k]);});   /* a shop walked into has its lamps lit (grep "BY LAMPLIGHT") */
 }
 function draw3d(){ /* returns true when it rendered; false → caller falls back */
   if(T3.fail)return false;
