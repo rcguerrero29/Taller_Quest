@@ -169,12 +169,17 @@ function askBeside(E, B, F, say) { const row = walk => { const o = building(walk
   say.push('a whole shop on either side of one, ' + n + ' triangles the base\'s'); }
 
 /* ── a page of the check's own: `outl` the world's OUTLINES (a list), `more` lines laid before the engine, `engine` another engine's two files ── */
-const CLOCK = `(()=>{let now=1000,q=[];performance.now=()=>now;window.requestAnimationFrame=f=>q.push(f);window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};})();`;
+/* the page's own clock, moved on by hand; and it is noon in it, unless a sentence says another hour: the slanted camera lays an evening over its picture from 18 to 8, and there
+   I8 and N8 were red by the hour they were run at (2026-12-25) */
+const CLOCK = `(()=>{const D=Date;window.Date=class extends D{constructor(...a){if(a.length)super(...a);else{super();this.setHours(12,0,0,0);}}};let now=1000,q=[];performance.now=()=>now;window.requestAnimationFrame=f=>q.push(f);window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};})();`;
 function inPage() {
   enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
   window.__draw = draw;   /* a flat camera's picture, for whoever asks one */
   ['draw', 'troTick', 'dogUpdate', 'catUpdate', 'pigUpdate', 'loroTick', 'critUpdate', 'ballUpdate', 'dogThingsUpdate', 'wanderUpdate', 'fredCheck', 'petalMomentTick', 'save'].forEach(f => { if (typeof window[f] === 'function') window[f] = () => {}; });
   window.__put = (x, y, d) => { world = 'wk'; moving = false; held = null; mt = 0; px = fx = x; py = fy = y; dir = d || 'up'; portalHold = ''; portalT = warpT = 0; };
+  /* `n` frames of `ms` lived through and not painted: all of a frame but the drawing, for what is read off the scene and not off the picture (2026-12-25: a check that
+     drew every one of them took 20 minutes on a slow machine). `last`: the last of them is painted, for whoever reads the picture after */
+  window.__pass = (n, ms, last) => { const R = T3.renderer, was = R && R.render; if (R) R.render = () => {}; try { for (let i = 0; i < n; i++) { if (R && last && i === n - 1) R.render = was; __tick(ms); draw3d(); } } finally { if (R) R.render = was; } };
   window.__run = (ms, f) => { const o = []; let a = px + ',' + py; for (let n = Math.round(ms / (f || 8)); n-- > 0;) { __tick(f || 8); const b = px + ',' + py; if (b !== a) { o.push([px, py]); a = b; } } return o; };
   /* how he is seen from the camera, turned q quarters: the solid things of the scene the line from the camera to him goes through, each by name */
   window.__hid = q => { T3.yaw = q * Math.PI / 2; T3.turn = null; draw3d(); T3.scene.updateMatrixWorld(true); const to = new THREE.Vector3(px + 0.5, 0.5, py + 0.5), fr = T3.cam.position.clone(), v = to.clone().sub(fr), R = new THREE.Raycaster(fr, v.clone().normalize(), 0, v.length() - 0.25);
