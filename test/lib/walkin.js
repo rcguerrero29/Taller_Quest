@@ -176,12 +176,13 @@ async function askPage(ctx, F, say) {
     for (const [f, k, why] of [[[12, 10, 'left'], 'ArrowLeft', 'the counter'], [[12, 11, 'right'], 'ArrowRight', 'the table'], [[14, 11, 'right'], 'ArrowRight', 'the shelf'], [[10, 15, 'up'], 'ArrowUp', 'a window from the street'], [[10, 13, 'down'], 'ArrowDown', 'a window from inside'], [[10, 9, 'up'], 'ArrowUp', 'the back wall'], [[12, 14, 'left'], 'ArrowLeft', 'the side of the doorway']]) await go(f, [k], 500, f.slice(0, 2), why + ' does not stop him');
     /* 6 · seen, in every turn, on every open square */
     const has3d = await g.ev(() => { if (!window.THREE || CAMS.indexOf('3d') < 0) return false; camSet('3d'); return true; });
-    if (!has3d) F.push('6 · he is seen: this shell has no 3D camera, so nothing was asked'); else { let n = 0;
+    /* a shell that offers no 3D camera (the measuring world's plain one, 2026-12-25) is asked all that is not a picture, and says so; the game's own page must have one */
+    if (!has3d) { if (ctx.game) F.push('6 · he is seen: the game\'s own page has no 3D camera, so nothing was asked'); else say.push('NOT ASKED, this shell has no 3D camera: how it is seen'); } else { let n = 0;
       for (const [x, y] of HANDOPEN) { await g.put(x, y); for (let q = 0; q < 4; q++) { n++; const h = (await g.ev(q => __hid(q), q)).filter(p => p !== 'things' && p !== 'doors'); if (h.length) F.push('6 · he is seen: at (' + x + ',' + y + '), the camera turned ' + q + ', ' + h.join(' and ') + ' hides him'); } }
       await g.put(12, 17); for (let q = 0; q < 4; q++) { const off = await g.ev(q => { __hid(q); const s = T3.group.children.find(o => o.userData.walkin), b = T3.group.children.find(o => o.userData.building); return s.children.concat(b.children, s, b).filter(m => !m.visible).map(m => m.userData.part || 'building'); }, q); if (off.length) F.push('6 · he is seen: back on the street, the camera turned ' + q + ', the shop is still without its ' + off.join(', ')); }
       if (await g.ev(() => T3.fail)) F.push('6 · he is seen: the 3D camera gave up'); say.push('seen from ' + n + ' places and turns'); }
     if (g.err.length) F.push('the page threw: ' + g.err[0].slice(0, 200));
-    for (const m of ctx.lanes) for (const s of m.sentences) if (s.page) await s.page({ g, F, say, ctx, building, WALK, openPage });
+    for (const m of ctx.lanes) for (const s of m.sentences) if (s.page && (has3d || s.flat) && (ctx.game || !s.game)) await s.page({ g, F, say, ctx, building, WALK, openPage });
   } finally { await g.pp.close(); }
 }
 /* 7 · the old kind of shop, on this engine and on the base's */
@@ -192,8 +193,8 @@ async function askOffPage(ctx, F, say) {
     const w = WORLDS.wk, geo = m => m.geometry ? [...['position', 'color'].map(t => { const a = m.geometry.attributes[t]; if (!a) return 0; let h = 7; for (let i = 0; i < a.array.length; i++) h = (h * 31 + Math.round(a.array[i] * 1e4)) | 0; return h; }), m.geometry.attributes.position.count] : 0;
     const steps = []; camSet('top'); const keep = [checkTalk, toast]; checkTalk = toast = () => {}; for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) { world = 'wk'; if (isSolid(x, y)) continue; for (const d of ['up', 'down', 'left', 'right']) { __put(x, y); held = d; tryStep(); steps.push(px - x, py - y); } } [checkTalk, toast] = keep; moving = false; held = null;
     __put(12, 17); const c = document.createElement('canvas'); c.width = c.height = 800; const was = ctx; ctx = c.getContext('2d'); olTop(0, 0); ctx = was; const top = c.toDataURL();
-    camSet('3d'); T3.yaw = 0; draw3d(); const see = []; T3.group.traverse(o => { if (o.isMesh) see.push([geo(o), o.visible, o.position.toArray(), o.material && o.material.opacity]); });
-    return { rows: w.rows.join('\n'), grid: w.grid.map(r => r.join('')).join('\n'), solid: [...SOLID].join(''), outl: JSON.stringify(OUTL), steps: steps.join(''), top, see: JSON.stringify(see), fail: T3.fail }; })); if (g.err.length) F.push('7 · off, in a page: it threw: ' + g.err[0].slice(0, 160)); } finally { await g.pp.close(); } }
+    const see = [], d3 = CAMS.indexOf('3d') >= 0; if (d3) { camSet('3d'); T3.yaw = 0; draw3d(); T3.group.traverse(o => { if (o.isMesh) see.push([geo(o), o.visible, o.position.toArray(), o.material && o.material.opacity]); }); }
+    return { rows: w.rows.join('\n'), grid: w.grid.map(r => r.join('')).join('\n'), solid: [...SOLID].join(''), outl: JSON.stringify(OUTL), steps: steps.join(''), top, see: JSON.stringify(see), fail: d3 && T3.fail }; })); if (g.err.length) F.push('7 · off, in a page: it threw: ' + g.err[0].slice(0, 160)); } finally { await g.pp.close(); } }
   for (const k of Object.keys(out[0])) if (out[0][k] !== out[1][k]) F.push('7 · off, in a page: with no shop walked into, its ' + ({ rows: 'rows are', grid: 'squares are', solid: 'solid letters are', outl: 'buildings are', steps: 'steps are', top: 'roofs from above are', see: 'scene is', fail: '3D camera is' })[k] + ' not ' + ctx.base + '\'s');
   if (out[0].fail) F.push('7 · off, in a page: the 3D camera gave up'); say.push('off in a page, ' + out[0].steps.length + ' steps and the scene the base\'s');
 }
@@ -201,11 +202,15 @@ async function askOffPage(ctx, F, say) {
 async function walkinCheck({ browser, file, boot, node, only, ready, base = 'origin/main' }) {
   const F = [], say = []; if (ready) { const on = LANES.filter(l => require('./walkin-' + l + '.js').ready === true), off = LANES.filter(l => !on.includes(l)); only = ['skeleton'].concat(on); if (off.length) say.push('NOT ASKED, not built yet: ' + off.join(', ')); }
   const lanes = LANES.filter(l => !only || only.includes(l)).map(l => require('./walkin-' + l + '.js')), own = !only || only.includes('skeleton');
+  /* asked of another shell than the game's own (the measuring worlds and the oven's), only what a page can change is asked: the half
+     without a page, and the sentences marked `game`, read the engine alone and are asked with the game's page (2026-12-25: 140 s a shell to about 50) */
+  const game = node || !file || path.resolve(file) === path.join(ROOT, 'index.html');
   let E, B; try { E = loadEngine(fromTree, 'this tree'); } catch (e) { return ['the engine could not be read: ' + e.message]; }
   if (own) { try { B = loadEngine(fromGit(base), base); } catch (e) { F.push('4 · off where nothing asks: today\'s engine (' + base + ') could not be read: ' + String(e.message).split('\n')[0]); }
-    askRules(E, F, say); askSquares(E, F); askCut(E, F); if (B) askOff(E, B, F, say); }
-  for (const m of lanes) for (const s of m.sentences) { if (!s.node && !s.page) F.push('NOT YET (' + m.lane + '): ' + s.says); else if (s.node) await s.node({ E, F, say, building, WALK, turned, stand }); }
-  if (!node && browser) { const ctx = { browser, file, boot, base, lanes }; if (own || lanes.some(m => m.sentences.some(s => s.page))) try { await askPage(ctx, F, say); } catch (e) { F.push('the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); }
+    if (game) { askRules(E, F, say); askSquares(E, F); askCut(E, F); if (B) askOff(E, B, F, say); } }
+  if (!game) say.push('NOT ASKED again, being the same whatever page is open: the rules and the shapes, and the pictures of the engine\'s own things');
+  if (game) for (const m of lanes) for (const s of m.sentences) { if (!s.node && !s.page) F.push('NOT YET (' + m.lane + '): ' + s.says); else if (s.node) await s.node({ E, F, say, building, WALK, turned, stand }); }
+  if (!node && browser) { const ctx = { browser, file, boot, base, lanes, game }; if (own || lanes.some(m => m.sentences.some(s => s.page))) try { await askPage(ctx, F, say); } catch (e) { F.push('the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); }
     if (own) try { await askOffPage(ctx, F, say); } catch (e) { F.push('7 · off, in a page: stopped: ' + String(e.message).split('\n')[0].slice(0, 240)); } }
   if (say.length) console.log('  COUNT-ONLY: a shop walked into: ' + say.join('; '));
   return F;
