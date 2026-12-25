@@ -14,8 +14,8 @@
       nothing those keep is found in his.
    2. ONE LIST, ONE PLACE. The list and its rows cannot be written to, today's row is first and shapes nothing. The one place starts at today; a name
       the list does not have, however it is written, is today; and a body is made again when the answer changes, since its key is another (today's key is the base's).
-   3. NOBODY COMES TO ANOTHER BODY BY ACCIDENT. It is no choice of a look: a look that names one is cleaned of it and gets no new key; and no
-      file the game loads calls the one place that changes it.
+   3. NOBODY COMES TO ANOTHER BODY BY ACCIDENT. It is no choice of a look: a look that names one is cleaned of it and gets no new key. The answer cannot be written to from outside the
+      one place that keeps it; no file the game loads but the engine's own names the list or that place, the engine itself calls it nowhere, and asks for no body but the one it answers.
    And of every other body the list has (none: nothing is asked), on every build to its ends:
    4. HE IS WHOLE, AND THE REST OF HIM IS TODAY'S. Bald, in an apron, dressed formally, in a jacket and in a hoodie he is made with no broken number; his arms, hands, neck and
       head are today's to the last point; a leg is one skin from his hip to its hem, he has one shoe a foot, and he stands on the ground.
@@ -117,8 +117,16 @@ const SENTENCES = {
     const plain = JSON.stringify(K.X.get('bodyChoicesOf')({})); for (const k of ['start', 'body', 'from', 'lifelike', 'bodystart']) for (const n of names) { const c = K.X.get('bodyChoicesOf')({ [k]: n }); if (JSON.stringify(c) !== plain) bad('a look whose body says ' + k + ': ' + n + ' is kept as ' + JSON.stringify(c[k]) + ', and a look says nothing of the starting body'); }
     names.slice(1).forEach(n => { const Ch = { start: n }, S = K.X.get('bodySkeleton')('person', Ch); if (S.start) bad('a build that says start: ' + n + ' is drawn from it, and only the one place says so'); });
     const files = []; const walk = d => { for (const e of fs.readdirSync(path.join(C.root, d), { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|html)$/.test(e.name)) files.push(p); } }; ['engine', 'content'].forEach(walk); ['index.html', 'sw.js'].forEach(f => { if (fs.existsSync(path.join(C.root, f))) files.push(f); });
-    let made = 0; for (const f of files) { const t = C.here(f), code = t.replace(/\/\*[\s\S]*?\*\//g, ''); (code.match(/\bbodyStartSet\b/g) || []).forEach(() => { made++; if (made > 1 || !/engine3d\.js$/.test(f)) bad(f + ' names bodyStartSet outside its own making: nothing the game loads changes the body people are drawn from'); }); }
-    if (made < 1 || files.length < 5) bad('the engine\'s files do not hold bodyStartSet, or ' + files.length + ' files were read, so who calls it was not asked'); say(files.length + ' files the game loads were read'); },
+    /* the answer itself: no plain name on the page holds it, so nothing can write over it */
+    const word = /\b(BODYSTART\w*|BODYQUIET|BODYFULLER|bodyStart\w*)\b/g, ONCE = { bodyStartSet: 2, BODYSTART: 9 }; let own = null;
+    for (const f of files) { const code = C.here(f).replace(/\/\*[\s\S]*?\*\//g, ''), mine = /engine[\\/]engine3d\.js$/.test(f), hit = code.match(word) || []; if (!mine) { if (hit.length) bad(f + ' names ' + [...new Set(hit)].join(' and ') + ': only the engine\'s own file says which body people are drawn from'); continue; } own = code; }
+    if (!own || files.length < 5) { bad('the engine\'s own file was not read, or only ' + files.length + ' files were, so who can change the body was not asked'); return; }
+    for (const [n, most] of Object.entries(ONCE)) { const k = (own.match(new RegExp('\\b' + n + '\\b', 'g')) || []).length; if (!k || k > most) bad('the engine names ' + n + ' ' + k + ' times, and ' + most + ' is what making it and reading it takes: something else in it changes the body people are drawn from'); }
+    (own.match(/\bbodySkeleton\([^;\n]*?\)/g) || []).forEach(t => { if (/["'](?!person|dog|tin)\w+["']\s*\)$/.test(t)) bad('the engine asks for a body by name (' + t + '), and only the one place says which'); });
+    /* and every name of the engine that can be written over is written over, one after another: none of them changes who is drawn */
+    const X = K.X; let held = 0; if (K.fn('bodyStart')) { for (const nm of new Set(own.match(/\b[A-Za-z_$][\w$]*\b/g))) { let was; try { was = X.get('typeof ' + nm + '==="string"?' + nm + ':null'); } catch (e) { continue; } if (was !== 'today') continue; held++; try { X.get(nm + '="quiet"'); } catch (e) { continue; } if (X.get('bodyStart()') !== 'today') bad('any file can write over ' + nm + ', and people are then drawn from another body: the answer is kept inside its one place'); X.get(nm + '="today"'); }
+      ['bodyStart', 'bodyStartSet', 'BODYSTART'].forEach(nm => { try { X.get(nm + '=null'); bad('any file can write over ' + nm); } catch (e) { if (!/constant/.test(String(e && e.message))) bad(nm + ' could not be asked whether it can be written over: ' + (e && e.message)); } }); }
+    say(files.length + ' files the game loads were read'); },
   /* from here on: every body of the list but today's. An engine with no other body has nothing to ask */
   4(K, B0, bad, say) { const kinds = [{}, { style: 'cap' }, { outfit: 'apron' }, { outfit: 'formal' }, { wear: ['jacket'], style: 'long' }, { wear: ['hoodie'], style: 'braids' }], ARM = /^(shoulder|elbow|wrist)_|^(neck|head)$/; let made = 0;
     for (const n of others(K)) for (const [name, b] of BUILDS) { const at = 'the ' + name + ' person drawn from ' + n + ' ';

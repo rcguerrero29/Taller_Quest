@@ -3048,11 +3048,11 @@ const BODYFULLER={
     upper:"#66727F",under:"#EFE8DA",tongue:"#8C97A2",tab:"#4E5964",inside:"#23272D"}};
 const startFreeze=o=>{if(o&&typeof o==="object"){Object.values(o).forEach(startFreeze);Object.freeze(o);}return o;};
 const BODYSTART=startFreeze(Object.assign(Object.create(null),{today:null,quiet:BODYQUIET,fuller:BODYFULLER}));
-let BODYSTARTNOW="today";
 const bodyStartOf=n=>typeof n==="string"&&n in BODYSTART?n:"today";
-function bodyStart(){return BODYSTARTNOW;}
-function bodyStartSet(n){n=bodyStartOf(n);if(n!==BODYSTARTNOW){BODYSTARTNOW=n;if(typeof T3!=="undefined")T3.peopleBad=null;}return n;}
-const bodyStartKey=()=>BODYSTARTNOW==="today"?"":"|from:"+BODYSTARTNOW;   /* added to a body's key only when it is not today's, so every key there was is the string it was */
+/* the answer itself is kept where nothing else on the page can see it: every file the game loads can write to a plain name, so a pack could have changed it by one word */
+const {bodyStart,bodyStartSet}=(()=>{let now="today";return {bodyStart:()=>now,
+  bodyStartSet:n=>{n=bodyStartOf(n);if(n!==now){now=n;if(typeof T3!=="undefined")T3.peopleBad=null;}return n;}};})();
+const bodyStartKey=()=>bodyStart()==="today"?"":"|from:"+bodyStart();   /* added to a body's key only when it is not today's, so every key there was is the string it was */
 /* a value along heights Y (rising), one smooth curve through its points that never overshoots one (as hairCurve) */
 function ringCurve(Y,V){const n=Y.length,d=[],m=new Array(n).fill(0);for(let i=0;i<n-1;i++)d.push((V[i+1]-V[i])/(Y[i+1]-Y[i]));
   for(let i=1;i<n-1;i++)if(d[i-1]*d[i]>0){const h0=Y[i]-Y[i-1],h1=Y[i+1]-Y[i],w1=2*h1+h0,w2=h1+2*h0;m[i]=(w1+w2)/(w1/d[i-1]+w2/d[i]);}
