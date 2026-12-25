@@ -43,19 +43,24 @@ function findChromium() {
      so. It is refused, as a failure, in a tree whose own tags document does keep the motorbike's row, so it can never be used to
      skip records that are here. */
   const recordsElsewhere = args.includes('--records-elsewhere');
-  if (!args.includes('--index') || !idx) { console.error('usage: node test/engine.smoke.js --index <path to an index.html> [--part map|body|rest]'); process.exit(2); }
+  if (!args.includes('--index') || !idx) { console.error('usage: node test/engine.smoke.js --index <path to an index.html> [--part map|body|street|rest]'); process.exit(2); }
   /* ONE PART OF THIS FILE, WHEN ASKED (2026-11-14). A run of every check against a world with a 3D camera took 386 to 476 s
      of the 480 s the gauge and the oven world allow it (test/gauge.js, test/horno.js), and a limit raised each time the
      checks grow is a check that wants splitting, not a longer rope. Measured whole on 2026-11-14, section by section, on
      a busy machine: in the gauge's furniture world 476 s, of which the map opened in every place 137 s and the bodies of
      the person and the dog 184 s. Measured in parts the same day, the map, the bodies and the rest: the gauge in 3D 104,
-     146 and 135 s; its furniture world 120, 135 and 133 s; the oven world 98, 133 and 130 s. `--part map`, `--part body` and `--part rest` each ask only their own checks, after the same
-     page is opened, and the three together ask exactly what the whole file asks; with no `--part`, the whole file, as
+     146 and 135 s; its furniture world 120, 135 and 133 s; the oven world 98, 133 and 130 s. `--part map`, `--part body`, `--part street` and `--part rest` each ask only their own checks, after the same
+     page is opened, and the four together ask exactly what the whole file asks; with no `--part`, the whole file, as
      before (the engine's own part of the public check). The parts are cut where the file's own sections are, and no
      section reads what another declared (the only one that did, the first section's flat letters, is read through `r`
-     below, and is null where that section was not asked). A word that is not one of the three is a red, not a run */
+     below, and is null where that section was not asked). A word that is not one of the four is a red, not a run.
+     THE STREET, A FOURTH PART (2026-12-25). The rest had grown to 285 to 435 s in the furniture world on GitHub's machine, and
+     once past its 480 s stop. The checks from the motorbike to the turn button (each a file of its own in test/lib, on streets
+     and pages of its own) were 47 % of the rest there and about half of it in the game itself, so they are the part `street`. A
+     new check goes inside one stretch, `if (runs('<part>')) {` to its closing brace: test/gate.js is red for one that stands in
+     no part or in two */
   const part = args.includes('--part') ? args[args.indexOf('--part') + 1] : null;
-  if (part !== null && !['map', 'body', 'rest'].includes(part)) { console.error('FAIL — this file was asked for the part ' + JSON.stringify(part === undefined ? '' : part) + ', which is not one of map, body, rest, so nothing was asked'); process.exit(2); }
+  if (part !== null && !['map', 'body', 'street', 'rest'].includes(part)) { console.error('FAIL — this file was asked for the part ' + JSON.stringify(part === undefined ? '' : part) + ', which is not one of map, body, street, rest, so nothing was asked'); process.exit(2); }
   const runs = w => part === null || part === w;
   const exe = findChromium();
   if (!exe) { console.error('No Chromium found. Set CHROMIUM_PATH, or install one of: ' + CANDIDATES.join(', ')); process.exit(1); }
@@ -4715,6 +4720,8 @@ function findChromium() {
     fails.push(...S3.map(m => 'structures in 3D: ' + m));
   }
 
+  }
+  if (runs('street')) {   /* ---- the part `street`: the motorbike, the diagonal steps, a neighbour's talk, lines to learn, a crew's builds, the turn button ---- */
   /* ---- THE MOTORBIKE AT BOOT, CLOSED BY DEFAULT (mq-v361, engine/engine.js grep "THE MOTORBIKE AT BOOT") ----
      The pack as it ships parks nothing, says nothing, and builds and draws every world in every camera as the base engine
      does; a test street of its own, on pages of its own (never any pack's content), parks a good declaration and nothing
@@ -4791,6 +4798,8 @@ function findChromium() {
     fails.push(...TF.map(m => 'after the 3D buttons: ' + m));
   }
 
+  }
+  if (runs('rest')) {   /* ---- the part `rest`, second stretch ---- */
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.
@@ -14758,7 +14767,7 @@ function findChromium() {
     MP.forEach(l => fails.push(l));
   }
   }
-  if (runs('rest')) {   /* ---- the part `rest`, second stretch ---- */
+  if (runs('rest')) {   /* ---- the part `rest`, third stretch ---- */
   /* ---- FS · THE BARBER'S CHAIR IN FULL SCREEN (the owner's goal of 2026-11-15, the closet working in full screen) ----
      The chair (and the closet, which opens it) used to open OUTSIDE the element the browser had put in full screen, and
      Chromium takes no input on anything outside it: the panel showed, and every press, tap and key landed on <html>, Done
@@ -24812,7 +24821,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   }
 
   }
-  if (part !== null) console.log('  COUNT-ONLY: this run asked the part "' + part + '" of test/engine.smoke.js only; the other two parts are asked by runs of their own');
+  if (part !== null) console.log('  COUNT-ONLY: this run asked the part "' + part + '" of test/engine.smoke.js only; the other parts are asked by runs of their own');
   await page.setViewportSize({ width: 480, height: 900 });
   await browser.close();
   /* COUNT-ONLY lines are what a check SAW, not what it found — "2 flights walked in 15 worlds",

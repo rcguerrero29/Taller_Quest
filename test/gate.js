@@ -93,10 +93,10 @@ if (process.argv.includes('--selftest')) {
   expect('no privacy part', rep('\n  privacy:\n', '\n  scans:\n'), /no part named `privacy`/);
   expect('the privacy part waiting for another', rep('\n  privacy:\n    runs-on:', '\n  privacy:\n    needs: [site]\n    runs-on:'), /`privacy` waits for another part/);
   expect('a privacy scan dropped', rep('run: node test/keys.js\n', 'run: "true"\n'), /`privacy` does not run test\/keys\.js/);
-  expect('the engine in one piece', rep('        part: [map, body, rest]\n', ''), /does not run in parts/);
-  expect('an engine part never run', rep('        part: [map, body, rest]\n', '        part: [map, body]\n'), /part `rest` is never run/);
-  expect('an engine part the file does not have', rep('        part: [map, body, rest]\n', '        part: [map, body, rest, ghost]\n'), /runs a part `ghost` that/);
-  expect('a part added to the file and not run', real, /part `extra` is never run/, ['map', 'body', 'rest', 'extra']);
+  expect('the engine in one piece', rep('        part: [map, body, street, rest]\n', ''), /does not run in parts/);
+  expect('an engine part never run', rep('        part: [map, body, street, rest]\n', '        part: [map, body, street]\n'), /part `rest` is never run/);
+  expect('an engine part the file does not have', rep('        part: [map, body, street, rest]\n', '        part: [map, body, street, rest, ghost]\n'), /runs a part `ghost` that/);
+  expect('a part added to the file and not run', real, /part `extra` is never run/, ['map', 'body', 'street', 'rest', 'extra']);
   expect('one red stopping the others', rep('      fail-fast: false\n      matrix:\n        part:', '      matrix:\n        part:'), /stops its other parts when one fails/);
   expect('the part not handed', rep('--part "$PART"', ''), /does not hand its part/);
   if (bad.length) { console.log('FAIL — the gate check\'s own red cases:'); bad.forEach(b => console.log('- ' + b)); process.exit(1); }
