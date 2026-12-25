@@ -2454,6 +2454,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   under a raised hood, round its foot, and one longer than 1 under a mullet.
 - **The animals went with it.** A person is the measure the animals' heights are read against (170 cm), and the shorter neck took 3.7 % off a person, so a lab stood 71 cm at the shoulder where his height is 69. The same 3.7 % came
   off every build's `size`, their cards' numbers (`ANIMALCARDCM`) and the hummingbird's (`BIRDLONGAT`). Every pose was measured against the one before: the same pose, smaller, to within 0.002 of a tile (0.014 in the lab's curl).
+  Two small things on him stopped showing from afar at the smaller size, and were drawn as much larger as brings them back to what showed before: the freckles across the beagle's back and the note over a howling dog.
   Checks that hold frames to an older engine draw that engine with the new sizes, and this one with the neck of then (`test/lib/resized.js`), so they still hold everything else to the pixel. That is also the proof that the two
   sliders at 1 and 0 bring back the old neck: 60 frames of 15 worlds came out the same.
 - **Checked.** `test/lib/heads.js`: sentences 21 to 27 are new, each red first, and 7, 16 and 17 are asked at the ends of the two sliders too. Sentence 21 reads the untouched neck's width off its own edges, so 3 % more is red.

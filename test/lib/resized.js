@@ -13,7 +13,9 @@ const ROWS = Object.freeze({ 'mq-v398': {
   'engine.js': [['ANIMALCARDCM=Object.freeze({beagle:49.0,lab:53.5,chi:34.3,aussie:53.3,gato:43.3})', 'ANIMALCARDCM=Object.freeze({beagle:50.9,lab:55.6,chi:35.6,aussie:55.4,gato:45.0})'],
     ['BIRDLONGAT=Object.freeze({colibri:73.8})', 'BIRDLONGAT=Object.freeze({colibri:76.0})']],
   'engine3d.js': [['size:1.144,length:0.85', 'size:1.101,length:0.85'], ['size:1.443,length:0.87', 'size:1.389,length:0.87'], ['size:0.613,length:1,', 'size:0.59,length:1,'],
-    ['size:1.299,length:0.87', 'size:1.251,length:0.87'], ['size:0.667,length:0.8', 'size:0.642,length:0.8']] } });
+    ['size:1.299,length:0.87', 'size:1.251,length:0.87'], ['size:0.667,length:0.8', 'size:0.642,length:0.8'],
+    /* and two small things of his kept as big as they were, or they stop showing on him from afar: the freckles across the beagle's back, and the note over a dog that howls */
+    ['g.ellipse(u*w,v*h,w*0.013,h*0.018,a,0,7)', 'g.ellipse(u*w,v*h,w*0.0145,h*0.02,a,0,7)'], ['sp.scale.setScalar(r*1.5*(b.fore', 'sp.scale.setScalar(r*1.65*(b.fore']] } });
 /* `src`, the older engine's `file` ("engine.js" or "engine3d.js"), with every step's sizes in it that `now`, this tree's own, has */
 function resized(file, src, now) {
   const once = (s, t) => s.split(t).length === 2;
