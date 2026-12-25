@@ -1514,7 +1514,8 @@ function t3WalkRuns(o,j,len){const R=[];let u=0;(o.shops||[]).filter(s=>s.edge==
 function t3WalkAt(s){const c=s.at(s.w/2,0),yaw=Math.atan2(s.out[0],s.out[1]),cs=Math.cos(yaw),sn=Math.sin(yaw);
   return {x:c[0],z:c[1],yaw,in:(wx,wy)=>{const a=wx-c[0],b=wy-c[1];return [a*cs-b*sn,a*sn+b*cs];}};}
 /* BY LAMPLIGHT (2026-12-25): at night the lamps on its walls light the room: its floor, walls, furniture and goods, warm, about as bright
-   as by day, so it is a lit shop from the street too; its front, which stands half in the street, less so. The wash of the hour on each,
+   as by day, so it is a lit shop from the street too; its front, which stands half in the street, less so, but for somebody in the
+   shop, who sees the inside of it (t3WalkSee says which). The wash of the hour on each,
    for t3Light. By day and in the evening it is what everything else has. */
 const T3WALKLAMP=Object.freeze((r=>({floor:r,back:r,left:r,right:r,things:r,front:[1.15,1.05,0.95]}))([1.72,1.46,1.12]));
 /* one piece of the shop, a mesh of its own parts in its frame, its see-through parts (`a` under 1) and its lights (`lit`) children of it */
@@ -1862,7 +1863,7 @@ function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.u
       to=(k,want)=>{const v=V[k]===undefined?want:V[k];return V[k]=v===want||jump||still()?want:v<want?Math.min(want,v+by):Math.max(want,v-by);};   /* `still` is asked of the page only when something has to move */
     g.userData.seen={x:tx,y:ty,yaw:T3.yaw,t:now,v:V};
     const inside=to("in",inn?1:0),faces=n=>Math.cos(T3.yaw-g.rotation.y-n*Math.PI/2),part={},was0={};   /* how squarely the camera looks through side `n`, 1 to -1 */
-    g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors")return;if(p!=="roof"&&n<0){m.visible=true;return;}was0[p]=V[p];
+    g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors")return;if(p!=="roof"&&n<0){m.visible=true;return;}was0[p]=V[p];if(p==="front")(m.userData.whole3||m.userData.solid3||m.material).userData.lamp=inn?"back":p;   /* grep "BY LAMPLIGHT" */
       part[p]=to(p,inn&&(p==="roof"||faces(n)>0.5||(sill&&n===0&&faces(0)>-0.5))?1:0);});t3WalkDoorTick(g,s);
     if(b)own.set(b,Math.max(own.get(b)||0,inside));if(!DRONE.on&&faces(0)>0.5&&t3WalkBefore(s,tx,ty))near.add(b);
     const gl=cut&&!inn;g.traverse(m=>{const u=m.userData;if(!m.isMesh||u.glass||u.lit)return;if(gl&&!u.glass3){u.solid3=u.whole3||m.material;const c=u.solid3.clone();c.transparent=true;c.opacity=u.part==="roof"||T3WALKSIDE.includes(u.part)?T3WALKTHRU:T3GHOST;c.depthWrite=false;u.glass3=c;}
