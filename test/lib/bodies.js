@@ -119,13 +119,15 @@ const SENTENCES = {
       c = stand(B0, person(B0, b, look), h); same('the person ' + name + ', ' + h + ',', a, c); if (!a.getObjectByName('hips') || parts(a).length < 20) bad('the person ' + name + ' is ' + parts(a).length + ' parts, too few to be a body'); free(K, a); free(B0, c); }
     [{}, HEAVY, SHORT].forEach(b => { const u = K.light(b, { wear: ['jacket'] }), v = B0.light(b, { wear: ['jacket'] }); K.pose(u, 0.4, true); B0.pose(v, 0.4, true); same('a light stand-in', u, v); });
     if (off > 6) bad('and ' + (off - 6) + ' more people are not what they were'); say(n + ' people compared with the base, ' + points + ' points'); },
-  2(K, B0, bad, say) { const L = K.fn('BODYSTART'), now = K.fn('bodyStart'), set = K.fn('bodyStartSet'), key = K.fn('peopleKey'), own = K.fn('bodyKey');
+  2(K, B0, bad, say, C) { const L = K.fn('BODYSTART'), now = K.fn('bodyStart'), set = K.fn('bodyStartSet'), key = K.fn('peopleKey'), own = K.fn('bodyKey');
     if (!L || typeof now !== 'function' || typeof set !== 'function') { bad('the engine has no list of starting bodies (BODYSTART), or nothing that says which one everybody is drawn from (bodyStart, bodyStartSet)'); return; }
     const names = Object.keys(L); if (names[0] !== 'today' || L.today !== null) bad('the first row of the list is ' + names[0] + ', and it is today\'s body, which shapes nothing');
     const deep = (o, at) => { if (o && typeof o === 'object') { if (!Object.isFrozen(o)) bad('the list can be written to at ' + at); Object.keys(o).forEach(k => deep(o[k], at + '.' + k)); } }; deep(L, 'BODYSTART');
     if (now() !== 'today') bad('everybody is drawn from ' + now() + ' before anything was said, and it is today\'s body');
     const lk = Object.assign({}, K.LOOK, { pattern: 'plain' }), keys = {}, kinds = [['a person\'s', key], ['the steered person\'s', own]]; if (typeof own !== 'function') { bad('the steered person\'s body has no key of its own to ask (bodyKey)'); kinds.pop(); }
-    if (B0 && kinds[0][1](lk) !== B0.fn('peopleKey')(lk)) bad('a person\'s key is ' + key(lk) + ' and it was ' + B0.fn('peopleKey')(lk) + ': a body drawn from today\'s keeps its key');
+    /* against a version today's body was changed from on purpose (MEANT), the neck's two words are left out of both keys, and nothing else is */
+    const meant = k => MEANT.includes(C.was) ? k.replace(/"neck[lf]":[^,}]*,/g, '') : k;
+    if (B0 && meant(kinds[0][1](lk)) !== meant(B0.fn('peopleKey')(lk))) bad('a person\'s key is ' + key(lk) + ' and it was ' + B0.fn('peopleKey')(lk) + ': a body drawn from today\'s keeps its key');
     try { for (const n of names) { if (set(n) !== n || now() !== n) bad('asked for ' + n + ', the engine draws everybody from ' + now()); kinds.forEach(([w, f]) => { const k = f(lk); (keys[w] = keys[w] || []).push(k); }); }
       kinds.forEach(([w]) => { if (new Set(keys[w]).size !== names.length) bad(w + ' key is the same for two bodies of the list, so a body stays when the answer changes'); });
       const last = names[names.length - 1]; for (const [n, w] of [['Today', 'another way to write today'], ['nobody', 'a name the list does not have'], ['', 'an empty name'], ['__proto__', 'a name every object has'], ['constructor', 'a name every object has'], ['toString', 'a name every object has'], [null, 'nothing'], [undefined, 'nothing'], [7, 'a number'], [[last], 'a list'], [{ name: last }, 'a thing with a name']]) {
