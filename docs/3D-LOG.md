@@ -1898,7 +1898,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   mq-v362. No world parks one, so no world changed.
 - **Cost**: 3320 triangles in red and cream, teal and graphite, and white and blue, 3296 in black and silver (no stripes);
   two draw calls, the body and the screen (a frame of the test street makes 200 with it and 198 without).
-- **Checked** (`node test/lib/bike-3d.js --index <shell> [--base <ref>]`, also from test/engine.smoke.js's rest part). On
+- **Checked** (`node test/lib/bike-3d.js --index <shell> [--base <ref>]`, also from test/engine.smoke.js's street part). On
   bike-boot's test street, a BIKEAT declared as a pack declares it: every turn and every colourway and none named, in both
   worlds; the mesh vertex for vertex the library's built by t3MeshOf; its place, its floor and its front; its materials
   washed by the hour and its own pixels darker and bluer at 22:00; nothing else in either world, nothing a flat camera draws,
