@@ -1653,12 +1653,37 @@ function t3WalkLedge(r,s,G,C){const D=T3WALKF.d,H=s.h,L=T3WALKF.low,W=G.W,w1=C.s
      the things goes to glass so he is seen. */
 function t3WalkThings(s){return s.things.map(()=>[]);}
 function t3WalkThingSee(g,s,q){}
-/* ---- THE DOORS (skeleton: filled with the sentences of test/lib/walkin-doors.js) ----
+/* ---- THE TWO LEAVES (mq-v399, 2026-12-25; test/lib/walkin-doors.js) ----
    t3WalkDoors(g,s) hangs the two glass leaves in the shop's group `g`, each a THREE.Group of its own that turns about its hinge,
-     with userData {part:"doors", leaf:-1 or 1}: t3WalkSee leaves every part "doors" to them.
-   t3WalkDoorTick(g,s) once a frame: swings them outward, or shut, toward what walkDoorWant(s) says (engine.js). */
-function t3WalkDoors(g,s){}
-function t3WalkDoorTick(g,s){}
+     with userData {part:"doors", leaf:-1 or 1}: t3WalkSee leaves every part "doors" to them. T3DOOR, in tiles: each hinge `side` from
+     the doorway's middle and `z` out, near the wall's outer face, on the leaf's own OUTER face, as a door that opens to the street is
+     hung; so at a quarter turn the leaf lies inside the doorway along its jamb, and past it, at `open`, a little out over the front.
+     `w` wide, `h` tall, `d` thick, `y` off the floor. A person is WALKIN.body half wide at a square's middle: in the doorway the shut
+     leaves just clear him, and on the square in front the sweep does.
+   t3WalkDoorTick(g,s) once a frame: swings them, both alike, toward what walkDoorWant(s) says (engine.js), by the real time passed,
+     `ms` from shut to open, so a slow machine and a fast one end alike; shut or open at once when they are first seen, or not looked
+     at for a while, or less motion is asked for (bodyStill). Still, they cost the asking and nothing else.
+   NEVER THROUGH ANYBODY (t3WalkDoorFree): before each small part of a swing, everybody near (walkFolk) is asked for his distance to both
+     leaves as they would lie, `skin` the leaf's half thickness with its handles. One too near, and nearer than he is now, holds the two
+     as they are; a leaf turning away from somebody is never held. A rider's motorbike is asked as he is, by its two ends. */
+const T3DOOR=Object.freeze({side:0.496,z:0.27,w:0.482,h:2,d:0.04,y:0.02,open:1.71,ms:250,skin:0.045,step:0.05});
+function t3WalkDoorParts(k){const D=T3DOOR,dark="#2B2624",brass="#B08A45",glass="#BFD6D8",st=0.045,m=-D.d/2,b=(x,y,w,h,d,c,o)=>Object.assign({s:"box",x:-k*x,y:D.y+y,z:m,w,h,d,c},o||{}),P=[];   /* x from the hinge toward the middle */
+  P.push(b(st/2,D.h/2,st,D.h,D.d,dark),b(D.w-st/2,D.h/2,st,D.h,D.d,dark),b(D.w/2,D.h-0.04,D.w-2*st,0.08,D.d,dark),b(D.w/2,0.1,D.w-2*st,0.2,D.d,dark),b(D.w/2,0.8,D.w-2*st,0.035,D.d*0.8,dark));   /* its two uprights, its top, its foot, the bar across */
+  P.push(b(D.w/2,D.h/2+0.06,D.w-2*st+0.01,D.h-0.28+0.01,0.012,glass,{a:0.4}));
+  [m-D.d/2-0.016,m+D.d/2+0.016].forEach(z=>{P.push(b(D.w-0.075,1.04,0.018,0.42,0.018,brass,{z}));[0.87,1.21].forEach(y=>P.push(b(D.w-0.075,y,0.014,0.014,0.02,brass,{z:z+(z<m?0.012:-0.012)})));});   /* a long pull on each face */
+  [0.25,1.0,1.75].forEach(y=>P.push(b(0.008,y,0.016,0.09,D.d+0.004,brass)));return P;}   /* three hinges */
+function t3WalkDoors(g,s){const X=t3WalkDoorX(s);[-1,1].forEach(k=>{const l=new THREE.Group();l.position.set(X+k*T3DOOR.side,0,T3DOOR.z);l.userData={part:"doors",leaf:k};t3WalkPiece(l,"doors",t3WalkDoorParts(k));g.add(l);});}
+/* how near a leaf turned by `a` comes to the point [x,z] of the shop's frame, `X` the doorway's middle */
+function t3WalkLeafFar(X,k,a,x,z){const D=T3DOOR,c=Math.cos(a),n=Math.sin(a),u=-k*(x-X-k*D.side),v=z-D.z,r=Math.max(0,Math.min(D.w,u*c+v*n)),e=-D.d/2;   /* u toward the middle, v to the street; the leaf's own middle line lies half its thickness to the room */
+  return Math.hypot(u-(r*c-e*n),v-(r*n+e*c));}
+function t3WalkDoorFree(s,from,to){const D=T3DOOR,A=t3WalkAt(s),X=t3WalkDoorX(s),need=WALKIN.body+D.skin-1e-6,B=[],P=bikeRidden(),f=P&&bikeFace(P);
+  const add=(x,y)=>{const q=A.in(x,y);if(Math.hypot(q[0]-X,q[1]-D.z)<D.side+D.w+need)B.push(q);};
+  walkFolk().forEach(p=>add(p.x+0.5,p.y+0.5));if(f)[-0.2,0.2].forEach(r=>add(fx+0.5+f[0]*r,fy+0.5+f[1]*r));
+  return !B.some(q=>[-1,1].some(k=>{const d=t3WalkLeafFar(X,k,to,q[0],q[1]);return d<need&&d<t3WalkLeafFar(X,k,from,q[0],q[1])-1e-9;}));}
+function t3WalkDoorTick(g,s){const D=T3DOOR,u=g.userData,now=performance.now(),gone=u.doorT===undefined?Infinity:now-u.doorT,want=walkDoorWant(s)?1:0,turn=p=>p*p*(3-2*p)*D.open;u.doorT=now;
+  if(u.doorP===undefined)u.doorP=0;if(u.doorP===want)return;
+  let p=u.doorP,left=bodyStill()?1:Math.min(1,gone/D.ms);while(left>1e-9&&p!==want){const d=Math.min(left,D.step),q=want?Math.min(1,p+d):Math.max(0,p-d);if(!t3WalkDoorFree(s,turn(p),turn(q)))break;p=q;left-=d;}
+  if(p===u.doorP)return;u.doorP=p;const a=turn(p);g.children.forEach(m=>{if(m.userData.part==="doors")m.rotation.y=m.userData.leaf*a;});}
 /* the room: its floor, its back and its two side walls, and the outside of its block over the building's roof */
 function t3WalkRoom(s){const W=s.w,D=s.deep,S=WALKIN.side,T=WALKIN.wall,H=s.h,inner=s.walk.inner||"#EFE3CF",wall=s.c||"#D8C6BA",floor=s.walk.floor||"#B98A5E",b=(x,y,z,w,h,d,c,m)=>Object.assign({s:"box",x,y,z,w,h,d,c},m||{});
   const F=[b(0,0.006,-D/2+0.1,W-0.02,0.012,D+0.2,floor)];
