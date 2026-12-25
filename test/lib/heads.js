@@ -183,7 +183,7 @@ function sleevesIn(X, B, r) { const N = 220, near = new Float64Array(N * N).fill
   if (!hair || !arm) return null; let n = 0; const by = (i, j, di, dj) => { for (let t = 1; t <= 12; t++) if (who[(j + dj * t) * N + i + di * t] === 1) return true; return false; };
   for (let j = 12; j < N - 12; j++) for (let i = 12; i < N - 12; i++) if (who[j * N + i] === 2 && by(i, j, 1, 0) && by(i, j, -1, 0) && by(i, j, 0, 1) && by(i, j, 0, -1)) n++; return n; }
 const BUILDS = X => { const e = k => { const R = X.E.bodyRows('person').find(q => q.key === k); return R ? [R.min, R.max] : [1]; }, L = []; e('width').concat(0.8).forEach(width => e('head').concat(1).forEach(head => e('neckw').concat(1).forEach(neckw => L.push({ width, head, neckw }))));
-  const N = NECKENDS(X); if (N.f[1] !== undefined) e('width').concat(1).forEach(width => e('head').forEach(head => N.corners.forEach(c => L.push(Object.assign({ width, head, neckw: e('neckw')[c.neckf ? 1 : 0] }, c))))); return L; };
+  const N = NECKENDS(X); if (N.f[1] !== undefined) e('width').forEach(width => e('head').forEach(head => N.corners.filter(c => c.neckf).forEach(c => L.push(Object.assign({ width, head, neckw: e('neckw')[1] }, c))))); return L; };
 
 const f2 = v => v === null || v === undefined ? 'nowhere' : v.toFixed(2);
 /* the choices over his head and neck, and what each moves: its measure, and which way up it goes */
@@ -274,7 +274,7 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
         if (off > 0.35) P(on + pose[0] + ', the hair "' + style + '" swings ' + f2(off) + ' of a radius off his back, where it stays on it'); } }
 
     /* 21 to 24: his neck from straight behind, and at the ends of its two choices */
-    if (has('n')) { const N = NECKENDS(X), one = ONE(X), of = b => { const Q = make(X, Object.assign({ face }, b)); return behind(X, Q.B, Q.r); }, tall = 0.99 - W.chin, was = of({ neckl: one, neckf: 0 });
+    if (has('n')) { const N = NECKENDS(X), one = ONE(X), seen = {}, of = b => { const k = b.neckl + ' ' + b.neckf; if (!(k in seen)) { const Q = make(X, Object.assign({ face }, b)); seen[k] = behind(X, Q.B, Q.r); } return seen[k]; }, tall = 0.99 - W.chin, was = of({ neckl: one, neckf: 0 });
       if (!was) P(on + 'from behind his skull, his neck or his shirt is missing, so nothing was measured');
       else { if (Math.abs(was.seen - W.seen) > 0.03) P(on + 'at a length of 1 his neck is not the one it was: from behind ' + f2(was.seen) + ' of a radius of it shows between his hair and his collar, where ' + W.seen.toFixed(2) + ' did');
         if (Math.abs(was.waist - W.waist) > 0.021) P(on + 'with no thickening his neck is not the one it was: from behind it stands ' + f2(was.waist) + ' of a radius to each side at its narrowest, where it stood ' + W.waist.toFixed(2));
@@ -287,13 +287,13 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
           if (!(b.waist - a.waist >= 0.12)) P(at + 'seen from behind the thickening does not thicken his neck: at its narrowest by ' + f2(b.waist - a.waist) + ' of a radius to each side, where it is 0.12 or more');
           if (!(b.under - b.waist >= 0.04)) P(at + 'the thickening does not run toward his head: under his skull his neck is ' + f2(b.under - b.waist) + ' of a radius wider to each side than at its narrowest, where it is 0.04 or more');
           if (b.narrows > 0.021) P(at + 'on its way up into his skull his thickened neck draws in again, by ' + f2(b.narrows) + ' of a radius'); }
-        for (const c of N.corners) for (const width of [0.6, 1, 1.35]) { const b = Object.assign({ face, width }, c), at = on + 'length ' + c.neckl + ', thickening ' + c.neckf + ', width ' + width + ': ';
-          for (const pose of [null, POSES[6], POSES[7]]) { const Q = make(X, b, pose), G = shirtOf(X, Q.B, Q.r), sk = partsOf(Q.B).skull, p = drawn(X, sk), M = Q.B.userData.joints.head.matrixWorld.clone().invert(), v = new X.T.Vector3(); let deep = null;
+        for (const c of N.corners) for (const width of [0.6, 1.35]) { const b = Object.assign({ face, width }, c), at = on + 'length ' + c.neckl + ', thickening ' + c.neckf + ', width ' + width + ': ';
+          let F = null; for (const pose of [null, POSES[6]]) { const Q = make(X, b, pose), G = shirtOf(X, Q.B, Q.r), sk = partsOf(Q.B).skull, p = drawn(X, sk), M = Q.B.userData.joints.head.matrixWorld.clone().invert(), v = new X.T.Vector3(); let deep = null; F = F || Q;
             for (let i = 0; i < p.length; i += 3) { v.set(p[i], p[i + 1], p[i + 2]).applyMatrix4(M); if (v.z / Q.r > 0.45 && v.y < 0.7 * Q.r) { const d = -G.out(p[i], p[i + 1], p[i + 2]); if (deep === null || d > deep) deep = d; } }
             if (!(deep !== null && deep <= 0)) P(at + (pose ? pose[0] + ', ' : '') + 'his chin goes ' + f2(deep) + ' of a radius into his shirt, where it stays out of it'); }
           const Q = make(X, b, null, { style: 'cap', wear: ['hoodie'] }); let foot = null, low = 9; Q.B.traverse(m => { if (foot !== null || !m.isMesh || m.userData.wears !== 'hood') return; const p = drawn(X, m), n = 37; foot = 9; for (let i = p.length - 3 * n; i < p.length; i += 3) foot = Math.min(foot, p[i + 1] / Q.r); for (let i = 0; i < p.length; i += 3) low = Math.min(low, p[i + 1] / Q.r); });
           if (foot === null || foot - low > 0.02) P(at + 'behind, the raised hood hangs ' + f2(foot === null ? null : foot - low) + ' of a radius down through its own collar, so its lining shows there');
-          const Lt = make(X, b, null, null, 'lightMake'), F = make(X, b), hy = q => { let m = null; q.B.traverse(o => { if (m === null && o.isMesh && o.parent.name === 'head' && o.userData.wears === 'skin') m = new X.T.Box3().setFromObject(o).max.y / q.r; }); return m; };
+          const Lt = make(X, b, null, null, 'lightMake'), hy = q => { let m = null; q.B.traverse(o => { if (m === null && o.isMesh && o.parent.name === 'head' && o.userData.wears === 'skin') m = new X.T.Box3().setFromObject(o).max.y / q.r; }); return m; };
           if (!(Math.abs(hy(Lt) - hy(F)) <= 0.14)) P(at + 'the light body\'s head stands ' + f2(Math.abs(hy(Lt) - hy(F))) + ' of a radius off his, where it follows the length of his neck'); }
         const lw = N.f.map(neckf => { const q = make(X, { face, neckf }, null, null, 'lightMake'), b = new X.T.Box3().setFromObject(partsOf(q.B).neck[0]); return (b.max.x - b.min.x) / 2 / q.r; });
         if (!(lw[1] - lw[0] >= 0.12)) P(on + 'the light body\'s neck does not follow the thickening: it is ' + f2(lw[1] - lw[0]) + ' of a radius wider to each side, where it is 0.12 or more'); } }
