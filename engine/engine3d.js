@@ -1655,6 +1655,7 @@ function t3WalkLedge(r,s,G,C){const D=T3WALKF.d,H=s.h,L=T3WALKF.low,W=G.W,w1=C.s
    (`dp`), and turned to face where it should: a counter away from its keeper, a shelf away from the wall it stands along (of two at a
    corner the longer), a table along its length. It keeps to its squares and out of the walls; a shelf alone reaches back past them, to
    the wall itself, over the strip between that nobody fits on, so it stands against its wall and not a hand's breadth off it.
+   A rail and a mirror whose long side is at a wall stand as a shelf does; out on the floor, as a table does (grep "WHAT IS WORN").
    THE GOODS are the size a person would buy, measured against his hand, each made of what makes it that thing: a loaf's cuts, the
    shell on a sweet roll, a cake's layers. A row is one kind; which kinds, and how each lies, comes from the thing's place in the shop's
    list, so no two rows are the same, and the same shop is always laid the same.
@@ -1666,6 +1667,7 @@ function t3WalkSpot(s,q){const A=t3WalkAt(s),w=q.w||1,d=q.d||1,a=A.in(q.at[0],q.
   for(let y=q.at[1];y<q.at[1]+d;y++)for(let x=q.at[0];x<q.at[0]+w;x++){const m=A.in(x,y);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([u,v])=>{if(own(x+u,y+v))return;const n=A.in(x+u,y+v),k=side(n[0]-m[0],n[1]-m[1]);by[k]++;if(s.has(x+u,y+v))shut[k]=true;});}
   let back=B.right-B.left>=B.front-B.back?"back":"left",wall=false;
   if(q.kind==="counter"){const [kx,kz]=A.in(s.keeper[0]+0.5,s.keeper[1]+0.5);back=kx<B.left?"left":kx>B.right?"right":kz<B.back?"back":"front";}
+  else if(q.kind==="rail"||q.kind==="mirror"){const W=Object.keys(by).filter(k=>!shut[k]&&by[k]===Math.max(w,d)).sort((m,n)=>by[n]-by[m]);if(W.length){back=W[0];wall=true;}}   /* its long side to a wall, or out on the floor */
   else if(q.kind==="shelf"){const W=Object.keys(by).filter(k=>!shut[k]).sort((m,n)=>by[n]-by[m]);if(W.length){back=W[0];wall=true;}}
   if(wall)B[back]=back==="left"?-lim:back==="right"?lim:back==="back"?-s.deep:B.front;
   const turn={back:0,left:Math.PI/2,right:-Math.PI/2,front:Math.PI}[back],along=back==="back"||back==="front",c=Math.round(Math.cos(turn)),n=Math.round(Math.sin(turn)),E=T3WALKTHING.edge,
@@ -1697,18 +1699,134 @@ const T3WALKGOODS=Object.freeze({
     [[7,0.066],[3,0.028]].forEach(([n,r])=>{for(let i=0;i<n;i++){const a=i*2*Math.PI/n+r*9;L.push({s:"cone",r:0.021,h:0.024,x:Math.cos(a)*r,z:Math.sin(a)*r,y:0.047,c:f,cb:shadeHex(f,-0.2)});}});return L;}});
 /* a flat round of 20 sides, two of ten turned half a side apart, as a cake seen up close asks */
 function t3WalkDisc(L,r,h,y,c,cb){[0,Math.PI/10].forEach(ry=>L.push(Object.assign({s:"cyl",r,h,y,ry,c},cb?{cb}:{})));}
-const T3WALKOF=Object.freeze({long:["loaf",0.13,0.3],round:["loaf",0.235,0.2],tin:["loaf",0.155,0.21],shell:["roll",0.115,0.1],small:["roll",0.125,0.09],layers:["cake",0.27,0.2],iced:["cake",0.28,0.2],ring:["cake",0.275,0.22],tart:["cake",0.265,0.22]});   /* what each is, how much of a row it takes, how deep it is */
+/* WHAT IS WORN, AND WHAT IS CARRIED (2026-12-25; test/lib/walkin-wear.js): the goods of a shop of clothes and of a shop of bags, and the
+   things they are shown on (a rail, a dressmaker's form, a post with hooks, a mirror). Written as the loaves are: one of the goods at (0,0,0), `v` picking among its colours, each made
+   the way the thing is: cloth cut in panels and sewn, folded round its own collar, a bag of sides, a flap and a strap. What STANDS
+   has its foot at 0; what HANGS (T3WALKLAID's `hung`) has the top of its hook at 0 and all of it below. Flat and wide along x, its
+   front to z. His hand is 0.11: a shirt is four hands long, a dress six, a handbag two across.
+   Boxes and flattened cylinders alone (a ring is 168 triangles, a strap of five boxes 60). */
+const T3CLOTH=Object.freeze(["#C8553D","#EFE3CC","#3F6C7A","#E0A73E","#7E8F5C","#D98C7A","#F6F1E6","#5B4A6E","#8FB3B0","#A63D40"]),T3DENIM=Object.freeze(["#3E5877","#56749A","#2C3B52","#B79B6E","#6E7F68","#8A6A4C"]),T3HIDE=Object.freeze(["#A65A2E","#2F2A28","#C79055","#7D2E33","#3F6A5D","#D9B98C","#5A3A28","#C96F4A"]),T3PACK=Object.freeze(["#2F5D73","#D9803A","#5F7048","#B23A3E","#E2B23C","#454A5C"]),
+  T3WOVEN=Object.freeze([["#D8323C","#F4C63A","#2E7D5B"],["#1F6FA8","#F08A2C","#F5EBD6"],["#C2387E","#3FA796","#F6D04D"],["#2E8B57","#F5EBD6","#D8323C"],["#E8772E","#5A3E8C","#F4C63A"]]);
+const t3Of=(L,v)=>L[((v%L.length)+L.length)%L.length],t3Bx=(x,y,z,w,h,d,c,m)=>Object.assign({s:"box",x,y,z,w,h,d,c},m||{}),t3Tb=(y,rt,rb,h,sz,c,m)=>Object.assign({s:"cyl",rt,rb,h,y,sz,c},m||{});   /* a box, and a tube of cloth that is pressed flat */
+/* a strap or a handle: a band through the points [x,y], `t` thick and `d` wide */
+const t3Strap=(P,z,t,d,c)=>P.slice(1).map((p,i)=>{const a=P[i],l=Math.hypot(p[0]-a[0],p[1]-a[1]);return t3Bx((a[0]+p[0])/2,(a[1]+p[1])/2,z,l+t*0.7,t,d,c,{rz:Math.atan2(p[1]-a[1],p[0]-a[0])});});
+const t3Bow=(w,y0,y1)=>[[-w,y0],[-w*0.72,y0+(y1-y0)*0.72],[-w*0.25,y1],[w*0.25,y1],[w*0.72,y0+(y1-y0)*0.72],[w,y0]];
+const t3Hook=()=>[t3Bx(0,-0.022,0,0.007,0.05,0.007,"#8C8F92"),t3Bx(0,-0.052,0,0.15,0.012,0.012,"#B98A52")];   /* a hanger: its hook and its wood */
+/* a pile of one thing folded, `n` of them `h` thick each, a little less square as it grows; the seam of each shows as a darker line */
+const t3Pile=(v,n,w,h,d,tone,top)=>{const L=[];for(let i=0;i<n;i++){const k=((v*7+i*5)%5-2)*0.0022,c=tone(i);L.push(t3Bx(k,h*(i+0.5),-k*0.7,w,h*0.8,d,c,{cb:shadeHex(c,-0.16)}));if(i<n-1)L.push(t3Bx(k,h*(i+1),0,w-0.01,h*0.24,d-0.012,shadeHex(c,-0.38)));}return L.concat(top(h*n-h*0.1,tone(n-1)));};
+const T3WALKWEAR=Object.freeze({
+  /* ---- folded ---- shirts folded round a card: the collar and the first buttons up */
+  collars:v=>{const c=t3Of(T3CLOTH,v),p=mixHex(c,"#FFFFFF",0.42);return t3Pile(v,3+((v*3)%4+4)%4,0.165,0.025,0.205,i=>i%2?shadeHex(c,-0.07):c,(y,t)=>[t3Bx(-0.026,y+0.008,0.066,0.055,0.014,0.03,p,{ry:0.55}),t3Bx(0.026,y+0.008,0.066,0.055,0.014,0.03,p,{ry:-0.55}),t3Bx(0,y+0.003,-0.02,0.016,0.006,0.14,p),t3Bx(0.045,y+0.003,-0.0,0.04,0.005,0.045,shadeHex(t,-0.12))]);},
+  /* thick knitted ones, in fewer folds, ribs down the front and a round neck */
+  knits:v=>{const c=t3Of(T3CLOTH,v*3+1);return t3Pile(v,2+((v%3)+3)%3,0.18,0.04,0.2,i=>mixHex(c,"#FFF4E0",i%2*0.16),(y,t)=>[t3Tb(y+0.004,0.038,0.042,0.012,0.7,shadeHex(t,-0.35),{z:0.062}),t3Bx(-0.05,y+0.003,-0.02,0.014,0.007,0.15,shadeHex(t,-0.13)),t3Bx(0,y+0.003,-0.035,0.014,0.007,0.12,shadeHex(t,-0.13)),t3Bx(0.05,y+0.003,-0.02,0.014,0.007,0.15,shadeHex(t,-0.13))]);},
+  /* trousers folded in three, a back pocket up, and the maker's patch */
+  legs:v=>{const c=t3Of(T3DENIM,v),s=mixHex(c,"#F0C98A",0.55);return t3Pile(v,3+((v%3)+3)%3,0.145,0.031,0.215,i=>shadeHex(c,(i%3-1)*0.08),(y,t)=>[t3Bx(0.0,y+0.003,0.035,0.075,0.006,0.08,shadeHex(t,-0.13)),t3Bx(0,y+0.0055,0.069,0.075,0.004,0.006,s),t3Bx(0,y+0.0045,0.098,0.143,0.007,0.014,shadeHex(t,-0.2)),t3Bx(-0.045,y+0.007,0.094,0.036,0.006,0.02,"#A9713F")]);},
+  /* dresses folded square, a printed cloth, tied with a ribbon */
+  prints:v=>{const c=t3Of(T3CLOTH,v*3+2),k=t3Of(T3CLOTH,v+4);return t3Pile(v,2+((v%2)+2)%2,0.175,0.03,0.2,i=>i%2?mixHex(c,"#FFFFFF",0.25):c,y=>[t3Bx(0,y+0.003,0,0.02,0.006,0.203,k),[-0.055,-0.06],[0.05,-0.035],[-0.045,0.05],[0.06,0.065]].map(p=>Array.isArray(p)?t3Bx(p[0],y+0.002,p[1],0.022,0.005,0.022,"#FBF3E0",{ry:0.7}):p));},
+  /* ---- on a hanger ---- a shirt: a yoke that slopes to the shoulders, the body, its sleeves hanging, a collar and buttons */
+  shirt:v=>{const c=t3Of(T3CLOTH,v),d=shadeHex(c,-0.2),p=mixHex(c,"#FFFFFF",0.42),l=v%2?0.29:0.15;return t3Hook().concat([t3Tb(-0.077,0.034,0.116,0.05,0.32,c),t3Tb(-0.262,0.116,0.108,0.32,0.32,c,{cb:d}),t3Bx(0,-0.25,0.036,0.016,0.33,0.006,p),t3Bx(0.052,-0.17,0.034,0.045,0.05,0.006,d)],[-1,1].map(k=>t3Bx(k*(0.122+l*0.11),-0.1-l/2,0,0.055,l,0.05,c,{rz:k*0.2,cb:d})),[-1,1].map(k=>t3Bx(k*0.021,-0.06,0.026,0.044,0.022,0.016,p,{rz:k*0.55})));},
+  /* a knitted one, its stripes knitted in, right round */
+  jersey:v=>{const c=t3Of(T3CLOTH,v*3+1),k=t3Of(T3CLOTH,v*3+5),d=shadeHex(c,-0.2);return t3Hook().concat([t3Tb(-0.077,0.04,0.118,0.05,0.34,c),t3Tb(-0.25,0.118,0.114,0.3,0.34,c,{cb:d}),t3Tb(-0.165,0.1195,0.119,0.03,0.34,k),t3Tb(-0.235,0.1185,0.118,0.03,0.34,k),t3Tb(-0.408,0.112,0.108,0.022,0.34,d)],[-1,1].map(j=>t3Bx(j*0.153,-0.225,0,0.056,0.25,0.052,c,{rz:j*0.2,cb:k})));},
+  /* a summer dress: straps, a bodice, a belt, and a full skirt with a band at its hem */
+  dress:v=>{const c=t3Of(T3CLOTH,v*3+2),k=t3Of(T3CLOTH,v+4),d=shadeHex(c,-0.18);return t3Hook().concat([-1,1].map(j=>t3Bx(j*0.052,-0.075,0,0.018,0.06,0.03,c)),[t3Tb(-0.168,0.084,0.066,0.14,0.42,c),t3Tb(-0.247,0.069,0.069,0.024,0.46,k),t3Tb(-0.42,0.068,0.148,0.33,0.4,c,{cb:d}),t3Tb(-0.596,0.148,0.154,0.026,0.4,k),t3Bx(-0.035,-0.38,0.033,0.02,0.02,0.02,"#FBF3E0",{rz:0.7}),t3Bx(0.04,-0.45,0.04,0.02,0.02,0.02,"#FBF3E0",{rz:0.7}),t3Bx(-0.03,-0.52,0.046,0.02,0.02,0.02,"#FBF3E0",{rz:0.7})]);},
+  /* a long one with sleeves, cut straight and buttoned to the knee */
+  tunic:v=>{const c=t3Of(T3CLOTH,v*3+3),d=shadeHex(c,-0.2),k=mixHex(c,"#FFFFFF",0.5);return t3Hook().concat([t3Tb(-0.077,0.036,0.108,0.05,0.32,c),t3Tb(-0.2,0.108,0.084,0.2,0.34,c),t3Tb(-0.46,0.084,0.128,0.33,0.34,c,{cb:d}),t3Tb(-0.305,0.087,0.087,0.018,0.4,shadeHex(c,-0.35)),t3Bx(0,-0.2,0.036,0.018,0.2,0.006,k)],[-1,1].map(j=>t3Bx(j*0.122,-0.155,0,0.052,0.125,0.05,c,{rz:j*0.22,cb:k})));},
+  /* trousers held by the waist: a band, the seat, two legs, a pocket's stitching */
+  jeans:v=>{const c=t3Of(T3DENIM,v),d=shadeHex(c,-0.2),k=mixHex(c,"#F0C98A",0.55),q=v%2?0.044:0.058;return t3Hook().concat([t3Tb(-0.071,0.083,0.084,0.026,0.4,shadeHex(c,-0.14)),t3Tb(-0.139,0.084,0.096,0.11,0.42,c),t3Bx(0,-0.077,0.034,0.018,0.018,0.006,k),t3Bx(-0.05,-0.115,0.035,0.045,0.006,0.006,k,{rz:0.5}),t3Bx(0.05,-0.115,0.035,0.045,0.006,0.006,k,{rz:-0.5})],[-1,1].map(j=>t3Tb(-0.405,0.05,q,0.43,0.72,c,{x:j*0.049,cb:d})),[-1,1].map(j=>t3Tb(-0.612,q+0.002,q+0.002,0.018,0.72,mixHex(c,"#FFFFFF",0.2),{x:j*0.049})));},
+  /* ---- bags ---- a satchel: two sides and a gusset, a flap buckled over, a short handle */
+  satchel:v=>{const c=t3Of(T3HIDE,v),d=shadeHex(c,-0.3);return [t3Bx(0,0.066,0,0.19,0.132,0.07,c,{cb:d}),t3Bx(0,0.134,0,0.2,0.012,0.078,c),t3Bx(0,0.1,0.041,0.2,0.074,0.01,shadeHex(c,0.1),{cb:c}),t3Bx(-0.052,0.07,0.048,0.018,0.075,0.006,d),t3Bx(0.052,0.07,0.048,0.018,0.075,0.006,d),t3Bx(-0.052,0.056,0.052,0.024,0.018,0.006,"#D9B45A"),t3Bx(0.052,0.056,0.052,0.024,0.018,0.006,"#D9B45A")].concat(t3Strap([[-0.05,0.138],[-0.036,0.182],[0.036,0.182],[0.05,0.138]],0,0.012,0.02,d));},
+  /* a shopper: soft sides, open at the top, two long handles */
+  shopper:v=>{const c=t3Of(T3HIDE,v+3),d=shadeHex(c,-0.28);return [t3Tb(0.082,0.112,0.092,0.164,0.46,c,{cb:d}),t3Tb(0.165,0.105,0.105,0.003,0.42,"#3A2C26"),t3Bx(0,0.092,0.045,0.05,0.032,0.012,mixHex(c,"#FFFFFF",0.3))].concat(...[-1,1].map(k=>t3Strap([[-0.052,0.13],[-0.044,0.222],[0,0.248],[0.044,0.222],[0.052,0.13]],k*0.044,0.01,0.012,d)));},
+  /* a bucket drawn shut with a cord, its strap over it */
+  bucket:v=>{const c=t3Of(T3HIDE,v*3+2),d=shadeHex(c,-0.32);return [t3Tb(0.012,0.077,0.075,0.024,0.86,d),t3Tb(0.082,0.066,0.077,0.118,0.86,c,{cb:shadeHex(c,-0.14)}),t3Tb(0.151,0.079,0.06,0.024,0.86,shadeHex(c,0.12)),t3Bx(-0.012,0.105,0.066,0.008,0.07,0.008,"#E8D2A2",{rz:0.15}),t3Bx(0.014,0.11,0.066,0.008,0.06,0.008,"#E8D2A2",{rz:-0.15})].concat(t3Strap([[-0.068,0.14],[-0.05,0.226],[0,0.25],[0.05,0.226],[0.068,0.14]],0,0.012,0.018,d));},
+  /* a round one, two discs with a band between, for an evening */
+  moon:v=>{const c=t3Of(T3HIDE,v+4),d=shadeHex(c,-0.3);return [{s:"cyl",r:0.088,h:0.058,y:0.088,rx:Math.PI/2,c:d},{s:"cyl",r:0.08,h:0.068,y:0.088,rx:Math.PI/2,c,cb:shadeHex(c,-0.12)},t3Bx(0,0.165,0,0.045,0.02,0.072,d),t3Bx(0,0.138,0.036,0.022,0.028,0.008,"#D9B45A")].concat(t3Strap([[-0.072,0.14],[-0.056,0.218],[0,0.246],[0.056,0.218],[0.072,0.14]],0,0.009,0.012,d));},
+  /* a day pack: a rounded back, a pocket on its face, a loop to lift it by, its straps behind */
+  daypack:v=>{const c=t3Of(T3PACK,v),d=shadeHex(c,-0.26),k=t3Of(["#C99A5B","#F0E4CC","#2C2F38"],v),h=Math.PI/2;return [t3Bx(0,0.1,0,0.19,0.18,0.1,c,{cb:d}),{s:"cyl",r:0.095,h:0.1,y:0.19,rx:h,sz:0.7,c},t3Bx(0,0.02,0.004,0.196,0.04,0.104,k),t3Bx(0,0.085,0.064,0.145,0.09,0.034,shadeHex(c,0.08),{cb:c}),{s:"cyl",r:0.0725,h:0.034,y:0.13,z:0.064,rx:h,sz:0.42,c:shadeHex(c,0.08)},t3Bx(0,0.128,0.083,0.12,0.007,0.004,k),t3Bx(0.045,0.114,0.085,0.008,0.028,0.004,k)].concat([-1,1].map(j=>t3Bx(j*0.06,0.13,-0.058,0.032,0.2,0.018,d)),t3Strap([[-0.028,0.25],[-0.022,0.282],[0.022,0.282],[0.028,0.25]],-0.03,0.01,0.014,d));},
+  /* one that rolls shut, two straps buckled down its face, its foot of leather */
+  rolltop:v=>{const c=t3Of(T3PACK,v*5+2),d=shadeHex(c,-0.24),k="#8A5A34";return [t3Bx(0,0.115,0,0.18,0.23,0.098,c,{cb:d}),t3Bx(0,0.026,0,0.188,0.052,0.106,k,{cb:shadeHex(k,-0.25)}),{s:"cyl",r:0.028,h:0.188,y:0.244,z:0.012,rz:Math.PI/2,c:shadeHex(c,0.1)},t3Bx(0,0.098,0.06,0.12,0.082,0.024,shadeHex(c,-0.1)),t3Bx(0,0.142,0.062,0.128,0.022,0.03,c)].concat(...[-1,1].map(j=>[t3Bx(j*0.052,0.176,0.055,0.018,0.13,0.008,k),t3Bx(j*0.052,0.145,0.079,0.024,0.018,0.006,"#D9B45A"),t3Bx(j*0.058,0.12,-0.057,0.03,0.2,0.016,d)]),t3Strap([[-0.026,0.258],[-0.02,0.29],[0.02,0.29],[0.026,0.258]],-0.025,0.01,0.014,k));},
+  /* the bag for the market: flat bands woven over and under each other in bright colours, a bound edge, two handles */
+  plaid:v=>{const [c,k,j]=t3Of(T3WOVEN,v),L=[t3Bx(0,0.1,0,0.22,0.2,0.11,c,{cb:shadeHex(c,-0.2)}),t3Bx(0,0.2015,0,0.2,0.003,0.092,"#3B2B2A")];[-0.066,0,0.066].forEach(x=>L.push(t3Bx(x,0.099,0,0.022,0.196,0.114,k)));[0.045,0.1,0.155].forEach(y=>L.push(t3Bx(0,y,0,0.224,0.018,0.117,j)));
+    [-0.066,0,0.066].forEach((x,i)=>L.push(t3Bx(x,0.1+(i%2?0:0.055),0,0.022,0.018,0.1195,k)));L.push(t3Bx(0,0.194,0,0.226,0.014,0.118,shadeHex(c,-0.12)));return L.concat(...[-1,1].map(q=>t3Strap([[-0.05,0.17],[-0.04,0.262],[0.04,0.262],[0.05,0.17]],q*0.062,0.012,0.012,j)));},
+  /* one plaited of palm: round at the foot, wide at the mouth, two rows dyed, handles of leather */
+  palm:v=>{const c=["#D9B777","#CFA862","#E3C78E"][((v%3)+3)%3],k=t3Of(T3WOVEN,v+1)[0];return [t3Tb(0.09,0.122,0.084,0.18,0.62,c,{cb:shadeHex(c,-0.24)}),t3Tb(0.181,0.113,0.113,0.003,0.6,"#5B4327"),t3Tb(0.118,0.1125,0.108,0.022,0.63,k),t3Tb(0.075,0.102,0.099,0.012,0.63,k),t3Tb(0.172,0.1245,0.1225,0.016,0.62,shadeHex(c,-0.14))].concat(...[-1,1].map(q=>t3Strap([[-0.052,0.14],[-0.04,0.246],[0.04,0.246],[0.052,0.14]],q*0.07,0.012,0.014,"#8A5230")));}});
+/* what each is; how much of a row it takes and how deep it is; how far out of square it may lie, in radians; how tall, for one that hangs by its handle */
+const T3WALKWEAROF=Object.freeze({collars:["pile",0.195,0.21,0.1],knits:["pile",0.205,0.205,0.1],legs:["pile",0.172,0.22,0.1],prints:["pile",0.2,0.205,0.12],
+  shirt:["shirt",0.088,0.3,0.22],jersey:["shirt",0.092,0.3,0.22],dress:["dress",0.115,0.31,0.24],tunic:["dress",0.1,0.3,0.22],jeans:["trousers",0.095,0.2,0.2],
+  satchel:["handbag",0.235,0.09,0.34,0.188],shopper:["handbag",0.255,0.105,0.34,0.253],bucket:["handbag",0.2,0.14,0.6,0.256],moon:["handbag",0.21,0.075,0.34,0.25],daypack:["backpack",0.235,0.17,0.34,0.287],rolltop:["backpack",0.225,0.165,0.34,0.295],plaid:["marketbag",0.27,0.14,0.3,0.268],palm:["marketbag",0.285,0.16,0.4,0.252]});
+/* what each of the goods is laid out as: `laid` on a board, a table or in the counter's glass, `hung` from a rail or worn by a form */
+const T3WALKLAID=Object.freeze({shirts:{laid:["collars","knits"],hung:["shirt","jersey"]},trousers:{laid:["legs"],hung:["jeans"]},dresses:{laid:["prints"],hung:["dress","tunic"]},
+  handbags:{laid:["satchel","shopper","bucket","moon"],hung:["shopper","satchel","moon","bucket"],bag:true},backpacks:{laid:["daypack","rolltop"],hung:["rolltop","daypack"],bag:true},marketbags:{laid:["plaid","palm"],hung:["plaid","palm"],bag:true}});
+/* the things they are shown on; what goods hang from says `of:"bar"`, and what hangs says `hung` */
+const T3RAIL=Object.freeze({foot:0.13,low:0.79,bar:1.02,high:1.34,peg:Object.freeze([1.02,1.42]),bench:0.44,mirror:1.42});
+function t3WalkWear({q,n,W,D,L,b,set,rnd,wood,pale,dark,metal,wall,row}){const R=T3RAIL,G=T3WALKLAID[q.goods],iron="#3A3532",brass="#B98C3A",hung={hung:true},zc=D/2;
+  /* the low board under all of it, that keeps his toes off the goods, and is what stops him */
+  const foot=(top,z1)=>{b(0,(top-0.03)/2,z1/2,W-0.07,top-0.03,z1-0.05,dark);b(0,top-0.015,z1/2,W,0.03,z1,pale,{cb:wood});};
+  /* goods side by side on a bar at (y,z) from x0 to x1, each seen from its side, in runs of one style: three or four sizes of it, and then another colour */
+  const run=(k,x0,x1,y,z,r)=>{const [,p]=T3WALKOF[k],m=Math.max(1,Math.floor((x1-x0)/p));let v=r*3+n,left=2+Math.floor(rnd(r,41)*3);for(let i=0;i<m;i++){if(left--<=0){v++;left=2+Math.floor(rnd(r*31+i,42)*2);if(m>6&&rnd(r*31+i,43)<0.5)continue;}   /* a gap where one was sold */
+      set(k,x0+(x1-x0)*(i+0.5)/m,y,z,Math.PI/2+(rnd(r*31+i,44)-0.5)*T3WALKOF[k][3],v,r,hung);}};
+  const bar=(x,y,z,w)=>b(x,y+0.005,z,w,0.02,0.02,brass,{of:"bar"});
+  if(q.kind==="mirror"){const w=Math.min(0.74,W*0.8),h=R.mirror,z=wall?0.07:zc-0.12,y0=R.foot+0.06,ym=(y0+h)/2,cloth=t3Of(T3CLOTH,n+2);foot(R.foot,D);
+    b(0,ym,z,w,h-y0,0.05,wood,{cb:dark});b(0,ym,z+0.03,w-0.11,h-y0-0.11,0.006,"#E6F0F0",{cb:"#A9C3CB",of:"glass"});[[-0.12,0.5,0.045],[-0.04,0.34,0.02],[0.13,0.42,0.03]].forEach(([x,l,t])=>b(x,ym+x*0.6,z+0.0345,t,l,0.002,"#FBFFFF",{rz:-0.5}));   /* the glass, and the light in it */
+    b(0,h+0.015,z,w+0.06,0.05,0.08,wood);b(0,y0-0.03,z+0.02,w+0.06,0.06,0.12,wood,{cb:dark});if(!wall)[-1,1].forEach(k=>b(k*(w/2+0.035),0.55,z,0.04,0.9,0.06,dark));
+    const zs=D-0.22;L.push({s:"cyl",r:0.15,h:0.17,x:W*0.12,y:R.foot+0.085,z:zs,c:cloth,cb:shadeHex(cloth,-0.25)},{s:"cyl",r:0.155,h:0.03,x:W*0.12,y:R.foot+0.17,z:zs,c:shadeHex(cloth,0.12)});return;}   /* and a stool, to try on what is for sale */
+  if(q.kind==="form"||q.kind==="hooks"){const m=Math.max(1,Math.round(W/0.95)),cw=W/m;foot(R.foot,D);for(let i=0;i<m;i++){const x=-W/2+cw*(i+0.5),r=row();
+      /* a square's two dressmaker's forms, one before the other and lower: each its foot, its pole, a neck and the knob on it, in what is for sale; and a pile of the same at their feet */
+      if(q.kind==="form"){[[-0.2,-0.17,0.22],[0.19,0.13,0.04]].forEach(([u,z,up],j)=>{const k=G?G.hung[(i+j+n)%G.hung.length]:"",y=(k==="jeans"?0.79:0.84)+up,X=x+u,Z=zc+z;L.push({s:"cyl",r:0.13,h:0.02,x:X,y:R.foot+0.01,z:Z,c:iron});b(X,(R.foot+y-0.08)/2,Z,0.026,y-0.08-R.foot,0.026,iron);
+          if(!k)L.push({s:"cyl",rt:0.1,rb:0.075,h:0.2,x:X,y:y-0.16,z:Z,sz:0.6,c:"#E4D3B4"},{s:"cyl",rt:0.075,rb:0.105,h:0.14,x:X,y:y-0.33,z:Z,sz:0.62,c:"#E4D3B4"});
+          if(k!=="jeans")L.push({s:"cyl",rt:0.032,rb:0.042,h:0.07,x:X,y:y-0.03,z:Z,c:"#E4D3B4"});L.push({s:"sph",r:0.034,sy:0.7,x:X,y:k==="jeans"?y-0.045:y+0.018,z:Z,c:wood});b(X,y-0.002,Z,0.03,0.012,0.03,brass,{of:"bar"});if(k)set(k,X,y,Z,(rnd(r+j,45)-0.5)*0.5+(j?0.2:-0.15),r*2+j*4+n,r,hung);});
+        if(G){const r2=row();set(G.laid[(i+n)%G.laid.length],x-0.24,R.foot,zc+0.27,0.25,r2+n,r2);}}
+      else{const H=1.3;L.push({s:"cyl",r:0.15,h:0.03,x,y:R.foot+0.015,z:zc,c:iron},{s:"sph",r:0.045,x,y:H+0.02,z:zc,c:brass});b(x,(R.foot+H)/2,zc,0.05,H-R.foot,0.05,wood,{cb:dark});   /* a post with hooks, two rounds of them, and three bags stood at its foot */
+        [[H-0.1,4,0.25,0.78],[0.78,4,0.25,0]].forEach(([y,c,o,t0],j)=>{for(let e=0;e<c;e++){const a=t0+e*2*Math.PI/c,sx=Math.sin(a),cz=Math.cos(a);b(x+sx*o/2,y,zc+cz*o/2,0.018,0.018,o,brass,{ry:a});b(x+sx*o,y+0.012,zc+cz*o,0.03,0.04,0.03,brass,{ry:a,of:"bar"});
+            if(G){const k=G.hung[(j*2+e+n)%G.hung.length];set(k,x+sx*(o+0.01),y+0.006-T3WALKOF[k][4],zc+cz*(o+0.01),a,r*5+j*3+e,r,hung);}}});
+        if(G){const r2=row(),v=Math.min(0.29,D/2-0.14);[[0.31,v,0.35],[-0.31,v,-0.35],[0.31,-v,1.9]].forEach(([u,z,t],e)=>set(G.laid[(e+n+1)%G.laid.length],x+u,R.foot,zc+z,t,r2*7+e+2,r2));}}}return;}
+  /* a rail. Bags: pegs in a boarded wall, a bench of them below; or, on the floor, a bar with bags to either side */
+  if(G&&G.bag){const slot=0.31,m=Math.max(1,Math.floor((W-0.06)/slot)),st=(W-0.06)/m,tall=wall?1.56:R.bar,one=(k,x,y,z,t,v,r)=>set(k,x,y-T3WALKOF[k][4],z,t+(rnd(v,46)-0.5)*0.16,v,r,hung);
+    if(wall){b(0,(R.bench-0.03)/2,(D-0.05)/2,W-0.05,R.bench-0.03,D-0.1,mixHex(wood,pale,0.25),{cb:dark});b(0,R.bench-0.015,D/2,W,0.03,D,pale,{cb:wood});for(let i=0;i<m;i++)b(-W/2+0.03+st*(i+0.5),0.22,D-0.093,st-0.03,0.32,0.012,mixHex(wood,pale,0.45),{cb:wood});   /* the bench, with drawers in its face */
+      b(0,(R.bench+tall)/2,0.02,W,tall-R.bench,0.04,pale,{cb:mixHex(wood,pale,0.5)});for(let i=1;i<Math.round((tall-R.bench)/0.17);i++)b(0,R.bench+0.17*i,0.041,W,0.008,0.004,wood);b(0,tall+0.015,0.05,W,0.04,0.1,wood);
+      R.peg.forEach((y,j)=>{const r=row();b(0,y+0.012,0.046,W-0.04,0.045,0.014,wood);for(let i=0;i<m;i++){const x=-W/2+0.03+st*(i+0.5),k=G.hung[(j+n)%G.hung.length];b(x,y+0.01,0.1,0.016,0.016,0.11,brass);b(x,y+0.012,0.15,0.02,0.036,0.014,brass,{of:"bar"});one(k,x,y,0.145,0,r*7+i,r);}});
+      [D-0.17,D-0.42].forEach((z,j)=>{const r=row(),k=G.laid[(n+j)%G.laid.length],w=T3WALKOF[k][1]+0.05,c=Math.max(1,Math.floor((W-0.1)/w)-j);for(let i=0;i<c;i++)set(k,-W/2+0.05+(W-0.1)*(i+0.5)/c,R.bench,z+(rnd(r*9+i,47)-0.5)*0.05,(rnd(r*9+i,48)-0.5)*0.3,r*7+i,r);});}
+    else{foot(R.foot,D);[-1,1].forEach(e=>{b(e*(W/2-0.03),(R.foot+tall)/2,zc,0.04,tall-R.foot,0.06,wood,{cb:dark});b(e*(W/2-0.03),tall-0.02,zc,0.045,0.05,0.5,wood);});
+      [-1,1].forEach((e,j)=>{const r=row();bar(0,tall-0.03,zc+e*0.2,W-0.08);for(let i=0;i<m;i++)one(G.hung[(i+j+n)%G.hung.length],-W/2+0.03+st*(i+0.5),tall-0.015,zc+e*0.2,e>0?0:Math.PI,r*7+i,r);});
+      const k=G.laid[(n+1)%G.laid.length];[-1,1].forEach((e,j)=>{const r=row(),c=Math.max(1,Math.floor((W-0.14)/(T3WALKOF[k][1]+0.02)));for(let i=0;i<c;i++)set(k,-W/2+0.07+(W-0.14)*(i+0.5)/c,R.foot,zc+e*0.24,(e>0?0:Math.PI)+(rnd(r*9+i,48)-0.5)*0.3,r*7+i+3,r);});}return;}
+  /* clothes. At a wall: boards behind, a shelf over, and bay by bay a run of them side on and three facing him, one before the other; shirts, being short, on two bars */
+  foot(R.foot,D);const K=G?G.hung:[],short=q.goods==="shirts";
+  if(wall){const H=1.58,bays=Math.max(1,Math.round(W/1.15)),bw=(W-0.04)/bays,zb=0.4;b(0,(R.foot+H)/2,0.018,W,H-R.foot,0.036,pale,{cb:mixHex(wood,pale,0.5)});for(let i=1;i<Math.round(W/0.2);i++)b(-W/2+i*W/Math.round(W/0.2),(R.foot+H)/2,0.037,0.008,H-R.foot-0.04,0.004,wood);
+    b(0,H-0.1,0.21,W,0.03,0.42,pale,{cb:wood});b(0,H-0.1,0.424,W,0.045,0.014,wood);L.push(t3Lit({s:"box",x:0,y:H-0.125,z:0.36,w:W-0.08,h:0.008,d:0.014,c:"#FFE7B8"}));for(let i=0;i<=bays;i++){const x=-W/2+0.02+i*bw;b(x,(R.foot+H-0.1)/2,zb,0.03,H-0.1-R.foot,0.03,iron);b(x,H-0.13,0.2,0.03,0.03,0.4,iron);}
+    for(let i=0;i<bays;i++){const x0=-W/2+0.04+i*bw,x1=x0+bw-0.04,face=0.34,flip=(i+n)%2,fx=flip?x0+face/2+0.01:x1-face/2-0.01,[a,c]=flip?[x0+face+0.03,x1-0.03]:[x0+0.03,x1-face-0.03];
+      (short?[R.high,R.low]:[R.high]).forEach((y,j)=>{const k=K[(i+j)%Math.max(1,K.length)];bar((x0+x1)/2,y,zb,bw-0.03);if(!k)return;const r=row();run(k,a,c,y,zb,r);
+        const r2=row();[0,1,2].forEach(e=>{const z=zb+0.09+e*(D-zb-0.175)/2,yy=y-0.012-e*0.03;if(e===0)b(fx,yy-0.012,(zb+D-0.06)/2,0.014,0.014,D-0.06-zb,brass,{rx:0.2,of:"bar"});b(fx,yy-0.002,z,0.02,0.012,0.02,brass,{of:"bar"});set(k,fx,yy,z,(rnd(r2*5+e,49)-0.5)*0.1,r2*2+n,r2,hung);});});}
+    if(G){const r=row(),k=G.laid[n%G.laid.length],c=Math.max(1,Math.floor((W-0.1)/0.34));for(let i=0;i<c;i++)if(rnd(r*9+i,50)>0.2||c<3)set(k,-W/2+0.05+(W-0.1)*(i+0.5)/c,H-0.085,0.2,(rnd(r*9+i,48)-0.5)*0.12,r*7+i,r);}}
+  /* out on the floor: two bars on one frame, one higher than the other */
+  else{[[-0.2,R.bar+0.1],[0.2,R.bar-0.04]].forEach(([z,y],j)=>{[-1,1].forEach(e=>{b(e*(W/2-0.03),(R.foot+y+0.02)/2,zc+z,0.03,y+0.02-R.foot,0.03,iron);});bar(0,y,zc+z,W-0.06);const k=K[(j+n)%Math.max(1,K.length)];if(k){const r=row(),h=W>1.4?1:0;run(k,-W/2+0.06,W/2-(h?0.12:0.06),y,zc+z,r);}});
+    [-1,1].forEach(e=>{b(e*(W/2-0.03),R.foot+0.05,zc,0.03,0.03,0.42,iron);b(e*(W/2-0.03),0.82,zc,0.024,0.024,0.4,iron);});}}
+/* which trade a shop is, by the first of its goods, where the wall behind its counter is not the baker's; and that wall: two shelves of
+   what the shop sells beside a picture of it */
+const t3WalkTrade=s=>{const q=s.things.find(q=>q.goods);return q&&T3WALKLAID[q.goods]?(T3WALKLAID[q.goods].bag?"bags":"clothes"):null;};
+function t3WalkWearWall(B,b,trade,bx,sx,{wood,pale,brass,rnd}){const lay=(k,x,y,z,t,v)=>{const c=Math.cos(t),i=Math.sin(t);T3WALKWEAR[k](v).forEach(p=>{const u=p.x||0,w=p.z||0;B.push(Object.assign(p,{x:x+u*c+w*i,y:y+p.y,z:z-u*i+w*c,ry:(p.ry||0)+t}));});};
+  [1.3,1.72].forEach((y,r)=>{B.push(b(bx,y,0.12,2,0.032,0.24,pale,{cb:wood}));[-0.85,0,0.85].forEach(x=>B.push(b(bx+x,y-0.07,0.05,0.03,0.12,0.1,wood)));
+    for(let i=0;i<6;i++){const x=bx-0.82+i*0.328,c=t3Of(T3CLOTH,i*3+r*4);
+      if(trade==="bags")lay(["satchel","moon","shopper","bucket"][(i+r*2)%4],x,y+0.016,0.12,(rnd(i+r*9,5)-0.5)*0.4,i*3+r);
+      else if((i+r)%3===1){B.push({s:"cyl",r:0.115,h:0.012,x,y:y+0.022,z:0.125,c,sz:0.92},{s:"cyl",rt:0.058,rb:0.068,h:0.08,x,y:y+0.066,z:0.125,c,cb:shadeHex(c,-0.12)},{s:"cyl",r:0.0695,h:0.018,x,y:y+0.037,z:0.125,c:t3Of(T3CLOTH,i+r+7)});}   /* a hat with its band */
+      else lay(["collars","knits"][(i+r)%2],x,y+0.016,0.125,(rnd(i+r*9,5)-0.5)*0.1,i*3+r);}});
+  /* the picture, in a frame: a dress on its hanger, or a bag, in one line */
+  const ink="#5A3A2A",at=(P,t)=>t3Strap(P.map(([x,y])=>[sx+x,1.52+y]),0.045,t||0.012,0.006,ink).forEach(p=>B.push(p));B.push(b(sx,1.55,0.018,0.72,0.86,0.036,wood),b(sx,1.55,0.039,0.62,0.76,0.008,"#F4EAD6"));
+  if(trade==="bags"){at([[-0.17,0.08],[0.17,0.08],[0.21,-0.2],[-0.21,-0.2],[-0.17,0.08]]);at([[-0.09,0.08],[-0.07,0.22],[0,0.27],[0.07,0.22],[0.09,0.08]]);at([[-0.17,0.02],[0,-0.05],[0.17,0.02]]);B.push(b(sx,1.46,0.046,0.04,0.05,0.008,brass));}
+  else{at([[0,0.24],[0.03,0.28],[0,0.31],[-0.03,0.29]]);at([[-0.12,0.16],[0,0.24],[0.12,0.16]]);at([[-0.09,0.17],[-0.06,0],[-0.2,-0.25],[0.2,-0.25],[0.06,0],[0.09,0.17]]);at([[-0.06,0],[0.06,0]],0.02);}}
+const T3WALKOF=Object.freeze(Object.assign({long:["loaf",0.13,0.3],round:["loaf",0.235,0.2],tin:["loaf",0.155,0.21],shell:["roll",0.115,0.1],small:["roll",0.125,0.09],layers:["cake",0.27,0.2],iced:["cake",0.28,0.2],ring:["cake",0.275,0.22],tart:["cake",0.265,0.22]},T3WALKWEAROF));   /* what each is, how much of a row it takes, how deep it is */
 function t3WalkThings(s){const wood=s.walk.wood||"#8A5A38",pale=mixHex(wood,"#F0DCB8",0.5),dark=shadeHex(wood,-0.35),paper="#F4ECDC",metal="#2A2D30",stone="#E9E0D0",T=T3WALKTHING,rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7+s.w*17.3)*43758.5453;return v-Math.floor(v);};let row=0,it=0;
   return s.things.map((q,n)=>{const P=t3WalkSpot(s,q),W=P.len,D=P.dp,L=[],b=(x,y,z,w,h,d,c,m)=>{L.push(Object.assign({s:"box",x,y,z,w,h,d,c},m||{}));};
     /* one of the goods set down, all its parts said to be it */
-    const set=(k,x,y,z,t,v,r)=>{const id=it++,c=Math.cos(t),i=Math.sin(t);T3WALKGOODS[k](v).forEach(p=>{const u=p.x||0,w=p.z||0;L.push(Object.assign(p,{x:x+u*c+w*i,y:y+p.y,z:z-u*i+w*c,ry:(p.ry||0)+t,of:T3WALKOF[k][0],it:id,row:r}));});};
+    const set=(k,x,y,z,t,v,r,m)=>{const id=it++,c=Math.cos(t),i=Math.sin(t);(T3WALKGOODS[k]||T3WALKWEAR[k])(v).forEach(p=>{const u=p.x||0,w=p.z||0;L.push(Object.assign(p,{x:x+u*c+w*i,y:y+p.y,z:z-u*i+w*c,ry:(p.ry||0)+t,of:T3WALKOF[k][0],it:id,row:r},m||{}));});};
     /* a row of one kind from x0 to x1, `deep` how far its board is clear from its front edge `z1` back: more than one line of small ones */
-    const line=(k,x0,x1,y,z1,deep,most)=>{const [,pitch,dz]=T3WALKOF[k],m=Math.max(1,Math.floor((x1-x0)/pitch)),st=(x1-x0)/m,r=row++,lines=Math.max(1,Math.min(most||2,Math.floor(deep/(dz+0.02))));
-      for(let j=0;j<lines;j++)for(let i=0;i<m;i++){const e=r*61+j*17+i,x=x0+st*(i+0.5)+(rnd(e,1)-0.5)*(st-pitch*0.94),z=z1-dz/2-0.012-j*(dz+0.02),flat=k==="long"?Math.PI/2+(rnd(e,2)-0.5)*0.16:k==="tin"?(rnd(e,2)-0.5)*0.08:(rnd(e,2)-0.5)*1.2;
+    const line=(k,x0,x1,y,z1,deep,most)=>{const [,pitch,dz]=T3WALKOF[k],m=Math.max(1,Math.floor((x1-x0)/pitch)),st=(x1-x0)/m,r=row++,lines=Math.max(1,Math.min(most||2,Math.floor(deep/(dz+0.02)))),apart=T3WALKOF[k][3]!==undefined&&most?deep/lines:dz+0.02;
+      for(let j=0;j<lines;j++)for(let i=0;i<m;i++){const e=r*61+j*17+i,x=x0+st*(i+0.5)+(rnd(e,1)-0.5)*(st-pitch*0.94),z=z1-(apart-0.02)/2-0.012-j*apart,turn=T3WALKOF[k][3],flat=turn!==undefined?(rnd(e,2)-0.5)*turn:k==="long"?Math.PI/2+(rnd(e,2)-0.5)*0.16:k==="tin"?(rnd(e,2)-0.5)*0.08:(rnd(e,2)-0.5)*1.2;
         if(k!=="tin"&&k!=="long"&&rnd(e,3)<0.07&&m>4)continue;   /* one sold */
-        if(T3WALKOF[k][0]==="cake"){L.push({s:"cyl",r:0.118,h:0.008,x,y:y+0.004,z,c:i%2?"#F7F1E6":"#D9B98A",of:"on"});set(k,x,y+0.008,z,flat,r+i,r);}else set(k,x,y,z,flat,r+(k==="shell"?i+j:Math.floor(rnd(e,4)*3)),r);}};
-    const kinds=q.goods==="cakes"?["layers","tart","iced","ring"]:["round","long","tin","shell","small"],kind=i=>kinds[(i+n*2)%kinds.length];
-    if(q.kind==="shelf"){const H=T.shelf,S=T.boards,k=D/0.96,ups=Math.max(1,Math.round(W/1.2)),t=0.03;
+        if(turn!==undefined)set(k,x,y,z,flat,e,r);
+        else if(T3WALKOF[k][0]==="cake"){L.push({s:"cyl",r:0.118,h:0.008,x,y:y+0.004,z,c:i%2?"#F7F1E6":"#D9B98A",of:"on"});set(k,x,y+0.008,z,flat,r+i,r);}else set(k,x,y,z,flat,r+(k==="shell"?i+j:Math.floor(rnd(e,4)*3)),r);}};
+    const kinds=T3WALKLAID[q.goods]?T3WALKLAID[q.goods].laid:q.goods==="cakes"?["layers","tart","iced","ring"]:["round","long","tin","shell","small"],kind=i=>kinds[(i+n*2)%kinds.length];
+    if(q.kind==="rail"||q.kind==="form"||q.kind==="hooks"||q.kind==="mirror")t3WalkWear({q,n,W,D,L,b,set,rnd,wood,pale,dark,metal,wall:P.wall,row:()=>row++});
+    else if(q.kind==="shelf"){const H=T.shelf,S=T.boards,k=D/0.96,ups=Math.max(1,Math.round(W/1.2)),t=0.03;
       b(0,H/2,0.018,W,H,0.036,pale,{cb:mixHex(wood,pale,0.4)});for(let i=1;i<Math.round(W/0.16);i++)b(-W/2+i*W/Math.round(W/0.16),H/2,0.037,0.008,H-0.1,0.004,wood);   /* its back, of upright boards */
       b(0,0.05,(S[0][1]*k-0.05)/2,W-0.04,0.1,S[0][1]*k-0.05,dark);b(0,0.115,S[0][1]*k/2,W,0.03,S[0][1]*k,wood);                                                               /* the foot, set back for his toes */
       S.forEach(([y,z],i)=>{const d=z*k,up=S[i+1]?S[i+1][0]:H-0.03;b(0,y-0.015,d/2,W-0.002,0.03,d,i%2?pale:mixHex(pale,wood,0.18),{cb:wood});b(0,y+0.004,d-0.008,W,0.046,0.016,wood);                       /* the board and the lip that keeps a loaf from sliding */
@@ -1736,7 +1854,8 @@ function t3WalkThings(s){const wood=s.walk.wood||"#8A5A38",pale=mixHex(wood,"#F0
       [-1,1].forEach(i=>[0.12,D-0.08].forEach(z=>b(lx(i),(H-0.04)/2,z,leg*2,H-0.04,leg*2,wood,{cb:dark})));
       if(q.goods){const cells=Math.max(1,Math.round(W/0.95)),cw=W/cells;for(let i=0;i<cells;i++){const cx=-W/2+cw*(i+0.5),w=cw-0.1,zc=D/2+T.edge/2,z1=D-0.06,cloth=["#EFE4CF","#D9C7A6"][(i+n)%2];
           b(cx,H+0.004,zc,w,0.008,D-0.14,cloth,{of:"on"});b(cx,H+0.0045,zc,w,0.009,0.03,"#B5553A",{of:"on"});                                                                                            /* a cloth, with a stripe woven in it */
-          if(q.goods==="cakes"){[[-w*0.26,0.2,0.09],[w*0.24,0.24,0.16],[w*0.02,D-0.22,0.05]].forEach(([u,z,h],j)=>{L.push({s:"cyl",rt:0.03,rb:0.055,h,x:cx+u,y:H+0.009+h/2,z,c:"#EDE6DA",of:"on"},{s:"cyl",r:0.125,h:0.012,x:cx+u,y:H+0.015+h,z,c:"#FBF7EE",of:"on"});set(kind(i+j),cx+u,H+0.021+h,z,j*0.7,i+j+n,row);});row++;}
+          if(T3WALKLAID[q.goods]){const y=H+0.009;line(kind(i),cx-w/2+0.01,cx+w/2-0.01,y,z1-0.01,D-0.14,4);}
+          else if(q.goods==="cakes"){[[-w*0.26,0.2,0.09],[w*0.24,0.24,0.16],[w*0.02,D-0.22,0.05]].forEach(([u,z,h],j)=>{L.push({s:"cyl",rt:0.03,rb:0.055,h,x:cx+u,y:H+0.009+h/2,z,c:"#EDE6DA",of:"on"},{s:"cyl",r:0.125,h:0.012,x:cx+u,y:H+0.015+h,z,c:"#FBF7EE",of:"on"});set(kind(i+j),cx+u,H+0.021+h,z,j*0.7,i+j+n,row);});row++;}
           else if((i+n)%2){const y=H+0.009;b(cx,y+0.008,zc,w-0.04,0.016,D-0.2,"#A9793F",{of:"on"});[-1,1].forEach(e=>{b(cx+e*(w/2-0.025),y+0.02,zc,0.014,0.04,D-0.2,wood,{of:"on"});b(cx,y+0.02,zc+e*(D/2-0.105),w-0.04,0.04,0.014,wood,{of:"on"});});   /* a tray of rolls */
             line("shell",cx-w/2+0.045,cx+w/2-0.045,y+0.016,z1-0.055,D-0.23,5);}
           else{const y=H+0.009;[-1,1].forEach((e,j)=>{b(cx+e*w*0.25,y+0.008,z1-0.15,w*0.44,0.016,0.25,"#B98A52",{of:"on"});set("round",cx+e*w*0.25,y+0.016,z1-0.15,0.5*e,j+n,row);});row++;                /* round loaves, each on its board */
@@ -1806,12 +1925,13 @@ function t3WalkRoom(s){const W=s.w,D=s.deep,S=WALKIN.side,T=WALKIN.wall,H=s.h,in
     for(let i=1;i<m;i++)L.push(b(-l/2+l*i/m,(lo+0.12)/2,0.013,0.008,lo-0.12,0.003,wood));return L;};
   const lamp=(x,y)=>[b(x,y,0.012,0.09,0.13,0.024,brass),{s:"cyl",r:0.011,h:0.15,x,y:y-0.03,z:0.09,rx:Math.PI/2,c:brass},{s:"cyl",r:0.034,h:0.035,x,y:y-0.015,z:0.17,c:brass},t3Lit({s:"sph",r:0.078,x,y:y+0.068,z:0.17,c:"#FFE9B8"})];
   const put=(L,ox,oz,turn)=>L.map(p=>{const c=Math.round(Math.cos(turn)),i=Math.round(Math.sin(turn)),x=p.x||0,z=p.z||0;return Object.assign({},p,{x:ox+x*c+z*i,z:oz-x*i+z*c,ry:(p.ry||0)+turn});});
-  const B=face(W-2*S,T),I=t3WalkAt(s),K=I.in(s.keeper[0]+0.5,s.keeper[1]+0.5),bx=Math.max(-(W/2-S-1.15),Math.min(W/2-S-1.15,K[0])),sx=bx>0?bx-1.95:bx+1.95;
-  [1.3,1.68].forEach((y,r)=>{B.push(b(bx,y,0.11,2,0.032,0.22,pale,{cb:wood}));[-0.85,0,0.85].forEach(x=>B.push(b(bx+x,y-0.07,0.05,0.03,0.12,0.1,wood)));   /* its shelves, of flour tins, jars and bowls */
+  const B=face(W-2*S,T),I=t3WalkAt(s),K=I.in(s.keeper[0]+0.5,s.keeper[1]+0.5),bx=Math.max(-(W/2-S-1.15),Math.min(W/2-S-1.15,K[0])),sx=bx>0?bx-1.95:bx+1.95,trade=t3WalkTrade(s);
+  if(trade)t3WalkWearWall(B,b,trade,bx,sx,{wood,pale,brass,rnd});
+  else{[1.3,1.68].forEach((y,r)=>{B.push(b(bx,y,0.11,2,0.032,0.22,pale,{cb:wood}));[-0.85,0,0.85].forEach(x=>B.push(b(bx+x,y-0.07,0.05,0.03,0.12,0.1,wood)));   /* its shelves, of flour tins, jars and bowls */
     for(let i=0;i<9;i++){const x=bx-0.86+i*0.215,k=Math.floor(rnd(i+r*20,5)*4),c=["#3A5F52","#C8553D","#E3C98E","#8FA9A0"][Math.floor(rnd(i+r*9,6)*4)];if(k===0)B.push({s:"cyl",r:0.062,h:0.17,x,y:y+0.101,z:0.11,c,cb:shadeHex(c,-0.15)},{s:"cyl",r:0.065,h:0.02,x,y:y+0.19,z:0.11,c:brass});
       else if(k===1)B.push({s:"cyl",r:0.055,h:0.14,x,y:y+0.086,z:0.11,c:"#E9DFC8",cb:"#C9A66A"},{s:"cyl",r:0.045,h:0.025,x,y:y+0.165,z:0.11,c:wood});else if(k===2)B.push({s:"cyl",rt:0.085,rb:0.045,h:0.07,x,y:y+0.051,z:0.11,c},{s:"cyl",r:0.075,h:0.006,x,y:y+0.0835,z:0.11,c:"#F7F0E2"});
       else B.push(b(x,y+0.076,0.11,0.13,0.12,0.12,"#E8DCC2",{cb:"#CDB98F"}),b(x,y+0.142,0.11,0.1,0.02,0.05,"#D9C9A4"));}});
-  B.push(b(sx,1.55,0.018,0.86,0.66,0.036,wood),b(sx,1.55,0.039,0.76,0.56,0.008,"#2C3532"),{s:"torus",r:0.15,t:0.007,arc:Math.PI,x:sx,y:1.52,z:0.045,sx:1.4,sz:0.4,c:"#EFEBDD"},b(sx,1.52,0.045,0.42,0.014,0.006,"#EFEBDD"));[-0.09,0,0.09].forEach(x=>B.push(b(sx+x,1.6-Math.abs(x)*0.25,0.045,0.012,0.08,0.006,"#EFEBDD",{rz:-0.5})));   /* a loaf in chalk */
+  B.push(b(sx,1.55,0.018,0.86,0.66,0.036,wood),b(sx,1.55,0.039,0.76,0.56,0.008,"#2C3532"),{s:"torus",r:0.15,t:0.007,arc:Math.PI,x:sx,y:1.52,z:0.045,sx:1.4,sz:0.4,c:"#EFEBDD"},b(sx,1.52,0.045,0.42,0.014,0.006,"#EFEBDD"));[-0.09,0,0.09].forEach(x=>B.push(b(sx+x,1.6-Math.abs(x)*0.25,0.045,0.012,0.08,0.006,"#EFEBDD",{rz:-0.5})));}   /* a loaf in chalk */
   [-1,1].forEach(k=>B.push(b(k*(W/2-S/2),H/2,-T/2,S,H,T,wall),...lamp(k*(W/2-S-0.35),2.02)));   /* and the two corners behind the side walls, so its block is whole to the rain */
   const side=()=>{const L=face(D,S);[-0.28,0.28].forEach(k=>L.push(...lamp(k*D,2.02)));return L;};
   return {floor:F,back:put(B,0,-D,0),left:put(side(),-W/2+S,-D/2,Math.PI/2),right:put(side(),W/2-S,-D/2,-Math.PI/2)};}
