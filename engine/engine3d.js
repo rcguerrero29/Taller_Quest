@@ -3152,6 +3152,10 @@ function startApron(M){const{part,H,skel}=M,T=skel.trunk,e=skel.start.ease[0]*H+
   part("spine",trunkPatch(T,0.505*H,0.33*H,v=>T.U*(0.5+0.12*v),e,8,6,0.003*H),"apron","#EFE9DC",0,0,0).material.side=THREE.DoubleSide;
   [0.335,0.32,0.3,0.27,0.235,0.2,0.165].forEach(y=>{for(let j=0;j<=A;j++){const p=T.pt(y*H,2*j/A-1,e+0.007*H*hsm(0.33,0.26,y));pos.push(p[0],y*H-T.sp,p[1]);}});
   part("spine",rowSkin(pos,A+1,true),"apron","#EFE9DC",0,0,0).material.side=THREE.DoubleSide;}
+/* a plait's middle line over his chest: his trunk is squarer than today's, its front as far out beside his arm as in the middle, so on a wide person a plait hung where today's
+   hangs went into his shirt. Each of its points is brought forward until the plait, as thick as it is, lies on what is under it, and a little on either side with it, so it comes over his shoulder in one curve */
+function plaitOver(M,cv,sd){const{r,hc}=M,P=cv.getPoints(24),L=P.map(p=>{const x=Math.abs(p.x)/r,y=(p.y-hc)/r;return Math.max(0,Math.max(...[-0.17,-0.08,0,0.08,0.17].map(d=>M.torso(x+d,y,1)))+0.12-p.z/r)*hsm(-0.8,-1.05,y);});
+  let S=L.slice();for(let k=0;k<4;k++)S=S.map((v,i)=>Math.max(L[i],(S[Math.max(0,i-1)]+v+S[Math.min(24,i+1)])/3));return P.map((p,i)=>{p.z+=S[i]*r;return p;});}
 /* a jacket's body on it: round his trunk's own rings, off his shirt all the way, up to the collar ring its hood is sewn to; answers what its hood asks */
 function startJacket(M,col,rib,inside){const{part,H,skel}=M,T=skel.trunk,sx=T.U*JACKETFIT[0],sz=T.U*0.85*JACKETFIT[1],hem=T.hem-0.014*H,top=T.collar,E=0.02*H,gap=y=>JACKETGAP[0]+(JACKETGAP[1]-JACKETGAP[0])*hsm(0.4*H,0.54*H,y);
   const shell=rows=>{const A=28,pos=[];rows.forEach(([y,e,k,w])=>{const g=gap(y),q=JACKETNECK*(w||1),fore=0.005*H*(1-hsm(0.235*H,0.31*H,y));k=k||0;for(let j=0;j<=A;j++){const a=g+(2*Math.PI-2*g)*j/A,p=T.pt(Math.max(y,0.2*H),a>Math.PI?a-2*Math.PI:a,e);if(Math.cos(a)>0)p[1]+=fore*Math.pow(Math.cos(a),0.7);
@@ -4387,6 +4391,7 @@ const HAIRPART={
     [1,-1].forEach(sd=>{const rnd=hairRnd(sd>0?4711:9257),len=(1+(rnd()-0.5)*0.08)*M.C.braidlen,lean=(rnd()-0.5)*0.06,ph=rnd()*Math.PI*2;
       /* the plait's centre line: gathered behind the ear and below it, where the neck begins, then down and forward over the shoulder to the tie */
       const cv=new THREE.CatmullRomCurve3([[0.62,-0.38,-0.4],[0.8,-0.82,-0.12],[0.86+lean,-1.45*len,0.18],[0.8+lean,-2.1*len,0.3]].map(q=>M.near(...q)).map(q=>new THREE.Vector3(sd*q[0]*r,hc+q[1]*r,q[2]*r)));
+      if(M.skel.start)cv.points=plaitOver(M,cv,sd);   /* a body of another start: over its own chest (BODYSTART) */
       const Fd=new THREE.Vector3(sd*0.6,0,1).normalize(),N=160,K=2.9,G={pos:[],uv:[],idx:[]};
       for(let s=0;s<3;s++){const P=[],w=[],d=[],V=[],c=new THREE.Vector3(),T=new THREE.Vector3(),F=new THREE.Vector3(),W=new THREE.Vector3();
         for(let i=0;i<=N;i++){const t=i/N;cv.getPoint(t,c);cv.getTangent(t,T);F.copy(Fd).addScaledVector(T,-Fd.dot(T)).normalize();W.crossVectors(T,F);
