@@ -1956,7 +1956,7 @@ const UIDEF={
   body:{title:"Your body",preview:"Your body, as it will look in the street",height:"Height",width:"Width of shoulders and hips",limbs:"Thickness of arms and legs",
     head:"Head size",hang:"Shirt length",sleeves:"Sleeves",sleeves_long:"Long sleeves",sleeves_short:"Short sleeves",
     beard:"Beard",beard_none:"None",beard_beard:"Beard",turnL:"Turn left",turnR:"Turn right",pause:"Pause turning",spin:"Keep turning",
-    jaw:"Width of the jaw",chin:"Length of the jaw and chin",earsize:"Size of the ears",earup:"Ears: higher or lower",earback:"Ears: further back or forward",earangle:"Ears: how far they stand out",face:"Shape of the head",face_round:"Round",face_oval:"Oval",face_square:"Square",ears:"Ears",ears_round:"Round",ears_pointed:"Pointed",neckw:"Thickness of the neck",neckl:"Length of the neck",cheeks:"Width of the cheekbones",crown:"Height of the skull",skullw:"Width of the skull",skulld:"Depth of the skull",
+    jaw:"Width of the jaw",chin:"Length of the jaw and chin",earsize:"Size of the ears",earup:"Ears: higher or lower",earback:"Ears: further back or forward",earangle:"Ears: how far they stand out",face:"Shape of the head",face_round:"Round",face_oval:"Oval",face_square:"Square",ears:"Ears",ears_round:"Round",ears_pointed:"Pointed",neckw:"Thickness of the neck",neckl:"Length of the neck",neckf:"Neck: how much it thickens toward the head",cheeks:"Width of the cheekbones",crown:"Height of the skull",skullw:"Width of the skull",skulld:"Depth of the skull",
     eyesize:"Size of the eyes",eyegap:"Space between the eyes",eyeh:"Eyes: higher or lower",noseh:"Nose: higher or lower",mouthh:"Mouth: higher or lower",chinshade:"Shadow under the chin",browthick:"Thickness of the brows",browtilt:"Slant of the brows",noselen:"Length of the nose",nosew:"Width of the nose",noseout:"How far the nose stands out",
     mouth:"Mouth",mouth_line:"Line",mouth_smile:"Smile",mouth_none:"None",mouthw:"Width of the mouth",beard_goatee:"Goatee",beard_moustache:"Mustache",beardlen:"Length of the beard",
     eyecol:"Color of the eyes",browcol:"Color of the brows",browcol_hair:"As the hair",tiecol:"Color of the braids' ties",tiecol_shade:"As the hair, darker",trousers:"Color of the trousers",trousers_outfit:"As the outfit",patcol:"Color of the pattern",patcol_shirt:"As the shirt",reset:"Back to how it started",
@@ -2015,7 +2015,7 @@ const UIDEF={
   body:{title:"Tu cuerpo",preview:"Tu cuerpo, como se verá en la calle",height:"Estatura",width:"Ancho de hombros y cadera",limbs:"Grosor de brazos y piernas",
     head:"Tamaño de la cabeza",hang:"Largo de la camisa",sleeves:"Mangas",sleeves_long:"Manga larga",sleeves_short:"Manga corta",
     beard:"Barba",beard_none:"Sin barba",beard_beard:"Barba",turnL:"Girar a la izquierda",turnR:"Girar a la derecha",pause:"Pausar el giro",spin:"Seguir girando",
-    jaw:"Ancho de la mandíbula",chin:"Largo de la mandíbula y el mentón",earsize:"Tamaño de las orejas",earup:"Orejas: más arriba o más abajo",earback:"Orejas: más atrás o más adelante",earangle:"Orejas: qué tanto sobresalen",face:"Forma de la cabeza",face_round:"Redonda",face_oval:"Ovalada",face_square:"Cuadrada",ears:"Orejas",ears_round:"Redondas",ears_pointed:"Puntiagudas",neckw:"Grosor del cuello",neckl:"Largo del cuello",cheeks:"Ancho de los pómulos",crown:"Altura del cráneo",skullw:"Ancho del cráneo",skulld:"Profundidad del cráneo",
+    jaw:"Ancho de la mandíbula",chin:"Largo de la mandíbula y el mentón",earsize:"Tamaño de las orejas",earup:"Orejas: más arriba o más abajo",earback:"Orejas: más atrás o más adelante",earangle:"Orejas: qué tanto sobresalen",face:"Forma de la cabeza",face_round:"Redonda",face_oval:"Ovalada",face_square:"Cuadrada",ears:"Orejas",ears_round:"Redondas",ears_pointed:"Puntiagudas",neckw:"Grosor del cuello",neckl:"Largo del cuello",neckf:"Cuello: qué tanto se ensancha hacia la cabeza",cheeks:"Ancho de los pómulos",crown:"Altura del cráneo",skullw:"Ancho del cráneo",skulld:"Profundidad del cráneo",
     eyesize:"Tamaño de los ojos",eyegap:"Separación de los ojos",eyeh:"Ojos: más arriba o más abajo",noseh:"Nariz: más arriba o más abajo",mouthh:"Boca: más arriba o más abajo",chinshade:"Sombra bajo el mentón",browthick:"Grosor de las cejas",browtilt:"Inclinación de las cejas",noselen:"Largo de la nariz",nosew:"Ancho de la nariz",noseout:"Qué tanto sobresale la nariz",
     mouth:"Boca",mouth_line:"Línea",mouth_smile:"Sonrisa",mouth_none:"Sin boca",mouthw:"Ancho de la boca",beard_goatee:"Candado",beard_moustache:"Bigote",beardlen:"Largo de la barba",
     eyecol:"Color de los ojos",browcol:"Color de las cejas",browcol_hair:"Como el pelo",tiecol:"Color de las ligas de las trenzas",tiecol_shade:"Como el pelo, más oscuro",trousers:"Color del pantalón",trousers_outfit:"Como el atuendo",patcol:"Color del estampado",patcol_shirt:"Como la camisa",reset:"Volver a como empezó",
@@ -2117,6 +2117,16 @@ const PEOPLEON=new Set(BODYON&&typeof PEOPLETAKE!=="undefined"&&Array.isArray(PE
    body (BODYON); a name it does not know is nothing, and a world that says nothing has their cards stand in, as before */
 const LIGHTKINDS=Object.freeze(["person"]);
 const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGHTTAKE)?LIGHTTAKE.filter(k=>LIGHTKINDS.includes(k)):[]);
+/* WHERE HIS NECK STARTS (mq-v398, 2026-12-25): the one line that says what neck a person has whose sliders nobody moved. `neckl` is
+   how long it is and `neckf` how much it thickens toward his head; each is where its slider starts, a stop of that slider (0.1 apart).
+   CHOOSE IT BEFORE THIS VERSION GOES OUT, NEVER AFTER: a look is saved with every row written out, so a look this version saves keeps
+   the two numbers it was saved with, and a start changed later reaches only characters made after that. The looks saved by the
+   versions before are reached: they name no `neckf`, and are read as THE NECKS SAVED BEFORE says (bodyChoicesOf, below).
+   The three looks measured, seen from behind on the round head,
+   the neck's height from collar to hairline as a share of the head's, and its width as a share of the head's:
+     today  {neckl:1,neckf:0}      41 %, 27 %      A shorter  {neckl:0.3,neckf:0}     31 %, 28 %
+     B thicker {neckl:1,neckf:0.7} 41 %, 42 %      C both     {neckl:0.3,neckf:0.7}   31 %, 43 % */
+const NECKSTART=Object.freeze({neckl:0.3,neckf:0.7});
 const BODYCHOICE=Object.freeze([
   /* each row says where the creator shows it: `group`, one of the groups of CRTABS (grep "THE CREATOR'S TABS") */
   {key:"height",kind:"measure",min:0.75,max:1.25,step:0.05,def:1,group:"build"},   /* how tall he is; his head stays the same share of him */
@@ -2124,7 +2134,8 @@ const BODYCHOICE=Object.freeze([
   {key:"limbs",kind:"measure",min:0.7,max:1.5,step:0.05,def:1,group:"build"},      /* how thick his arms and legs are */
   {key:"head",kind:"measure",min:0.85,max:1.2,step:0.05,def:1,group:"build"},      /* how big his head is */
   {key:"neckw",kind:"measure",min:0.75,max:1.3,step:0.05,def:1,group:"neck"},      /* how thick his neck is */
-  {key:"neckl",kind:"measure",min:0.6,max:1.5,step:0.1,def:1,group:"neck",needs:"jaw"},        /* how long his neck is (a head with a jaw) */
+  {key:"neckl",kind:"measure",min:0.2,max:1.5,step:0.1,def:NECKSTART.neckl,group:"neck"},        /* how long his neck is: every head's since mq-v398, the round one's too, and down to where his chin still clears his collar */
+  {key:"neckf",kind:"measure",min:0,max:1,step:0.1,def:NECKSTART.neckf,group:"neck"},   /* how much his neck thickens on its way up into his head (mq-v398) */
   {key:"hang",kind:"measure",min:0.4,max:1.5,step:0.1,def:1,group:"fit"},          /* how far below his waist his shirt hangs */
   {key:"sleeves",kind:"option",list:["long","short"],def:"long",group:"fit"},      /* long sleeves to the wrist, or short ones and bare arms */
   {key:"face",kind:"option",list:["round","oval","square"],def:"round",group:"head"},   /* the shape of his head: the card's ball, or a head built as a skull is (mq-v265) */
@@ -2194,8 +2205,12 @@ const hairStyleOf=lk=>{const s=lk&&typeof lk.style==="string"?lk.style:"";return
 /* a beard on the body: where the body's own choice says so, or where the look's style is the card's `beard` */
 const beardOf=lk=>!!lk&&((lk.style==="beard")||(bodyChoicesOf(lk.body).beard!=="none"));
 const bodyRows=of=>BODYCHOICE.filter(r=>(r.of||"person")===(of||"person"));
-function bodyChoicesOf(raw,of){const o={},src=raw&&typeof raw==="object"?raw:{};
-  bodyRows(of).forEach(r=>{const v=Object.prototype.hasOwnProperty.call(src,r.key)?src[r.key]:undefined;
+/* THE NECKS SAVED BEFORE (mq-v398): a look that names no `neckf` was saved before every head had a length of neck. Its length is his own
+   only where he could see it and moved it: on the oval or the square head, and not at the 1 every look was given. The round head never
+   showed the length of another head he had tried, so there, and at 1, he starts where a new character does (NECKSTART) */
+const neckUnset=b=>!Object.prototype.hasOwnProperty.call(b,"neckf")&&(b.neckl===1||(b.face!=="oval"&&b.face!=="square"));
+function bodyChoicesOf(raw,of){const o={},src=raw&&typeof raw==="object"?raw:{},unset=neckUnset(src);
+  bodyRows(of).forEach(r=>{const v=Object.prototype.hasOwnProperty.call(src,r.key)&&!(unset&&r.key==="neckl")?src[r.key]:undefined;
     if(r.kind==="measure")o[r.key]=typeof v==="number"&&isFinite(v)?Math.max(r.min,Math.min(r.max,v)):r.def;
     else o[r.key]=typeof v==="string"&&r.list.includes(v)?v:r.def;});
   return o;}
@@ -8034,7 +8049,7 @@ function loop(ts){
     if(!covered&&!$("world").hidden){const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();}
   }
   if(kitEmptyAt&&(world!==kitEmptyAt.id||px!==kitEmptyAt.x||py!==kitEmptyAt.y))kitEmptyOff();   /* the hero stepped away from an empty place: its doors shut (grep "AN EMPTY PLACE") */
-  if(!$("world").hidden&&(!covered||kitBeside()))draw();   /* behind a page, not drawn; but beside a kitchen place's page the room is in view, and drawn (sprint 6) */
+  if(!$("world").hidden&&(!covered||kitBeside()))draw();   /* behind a page, not drawn; but beside a kitchen place's page, or one that asked to stand beside the world, the room is in view, and drawn (sprint 6; mq-v396) */
 }
 /* the door marker — the third door affordance (the owner asked for a
    marker). Within three steps of a door that LEADS somewhere, a bouncing arrow floats over
@@ -8388,7 +8403,7 @@ function docOpen(id,from){
   /* a kitchen place's page marks the reader, so a shell may leave the room in view beside it (sprint 5); never set otherwise */
   if(d.kit)$("reader").dataset.kit="1";else delete $("reader").dataset.kit;
   /* and opened in full screen it stays in full screen, the reader standing inside the view (sprint 6, readerSeat above) */
-  const kitFs=!!d.kit&&$("vp").classList.contains("fs");
+  const beside=d.beside===true&&from!=="card",kitFs=(!!d.kit||beside)&&$("vp").classList.contains("fs");   /* a page that asks to stand beside the world too (mq-v396, grep "A PAGE THAT ASKS" in engine/kitchen-room.js) */
   readerSeat(kitFs);docBesideV=null;
   docCur=id;docBack=from==="card"?"card":null;body.innerHTML="";
   $("docTitle").textContent=docTitle(id);
@@ -8404,6 +8419,7 @@ function docOpen(id,from){
      `position:fixed; inset:0` OUTSIDE #vp, so its width does not depend on the `.fs` class that
      exitFsForCard strips a few lines below — showing it early cannot change what that call sees. */
   $("reader").hidden=false;held=null;   /* overlays the world, like Settings — hiding it collapses the panel's parent */
+  docBeside(beside);   /* before the page is drawn, which measures it; nothing, for a page that never asked */
   docRender(body,secs);
   body.scrollTop=0;{const sc=$("paperScroll");if(sc)sc.scrollTop=0;}  /* the paper scrolls in its own box now, so that is what returns to the top */
   /* a document handed over inside a quest must NOT re-run exitFsForCard: questStart already
@@ -8750,6 +8766,9 @@ window.addEventListener("keydown",e=>{
      before this a keyboard reached Read only by Tabbing to it */
   if(mine&&(e.key==="Enter"||e.key===" ")){const b=(e.key==="Enter"&&!$("talk").hidden)?$("talk"):$("read");
     if(b&&!b.hidden){e.preventDefault();b.click();}}
+  /* a panel opened over the world beside a page (Settings, the map) is the nearer of the two, and goes first: Escape took the page
+     from under it and left the panel (mq-v396). A page that covers the view is over the panel, and goes first as it always did */
+  if(e.key==="Escape"&&kitBeside()){const w=panelWayOut(topPanel());if(w){e.preventDefault();w.click();return;}}
   /* Escape puts the paper down, wherever you have scrolled to */
   if(e.key==="Escape"&&!$("reader").hidden){e.preventDefault();$("docClose").click();return;}
   /* Rosa 4: and it leaves a panel, the way it does in every other program. Only a panel that
@@ -8786,7 +8805,7 @@ $("read").addEventListener("click",()=>{const rb=$("read");
   if(rb.dataset.closet){closetOpen();return;}       /* or the closet's */
   const id=rb.dataset.doc;if(id)docOpen(id);});
 $("npcDoc").addEventListener("click",()=>{if(npcHeld)docOpen(npcHeld,"card");});
-$("docClose").addEventListener("click",()=>{$("reader").hidden=true;readerSeat(false);
+$("docClose").addEventListener("click",()=>{$("reader").hidden=true;readerSeat(false);docBeside(false);
   kitShut();   /* a kitchen place's page put down shuts the place (grep "THE KITCHEN LAYOUT"); nothing, for any other page */
   /* handed over by a person mid-quest: close returns to them, not to the street. checkTalk()
      here would light the talk button and nudge lines behind a card the player is still in. */
@@ -10087,6 +10106,7 @@ function applyLang(){
   if(!$("creator").hidden){buildOpts("rowStyle",t.styles,"style");buildOpts("rowOutfit",t.outfits,"outfit");if(t.patterns)buildOpts("rowPattern",t.patterns,"pattern");if(BODYON){buildBodyRows();pvDraw();}}
   if($("lbPattern")){$("lbPattern").textContent=t.lbPattern||"Pattern";$("lbPattern").hidden=!t.patterns;$("rowPattern").hidden=!t.patterns;}
   if(!$("hud").hidden)hud();
+  if(typeof momentTongue==="function")momentTongue();   /* a moment to decide, open on its page: the same step in the new language, its clock untouched (engine/moments.js; only a pack that declares one) */
   mqStore(SK("lang"),lang);
 }
 $("optEn").addEventListener("click",()=>{lang="en";applyLang();});
@@ -11931,7 +11951,7 @@ $("fsbtn").addEventListener("click",()=>{
   if(fs&&root.requestFullscreen)root.requestFullscreen().catch(()=>{});
   else if(!fs&&document.fullscreenElement){fsLive=false;document.exitFullscreen().catch(()=>{});}
   /* a kitchen page open when full screen is entered goes inside the view, and one open when it is left goes back out (sprint 6) */
-  if(fs){if(kitNow&&$("reader")&&!$("reader").hidden&&$("reader").dataset.kit)readerSeat(true);}else readerSeat(false);
+  if(fs){if($("reader")&&!$("reader").hidden&&(kitNow&&$("reader").dataset.kit||$("reader").dataset.beside))readerSeat(true);}else readerSeat(false);
   docBesideV=null;
   setTimeout(sizeCanvas,80);
 });
@@ -12961,6 +12981,9 @@ if(SV&&SV.n){$("continueBtn").hidden=false;
   });
   $("tpSkip").addEventListener("click",()=>{stripPassHash();$("tpFound").hidden=true;});
 })();
+/* MOMENTS AND NO LINES (mq-v396): a pack that declares MOMENTS and forgets LINES has no engine/moments.js (engine/boot.js), so its page
+   would open empty with no reason in the log. Said once here; still nothing is loaded, and a pack that declares neither hears nothing */
+if(typeof MOMENTS!=="undefined"&&typeof LINES==="undefined")mqwarn("moments","line: this pack declares MOMENTS and no LINES, so none of its moments is read: they are spoken in those lines",true);
 applyAdmin();applyStakes();applyLang();applyCtl();applyTheme();camSet(camMode);
 /* the version shows on the opening page AND in Settings (the owner wants to know
    which version he is using) — the number a phone actually loaded, not the one a branch claims */

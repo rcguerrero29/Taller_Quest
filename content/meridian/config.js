@@ -1,7 +1,9 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v397";
-/* mq-v397 (2026-12-25): the engine keeps a list of the bodies a person may be drawn from, today's first and as it was; nothing in the game picks another, so nothing here changes */
+const GAMEV="mq-v399";
+/* mq-v399 (2026-12-25): the engine keeps a list of the bodies a person may be drawn from, today's first and as it was; nothing in the game picks another, so nothing here changes */
+/* mq-v398 (2026-12-25): in the 3D view everybody's neck is shorter from behind and thickens into the back of the head, and two sliders in the character maker say how long it is, on every head, and how much it thickens */
+/* mq-v396 (2026-12-25): a pack may declare a moment to decide in, a page that stands beside the world while its people act out what you chose, and that one press takes back; no world here does, so nothing here changes */
 /* mq-v395 (2026-12-24): a world may let the motorbike you ride go diagonally too (DIAGTAKE), facing the way it goes and left standing straight; no world here parks one, so nothing here changes */
 /* mq-v394 (2026-12-24): everybody in the 3D view has hands of four separate fingers and a thumb, which close round what they hold; no world here parks a motorbike, so of whoever rides one nothing here changes */
 /* mq-v393 (2026-12-24): a person's head sits on his shoulders as a head does: his ear over the middle of his shoulder, his neck following his back, his skull running into it in one curve, on the round, the oval and the square head; his face is the one he had */

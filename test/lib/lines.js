@@ -2,7 +2,7 @@
 /* LINES TO LEARN — the check (engine/lines.js, mq-v391).
 
    Run alone: `node test/lib/lines.js` asks the rules, in plain node; `--index <shell>` asks the browser half too. The browser half
-   is also called from test/engine.smoke.js, in the part `rest`.
+   is also called from test/engine.smoke.js, in the part `street`.
 
    IN PLAIN NODE. The rules are cut out of engine/lines.js between its two marks and run with nothing of the engine's.
    1. A GOOD DECLARATION IS SAID NOTHING ABOUT, and is handed back frozen all the way down.
@@ -396,7 +396,7 @@ async function browserHalf(H) { const p0 = await plainPage(H), F = p0.F, g = GOO
   if (!F.length) console.log('  COUNT-ONLY: lines to learn, on pages of this check\'s own: ' + looks + ' looks measured (320, 390 and 1280, in Japanese, Spanish and English, read in English and Spanish, with a voice and without), ' + told[0] + ' lines spoken by a tap');
   return F; }
 module.exports = browserHalf;
-Object.assign(module.exports, { nodeHalf, open, VOICES, NETONLY });
+Object.assign(module.exports, { nodeHalf, open, VOICES, NETONLY, STAND });
 
 if (require.main === module) (async () => {
   const args = process.argv.slice(2), i = args.indexOf('--index'), F = nodeHalf();

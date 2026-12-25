@@ -43,19 +43,24 @@ function findChromium() {
      so. It is refused, as a failure, in a tree whose own tags document does keep the motorbike's row, so it can never be used to
      skip records that are here. */
   const recordsElsewhere = args.includes('--records-elsewhere');
-  if (!args.includes('--index') || !idx) { console.error('usage: node test/engine.smoke.js --index <path to an index.html> [--part map|body|rest]'); process.exit(2); }
+  if (!args.includes('--index') || !idx) { console.error('usage: node test/engine.smoke.js --index <path to an index.html> [--part map|body|street|rest]'); process.exit(2); }
   /* ONE PART OF THIS FILE, WHEN ASKED (2026-11-14). A run of every check against a world with a 3D camera took 386 to 476 s
      of the 480 s the gauge and the oven world allow it (test/gauge.js, test/horno.js), and a limit raised each time the
      checks grow is a check that wants splitting, not a longer rope. Measured whole on 2026-11-14, section by section, on
      a busy machine: in the gauge's furniture world 476 s, of which the map opened in every place 137 s and the bodies of
      the person and the dog 184 s. Measured in parts the same day, the map, the bodies and the rest: the gauge in 3D 104,
-     146 and 135 s; its furniture world 120, 135 and 133 s; the oven world 98, 133 and 130 s. `--part map`, `--part body` and `--part rest` each ask only their own checks, after the same
-     page is opened, and the three together ask exactly what the whole file asks; with no `--part`, the whole file, as
+     146 and 135 s; its furniture world 120, 135 and 133 s; the oven world 98, 133 and 130 s. `--part map`, `--part body`, `--part street` and `--part rest` each ask only their own checks, after the same
+     page is opened, and the four together ask exactly what the whole file asks; with no `--part`, the whole file, as
      before (the engine's own part of the public check). The parts are cut where the file's own sections are, and no
      section reads what another declared (the only one that did, the first section's flat letters, is read through `r`
-     below, and is null where that section was not asked). A word that is not one of the three is a red, not a run */
+     below, and is null where that section was not asked). A word that is not one of the four is a red, not a run.
+     THE STREET, A FOURTH PART (2026-12-25). The rest had grown to 285 to 435 s in the furniture world on GitHub's machine, and
+     once past its 480 s stop. The checks from the motorbike to the turn button (each a file of its own in test/lib, on streets
+     and pages of its own) were 47 % of the rest there and about half of it in the game itself, so they are the part `street`. A
+     new check goes inside one stretch, `if (runs('<part>')) {` to its closing brace: test/gate.js is red for one that stands in
+     no part or in two */
   const part = args.includes('--part') ? args[args.indexOf('--part') + 1] : null;
-  if (part !== null && !['map', 'body', 'rest'].includes(part)) { console.error('FAIL — this file was asked for the part ' + JSON.stringify(part === undefined ? '' : part) + ', which is not one of map, body, rest, so nothing was asked'); process.exit(2); }
+  if (part !== null && !['map', 'body', 'street', 'rest'].includes(part)) { console.error('FAIL — this file was asked for the part ' + JSON.stringify(part === undefined ? '' : part) + ', which is not one of map, body, street, rest, so nothing was asked'); process.exit(2); }
   const runs = w => part === null || part === w;
   const exe = findChromium();
   if (!exe) { console.error('No Chromium found. Set CHROMIUM_PATH, or install one of: ' + CANDIDATES.join(', ')); process.exit(1); }
@@ -4715,6 +4720,8 @@ function findChromium() {
     fails.push(...S3.map(m => 'structures in 3D: ' + m));
   }
 
+  }
+  if (runs('street')) {   /* ---- the part `street`: the motorbike, the diagonal steps, a neighbour's talk, lines to learn, a crew's builds, the turn button ---- */
   /* ---- THE MOTORBIKE AT BOOT, CLOSED BY DEFAULT (mq-v361, engine/engine.js grep "THE MOTORBIKE AT BOOT") ----
      The pack as it ships parks nothing, says nothing, and builds and draws every world in every camera as the base engine
      does; a test street of its own, on pages of its own (never any pack's content), parks a good declaration and nothing
@@ -4772,6 +4779,16 @@ function findChromium() {
     fails.push(...LT.map(m => 'lines to learn: ' + m));
   }
 
+  /* ---- A MOMENT TO DECIDE, ON A PAGE BESIDE THE WORLD (mq-v396) ----
+     In a room of the check's own: a page that asks to stand beside the world, the small card of a line, and a pack that declares
+     none of it loading and saving as before. The check is test/lib/moments.js, a file of its own so a fault can be planted against
+     it alone. */
+  {
+    const moments = require('./lib/moments.js');
+    const MM = await moments({ browser, file, boot });
+    fails.push(...MM.map(m => 'a moment to decide: ' + m));
+  }
+
   /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v392) ----
      On a street of the check's own: choosing, changing and clearing a build, somebody in the way, the save, the page he shows,
      and a pack that keeps no lots loading and saving as before. The check is test/lib/crew-builds.js, a file of its own so a
@@ -4791,6 +4808,8 @@ function findChromium() {
     fails.push(...TF.map(m => 'after the 3D buttons: ' + m));
   }
 
+  }
+  if (runs('rest')) {   /* ---- the part `rest`, second stretch ---- */
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.
@@ -14758,7 +14777,7 @@ function findChromium() {
     MP.forEach(l => fails.push(l));
   }
   }
-  if (runs('rest')) {   /* ---- the part `rest`, second stretch ---- */
+  if (runs('rest')) {   /* ---- the part `rest`, third stretch ---- */
   /* ---- FS · THE BARBER'S CHAIR IN FULL SCREEN (the owner's goal of 2026-11-15, the closet working in full screen) ----
      The chair (and the closet, which opens it) used to open OUTSIDE the element the browser had put in full screen, and
      Chromium takes no input on anything outside it: the panel showed, and every press, tap and key landed on <html>, Done
@@ -20123,14 +20142,15 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   /* ---- HIS HEAD ON HIS SHOULDERS ---- how far back his skull goes, his neck, his ear over his shoulder, his jaw's edge, his nape
      and his face from the side, in every pose and at both ends of his choices: test/lib/heads.js, in plain node on the engine's own
      text, so it is asked once and not at every page */
-  fails.push(...require('./lib/heads.js').ask(null, n => console.log('  heads: ' + n)).map(m => 'heads: ' + m));
-  /* ---- THE STARTING BODIES (mq-v397) ---- the list of bodies a person may be drawn from, the one place that says which, and that no look, pack or
+  /* it reads the engine's files and no page, so its answer is the same whichever world was opened, and it takes a minute or more: it is asked where the game itself is, and the
+     worlds made only to be measured (test/gauge.js, test/horno.js) say they left it to that run and ask nothing twice (2026-12-25) */
+  const measured = /(^|\/)content\/(gauge|horno)\//.test(path.resolve(idx).split(path.sep).join('/'));
+  if (measured) console.log('  COUNT-ONLY: what asks the engine\'s own files about a person\'s body is asked once, where the game itself is opened, and not again in this world');
+  else fails.push(...require('./lib/heads.js').ask(null, n => console.log('  heads: ' + n)).map(m => 'heads: ' + m));
+  /* ---- THE STARTING BODIES (mq-v399) ---- the list of bodies a person may be drawn from, the one place that says which, and that no look, pack or
      file of the game comes to another than today's; and that every other body is whole, sewn shut, rides, walks and takes every choice: test/lib/bodies.js, in plain node on the engine's own text, so it is asked once and needs no
      person in this world to stand as a body. That today's is what it was at the base is asked by its own run, with --base */
-  /* it reads the engine's files and no page, so its answer is the same whichever world was opened, and it takes two minutes or more: it is asked where the game itself is, and
-     the worlds made only to be measured (test/gauge.js, test/horno.js) say they left it to that run and ask nothing twice (2026-12-25) */
-  if (/(^|\/)content\/(gauge|horno)\//.test(path.resolve(idx).split(path.sep).join('/'))) console.log('  COUNT-ONLY: the starting bodies are asked once, where the game itself is opened, and not again in this world');
-  else fails.push(...require('./lib/bodies.js').ask(null, n => console.log('  bodies: ' + n)).map(m => 'bodies: ' + m));
+  if (!measured) fails.push(...require('./lib/bodies.js').ask(null, n => console.log('  bodies: ' + n)).map(m => 'bodies: ' + m));
 
   /* ---- THE PERSON YOU STEER STANDS AS A JOINTED BODY, ONLY WHERE THE WORLD ASKS (mq-v259) ----
      A world that names `person` in its own `BODYTAKE` list sees the person you steer, up close in the 3D camera, as a body of
@@ -20824,10 +20844,11 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             else {
             if (!pre.body3d) P.push('in a world that takes the body, the creator\'s preview is not his body: no 3D picture of him is drawn there');
             /* the person a new character starts as, before anything is touched: the card's build, every option at the word a row
-               starts at (long sleeves, the round head, no beard, ...), and on his body the hair his card wears (mq-v265: the hair is
+               starts at (long sleeves, the round head, no beard, ...), and on his body the hair his card wears; every measure at 1 but his neck's
+               length and how much it thickens (`neckl` and `neckf`, mq-v398), which start where the engine's one line says (NECKSTART) (mq-v265: the hair is
                the look's own style; until then a row "cut" whose word was "cap") */
             if (!pre.nb) P.push('a new character\'s look has no body');
-            else { const off = pre.rows.filter(r => r.kind === 'measure' && pre.nb[r.key] !== 1).map(r => r.key + ' ' + pre.nb[r.key]);
+            else { const off = pre.rows.filter(r => r.kind === 'measure' && pre.nb[r.key] !== (/^neck[lf]$/.test(r.key) ? r.def : 1)).map(r => r.key + ' ' + pre.nb[r.key]);
               pre.rows.filter(r => r.kind === 'option' && pre.nb[r.key] !== r.def).forEach(r => off.push(r.key + ' ' + pre.nb[r.key]));
               if (pre.drawn !== pre.style) off.push('the hair "' + pre.drawn + '" on his body where his card wears "' + pre.style + '"');
               if (off.length) P.push('a new character does not start as the card-matching person: ' + off.join(', ')); }
@@ -21002,12 +21023,16 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                 const o = saveLook({ body: b }).body; if (clean(o, 'from ' + why)) rows.forEach(r => { if (o[r.key] !== r.def) P.push('from ' + why + ', his ' + r.key + ' comes out ' + JSON.stringify(o[r.key]) + ', not the default'); }); });
               /* the person a new character starts as: the card's build, every option at the word its row starts at (long sleeves,
                  the round head, no beard, ...); mq-v265: the hair on his body is his card's style, which the look keeps itself */
-              const card = b => { const off = []; M.forEach(r => { if (b[r.key] !== 1) off.push(r.key + ' ' + b[r.key]); });
+              const card = b => { const off = []; M.forEach(r => { if (b[r.key] !== (/^neck[lf]$/.test(r.key) ? r.def : 1)) off.push(r.key + ' ' + b[r.key]); });   /* his neck's two: as above */
                 O.forEach(r => { if (b[r.key] !== r.def) off.push(r.key + ' ' + b[r.key]); }); return off; };
               const old = (sanitizeSave({ n: 'Old', lk: { shirt: '#8B5CF6', skin: '#E5AC82', hair: '#26202B', style: 'cap', outfit: 'casual' } }) || {}).lk;
               if (!old || !old.body) P.push('a look saved before the body\'s choices existed comes out of the save with no body');
               else { const off = card(old.body); if (off.length) P.push('a look saved before the body\'s choices existed comes out as another person: ' + off.join(', '));
                 if (hairStyleOf(old) !== 'cap') P.push('a look saved before the body\'s choices existed, with short hair, wears the hair "' + hairStyleOf(old) + '" on his body'); }
+              /* mq-v398, A NECK SAVED BEFORE EVERY HEAD HAD A LENGTH: on the round head, which never showed the length of another head he
+                 had tried, he starts where a new character does; on the oval one his own length is kept (test/lib/heads.js asks the rest) */
+              for (const [face, mine] of [['round', false], ['oval', true]]) { const o = ((sanitizeSave({ n: 'Old', lk: { style: 'cap', body: { face, neckl: 1.5 } } }) || {}).lk || {}).body || {}, D = k => (rows.find(r => r.key === k) || {}).def, want = [mine ? 1.5 : D('neckl'), D('neckf')];
+                if (o.neckl !== want[0] || o.neckf !== want[1]) P.push('a save from before the thickening of the neck, with the ' + face + ' head and a length of neck of 1.5, comes out with a length of ' + o.neckl + ' and a thickening of ' + o.neckf + ', where it has ' + want.join(' and ')); }
               /* mq-v265, A STYLE HIS BODY CANNOT WEAR, AND THE ROW THAT WAS: a save with a style no game offers, or with the hair row
                  the body had until mq-v265 (body.cut), comes out wearing a style his body can wear, keeps no "cut", and the body
                  made from it wears that style; the card's "beard", which is a beard and not a haircut, is short hair with a beard */
@@ -24819,7 +24844,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   }
 
   }
-  if (part !== null) console.log('  COUNT-ONLY: this run asked the part "' + part + '" of test/engine.smoke.js only; the other two parts are asked by runs of their own');
+  if (part !== null) console.log('  COUNT-ONLY: this run asked the part "' + part + '" of test/engine.smoke.js only; the other parts are asked by runs of their own');
   await page.setViewportSize({ width: 480, height: 900 });
   await browser.close();
   /* COUNT-ONLY lines are what a check SAW, not what it found — "2 flights walked in 15 worlds",

@@ -60,7 +60,7 @@ const CHECKS = [
   { self: 'test/vendored.js', run: 'node test/vendored.js', quick: true, reads: ['vendor/', 'qr.js', 'test/vendor.sha256'] },
   { self: 'test/quotes.js', run: 'node test/quotes.js --range {base}..HEAD', selftest: 'node test/quotes.js --selftest', quick: true, reads: ['*'] },
   { self: 'test/pointers.js', run: 'node test/pointers.js', selftest: 'node test/pointers.js --selftest', quick: true, reads: NOTES },
-  { self: 'test/gate.js', run: 'node test/gate.js', selftest: 'node test/gate.js --selftest', quick: true, reads: ['.github/'] },
+  { self: 'test/gate.js', run: 'node test/gate.js', selftest: 'node test/gate.js --selftest', quick: true, reads: ['.github/', 'test/engine.smoke.js', 'test/gauge.js', 'test/horno.js'] },
   { self: 'test/publish.js', run: 'node test/publish.js', selftest: 'node test/publish.js --selftest', quick: true, reads: ['.github/workflows/pages.yml'] },
   { self: 'test/protect.js', selftest: 'node test/protect.js --selftest', quick: true, reads: ['.github/'] },
   { self: 'test/pushguard.js', selftest: 'node test/pushguard.js --selftest', quick: true, reads: ['.claude/'] },
@@ -109,6 +109,9 @@ const CHECKS = [
   /* lines to learn in another language: their rules in plain node, then pages of its own in a browser (test/engine.smoke.js also
      calls the browser half) */
   { self: 'test/lib/lines.js', run: 'node test/lib/lines.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/'] },
+  /* a moment to decide, the page beside the world it is read on, and the small card of a line: a room of its own in a browser
+     (test/engine.smoke.js also calls the browser half) */
+  { self: 'test/lib/moments.js', run: 'node test/lib/moments.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/', 'test/lib/lines.js'] },
   /* what a crew builds on a pack's empty lot: its rules in plain node, then a street of its own in a browser (test/engine.smoke.js
      also calls the browser half) */
   { self: 'test/lib/crew-builds.js', run: 'node test/lib/crew-builds.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/parts.js'] },

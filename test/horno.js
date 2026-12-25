@@ -701,11 +701,11 @@ async function played() {
 const LIMIT_S = 480;
 function demands() {
   const expectedPath = path.join(root, 'content', 'horno', 'expected.txt');
-  /* in three parts, each with the whole stop (2026-11-14; test/gauge.js says why): the map, the bodies and the rest, each a run
+  /* in four parts, each with the whole stop (test/gauge.js says why): the map, the bodies, the street and the rest, each a run
      of its own, each timed on its own line; together they ask exactly what one run asked. A part that ends without saying OK
      or FAIL did not finish, and is a red of its own */
   let out = '', hung = false;
-  for (const part of ['map', 'body', 'rest']) {
+  for (const part of ['map', 'body', 'street', 'rest']) {
     const t0 = Date.now(); let o = '';
     try {
       o = execFileSync('node', [path.join(root, 'test', 'engine.smoke.js'), '--index', 'content/horno/index.html', '--part', part],
@@ -714,7 +714,7 @@ function demands() {
       o = (e.stdout || '') + (e.stderr || '');
       if (e.code === 'ETIMEDOUT') {
         console.log('FAIL — the part "' + part + '" of el horno\'s engine checks (node test/engine.smoke.js --index content/horno/index.html --part ' + part + ') timed out:');
-        console.log('still running after ' + Math.round((Date.now() - t0) / 1000) + ' s, where on 2026-11-14 the slowest part took about three minutes on a busy machine, so it was stopped.');
+        console.log('still running after ' + Math.round((Date.now() - t0) / 1000) + ' s, where on 2026-12-25 the slowest part took about four and a half minutes on GitHub\'s machine, so it was stopped.');
         console.log('This is a hung run, not a finding about the engine: run it again, and if it hangs again, the');
         console.log('last thing it printed is where it stuck.');
         console.log('--- the last thing the inner run printed ---');

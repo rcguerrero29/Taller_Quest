@@ -1898,7 +1898,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   mq-v362. No world parks one, so no world changed.
 - **Cost**: 3320 triangles in red and cream, teal and graphite, and white and blue, 3296 in black and silver (no stripes);
   two draw calls, the body and the screen (a frame of the test street makes 200 with it and 198 without).
-- **Checked** (`node test/lib/bike-3d.js --index <shell> [--base <ref>]`, also from test/engine.smoke.js's rest part). On
+- **Checked** (`node test/lib/bike-3d.js --index <shell> [--base <ref>]`, also from test/engine.smoke.js's street part). On
   bike-boot's test street, a BIKEAT declared as a pack declares it: every turn and every colourway and none named, in both
   worlds; the mesh vertex for vertex the library's built by t3MeshOf; its place, its floor and its front; its materials
   washed by the hour and its own pixels darker and bluer at 22:00; nothing else in either world, nothing a flat camera draws,
@@ -2418,7 +2418,47 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** Rounded corners, leaning, the front wheel steering, free steering: the way it faces is kept as an angle, so they have one place to write. A change of way while riding is still at
   once. At a corner between two straight ways the wheels still miss the last few hundredths of a square of the step before, as they did.
 
-### 2026-12-25 · the bodies a person may start from (mq-v397)
+### 2026-12-25 · a moment to decide, on a page beside the world (mq-v396)
+
+- **Asked.** Something happens in a room at a time on a clock, somebody says so in the language being learned, and the player chooses; the room stays in view and
+  shows what came of it. The clock moves only when he chooses, and he can always go back and choose again.
+- **Built.** Three things, each off unless a pack asks. A page that says `beside:true` stands at the right of the world, which is drawn live beside it
+  (`engine/kitchen-room.js`, grep `A PAGE THAT ASKS`). The small card of a line, with who says it to whom, its meaning at its side, one action and one Listen that is slower
+  on the second tap (`engine/lines.js`, `lnSmall`). And `engine/moments.js`, loaded only for a pack with `LINES` and `MOMENTS`. People are moved by `fx` and `fy` and nothing
+  else; what a room's art shows it asks for with `momentShows`, and the room's shapes are built again only when that changes.
+- **Checked.** `test/lib/moments.js`, new, red first; its plants are at its foot. Run against this game's shell and those of the other packs, one of which has no 3D camera.
+- **Measured.** At 1280 by 680 the page is 500 wide and the room's view 734 by 587. Three choices with their lines, in Spanish on a device with no voice, leave 3 of its 660 in height to spare,
+  so a fourth would scroll there. The page first stands beside the room at 1160.
+- **Read again, and mended the same day.** A double click chose for the player, where the new page had put a choice under the mouse: one press is one step now, a slow second click in
+  the same place included. In full screen the page lay over the right of the view and four of its buttons: the view now ends where the page begins, 780 of 1280 wide. Escape with
+  Settings or the map open closed the moment under it: the panel goes first. What the rules ask of the real room had no check of its own, and has one.
+- **Not done.** Nothing here declares a moment. On a phone the page covers the room, as every page does: a sheet under the room is a later step. The art that shows a thing burned or on a
+  bench is each pack's own.
+
+### 2026-12-25 · a neck as short and as thick as you like, seen from behind (mq-v398)
+
+- **Asked.** Seen from behind, a person's neck looks far too long: let it thicken toward the skull, or give a slider that puts it right.
+- **Measured.** From straight behind, short haired, the neck between hair and collar showed 41 % of the head's height on the round head (40 % on the oval and the
+  square), where a real one shows a quarter to a third; and it was 27 % as wide as the head, one width all the way up, where a real one runs into the skull nearly as wide as its base.
+- **Built.** Two sliders in the character maker's neck group (`BODYCHOICE`, `engine/engine.js`). *Length of the neck* is every head's now, the round one's too, and goes down to 0.2, where it
+  went to 0.6 on the heads with a jaw; its number is the length drawn, and each stop moves the head as far as the next. *Neck: how much it thickens toward the head* (`neckf`, 0 to 1) is new: wider at the
+  collar and a lot wider where it runs into the skull (`NECK`, `engine/engine3d.js`: `waist`, `head`), in one curve with no corner in it, never wider than the back of the skull, and no wider at the collar than the shirt has room
+  for: on a narrow body the whole neck is drawn in, not only its foot. The plain body that stands in while the full one is made follows both.
+- **Everybody starts with the third look,** shorter and thicker: 31 % of the head's height and 43 % of its width, seen from behind. `NECKSTART` (`engine/engine.js`) is the one line that says what neck a person has whose sliders
+  nobody moved, with the numbers of the looks that were drawn beside each other. **It was chosen before this version went out, and could not be changed for everybody after:** a look is saved with every row written out, so a
+  look this version has saved keeps its two numbers, and a start changed later reaches only characters made after that.
+- **Looks saved before.** They name no `neckf`, and that is how they are known (`neckUnset`). Their length counts as their own only on the oval or the square head and where it is not 1. The round head kept, unseen, the length of
+  any other head that had been tried, and would have grown a longer neck by itself; it starts where a new character does.
+- **On the way.** On a short neck the bottom of a raised hood went down through its own collar and showed its lining behind; its foot stays at the collar now. On a neck longer than 1 the mullet opened and the
+  neck showed between its locks; it hangs as much lower now as the neck is longer. So two looks that could already be made on the oval and the square head are drawn a little differently: a neck shorter than 1
+  under a raised hood, round its foot, and one longer than 1 under a mullet.
+- **Checked.** `test/lib/heads.js`: sentences 21 to 27 are new, each red first, and 7, 16 and 17 are asked at the ends of the two sliders too. Sentence 21 reads the untouched neck's width off its own edges, so 3 % more is red.
+  **`--base <ref>` is the proof to run by hand before merging a change here:** it compares every point of dressed people, and of people saved before with a length of neck, with the engine at a git ref; the check that runs every time asks a few numbers only.
+  Before the new start was switched on, `--base` found nobody moved; the starts were each tried in a copy, and every sentence holds with them.
+- **Not done.** The plain body that stands in still takes no notice of the thickness slider (`neckw`), as before. Far off, past `PEOPLENEAR` squares and past `BODYNEAR` for the player, people are flat cards, which
+  follow neither slider, as they follow no choice of the body. Looking far down on the shortest neck, the chin dips into the shirt, as it did at the shortest neck a head with a jaw could have, and by more; the mouth stays in view.
+
+### 2026-12-25 · the bodies a person may start from (mq-v399)
 
 - **Asked.** Two more lifelike starting bodies as rows of one table, every slider moving from the one picked, and all of the new look a choice of its own beside today's 3D
   look, which stays exactly as it is, supported and tested. The button that picks it is a later part; nothing is switched on for a player.

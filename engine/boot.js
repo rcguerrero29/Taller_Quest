@@ -61,6 +61,7 @@
   w("engine/engine3d.js");
   /* lines to learn in another language (mq-v391), only for a pack that declares them: it reads engine.js's names */
   if(typeof LINES!=="undefined")w("engine/lines.js");
+  if(typeof LINES!=="undefined"&&typeof MOMENTS!=="undefined")w("engine/moments.js");   /* a moment to decide, spoken in those lines: only a pack that declares both; one that forgets the lines is told so by engine.js (grep "MOMENTS AND NO LINES") */
   /* what a crew builds on a pack's empty lots (mq-v392), only for a pack that keeps lots: it reads both files above */
   if(typeof CREWLOTS!=="undefined")w("engine/crew-builds.js");
 })();

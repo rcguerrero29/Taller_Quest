@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* THE STARTING BODIES, in plain node, no browser (mq-v397). The engine keeps a list of the bodies a person may be drawn from (BODYSTART,
+/* THE STARTING BODIES, in plain node, no browser (mq-v399). The engine keeps a list of the bodies a person may be drawn from (BODYSTART,
    engine/engine3d.js) and one place that says which one everybody is drawn from now. The first row is today's body, and it stays as it is.
      node test/lib/bodies.js [--base <ref>]     the check (origin/main when no ref is named)
      node test/lib/bodies.js --tree <folder>    the same, of a copy of the repository (how a planted fault is asked)
@@ -50,7 +50,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process'), rider = require('./rider.js');
 const HOME = path.resolve(__dirname, '..', '..'), argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
-const MEANT = [];
+const MEANT = ['mq-v395', 'mq-v396'];   /* mq-v398 gave everybody a shorter neck that thickens; from that version on, today's body is asked point by point again */
 
 /* ── WHO IS ASKED ── [name, measures and options of the body, the rest of the look, how the person stands] */
 const HAIR = ['cap', 'long', 'curly', 'buzz', 'spiky', 'pony', 'afro', 'mohawk', 'braids', 'flat', 'buns', 'edgar', 'fade', 'mullet', 'broccoli', 'bald'];

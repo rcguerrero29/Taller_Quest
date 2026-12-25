@@ -76,8 +76,8 @@ This checkout is the public one: the game, the engine and its checks. Other work
 - **The suites CI runs** (`.github/workflows/ci.yml` is the list; the README names the four you run by hand) — `test/smoke.js` (Meridian), `test/town.smoke.js` (the town),
   `test/engine.smoke.js --index <shell>` (the engine, against either game), `test/closes.js` and
   `test/record.js`. They run, but not all in one place. This `ci.yml` runs on every PR: Meridian's suites, and the
-  engine against Meridian only (`--index index.html --part "$PART"`, one leg each for map, body and rest, in the job
-  `engine`; `test/gate.js` is red unless the three are named). `test/record.js` runs only in `pages.yml` (at :67 (on
+  engine against Meridian only (`--index index.html --part "$PART"`, one leg each for map, body, street and rest,
+  in the job `engine`; `test/gate.js` is red unless the four are named and every check stands in exactly one). `test/record.js` runs only in `pages.yml` (at :67 (on
   2026-11-18)), after a merge, in its `record` job, which from 2026-11-26 runs before the owner's approval, so a red
   record stops the publish before he is asked. A world that runs its own copy of the engine proves an engine
   change in its own checks, after the copy. So an engine change can pass every check here and still break another
