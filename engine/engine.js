@@ -680,14 +680,31 @@ const olShopAt=(id,x,y)=>{const L=OUTL[id];if(!L)return null;for(const o of L)fo
 /* the squares a shop's doors need kept clear: the doorway and the two in front of it, said as outlinePlaces says a place, so no
    structure and no parked motorbike is stood there. Nothing where no world lays such a shop */
 function olDoorPlaces(){const o=[];Object.keys(OUTL).forEach(id=>OUTL[id].forEach(b=>(b.shops||[]).forEach(s=>[0,1,2].forEach(k=>o.push({why:k?"the way to a shop's doors":"a shop's doorway",world:id,x:s.door[0]+s.out[0]*k,y:s.door[1]+s.out[1]*k})))));return o;}
-/* THE DOORS OF A SHOP WALKED INTO: what the game asks of them that is not drawing. SKELETON: the three say nothing yet, and are
-   the doors' own to fill (test/lib/walkin-doors.js).
-     walkDoorWant(s)     whether the doors of the shop s (olWalks) should be open now: somebody is near them, or in the way
-     walkRideStop(x,y)   whether he, riding, may not go onto this square of his world, as at a door: he is told to get off first
-     walkBikeShuts(x,y)  whether the motorbike left on this square would stand where a shop's doors swing, or in its doorway */
-function walkDoorWant(s){return false;}
-function walkRideStop(x,y){return false;}
-function walkBikeShuts(x,y){return false;}
+/* THE DOORS OF A SHOP WALKED INTO (mq-v399, 2026-12-25): what the game asks of them that is not drawing. The two leaves themselves,
+   how they swing and how they wait for whoever is in the way: engine3d.js, grep "THE TWO LEAVES". Held by test/lib/walkin-doors.js.
+     walkFolk()          everybody of this world they mind, each {x,y,fixed}, where he stands this frame, between two squares too: him,
+                         the people, whoever else plays here, the dogs and the cats; never a bird or a butterfly, which open no door.
+                         `fixed` is one who stands still for good, a keeper at her post
+     walkDoorWant(s)     whether the doors of the shop s (olWalks) should be open now. Somebody within WALKDOOR.near of the doorway's
+                         middle opens them: far enough that they stand open before even a dog, at 160 ms a square, comes to them. They
+                         stay so until nobody is within WALKDOOR.stay for WALKDOOR.wait ms, so going to and fro over an edge flaps
+                         nothing. One who stands still for good counts in the doorway alone (WALKDOOR.post), or a keeper beside them
+                         would hold them open all day; and he, riding, only while he is in the shop: they are shut to a motorbike
+     walkRideStop(x,y)   whether he, riding, may not go onto this square of his world, as at a door: he is told to get off first. Every
+                         square of a shop, but for a rider already in it (his world parked it there), who must be able to get out
+     walkBikeShuts(x,y)  whether the motorbike left on this square would stand where a shop's doors swing (the square in front of them)
+                         or in its doorway; and, from outside, anywhere in the shop, so it is never rolled back in through them */
+const WALKDOOR=Object.freeze({near:2.7,stay:3.75,post:0.9,wait:600}),WALKDOORAT=new WeakMap();
+function walkFolk(){const o=[{x:fx,y:fy}],at=q=>({x:q.fx===undefined?q.x:q.fx,y:q.fy===undefined?q.y:q.fy});
+  (CW().npcs||[]).forEach(n=>{const p=at(n);p.fixed=!n.mv&&!wanders(n);o.push(p);});PEERS.forEach(p=>{if(p.w===world)o.push({x:p.x,y:p.y});});
+  if(world===AW("dog"))o.push(at(DOG));if(world===AW("cat"))o.push(at(CAT));CRIT.forEach(c=>{if(c.world===world&&(isDog(c)||isCat(c)))o.push(at(c));});return o;}
+function walkDoorWant(s){const A=WALKDOORAT.get(s)||{open:false,t:0},now=performance.now(),far=A.open?WALKDOOR.stay:WALKDOOR.near,out=bikeRidden()&&!s.has(px,py);
+  if(walkFolk().some((p,i)=>!(out&&!i)&&Math.hypot(p.x-s.door[0],p.y-s.door[1])<=(p.fixed?WALKDOOR.post:far))){A.open=true;A.t=now;}
+  else if(A.open&&now-A.t>WALKDOOR.wait)A.open=false;
+  WALKDOORAT.set(s,A);return A.open;}
+function walkRideStop(x,y){const s=olShopAt(world,x,y);return !!s&&!s.has(px,py);}
+function walkBikeShuts(x,y){const s=olShopAt(world,x,y);if(s)return olDoorway(world,x,y)||!s.has(px,py);
+  return (OUTL[world]||[]).some(o=>(o.shops||[]).some(q=>q.door[0]+q.out[0]===x&&q.door[1]+q.out[1]===y));}
 /* AND AGAIN AT BOOT, with every place the game stands a person on (arrivals): a door that lands in a building is told */
 function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
   arrivals().forEach(a=>{if(olAt(a.world,a.x,a.y))out.push(a.why+" stands the player inside a building at "+a.world+" ("+a.x+","+a.y+")");});
@@ -7616,7 +7633,7 @@ function diagMay(dx,dy){const open=(x,y)=>!isSolid(x,y)&&!bikeInWay(x,y)&&!leads
 /* the way this step goes, in the world's directions: what is held, or, of a diagonal that may not be taken, the straight way that is open */
 function stepWay(){const four=worldDir(heldFour());if(!DIAGS[held]||!diagNow())return four;
   const d=worldDir(held);if(diagMay(...DIAGS[d]))return d;
-  const other=d.replace(four,""),at=k=>[px+DIRS[k][0],py+DIRS[k][1]],shut=k=>isSolid(...at(k))||bikeInWay(...at(k));
+  const other=d.replace(four,""),at=k=>[px+DIRS[k][0],py+DIRS[k][1]],shut=k=>isSolid(...at(k))||bikeInWay(...at(k))||(!!bikeRidden()&&walkRideStop(...at(k)));   /* a rider slides on past the doors of a shop walked into, which are shut to him, as past any door (2026-12-25) */
   if(shut(other))return four;
   if(!shut(four)&&!bikeRidden()){const a=olDoorway(world,...at(four)),b=olDoorway(world,...at(other));if(a!==b)return a?four:other;}   /* past the doorway of a shop walked into the diagonal takes him in, not along the wall (2026-12-25): it is one square wide between two walls, so no diagonal step crosses it */
   return shut(four)||(leadsOff(...at(four))&&!leadsOff(...at(other)))?other:four;}   /* sliding past a door is not asking for it: one key alone, or no other way open, still goes in */
