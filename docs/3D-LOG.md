@@ -2434,3 +2434,68 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   Settings or the map open closed the moment under it: the panel goes first. What the rules ask of the real room had no check of its own, and has one.
 - **Not done.** Nothing here declares a moment. On a phone the page covers the room, as every page does: a sheet under the room is a later step. The art that shows a thing burned or on a
   bench is each pack's own.
+
+### 2026-12-25 · a neck as short and as thick as you like, seen from behind (mq-v398)
+
+- **Asked.** Seen from behind, a person's neck looks far too long: let it thicken toward the skull, or give a slider that puts it right.
+- **Measured.** From straight behind, short haired, the neck between hair and collar showed 41 % of the head's height on the round head (40 % on the oval and the
+  square), where a real one shows a quarter to a third; and it was 27 % as wide as the head, one width all the way up, where a real one runs into the skull nearly as wide as its base.
+- **Built.** Two sliders in the character maker's neck group (`BODYCHOICE`, `engine/engine.js`). *Length of the neck* is every head's now, the round one's too, and goes down to 0.2, where it
+  went to 0.6 on the heads with a jaw; its number is the length drawn, and each stop moves the head as far as the next. *Neck: how much it thickens toward the head* (`neckf`, 0 to 1) is new: wider at the
+  collar and a lot wider where it runs into the skull (`NECK`, `engine/engine3d.js`: `waist`, `head`), in one curve with no corner in it, never wider than the back of the skull, and no wider at the collar than the shirt has room
+  for: on a narrow body the whole neck is drawn in, not only its foot. The plain body that stands in while the full one is made follows both.
+- **Everybody starts with the third look,** shorter and thicker: 31 % of the head's height and 43 % of its width, seen from behind. `NECKSTART` (`engine/engine.js`) is the one line that says what neck a person has whose sliders
+  nobody moved, with the numbers of the looks that were drawn beside each other. **It was chosen before this version went out, and could not be changed for everybody after:** a look is saved with every row written out, so a
+  look this version has saved keeps its two numbers, and a start changed later reaches only characters made after that.
+- **Looks saved before.** They name no `neckf`, and that is how they are known (`neckUnset`). Their length counts as their own only on the oval or the square head and where it is not 1. The round head kept, unseen, the length of
+  any other head that had been tried, and would have grown a longer neck by itself; it starts where a new character does.
+- **On the way.** On a short neck the bottom of a raised hood went down through its own collar and showed its lining behind; its foot stays at the collar now. On a neck longer than 1 the mullet opened and the
+  neck showed between its locks; it hangs as much lower now as the neck is longer. So two looks that could already be made on the oval and the square head are drawn a little differently: a neck shorter than 1
+  under a raised hood, round its foot, and one longer than 1 under a mullet.
+- **The animals went with it.** A person is the measure the animals' heights are read against (170 cm), and the shorter neck took 3.7 % off a person, so a lab stood 71 cm at the shoulder where his height is 69. The same 3.7 % came
+  off every build's `size`, their cards' numbers (`ANIMALCARDCM`) and the hummingbird's (`BIRDLONGAT`). Every pose was measured against the one before: the same pose, smaller, to within 0.002 of a tile (0.014 in the lab's curl).
+  Two small things on him stopped showing from afar at the smaller size, and were drawn as much larger as brings them back to what showed before: the freckles across the beagle's back and the note over a howling dog.
+  Checks that hold frames to an older engine draw that engine with the new sizes, and this one with the neck of then (`test/lib/resized.js`), so they still hold everything else to the pixel. That is also the proof that the two
+  sliders at 1 and 0 bring back the old neck: 60 frames of 15 worlds came out the same.
+- **Checked.** `test/lib/heads.js`: sentences 21 to 27 are new, each red first, and 7, 16 and 17 are asked at the ends of the two sliders too. Sentence 21 reads the untouched neck's width off its own edges, so 3 % more is red.
+  **`--base <ref>` is the proof to run by hand before merging a change here:** it compares every point of dressed people, and of people saved before with a length of neck, with the engine at a git ref; the check that runs every time asks a few numbers only.
+  Before the new start was switched on, `--base` found nobody moved; the starts were each tried in a copy, and every sentence holds with them.
+- **Not done.** The plain body that stands in still takes no notice of the thickness slider (`neckw`), as before. Far off, past `PEOPLENEAR` squares and past `BODYNEAR` for the player, people are flat cards, which
+  follow neither slider, as they follow no choice of the body. Looking far down on the shortest neck, the chin dips into the shirt, as it did at the shortest neck a head with a jaw could have, and by more; the mouth stays in view.
+
+### 2026-12-25 · the bodies a person may start from (mq-v399)
+
+- **Asked.** Two more lifelike starting bodies as rows of one table, every slider moving from the one picked, and all of the new look a choice of its own beside today's 3D
+  look, which stays exactly as it is, supported and tested. The button that picks it is a later part; nothing is switched on for a player.
+- **Built** (`engine/engine3d.js`, grep `THE STARTING BODIES`). `BODYSTART`, a frozen table whose first row is today's body and shapes nothing. `bodyStart()` says which row everybody is drawn
+  from, and `bodyStartSet(name)` changes it: a name the table does not have is today's, no pack, save or look says one, and nothing the game loads calls it. A body's key says
+  what it was drawn from (`bodyKey`, `peopleKey`), today's key being the string it was, so a change while the game runs makes each body again the next time it is shown.
+- **Built, the quiet body** (grep `A BODY FROM A ROW`). `BODYQUIET`, the table's second row, is numbers alone: rings of a trunk and of a leg, how his shirt lies and ends, a shoe. `startBody` makes
+  from it a shaped trunk, a leg that is one skin from hip to hem and bends at the knee with no seam (`legSkin`, `halfJoint`), and a laceless sneaker (`shoeMake`), at the proportions the game has. His arms, hands, neck, head,
+  hair, joints and every choice are `bodyMake`'s own, and today's round parts are made only where the row is today's. An apron (`startApron`) and a jacket (`startJacket`) go round his trunk; his shirt
+  lies over his thighs as he walks (`clothOver`), bends at his waist as he crouches, and clears the motorbike as he rides (`sitFit`).
+- **Built, the fuller body.** `BODYFULLER`, one more row and no code of its own: a rounder chest and seat, a shirt that hangs from where he is widest, a heavier leg and a grey sneaker. The drawings it comes from
+  had a thin line of light down the back of a thigh. It was where a leg's skin is sewn: the first and the last point of each ring stood a ten-millionth of a square apart, and a pixel now and then fell between them. They are
+  now the very same point (`ringPoint`), on both bodies, on every skin made of rings.
+- **Checked.** `test/lib/bodies.js`, new, plain node, nine sentences. The first holds today's body to the base to the last bit on 27 people in up to seven poses, asked after everybody else was made and ridden. Fifteen
+  planted faults, each in a copy, are listed in its header. Looked at in a browser beside today's: front, side, behind, walking, crouching, riding, slim, heavy, in each garment.
+- **Measured.** The heaviest person as the engine's check asks it (braids and a beard) 44,300 triangles, today's 43,028, the limit 45,000; in a jacket and an apron 51,820, today's 49,348, which that check does not ask. Drawn in six parts
+  fewer. Laying his shirt over his thighs costs about half a millisecond of a frame for each person who walks, a whole one in a jacket, on the machine that builds this; today's body has no such work.
+  The leg alone, against a colour nobody wears, 216 pictures of it from the front and behind, standing and walking: sewn a ten-millionth apart 21 pixels of light, sewn at one point none.
+- **Not done.** Heads tall and kinds of shirt are later parts, and so is the button. His arm meets his trunk in a step at the shoulder and keeps its dark ring at the elbow, as today's. The light stand-in and the flat card
+  keep today's shape, so he changes shape as one takes over. A joint a world moves by hand (`BODYREST`) moves the joint and not the rings.
+- **Mended the same day, after somebody else had looked at both.** What he wears was asked in front and behind, in a shirt alone, and as he walked. Asked from eight sides, in an apron and a jacket, at the ends of his
+  height, width, limbs and length of shirt together, cloth came through cloth: as he walked up to 212 spots of 0.004 of a square of his shirt through his apron, 670 of his apron through his jacket, 118 of his trousers
+  through his shirt. Now the most is 23, 9 and 1.
+  - *Walking* (grep `WHERE ONE CLOTH LIES OVER ANOTHER`). Each garment was set out to his legs by itself. Now each is held clear of the one under it, point by point and between the points: `clothUnder` works out once a
+    body which triangle of the inner cloth lies under each point of the outer one. His shin is asked as well as his thigh, and a thigh thicker than the shirt is wide lets the shirt out at the side.
+  - *Riding and crouching* (`sitFit`, `clothNets`). The same, inner garment first, and a hem is smoothed along its neighbours, so no corner of a jacket is thrown out as a spike beside a thigh. A shirt under a jacket rides
+    up inside it. A crouch, which bent his waist and left his thighs to come through, now lays his clothes over them too.
+  - *Hair* (`plaitOver`). A plait hung where today's rounder chest is; on a wide person 78 to 86 in a hundred of its points were inside his shirt, today's 55. It lies on the chest that is there.
+  - *The jacket.* Its collar runs up from his chest in one curve (it stood out in a beak from the side), and its lining is drawn a hair behind its cloth (the two took turns along a fold, a pale line of dashes).
+  - *The one place.* What says which body people are drawn from was a plain name any file on the page could write over. It is kept inside `bodyStart` and `bodyStartSet`, which are constants.
+  - *The check* asks all of it: sentences 3, 5, 6 and 7 are wider and 10, his hair, is new. Seventeen faults planted in copies were each seen red on it.
+- **What the mending costs.** A person of these bodies who walks takes about 0.7 of a millisecond of a frame, 1.4 in a jacket and an apron; the first step of all about a tenth of a second in both, once, as which cloth lies over which is worked
+  out; a crouch 6 to 9 milliseconds a frame while he moves. All on the machine that builds this, busy. Today's body has none of it.
+- **Still to be seen.** Bent, his knees truly stand before a hem, so what the check allows there is a number and not nothing. A short heavy fold of an apron can stand up over a knee, and a thin line of a jacket's lining shows under its hem beside a thigh.
+  Half way onto the motorbike his knees still come through his shirt and his apron for the moment he takes to sit: the check does not ask that pose.

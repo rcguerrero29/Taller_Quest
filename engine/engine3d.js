@@ -1805,18 +1805,20 @@ function t3SitCut(g,M,levels){
    once as he comes to the seat, moved only when his pose changes, so a rider sitting still costs nothing, and at 0 every piece is
    the very geometry it was made with again. Each piece it was made with is let go by the graphics card while the bent one is worn,
    so a body made again while he rides (his clothes changed) leaves nothing behind (t3Dispose disposes what is worn) */
-function t3SitCloth(B,k){const U=B.userData,sp=U.joints.spine,H=U.skel.build.height;
-  if(!(k>0)){if(U.cloth){U.cloth.parts.concat(U.cloth.seat||[]).forEach(q=>{q.o.geometry.dispose();q.o.geometry=q.rest;});U.cloth=null;}return;}
-  if(!U.cloth){const levels=[];for(let y=SITWAIST.from;y<=SITWAIST.to+1e-9;y+=SITWAIST.cut)levels.push(y*H);
+function t3SitCloth(B,k,foot){const U=B.userData,sp=U.joints.spine,H=U.skel.build.height;
+  if(!(k>0)){sitUnfit(B);if(U.cloth){U.cloth.parts.concat(U.cloth.seat||[]).forEach(q=>{q.o.geometry.dispose();q.o.geometry=q.rest;});U.cloth=null;}return;}
+  if(!U.cloth){if(U.over)clothOver(B,true);const levels=[];for(let y=SITWAIST.from;y<=SITWAIST.to+1e-9;y+=SITWAIST.cut)levels.push(y*H);
     let low=0;const parts=sp.children.filter(o=>o.isMesh).map(o=>{o.updateMatrix();const rest=o.geometry,M=o.matrix.clone(),back=M.clone().invert(),g=t3SitCut(rest,M,levels);
       if(o.userData.wears==="shirt"){rest.computeBoundingBox();low=Math.min(low,rest.boundingBox.clone().applyMatrix4(M).min.y);}
       const p=g.attributes.position.clone().applyMatrix4(M).array,n=g.attributes.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(M)).array;   /* its corners and the way they face, as made, in the joint's frame */
       rest.dispose();o.geometry=g;return {o,rest,p,n,back,nback:new THREE.Matrix3().getNormalMatrix(back)};});
     U.cloth={parts,low,k:-1,f:0};}   /* low: how far his shirt hangs below his back's joint, as made */
   const C=U.cloth,f=sp.rotation.x,Z=t3SitPose(B);if(C.k===k&&C.f===f&&C.of===Z.of)return;C.k=k;C.f=f;C.of=Z.of;
-  const hem=-(U.skel.joints.spine[2]+SITWAIST.hem/(B.scale.y||1)),draw=C.low<hem?1+(hem/C.low-1)*k:1,a0=SITWAIST.from*H,a1=SITWAIST.to*H,[t0,t1]=SITWAIST.chest.map(q=>q*H),tuck=Z.tuck*k,ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},v=new THREE.Vector3(),n=new THREE.Vector3(),turn=(q,c,s)=>q.set(q.x,q.y*c-q.z*s,q.y*s+q.z*c);
-  C.parts.forEach(q=>{const P=q.o.geometry.attributes.position,N=q.o.geometry.attributes.normal;
-    for(let i=0;i<P.count;i++){v.fromArray(q.p,3*i);n.fromArray(q.n,3*i);if(v.y<0){v.y*=draw;n.y/=draw;}
+  const hem=-(U.skel.joints.spine[2]+SITWAIST.hem/(B.scale.y||1)),draw=C.low<hem?1+(hem/C.low-1)*k:1,a0=SITWAIST.from*H,a1=SITWAIST.to*H,[t0,t1]=SITWAIST.chest.map(q=>q*H),tuck=foot?0:Z.tuck*k,ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},v=new THREE.Vector3(),n=new THREE.Vector3(),turn=(q,c,s)=>q.set(q.x,q.y*c-q.z*s,q.y*s+q.z*c);
+  const T=U.skel.trunk,G=new Map(),wide=y=>{if(!G.has(y)){const a=T.at(y),b=T.at(y*draw);G.set(y,a.map((w,i)=>Math.max(1,b[i]/w)));}return G.get(y);};   /* a body of another start is not as wide all the way down: a hem drawn up is let out to where it comes to lie */
+  const under=T&&C.parts.some(q=>q.o.userData.wears==="jacket")?1-0.3*k:1,ds=C.parts.map(q=>q.o.userData.wears==="shirt"?under:1);   /* a shirt under a jacket rides up inside it as he bends, so its hem does not hang out beside his thigh */
+  C.parts.forEach((q,j)=>{const P=q.o.geometry.attributes.position,N=q.o.geometry.attributes.normal;
+    for(let i=0;i<P.count;i++){v.fromArray(q.p,3*i);n.fromArray(q.n,3*i);if(v.y<0){v.y*=ds[j];if(T&&draw<1){const g=wide(v.y);v.x*=g[0];v.z*=g[v.z>0?1:2];}v.y*=draw;n.y/=draw;}
       if(v.z>0&&tuck){const z=1-tuck*ease((v.y-t1)/(t0-t1));v.z*=z;n.z/=z;}
       const a=-f*k*(1-ease((v.y-a0)/(a1-a0))),c=Math.cos(a),s=Math.sin(a);   /* turned back by the lean his back has on his hips, all of it below the waist and none above */
       turn(v,c,s).applyMatrix4(q.back);turn(n,c,s).applyMatrix3(q.nback).normalize();P.setXYZ(i,v.x,v.y,v.z);N.setXYZ(i,n.x,n.y,n.z);}
@@ -1890,7 +1892,7 @@ function t3BikeHands(B,seat){const J=B.userData.joints,lib=t3BikeModel(),P=lib&&
   if(!seat||!seat.place||!J||!J.spine||!J.wrist_l||!J.wrist_r||!P||!P.grip_l||!P.grip_r)return;   /* not seated, or no grips: his arms as his stance left them */
   B.updateWorldMatrix(true,true);
   const G={l:new THREE.Vector3(...seat.place(P.grip_l)),r:new THREE.Vector3(...seat.place(P.grip_r))};
-  J.spine.rotation.x=t3BikeLean(B,G);t3SitHead(B,1);t3SitCloth(B,1);B.updateWorldMatrix(true,true);t3SitPress(B,seat.place);
+  J.spine.rotation.x=t3BikeLean(B,G);t3SitHead(B,1);t3SitCloth(B,1);B.updateWorldMatrix(true,true);(B.userData.skel.start?sitFit:t3SitPress)(B,seat.place);
   t3BikeHold(B,G,{l:1,r:1},1);}
 /* both hands on grips G (world points, by side), each by its weight `w`, closed round the grip, which runs toward the other one. `k`: how far into the
    seated pose he is; standing over the bar as he gets on or off, his hands come down onto it from above (HANDHOLD.stand) and turn to the seated
@@ -2007,7 +2009,7 @@ function t3BikeMountLegs(B,mo){if(!mo||!mo.feet)return;B.userData.joints.hips.ro
 function t3BikeMountArms(B,mo){const J=B.userData.joints;if(!mo||!J||!J.spine)return;if(!mo.hands){t3HandsOff(B);return;}B.updateWorldMatrix(true,true);
   const tilt=J.hips.rotation.x;let lean=mo.lean.deg*Math.PI/180;
   if(mo.sit>0)lean+=(tilt+t3BikeLean(B,mo.grips)-mo.lean.by*Math.PI/180)*mo.sit;
-  J.spine.rotation.x=lean-tilt;t3SitHead(B,mo.sit);t3SitCloth(B,mo.sit);B.updateWorldMatrix(true,true);t3SitPress(B,mo.place);
+  J.spine.rotation.x=lean-tilt;t3SitHead(B,mo.sit);t3SitCloth(B,mo.sit);B.updateWorldMatrix(true,true);if(B.userData.skel.start)sitFit(B,mo.place,mo.sit);else t3SitPress(B,mo.place);
   t3BikeHold(B,mo.grips,mo.hands,mo.sit);}
 /* the outline round a set of points seen from above (a monotone chain), its corners in order; one or two points as they are */
 function t3Hull(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
@@ -3001,15 +3003,300 @@ const BODYBUILD=Object.freeze(Object.fromEntries(bodyRows("person").filter(r=>r.
 function bodyBuildOf(b){const c=bodyChoicesOf(b),o={};
   bodyRows("person").forEach(r=>{if(r.kind==="measure")o[r.key]=c[r.key];});
   return o;}
+/* ---- THE STARTING BODIES (mq-v399, 2026-12-25): what a person's body is drawn from, a row each, before any of his choices ----
+   The choices (BODYCHOICE) make a body taller, wider or thicker than the one it starts as; a row here is what it starts as. The FIRST ROW IS
+   TODAY'S BODY and shapes nothing: bodyMake's own round parts, as they always were, to the last point (held by test/lib/bodies.js). A row
+   under it is a more lifelike body laid beside today's, never in its place, as numbers alone.
+   ONE PLACE SAYS WHICH ONE everybody is drawn from: bodyStart(). It is today's until bodyStartSet(name) says another, and only a check or
+   somebody at the page's console calls that: nothing the game loads does, it is no choice of a look, it is not kept, not sent, and no pack can say it. A
+   name the list does not have is today's. It may be changed while the game runs, as a setting of the device's own would: a body's key says what
+   it was drawn from (bodyStartKey), so each is made again the next time it is shown, and one that could not be made is tried again */
+/* ---- A BODY FROM A ROW (mq-v399) ----
+   Everything a starting body under today's row is, in numbers, heights in squares from the ground for a person of today's height (his own height
+   multiplies them), so his joints, his arms, his hands, his head, his garments and every choice are the ones he has today:
+     trunk   level rings from his thighs up to his collar: [height, half as wide, how far forward, how far back (each a share of half his shoulders' span), how square
+             (2 an ellipse), the share of a neck's width it keeps on a wide body, [what each of the three gains on the widest build]]
+     lies    how much his shirt draws in under what stands out furthest at his sides, in front and behind, for a tenth of a square; 0 follows his body
+     ease    how far his shirt stands off him: all over, more at its hem, and more again in front below his belly
+     hem     how far under his hips' joint his shirt ends: what his own choice of length (`hang`) multiplies, and what it does not
+     leg     level rings round the middle of his leg, from his shoe up: [height, away from the middle, toward it, forward, back, the share of his
+             choice of limbs it takes, and of his width]
+     tilt    how much lower his trousers' hem is behind than in front
+     shoe    [behind, before] his ankle, half its width and the share of that at the heel, where its ball is, the sole's height, how far it stands
+             out, how far its toe lifts, what his ankle goes into [half wide, behind, before, height behind, before], how high it stands at the toe, at the
+             heel and over the instep, how blunt it is, how far its toe turns in, and its colours */
+const BODYQUIET={
+  trunk:[[0.15,0.955,0.697,0.731,2.35,0,[0,0.01,0]],[0.21,0.97,0.705,0.79,2.35,0,[0,0.04,0]],[0.26,0.985,0.718,0.837,2.35,0,[0.01,0.1,0]],[0.295,0.985,0.731,0.85,2.35,0,[0.03,0.13,0.01]],
+    [0.33,0.97,0.748,0.799,2.35,0,[0.04,0.14,0.04]],[0.365,0.945,0.765,0.714,2.35,0,[0.05,0.14,0.08]],[0.395,0.94,0.786,0.689,2.35,0,[0.05,0.1,0.08]],[0.425,0.965,0.825,0.731,2.35,0,[0.03,0.04,0.07]],
+    [0.455,1,0.842,0.79,2.35,0,[0.02,0,0.04]],[0.48,1.02,0.79,0.807,2.35,0,[0.01,0,0.01]],[0.5,1.03,0.68,0.773,2.35,0,[0,0,0.01]],[0.515,1,0.57,0.697,2.35,0,[0,0,0]],
+    [0.527,0.86,0.476,0.603,2.35,0.1,[0,0,0]],[0.539,0.67,0.374,0.52,2.35,0.5,[0,0,0]],[0.549,0.47,0.272,0.42,2.35,0.8,[0,0,0]],[0.556,0.25,0.153,0.28,2.35,0.8,[0,0,0]]],
+  lies:[0,0,0],ease:[0,0,0],hem:[0.09,-0.02],
+  leg:[[0.045,0.0489,0.0478,0.0536,0.0551,0.7,0],[0.055,0.0458,0.0452,0.0494,0.0525,0.75,0],[0.07,0.0437,0.0426,0.0452,0.0499,0.9,0],[0.09,0.0458,0.0437,0.0442,0.0525,1,0],[0.11,0.0484,0.0452,0.0452,0.0556,1,0],
+    [0.13,0.0473,0.0452,0.0468,0.0515,1,0],[0.147,0.0458,0.0442,0.0494,0.0447,1,0],[0.16,0.0465,0.0448,0.0543,0.044,1,0],[0.172,0.047,0.0454,0.0552,0.0448,1,0],[0.187,0.0482,0.0465,0.0543,0.0482,1,0],
+    [0.21,0.0521,0.0498,0.0571,0.0549,1,0],[0.235,0.056,0.0538,0.0599,0.0633,1,0],[0.262,0.0577,0.056,0.061,0.0683,1,0],[0.288,0.0571,0.0549,0.0588,0.0661,1,0],[0.314,0.0476,0.0459,0.0476,0.0504,1,0],
+    [0.331,0.0252,0.0252,0.0252,0.0252,1,0],[0.336,0,0,0,0,1,0]],
+  tilt:0.08,
+  shoe:{long:[0.055,0.114],wide:0.047,heel:0.86,at:0.05,sole:0.0195,lip:0.0025,spring:0.006,open:[0.034,0.039,0.036,0.062,0.066],toe:0.042,back:0.05,instep:[0.07,0.047],blunt:2.25,turn:0.005,
+    upper:"#8A5A3C",under:"#F1EADB",tongue:"#A97650",tab:"#8A5A3C",inside:"#2A211C"}};
+const BODYFULLER={
+  trunk:[[0.205,0.95,0.62,0.72,2.2,0,[0,0,0]],[0.24,0.98,0.74,0.86,2.2,0,[0,0.04,0]],[0.275,0.97,0.8,0.85,2.2,0,[0,0.1,0]],[0.315,0.925,0.84,0.77,2.2,0,[0.08,0.14,0.06]],[0.35,0.9,0.83,0.72,2.2,0,[0.1,0.12,0.08]],
+    [0.385,0.93,0.86,0.76,2.3,0,[0.06,0.08,0.05]],[0.43,1,0.89,0.83,2.4,0,[0,0,0]],[0.472,1.05,0.79,0.83,2.4,0,[0,0,0]],[0.506,0.97,0.62,0.75,2.2,0,[0,0,0]],[0.533,0.68,0.44,0.62,2,0.35,[0,0,0]],[0.549,0.44,0.3,0.48,2,0.7,[0,0,0]]],
+  lies:[0.05,0.07,0.06],ease:[0.004,0.003,0.006],hem:[0.088,0],
+  leg:[[0.046,0.054,0.052,0.068,0.066,0.35,0],[0.06,0.05,0.049,0.057,0.061,0.5,0],[0.082,0.048,0.047,0.048,0.056,0.85,0],[0.11,0.051,0.049,0.05,0.064,1,0],[0.137,0.05,0.049,0.053,0.06,1,0],
+    [0.162,0.0515,0.052,0.065,0.056,1,0],[0.186,0.056,0.058,0.068,0.068,1,0.1],[0.212,0.06,0.062,0.073,0.08,1,0.2],[0.248,0.062,0.063,0.072,0.086,1,0.2],[0.282,0.06,0.06,0.064,0.078,1,0.2],
+    [0.312,0.05,0.05,0.05,0.056,1,0],[0.33,0.028,0.028,0.028,0.028,1,0],[0.336,0,0,0,0,1,0]],
+  tilt:0.085,
+  shoe:{long:[0.052,0.116],wide:0.0485,heel:0.8,at:0.055,sole:0.021,lip:0.0035,spring:0.006,open:[0.036,0.04,0.04,0.066,0.068],toe:0.047,back:0.05,instep:[0.074,0.047],blunt:2.5,turn:0.008,
+    upper:"#66727F",under:"#EFE8DA",tongue:"#8C97A2",tab:"#4E5964",inside:"#23272D"}};
+const startFreeze=o=>{if(o&&typeof o==="object"){Object.values(o).forEach(startFreeze);Object.freeze(o);}return o;};
+const BODYSTART=startFreeze(Object.assign(Object.create(null),{today:null,quiet:BODYQUIET,fuller:BODYFULLER}));
+const bodyStartOf=n=>typeof n==="string"&&n in BODYSTART?n:"today";
+/* the answer itself is kept where nothing else on the page can see it: every file the game loads can write to a plain name, so a pack could have changed it by one word */
+const {bodyStart,bodyStartSet}=(()=>{let now="today";return {bodyStart:()=>now,
+  bodyStartSet:n=>{n=bodyStartOf(n);if(n!==now){now=n;if(typeof T3!=="undefined")T3.peopleBad=null;}return n;}};})();
+const bodyStartKey=()=>bodyStart()==="today"?"":"|from:"+bodyStart();   /* added to a body's key only when it is not today's, so every key there was is the string it was */
+/* a value along heights Y (rising), one smooth curve through its points that never overshoots one (as hairCurve) */
+function ringCurve(Y,V){const n=Y.length,d=[],m=new Array(n).fill(0);for(let i=0;i<n-1;i++)d.push((V[i+1]-V[i])/(Y[i+1]-Y[i]));
+  for(let i=1;i<n-1;i++)if(d[i-1]*d[i]>0){const h0=Y[i]-Y[i-1],h1=Y[i+1]-Y[i],w1=2*h1+h0,w2=h1+2*h0;m[i]=(w1+w2)/(w1/d[i-1]+w2/d[i]);}
+  m[0]=d[0];m[n-1]=d[n-2];
+  return y=>{if(y<=Y[0])return V[0];if(y>=Y[n-1])return V[n-1];let i=0;while(i<n-2&&y>Y[i+1])i++;const h=Y[i+1]-Y[i],t=(y-Y[i])/h,t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*V[i]+(t3-2*t2+t)*h*m[i]+(3*t2-2*t3)*V[i+1]+(t3-t2)*h*m[i+1];};}
+/* a thick thing beside a narrow one: past `base` only a share `s` of it shows */
+const softTo=(v,base,s)=>v<=base?v:base+s*(v-base);
+/* a round of points at angle a (0 his front, to his left), `n` how square; at his back both ends of a round are the very same point, so a skin sewn there has no gap
+   for the light to come through (the minus nought says which end it is: a pattern is laid round from it, shirtPaint) */
+const ringPoint=(a,n,out,inn,f,b)=>{if(Math.abs(a)>3.14159)return [a<0?-0:0,-b];const s=Math.sin(a),c=Math.cos(a),q=2/n;return [Math.sign(s)*Math.pow(Math.abs(s),q)*(s>0?out:inn),Math.sign(c)*Math.pow(Math.abs(c),q)*(c>0?f:b)];};
+/* a skin through rows of `n` points each: laid bottom to top, or (`down`) top to bottom, each row round from his back by his right */
+function rowSkin(pos,n,down,more){const ix=[],R=pos.length/3/n;for(let i=0;i<R-1;i++)for(let j=0;j<n-1;j++){const a=i*n+j,b=a+n;down?ix.push(a,b,a+1,b,b+1,a+1):ix.push(a,a+1,b,b,a+1,b+1);}if(more)ix.push(...more);
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();garmentSeams(g);return g;}
+/* one ring of his leg from its row, for a build: number i of it, in squares */
+const legRing=(r,i,b)=>r[i]*b.height*(1+r[5]*(b.limbs-1))*(1+r[6]*(b.width-1));
+/* HIS TRUNK FOR A BUILD, worked out from a row and his joints. Heights are from the ground, but for `at`, `z` and `hang`, which are asked from his back's joint, as what hangs on it is
+   made. `ring(y)` his clothes and `own(y)` his body: [half as wide, forward, back]. `lim`: a thigh too thick for his hips shows only in part, so a narrow body keeps narrow hips. `out`:
+   how much further out his arms hang where his hips are wider than his shoulders */
+function startTrunk(R,J,b){const H=b.height,U=Math.abs(J.shoulder_l[1]),U1=U/b.width,sp=J.hips[2]+J.spine[2],cx=Math.abs(J.upleg_l[1]),fat=Math.max(0,b.width-1)/0.35,Y=R.trunk.map(r=>r[0]*H),
+    along=i=>ringCurve(Y,R.trunk.map(r=>(r[i]+r[6][i-1]*fat)*(U+r[5]*(U1-U)))),n=ringCurve(Y,R.trunk.map(r=>r[4])),w0=along(1),f0=along(2),b0=along(3);
+  const most=i=>Math.max(...R.leg.map(r=>r[0]>0.2?legRing(r,i,b):0)),o=most(1),mf=most(3),mb=most(4),leg=softTo(cx+o,U,0.3),lf=softTo(mf,0.68*U,0.35),lb=softTo(mb,0.72*U,0.35),low=y=>1-hsm(0.235*H,0.325*H,y);
+  const own=[y=>Math.max(w0(y),1.02*leg*low(y)),y=>Math.max(f0(y),1.05*lf*low(y)),y=>Math.max(b0(y),1.05*lb*low(y))];   /* never narrower than the tops of his legs */
+  /* as cloth lies over it: down to where he is widest his own shape, and from there it hangs, drawing in only a little */
+  const cloth=own.map((c,i)=>{const s=R.lies[i],[a,z]=[[0.24,0.36],[0.27,0.37],[0.23,0.29]][i];if(!s)return c;let t=a*H;for(let y=t;y<=z*H;y+=0.005*H)if(c(y)>c(t))t=y;return y=>y>=t?c(y):Math.max(c(y),c(t)*(1-s*(t-y)/(0.1*H)));});
+  const ring=y=>cloth.map(c=>c(y)),top=Y[Y.length-1],
+    z=(x,y,s,e)=>{const h=cloth[s>0?1:2](y)+(e||0),q=n(y);return h*Math.pow(Math.max(0.0004,1-Math.pow(Math.min(1,Math.abs(x)/(cloth[0](y)+(e||0))),q)),1/q);};
+  return {H,U,top,n,ring,own:y=>own.map(c=>c(y)),cx,lim:[(leg-cx)/o,lf/mf,lb/mb],collar:0.56*H-sp-0.021*H,sp,
+    front:z,pt:(y,a,e)=>{const[w,f,k]=ring(y);return ringPoint(a,n(y),w+e,w+e,f+e,k+e);},
+    at:y=>ring(y+sp),z:(x,y,s)=>z(x,y+sp,s),
+    /* where hair that falls past his neck lies: on his back or his chest, and from his chest's height down clear of his belly and his seat */
+    hang:(x,y,s)=>{const q=Math.min(y+sp,top-0.004*H),e=R.ease[0]*H;return Math.max(z(x,q,s,e),q<0.44*H?z(x,0.255*H,s,e+0.004*H):0);},
+    out:Math.max(0,Math.min(0.06,(Math.max(own[0](0.275*H),own[0](0.315*H))-0.98*U)/(0.175*H)))};}
+/* cloth round his trunk: rows of [height, how far off his clothes, the height it is put at if another, how much further in front, and how far it is closed in] */
+function trunkShell(T,rows){const A=28,pos=[];rows.forEach(([y,e,put,fore,k])=>{for(let j=0;j<=A;j++){const a=-Math.PI+2*Math.PI*j/A,p=T.pt(y,a,e);if(fore&&Math.cos(a)>0)p[1]+=fore*Math.pow(Math.cos(a),0.7);
+    pos.push(k?p[0]*k:p[0],(put===undefined?y:put)-T.sp,k?p[1]*k:p[1]);}});return rowSkin(pos,A+1);}
+/* a flat piece lying on his front from height y0 down to y1, `half(v)` half as wide a share v of the way down, e off his clothes, its edge turned back by `edge` */
+function trunkPatch(T,y0,y1,half,e,nu,nv,edge){const pos=[];for(let i=0;i<=nv;i++){const v=i/nv,y=y0+(y1-y0)*v;for(let j=0;j<=nu;j++){const x=half(v)*(2*j/nu-1);pos.push(x,y-T.sp,T.front(x,y,1,e)-(edge&&(j===0||j===nu||i===0||i===nv)?edge:0));}}return rowSkin(pos,nu+1,true);}
+/* HIS LEG, ONE SKIN from inside his hips to the hem over his shoe, held by his hip, his knee, a joint half way between the two turns of his knee, and his ankle, so the knee
+   bends with no seam and the hem goes with the shoe */
+const LEGYS=[0.336,0.33,0.312,0.288,0.262,0.236,0.21,0.188,0.173,0.16,0.147,0.132,0.112,0.09,0.07,0.057,0.046];
+function legSkin(M,s,R,T,col){const{J,skel,part,b,H}=M,sd=s==="l"?1:-1,A=18,pos=[],W=[],hy=skel.joints.hips[2]+skel.joints["upleg_"+s][2],cx=T.cx,Y=R.leg.map(r=>r[0]*H);
+  const C=[1,2,3,4].map(i=>ringCurve(Y,R.leg.map(r=>{const y=r[0],k=T.lim[i<3?0:i-2];return legRing(r,i,b)*(k+(1-k)*(y>0.2?0:y>0.13?0.5*hsm(0.2,0.13,y):0.5+0.5*hsm(0.13,0.06,y)));}))),ring=y=>{const v=C.map(c=>c(y));v[1]=Math.min(v[1],cx-0.0015*H);return v;};   /* he has two legs: neither is over the middle */
+  const put=(y,k,up)=>{const[o,i,f,q]=ring(y).map(v=>v*k),I=T.own(y),hold=hsm(0.15*H,0.205*H,y);
+    for(let j=0;j<=A;j++){const a=-Math.PI+2*Math.PI*j/A,p=ringPoint(a,2.15,sd>0?o:i,sd>0?i:o,f,q),x=sd*cx+p[0];
+      /* it stays inside his trunk, above his shirt's hem */
+      const r=Math.pow(Math.pow(Math.abs(x)/I[0],2.2)+Math.pow(Math.abs(p[1])/(p[1]>0?I[1]:I[2]),2.2),1/2.2),u=r>0.955?1+(0.955/r-1)*hold:1,z=p[1]*u;
+      pos.push(x*u-sd*cx,y+(up||0)+R.tilt*z*hsm(0.085*H,0.045*H,y)-hy,z);
+      const kn=hsm(0.187,0.133,y/H),an=hsm(0.098,0.064,y/H);W.push(...(kn<=0.5?[1-2*kn,2*kn,0,0]:[0,2-2*kn,(2*kn-1)*(1-an),an]));}};
+  LEGYS.forEach(y=>put(y*H,1));const lo=LEGYS[LEGYS.length-1]*H;put(lo,0.9,0.002*H);put(lo,0.82,0.012*H);   /* and its hem turned in */
+  const g=rowSkin(pos,A+1,true),n=pos.length/3,at=new Uint16Array(n*4);for(let i=0;i<at.length;i++)at[i]=i%4;g.setAttribute("skinIndex",new THREE.BufferAttribute(at,4));g.setAttribute("skinWeight",new THREE.Float32BufferAttribute(W,4));
+  T.leg=ring;T.lap=[0.24,0.19].map(y=>{const q=ring(y*H);return (q[0]+q[2])/2;});   /* how thick his thigh is near his hip and near his knee: his shirt lies over it as he sits */
+  const half=halfJoint(J,"knee_"+s),m=part("upleg_"+s,g,"trousers",col,0,0,0,null,THREE.SkinnedMesh);M.root.updateMatrixWorld(true);m.bind(new THREE.Skeleton([J["upleg_"+s],half,J["knee_"+s],J["ankle_"+s]]));return m;}
+/* a joint that turns half as far as another, beside it: cloth held by it keeps its thickness where a limb folds. It works its turn out
+   whenever its place is worked out, so nothing has to be told that he moved */
+function halfJoint(J,n){const j=J[n],o=new THREE.Object3D();o.name=n+"_half";j.parent.add(o);
+  const set=()=>{o.quaternion.identity().slerp(j.quaternion,0.5);o.position.copy(j.position);},u=o.updateMatrixWorld,v=o.updateWorldMatrix;
+  o.updateMatrixWorld=function(f){set();u.call(o,f);};o.updateWorldMatrix=function(p,c){set();v.call(o,p,c);};set();return o;}
+/* HIS SHOE, one part of four skins, each in its colour: the sole, the upper from the sole over his toes and round his heel to the opening, the inside, and a tongue
+   and a tab laid on it. In squares at the height of today's person, z from his ankle's joint, y from the ground */
+function shoeMake(K,sd,wk,H){const A=28,R=8,ease=x=>hsm(0,1,x),lift=z=>K.spring*hsm(0.06,K.long[1],z);
+  const edge=(a,out)=>{const zl=(K.long[0]+K.long[1])/2+out,p=ringPoint(a,K.blunt,1,1,zl,zl),z=(K.long[1]-K.long[0])/2+p[1],hw=K.wide*(z<K.at?K.heel+(1-K.heel)*ease((z+0.02)/(K.at+0.02)):1)+out;return [p[0]*hw-sd*K.turn*hsm(0.01,K.long[1],z),z];};
+  /* the point of the upper an angle round (0 the toe), t of the way up from the sole to the opening */
+  const skin=(a,t,out)=>{const u=1-t,c=Math.cos(a),s=Math.sin(a),F=Math.pow(Math.max(0,c),1.6),B=Math.max(0,-c),P=edge(a,out-0.001),o=[K.open[0]*s,(c>0?K.open[2]:K.open[1])*c],oy=K.open[4]*(1+c)/2+K.open[3]*(1-c)/2-0.007*s*s,m=0.45,
+      hi=K.toe*F+K.back*B+(1-F-B)*0.046,y0=K.sole-0.003+lift(P[1]),x2=P[0]*(1-m)+o[0]*m*1.1,z2=(P[1]*(1-m)+o[1]*m)*(1-F)+K.instep[0]*F,y2=(hi*0.35+oy*0.65)*(1-F)+K.instep[1]*F,b=[u*u*u,3*u*u*t,3*u*t*t,t*t*t];
+    return [b[0]*P[0]+b[1]*P[0]*1.02+b[2]*x2+b[3]*o[0],b[0]*y0+b[1]*hi+b[2]*y2+b[3]*oy+out*t,b[0]*P[1]+b[1]*(P[1]+0.002*c)+b[2]*z2+b[3]*o[1]];};
+  const round=j=>j===A?Math.PI:-Math.PI+2*Math.PI*j/A,wide=p=>[p[0]*wk,p[1],p[2]],same=L=>{L[L.length-1]=L[0].slice();return L;},all=[];   /* the two ends of a round, one point */
+  const lay=(rows,col,down,more)=>all.push([rowSkin(rows.flat(2),rows[0].length,down,more),new THREE.Color(col)]),ringOf=f=>same(Array.from({length:A+1},(_,j)=>wide(f(round(j)))));
+  const up=[];for(let i=0;i<=R;i++)up.push(ringOf(a=>skin(a,i/R,0)));up.push(ringOf(a=>{const p=skin(a,1,0);return [p[0]*0.9,p[1]-0.008,p[2]*0.9];}));lay(up,K.upper);   /* its rim turned in */
+  const so=[[0,-0.005],[0.004,K.lip*0.4],[K.sole*0.55,K.lip],[K.sole,K.lip*0.7],[K.sole+0.001,-0.004]].map(([y,o])=>ringOf(a=>{const p=edge(a,o);return [p[0],y+lift(p[1]),p[1]];})),foot=[];
+  /* under it, a flat fan to its own edge, from a point of its own a row lower */
+  so.unshift(so[0].map(()=>[0,0,0.03]));lay(so,K.under);
+  const rim=[ringOf(a=>{const p=skin(a,1,0);return [p[0]*0.93,p[1]-0.007,p[2]*0.93];})];rim.push(rim[0].map(()=>[0,K.open[3]-0.016,0]));lay(rim,K.inside);
+  /* the tongue over his instep, before the opening, and the tab at his heel: patches on the upper, their edges in it */
+  const patch=(a0,half,t0,nu,nv,col)=>{const rows=[];for(let i=0;i<=nv;i++)rows.push(Array.from({length:nu+1},(_,j)=>wide(skin(a0+half(i/nv)*(2*j/nu-1),t0+(1-t0)*i/nv,i===0||j===0||j===nu?-0.001:0.0022))));lay(rows,col);};
+  patch(0,v=>0.5*Math.sqrt(Math.min(1,0.25+2.2*v)),0.4,4,7,K.tongue);patch(Math.PI,()=>0.42,0.3,4,3,K.tab);
+  const pos=[],nor=[],col=[],ix=[];all.forEach(([g,c])=>{const o=pos.length/3,p=g.attributes.position;for(let i=0;i<p.count;i++)col.push(c.r,c.g,c.b);pos.push(...p.array);nor.push(...g.attributes.normal.array);g.index.array.forEach(i=>ix.push(o+i));});
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);g.scale(H,H,H);return g;}
+/* his legs, his shoes, his seat and his shirt, and the collar and tie of the formal outfit, in place of today's; his hands, his arms, his neck and his head are bodyMake's own */
+function startBody(M,trousers){const{J,skel,part,b,H,Lm,lk}=M,R=skel.start,T=skel.trunk,hip=skel.joints.hips[2];
+  ["l","r"].forEach(s=>{legSkin(M,s,R,T,trousers);
+    const ah=hip+skel.joints["upleg_"+s][2]+skel.joints["knee_"+s][2]+skel.joints["ankle_"+s][2],m=part("ankle_"+s,shoeMake(R.shoe,s==="l"?1:-1,1+0.5*(b.limbs-1),H),"shoe","#FFFFFF",0,-ah,0);m.material.vertexColors=true;});
+  /* his seat, from inside his shirt down to between his legs, lit as the thighs beside it are, so no dark notch shows between them */
+  {const A=24,pos=[];[[0.055,0,0],[0.054,0.74,0.74],[0.04,0.88,0.87],[0.018,0.955,0.935],[-0.01,0.97,0.935],[-0.03,0.965,0.87],[-0.05,0.925,0.75],[-0.066,0.795,0.6],[-0.076,0.5,0.4],[-0.079,0,0]].forEach(([y,k,d])=>{const[w,f,c]=T.ring(y*H+hip),W=Math.min(w,1.06*T.ring(0.25*H)[0])*k;
+      for(let j=0;j<=A;j++){const p=ringPoint(-Math.PI+2*Math.PI*j/A,2.3,W,W,f*d,c*d);pos.push(p[0],y*H,p[1]);}});
+    const g=rowSkin(pos,A+1,true),n=g.attributes.normal,p=g.attributes.position;
+    for(let i=0;i<n.count;i++){let x=n.getX(i),y=n.getY(i),z=n.getZ(i);if(y>-0.05)continue;if(Math.hypot(x,z)<0.25)z=p.getZ(i)>=0?0.5:-0.5;y*=0.1;const l=Math.hypot(x,y,z);n.setXYZ(i,x/l,y/l,z/l);}
+    part("hips",g,"trousers",trousers,0,0,0);}
+  const hem=hip-(R.hem[0]*b.hang+R.hem[1])*H,[e0,e1,e2]=R.ease.map(e=>e*H),n=17;T.hem=hem;
+  {const rows=[[hem,-0.012*H,hem+0.012*H,e2],[hem,-0.002*H,hem+0.001*H,e2]];   /* its hem turned under */
+    for(let i=0;i<=n;i++){const t=i/n,y=hem+(T.top-hem)*t;rows.push([y,e0+e1*(1-hsm(0,0.3,t)),undefined,e2*(1-hsm(0.235*H,0.31*H,y))]);}
+    rows.push([T.top,0,T.top+0.003*H,0,0.8],[T.top,0,T.top,0,0.15]);part("spine",trunkShell(T,rows),"shirt",lk.shirt,0,0,0).material.side=THREE.DoubleSide;}   /* its inside is cloth too, seen under a hem that stands off a bent thigh */
+  if(lk.outfit==="formal"){const y=0.517*H,len=0.2*H;part("spine",trunkPatch(T,y,y-0.42*len,v=>Math.max(0.001,0.32*T.U*(1-v)),e0+0.002*H,6,6),"collar","#F2F1EA",0,0,0);
+    part("spine",trunkPatch(T,y-0.05*len,y-0.72*len,v=>0.062*T.U*(0.8+0.5*v),e0+0.007*H,4,8,0.003*H),"necktie","#8E2F3C",0,0,0);}}
+/* an apron on it: its bib, and its skirt round his front from his waist to the middle of his thighs */
+function startApron(M){const{part,H,skel}=M,T=skel.trunk,e=skel.start.ease[0]*H+0.007*H,A=16,pos=[];
+  part("spine",trunkPatch(T,0.505*H,0.33*H,v=>T.U*(0.5+0.12*v),e,8,6,0.003*H),"apron","#EFE9DC",0,0,0).material.side=THREE.DoubleSide;
+  [0.335,0.32,0.3,0.27,0.235,0.2,0.165].forEach(y=>{for(let j=0;j<=A;j++){const p=T.pt(y*H,2*j/A-1,e+0.007*H*hsm(0.33,0.26,y));pos.push(p[0],y*H-T.sp,p[1]);}});
+  part("spine",rowSkin(pos,A+1,true),"apron","#EFE9DC",0,0,0).material.side=THREE.DoubleSide;}
+/* a plait's middle line over his chest: his trunk is squarer than today's, its front as far out beside his arm as in the middle, so on a wide person a plait hung where today's
+   hangs went into his shirt. Each of its points is brought forward until the plait, as thick as it is, lies on what is under it, and a little on either side with it, so it comes over his shoulder in one curve */
+function plaitOver(M,cv,sd){const{r,hc}=M,P=cv.getPoints(24),L=P.map(p=>{const x=Math.abs(p.x)/r,y=(p.y-hc)/r;return Math.max(0,Math.max(...[-0.17,-0.08,0,0.08,0.17].map(d=>M.torso(x+d,y,1)))+0.12-p.z/r)*hsm(-0.8,-1.05,y);});
+  let S=L.slice();for(let k=0;k<4;k++)S=S.map((v,i)=>Math.max(L[i],(S[Math.max(0,i-1)]+v+S[Math.min(24,i+1)])/3));return P.map((p,i)=>{p.z+=S[i]*r;return p;});}
+/* a jacket's body on it: round his trunk's own rings, off his shirt all the way, up to the collar ring its hood is sewn to; answers what its hood asks */
+function startJacket(M,col,rib,inside){const{part,H,skel}=M,T=skel.trunk,sx=T.U*JACKETFIT[0],sz=T.U*0.85*JACKETFIT[1],hem=T.hem-0.014*H,top=T.collar,E=0.023*H,high=0.455*H,gap=y=>JACKETGAP[0]+(JACKETGAP[1]-JACKETGAP[0])*hsm(0.4*H,0.54*H,y);
+  const shell=rows=>{const A=28,pos=[];rows.forEach(([y,e,k])=>{const g=gap(y),q=JACKETNECK,fore=0.005*H*(1-hsm(0.235*H,0.31*H,y));k=k||0;for(let j=0;j<=A;j++){const a=g+(2*Math.PI-2*g)*j/A,p=T.pt(Math.min(high,Math.max(y,0.2*H)),a>Math.PI?a-2*Math.PI:a,e);if(Math.cos(a)>0)p[1]+=fore*Math.pow(Math.cos(a),0.7);
+      pos.push(p[0]*(1-k)+q*sx*Math.sin(a)*k,y-T.sp,p[1]*(1-k)+q*sz*Math.cos(a)*k);}});return rowSkin(pos,A+1);};
+  const rows=[];for(let i=0;i<=8;i++)rows.push([hem+0.02*H+(high-hem-0.02*H)*i/8,E]);for(let i=1;i<=5;i++)rows.push([high+(top+T.sp-high)*i/5,E,Math.pow(i/5,1.6)]);const body=shell(rows);   /* from his chest to the collar in one curve: drawn in under his collar bones and out again it made a beak */
+  part("spine",body,"jacket",col,0,0,0);{const m=part("spine",body,"jacket",inside,0,0,0).material;m.side=THREE.BackSide;m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=2;}   /* the lining a hair behind the cloth it is the back of: where a fold is seen edge on, the two took turns, a pale line of dashes */
+  part("spine",shell([[hem,E-0.004*H],[hem+0.028*H,E-0.002*H]]),"jacket",rib,0,0,0).material.side=THREE.DoubleSide;
+  return {top,sx,sz,gap:gap(top+T.sp)};}
+/* WHERE ONE CLOTH LIES OVER ANOTHER. Under each point of the outer one, the triangle of the inner one it lies over and its share of each corner; both are asked flat, by two numbers a
+   point: how high it is and `u` how far across (or how far round). Each answer is [point, its corners a, b, c, their shares], or nothing where nothing lies under it */
+function clothUnder(U,Y,ask,u2,y2,I,ok){const out=[],K=0.02,rows=new Map();
+  for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2],l=Math.min(y2[a],y2[b],y2[c]),h=Math.max(y2[a],y2[b],y2[c]);for(let k=Math.floor(l/K);k<=Math.floor(h/K);k++){if(!rows.has(k))rows.set(k,[]);rows.get(k).push(a,b,c);}}
+  ask.forEach(i=>{const L=rows.get(Math.floor(Y[i]/K));if(!L)return;for(let t=0;t<L.length;t+=3){const a=L[t],b=L[t+1],c=L[t+2];if(ok&&!ok(i,a,b,c))continue;let A=u2[a],B=u2[b],C=u2[c],x=U[i];
+      if(!ok){const m=Math.max(A,B,C);if(m-Math.min(A,B,C)>Math.PI){if(m-A>Math.PI)A+=2*Math.PI;if(m-B>Math.PI)B+=2*Math.PI;if(m-C>Math.PI)C+=2*Math.PI;if(x<0)x+=2*Math.PI;}}   /* round his back, where the count starts again */
+      const d=(B-A)*(y2[c]-y2[a])-(C-A)*(y2[b]-y2[a]);if(Math.abs(d)<1e-12)continue;const v=((x-A)*(y2[c]-y2[a])-(C-A)*(Y[i]-y2[a]))/d,w=((B-A)*(Y[i]-y2[a])-(x-A)*(y2[b]-y2[a]))/d;if(v<-1e-6||w<-1e-6||v+w>1+1e-6)continue;
+      out.push([i,a,b,c,1-v-w,v,w]);return;}});return out;}
+/* HIS CLOTHES LIE OVER HIS THIGHS AS HE WALKS: what hangs below his waist is set out to where a leg stands under it, in front and
+   behind, and falls back to where it was made as he stands (or where `rest` says so); then each piece is set out to clear the one under it, his shirt, his apron, his jacket in turn,
+   so no cloth comes through another. Not while he is seated (t3SitCloth bends it then). Where each point of his clothes lies on his trunk, and over which cloth, is worked out once a body */
+function clothOver(B,rest){const U=B.userData,S=U.skel,T=S.trunk;if(U.cloth||U.light)return;const J=U.joints,H=T.H;
+  const L=["l","r"].map(s=>{const a=-J["upleg_"+s].rotation.x,b=a-J["knee_"+s].rotation.x,l=-J["knee_"+s].position.y;return {a,b,y:l*Math.cos(a),z:l*Math.sin(a)};}),still=rest||L.every(q=>Math.abs(q.a)<0.06&&Math.abs(q.b)<0.06)||J.hips.rotation.x!==0;
+  if(still&&!U.over)return;U.over=!still;if(!U.drape)U.drape=clothDrape(B);
+  /* how far a leg stands out on a side at a depth under his hip's joint, `c` half as thick there: his thigh, below his knee his shin (behind him, where a knee folds, both), and cloth over his knee hangs straight down from it */
+  const ends=(q,sg,d,c)=>{if(d<0)return c*Math.max(0,1+d/(0.045*H));const k=c/Math.cos(q.a),up=d<=q.y?d*sg*Math.tan(q.a)+k:sg*q.z+k;return d>q.y||sg<0?Math.max(up,sg*q.z+(d-q.y)*sg*Math.tan(q.b)+c/Math.cos(q.b)):up;};
+  const out=L.map(q=>hsm(0.05,0.4,Math.abs(q.a)));   /* a thigh swung out of his shirt's own round stands wider in it than it did under him */
+  U.drape.forEach(({g,p,all,V,n,same,under,over})=>{const P=g.attributes.position.array,N=g.attributes.normal;all.forEach(i=>{P[3*i]=p[3*i];P[3*i+2]=p[3*i+2];});   /* from as it was made, each step */
+    for(const v of V){let add=0;if(!still)for(let k=0;k<2;k++){if(!v.near[k])continue;const q=L[k],c=v.c[k]+0.006*H;
+        /* the cloth runs from his belly to where the leg lifts its hem, and never inside the leg on the way */
+        add=Math.max(add,v.near[k]*Math.max((ends(q,v.sg,v.yl,c)-v.foot)*v.t,ends(q,v.sg,v.y,c)-v.cl));}
+      P[3*v.i+2]=v.z+v.sg*add*v.side;P[3*v.i]=v.x*(1+(still?0:v.wide*out[v.x>0?0:1]));}
+    if(!still)for(let pass=0;pass<2;pass++){   /* over the cloth under it: its own points, then what of that cloth stands between them, its points and the middles of its edges */
+      under.forEach(({q,p:Q,e})=>q.forEach(([i,a,b,c,x,y,w,sg])=>{const z=x*Q[3*a+2]+y*Q[3*b+2]+w*Q[3*c+2]+sg*e;if((P[3*i+2]-z)*sg<0)P[3*i+2]=z;}));
+      over.forEach(({q,p:Q,e,I})=>q.forEach(([i,a,b,c,x,y,w,sg])=>{const d=((Q[3*I[2*i]+2]+Q[3*I[2*i+1]+2])/2+sg*e-x*P[3*a+2]-y*P[3*b+2]-w*P[3*c+2])*sg;if(d>0){const k=sg*d/(x*x+y*y+w*w);P[3*a+2]+=k*x;P[3*b+2]+=k*y;P[3*c+2]+=k*w;}}));}
+    g.attributes.position.needsUpdate=true;if(still)N.array.set(n);else{g.computeVertexNormals();const a=N.array;same.forEach(l=>{let x=0,y=0,z=0;l.forEach(i=>{x+=a[3*i];y+=a[3*i+1];z+=a[3*i+2];});const d=Math.hypot(x,y,z)||1;l.forEach(i=>{a[3*i]=x/d;a[3*i+1]=y/d;a[3*i+2]=z/d;});});}
+    N.needsUpdate=true;g.computeBoundingSphere();});}
+const CLOTHS=["shirt","collar","necktie","apron","jacket"];   /* the inner one first */
+function clothDrape(B){const U=B.userData,S=U.skel,T=S.trunk,J=U.joints,H=T.H,X=[J.upleg_l.position.x,J.upleg_r.position.x],y0=S.joints.upleg_l[2]-S.joints.spine[2],top=0.1*H,made=[],lows={};
+  const own=J.spine.children.filter(o=>o.isMesh&&CLOTHS.includes(o.userData.wears)).filter((o,i,l)=>l.findIndex(q=>q.geometry===o.geometry)===i).sort((a,b)=>CLOTHS.indexOf(a.userData.wears)-CLOTHS.indexOf(b.userData.wears));   /* a jacket's lining is its own cloth from behind: one skin, worked out once */
+  own.forEach(o=>{const p=o.geometry.attributes.position.array;let l=0;for(let i=1;i<p.length;i+=3)l=Math.min(l,p[i]);lows[o.userData.wears]=Math.min(lows[o.userData.wears]||0,l);});
+  return own.map(o=>{const g=o.geometry,wears=o.userData.wears,low=lows[wears],p=g.attributes.position.array.slice(),N=p.length/3,V=[],same=new Map(),x=new Float64Array(N),y=new Float64Array(N);
+    for(let i=0;i<N;i++){x[i]=p[3*i];y[i]=p[3*i+1];const z=p[3*i+2],k=[x[i],y[i],z].map(v=>Math.round(v*1e5)).join();if(!same.has(k))same.set(k,[]);same.get(k).push(i);if(y[i]>=top)continue;
+      const sg=z>=0?1:-1,R=T.leg(Math.max(y[i]+T.sp,0.1*H)),w=X.map((h,k)=>(k?-1:1)*(x[i]-h)>0?R[0]:R[1]),near=X.map((h,k)=>y[i]+T.sp>0.33*H?0:1-hsm(1.05*w[k],2.2*w[k],Math.abs(x[i]-h)));if(!near[0]&&!near[1])continue;
+      V.push({i,z,sg,cl:T.z(x[i],y[i],sg),near,c:X.map((h,k)=>{const c=Math.max(R[sg>0?2:3],T.leg(Math.max(y[i]+T.sp,0.1*H)+0.04*H)[sg>0?2:3])*Math.pow(1-Math.pow(Math.min(0.9,Math.abs(x[i]-h)/w[k]),2.15),1/2.15);return c+(Math.min(c,0.955*T.z(x[i],y[i],sg))-c)*hsm(0.15*H,0.205*H,y[i]+T.sp);}),x:x[i],
+        wide:Math.max(0,(T.cx+Math.max(...[0,0.02,0.04].map(d=>T.leg(y[i]+T.sp-d*H)[0]))+0.003*H)/(0.975*T.at(y[i])[0])-1),t:Math.pow(Math.max(0,top-y[i])/(top-low),1.7),side:Math.min(1,Math.abs(z)/(0.22*T.at(y[i])[sg>0?1:2])),foot:T.z(x[i],low,sg),y:y0-y[i],yl:Math.max(0,y0-low)});}
+    /* what is asked of it: `all` its points as high as his legs move them, and `I` two by two the ends of its edges there (a point being both ends of its own) */
+    const reach=top+0.03*H,all=[],I=[],seen=new Set(),ix=g.index.array;for(let i=0;i<N;i++)if(y[i]<reach){all.push(i);I.push(i,i);}
+    for(let t=0;t<ix.length;t+=3)for(let k=0;k<3;k++){const a=Math.min(ix[t+k],ix[t+(k+1)%3]),b=Math.max(ix[t+k],ix[t+(k+1)%3]),id=a*65536+b;if(y[a]<reach&&y[b]<reach&&!seen.has(id)){seen.add(id);I.push(a,b);}}
+    const side=i=>p[3*i+2]>=0?1:-1,mid=(A,B)=>(A+B)/2,edge=[...Array(I.length/2).keys()],me={wears,p,x,y,side,I,ix:ix.filter((_,k,l)=>Math.min(y[l[k-k%3]],y[l[k-k%3+1]],y[l[k-k%3+2]])<reach),g,all,ex:edge.map(k=>mid(x[I[2*k]],x[I[2*k+1]])),ey:edge.map(k=>mid(y[I[2*k]],y[I[2*k+1]])),edge},
+      lies=(X,Y,ask,sd,C)=>clothUnder(X,Y,ask,C.x,C.y,C.ix,(i,a,b,c)=>sd(i)===C.side(a)&&sd(i)===C.side(b)&&sd(i)===C.side(c)).map(q=>[...q,sd(q[0])]);
+    const inner=made.filter(q=>q.wears!==wears),e=0.005*H,under=inner.map(C=>({q:lies(x,y,all,side,C),p:C.g.attributes.position.array,e})),
+      over=inner.map(C=>({q:lies(C.ex,C.ey,C.edge.filter(k=>C.side(C.I[2*k])===C.side(C.I[2*k+1])),k=>C.side(C.I[2*k]),me),p:C.g.attributes.position.array,e,I:C.I}));made.push(me);
+    return {g,p,all,V,under,over,n:g.attributes.normal.array.slice(),same:[...same.values()].filter(l=>l.length>1)};});}
+/* HIS BODY GIVES WHERE THE MOTORBIKE IS (in place of t3SitPress): seated, what he wears from his chest down is set out of the seat, the backbone, the tail, the battery and
+   the frame, up or to its own side, whichever is nearer, and the front of his chest is pressed in behind the mirrors and his hands, `k` of the way as he sits down. The
+   bike's flat-sided parts are read off its own shapes, once a motorbike. Off the seat every piece is as it was made (sitUnfit) */
+const SITSOLID=/^(seat|spine|tail|battery|frame|stripe|fairing)$/,SITOVER=/^(seat|spine|tail)$/;let SITPARTS=null;
+function sitParts(lib){if(SITPARTS&&SITPARTS.of===lib)return SITPARTS;const solid=[],mirror=[];lib({...(lib.colourways&&lib.colourways[0]),stand:"up"}).forEach(q=>{const m=/^mirror_[lr]$/.test(q.part);if(!m&&!SITSOLID.test(q.part))return;
+    const P=t3BakeParts([q],h=>h).pos,v=i=>new THREE.Vector3(P[i],P[i+1],P[i+2]),c=new THREE.Vector3(),box=new THREE.Box3(),F=[];for(let i=0;i<P.length;i+=3){c.add(v(i));box.expandByPoint(v(i));}c.multiplyScalar(3/P.length);if(m){mirror.push(box);return;}
+    for(let i=0;i<P.length;i+=9){const a=v(i),n=v(i+3).sub(a).cross(v(i+6).sub(a));if(n.length()<1e-10)continue;n.normalize();if(n.dot(c.clone().sub(a))>0)n.negate();F.push([n.x,n.y,n.z,n.dot(a)]);}
+    solid.push({F,box,over:SITOVER.test(q.part)});});
+  return SITPARTS={of:lib,solid,mirror};}
+function sitFit(B,place,k){const U=B.userData,C=U.cloth,lib=t3BikeModel(),J=U.joints,V=THREE.Vector3;if(!C||(place&&(!lib||!lib.points)))return;const H=U.skel.build.height,sc=B.scale.y||1;k=k===undefined?1:hsm(0,1,k);
+  B.updateWorldMatrix(true,true);const at0=place||(q=>new V(...q).applyQuaternion(B.quaternion).add(B.position).toArray()),O=new V(...at0([0,0,0])),toBike=new THREE.Matrix4().makeBasis(new V(...at0([1,0,0])).sub(O),new V(0,1,0),new V(...at0([0,0,1])).sub(O)).setPosition(O).invert(),m=new THREE.Matrix4(),back=new THREE.Matrix4(),v=new V();
+  const now=[k,C.k,C.f].concat(m.multiplyMatrices(toBike,J.hips.matrixWorld).elements.slice(0,16),J.upleg_l.quaternion.x,J.upleg_r.quaternion.x);if(U.fit&&U.fit.now.every((q,i)=>Math.abs(q-now[i])<1e-6))return;
+  if(!U.fit){U.fit={legs:[]};B.traverse(o=>{if(o.isMesh&&o.userData.wears==="trousers")U.fit.legs.push({o,rest:o.geometry.attributes.position.array.slice()});});}
+  const F=U.fit,front=C.parts.filter(q=>CLOTHS.includes(q.o.userData.wears)).sort((a,b)=>CLOTHS.indexOf(a.o.userData.wears)-CLOTHS.indexOf(b.o.userData.wears));
+  if(F.bent&&F.bent.k===C.k&&F.bent.f===C.f)front.forEach((q,i)=>q.o.geometry.attributes.position.array.set(F.bent.p[i]));else F.bent={k:C.k,f:C.f,p:front.map(q=>q.o.geometry.attributes.position.array.slice())};F.now=now;   /* from how the bend of his waist left them, never from the last fit */
+  const {solid,mirror}=place?sitParts(lib):{solid:[],mirror:[]};if(!F.nets)F.nets=clothNets(front,H);
+  /* what sits on the saddle lies flat over it: raised to its top a little past its sides as well, so no edge of cloth crosses under it */
+  const over=p=>{const x=Math.sign(p.x)*Math.max(0,Math.abs(p.x)-0.03);for(const q of solid){if(!q.over)continue;let up=9,inn=true;for(const f of q.F){const e=f[0]*x+f[1]*p.y+f[2]*p.z-f[3]-0.005;if(f[1]<-0.5)continue;if(e>=-1e-6){inn=false;break;}if(f[1]>0.05)up=Math.min(up,-e/f[1]);}if(inn&&up<0.13)p.y+=up+1e-4;}};
+  const out=(p,side,G)=>{for(let t=0;t<4;t++){let moved=false;for(const q of solid){const b=q.box;if(p.x<b.min.x-G||p.x>b.max.x+G||p.y<b.min.y-G||p.y>b.max.y+G||p.z<b.min.z-G||p.z>b.max.z+G)continue;let up=9,sw=9,inn=true;
+        for(const f of q.F){const e=f[0]*p.x+f[1]*p.y+f[2]*p.z-f[3]-G;if(e>=-1e-6){inn=false;break;}if(f[1]>0.05)up=Math.min(up,-e/f[1]);const n=f[0]*side;if(n>0.05)sw=Math.min(sw,-e/n);}
+        if(!inn||Math.min(up,sw)>8)continue;if(up<sw)p.y+=up+1e-4;else p.x+=side*(sw+1e-4);moved=true;}if(!moved)break;}};
+  /* his chest behind the mirrors and his hands */
+  const hand=(U.skel.limb.hand||0.04)*sc,stop=mirror.map(b=>({x:[b.min.x-0.012,b.max.x+0.012],y:(b.min.y+b.max.y)/2,r:0.03,z:b.min.z-0.006}));
+  if(place)["l","r"].forEach(s=>{const g=lib.points["grip_"+s];if(g)stop.push({x:[g[0]-hand*0.8,g[0]+hand*0.8],y:g[1],r:hand*0.6,z:g[2]-hand*0.75});});
+  const at=j=>new V().setFromMatrixPosition(j.matrixWorld).applyMatrix4(toBike),P=front.map(q=>{m.multiplyMatrices(toBike,q.o.matrixWorld);const p=q.o.geometry.attributes.position,l=[];for(let i=0;i<p.count;i++)l.push(new V().fromBufferAttribute(p,i).applyMatrix4(m));return l;}),nk=at(J.neck),z0=at(J.chest).z+0.01;
+  stop.forEach(t=>{t.need=0;P.forEach(l=>l.forEach(p=>{if(p.z>t.z&&Math.abs(p.y-t.y)<t.r&&p.x>t.x[0]-0.02&&p.x<t.x[1]+0.02)t.need=Math.max(t.need,p.z-t.z);}));t.need=Math.min(t.need,0.075*sc);});
+  const bump=(y,t)=>{const d=Math.max(0,Math.abs(y-t.y)-t.r)/(y>t.y?0.062*sc:0.085*sc);return d>=1?0:(1-d*d)*(1-d*d);};
+  /* his lap: his thighs, from hip to knee, which his clothes lie over */
+  const lap=["l","r"].map(s=>[at(J["upleg_"+s]),at(J["knee_"+s])]),LR=U.skel.trunk.lap.map(r=>r*sc),ab=new V(),pp=new V(),q0=new V();
+  const onLap=(w,more)=>lap.forEach(([a,b],i)=>{const sd=i?-1:1;if(w.x*sd<0)return;ab.copy(b).sub(a);const t=Math.max(0,Math.min(1,pp.copy(w).sub(a).dot(ab)/ab.lengthSq()));if(t<=0)return;const r=LR[0]+(LR[1]-LR[0])*t+more;
+    if((w.x-a.x-ab.x*t)*sd>0)w.y=Math.max(w.y,w.y+(a.y+ab.y*t-0.1*r-w.y)*Math.min(1,t/0.22));   /* beside his thigh a hem comes up as far as its middle, from where it hangs at his hip */
+    pp.copy(w).sub(a).addScaledVector(ab,-t);if(pp.length()>=r)return;q0.copy(pp);
+    pp.y=Math.max(0.25*r,pp.y);pp.x+=sd*0.15*r;pp.z*=0.5;pp.normalize();const e=q0.dot(pp),c=q0.lengthSq()-r*r;w.addScaledVector(pp,(-e+Math.sqrt(Math.max(0,e*e-c)))*Math.min(1,t/0.25));});
+  /* each piece in turn, the inner one first: it goes with the cloth under it, then off his thighs and out of the bike, and between those a point is drawn half way to where its neighbours
+     were moved, so no corner of a hem is thrown out alone; at the end it stands off the cloth under it as far as it was made to */
+  const high=Math.max(...lap.map(([a,b])=>Math.max(a.y,b.y)+LR[0]+0.08*sc),...solid.map(q=>q.box.max.y+0.01)),done=[];front.forEach((q,n)=>{const N=F.nets[n],l=P[n],W=[],more=(q.o.userData.wears==="shirt"?0.0085:q.o.userData.wears==="jacket"?0.022:0.014)*sc,w=new V();
+    if(N.twin!==undefined){done.push(done[N.twin]);return;}
+    if(N.goes!==undefined){const D=done[N.goes];l.forEach(p=>W.push(p.clone()));N.on.forEach(([,i,a,b,c,x,y,z])=>W[i].addScaledVector(D.all[a],x).addScaledVector(D.all[b],y).addScaledVector(D.all[c],z));if(solid.length)W.forEach(p=>{over(p);out(p,p.x>=0?1:-1,0.005);});done.push({w:W,n:netNormals(N,W)});return;}
+    const base=l.map(p=>{const w=p.clone(),f=Math.max(0,Math.min(1,(w.z-z0)/(0.05*sc)));if(f>0&&stop.length){let push=0;stop.forEach(t=>push=Math.max(push,t.need*bump(w.y,t)));w.z=Math.max(w.z-push*f,Math.abs(w.x)<0.09*sc&&w.y>nk.y-0.12*sc?Math.min(w.z,nk.z+0.0575*sc+more+(nk.y-w.y)*0.25):-9);}return w;});
+    base.forEach(p=>W.push(p.clone()));N.on.forEach(([h,i,a,b,c,x,y,z])=>{const D=done[h];W[i].copy(base[i]).addScaledVector(D.d[a],x).addScaledVector(D.d[b],y).addScaledVector(D.d[c],z);});
+    const low=N.first.map((i,k)=>k).filter(k=>base[N.first[k]].y<high),d=N.first.map(()=>new V());   /* what is over his thighs and the bike cannot be moved by them, and is not asked */
+    const push=last=>low.forEach(k=>{const p=W[N.first[k]];onLap(p,more);if(solid.length){over(p);if(last)out(p,p.x>=0?1:-1,0.005);}});
+    for(let t=solid.length?4:2;t--;){push(false);low.forEach(k=>{const i=N.first[k];d[k].copy(W[i]).sub(base[i]);});low.forEach(k=>{const i=N.first[k],L=N.near[k];w.set(0,0,0);for(const j of L)w.add(d[j]);w.multiplyScalar(1/L.length);W[i].copy(base[i]).add(w.lerp(d[k],0.5));});}
+    push(false);N.on.forEach(([h,i,a,b,c,x,y,z,e])=>{if(N.of[i]!==i)return;const D=done[h],p=W[i];w.set(0,0,0).addScaledVector(D.n[a],x).addScaledVector(D.n[b],y).addScaledVector(D.n[c],z);const g=w.length();if(g<0.2)return;w.multiplyScalar(1/g);
+      const s=e*sc-(p.x-x*D.w[a].x-y*D.w[b].x-z*D.w[c].x)*w.x-(p.y-x*D.w[a].y-y*D.w[b].y-z*D.w[c].y)*w.y-(p.z-x*D.w[a].z-y*D.w[b].z-z*D.w[c].z)*w.z;if(s>0)p.addScaledVector(w,s);});push(true);
+    W.forEach((p,i)=>{if(N.of[i]!==i)p.copy(W[N.of[i]]);});done.push({w:W,d:W.map((p,i)=>p.clone().sub(base[i])),all:W.map((p,i)=>p.clone().sub(l[i])),n:netNormals(N,W)});});
+  /* and what is under a cloth is drawn in where it stands before it: a hem on a thigh ends under the hem over it */
+  for(let n=front.length;n--;){const N=F.nets[n],D=done[n],w=new V();if(N.in)N.in.forEach(([h,i,a,b,c,x,y,z])=>{const p=done[h].w[i];w.set(0,0,0).addScaledVector(D.n[a],x).addScaledVector(D.n[b],y).addScaledVector(D.n[c],z);const g=w.length();if(g<0.2)return;w.multiplyScalar(1/g);
+    const s=(p.x-x*D.w[a].x-y*D.w[b].x-z*D.w[c].x)*w.x+(p.y-x*D.w[a].y-y*D.w[b].y-z*D.w[c].y)*w.y+(p.z-x*D.w[a].z-y*D.w[b].z-z*D.w[c].z)*w.z+0.003*sc;if(s>0)p.addScaledVector(w,-s);});}
+  front.forEach((q,n)=>{m.multiplyMatrices(toBike,q.o.matrixWorld);back.copy(m).invert();const p=q.o.geometry.attributes.position,D=done[n];P[n].forEach((w,i)=>{v.copy(w).lerp(D.w[i],k).applyMatrix4(back);p.setXYZ(i,v.x,v.y,v.z);});p.needsUpdate=true;});
+  /* his trousers: his seat's front drawn in with his shirt's, and every piece out of the bike */
+  if(!place)return;const tuck=t3SitPose(B).tuck;
+  F.legs.forEach(({o,rest})=>{const p=o.geometry.attributes.position,sk=o.isSkinnedMesh,side=/_l$/.test(o.parent.name)?1:/_r$/.test(o.parent.name)?-1:0,bm=new THREE.Matrix4(),t=new THREE.Matrix4(),w0=new V();if(!sk)m.multiplyMatrices(toBike,o.matrixWorld);
+    for(let i=0;i<p.count;i++){v.fromArray(rest,3*i);w0.copy(v);if(sk){
+        /* the thigh under his shirt, out of sight: thinner, so it never shows through the cloth over it */
+        const hid=Math.max(0,Math.min(1,(v.y/H+0.066)/0.03));v.x*=1-0.32*hid;v.z*=1-0.32*hid;const e=bm.elements;e.fill(0);for(let q=0;q<4;q++){const w=o.geometry.attributes.skinWeight.array[4*i+q];if(!w)continue;t.multiplyMatrices(o.skeleton.bones[q].matrixWorld,o.skeleton.boneInverses[q]);for(let c=0;c<16;c++)e[c]+=w*t.elements[c];}
+        m.multiplyMatrices(toBike,bm).multiply(o.bindMatrix);}
+      else if(v.z>0)v.z*=1-tuck-0.13-0.17*hsm(-0.06,-0.02,v.y/H);
+      back.copy(m).invert();v.applyMatrix4(m);if(!side)over(v);out(v,side||(v.x>=0?1:-1),side?0.009:0.005);w0.lerp(v.applyMatrix4(back),k);p.setXYZ(i,w0.x,w0.y,w0.z);}
+    p.needsUpdate=true;});}
+/* what is kept of the pieces that fit is made on, once as he sits down: which points are one (`of`), the first of each and its neighbours, and where each lies on the cloth under it, asked round him:
+   [which piece, its point, three corners there, their shares, how far off it stands], and `in` the other way about, where each point under it lies in it. A jacket's lining goes where its cloth goes (`twin`), and so does the band at its hem (`goes`) */
+function clothNets(front,H){const nets=[];front.forEach((q,n)=>{const p=q.p,N=p.length/3,wears=q.o.userData.wears,ix=q.o.geometry.index.array,t=front.findIndex((r,k)=>k<n&&r.o.userData.wears===wears&&r.p.length===p.length&&r.p.every((v,i)=>v===p[i]));if(t>=0){nets.push({twin:t});return;}
+    const id=new Map(),of=[],first=[],near=[],slot={};for(let i=0;i<N;i++){const k=[0,1,2].map(c=>Math.round(p[3*i+c]*1e6)).join();if(!id.has(k)){id.set(k,i);slot[i]=first.length;first.push(i);near.push(new Set([slot[i]]));}of.push(id.get(k));}
+    for(let i=0;i<ix.length;i+=3)for(let k=0;k<3;k++){const a=slot[of[ix[i+k]]],b=slot[of[ix[i+(k+1)%3]]];near[a].add(b);near[b].add(a);}
+    const me={of,first,near:near.map(s=>[...s]),ix,p,wears,u:Array.from({length:N},(_,i)=>Math.atan2(p[3*i],p[3*i+2])),y:Array.from({length:N},(_,i)=>p[3*i+1]),all:[...Array(N).keys()],on:[]};
+    const within=()=>{me.in=[];nets.forEach((C,h)=>{if(C.twin!==undefined||C.goes!==undefined||C.wears===wears)return;clothUnder(C.u,C.y,C.all,me.u,me.y,ix).forEach(q=>me.in.push([h,...q]));});};
+    const cloth=nets.findIndex(C=>C.wears===wears&&wears==="jacket");
+    if(cloth>=0){const C=nets[cloth],low=Math.min(...C.y)+1e-6;me.goes=cloth;clothUnder(me.u,me.y.map(y=>Math.max(y,low)),me.all,C.u,C.y,C.ix).forEach(q=>me.on.push([cloth,...q]));within();nets.push(me);return;}
+    front.slice(0,n).forEach((r,h)=>{const C=nets[h];if(C.twin!==undefined||C.wears===wears||/^(collar|necktie)$/.test(C.wears))return;clothUnder(me.u,me.y,me.all,C.u,C.y,C.ix).forEach(([i,a,b,c,x,y,z])=>{
+        const g=Math.hypot(...[0,1,2].map(k=>p[3*i+k]-x*C.p[3*a+k]-y*C.p[3*b+k]-z*C.p[3*c+k]));me.on.push([h,i,a,b,c,x,y,z,Math.max(0.004*H,Math.min(0.02*H,0.75*g))]);});});
+    within();nets.push(me);});return nets;}
+/* the way each point of a piece faces where it stands, one way for points that are one */
+function netNormals(N,W){const n=W.map(()=>new THREE.Vector3()),a=new THREE.Vector3(),b=new THREE.Vector3();for(let i=0;i<N.ix.length;i+=3){const [p,q,r]=[0,1,2].map(k=>N.of[N.ix[i+k]]);a.copy(W[q]).sub(W[p]);b.copy(W[r]).sub(W[p]);a.cross(b);n[p].add(a);n[q].add(a);n[r].add(a);}
+  return n.map((v,i)=>N.of[i]===i?v.normalize():n[N.of[i]]);}
+function sitUnfit(B){const U=B.userData;if(!U.fit)return;U.fit.legs.forEach(({o,rest})=>{o.geometry.attributes.position.array.set(rest);o.geometry.attributes.position.needsUpdate=true;});U.fit=null;}
 /* the skeleton a world gets: the engine's, with any joint the world moves by hand (a list of three numbers) put there, and
-   every joint, the head, the limbs and the walk sized for the build (BODYBUILD unless one is handed in) */
-function bodySkeleton(kind,build){const s=SKELETONS[kind],J={},b=bodyBuildOf(build||BODYBUILD),H=b.height,W=b.width*b.height;
+   every joint, the head, the limbs and the walk sized for the build (BODYBUILD unless one is handed in). `from`: the starting body it is for (BODYSTART), today's unless a person is
+   drawn (t3Body, t3BodyPreview, t3PeopleMake hand in bodyStart()); the light stand-in, a tin man and a dog are always today's */
+function bodySkeleton(kind,build,from){const s=SKELETONS[kind],J={},b=bodyBuildOf(build||BODYBUILD),H=b.height,W=b.width*b.height;
   const over=typeof BODYREST!=="undefined"&&BODYREST&&typeof BODYREST==="object"?BODYREST:{};
   Object.keys(s.joints).forEach(n=>{const j=s.joints[n],o=Object.prototype.hasOwnProperty.call(over,n)?over[n]:null;
     const[x,y,z]=Array.isArray(o)&&o.length===3&&o.every(v=>typeof v==="number"&&isFinite(v)&&Math.abs(v)<1)?o:j.slice(1);
     J[n]=[j[0],x*W,y*H,z*H];});
   const limb={};Object.keys(s.limb).forEach(k=>{limb[k]=s.limb[k]*b.limbs*H;});
-  return {...s,joints:J,limb,head:s.head*b.head*(build&&typeof build.face==="string"&&build.face!=="round"&&HEADSET[build.face]?1:ROUNDSIZE)*H,stride:s.stride*H,lift:s.lift*H,drop:s.drop*H,build:b};}   /* the round head is ROUNDSIZE larger: a neck under it made him taller, and his head keeps the cards' share of him */
+  const start=kind==="person"&&BODYSTART[bodyStartOf(from)]||null,trunk=start&&startTrunk(start,J,b);   /* `out`: how much further out his arms hang (armRest) */
+  return {...s,joints:J,limb,head:s.head*b.head*(build&&typeof build.face==="string"&&build.face!=="round"&&HEADSET[build.face]?1:ROUNDSIZE)*H,stride:s.stride*H,lift:s.lift*H,drop:s.drop*H,build:b,...(start?{start,trunk,out:trunk.out}:{})};}   /* the round head is ROUNDSIZE larger: a neck under it made him taller, and his head keeps the cards' share of him */
 /* ═══ HANDS (mq-v394) ═══ A person's hand: a palm, four separate fingers and a thumb, one closed skin from the forearm to the tips.
    The palm is a ring of points carried down from the wrist; at the knuckles the ring opens into four, each finger growing out of the
    palm's own points, and at its edge into the thumb, so no line shows where they leave it. Everybody in the 3D view has two (bodyMake);
@@ -3167,25 +3454,27 @@ function bodyMake(skel,lk,build){
     return "#"+(l<0.2?c.lerp(new THREE.Color(1,1,1),0.16):c.multiplyScalar(0.8)).getHexString();};
   const nose=col=>"#"+new THREE.Color(col).multiply(new THREE.Color(0.86,0.7,0.64)).getHexString();   /* a warmer, deeper shade of the skin, as a nose catches colour */
   const knob=(j,r,col)=>part(j,new THREE.SphereGeometry(r*1.12,14,10),"joint",shade(col),0,0,0);
-  const M={J,skel,lk,b,H,Lm,part,cap,fore,bone,knob,shade,head:skel.head,C};   /* what a part function is handed */
+  const M={J,skel,lk,b,H,Lm,part,cap,fore,bone,knob,shade,head:skel.head,C,root};   /* what a part function is handed */
   /* legs: trousers to the ankle, as thick as the card's legs are wide, the knee showing; and a shoe flat under each, its sole
-     at the ankle's rest height below the joint, from behind the heel to past the toe's joint */
+     at the ankle's rest height below the joint, from behind the heel to past the toe's joint. A body of another start (BODYSTART) has its own
+     legs, shoes, seat and shirt (startBody), and everything else here is one and the same */
+  const NEW=!!skel.start;if(NEW)startBody(M,trousers);
   ["l","r"].forEach(s=>{
-    let[L,x,y,z]=bone("upleg_"+s,"knee_"+s);part("upleg_"+s,cap(Lm.leg,L),"trousers",trousers,x,y,z);
+    if(!NEW){let[L,x,y,z]=bone("upleg_"+s,"knee_"+s);part("upleg_"+s,cap(Lm.leg,L),"trousers",trousers,x,y,z);
     [L,x,y,z]=bone("knee_"+s,"ankle_"+s);part("knee_"+s,cap(Lm.shin,L-Lm.shin*0.5),"trousers",trousers,x,y,z);
     knob("knee_"+s,Math.max(Lm.leg,Lm.shin),trousers);
     const ah=skel.joints.hips[2]+skel.joints["upleg_"+s][2]+skel.joints["knee_"+s][2]+skel.joints["ankle_"+s][2];   /* the ankle's rest height */
     const tz=skel.joints["toe_"+s][3],sw=2.3*Lm.shin,sl=0.014*H,su=0.04*H,back=0.7*tz,front=1.45*tz;   /* the sole first: it is the foot that stands */
     part("ankle_"+s,new THREE.BoxGeometry(sw*1.04,sl,back+front),"shoe","#7A5A42",0,sl/2-ah,(front-back)/2);
-    part("ankle_"+s,new THREE.BoxGeometry(sw,su,back+front-0.006*H),"shoe","#2A1E18",0,sl+su/2-ah,(front-back)/2-0.003*H);
+    part("ankle_"+s,new THREE.BoxGeometry(sw,su,back+front-0.006*H),"shoe","#2A1E18",0,sl+su/2-ah,(front-back)/2-0.003*H);}
     /* a hand at the end of each arm; the arm itself is the sleeves' (BODYPART.sleeves) */
     part("wrist_"+s,handShared(s,"rest",handTurn(skel)),"skin",lk.skin,0,0,0,handSize(skel)).userData.hand="rest";});
   /* the body. The hips, in trousers, as wide as the legs stand. The torso in his shirt, as wide as the shoulders stand apart,
      not quite as deep, from below the hips (as far as `hang` says: 1 is as far as the card's shirt hangs over his legs) to a
      little above the neck; its sides are straight through the shoulders' height, so each arm hangs from its side */
   const hx=Math.abs(at("upleg_l")[0])+Lm.leg,tw=Math.abs(at("shoulder_l")[0]),td=tw*0.85;
-  part("hips",new THREE.SphereGeometry(1,16,10),"trousers",trousers,0,0.01*H,0,[hx,0.07*H,td*0.9]);
-  {const lo=-sp[1]-0.09*H*b.hang,hi=ch[1]+nk[1]+0.04*H,h=hi-lo;M.torsoCap=h/5;
+  if(!NEW)part("hips",new THREE.SphereGeometry(1,16,10),"trousers",trousers,0,0.01*H,0,[hx,0.07*H,td*0.9]);
+  if(!NEW){const lo=-sp[1]-0.09*H*b.hang,hi=ch[1]+nk[1]+0.04*H,h=hi-lo;M.torsoCap=h/5;
     part("spine",new THREE.CapsuleGeometry(1,3,6,20),"shirt",lk.shirt,0,(lo+hi)/2,0,[tw,h/5,td]);
     /* THE FORMAL OUTFIT'S COLLAR AND TIE, as his card draws them (mq-v273; the owner's answer of 2026-11-17): a white collar's
        V from the top of his chest, and the card's wine tie down the middle of it to about half his shirt, lying on the front
@@ -3194,11 +3483,11 @@ function bodyMake(skel,lk,build){
       const v=new THREE.Shape();v.moveTo(-0.32*tw,0);v.lineTo(0.32*tw,0);v.lineTo(0,-0.42*len);v.closePath();
       part("spine",new THREE.ShapeGeometry(v),"collar","#F2F1EA",0,top,fz);
       part("spine",new THREE.BoxGeometry(0.13*tw,0.62*len,0.012*tw),"necktie","#8E2F3C",0,top-0.36*len,fz+0.006*tw);}}
-  /* his neck, and where his head sits on it: ROUNDNECK up on the round head, and on a head with a jaw as far as his own choice of
-     neck says; a little ahead of his neck's joint, so his ear stands over the middle of his shoulder. The neck itself is one part
+  /* his neck, and where his head sits on it: ROUNDNECK up on the round head, and on a head with a jaw 0.25 and its own
+     lift, and each as much more or less as his own choice of length says (neckUp); a little ahead of his neck's joint, so his ear stands over the middle of his shoulder. The neck itself is one part
      held by two joints (HIS NECK, A PART OF ITS OWN), made with his skull below, since the two run into each other */
   const REAL=C.face!=="round"&&!!HEADSET[C.face],HF=headForm(C.face,C);
-  J.head.position.y+=(REAL?0.25*C.neckl+HF.S.lift:ROUNDNECK)*skel.head;J.head.position.z+=HEADALL.fwd*skel.head;
+  J.head.position.y+=neckUp(HF.S,C)*skel.head;J.head.position.z+=HEADALL.fwd*skel.head;
   /* the head sits on its joint, its centre 0.7 of a radius above it. The eyes sit where the card has them, a little above the
      middle of the face; the nose under them and between them, a shade off his skin and standing a little proud of the face,
      so it is seen from the front by its colour and from the side by its shape. The hair is the cut's (BODYPART.cut) */
@@ -3223,7 +3512,7 @@ function bodyMake(skel,lk,build){
   /* where the skin is for a spot given from in front (x across, y up) or from the side (y up, z forward) */
   const frontZ=(x,y)=>{let z=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);z=Math.sqrt(Math.max(0.01,R*R-x*x-y*y));}return z;};
   const sideX=(y,z)=>{let x=1;for(let i=0;i<10;i++){const l=Math.hypot(x,y,z),R=face(x/l,y/l,z/l);x=Math.sqrt(Math.max(0.01,R*R-y*y-z*z));}return x;};
-  {const N=neckForm(HF,C.neckw,J.head.position.y/r+0.7,J.head.position.z/r,tw/r,td/r),sc=new THREE.Color(lk.skin),sh=chinShadeCol(lk.skin),dark=NECK.shade*(REAL?1:C.chinshade),q=["r","g","b"].map(k=>sc[k]>0?sh[k]/sc[k]-1:0);
+  {const N=neckForm(HF,C.neckw,C.neckf,J.head.position.y/r+0.7,J.head.position.z/r,tw/r,td/r),sc=new THREE.Color(lk.skin),sh=chinShadeCol(lk.skin),dark=NECK.shade*(REAL?1:C.chinshade),q=["r","g","b"].map(k=>sc[k]>0?sh[k]/sc[k]-1:0);
     /* a part from a form kept in head radii: its points made his size, and the shadow under his chin a tint over his skin */
     const made=F=>{const g=new THREE.BufferGeometry(),P=new Float32Array(F.pos.length),K=new Float32Array(F.pos.length);for(let i=0;i<P.length;i++){P[i]=F.pos[i]*r;K[i]=1+q[i%3]*dark*F.dark[(i-i%3)/3];}
       g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(F.nor),3));g.setAttribute("color",new THREE.BufferAttribute(K,3));g.setIndex(Array.from(F.index));return g;};
@@ -3231,7 +3520,7 @@ function bodyMake(skel,lk,build){
     const ng=made(N),n=N.top.length,ji=new Uint16Array(n*4),jw=new Float32Array(n*4);for(let i=0;i<n;i++){ji[4*i+1]=1;jw[4*i]=1-N.top[i];jw[4*i+1]=N.top[i];}
     ng.setAttribute("skinIndex",new THREE.BufferAttribute(ji,4));ng.setAttribute("skinWeight",new THREE.BufferAttribute(jw,4));
     const nm=part("neck",ng,"skin",lk.skin,0,0,0,null,THREE.SkinnedMesh);nm.material.vertexColors=true;root.updateMatrixWorld(true);M.held=new THREE.Skeleton([J.neck,J.head,J.spine]);nm.bind(M.held);}
-  M.r=r;M.hc=hc;M.hair=lk.hair;
+  M.r=r;M.hc=hc;M.hair=lk.hair;M.sunk=Math.max(0,1-C.neckl)*0.25*r;M.risen=Math.max(0,C.neckl-1)*0.25;   /* how much nearer his collar his head sits than on a neck of length 1 (mq-v398), which a raised hood's foot reads; and how much further from it, in head radii, which the mullet does */
   /* WHERE HAIR DRAWN APART FROM A SHELL GOES. M.near: a spot drawn round a head as deep as it is tall, in head radii, where it lies on
      his (HF.near). M.torso: how far from the middle of his head, front to back, his clothes stand at a height and a side (s 1 his
      front, -1 his back), over his chest and his shoulders, so hair that falls past them lies on them, whatever his build; with a
@@ -3248,6 +3537,7 @@ function bodyMake(skel,lk,build){
   {const zc=-J.head.position.z/r,yc=-J.head.position.y/r-0.7,G=garmentsOf(lk),over=G.length?JACKETFIT:[1,1],hood=G.some(g=>GARMENTS[g].hood)?1.2*(HOODFIT.thick+HOODFIT.lean):0,
       [ax,sy]=at("shoulder_l"),ay=yc+(sy-nk[1])/r,ar=Lm.arm*(G.length?1.3:1)/r,top=yc+0.04*H/r,cap=M.torsoCap/r,wide=tw*over[0]/r,deep=td*over[1]/r;
     M.torso=(x,y,s)=>{const c=y>=top?0:y>top-cap?1-((y-top+cap)/cap)**2:1,e=ar*ar-(Math.abs(x)-ax/r)**2-Math.max(0,y-ay)**2;
+      if(NEW)return zc+s*Math.max(over[1]*skel.trunk.hang(x*r/over[0],(y-yc)*r+ch[1]+nk[1],s)/r+(s<0?hood*hsm(top+0.1,top-0.3,y):0),e>0?Math.sqrt(e):0);
       return zc+s*Math.max(deep*Math.sqrt(Math.max(0,1-(x/wide)**2)*c)+(s<0?hood*hsm(top+0.1,top-0.3,y):0),e>0?Math.sqrt(e):0);};
     /* where a lock lies once it has left his head: on his back (M.back) or on his front (M.front), as near as it lies on his clothes, and behind and before his arms, with room for them to swing: `arm`,
        how far behind him an arm is at a height when it is furthest back in his step (skel.swing), and no further below his elbow, which is bent; over the width it hangs in */
@@ -3370,7 +3660,8 @@ function bodyMake(skel,lk,build){
     part("head",new THREE.TorusGeometry(1.13*r,0.07*r,6,18,Math.PI),"hat","#F7D768",0,y0,mid(1.12*r),[half(1.12*r)/(1.12*r),1,1]).rotation.y=Math.PI/2;}
   /* the apron, where the world turned it on, cut as his card's is: a bib from the waist up the chest and a skirt from the waist to the
      middle of his thighs, as wide as his hips, over the front of his shirt */
-  if(lk.outfit==="apron"&&typeof OUTFITON!=="undefined"&&OUTFITON.has("apron")){const z=td+0.006*H;
+  if(NEW&&lk.outfit==="apron"&&typeof OUTFITON!=="undefined"&&OUTFITON.has("apron"))startApron(M);
+  else if(lk.outfit==="apron"&&typeof OUTFITON!=="undefined"&&OUTFITON.has("apron")){const z=td+0.006*H;
     part("spine",new THREE.BoxGeometry(tw*1.1,0.19*H,0.012*H),"apron","#EFE9DC",0,0.055*H,z);
     part("spine",new THREE.BoxGeometry(hx*2.1,0.19*H,0.012*H),"apron","#EFE9DC",0,-0.135*H,z);}
   /* his shadow on the ground, as his card paints one under his feet: it does not move with the walk. Round, as wide as his
@@ -3416,15 +3707,15 @@ const GARMENTPART={
      every build and every hang. Its collar is left wide, the hood's to fill (hoodMake) */
   jacket(M,row,root){const{J,part,cap,bone,Lm,H}=M,col=row.colours[0],rib=M.shade(col),inside=(row.linings&&row.linings[0])||"#"+new THREE.Color(col).multiplyScalar(0.55).getHexString();   /* a contrasting lining (GARMENTS) */
     const shirt=J.spine.children.find(o=>o.isMesh&&o.userData.wears==="shirt");if(!shirt)return;
-    shirt.geometry.computeBoundingBox();const bb=shirt.geometry.boundingBox,sy=shirt.scale.y,
+    let top,sx,sz,gap;if(M.skel.start)({top,sx,sz,gap}=startJacket(M,col,rib,inside));   /* a body of another start: its own trunk's rings (BODYSTART) */
+    else{shirt.geometry.computeBoundingBox();const bb=shirt.geometry.boundingBox,sy=shirt.scale.y,
       lo=shirt.position.y+bb.min.y*sy,hi=shirt.position.y+bb.max.y*sy,tw=bb.max.x*shirt.scale.x,td=bb.max.z*shirt.scale.z,
       capH=(shirt.geometry.parameters&&shirt.geometry.parameters.radius||1)*sy;
-    const sx=tw*JACKETFIT[0],sz=td*JACKETFIT[1],hem=lo-0.012*H,top=hi-0.3*capH,
-      gap=y=>JACKETGAP[0]+(JACKETGAP[1]-JACKETGAP[0])*hsm((lo+hi)/2,top,y);
+    sx=tw*JACKETFIT[0];sz=td*JACKETFIT[1];top=hi-0.3*capH;const hem=lo-0.012*H,open=y=>JACKETGAP[0]+(JACKETGAP[1]-JACKETGAP[0])*hsm((lo+hi)/2,top,y);gap=open(top);
     const prof=[[1,hem+0.02*H],[1.03,(lo+hi)/2],[1.02,hi-capH],[0.97,hi-0.65*capH],[JACKETNECK,top]];
-    const body=garmentShell(prof,sx,sz,gap);
+    const body=garmentShell(prof,sx,sz,open);
     part("spine",body,"jacket",col,0,0,0);part("spine",body,"jacket",inside,0,0,0).material.side=THREE.BackSide;
-    part("spine",garmentShell([[0.94,hem],[0.97,hem+0.03*H]],sx,sz,gap),"jacket",rib,0,0,0).material.side=THREE.DoubleSide;
+    part("spine",garmentShell([[0.94,hem],[0.97,hem+0.03*H]],sx,sz,open),"jacket",rib,0,0,0).material.side=THREE.DoubleSide;}
     /* the sleeves: each over the shirt's (or the bare arm's) as far as the cuff, the cuff to the wrist, the elbow's ball a shade off */
     ["l","r"].forEach(s=>{let[L,x,y,z]=bone("shoulder_"+s,"elbow_"+s);const ra=Lm.arm*1.25,rf=Lm.forearm*1.3,cuff=0.03*H;
       part("shoulder_"+s,cap(ra,L),"jacket",col,x,y,z);
@@ -3433,7 +3724,7 @@ const GARMENTPART={
       part("elbow_"+s,new THREE.CylinderGeometry(rf*0.92,rf*0.92,cuff,16),"jacket",rib,2*x*(1-0.5*cuff/L),2*y*(1-0.5*cuff/L),2*z*(1-0.5*cuff/L));
       part("elbow_"+s,new THREE.SphereGeometry(Math.max(ra,rf)*1.06,14,10),"jacket",M.shade(col),0,0,0);});
     if(row.hood){const n=J.chest.position.clone().add(J.neck.position);   /* the neck joint, in the spine's frame */
-      const hd=hoodMake(M,{arm:garmentArm(row.arm,M.lk),joint:"neck",y:top-n.y,rx:JACKETNECK*sx,rz:JACKETNECK*sz,bx:sx,bz:sz,gap:gap(top),col,inside,pull:row.pull});
+      const hd=hoodMake(M,{arm:garmentArm(row.arm,M.lk),joint:"neck",y:top-n.y,rx:JACKETNECK*sx,rz:JACKETNECK*sz,bx:sx,bz:sz,gap,col,inside,pull:row.pull});
       hoodOn(root,J,hd,row);}},
   /* THE HOODIE (mq-v305; the owner's confirmed goal of 2026-11-27): the jacket's hood hung on his own shirt's collar, in his shirt's
      own colour, its lining a lighter shade of it, so he keeps his own look. No shell and no sleeves: his shirt is the hoodie. The
@@ -3441,8 +3732,8 @@ const GARMENTPART={
      shirt's own back */
   hoodie(M,row,root){const{J}=M,col=M.lk.shirt,inside="#"+new THREE.Color(col).lerp(new THREE.Color(1,1,1),row.lining).getHexString();
     const shirt=J.spine.children.find(o=>o.isMesh&&o.userData.wears==="shirt");if(!shirt)return;
-    shirt.geometry.computeBoundingBox();const bb=shirt.geometry.boundingBox,sy=shirt.scale.y,hi=shirt.position.y+bb.max.y*sy,
-      tw=bb.max.x*shirt.scale.x,td=bb.max.z*shirt.scale.z,capH=(shirt.geometry.parameters&&shirt.geometry.parameters.radius||1)*sy,top=hi-0.3*capH;
+    shirt.geometry.computeBoundingBox();const bb=shirt.geometry.boundingBox,sy=shirt.scale.y,hi=shirt.position.y+bb.max.y*sy,T=M.skel.trunk,
+      tw=T?T.U:bb.max.x*shirt.scale.x,td=T?T.U*0.85:bb.max.z*shirt.scale.z,capH=(shirt.geometry.parameters&&shirt.geometry.parameters.radius||1)*sy,top=T?T.collar:hi-0.3*capH;
     const n=J.chest.position.clone().add(J.neck.position),sx=tw*JACKETFIT[0],sz=td*JACKETFIT[1];
     const hd=hoodMake(M,{arm:garmentArm(row.arm,M.lk),joint:"neck",y:top-n.y,rx:JACKETNECK*sx,rz:JACKETNECK*sz,bx:tw*1.03,bz:td*1.03,gap:JACKETGAP[0],col,inside,pull:row.pull});
     hoodOn(root,J,hd,row);}
@@ -3486,10 +3777,11 @@ function hoodMake(M,o){const{J,part,r,hc}=M,jt=J[o.joint],hj=J.head,NR=24,NC=36,
   R*=F.over;const deep=Math.min(1,(R+rear*F.over+F.room*r)/(2*R));   /* and drawn in behind to the back of his skull, or his hair's, as his head is (the front of it stays) */
   const top=Math.acos(Math.max(-1,Math.min(1,F.brow*r/R))),foot=Math.PI*0.62;   /* the opening's top (its brow), and where the dome turns down to the collar */
   const fw=th=>th<top?0:F.open*Math.sqrt(Math.min(1,(th-top)/0.45))*(1-hsm(foot,Math.PI,th))+o.gap*hsm(foot,Math.PI,th);
+  const low=th=>hsm(Math.PI*0.62,Math.PI*0.86,th);   /* on a shorter neck its foot stays where the collar is and only its sides are drawn in, or the bottom of the dome goes down through the collar and shows its lining */
   const up=[],pin=[],tone=[],back=new THREE.Vector3(0,0.6,-0.8).normalize();
   for(let i=0;i<=NR;i++){const th=Math.PI*i/NR,w=fw(th),s=hsm(foot,Math.PI,th);
     for(let j=0;j<=NC;j++){const ph=w+(2*Math.PI-2*w)*j/NC,d=new THREE.Vector3(Math.sin(th)*Math.sin(ph),Math.cos(th),Math.sin(th)*Math.cos(ph));
-      const p=c.clone().addScaledVector(d,R*(1+F.peak*hsm(0.5,1,d.dot(back))));p.z=c.z+R-(c.z+R-p.z)*deep;const q=new THREE.Vector3(o.rx*Math.sin(ph),o.y-0.01*M.H,o.rz*Math.cos(ph));   /* its foot a little inside the collar, so the two edges do not lie on each other */
+      const p=c.clone().addScaledVector(d,R*(1+F.peak*hsm(0.5,1,d.dot(back))));p.z=c.z+R-(c.z+R-p.z)*deep;p.y+=M.sunk*low(th);const q=new THREE.Vector3(o.rx*Math.sin(ph),o.y-0.01*M.H,o.rz*Math.cos(ph));   /* its foot a little inside the collar, so the two edges do not lie on each other */
       p.lerp(q,s);
       /* behind and at his sides it comes down to the collar no narrower than the collar is, so no rim of it stands out under the hood */
       if(s>0){const w=Math.hypot(p.x/o.rx,p.z/o.rz),b=hsm(0.3,-0.2,Math.cos(ph))*hsm(0,0.6,s);if(w>1e-3&&w<1){const k=1+b*(1/w-1);p.x*=k;p.z*=k;}}
@@ -3546,7 +3838,7 @@ function hoodGrab(B,s){const H=B.userData.hoodPiece;if(H.grab[s]!==undefined)ret
 function hoodArmOf(B){const H=B&&B.userData.hoodPiece;return H&&H.arm==="left"?"left":"right";}
 /* an arm reaching for a point (world), by `w` of the way from its rest at his side (0) to there (1), its elbow out and down, or the `way` given (in his chest's frame) */
 function armReach(B,s,at,w,way){const J=B.userData.joints,sh=J["shoulder_"+s],el=J["elbow_"+s],wr=J["wrist_"+s],sd=s==="l"?1:-1;
-  if(!(w>0)){sh.rotation.set(0,0,sd*ARMREST[0]);el.rotation.set(-ARMREST[1],0,0);return;}
+  if(!(w>0)){sh.rotation.set(0,0,sd*armRest(B));el.rotation.set(-ARMREST[1],0,0);return;}
   const L1=el.position.length(),L2=wr.position.length(),T=sh.parent.worldToLocal(at.clone()).sub(sh.position);
   const d=Math.max(Math.abs(L1-L2)+1e-4,Math.min(L1+L2-1e-4,T.length())),be=Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2)))),bend=-(Math.PI-be);
   const w0=el.position.clone().add(wr.position.clone().applyAxisAngle(new THREE.Vector3(1,0,0),bend)),dir=T.clone().normalize();
@@ -3554,7 +3846,7 @@ function armReach(B,s,at,w,way){const J=B.userData.joints,sh=J["shoulder_"+s],el
   const e1=el.position.clone().applyQuaternion(q),pole=way||new THREE.Vector3(sd*0.5,-1,-0.2),perp=v=>v.clone().addScaledVector(dir,-v.dot(dir));
   const a=perp(e1),b=perp(pole);if(a.lengthSq()>1e-12&&b.lengthSq()>1e-12){a.normalize();b.normalize();
     q.premultiply(new THREE.Quaternion().setFromAxisAngle(dir,Math.atan2(new THREE.Vector3().crossVectors(a,b).dot(dir),a.dot(b))));}
-  const r0=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,sd*ARMREST[0]));
+  const r0=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,sd*armRest(B)));
   sh.quaternion.copy(r0.slerp(q,w));el.rotation.set(-ARMREST[1]+(bend+ARMREST[1])*w,0,0);}
 /* THE PULL: t seconds in, 0 to the garment's `pull`. The first half, the hand rises to its point of the hood (hoodGrab), there
    by the middle; then the hood goes back and down and the hand goes with it, holding that point; then the hand lets go and
@@ -3581,7 +3873,7 @@ function hoodPull(B,t){const H=B&&B.userData.hoodPiece;if(!H)return;
     const x=e((u-T1)/(1-T1)),at=grip(1);B.updateMatrixWorld(true);handPose(B,s,"rest");handReach(B,s,ch.localToWorld(at),1,"grip",fold);
     const sh=J["shoulder_"+s],el=J["elbow_"+s],q=sh.quaternion.clone(),b=el.rotation.x;
     if(x>=1)armReach(B,s,null,0);
-    else{sh.quaternion.copy(q.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,sd*ARMREST[0])),x));el.rotation.set(b+(-ARMREST[1]-b)*x,0,0);}}
+    else{sh.quaternion.copy(q.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,sd*armRest(B))),x));el.rotation.set(b+(-ARMREST[1]-b)*x,0,0);}}
   B.updateMatrixWorld(true);}
 /* HIS SHIRT'S PATTERN ON HIS BODY, as on his card (mq-v273; the owner's confirmed goal of 2026-11-17). The card draws the
    pattern in its 14 by 13 shirt; here the same drawing is laid round his body: the card's shirt is the FRONT half of his
@@ -3708,21 +4000,31 @@ const headForm=(face,C)=>{const S=HEADSET[face]||HEADSET.round,c=S===HEADSET.rou
      sink              from this height up it draws in, to end inside the skull
      rings around      the heights its points stand at (over the collar, in shares of the way up to the skull; then in the skull), and how many round it
      room              how much of his shirt's half width and half depth its foot may fill: on a narrow body it draws in on its way down, so it goes into his shirt
+     waist head        his choice of thickening at its most (mq-v398): how much wider to each side his neck is at his collar, where it is narrowest, and
+                       where it runs into his skull; most: and no wider than the back of his skull is there; far: how much wider the plain neck
+                       of the light body, one width all the way, is then
      shade             how much of the shadow under his chin lies on it, at his choice of 1 */
-const NECK=Object.freeze({foot:-0.11,top:0.02,nape:0.5,chin:0.12,sink:-0.75,shade:0.35,around:28,room:0.82,
+const NECK=Object.freeze({foot:-0.11,top:0.02,nape:0.5,chin:0.12,sink:-0.75,shade:0.35,around:28,room:0.82,waist:0.2,head:0.46,most:0.61,far:0.18,
   rings:Object.freeze([-0.2,-0.3,-0.4,-0.48,-0.56,-0.64,-0.72,-0.8,-0.88,-0.96,-1.05]),HW:64,HH:44});
-const neckForm=(H,nk,hy,hz,tw,td)=>{const S=H.S,N=NECK,val=H.val,nw=S.neckw*nk,nd=S.neckd*(0.4+0.6*nk),   /* a thicker neck widens more than it deepens */
+/* how far up his neck's joint his head sits, in head radii, by his choice of length: at its 1 ROUNDNECK on the round head, and 0.25 and its own `lift` on the others */
+const neckUp=(S,C)=>{const n=C.neckl===undefined?NECKSTART.neckl:C.neckl;return S===HEADSET.round?ROUNDNECK+0.25*(n-1):0.25*n+S.lift;};
+const neckForm=(H,nk,nf,hy,hz,tw,td)=>{const S=H.S,N=NECK,val=H.val,nw=S.neckw*nk,nd=S.neckd*(0.4+0.6*nk),   /* a thicker neck widens more than it deepens */
     fw=Math.min(nw,N.room*tw),fb=Math.max(N.foot-nd,-N.room*td),ff=Math.min(N.foot+nd,N.room*td),fd=(ff-fb)/2,foot=(fb+ff)/2-hz;   /* and no more of it goes down his collar than his shirt has room for: `tw` by `td`, half as wide and half as deep as his shirt */
-  return headKeep(H.necks,[nk,hy,hz,fw,fd,foot].map(v=>v.toFixed(4)).join(),()=>{
-  const mid=y=>{let t=(y+hy)/(hy-0.55);t=t>1.25?1:t>0.75?t-(t-0.75)*(t-0.75):Math.max(0,t);return foot+(N.top-foot)*t;};
+  return headKeep(H.necks,[nk,nf,hy,hz,fw,fd,foot].map(v=>v.toFixed(4)).join(),()=>{
+  const ease=t=>t>1.25?1:t>0.75?t-(t-0.75)*(t-0.75):Math.max(0,t),mid=y=>{const t=ease((y+hy)/(hy-0.55));return foot+(N.top-foot)*t;};   /* ease: 0 to 1, with no corner at its top, which the light would show */
+  /* how far down his neck a height is, 0 in his skull to 1 in his collar; and how wide his neck is there to each side: the post, and what his
+     choice of thickening lays on it: `ca` at his collar, no more than his shirt has room for, `sa` at his skull, and between the two one curve
+     that opens the faster the nearer his skull, so on a narrow body it is drawn in all the way up and never bulges over a pinch */
+  const ca=Math.min(nf*N.waist,Math.max(0,N.room*tw-fw)),sa=Math.max(ca,Math.min(nf*N.head,N.most-nw)),lo=0.1-hy;
+  const down=y=>hsm(N.sink,lo,y),half=(y,t)=>{const u=ease((y-lo)/(-0.55-lo));return nw+(fw-nw)*t+ca+(sa-ca)*u*u;};
   /* the joined field at a point: how far out of the joined skin it is, and in hf how much of the neck there is there, 0 to 1 */
-  let hf=0;const both=(x,y,z)=>{const Z=z-mid(y),q=Math.sqrt(x*x+Z*Z)||1e-6,cz=Z/q,bk=hsm(0.1,-0.9,cz),fr=hsm(0,0.9,cz),k=S.join+(N.nape-S.join)*bk+(N.chin-S.join)*fr,t=hsm(N.sink,0.1-hy,y),sx=x/q/(nw+(fw-nw)*t),sz=cz/(nd+(fd-nd)*t),
+  let hf=0;const both=(x,y,z)=>{const Z=z-mid(y),q=Math.sqrt(x*x+Z*Z)||1e-6,cz=Z/q,bk=hsm(0.1,-0.9,cz),fr=hsm(0,0.9,cz),k=S.join+(N.nape-S.join)*bk+(N.chin-S.join)*fr,t=down(y),sx=x/q/half(y,t),sz=cz/(nd+(fd-nd)*t),
       e=q-1/Math.sqrt(sx*sx+sz*sz)+(y>N.sink?(y-N.sink)*(y-N.sink):0),l=Math.sqrt(x*x+y*y+z*z),b=l-l/val(x,y,z),h=hf=Math.max(0,Math.min(1,0.5+0.5*(b-e)/k));return b+(e-b)*h-k*h*(1-h);};
   const E=0.004,nrm=(x,y,z,o)=>{const u=both(x,y,z);o[0]=both(x+E,y,z)-u;o[1]=both(x,y+E,z)-u;o[2]=both(x,y,z+E)-u;const l=Math.hypot(o[0],o[1],o[2])||1;o[0]/=l;o[1]/=l;o[2]/=l;return o;};
   const dark=(x,y,z)=>{const Z=z-mid(y);return hsm(-0.5,0.9,Z/(Math.hypot(x,Z)||1))*hsm(-1.3,-0.7,y);},o=[0,0,0];
   /* his neck's points, in head radii in his neck's joint's frame: rings from inside his skull down to inside his collar */
   const R=N.rings.filter(y=>y>-hy+0.12).concat([-hy+0.05,-hy-0.35]),A=N.around,n=(A+1)*R.length,pos=new Float32Array(n*3),nor=new Float32Array(n*3),dk=new Float32Array(n),top=new Float32Array(n),ix=[];
-  for(let j=0;j<R.length;j++)for(let i=0;i<=A/2;i++){const y=R[j],a=2*Math.PI*i/A,s=Math.sin(a),c=Math.cos(a),zc=mid(y),t=hsm(N.sink,0.1-hy,y),r0=1/Math.hypot(s/(nw+(fw-nw)*t),c/(nd+(fd-nd)*t)),most=r0+0.06+0.3*(1-hsm(0,0.9,c))+0.75*hsm(0.1,-0.9,c);
+  for(let j=0;j<R.length;j++)for(let i=0;i<=A/2;i++){const y=R[j],a=2*Math.PI*i/A,s=Math.sin(a),c=Math.cos(a),zc=mid(y),t=down(y),r0=1/Math.hypot(s/half(y,t),c/(nd+(fd-nd)*t)),most=r0+0.06+0.3*(1-hsm(0,0.9,c))+0.75*hsm(0.1,-0.9,c);
     let q=Math.max(0.03,r0-(y>N.sink?(y-N.sink)*(y-N.sink):0)-0.02),d=0;for(let k=0;k<14&&q<most;k++){d=both(s*q,y,zc+c*q);if(d>-1e-3)break;q-=Math.max(-0.08,d);}q=Math.min(q,most);
     both(s*q,y,zc+c*q);const h=hf;q-=0.04*(1-hsm(0.3,0.5,h))+0.05*hsm(-0.2,0.5,c)*(1-hsm(0,0.12,h));   /* under his jaw it sinks further, so a far nod does not lay the two skins on each other */
     
@@ -4158,6 +4460,7 @@ const HAIRPART={
     [1,-1].forEach(sd=>{const rnd=hairRnd(sd>0?4711:9257),len=(1+(rnd()-0.5)*0.08)*M.C.braidlen,lean=(rnd()-0.5)*0.06,ph=rnd()*Math.PI*2;
       /* the plait's centre line: gathered behind the ear and below it, where the neck begins, then down and forward over the shoulder to the tie */
       const cv=new THREE.CatmullRomCurve3([[0.62,-0.38,-0.4],[0.8,-0.82,-0.12],[0.86+lean,-1.45*len,0.18],[0.8+lean,-2.1*len,0.3]].map(q=>M.near(...q)).map(q=>new THREE.Vector3(sd*q[0]*r,hc+q[1]*r,q[2]*r)));
+      if(M.skel.start)cv.points=plaitOver(M,cv,sd);   /* a body of another start: over its own chest (BODYSTART) */
       const Fd=new THREE.Vector3(sd*0.6,0,1).normalize(),N=160,K=2.9,G={pos:[],uv:[],idx:[]};
       for(let s=0;s<3;s++){const P=[],w=[],d=[],V=[],c=new THREE.Vector3(),T=new THREE.Vector3(),F=new THREE.Vector3(),W=new THREE.Vector3();
         for(let i=0;i<=N;i++){const t=i/N;cv.getPoint(t,c);cv.getTangent(t,T);F.copy(Fd).addScaledVector(T,-Fd.dot(T)).normalize();W.crossVectors(T,F);
@@ -4260,7 +4563,7 @@ const HAIRPART={
   mullet(M){const{part,r,hc}=M;
     let sd=9157;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
     const V=(x,y,z)=>new THREE.Vector3(x*r,hc+y*r,z*r);
-    const back=M.back;
+    const up=M.risen,back=(x,y)=>M.back(x,y-up);   /* on a longer neck the mane hangs as much longer, so it lies on his back where it did and his neck does not show between its locks (mq-v398) */
     const lock=(P,wid,thk,col,tip)=>{const cv=new THREE.CatmullRomCurve3(P.map(p=>V(p[0],p[1],p[2]))),N=14,K=8,pos=[],idx=[];
       for(let i=0;i<=N;i++){const t=i/N,c=cv.getPoint(t),T=cv.getTangent(t).normalize();
         const o=new THREE.Vector3(c.x,Math.max(0,c.y-hc),c.z);if(o.lengthSq()<1e-9)o.set(0,1,0);o.normalize();
@@ -4286,9 +4589,9 @@ const HAIRPART={
       lock([at(a0+6,0.97,0.96),at((a0+am)/2,lift-0.04,1),at(am,lift,1.03),at(a1+j,lift+0.01,1.06)],0.2,0.07,tone(),0.45);}});
     /* the mane: an upper layer from the back of the crown to the nape, and under it the long layer to the collar, flicking out */
     for(let i=0;i<5;i++){const u=(i-2)/2,a=u*0.7,dx=Math.sin(a),dz=-Math.cos(a),len=rnd();
-      lock([[dx*0.3,1.0,-0.02],[dx*0.62,0.92,dz*0.6],[dx*0.86,0.66,dz*0.86],[dx*1.1,0.1,dz*1.12],[dx*1.08,-0.55,dz*1.1]].map(q=>M.near(...q)).concat([[dx*1.02,-1.05-0.25*len,back(dx,-1.3)-0.08]]),0.3,0.1,tone(),0.35);}
+      lock([[dx*0.3,1.0,-0.02],[dx*0.62,0.92,dz*0.6],[dx*0.86,0.66,dz*0.86],[dx*1.1,0.1,dz*1.12],[dx*1.08,-0.55,dz*1.1]].map(q=>M.near(...q)).concat([[dx*1.02,-1.05-0.25*len-up,back(dx,-1.3)-0.08]]),0.3,0.1,tone(),0.35);}
     for(let i=0;i<6;i++){const u=(i-2.5)/2.5,a=u*0.85,dx=Math.sin(a),dz=-Math.cos(a),len=rnd(),xe=u*0.96;
-      lock([M.near(dx*0.9,0.3,dz*0.9),M.near(dx*1.06,-0.3,dz*1.08),[xe*0.8,-0.95,back(xe*0.8,-1.2)+0.01],[xe*0.9,-1.35,back(xe*0.9,-1.5)-0.03],[xe,-1.65-0.22*len,back(xe,-1.65)-0.12]],0.3,0.1,shadeHex(M.hair,-0.06-rnd()*0.06),0.3);}},
+      lock([M.near(dx*0.9,0.3,dz*0.9),M.near(dx*1.06,-0.3,dz*1.08),[xe*0.8,-0.95-up,back(xe*0.8,-1.2)+0.01],[xe*0.9,-1.35-up,back(xe*0.9,-1.5)-0.03],[xe,-1.65-0.22*len-up,back(xe,-1.65)-0.12]],0.3,0.1,shadeHex(M.hair,-0.06-rnd()*0.06),0.3);}},
   /* /HAIR:mullet */
   /* HAIR:broccoli */
   /* THE BROCCOLI CUT. The sides and the back are faded to the skin, as a taper fade's are, and the top is left long and
@@ -4324,6 +4627,7 @@ const HAIRPART={
 function legDrop(S,kn,an){let y=0;for(let n=an,k=0;n&&n!==kn&&k<8;n=S.joints[n][0],k++)y+=S.joints[n][2];return y;}
 /* THE WALK: every joint turned for this phase of the cycle (moving) or at rest; the ground asked under each foot */
 const ARMREST=[0.1,0.15];   /* an arm at rest: how far out from his side it hangs, and how far its elbow is bent (radians); the pull (hoodPull) puts it back here */
+const armRest=B=>ARMREST[0]+(B.userData.skel.out||0);   /* further out on a body whose hips are wider than his shoulders (startTrunk) */
 function t3BodyPose(B,phase,moving,groundAt){
   const S=B.userData.skel,J=B.userData.joints,gnd=groundAt||(()=>0);
   B.updateWorldMatrix(true,false);
@@ -4358,7 +4662,8 @@ function t3BodyPose(B,phase,moving,groundAt){
     if(bent){const r1=hindB?a1-(th+al):a1-(th-al),r2=hindB?a2-a1+(Math.PI-be):a2-a1-(Math.PI-be);J[hp].rotation.set(r1,0,0);J[kn].rotation.set(r2,0,0);if(mid&&J[mid])J[mid].rotation.set(wr,0,0);J[an].rotation.set(-(r1+r2+wr),0,0);}
     else{J[hp].rotation.set(-(th+al),0,0);J[kn].rotation.set(Math.PI-be,0,0);J[an].rotation.set((th+al)-(Math.PI-be),0,0);}});
   S.arms.forEach(([sh,el,off])=>{const sw=moving?S.swing*Math.sin(phase+off):0,sd=sh.endsWith("_l")?1:-1;
-    J[sh].rotation.set(-sw,0,sd*ARMREST[0]);J[el].rotation.set(-ARMREST[1]-(moving?0.25*Math.max(0,Math.sin(phase+off)):0),0,0);});
+    J[sh].rotation.set(-sw,0,sd*armRest(B));J[el].rotation.set(-ARMREST[1]-(moving?0.25*Math.max(0,Math.sin(phase+off)):0),0,0);});
+  if(S.trunk)clothOver(B);
   B.updateWorldMatrix(true,true);}
 /* THE PETAL MOMENT, ON HIS BODY (mq-v286; the owner's wish of 2026-09-07, confirmed for his body on 2026-11-21). Standing still on
    the bridge in season for a breath (petalMoment, engine/engine.js, which also says the line), his card raises a petal; his body
@@ -4382,6 +4687,7 @@ function bodyPetal(B,ms,pose){const J=B.userData.joints;if(!J||!J.spine||!J.wris
     e=x=>x*x*(3-2*x),K=e(k),H=e(h);
   B.userData.crouch=PETALCROUCH*K;if(pose)pose();
   J.spine.rotation.x=0.7*K;J.chest.rotation.x=0.3*K;J.neck.rotation.x=0;J.head.rotation.set(0.25*K+0.12*H,-0.5*H,-0.12*H);   /* down at the deck, then turned to the petal beside him */
+  if(B.userData.skel.start&&(K>0||B.userData.squat)){B.userData.squat=K>0;t3SitCloth(B,K,true);sitFit(B,null,K);}   /* a longer shirt bends at his waist as it does when he sits, and is let down again as he rises */
   if(ms<0){if(p&&p.visible){p.visible=false;handPose(B,"r","rest");}B.updateWorldMatrix(true,true);return;}
   if(!p)p=B.userData.petal=petalMesh(B);
   /* reaching: his arm forward and down to the deck; holding: raised forward and out to his right, the petal at his ear, as the card holds it */
@@ -4392,6 +4698,8 @@ function bodyPetal(B,ms,pose){const J=B.userData.joints;if(!J||!J.spine||!J.wris
   if(H>0){const q0=p.quaternion.clone(),at=J.head.getWorldPosition(new THREE.Vector3());
     if(typeof T3!=="undefined"&&T3.cam)at.lerp(T3.cam.position,0.5);
     p.lookAt(at);p.quaternion.copy(q0.slerp(p.quaternion.clone(),H));p.updateWorldMatrix(false,true);}}
+/* what his body is made from, as one string: a body whose key is another is made again (his own, and the creator's preview; the people's is peopleKey) */
+const bodyKey=(lk,Ch)=>[lk.skin,lk.hair,lk.shirt,lk.outfit,lk.pattern,hairStyleOf(lk),beardOf(lk),JSON.stringify(Ch||bodyChoicesOf(lk.body))].join("|")+bodyStartKey();
 /* each frame: is the person you steer a body here, and if he is, where he stands, which way he faces and how he steps.
    True when the body stands, so the card is not drawn as well (t3Actors) */
 function t3Body(dt){
@@ -4401,14 +4709,14 @@ function t3Body(dt){
   /* his body is made to his look's choices (mq-v262: the table of the body's choices, read through bodyChoicesOf), and
      made again when any of them, or a colour he wears, changes */
   /* the pattern is in the key since mq-v273, when the body began to wear it (beto, run 2026-11-17-claude-b92c) */
-  const Ch=bodyChoicesOf(look.body),key=[look.skin,look.hair,look.shirt,look.outfit,look.pattern,hairStyleOf(look),beardOf(look),JSON.stringify(Ch)].join("|");
+  const Ch=bodyChoicesOf(look.body),key=bodyKey(look,Ch);
   if(T3.body&&(T3.body.userData.key!==key||T3.body.parent!==T3.scene)){T3.body.parent&&T3.body.parent.remove(T3.body);t3Dispose(T3.body);T3.body=null;}
   const lit=LIGHTON.has("person");
   if(!T3.bodyOn){if(T3.body)T3.body.visible=false;if(lit)lightDrop("me");return false;}
-  if(!T3.body){if(!lit){T3.body=bodyMake(bodySkeleton("person",Ch),look,Ch);T3.body.userData.key=key;T3.scene.add(T3.body);}
+  if(!T3.body){if(!lit){T3.body=bodyMake(bodySkeleton("person",Ch,bodyStart()),look,Ch);T3.body.userData.key=key;T3.scene.add(T3.body);}
     /* WHERE THE WORLD ASKS (THE LIGHT STAND-IN): a body whose making fails is not tried again until his look changes, and in every
        frame he has no body ready a light body stands in for him, turned away from the camera, walking where he walks */
-    else if(T3.bodyBad!==key){try{T3.body=bodyMake(bodySkeleton("person",Ch),look,Ch);T3.body.userData.key=key;T3.scene.add(T3.body);}catch(err){t3Note("his body",err);T3.bodyBad=key;T3.body=null;}}}
+    else if(T3.bodyBad!==key){try{T3.body=bodyMake(bodySkeleton("person",Ch,bodyStart()),look,Ch);T3.body.userData.key=key;T3.scene.add(T3.body);}catch(err){t3Note("his body",err);T3.bodyBad=key;T3.body=null;}}}
   const way=DIRS[dir]||(typeof DIAGS!=="undefined"&&DIAGS[dir])||[0,1];   /* a diagonal turns him 45 degrees (engine/engine.js, grep "DIAGONAL STEPS") */
   if(lit&&!T3.body){const w=CW(),mv=moving?[fx+way[0],fy+way[1]]:null;
     lightStand("me",{...look,body:Ch},fx,fy,stairLift(w,Math.round(fx),Math.round(fy)),lightYaw(fx,fy,mv,fx,fy),moving,dt,(x,z)=>stairLift(w,Math.floor(x),Math.floor(z)));lightLit();return true;}
@@ -4506,9 +4814,9 @@ function t3BodyPreview(cv,lk,ang){
       amb:new THREE.AmbientLight(0xffffff,DAY_AMB),sun:new THREE.DirectionalLight(0xfff2dd,DAY_SUN)};
       P.sun.position.set(14,22,8);P.scene.add(P.amb,P.sun);}
     if(!P.rt||P.rt.width!==W||P.rt.height!==Hh){if(P.rt)P.rt.dispose();P.rt=new THREE.WebGLRenderTarget(W,Hh,{samples:4});P.px=new Uint8Array(W*Hh*4);}
-    const Ch=bodyChoicesOf(lk.body),key=[lk.skin,lk.hair,lk.shirt,lk.outfit,lk.pattern,hairStyleOf(lk),beardOf(lk),JSON.stringify(Ch)].join("|");
+    const Ch=bodyChoicesOf(lk.body),key=bodyKey(lk,Ch);
     if(P.body&&P.body.userData.key!==key){P.scene.remove(P.body);t3Dispose(P.body);P.body=null;}
-    if(!P.body){P.body=bodyMake(bodySkeleton("person",Ch),lk,Ch);P.body.userData.key=key;P.scene.add(P.body);}
+    if(!P.body){P.body=bodyMake(bodySkeleton("person",Ch,bodyStart()),lk,Ch);P.body.userData.key=key;P.scene.add(P.body);}
     const B=P.body;B.rotation.set(0,ang||0,0);t3BodyPose(B,0,false);
     /* framed on the tallest body the table allows, so a taller choice is seen as taller, not as the same size */
     const top=bodyRows("person").find(r=>r.key==="height"),tall=0.95*(top?top.max:1),tilt=Math.atan2(T3CAMH,T3CAMD),d=tall*1.8;
@@ -4659,13 +4967,13 @@ function dogHeadOf(b,r){b=b&&typeof b==="object"?b:DOGBUILDS.beagle;r=typeof r==
    standards have it (`tailLen`, the share of the skeleton's tail: the beagle's short for his size, the lab's to his hock, the
    chihuahua's moderately long). It was half as long again as that for every dog. Read docs/ANATOMY.md before a body is shaped */
 const DOGBUILDS=Object.freeze({
-  beagle:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1.144,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,hind:true,neckBase:true,thick:{barrel:0.72,leg:0.61,shin:0.53,paw:0.5,tail:0.42},head:0.52,neck:0.642,neckOut:1.433,neckTaper:[0.9,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.06,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,tailShape:[0.72,0.6,0.52,0.42],
+  beagle:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1.101,length:0.85,over:0.1,legs:1.035,wide:0.86,stance:0.8,fore:true,hind:true,neckBase:true,thick:{barrel:0.72,leg:0.61,shin:0.53,paw:0.5,tail:0.42},head:0.52,neck:0.642,neckOut:1.433,neckTaper:[0.9,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.06,lie:1.12,ear:"drop",tail:"up",tailLen:0.62,tailShape:[0.72,0.6,0.52,0.42],
     face:{skull:[0.98,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.1,slope:0.18},muzzle:{round:0.56,down:-0.34,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.74,0.8],square:3.2},nose:{round:0.21,down:-0.04,out:[1.78,0]},eye:{round:[0.2,0.2],side:0.47,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[0.94,0.45,-0.2],hang:1.0,size:[0.22,1.1,0.66],lean:[0.12,0.16]}}}),
-  lab:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1.443,length:0.87,over:0.11,legs:1.0125,wide:0.86,stance:0.82,fore:true,hind:true,neckBase:true,thick:{barrel:0.7,leg:0.606,shin:0.526,paw:0.51,tail:0.42},head:0.48,neck:0.622,neckOut:1.35,neckTaper:[0.92,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
+  lab:Object.freeze({tuck:[0.62,1.02],chestShape:[1.02,1.05,0.72],size:1.389,length:0.87,over:0.11,legs:1.0125,wide:0.86,stance:0.82,fore:true,hind:true,neckBase:true,thick:{barrel:0.7,leg:0.606,shin:0.526,paw:0.51,tail:0.42},head:0.48,neck:0.622,neckOut:1.35,neckTaper:[0.92,0.56],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.1,lie:1.18,jaw:1.1,ear:"drop",tail:"out",tailLen:0.68,
     face:{skull:[1.06,0.98,1.05],cranium:{cheek:0.16,occiput:0.18,crown:0.14,slope:0.16},muzzle:{round:0.58,down:-0.33,out:[0.92,0],size:[1.12,1.0,1],shaft:0.72,taper:[0.8,0.84],square:3.6},nose:{round:0.23,down:-0.04,out:[1.8,0]},eye:{round:[0.19,0.19],side:0.5,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.92,0.38,1.7]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.82,0.34,1.55]},earDrop:{root:[1.02,0.45,-0.2],hang:0.75,size:[0.22,0.82,0.6],lean:[0.12,0.16]}}}),
-  chi:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.7],size:0.613,length:1,over:0.1,legs:1.071,wide:0.86,stance:0.8,fore:true,hind:true,neckBase:true,thick:{barrel:0.66,leg:0.56,shin:0.49,paw:0.47,tail:0.42},head:0.69,neck:0.699,neckOut:1.444,neckTaper:[0.85,0.54],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:0.98,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
+  chi:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.7],size:0.59,length:1,over:0.1,legs:1.071,wide:0.86,stance:0.8,fore:true,hind:true,neckBase:true,thick:{barrel:0.66,leg:0.56,shin:0.49,paw:0.47,tail:0.42},head:0.69,neck:0.699,neckOut:1.444,neckTaper:[0.85,0.54],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:0.98,lie:1.06,jaw:0.85,muzzle:1,ear:"up",earSize:1.05,tail:"curl",tailLen:0.7,
     face:{skull:[0.94,1.08,1.0],cranium:{cheek:0.08,occiput:0.1,crown:0,slope:0},muzzle:{round:0.46,down:-0.38,out:[0.82,0],size:[1.05,1.0,1],shaft:0.28,taper:[0.68,0.74],square:2.8},nose:{round:0.19,down:-0.14,out:[1.42,0]},eye:{round:[0.26,0.26],side:0.5,up:0.12,out:0.8},
       jaw:{round:0.42,down:0.14,out:0.3,size:[0.9,0.38,1.15]},mouth:{round:0.36,down:0.28,out:0.3,size:[0.8,0.34,1.05]}}}),
   /* the aussie, the office dog (mq-v295; the owner's confirmed goal of 2026-11-22 on the office dog), read off his card (drawAussie):
@@ -4678,7 +4986,7 @@ const DOGBUILDS=Object.freeze({
      lab's length (`neck` 1, was 1.3: he showed 0.29 of his body's length in neck where they show 0.10 and 0.14, his head carried
      1.49 of his back's height where theirs is 1.30; now 0.13 and 1.31), his ears about a quarter smaller (`earSize` 0.46, was
      0.6), his legs a little shorter (`legs` 0.95, was 1.05). His colours, his patches, his chest and his tail are as they were */
-  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.299,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,hind:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.2},tailShape:[0.8,0.62,0.42,0.2],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,earWide:1.0,earTall:0.88,earX:0.57,earY:0.86,earSplay:0.32,earFlare:0.7,tail:"bob",tailLen:0.07,muzzle:1,
+  aussie:Object.freeze({tuck:[0.62,1.02],chestShape:[1.0,1.05,0.68],size:1.251,length:0.87,over:0.11,legs:0.972,wide:0.9,stance:0.82,fore:true,hind:true,neckBase:true,thick:{barrel:0.8,leg:0.67,shin:0.59,paw:0.54,tail:0.2},tailShape:[0.8,0.62,0.42,0.2],head:0.47,neck:0.655,neckOut:1.397,neckTaper:[0.94,0.6],collarFit:1.1,collarDrop:0.22,bandOut:0.6,chest:1.05,lie:1.15,jaw:1,ear:"up",earSize:0.6,earWide:1.0,earTall:0.88,earX:0.57,earY:0.86,earSplay:0.32,earFlare:0.7,tail:"bob",tailLen:0.07,muzzle:1,
     face:{skull:[0.9,0.95,1.05],cranium:{cheek:0.12,occiput:0.2,crown:0.12,slope:0.2},muzzle:{round:0.54,down:-0.33,out:[0.92,0],size:[1.05,1.0,1],shaft:0.8,taper:[0.62,0.68],square:2.8},nose:{round:0.2,down:-0.02,out:[1.84,0]},eye:{round:[0.19,0.19],side:0.43,up:0.24,out:0.8},
       jaw:{round:0.42,down:0.18,out:0.45,size:[0.84,0.38,1.75]},mouth:{round:0.36,down:0.32,out:0.45,size:[0.74,0.34,1.6]}}})});
 /* THE CAT'S BUILD (round two, mq-v299; the owner's confirmed goals of 2026-11-23 and 2026-11-24 on the cats' second round, shaped
@@ -4693,7 +5001,7 @@ const DOGBUILDS=Object.freeze({
    (`jawSize`). Its eyes stay open sitting (`sitShut` false). Every field a dog does not name keeps the dog's own value, so
    every dog is drawn as before */
 const CATBUILDS=Object.freeze({
-  gato:Object.freeze({sitTail:"up",sitShut:false,size:0.667,length:0.8,legs:0.88,head:1.2,neck:0.92,chest:1,chestShape:Object.freeze([0.88,1.3,0.62]),lie:1.05,jaw:0.8,jawSize:0.02,ear:"up",earSize:0.64,earTall:0.86,earWide:1.5,earX:0.7,earY:0.74,earSplay:0.34,
+  gato:Object.freeze({sitTail:"up",sitShut:false,size:0.642,length:0.8,legs:0.88,head:1.2,neck:0.92,chest:1,chestShape:Object.freeze([0.88,1.3,0.62]),lie:1.05,jaw:0.8,jawSize:0.02,ear:"up",earSize:0.64,earTall:0.86,earWide:1.5,earX:0.7,earY:0.74,earSplay:0.34,
     skull:Object.freeze([1.2,0.94,1]),thick:Object.freeze({barrel:1.08,neck:1.45,leg:1.45,shin:1.45,paw:1.3,tail:1.15}),tailShape:Object.freeze([1,1,0.96,0.86]),tuck:Object.freeze([0.95,1]),
     tail:"up",muzzle:0.4,muzzleAt:Object.freeze([-0.3,0.74]),muzzleSize:Object.freeze([0.3,1.15,0.8,0.9]),
     eye:0.23,eyeX:0.47,eyeY:-0.02,eyeFlat:0.4,iris:"#A9B86B",nose:"#E8919B",noseSize:0.085,noseY:-0.13,noseZ:1.0,shine:true})});
@@ -5015,7 +5323,7 @@ function dogMake(skel,lk){
   /* his note, as his card sings it: a small card of its own over his head, shown only while he howls (dogHold) */
   {const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#8B6FC8";g.font="26px serif";g.textAlign="center";g.textBaseline="middle";g.fillText("♪",16,17);
     const tx=new THREE.CanvasTexture(c);tx.magFilter=THREE.NearestFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));
-    sp.scale.setScalar(r*1.5*(b.fore&&typeof b.head==="number"&&isFinite(b.head)&&b.head>0?1/b.head:1));   /* a note is his card's, not his head's: a build with a real dog's smaller head (mq-v316) sings one as big as a whole head's would be, or it is a quarter the size */
+    sp.scale.setScalar(r*1.65*(b.fore&&typeof b.head==="number"&&isFinite(b.head)&&b.head>0?1/b.head:1));   /* a note is his card's, not his head's: a build with a real dog's smaller head (mq-v316) sings one as big as a whole head's would be, or it is a quarter the size */
     sp.visible=false;sp.userData={note:true};root.add(sp);root.userData.note=sp;}
   /* his hearts (mq-v278), as his card shows them: one while he is happy, three rising while he shows his love (dogMore) */
   {const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#C4586B";g.font="24px serif";g.textAlign="center";g.textBaseline="middle";g.fillText("\u2764",16,17);
@@ -5115,7 +5423,7 @@ const DOGCOAT={
       /* the white freckles across it: the card's four down one side of him, and four of their own down the other */
       ["freckles",(g,w,h,paint)=>{g.fillStyle=paint.body;
         [[0.4,0.7,0.3],[0.38,0.36,1.1],[0.45,0.53,2],[0.36,0.5,0.7],[0.6,0.66,2.4],[0.62,0.4,0.2],[0.55,0.47,1.5],[0.64,0.56,0.9]]
-          .forEach(([u,v,a])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.013,h*0.018,a,0,7);g.fill();});}]],
+          .forEach(([u,v,a])=>{g.beginPath();g.ellipse(u*w,v*h,w*0.0145,h*0.02,a,0,7);g.fill();});}]],
     skull:[
       /* the lemon of his head: over the top of his skull and down his nape, ear to ear, and forward on either side round
          his eyes and over his cheeks, its edge soft; between his eyes it stops higher, and his muzzle and throat are white */
@@ -6192,7 +6500,7 @@ const PEOPLEMARK=28/32,PEOPLEMARKGAP=0.05;
    at the street edge of it (grep "a person at work inside this wall"): a body there stood whole above the counter, feet and all.
    Their body stands PEOPLEWIN toward the street, up against the counter so it hides them to the waist, and faces the street */
 const PEOPLEWIN=0.2;
-const peopleKey=lk=>[lk.skin,lk.hair,lk.shirt,lk.outfit,lk.pattern,hairStyleOf(lk),beardOf(lk),lk.hat||"",JSON.stringify(bodyChoicesOf(lk.body))].concat(lk.robot?["robot"]:[]).concat(garmentsOf(lk).length?["wear:"+garmentsOf(lk).join(",")]:[]).join("|");   /* the hat is in it from mq-v277; a tin man from mq-v303 (A TIN MAN'S BODY), added only to his own key so every other key is the string it was; what a look wears from mq-v304 (THE HOODED JACKET), added only for a look that wears something, for the same reason */
+const peopleKey=lk=>[lk.skin,lk.hair,lk.shirt,lk.outfit,lk.pattern,hairStyleOf(lk),beardOf(lk),lk.hat||"",JSON.stringify(bodyChoicesOf(lk.body))].concat(lk.robot?["robot"]:[]).concat(garmentsOf(lk).length?["wear:"+garmentsOf(lk).join(",")]:[]).join("|")+bodyStartKey();   /* the hat is in it from mq-v277; a tin man from mq-v303 (A TIN MAN'S BODY), added only to his own key so every other key is the string it was; what a look wears from mq-v304 (THE HOODED JACKET), added only for a look that wears something, for the same reason */
 /* ---- THE LIGHT STAND-IN (mq-v294; the owner's confirmed goal of 2026-11-22 on the light stand-in body) ----
    A full body takes time to make (its head, scalp and hair are painted), so until it is made a person a world names stood as
    their card. A world that names `person` in its own LIGHTTAKE list (engine/engine.js) has, instead, a LIGHT BODY stand in,
@@ -6228,11 +6536,11 @@ function lightMake(skel,lk){const gw=garmentsOf(lk),jk=gw.includes("jacket")?GAR
     part("wrist_"+s,"ball","skin",lk.skin,0,-Lm.hand*0.5,0,Lm.hand,Lm.hand,Lm.hand);});
   const hx=Math.abs(at("upleg_l")[0])+Lm.leg,tw=Math.abs(at("shoulder_l")[0]),td=tw*0.85,sp=at("spine"),ch=at("chest"),nk=at("neck"),hd=at("head");
   /* his head stands as high and as far back as the full body's (his row of HEADSET, read and never worked out), so nothing of it moves when the full body takes over */
-  const C=lk.body||{},S=HEADSET[C.face]||HEADSET.round,up=(S!==HEADSET.round?0.25*(C.neckl||1)+S.lift:ROUNDNECK)*r,rear=S.back*r;J.head.position.y+=up;J.head.position.z+=HEADALL.fwd*r;hd[1]+=up;
+  const C=lk.body||{},S=HEADSET[C.face]||HEADSET.round,up=neckUp(S,C)*r,rear=S.back*r;J.head.position.y+=up;J.head.position.z+=HEADALL.fwd*r;hd[1]+=up;
   const onHead=(wears,col,y,x,h,front,back)=>part("head","ball",wears,col,0,y,(front+back)/2,x,h,(front-back)/2);
   part("hips","ball","trousers",trousers,0,0.01*H,0,hx,0.07*H,td*0.9);
   {const lo=-sp[1]-0.09*H*b.hang,hi=ch[1]+nk[1]+0.04*H;part("spine","cap","shirt",top,0,(lo+hi)/2,0,tw,(hi-lo)/4,td);}
-  {const room=NECK.room*td/r+NECK.foot*0.6,w=Math.min(hood?0.62:S.neckw,(hood?1:NECK.room)*tw/r),d=hood?Math.min(0.6,td/r):Math.min(S.neckd,room);part("neck","cap",hood?"hood":"skin",hood?top:lk.skin,0,hd[1]/2,NECK.foot*0.6*r,w*r,(hd[1]+S.neckw*r)/4,d*r);}   /* no wider or deeper than goes into its shirt, as the full body's (NECK.room); a raised hood comes down over it to his collar */
+  {const room=NECK.room*td/r+NECK.foot*0.6,nf=hood?0:C.neckf===undefined?NECKSTART.neckf:C.neckf,low=0.1*nf*r,w=Math.min(hood?0.62:S.neckw+nf*NECK.far,(hood?1:NECK.room)*tw/r),d=hood?Math.min(0.6,td/r):Math.min(S.neckd,room);part("neck","cap",hood?"hood":"skin",hood?top:lk.skin,0,(hd[1]-low)/2,NECK.foot*0.6*r,w*r,(hd[1]+low+S.neckw*r)/4,d*r);}   /* no wider or deeper than goes into its shirt, as the full body's (NECK.room), and its foot as much further down as it is thicker (`low`), so no corner of it stands out over his shoulders; a raised hood comes down over it to his collar */
   /* the head as a ball flattened behind as the full body's skull is, its centre 0.7 of a radius over its joint as the full body's; the hair a cap over its crown and back */
   onHead("skin",lk.skin,0.7*r,r,r,r,rear);
   /* IN A HOODED JACKET (the owner's answers of 2026-11-26: the hood matters most here, where the light body stands in, turned
@@ -6316,7 +6624,7 @@ function t3PeopleMake(){
     const wait=T3.peopleWait||[],on=T3.peopleOn;T3.peopleWait=[];
     const e=wait.find(e=>on&&!on.has(e.n)&&T3.scene&&CW().npcs.includes(e.n));
     if(!e)return;
-    try{const lk=npcWhimsy(e.n),Ch=bodyChoicesOf(lk.body),B=lk.robot?robotMake(bodySkeleton("person",Ch),lk):bodyMake(bodySkeleton("person",Ch),{...lk,body:Ch},Ch);   /* a tin man as his card draws him (A TIN MAN'S BODY) */
+    try{const lk=npcWhimsy(e.n),Ch=bodyChoicesOf(lk.body),B=lk.robot?robotMake(bodySkeleton("person",Ch),lk):bodyMake(bodySkeleton("person",Ch,bodyStart()),{...lk,body:Ch},Ch);   /* a tin man as his card draws him (A TIN MAN'S BODY) */
       /* NOT THROUGH A WALL: the maker puts every part on layer 1, the layer t3BodyThrough draws again over the street so a wall
          never hides the person you steer. Another person is hidden by a wall as their card is, so their parts leave it (found on
          the first pictures, 2026-11-17: a body at a window was drawn over the counter in front of it) */

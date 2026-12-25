@@ -560,7 +560,7 @@ const FACE = [[0, 1], [-1, 0], [0, -1], [1, 0]];
 /* the joints whose pieces an engine makes otherwise than the one before it, on purpose (sentence 25), each under the version that first did: every other joint's are held
    corner by corner to the base. A row counts only while the base is OLDER than its version, so it ends by itself, and a world that takes several versions at once (its base is
    some steps back) is still held on all the rest. His hands and the end of the forearm inside them sentence 25 sets apart itself. The head and the neck: test/lib/heads.js holds them */
-const ANEW = { 'mq-v393': ['neck', 'head'] };
+const ANEW = { 'mq-v393': ['neck', 'head'], 'mq-v398': ['neck', 'head'] };
 const verOf = v => { const m = /^mq-v(\d+)$/.exec(v || ''); return m ? +m[1] : null; };
 /* the joints let off against a base of version v; a base whose version cannot be read lets off none */
 const anewSince = v => (verOf(v) === null ? [] : Object.keys(ANEW).filter(k => verOf(v) < verOf(k)).flatMap(k => ANEW[k]));
@@ -1679,7 +1679,7 @@ function baseEngine() {
   const i = process.argv.indexOf('--base'), named = i >= 0 && !!process.argv[i + 1], ref = named ? process.argv[i + 1] : 'origin/main';
   const git = f => execFileSync('git', ['-C', ROOT, 'show', ref + ':' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
   let ver = null; try { ver = (/^const GAMEV="(mq-v\d+)"/m.exec(git('content/meridian/config.js')) || [])[1] || null; } catch (e) { /* read as no version: nothing is let off */ }
-  try { return { ref, ver, src: { 'engine/engine.js': git('engine/engine.js'), 'engine/engine3d.js': git('engine/engine3d.js') } }; }
+  try { return { ref, ver, src: Object.fromEntries(['engine/engine.js', 'engine/engine3d.js'].map(f => [f, require('./resized.js').resized(f, git(f), fs.readFileSync(path.join(ROOT, f), 'utf8'))])) }; }   /* with the sizes a step changed on purpose */
   catch (e) { return { ref, why: String(e.stderr || e.message).split('\n')[0] }; }
 }
 const DICE0 = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;crypto.getRandomValues=a=>{if(first&&a instanceof Uint32Array&&a.length===1){first=false;a[0]=12345;return a;}return g(a);};})();';

@@ -8408,7 +8408,7 @@ function findChromium() {
          ears laid out (the owner's confirmed goal of 2026-12-02), on a body rebuilt from a real dog's figures; shown to him pose by pose
          before it was pinned. The cards' fingerprints did not move: no card is redrawn. Taken once more the same day when his howl's note (a part he carries hidden while he does
          not howl) was sized by the dog rather than by his smaller head: no pose moved */
-      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [1270204537, 2578462832] }, lab: { card: [2561210919, 1631490256], body: [494934264, 2616177071] }, chi: { card: [1995067204, 3785211107], body: [967360489, 586269100] }, aussie: { card: [3788417575, 3389530574], body: [836146875, 2449746920] } };   /* bodies re-pinned at mq-v317 (the hind leg on its own bones; side by side with mq-v316 the curl reads the same) and at mq-v318 (each kind at his height) */
+      const V1PIN = { beagle: { card: [2951277714, 1656347274], body: [1204294231, 2241622320] }, lab: { card: [2561210919, 1631490256], body: [1181598551, 3481572152] }, chi: { card: [1995067204, 3785211107], body: [59831513, 3977315564] }, aussie: { card: [3788417575, 3389530574], body: [550765417, 2037385760] } };   /* bodies re-pinned at mq-v317 (the hind leg on its own bones; side by side with mq-v316 the curl reads the same) and at mq-v318 (each kind at his height), and at mq-v398 (each kind at his height beside a person whose neck is shorter: every pose measured against mq-v396's is the same one 3.7% smaller, to within 0.002 of a tile, and to 0.014 in the lab's curl, which is fitted to him; his howl's note, which he carries hidden and which these count, is drawn larger there too) */
       { const got = {};
         if (!has3d) out.push('this shell has no 3D camera, so the first version\'s body fingerprint was not asked here');
         for (const k of KS) { got[k] = { card: [cardPrint(k, 1), cardPrint(k, -1)], body: [] };
@@ -20142,7 +20142,15 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   /* ---- HIS HEAD ON HIS SHOULDERS ---- how far back his skull goes, his neck, his ear over his shoulder, his jaw's edge, his nape
      and his face from the side, in every pose and at both ends of his choices: test/lib/heads.js, in plain node on the engine's own
      text, so it is asked once and not at every page */
-  fails.push(...require('./lib/heads.js').ask(null, n => console.log('  heads: ' + n)).map(m => 'heads: ' + m));
+  /* it reads the engine's files and no page, so its answer is the same whichever world was opened, and it takes a minute or more: it is asked where the game itself is, and the
+     worlds made only to be measured (test/gauge.js, test/horno.js) say they left it to that run and ask nothing twice (2026-12-25) */
+  const measured = /(^|\/)content\/(gauge|horno)\//.test(path.resolve(idx).split(path.sep).join('/'));
+  if (measured) console.log('  COUNT-ONLY: what asks the engine\'s own files about a person\'s body is asked once, where the game itself is opened, and not again in this world');
+  else fails.push(...require('./lib/heads.js').ask(null, n => console.log('  heads: ' + n)).map(m => 'heads: ' + m));
+  /* ---- THE STARTING BODIES (mq-v399) ---- the list of bodies a person may be drawn from, the one place that says which, and that no look, pack or
+     file of the game comes to another than today's; and that every other body is whole, sewn shut, rides, walks and takes every choice: test/lib/bodies.js, in plain node on the engine's own text, so it is asked once and needs no
+     person in this world to stand as a body. That today's is what it was at the base is asked by its own run, with --base */
+  if (!measured) fails.push(...require('./lib/bodies.js').ask(null, n => console.log('  bodies: ' + n)).map(m => 'bodies: ' + m));
 
   /* ---- THE PERSON YOU STEER STANDS AS A JOINTED BODY, ONLY WHERE THE WORLD ASKS (mq-v259) ----
      A world that names `person` in its own `BODYTAKE` list sees the person you steer, up close in the 3D camera, as a body of
@@ -20836,10 +20844,11 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             else {
             if (!pre.body3d) P.push('in a world that takes the body, the creator\'s preview is not his body: no 3D picture of him is drawn there');
             /* the person a new character starts as, before anything is touched: the card's build, every option at the word a row
-               starts at (long sleeves, the round head, no beard, ...), and on his body the hair his card wears (mq-v265: the hair is
+               starts at (long sleeves, the round head, no beard, ...), and on his body the hair his card wears; every measure at 1 but his neck's
+               length and how much it thickens (`neckl` and `neckf`, mq-v398), which start where the engine's one line says (NECKSTART) (mq-v265: the hair is
                the look's own style; until then a row "cut" whose word was "cap") */
             if (!pre.nb) P.push('a new character\'s look has no body');
-            else { const off = pre.rows.filter(r => r.kind === 'measure' && pre.nb[r.key] !== 1).map(r => r.key + ' ' + pre.nb[r.key]);
+            else { const off = pre.rows.filter(r => r.kind === 'measure' && pre.nb[r.key] !== (/^neck[lf]$/.test(r.key) ? r.def : 1)).map(r => r.key + ' ' + pre.nb[r.key]);
               pre.rows.filter(r => r.kind === 'option' && pre.nb[r.key] !== r.def).forEach(r => off.push(r.key + ' ' + pre.nb[r.key]));
               if (pre.drawn !== pre.style) off.push('the hair "' + pre.drawn + '" on his body where his card wears "' + pre.style + '"');
               if (off.length) P.push('a new character does not start as the card-matching person: ' + off.join(', ')); }
@@ -21014,12 +21023,16 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                 const o = saveLook({ body: b }).body; if (clean(o, 'from ' + why)) rows.forEach(r => { if (o[r.key] !== r.def) P.push('from ' + why + ', his ' + r.key + ' comes out ' + JSON.stringify(o[r.key]) + ', not the default'); }); });
               /* the person a new character starts as: the card's build, every option at the word its row starts at (long sleeves,
                  the round head, no beard, ...); mq-v265: the hair on his body is his card's style, which the look keeps itself */
-              const card = b => { const off = []; M.forEach(r => { if (b[r.key] !== 1) off.push(r.key + ' ' + b[r.key]); });
+              const card = b => { const off = []; M.forEach(r => { if (b[r.key] !== (/^neck[lf]$/.test(r.key) ? r.def : 1)) off.push(r.key + ' ' + b[r.key]); });   /* his neck's two: as above */
                 O.forEach(r => { if (b[r.key] !== r.def) off.push(r.key + ' ' + b[r.key]); }); return off; };
               const old = (sanitizeSave({ n: 'Old', lk: { shirt: '#8B5CF6', skin: '#E5AC82', hair: '#26202B', style: 'cap', outfit: 'casual' } }) || {}).lk;
               if (!old || !old.body) P.push('a look saved before the body\'s choices existed comes out of the save with no body');
               else { const off = card(old.body); if (off.length) P.push('a look saved before the body\'s choices existed comes out as another person: ' + off.join(', '));
                 if (hairStyleOf(old) !== 'cap') P.push('a look saved before the body\'s choices existed, with short hair, wears the hair "' + hairStyleOf(old) + '" on his body'); }
+              /* mq-v398, A NECK SAVED BEFORE EVERY HEAD HAD A LENGTH: on the round head, which never showed the length of another head he
+                 had tried, he starts where a new character does; on the oval one his own length is kept (test/lib/heads.js asks the rest) */
+              for (const [face, mine] of [['round', false], ['oval', true]]) { const o = ((sanitizeSave({ n: 'Old', lk: { style: 'cap', body: { face, neckl: 1.5 } } }) || {}).lk || {}).body || {}, D = k => (rows.find(r => r.key === k) || {}).def, want = [mine ? 1.5 : D('neckl'), D('neckf')];
+                if (o.neckl !== want[0] || o.neckf !== want[1]) P.push('a save from before the thickening of the neck, with the ' + face + ' head and a length of neck of 1.5, comes out with a length of ' + o.neckl + ' and a thickening of ' + o.neckf + ', where it has ' + want.join(' and ')); }
               /* mq-v265, A STYLE HIS BODY CANNOT WEAR, AND THE ROW THAT WAS: a save with a style no game offers, or with the hair row
                  the body had until mq-v265 (body.cut), comes out wearing a style his body can wear, keeps no "cut", and the body
                  made from it wears that style; the card's "beard", which is a beard and not a haircut, is short hair with a beard */
