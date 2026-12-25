@@ -649,7 +649,8 @@ off the street with no change of place. Every square is a square of the WORLD, a
   door:[12,14],        // the doorway's square; the building's side runs through the middle of this row of squares
   keeper:[10,9],       // where whoever keeps it stands: beside the counter
   things:[{kind:"counter",at:[9,10],w:3},{kind:"shelf",at:[15,9],d:4,goods:"bread"},{kind:"table",at:[13,11],d:2,goods:"bread"}],
-                       // counter | shelf | table; `at` the square nearest (0,0), w across x, d down y, 1 to 6; goods bread | cakes
+                       // counter | shelf | table | rail | form | hooks | mirror; `at` the square nearest (0,0), w across x, d down y, 1 to 6
+                       // goods bread | cakes | shirts | trousers | dresses | handbags | backpacks | marketbags
   h:4.6,               // this shop's own height, 3.3 to 6 (left out, its building's)
   top:"tiles",         // or "ledge"
   windows:"arches",    // or "square"
@@ -670,6 +671,14 @@ frames and the furniture; `floor` and `inner` the boards and the plaster. Its `n
 capital from A to Z has a shape, and a letter that has none, an accented one too, is refused. With no `goods` a shelf, a table or a counter
 stands empty; `goods` on the counter gives it a case of glass. A shelf stands with its back to the wall it runs along: of two, the longer.
 
+*Clothes and bags.* `shirts`, `trousers` and `dresses`, `handbags`, `backpacks` and `marketbags` go on a counter, a shelf or a table as bread
+does, folded or stood up; and four things are made for them. A `rail` is what goods hang from: clothes on hangers, side on and some facing
+him, and bags on pegs over a bench of them. Its long side at a wall, it stands against that wall; out on the floor it is hung on both sides.
+A `form` is a dressmaker's, two to a square, in shirts, trousers or dresses. `hooks` are a post of them, for the three kinds of bag. A
+`mirror` holds nothing: a glass, and a stool to try things on. Anything else on one of the four is refused at boot. The first goods in
+`things` say what trade the shop is, and so what stands on the two shelves behind its counter. `test/lib/walkin-wear.js` holds
+them (`node test/lib/walkin.js --only wear`).
+
 *How it opens.* Two glass doors on hinges fill the doorway's square and swing out to the street. They open by themselves for a person, a dog
 or a cat within 2.7 squares of the doorway and shut 0.6 of a second after nobody is within 3.75; somebody who never moves (its keeper) holds
 them only by standing in the doorway, and nobody is ever passed through: a leaf waits. A motorbike is not ridden in: it stops at the doorway,
@@ -686,7 +695,7 @@ place on the map and its doors ask none of this, and work the same from the firs
 
 *Who keeps it.* A person laid on `keeper` (`floor:true, still:true`) faces the counter and is offered by Talk from every square along its
 other side. Leave a way round him: a keeper who shuts off a square behind the counter is told at boot, `CRIT map`, as in any room.
-`node test/lib/walkin.js` holds all of it: its rules on their plants, then the front, the doors and the inside, each in a file beside it.
+`node test/lib/walkin.js` holds all of it: its rules on their plants, then the front, the doors, the inside, and clothes and bags, each in a file beside it.
 
 **Window displays on a bay** (`display`, mq-v331) — a `bay` may say `display`, one of `clothes`, `shoes`, `sport`, `bags`,
 `jewellery` or `cafe`. Its lower window becomes a shallow glass case standing out from the wall, wider than the plain window

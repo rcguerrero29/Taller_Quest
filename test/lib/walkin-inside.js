@@ -29,7 +29,7 @@ function faces(h) { const { sh, box, t } = h, kx = sh.keeper[0] + 0.5, ky = sh.k
   const sides = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(d => { const nb = h.own.filter(o => !h.own.some(p => p[0] === o[0] + d[0] && p[1] === o[1] + d[1])).map(o => [o[0] + d[0], o[1] + d[1]]); return { d, n: nb.length, wall: nb.every(p => !sh.has(...p)) }; }).filter(s => s.wall).sort((a, b) => b.n - a.n);
   return sides.length ? sides[0].d.map(v => -v || 0) : null; }
 
-module.exports = { lane: 'inside', ready: true, sentences: [
+module.exports = { lane: 'inside', ready: true, stood, span, goodsOf, over, faces, sentences: [
   { says: 'I1 · each thing stands on its own squares: on each of the four sides nothing of it is over a square that is not its own (a shelf alone reaches back past them, to the wall behind it, where nobody can stand), it stands on the floor, and it fills them so nobody is stopped by air',
     node(q) { const at = 'I1 · its own squares: '; each(q, (H, side) => H.forEach(h => { const nm = at + side + 'thing ' + h.i + ', a ' + h.t.kind + ', '; if (!h.all.length) { q.F.push(nm + 'is not there'); return; }
       const b = span(h.all), e = 1e-4, f = faces(h); let out = 0, wall = 0;
