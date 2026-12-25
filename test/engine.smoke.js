@@ -20125,7 +20125,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
      text, so it is asked once and not at every page */
   fails.push(...require('./lib/heads.js').ask(null, n => console.log('  heads: ' + n)).map(m => 'heads: ' + m));
   /* ---- THE STARTING BODIES (mq-v397) ---- the list of bodies a person may be drawn from, the one place that says which, and that no look, pack or
-     file of the game comes to another than today's: test/lib/bodies.js, in plain node on the engine's own text, so it is asked once and needs no
+     file of the game comes to another than today's; and that every other body is whole, sewn shut, rides, walks and takes every choice: test/lib/bodies.js, in plain node on the engine's own text, so it is asked once and needs no
      person in this world to stand as a body. That today's is what it was at the base is asked by its own run, with --base */
   fails.push(...require('./lib/bodies.js').ask(null, n => console.log('  bodies: ' + n)).map(m => 'bodies: ' + m));
 
