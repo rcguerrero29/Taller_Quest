@@ -342,7 +342,7 @@ const OLFRONT=Object.freeze({
    name and its eave; its room goes `back` tiles into that building; and its name is in capitals the sign has a shape for (`abc`,
    the letters T3ABC draws), `wide` of a tile each and `side` to spare. Its eave stands `eave` over the building's `h` and `out`
    from the side; its roof runs `roof` back from the side, up to its `rise` over the eave, and its ridge tiles `ridge` over that */
-const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ALNOPSU",wide:0.6,side:0.6,eave:0.1,out:0.88,roof:1.1,ridge:0.15,low:0.08,climb:0.39});
+const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",wide:0.6,side:0.6,eave:0.1,out:0.88,roof:1.1,ridge:0.15,low:0.08,climb:0.39});
 const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,PORTALMINH=2,FRONTFIT=1e-6;
 /* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height */
 function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],r3=v=>Math.round(v*1000)/1000;
