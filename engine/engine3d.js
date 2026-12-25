@@ -1678,8 +1678,10 @@ function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world];(L||[]).forE
    back the same way; each piece only ever moves toward where it should be, so nothing flickers. A step is one square. Whoever is set down
    further off than that (a door, a tram, a world just built), a camera thrown round at once, or a person who
    asked for less motion, finds it open or shut already.
+   FROM BEHIND, he on the street: the shop goes to glass with its building, and clearer than it, T3WALKTHRU, for its roof, its back and
+   its front all lie one behind another between him and the camera.
    THE DRONE over the shop is over its roof: nobody is inside because of it, and the shop stays shut under it. */
-const T3WALKSIDE=Object.freeze(["front","right","back","left"]),T3WALKMS=220;
+const T3WALKSIDE=Object.freeze(["front","right","back","left"]),T3WALKMS=220,T3WALKTHRU=0.2;
 /* a piece drawn `o` of itself, 1 whole and 0 gone: its own material while it is whole, a see-through copy of it on its way; its panes and lights with it */
 function t3WalkFade(m,o){m.visible=o>0;if(!m.visible)return;
   [m].concat(m.children).forEach(k=>{const u=k.userData;if(!k.isMesh)return;if(u.glass){if(u.a0===undefined)u.a0=k.material.opacity;k.material.opacity=u.a0*o;return;}
@@ -1691,17 +1693,18 @@ function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.u
     const was=g.userData.seen,jump=!was||Math.max(Math.abs(was.x-tx),Math.abs(was.y-ty))>1||Math.abs(was.yaw-T3.yaw)>0.6||bodyStill(),by=jump?1:Math.max(0,now-was.t)/T3WALKMS,V=was&&was.v||{},
       to=(k,want)=>{const v=V[k]===undefined?want:V[k];return V[k]=jump?want:v<want?Math.min(want,v+by):Math.max(want,v-by);};
     g.userData.seen={x:tx,y:ty,yaw:T3.yaw,t:now,v:V};
-    const inside=to("in",inn?1:0),faces=n=>Math.cos(T3.yaw-g.rotation.y-n*Math.PI/2),part={};   /* how squarely the camera looks through side `n`, 1 to -1 */
-    g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors")return;if(p!=="roof"&&n<0){m.visible=true;return;}
+    const inside=to("in",inn?1:0),faces=n=>Math.cos(T3.yaw-g.rotation.y-n*Math.PI/2),part={},was0={};   /* how squarely the camera looks through side `n`, 1 to -1 */
+    g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors")return;if(p!=="roof"&&n<0){m.visible=true;return;}was0[p]=V[p];
       part[p]=to(p,inn&&(p==="roof"||faces(n)>0.5||(sill&&n===0&&faces(0)>-0.5))?1:0);});t3WalkDoorTick(g,s);
     if(b){if(b.userData.glass3)b.userData.glass3.opacity=cut?T3GHOST+(T3WALKGLASS-T3GHOST)*inside:T3GHOST;b.children.forEach(k=>{k.visible=!(cut&&inside>0.5);});}
-    const gl=cut&&!inn;g.traverse(m=>{const u=m.userData;if(!m.isMesh||u.glass||u.lit)return;if(gl&&!u.glass3){u.solid3=u.whole3||m.material;const c=u.solid3.clone();c.transparent=true;c.opacity=T3GHOST;c.depthWrite=false;u.glass3=c;}
+    const gl=cut&&!inn;g.traverse(m=>{const u=m.userData;if(!m.isMesh||u.glass||u.lit)return;if(gl&&!u.glass3){u.solid3=u.whole3||m.material;const c=u.solid3.clone();c.transparent=true;c.opacity=u.part==="roof"||T3WALKSIDE.includes(u.part)?T3WALKTHRU:T3GHOST;c.depthWrite=false;u.glass3=c;}
       if(u.solid3){m.material=gl?u.glass3:u.solid3;m.renderOrder=gl?1500:0;}});
-    /* the walls and the roof on their way, over the glass or the whole of them just worn. `gh`: how far the shop itself has gone to glass
-       with its building. On the street that is at once, as for any building; with him in it, and on his way in or out, by degrees */
-    const gh=inn||inside>0?to("gh",gl?1:0):(V.gh=gl?1:0);
-    g.children.forEach(m=>{const v=part[m.userData.part];if(v===undefined)return;const o=(1-v)*(1-(1-T3GHOST)*gh);if(m.userData.part==="roof")m.position.y=v*0.35;
-      if(gl&&v===0&&inside===0){m.visible=true;m.children.forEach(k=>{if(k.userData.a0!==undefined)k.material.opacity=k.userData.a0;if(k.userData.lit&&k.userData.whole3)k.material=k.userData.whole3;});}else t3WalkFade(m,o);});
+    /* the walls and the roof on their way, over the glass or the whole of them just worn. `gh`: how far a piece has gone to glass with its
+       building. On the street that is at once, as for any building; with him in it, and on his way in or out, by degrees; and a piece on its
+       way to nothing stays as clear as it was, so it never thickens first */
+    g.children.forEach(m=>{const p=m.userData.part,v=part[p],k="glass "+p,w=gl?1:0;if(v===undefined)return;
+      const gh=!inn&&inside===0||was0[p]===1||V[k]===undefined?(V[k]=w):inn&&v>0?V[k]:to(k,w),o=(1-v)*(1-(1-T3WALKTHRU)*gh);if(p==="roof")m.position.y=v*0.35;
+      if(gl&&v===0&&inside===0){m.visible=true;m.children.forEach(c=>t3WalkFade(c,o));}else t3WalkFade(m,o);});
     if(inn)t3WalkThingSee(g,s,q);});}
 /* ═══════════ STRUCTURES IN 3D (mq-v356; slice 1b of the shaping step, confirmed on 2026-12-11) ═══════════
    engine.js (grep "STRUCTURES STOOD IN A WORLD") stands each structure of STRUCT[world] on the walk: its parts already placed
