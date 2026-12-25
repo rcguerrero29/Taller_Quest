@@ -95,6 +95,8 @@ const REDS = [
   ['no keeper', W_(w => { delete w.keeper; }), 'keeper is undefined'], ['a doorway that is null', W_(w => { w.door = null; }), 'door is null'], ['a thing with no place', W_(w => { delete w.things[1].at; }), 'thing 1 at is undefined'],
   ['a gap in the list of things', W_(w => { delete w.things[1]; }), 'things is '], ['a list of things that carries a name of its own', W_(w => { w.things.constructor = 'x'; }), 'things is '], ['a keeper that carries a name of its own', W_(w => { w.keeper = Object.assign([10, 9], { constructor: 'x' }); }), 'keeper is '],
   ['a side by a name every object has', W_((w, p, b) => { b.fronts[0].edge = '__proto__'; }), 'edge is "__proto__"'], ['a piece that is null beside it', W_((w, p, b) => { b.fronts[0].pieces[0] = null; }), 'piece 0 is null'],
+  /* what it inherits is not in the copy the game keeps, and the rules went on and threw (2026-12-25) */
+  ['a walk that inherits every field', W_((w, p) => { p.walk = Object.create(w); }), 'walk only inherits its deep'], ['a walk that inherits its colour alone', W_((w, p) => { const c = Object.assign(Object.create({ floor: '#AA7744' }), w); p.walk = c; }), 'walk only inherits its floor'], ['a thing that inherits its size', W_(w => { w.things[3] = Object.assign(Object.create({ d: 2 }), { kind: 'table', at: [13, 11] }); }), 'thing 3 only inherits its d'], ['a thing that inherits every field', W_(w => { w.things[1] = Object.create(w.things[1]); }), 'thing 1 only inherits its kind'],
   ['a building under a hip roof', W_((w, p, b) => { b.roof = { kind: 'hip', rise: 1 }; }), 'is not a flat one with a low wall'],
   ['a door that opens over a planter', W_(() => {}), null, null, 'its doors open over (12,15)', rows => rows.map((r, y) => y === 15 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
   ['a door with a planter two squares off', W_(() => {}), null, null, 'its doors open over (12,16)', rows => rows.map((r, y) => y === 16 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
@@ -122,6 +124,9 @@ function askRules(E, F, say) {
   if (floor(ask(building(WALK), lay(10, 9), P))) F.push('1 · the rules: the keeper laid as a person on his own square is refused');
   if (!floor(ask(building(WALK), lay(12, 12), P))) F.push('1 · the rules: a person laid on another square of the shop is let through');
   if (!floor(ask(building(WALK), lay(10, 9), { t: { k: { npc: 'x' } } })) || !floor(ask(building(WALK), lay(10, 9)))) F.push('1 · the rules: a letter that is nobody on plain floor is let through on the keeper\'s square');
+  /* the list of what a world may write (docs/TAGS.md) says of each thing made for some goods the very goods it takes */
+  const tags = fromTree('docs/TAGS.md'); if (/the archive copy, not the live register/.test(tags)) say.push('NOT ASKED here, where docs/TAGS.md is an archive: what it says of each thing\'s goods');
+  else { const row = tags.split('\n').find(l => l.startsWith('| Shop walked into |')) || '', list = (/\(`WALKHOLDS`\): (.*?); `top`/.exec(row) || [])[1]; if (!list) F.push('1 · the rules: docs/TAGS.md does not say what each thing holds'); else { const told = list.split('; ').map(t => t.replace(/[`:]/g, '')).sort().join('; '), so = Object.keys(E.WALKHOLDS).map(k => k + ' ' + (E.WALKHOLDS[k].join(' ') || 'nothing')).sort().join('; '); if (told !== so) F.push('1 · the rules: docs/TAGS.md says "' + told + '", and the engine lets through "' + so + '"'); } }
   askHuge(F);
   say.push((n + HUGE.length) + ' plants each named their rule, and the good shop named nothing on four sides and two ways round');
 }

@@ -443,7 +443,8 @@ const olThingSquares=q=>{const o=[];for(let y=q.at[1];y<q.at[1]+(q.d||1);y++)for
 /* every fault of what a shop walked into says; `P` the ring, `e` the side, `u0` along it, `p` the piece, `roof` the building's */
 function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front",at,pa+" is a shop walked into, and "+m),key=t=>t[0]+","+t[1],hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v);
   if(!k||typeof k!=="object"||Array.isArray(k)){no("walk is "+olSay(k)+": it is an object");return;}
-  let ok=true;const bad=m=>{ok=false;no(m);};
+  let ok=true;const bad=m=>{ok=false;no(m);},lent=(o,L)=>L.find(q=>o[q]!==undefined&&!Object.prototype.hasOwnProperty.call(o,q));   /* what is read of it later is a copy of its own fields, and one it only inherits would be missing there (2026-12-25) */
+  {const q=lent(k,WALKKEYS);if(q)bad("walk only inherits its "+q+": each field is its own");}
   Object.keys(k).forEach(q=>{if(WALKKEYS.indexOf(q)<0)no("walk says "+JSON.stringify(q)+", which it does not have");});
   if(!olWalkDeep(k.deep))bad("deep is "+olSay(k.deep)+": a number of tiles from "+WALKIN.deep[0]+" to "+WALKIN.deep[1]+", on a half tile");
   if(k.h!==undefined&&!(typeof k.h==="number"&&isFinite(k.h)&&k.h>=WALKIN.h[0]&&k.h<=WALKIN.h[1]))no("h is "+olSay(k.h)+": a number of tiles from "+WALKIN.h[0]+" to "+WALKIN.h[1]);
@@ -453,7 +454,8 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   if(!Array.isArray(k.things)||!k.things.length||k.things.length>WALKIN.most||!olList(k.things))bad("things is "+(Array.isArray(k.things)?k.things.length+" long":olSay(k.things))+": a list of 1 to "+WALKIN.most+", with no gap in it");
   else k.things.forEach((q,i)=>{const qa="thing "+i;
     if(!q||typeof q!=="object"||Array.isArray(q)){bad(qa+" is "+olSay(q)+": an object");return;}
-    Object.keys(q).forEach(v=>{if(["kind","at","w","d","goods"].indexOf(v)<0)no(qa+" says "+JSON.stringify(v)+", which a thing does not have");});
+    const of=["kind","at","w","d","goods"],v0=lent(q,of);if(v0)bad(qa+" only inherits its "+v0+": each field is its own");
+    Object.keys(q).forEach(v=>{if(of.indexOf(v)<0)no(qa+" says "+JSON.stringify(v)+", which a thing does not have");});
     if(WALKTHING.indexOf(q.kind)<0)bad(qa+" kind is "+olSay(q.kind)+": one of "+WALKTHING.map(v=>JSON.stringify(v)).join(", "));
     if(!olSquare(q.at))bad(qa+" at is "+olSay(q.at)+": a square of the world, [x,y] in whole numbers");
     ["w","d"].forEach(v=>{if(q[v]!==undefined&&!(Number.isInteger(q[v])&&q[v]>=WALKIN.size[0]&&q[v]<=WALKIN.size[1]))bad(qa+" "+v+" is "+olSay(q[v])+": whole squares, "+WALKIN.size[0]+" to "+WALKIN.size[1]);});
