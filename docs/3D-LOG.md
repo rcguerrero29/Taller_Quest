@@ -2449,7 +2449,8 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   - *Hair* (`plaitOver`). A plait hung where today's rounder chest is; on a wide person 78 to 86 in a hundred of its points were inside his shirt, today's 55. It lies on the chest that is there.
   - *The jacket.* Its collar runs up from his chest in one curve (it stood out in a beak from the side), and its lining is drawn a hair behind its cloth (the two took turns along a fold, a pale line of dashes).
   - *The one place.* What says which body people are drawn from was a plain name any file on the page could write over. It is kept inside `bodyStart` and `bodyStartSet`, which are constants.
-  - *The check* asks all of it: sentences 3, 5, 6 and 7 are wider and 10, his hair, is new. Fourteen more planted faults were seen red.
+  - *The check* asks all of it: sentences 3, 5, 6 and 7 are wider and 10, his hair, is new. Seventeen faults planted in copies were each seen red on it.
 - **What the mending costs.** A person of these bodies who walks takes about 0.7 of a millisecond of a frame, 1.4 in a jacket and an apron; the first step of all about a tenth of a second in both, once, as which cloth lies over which is worked
   out; a crouch 6 to 9 milliseconds a frame while he moves. All on the machine that builds this, busy. Today's body has none of it.
 - **Still to be seen.** Bent, his knees truly stand before a hem, so what the check allows there is a number and not nothing. A short heavy fold of an apron can stand up over a knee, and a thin line of a jacket's lining shows under its hem beside a thigh.
+  Half way onto the motorbike his knees still come through his shirt and his apron for the moment he takes to sit: the check does not ask that pose.
