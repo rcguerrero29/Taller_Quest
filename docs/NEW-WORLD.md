@@ -643,7 +643,8 @@ whatever its building's. `top:"tiles"` is a sloped roof between two end walls, `
 over the middle. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
 frames and the furniture; `floor` and `inner` the boards and the plaster. Its `name` is written in raised letters lit from within: every
 capital from A to Z has a shape, and a letter that has none, an accented one too, is refused. With no `goods` a shelf, a table or a counter
-stands empty; `goods` on the counter gives it a case of glass. A shelf stands with its back to the wall it runs along: of two, the longer.
+stands empty; `goods` on the counter gives it a case of glass. By night its lamps light it. In the flat cameras
+what stands in it is plain blocks, and the wall nearest whoever looks is let down while the person played is in the shop. A shelf stands with its back to the wall it runs along: of two, the longer.
 
 *How it opens.* Two glass doors on hinges fill the doorway's square and swing out to the street. They open by themselves for a person, a dog
 or a cat within 2.7 squares of the doorway and shut 0.6 of a second after nobody is within 3.75; somebody who never moves (its keeper) holds

@@ -4724,10 +4724,11 @@ function walkFront(k,x,y,sx,sy){const L=Math.round(20*k.h),same=(a,b)=>olThingSq
   if(!same(x,y+1)){ctx.fillStyle=tc(k.wood);ctx.fillRect(sx+l,sy+TS-L,TS-l-r,L);ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(sx+l,sy+TS-L,TS-l-r,1.5);ctx.fillStyle="rgba(15,12,20,.25)";ctx.fillRect(sx+l,sy+TS-1.5,TS-l-r,1.5);}}
 function walkIso(k,cx,cy){const h=Math.round(20*k.h);isoBlock(cx,cy,k.wood,h);isoDiamond(cx,cy-h,tc(k.top));if(k.goods){ctx.fillStyle=tc(k.goods);[[-9,0],[0,-4],[0,4],[9,0]].forEach(([a,b])=>{ctx.beginPath();ctx.ellipse(cx+a,cy-h+b,3.4,2.2,0,0,7);ctx.fill();});}}
 function olTop(camX,camY){const L=OUTL[world];if(!L)return;
+  L.forEach(o=>(o.shops||[]).forEach(s=>walkTop(s,camX,camY)));   /* what stands in a shop, under its walls */
   ctx.save();ctx.lineJoin="round";
   L.forEach(o=>{ctx.beginPath();o.pts.forEach((p,j)=>{const sx=p[0]*TS-camX,sy=p[1]*TS-camY;if(j)ctx.lineTo(sx,sy);else ctx.moveTo(sx,sy);});ctx.closePath();
     (o.shops||[]).forEach(s=>{s.ring.forEach((p,j)=>{const sx=p[0]*TS-camX,sy=p[1]*TS-camY;if(j)ctx.lineTo(sx,sy);else ctx.moveTo(sx,sy);});ctx.closePath();});   /* a shop walked into is open from above */
-    ctx.fillStyle=tc(olCap(o));ctx.fill("evenodd");ctx.strokeStyle=tc(shadeHex(o.wall,-0.3));ctx.lineWidth=3;ctx.stroke();(o.shops||[]).forEach(s=>walkTop(s,camX,camY));});
+    ctx.fillStyle=tc(olCap(o));ctx.fill("evenodd");ctx.strokeStyle=tc(shadeHex(o.wall,-0.3));ctx.lineWidth=3;ctx.stroke();});
   ctx.restore();}
 function olFront(w,o,x,y,sx,sy){const L=walkLow(o,x,y)?WALKFLAT.low:Math.round(13*Math.min(o.h,3));
   ctx.fillStyle=tc(o.wall);ctx.fillRect(sx,sy,TS,TS);
