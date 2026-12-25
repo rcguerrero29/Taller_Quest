@@ -152,6 +152,11 @@ jobs:
       # and nothing in a line ever run. The browser half, how a page looks and when it speaks, runs with the engine's checks.
       - name: A line to learn is refused for each fault on its own plant, alone and said once, and nothing written in one is ever run
         run: node test/lib/lines.js
+      # A moment to decide, spoken in those lines (test/lib/moments.js, grep `function nodeHalf`): the event it was built for passes
+      # whole, then each of the thirteen rules on its own plants, and nothing in a moment ever run. The browser half, all the ways
+      # through and whether they fit, runs with the engine's checks.
+      - name: A moment to decide is refused for each fault on its own plant, alone and said once, and nothing written in one is ever run
+        run: node test/lib/moments.js
       # What a crew may build on a pack's empty lot (test/lib/crew-builds.js, grep `function nodeHalf`): each of the twelve rules on
       # its own plants, one for each thing it asks, nothing in a build ever run, and how far a part reaches held to the shape builder. The browser half runs
       # with the engine's checks.
@@ -318,10 +323,11 @@ jobs:
         run: node test/kitchen-seams.js
 
   # PART: the engine's test against the game, the longest single run (about ten minutes on 2026-11-12)
-  # PART: the engine, its three parts side by side (the owner's confirmed goal of 2026-11-25; timed alone on the trial branch
-  # on 2026-11-25: map about 11 min, body about 5, rest about 6, where the whole was about 18). test/engine.smoke.js knows
-  # the same three (`--part`), and test/gate.js is red when this list and the file's parts differ. One part failing does not
-  # stop the other two.
+  # PART: the engine, its four parts side by side (a confirmed goal of 2026-11-25; timed alone on the trial branch
+  # on 2026-11-25: map about 11 min, body about 5, rest about 6, where the whole was about 18). The rest had grown to 13 to 17
+  # min by 2026-12-25, so about half of it became the part `street` that day. test/engine.smoke.js knows
+  # the same four (`--part`), and test/gate.js is red when this list and the file's parts differ, and when a check in the file
+  # stands in no part or in two. One part failing does not stop the others.
   engine:
     needs: [privacy]
     # The browser is installed with its system packages, which GitHub's newest image (Ubuntu 26.04) does not carry yet,
@@ -331,7 +337,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [map, body, rest]
+        part: [map, body, street, rest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
@@ -362,7 +368,9 @@ jobs:
     # The browser is installed with its system packages, which GitHub's newest image (Ubuntu 26.04) does not carry yet,
     # so this part runs on the previous image until the browser's installer supports the new one (the owner's choice of 2026-12-10).
     runs-on: ubuntu-24.04
-    # 35 min: test/gauge.js runs its world in three parts one after another, each stopped at 480 s (24 min), plus setup
+    # 35 min: test/gauge.js runs its world in four parts one after another, each stopped at 480 s (32 min), and the setup before
+    # them took under a minute on 2026-12-24 and 25: about two minutes to spare if every part ran to its stop, where the four
+    # together took about 10 to 17 those days. A fifth part would not fit in 35
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -397,7 +405,8 @@ jobs:
     # The browser is installed with its system packages, which GitHub's newest image (Ubuntu 26.04) does not carry yet,
     # so this part runs on the previous image until the browser's installer supports the new one (the owner's choice of 2026-12-10).
     runs-on: ubuntu-24.04
-    # 35 min: test/horno.js runs the oven world in three parts one after another, each stopped at 480 s (24 min), plus setup
+    # 35 min: test/horno.js runs the oven world in four parts one after another, each stopped at 480 s (32 min), plus setup (under
+    # a minute): the same room as the gauge above
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4

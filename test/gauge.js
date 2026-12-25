@@ -168,13 +168,16 @@ if (process.argv.includes('--build-only')) process.exit(0);
 const LIMIT_S = 480;
 function measure(shell, expectedFile, label) {
 const expectedPath = path.join(root, 'content', 'gauge', expectedFile);
-/* IN THREE PARTS, EACH WITH THE WHOLE STOP (2026-11-14): the engine's checks grew again (his hair, head and creator), and the
+/* IN PARTS, EACH WITH THE WHOLE STOP (three on 2026-11-14, four from 2026-12-25): the engine's checks grew again (his hair,
+   head and creator), and the
    furniture world took 440 s of its 480 s in one run. The limit stays; the run is split (test/engine.smoke.js, `--part`): the
    map, the bodies, and the rest, one after the other, each a run of its own that must finish inside LIMIT_S, each timed on
-   its own line. The three ask together exactly what one run asked, so the demands below are the same lines. A part that
+   its own line. The rest grew past the stop in the furniture world on 2026-12-25 with nothing wrong in it, so its checks of the
+   street are a part of their own, `street`; the stop did not move. Together the four ask exactly what one run asked, so the
+   demands below are the same lines, and test/gate.js is red when this list and the engine check's own parts differ. A part that
    ends without saying OK or FAIL did not finish, and is a red of its own: its missing lines are not good news */
 let out = '', hung = false;
-for (const part of ['map', 'body', 'rest']) {
+for (const part of ['map', 'body', 'street', 'rest']) {
   const t0 = Date.now(); let o = '';
   try {
     o = execFileSync('node', [path.join(root, 'test', 'engine.smoke.js'), '--index', shell, '--part', part],
@@ -183,7 +186,7 @@ for (const part of ['map', 'body', 'rest']) {
     o = (e.stdout || '') + (e.stderr || '');
     if (e.code === 'ETIMEDOUT') {
       console.log('FAIL — ' + label + ' timed out: the part "' + part + '" of its engine checks (node test/engine.smoke.js --index ' + shell + ' --part ' + part + ') was');
-      console.log('still running after ' + Math.round((Date.now() - t0) / 1000) + ' s, where on 2026-11-14 the slowest part took about three minutes on a busy machine, so it was stopped.');
+      console.log('still running after ' + Math.round((Date.now() - t0) / 1000) + ' s, where on 2026-12-25 the slowest part took about five and a half minutes on GitHub\'s machine, so it was stopped.');
       console.log('This is a hung run, not a finding about the engine: run it again, and if it hangs again, the');
       console.log('last thing it printed is where it stuck.');
       console.log('--- the last thing the inner run printed ---');

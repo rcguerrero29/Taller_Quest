@@ -156,14 +156,17 @@ function lnAgain(){const told=new Set();LN.cards.forEach(c=>{if(!c.box.isConnect
   if(LN.now&&!LN.now.btn.isConnected)lnStop();}
 /* the one sentence a page says where the device has no voice for a language: the first thing on it in that language carries it */
 const lnNote=learn=>{const p=lnEl("p",{},lnS().none(lnS().tongue[learn]));p.className="dnote";return p;};
+/* the pieces of a line in a row that wraps, each sound under its own writing */
+function lnPieces(l,flex,gap,big,bigH,small,smallH){const said=lnEl("div",{flex,maxWidth:"100%",display:"flex",flexWrap:"wrap",alignItems:"flex-start",gap});
+  l.parts.forEach(p=>{const c=lnEl("div",{maxWidth:"100%"}),w=lnEl("div",{fontSize:big,lineHeight:bigH,fontWeight:"600",overflowWrap:"break-word",fontFamily:LNFACE[l.learn]},p[0]);
+    c.dataset.piece="";w.lang=l.learn;c.append(w,lnEl("div",{fontSize:small,lineHeight:smallH,overflowWrap:"anywhere"},p[1]));said.append(c);});
+  return said;}
 function lnCard(box,l,first){const S=lnS(),me=lnTongue();box.dataset.line=l.id;Object.assign(box.style,{borderTop:first?"none":"1px solid rgba(127,127,127,.35)",padding:"14px 0"});
   /* Side by side, and neither narrower than its longest word: where the two longest words cannot share the row, and only there, the
      meaning goes below. Japanese breaks between letters, so its meaning stands beside it. A word too wide even for a row of its
      own breaks rather than run over anything. */
   const row=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"10px 14px",alignItems:"flex-start"});
-  const said=lnEl("div",{flex:"2.15 1 0px",maxWidth:"100%",display:"flex",flexWrap:"wrap",alignItems:"flex-start",gap:"8px 12px"});
-  l.parts.forEach(p=>{const c=lnEl("div",{maxWidth:"100%"}),w=lnEl("div",{fontSize:"22px",lineHeight:"1.35",fontWeight:"600",overflowWrap:"break-word",fontFamily:LNFACE[l.learn]},p[0]);
-    c.dataset.piece="";w.lang=l.learn;c.append(w,lnEl("div",{fontSize:"13px",lineHeight:"1.4",overflowWrap:"anywhere"},p[1]));said.append(c);});
+  const said=lnPieces(l,"2.15 1 0px","8px 12px","22px","1.35","13px","1.4");
   const side=lnEl("div",{flex:"1 1 0px",maxWidth:"100%",boxSizing:"border-box",overflowWrap:"break-word",borderLeft:"3px solid #C2A15A",paddingLeft:"10px",fontFamily:"'IBM Plex Sans',sans-serif"}),mean=lnEl("div",{fontSize:"15px",lineHeight:"1.4"},l.mean[me]);
   const tone=lnEl("div",{fontSize:"12.5px",lineHeight:"1.4",opacity:".8",marginTop:"4px"},S.tone[l.tone]+(l.area?", "+S.area+l.area[me]:""));
   mean.dataset.mean="";tone.dataset.tone="";side.append(mean,tone);row.append(said,side);
@@ -174,6 +177,25 @@ function lnCard(box,l,first){const S=lnS(),me=lnTongue();box.dataset.line=l.id;O
   lnPut({box,learn:l.learn,show:(voice,alone)=>{keys.style.display=voice?"flex":"none";
     keys.replaceChildren(...(voice?[key(S.listen,LNRATE.listen,{padding:"9px 18px",fontSize:"14.5px"}),key(S.slow,LNRATE.slow,{padding:"9px 12px",fontSize:"12.5px",background:"transparent",color:"inherit"})]:[]));
     lnTell(tell,"");if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});}
+/* ---- THE SMALL CARD (mq-v396) ---- a line somebody says in the middle of something, where three have to stand in view at once.
+   `o.who` says who says it to whom, in the player's words; `o.act` and `o.run`, one action the card carries, which stays whatever
+   the voices do; `o.more`, words after the meaning; `o.word`, a word on its own, which has a tone only where it is not polite.
+   Listen is one button: tapped, it says the line, and turns into Slower for the next tap, then back. The box is put on the page
+   BEFORE this is called, as a page's boxes are: a card whose box is not on it is forgotten when the next one comes (lnPut) */
+function lnSmall(box,l,o){o=o||{};const S=lnS(),me=lnTongue();box.dataset.line=l.id;
+  const tone=lnEl("div",{fontSize:"12.5px",lineHeight:"1.3",opacity:".8",marginBottom:"2px",fontFamily:"'IBM Plex Sans',sans-serif"},(o.who?o.who+" \u00b7 ":"")+S.tone[l.tone]+(l.area?", "+S.area+l.area[me]:""));tone.dataset.tone="";
+  const row=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"4px 10px",alignItems:"flex-start"}),said=lnPieces(l,"2.5 1 0px","3px 9px","16px","1.3","12.5px","1.3");
+  const side=lnEl("div",{flex:"1 1 0px",maxWidth:"100%",boxSizing:"border-box",overflowWrap:"break-word",borderLeft:"3px solid #C2A15A",paddingLeft:"8px",fontSize:"14px",lineHeight:"1.3",fontFamily:"'IBM Plex Sans',sans-serif"}),mean=lnEl("div",{},l.mean[me]+(o.more?": "+o.more:""));
+  mean.dataset.mean="";side.append(mean);row.append(said,side);const tell=lnEl("div",{fontSize:"13px",lineHeight:"1.4",fontFamily:"'IBM Plex Sans',sans-serif"});tell.setAttribute("role","status");
+  /* with an action the buttons have a row of their own; with none, Listen stands at the end of the line's */
+  const keys=o.act?lnEl("div",{display:"flex",gap:"8px",alignItems:"stretch",marginTop:"6px"}):row,small={width:"auto",margin:"0",minHeight:"44px",fontSize:"13.5px",lineHeight:"1.25"};
+  if(o.act){const b=lnEl("button",Object.assign({},small,{flex:"1 1 auto",padding:"5px 12px",textAlign:"left"}),o.act);b.type="button";b.className="dbtn";b.dataset.act="";b.addEventListener("click",()=>o.run());keys.append(b);}
+  let slow=false,hear=null,note=null;const read=()=>{const t=slow?S.slow:S.listen;hear.textContent=t;hear.setAttribute("aria-label",t+": "+l.mean[me]);};
+  if(!o.word||l.tone!=="polite")box.append(tone);box.append(row);if(o.act)box.append(keys);box.append(tell);
+  lnPut({box,learn:l.learn,show:(voice,alone)=>{lnTell(tell,"");if(hear)hear.remove();hear=null;slow=false;
+    if(voice){hear=lnEl("button",Object.assign({},small,{flex:"0 0 84px",width:"84px",padding:"4px 6px",fontSize:"13px",background:"transparent",color:"inherit"}));hear.type="button";hear.className="dbtn";read();
+      const b=hear;b.addEventListener("click",()=>{lnSpeak(l,slow?LNRATE.slow:LNRATE.listen,b,tell);slow=!slow;read();});keys.append(b);}
+    if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});}
 /* a line or a page asked for by a name nobody wrote: said once, and the player reads a sentence and not a hole */
 const lnLost=(what,id)=>{mqwarn("lines","id: a page asks for the "+what+" "+lnShow(id)+", which is not there",true);return {note:lnS().lost};};
 function lineBlock(id){const l=typeof id==="string"&&LN.by[id];return l?{node:box=>lnCard(box,l)}:lnLost("line",id);}

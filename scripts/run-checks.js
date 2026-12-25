@@ -390,7 +390,7 @@ async function selftest() {
       .concat(['test/prims.js', 'test/public.js', 'test/plants.js', 'test/bump.js', 'test/lib/outlines.js'].map(runOf)).filter(c => real(c).browser);
     want(nb.length === 0, 'the checks with no browser are not queued for a slot', nb.join(', '));
     const er = P.CHECKS.find(r => r.self === 'test/engine.smoke.js'), es = slicesOf(er.run, R).map(s => s.cmd.split(' --part ')[1]);
-    want(es.join() === 'map,body,rest', 'the engine\'s check runs as its three parts', es.join());
+    want(es.join() === 'map,body,street,rest', 'the engine\'s check runs as its four parts', es.join());
     want(slicesOf(runOf('test/bump.js'), R).length === 1 && slicesOf(runOf('test/bump.js'), R)[0].cmd === 'node test/bump.js origin/main', 'a check given the comparison point is found by its row, and run with the point put in', JSON.stringify(slicesOf(runOf('test/bump.js'), R)));
 
     /* 5. a red in one slice keeps the others' results; a red is run again alone holding both slots */

@@ -8049,7 +8049,7 @@ function loop(ts){
     if(!covered&&!$("world").hidden){const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();}
   }
   if(kitEmptyAt&&(world!==kitEmptyAt.id||px!==kitEmptyAt.x||py!==kitEmptyAt.y))kitEmptyOff();   /* the hero stepped away from an empty place: its doors shut (grep "AN EMPTY PLACE") */
-  if(!$("world").hidden&&(!covered||kitBeside()))draw();   /* behind a page, not drawn; but beside a kitchen place's page the room is in view, and drawn (sprint 6) */
+  if(!$("world").hidden&&(!covered||kitBeside()))draw();   /* behind a page, not drawn; but beside a kitchen place's page, or one that asked to stand beside the world, the room is in view, and drawn (sprint 6; mq-v396) */
 }
 /* the door marker — the third door affordance (the owner asked for a
    marker). Within three steps of a door that LEADS somewhere, a bouncing arrow floats over
@@ -8403,7 +8403,7 @@ function docOpen(id,from){
   /* a kitchen place's page marks the reader, so a shell may leave the room in view beside it (sprint 5); never set otherwise */
   if(d.kit)$("reader").dataset.kit="1";else delete $("reader").dataset.kit;
   /* and opened in full screen it stays in full screen, the reader standing inside the view (sprint 6, readerSeat above) */
-  const kitFs=!!d.kit&&$("vp").classList.contains("fs");
+  const beside=d.beside===true&&from!=="card",kitFs=(!!d.kit||beside)&&$("vp").classList.contains("fs");   /* a page that asks to stand beside the world too (mq-v396, grep "A PAGE THAT ASKS" in engine/kitchen-room.js) */
   readerSeat(kitFs);docBesideV=null;
   docCur=id;docBack=from==="card"?"card":null;body.innerHTML="";
   $("docTitle").textContent=docTitle(id);
@@ -8419,6 +8419,7 @@ function docOpen(id,from){
      `position:fixed; inset:0` OUTSIDE #vp, so its width does not depend on the `.fs` class that
      exitFsForCard strips a few lines below — showing it early cannot change what that call sees. */
   $("reader").hidden=false;held=null;   /* overlays the world, like Settings — hiding it collapses the panel's parent */
+  docBeside(beside);   /* before the page is drawn, which measures it; nothing, for a page that never asked */
   docRender(body,secs);
   body.scrollTop=0;{const sc=$("paperScroll");if(sc)sc.scrollTop=0;}  /* the paper scrolls in its own box now, so that is what returns to the top */
   /* a document handed over inside a quest must NOT re-run exitFsForCard: questStart already
@@ -8765,6 +8766,9 @@ window.addEventListener("keydown",e=>{
      before this a keyboard reached Read only by Tabbing to it */
   if(mine&&(e.key==="Enter"||e.key===" ")){const b=(e.key==="Enter"&&!$("talk").hidden)?$("talk"):$("read");
     if(b&&!b.hidden){e.preventDefault();b.click();}}
+  /* a panel opened over the world beside a page (Settings, the map) is the nearer of the two, and goes first: Escape took the page
+     from under it and left the panel (mq-v396). A page that covers the view is over the panel, and goes first as it always did */
+  if(e.key==="Escape"&&kitBeside()){const w=panelWayOut(topPanel());if(w){e.preventDefault();w.click();return;}}
   /* Escape puts the paper down, wherever you have scrolled to */
   if(e.key==="Escape"&&!$("reader").hidden){e.preventDefault();$("docClose").click();return;}
   /* Rosa 4: and it leaves a panel, the way it does in every other program. Only a panel that
@@ -8801,7 +8805,7 @@ $("read").addEventListener("click",()=>{const rb=$("read");
   if(rb.dataset.closet){closetOpen();return;}       /* or the closet's */
   const id=rb.dataset.doc;if(id)docOpen(id);});
 $("npcDoc").addEventListener("click",()=>{if(npcHeld)docOpen(npcHeld,"card");});
-$("docClose").addEventListener("click",()=>{$("reader").hidden=true;readerSeat(false);
+$("docClose").addEventListener("click",()=>{$("reader").hidden=true;readerSeat(false);docBeside(false);
   kitShut();   /* a kitchen place's page put down shuts the place (grep "THE KITCHEN LAYOUT"); nothing, for any other page */
   /* handed over by a person mid-quest: close returns to them, not to the street. checkTalk()
      here would light the talk button and nudge lines behind a card the player is still in. */
@@ -10102,6 +10106,7 @@ function applyLang(){
   if(!$("creator").hidden){buildOpts("rowStyle",t.styles,"style");buildOpts("rowOutfit",t.outfits,"outfit");if(t.patterns)buildOpts("rowPattern",t.patterns,"pattern");if(BODYON){buildBodyRows();pvDraw();}}
   if($("lbPattern")){$("lbPattern").textContent=t.lbPattern||"Pattern";$("lbPattern").hidden=!t.patterns;$("rowPattern").hidden=!t.patterns;}
   if(!$("hud").hidden)hud();
+  if(typeof momentTongue==="function")momentTongue();   /* a moment to decide, open on its page: the same step in the new language, its clock untouched (engine/moments.js; only a pack that declares one) */
   mqStore(SK("lang"),lang);
 }
 $("optEn").addEventListener("click",()=>{lang="en";applyLang();});
@@ -11946,7 +11951,7 @@ $("fsbtn").addEventListener("click",()=>{
   if(fs&&root.requestFullscreen)root.requestFullscreen().catch(()=>{});
   else if(!fs&&document.fullscreenElement){fsLive=false;document.exitFullscreen().catch(()=>{});}
   /* a kitchen page open when full screen is entered goes inside the view, and one open when it is left goes back out (sprint 6) */
-  if(fs){if(kitNow&&$("reader")&&!$("reader").hidden&&$("reader").dataset.kit)readerSeat(true);}else readerSeat(false);
+  if(fs){if($("reader")&&!$("reader").hidden&&(kitNow&&$("reader").dataset.kit||$("reader").dataset.beside))readerSeat(true);}else readerSeat(false);
   docBesideV=null;
   setTimeout(sizeCanvas,80);
 });
@@ -12976,6 +12981,9 @@ if(SV&&SV.n){$("continueBtn").hidden=false;
   });
   $("tpSkip").addEventListener("click",()=>{stripPassHash();$("tpFound").hidden=true;});
 })();
+/* MOMENTS AND NO LINES (mq-v396): a pack that declares MOMENTS and forgets LINES has no engine/moments.js (engine/boot.js), so its page
+   would open empty with no reason in the log. Said once here; still nothing is loaded, and a pack that declares neither hears nothing */
+if(typeof MOMENTS!=="undefined"&&typeof LINES==="undefined")mqwarn("moments","line: this pack declares MOMENTS and no LINES, so none of its moments is read: they are spoken in those lines",true);
 applyAdmin();applyStakes();applyLang();applyCtl();applyTheme();camSet(camMode);
 /* the version shows on the opening page AND in Settings (the owner wants to know
    which version he is using) — the number a phone actually loaded, not the one a branch claims */
