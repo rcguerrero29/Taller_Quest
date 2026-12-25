@@ -678,6 +678,12 @@ camera looks through goes, in 220 ms; whatever furniture still hides him goes to
 he stands before its front with the camera toward it, the building across the street goes nearly clear, so the shop is seen from its own street.
 The drone flies over its roof and the shop stays shut. A canopy that crosses it is asked to clear its own height (`structTop`).
 
+*A street of them.* Lay as many as the street needs: a place is stood up with none of them made. A shop the frame holds is made in that very
+frame, whole, so nothing is ever seen arriving; one within 42 squares of what the camera looks at is made a little in each frame, before he
+gets to it; the rest wait. One out of the frame is not drawn. One left 54
+squares behind, and every one of a place that is left, gives back what it held on the graphics card. Its squares, its walls, its keeper, its
+place on the map and its doors ask none of this, and work the same from the first moment (`T3WALKWAKE`, `test/lib/walkin-near.js`).
+
 *Who keeps it.* A person laid on `keeper` (`floor:true, still:true`) faces the counter and is offered by Talk from every square along its
 other side. Leave a way round him: a keeper who shuts off a square behind the counter is told at boot, `CRIT map`, as in any room.
 `node test/lib/walkin.js` holds all of it: its rules on their plants, then the front, the doors and the inside, each in a file beside it.
