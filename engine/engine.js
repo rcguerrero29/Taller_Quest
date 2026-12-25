@@ -10088,6 +10088,7 @@ function applyLang(){
   if(!$("creator").hidden){buildOpts("rowStyle",t.styles,"style");buildOpts("rowOutfit",t.outfits,"outfit");if(t.patterns)buildOpts("rowPattern",t.patterns,"pattern");if(BODYON){buildBodyRows();pvDraw();}}
   if($("lbPattern")){$("lbPattern").textContent=t.lbPattern||"Pattern";$("lbPattern").hidden=!t.patterns;$("rowPattern").hidden=!t.patterns;}
   if(!$("hud").hidden)hud();
+  if(typeof momentTongue==="function")momentTongue();   /* a moment to decide, open on its page: the same step in the new language, its clock untouched (engine/moments.js; only a pack that declares one) */
   mqStore(SK("lang"),lang);
 }
 $("optEn").addEventListener("click",()=>{lang="en";applyLang();});

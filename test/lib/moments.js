@@ -2,8 +2,15 @@
 /* A MOMENT TO DECIDE — the check (engine/moments.js, and the two things it stands on: a page beside a world and the small card of
    a line; mq-v396).
 
-   Run alone: `node test/lib/moments.js --index <shell>`. Also called from test/engine.smoke.js, in the part `rest`.
+   Run alone: `node test/lib/moments.js` asks the rules, in plain node; `--index <shell>` asks the browser half too. The browser half
+   is also called from test/engine.smoke.js, in the part `rest`.
 
+   IN PLAIN NODE. The rules are cut out of engine/moments.js between its two marks, and those of the lines out of engine/lines.js:
+   a. THE EVENT THIS WAS BUILT FOR PASSES, whole, before anything bad is asked: its two pages at 8:06, its three choices, what each
+      came to, its board of words. It comes back as it was written, frozen all the way down.
+   b. EVERY RULE, ON ITS OWN PLANTS: each bad moment is refused under its own rule, once, and alone: the one beside it stays.
+   c. NOTHING IN THE DATA IS EVER RUN: a function, a getter, a class's object, each refused unrun.
+   d. THE FILE HAS NO CLOCK, NO STORE, NO WIRE AND NO MARKUP in it: nothing that waits, keeps, sends or writes HTML.
    IN A BROWSER, with lines and a room of this check's own and voices of its own standing in for the device's:
    1. A PAGE MAY ASK TO STAND BESIDE THE WORLD (`beside:true`). At 1160 wide and over it is at the right, the world's view whole
       beside it and drawn live; a pixel under 1160 it covers the view, as any page does, and nothing is drawn under it. The keys
@@ -14,9 +21,24 @@
       where it fits, one action button at most; Listen, and on the second tap slower, which the button says before it is tapped.
       With no voice there is one sentence and the action stays; voices a second late bring Listen and leave the action
       button, and the keyboard on it, alone. Words are text, never markup.
+   4. A PACK LOADS engine/moments.js only when it declares both LINES and MOMENTS; with one or neither nothing more is asked for,
+      and what is saved is what it was. A bad moment is said once and the good one stays. A moment nobody wrote is a sentence.
+   5. ALL THE WAYS THROUGH, in both languages: each page says its own time, who says what to whom, the choices in the order they
+      were written; whatever is in Japanese has its sound and its meaning on the same card. The two pages at 8:06 move nothing.
+      Each choice moves the clock and the people as it says; Back gives the page, the people and the things of the step before,
+      exactly; the start is one press away. Nobody's square, the floor, the hearts, the points or the save is ever touched.
+   6. NOTHING MOVES BY ITSELF: ten seconds with no press, and the page, the clock, the people and the things are the same.
+   7. IT FITS: at 1280 by 680 and 1440 by 790, in both languages, with a voice, with none, and with one a second late, every choice
+      is whole in view with no scrolling, and so is the way on from the first page; at 1160, where the page first stands beside the
+      room, too, and the room is whole beside it. A pixel under that, and on a phone, nothing runs off the side.
+   8. THE LANGUAGE CHANGED WHILE IT IS OPEN is the same page at the same time in the other language.
+   9. THE KEYBOARD: after every page the focus is on that page's own time; Enter chooses, and a second Enter chooses nothing.
+   10. ESCAPE, CLOSE, ANOTHER PAGE OVER IT and the page put away each put the room back, and opened again it starts at the start.
+   11. WHERE THE PLAYER STANDS on a square somebody moves to, that person stands beside it, and nobody stands on anybody.
+   12. NO JUDGEMENT: no page says right, wrong, slip, points or streak.
 
    PLANTED: see the foot of this file. */
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const { STAND, VOICES, NETONLY } = require('./lines.js');
@@ -45,6 +67,87 @@ const LINESOF = () => ({ v: 1, sets: [], lines: [
   say('odd', 'casual', 'Bread &amp; &lt;b&gt;salt&lt;/b&gt;', 'Pan &amp; &lt;b&gt;sal&lt;/b&gt;', ['塩パン', 'shiopan']),
   { id: 'congrats', learn: 'es', parts: [['¡Felicitaciones!', 'feh-lee-see-tah-syoh-nehs']], mean: words('Congratulations!', '¡Felicitaciones!'), tone: 'polite' }] });
 
+/* the room: ten by eleven, a wall round it, two ovens along the back, a counter, a bench. The letters are its people's */
+const ROOM = ['##########', '###......#', '#j.......#', '#........#', '#.k...#..#', '####.....#', '#.....q..#', '#.l......#', '#..m.....#', '#...o....#', '##########'];
+const FOLK = { j: ['monico', 'Nico', 'Nico'], k: ['motere', 'Tere', 'Tere'], l: ['mocli1', 'Customer', 'Clienta'], m: ['mocli2', 'Customer', 'Clienta'], o: ['mocli3', 'Customer', 'Cliente'], q: ['motencha', 'Doña Tencha', 'Doña Tencha'] };
+const TOASTER = () => ({ id: 'toaster', world: 'moroom', learn: 'ja', start: 'arrive', cast: { chispa: words('Chispa', 'Chispa') },
+  note: words('No native speaker has listened to these lines yet.', 'Todavía no ha escuchado estas frases una persona que hable japonés de nacimiento.'),
+  steps: [
+    { id: 'arrive', clock: '8:06', say: [['motencha', 'you', 'toaster-broke'], ['motencha', 'you', 'take-a-look']],
+      board: [['pan', words('Nico, 4 minutes left', 'Nico, faltan 4 minutos')], ['reji', words('Tere, 3 in line', 'Tere, 3 en la fila')], ['messeji', words('Chispa, a big cake order', 'Chispa, un pedido de pastel grande')], ['shuri', words('nobody, 1 waiting', 'nadie, 1 espera')]],
+      choices: [{ to: 'choose', act: words('Decide what to do', 'Decidir qué hacer') }] },
+    { id: 'choose', clock: '8:06', ask: words('Nobody is at repairs. What do you do?', 'No hay nadie en reparaciones. ¿Qué haces?'), choices: [
+      { to: 'burned', say: ['you', 'monico', 'nico-fix-toaster'], act: words('Send Nico to the toaster', 'Mandar a Nico a ver el tostador') },
+      { to: 'noted', say: ['motere', 'motencha', 'one-moment'], act: words('Tere says one line, takes the toaster and writes down a name', 'Tere le dice una frase, recibe el tostador y anota un nombre') },
+      { to: 'cake', say: ['you', 'chispa', 'chispa-cake-first'], act: words('Answer the big cake message first', 'Contestar primero el mensaje del pastel grande') }] },
+    { id: 'burned', clock: '8:11', say: [['motere', 'you', 'bread-burned'], ['monico', 'you', 'do-it-again']], show: ['burned', 'on-bench'], at: [['monico', 5, 4], ['mocli3', 7, 9]],
+      tell: words('Nico was watching the oven. He went to the toaster, and nobody took the bread out. The toaster is open on the bench, and one customer is on the way to the door.', 'Nico cuidaba el horno. Se fue a ver el tostador y nadie sacó el pan. El tostador está abierto en la mesa, y un cliente ya va hacia la puerta.'), choices: [] },
+    { id: 'noted', clock: '8:07', say: [['motere', 'motencha', 'ready-tomorrow'], ['motere', 'motencha', 'your-name'], ['motencha', 'motere', 'thank-you']], show: ['on-bench'],
+      tell: words('It took one minute. The toaster waits on the bench with a name on it, and the bread still has 3 minutes. A customer who knows when it will be ready can go home.', 'Tomó un minuto. El tostador espera en la mesa con un nombre, y al pan le faltan 3 minutos. Quien sabe cuándo estará listo puede irse a su casa.'), choices: [] },
+    { id: 'cake', clock: '8:10', say: [['chispa', 'you', 'replied'], ['monico', 'you', 'its-done'], ['motencha', 'you', 'sumimasen']],
+      tell: words('The big order is safe and the bread came out in time. Doña Tencha has waited four minutes, and nobody has spoken to her yet.', 'El pedido grande está a salvo y el pan salió a tiempo. Doña Tencha lleva cuatro minutos esperando, y nadie le ha hablado todavía.'), choices: [] }] });
+/* a second one, small and sound, so that what is refused is seen to be refused alone */
+const SMALL = () => ({ id: 'small', world: 'moroom', learn: 'ja', start: 'a', steps: [{ id: 'a', clock: '23:50', say: [['motere', 'you', 'thank-you']], choices: [] }] });
+const MOMENTSOF = () => ({ v: 1, list: [TOASTER(), SMALL()] });
+
+/* ── a to d, in plain node ── */
+const LAND = () => { const people = []; ROOM.forEach((r, y) => r.split('').forEach((c, x) => { if (FOLK[c]) people.push({ world: 'moroom', x, y, who: FOLK[c][0], still: true, named: true }); }));
+  people.push({ world: 'moroom', x: 8, y: 8, who: 'mowalker', still: false, named: true }, { world: 'moroom', x: 7, y: 8, who: 'monameless', still: true, named: false }, { world: 'moroom', x: 1, y: 3, who: 'motwin', still: true, named: true }, { world: 'moroom', x: 2, y: 3, who: 'motwin', still: true, named: true }, { world: 'other', x: 1, y: 1, who: 'mofar', still: true, named: true });
+  return { worlds: { moroom: { W: 10, H: 11 }, other: { W: 3, H: 3 } }, people, open: (w, x, y) => w === 'moroom' && !!ROOM[y] && !!ROOM[y][x] && ROOM[y][x] !== '#' && !(x === 8 && y === 1), line: new Map(LINESOF().lines.map(l => [l.id, l])) }; };
+function nodeHalf() { const F = []; let src, lsrc; try { src = read('engine/moments.js'); lsrc = read('engine/lines.js'); } catch (e) { return ['engine/moments.js is not there, so nothing about a moment was asked']; }
+  const cut = (s, k) => { const a = s.indexOf(k + '-rules:begin'), b = s.indexOf('/* ---- ' + k + '-rules:end'); return a < 0 || b < a ? null : '/* ' + s.slice(a, b); }, A = cut(lsrc, 'lines'), B = cut(src, 'moments');
+  if (!A || !B) return ['engine/moments.js does not mark where its rules begin and end, so they cannot be asked'];
+  let R; try { R = vm.runInNewContext(A + '\n' + B + '\n;({moFaults,MORULES,MOSHOWS,MOMAX})', { Object, Array, Number, String, Reflect, JSON, Set, Map, isFinite }); } catch (e) { return ['the rules cannot run on their own: ' + e.message]; }
+  const said = r => r.said.map(s => s.rule + ': ' + s.msg).join(' | '), J = JSON.stringify;
+  /* a · the event itself, first */
+  const g0 = R.moFaults(MOMENTSOF(), LAND()); if (g0.said.length || J(g0.list) !== J(MOMENTSOF().list)) F.push('the event this was built for is not taken whole: ' + (said(g0) || J(g0.list).slice(0, 300)));
+  const loose = (o, at) => { if (o && typeof o === 'object') { if (!Object.isFrozen(o)) F.push('what the rules hand back can be changed afterwards, at ' + at); Object.keys(o).forEach(k => loose(o[k], at + '.' + k)); } }; g0.list.forEach((m, i) => loose(m, 'moment ' + i));
+  let ran = 0; const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), T = g => g.list[0], S = (g, id) => T(g).steps.find(s => s.id === id), getter = (o, k) => { const v = o[k]; Object.defineProperty(o, k, { enumerable: true, configurable: true, get() { ran++; return v; } }); };
+  const long = n => 'word '.repeat(Math.ceil(n / 5)).slice(0, n - 1) + 'x';
+  /* [rule, what it is, plant, what stays]: 'one' (or nothing) the toaster alone goes; 'none' all goes; 'both' nothing goes */
+  const P = [
+    ['kind', 'a function in a step', g => { S(g, 'burned').tell.en = () => { ran++; }; }], ['kind', 'a function as a key of its own', g => { T(g).run = () => { ran++; }; }],
+    ['kind', 'a getter for the time', g => getter(S(g, 'burned'), 'clock')], ['kind', 'a getter for a choice', g => getter(S(g, 'choose').choices, 0)], ['kind', 'a getter for its name', g => getter(T(g), 'id')], ['kind', 'a getter in the list', g => getter(g.list, 0)],
+    ['kind', 'a moment made by a class', g => { class Moment { constructor(o) { Object.assign(this, o); } } g.list[0] = new Moment(T(g)); }], ['kind', 'words that are a String object', g => { S(g, 'burned').tell.en = new String('x'); }], ['kind', 'a key that is a symbol', g => { S(g, 'burned')[Symbol('x')] = 'x'; }],
+    ['kind', 'a hidden key', g => { Object.defineProperty(S(g, 'burned'), 'html', { value: 'x', enumerable: false }); }], ['kind', 'a key named __proto__', g => { Object.defineProperty(S(g, 'burned'), '__proto__', { value: { a: 'b' }, enumerable: true }); }], ['kind', 'a hole in its steps', g => { delete T(g).steps[4]; }],
+    ['kind', 'a moment that throws when it is looked at', g => { g.list[0] = new Proxy(T(g), { ownKeys() { throw new Error('no'); } }); }], ['kind', 'a moment that is a word', g => { g.list[0] = 'toaster'; }], ['kind', 'steps that are not a list', g => { T(g).steps = 'arrive'; }], ['kind', 'choices that are not a list', g => { S(g, 'burned').choices = {}; }],
+    ['kind', 'a time written as a number', g => { S(g, 'burned').clock = 811; }], ['kind', 'a number for a word', g => { S(g, 'burned').tell.en = 5; }], ['kind', 'a number in a choice', g => { S(g, 'choose').choices[0].to = 2; }], ['kind', 'a number for a person', g => { S(g, 'burned').at[0][0] = 3; }],
+    ['kind', 'half a square', g => { S(g, 'burned').at[0][1] = 5.5; }], ['kind', 'a square that is no number', g => { S(g, 'burned').at[0][1] = NaN; }], ['kind', 'a square written as a word', g => { S(g, 'burned').at[0][1] = '5'; }], ['kind', 'words nine lists deep', g => { S(g, 'burned').tell.en = [[[[[[['x']]]]]]]; }], ['kind', 'a step with 3000 words', g => { S(g, 'burned').show = many(3000, () => 'burned'); }],
+    ['kind', 'true for a word', g => { S(g, 'burned').show = [true]; }], ['kind', 'nothing for a list', g => { S(g, 'burned').at = null; }],
+    ['kind', 'another format', g => { g.v = 2; }, 'none'], ['kind', 'a format that is a getter', g => getter(g, 'v'), 'none'], ['kind', 'moments that are not a list', g => { g.list = {}; }, 'none'], ['kind', 'moments behind a getter', g => getter(g, 'list'), 'none'],
+    ['key', 'a moment with a key of its own', g => { T(g).points = 'x'; }], ['key', 'a step with a key of its own', g => { S(g, 'burned').after = '5'; }], ['key', 'a choice with a key of its own', g => { S(g, 'choose').choices[0].right = 'yes'; }], ['key', 'a third language', g => { S(g, 'burned').tell.fr = 'x'; }], ['key', 'a declaration with a key of its own', g => { g.onload = 'x'; }, 'both'],
+    ['id', 'a moment named with a capital', g => { T(g).id = 'Toaster'; }], ['id', 'a moment named as every object is', g => { T(g).id = 'constructor'; }], ['id', 'two moments with one name', g => { g.list.push(SMALL()); }, 'both'], ['id', 'a step named with a space', g => { S(g, 'arrive').id = 'the start'; T(g).start = 'the start'; }], ['id', 'two steps with one name', g => { S(g, 'cake').id = 'noted'; }],
+    ['learn', 'a language there is no name for', g => { T(g).learn = 'xx'; }], ['learn', 'no language', g => { delete T(g).learn; }], ['world', 'a world nobody laid', g => { T(g).world = 'moon'; }], ['world', 'a world named as every object has', g => { T(g).world = 'toString'; }],
+    ['who', 'a line said by somebody who is not in the room', g => { S(g, 'burned').say[0][0] = 'mofar'; }], ['who', 'a line said to nobody anybody knows', g => { S(g, 'burned').say[0][1] = 'ghost'; }], ['who', 'a line a person says to himself', g => { S(g, 'burned').say[0][1] = 'motere'; }], ['who', 'a choice said by a stranger', g => { S(g, 'choose').choices[1].say[0] = 'ghost'; }], ['who', 'a person with no name in both languages', g => { S(g, 'burned').say[0][0] = 'monameless'; }],
+    ['who', 'one of the cast named as a person in the room', g => { T(g).cast.monico = words('Nico', 'Nico'); }], ['who', 'one of the cast named you', g => { T(g).cast.you = words('You', 'Tú'); }], ['who', 'one of the cast moved', g => { S(g, 'burned').at[0][0] = 'chispa'; }], ['who', 'the player moved', g => { S(g, 'burned').at[0][0] = 'you'; }],
+    ['who', 'somebody moved who walks about by himself', g => { S(g, 'burned').at[0][0] = 'mowalker'; }], ['who', 'somebody moved who is there twice', g => { S(g, 'burned').at[0][0] = 'motwin'; }], ['who', 'somebody moved twice in one step', g => { S(g, 'burned').at[1] = ['monico', 7, 9]; }],
+    ['line', 'a line nobody wrote', g => { S(g, 'burned').say[0][2] = 'ghost'; }], ['line', 'a choice whose line nobody wrote', g => { S(g, 'choose').choices[2].say[2] = 'ghost'; }], ['line', 'a word on the board nobody wrote', g => { S(g, 'arrive').board[0][0] = 'ghost'; }], ['line', 'a line in another language', g => { S(g, 'burned').say[0][2] = 'congrats'; }],
+    ['line', 'two choices, one with no line', g => { delete S(g, 'choose').choices[1].say; }],
+    ['clock', 'a time that is not one', g => { S(g, 'burned').clock = '8:61'; }], ['clock', 'no time', g => { delete S(g, 'burned').clock; }], ['clock', 'a time in words', g => { S(g, 'burned').clock = 'soon'; }], ['clock', 'a clock that runs back', g => { S(g, 'burned').clock = '8:05'; }], ['clock', 'a page turned that moves the clock', g => { ['burned', 'noted', 'cake', 'choose'].forEach(i => { S(g, i).clock = '9:00'; }); }],
+    ['clock', 'a page turned that moves a person', g => { S(g, 'choose').at = [['monico', 5, 4]]; }], ['clock', 'a page turned that changes what is shown', g => { S(g, 'choose').show = ['burned']; }],
+    ['square', 'a person in a wall', g => { S(g, 'burned').at[0] = ['monico', 6, 4]; }], ['square', 'a person outside the room', g => { S(g, 'burned').at[0] = ['monico', 12, 4]; }], ['square', 'a person left of the room', g => { S(g, 'burned').at[0] = ['monico', -1, 4]; }], ['square', 'two people moved to one square', g => { S(g, 'burned').at[1] = ['mocli3', 5, 4]; }], ['square', 'a person moved on to one who stays', g => { S(g, 'burned').at[0] = ['monico', 6, 6]; }], ['square', 'a person in a doorway', g => { S(g, 'burned').at[0] = ['monico', 8, 1]; }],
+    ['show', 'a thing the engine has no name for', g => { S(g, 'burned').show = ['flood']; }], ['show', 'a thing shown twice', g => { S(g, 'burned').show = ['burned', 'burned']; }], ['show', 'a thing named as every list has', g => { S(g, 'burned').show = ['length']; }],
+    ['count', 'no steps', g => { T(g).steps = []; }], ['count', '13 steps', g => { while (T(g).steps.length < 13) T(g).steps.push({ id: 's' + T(g).steps.length, clock: '8:06', tell: words('x', 'x'), choices: [] }); }], ['count', 'five choices', g => { const c = S(g, 'choose').choices; c.push(Object.assign({}, c[0]), Object.assign({}, c[0])); }], ['count', 'a step with nothing on it', g => { const s = S(g, 'burned'); delete s.say; delete s.tell; }],
+    ['count', 'a line with nobody it is said to', g => { S(g, 'burned').say[0] = ['motere', 'bread-burned']; }], ['count', 'seven lines in a step', g => { S(g, 'burned').say = many(7, () => ['motere', 'you', 'bread-burned']); }], ['count', 'a board of seven', g => { S(g, 'arrive').board = many(7, () => ['pan', words('x', 'x')]); }], ['count', 'a place with no row', g => { S(g, 'burned').at[0] = ['monico', 5]; }], ['count', 'seven in the cast', g => { many(6, i => { T(g).cast['c' + i] = words('x', 'x'); }); }], ['count', '25 moments', g => { while (g.list.length < 25) g.list.push(Object.assign(SMALL(), { id: 'm' + g.list.length })); }, 24],
+    ['text', 'markup in what is told', g => { S(g, 'burned').tell.en = 'The <b>bread</b>'; }], ['text', 'markup on a button', g => { S(g, 'choose').choices[0].act.es = '<img src=x onerror=alert(1)>'; }], ['text', 'an opening mark alone in a question', g => { S(g, 'choose').ask.en = 'a < b'; }], ['text', 'markup in the note', g => { T(g).note.en = '<i>x</i>'; }], ['text', 'markup in a name of the cast', g => { T(g).cast.chispa.en = '<i>'; }], ['text', 'markup on the board', g => { S(g, 'arrive').board[0][1].es = 'x>'; }],
+    ['text', 'an unseen letter', g => { S(g, 'burned').tell.en = 'The br\u200bead'; }], ['text', 'a letter that turns text round', g => { S(g, 'burned').tell.es = 'El \u202epan'; }], ['text', 'nothing told in Spanish', g => { delete S(g, 'burned').tell.es; }], ['text', 'a blank button', g => { S(g, 'choose').choices[0].act.en = ' '; }], ['text', 'a choice with no button', g => { delete S(g, 'choose').choices[0].act; }],
+    ['text', '241 letters told', g => { S(g, 'burned').tell.en = long(241); }], ['text', 'a button of 81 letters', g => { S(g, 'choose').choices[0].act.en = long(81); }], ['text', 'a question of 81 letters', g => { S(g, 'choose').ask.en = long(81); }], ['text', 'a note of 161 letters', g => { T(g).note.es = long(161); }], ['text', 'a word of 29 letters', g => { S(g, 'burned').tell.en = 'b'.repeat(29); }],
+    ['way', 'a choice that leads nowhere', g => { S(g, 'choose').choices[0].to = 'ghost'; }], ['way', 'a start nobody wrote', g => { T(g).start = 'ghost'; }], ['way', 'no start', g => { delete T(g).start; }], ['way', 'a step nothing leads to', g => { S(g, 'choose').choices.pop(); }], ['way', 'a step that leads to itself', g => { S(g, 'cake').choices = [{ to: 'cake', act: words('Again', 'Otra vez') }]; }],
+    ['way', 'a way that goes round', g => { S(g, 'cake').choices = [{ to: 'noted', say: ['you', 'chispa', 'thank-you'], act: words('On', 'Sigue') }]; S(g, 'noted').clock = '8:10'; S(g, 'noted').choices = [{ to: 'cake', say: ['you', 'chispa', 'thank-you'], act: words('On', 'Sigue') }]; }] ];
+  const rules = ['kind', 'key', 'id', 'learn', 'world', 'who', 'line', 'clock', 'square', 'show', 'count', 'text', 'way']; rules.filter(r => !P.some(p => p[0] === r)).forEach(r => F.push('no plant asks the rule ' + r)); if (J(R.MORULES) !== J(rules)) F.push('the engine\'s rules are ' + J(R.MORULES) + ', and this check plants ' + J(rules));
+  P.forEach(([rule, what, plant, stays]) => { const g = MOMENTSOF(); plant(g); let r; try { r = R.moFaults(g, LAND()); } catch (e) { F.push(what + ' made the rules throw: ' + e.message); return; }
+    if (r.said.length !== 1 || r.said[0].rule !== rule) F.push(what + ' was to be refused once, under ' + rule + ', and was said: ' + (said(r) || 'nothing'));
+    const want = stays === 'none' ? '' : stays === 'both' ? 'toaster,small' : stays === 24 ? null : 'small', got = r.list.map(m => m.id).join(); if (want === null ? r.list.length !== 24 : got !== want) F.push(what + ' left the moments ' + J(got) + ', and ' + J(want) + ' were to stay'); });
+  /* what is let through at the very edge */
+  [['240 letters told', g => { S(g, 'burned').tell.en = long(240); }], ['a person who takes the square of one who left it', g => { S(g, 'burned').at = [['monico', 5, 4], ['mocli3', 1, 2]]; }], ['a clock that stands still along a choice', g => { S(g, 'burned').clock = '8:06'; }], ['two ways to one step', g => { S(g, 'choose').choices[0].to = 'noted'; T(g).steps = T(g).steps.filter(s => s.id !== 'burned'); }], ['no cast and no note', g => { delete T(g).note; }]].forEach(([what, f]) => { const g = MOMENTSOF(); f(g); const r = R.moFaults(g, LAND()); if (r.said.length || r.list.length !== 2) F.push(what + ' is sound, and was refused: ' + said(r)); });
+  [undefined, null, 7, 'x', [], () => { ran++; }].forEach(d => { let r; try { r = R.moFaults(d, LAND()); } catch (e) { F.push('a pack that hands ' + String(d) + ' makes the rules throw'); return; } if (r.list.length || r.said.length !== 1) F.push('a pack that hands ' + String(d) + ' is not refused once, out loud'); });
+  { const r = R.moFaults({ v: 1, list: many(24, () => 7) }, LAND()), last = r.said[r.said.length - 1]; if (r.said.length !== 21 || !/\b4 more\b/.test(last.msg)) F.push('24 refusals were to be said as the first 20 and a count of the rest, and were said as ' + r.said.length); }
+  if (ran) F.push('something written in a moment was run, ' + ran + ' time(s)');
+  /* d · said of the file as it stands, its comments and its words aside */
+  const bare = src.replace(/\/\*[\s\S]*?\*\//g, ' '), no = bare.match(/\b(setTimeout|setInterval|requestAnimationFrame|Date|performance|localStorage|sessionStorage|indexedDB|cookie|save|fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource|Image|innerHTML|outerHTML|insertAdjacentHTML|eval|Function|import|write|src|href|grid)\b/g); if (no) F.push('engine/moments.js uses ' + [...new Set(no)].join(', ') + ', and it is to have no clock, no store, no wire, no markup and no hand on the floor\'s squares');
+  if (!F.length) console.log('  COUNT-ONLY: moments, the rules: the event itself passes, and ' + P.length + ' bad ones are each refused under their own rule of ' + rules.length);
+  return F; }
+
 /* ── the browser half ── */
 /* engine/boot.js is handed to the page with these lines before it: after the pack's content, before the engine. The pack's own
    lines are set aside on this page. Every person stands on plain floor, so a world with other letters draws nothing of theirs */
@@ -56,13 +159,19 @@ DOCS.mobeside={title:{en:"Beside",es:"Al lado"},beside:true,build:function(){ret
 DOCS.moplain={title:{en:"Plain",es:"Simple"},build:function(){return [{p:"x"}];}};
 DOCS.mocards={title:{en:"Cards",es:"Tarjetas"},beside:true,build:function(){return ["nico-fix-toaster","one-moment","chispa-cake-first","bread-burned","odd","congrats"].map(function(id,i){return {node:function(box){
   lnSmall(box,LN.by[id],i<3?{who:"You to Nico",act:"Do "+id,run:function(){(window.__ran=window.__ran||[]).push(id);}}:{});}};});}};
+if(!S.moments)return;
+WORLD_DEFS.moroom=S.room;PORTALS.moroom={};WNPC.moroom={};Object.keys(S.folk).forEach(function(k){var f=S.folk[k];WNPC.moroom[k]={npc:f[0],q:[],chat:1,still:true,floor:true};NPCN.en[f[0]]=f[1];NPCN.es[f[0]]=f[2];if(typeof NPCLOOK!=="undefined")NPCLOOK[f[0]]=NPCLOOK[Object.keys(NPCLOOK)[0]];});
+if(typeof MOMENTS==="undefined")window.MOMENTS={v:1,list:[]};
+MOMENTS.list.splice.apply(MOMENTS.list,[0,MOMENTS.list.length].concat(S.moments));
+DOCS.toaster={title:{en:"The toaster",es:"El tostador"},beside:true,build:function(){return momentDoc("toaster");}};
+DOCS.ghost={title:{en:"Ghost",es:"Fantasma"},beside:true,build:function(){return momentDoc("ghost");}};
 })(window.__MOST);
 `;
 async function open(H, o) { const { browser, file, boot } = H, pp = await browser.newPage({ viewport: { width: o.w || 1280, height: o.h || 680 } }), err = [], asked = [], refused = [];
   pp.on('pageerror', e => err.push(e.message.split('\n')[0]));
   pp.on('console', m => { if (/Content Security|Refused to/i.test(m.text())) refused.push(m.text().slice(0, 160)); });
   if (o.voices) await pp.addInitScript(STAND, { vs: o.voices, old: false });
-  if (!o.plain) await pp.addInitScript(d => { window.__MOST = d; }, { lines: LINESOF() });
+  if (!o.plain) await pp.addInitScript(d => { window.__MOST = d; }, o.bare ? { lines: LINESOF() } : { lines: LINESOF(), room: ROOM, folk: FOLK, moments: o.moments || [TOASTER()] });
   await pp.route('**', r => { const u = r.request().url(); asked.push(u); if (!u.startsWith('file://')) return r.abort();
     if (!o.plain && /engine\/boot\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: PREFIX + read('engine/boot.js') }); return r.continue(); });
   await pp.goto('file://' + file); await boot(pp);
@@ -127,12 +236,74 @@ async function cards([VS, NET, L]) { const R = [], say = m => R.push(m), J = JSO
   const a = act('chispa-cake-first'); a.focus(); await tick(); window.__voices(VS); if (!hear('one-moment') || !hear('bread-burned')) say('voices that arrived late did not bring Listen to the small cards'); if (act('chispa-cake-first') !== a || document.activeElement !== a) say('voices that arrived late built the action again, or took the keyboard off it'); if (notes().length) say('voices arrived and the page of small cards still says there are none');
   hear('one-moment').click(); document.getElementById('docClose').click(); await tick(); if (window.speechSynthesis.speaking) say('closing the page of small cards left the voice speaking'); return R; }
 
-async function browserHalf(H) { const F = await besideHalf(H); return F; }
+/* what a page about a moment says, and how the room stands: read off the page, off the people and off the save */
+const LOOK = () => { const body = document.getElementById('docBody'), seen = e => e && e.getClientRects().length > 0, T = q => [...body.querySelectorAll(q)].filter(seen), one = q => (T(q)[0] || { textContent: '' }).textContent, H = T('[data-clock]')[0];
+  const line = c => ({ id: c.dataset.line, who: (c.querySelector('[data-tone]') || { textContent: '' }).textContent, ja: [...c.querySelectorAll('[data-piece]')].map(p => [p.firstElementChild.textContent, p.lastElementChild.textContent]), mean: (c.querySelector('[data-mean]') || { textContent: '' }).textContent });
+  return { open: !document.getElementById('reader').hidden, title: document.getElementById('docTitle').textContent, clock: H ? H.dataset.clock : '', head: H ? H.textContent : '', on: document.activeElement === H, lines: T('[data-line]').map(line), tell: one('[data-tell]'), note: one('[data-note]'), go: T('[data-go]').map(b => [b.dataset.go, b.textContent]), back: T('[data-back]').map(b => [b.dataset.back, b.textContent]),
+    kana: T('[data-line]').length ? [...document.createTreeWalker(body, 4) && (function* (w) { let n; while ((n = w.nextNode())) yield n; })(document.createTreeWalker(body, 4))].filter(n => /[\u3040-\u30ff\u4e00-\u9fff]/.test(n.textContent) && !n.parentElement.closest('[data-piece]')).map(n => n.textContent) : [],
+    people: WORLDS.moroom.npcs.map(n => [n.npc, n.x, n.y, 'fx' in n, n.fx, 'fy' in n, n.fy].join()), grid: WORLDS.moroom.grid.map(r => r.join('')).join('/'), show: ['burned', 'on-bench'].filter(momentShows), me: [world, px, py, fx, fy, xp, hearts].join(), text: body.textContent, bar: ['docCopy', 'docDl'].map(i => document.getElementById(i).hidden).join() }; };
+const ENTER = () => { heroName = 'Ana'; world = 'moroom'; px = fx = 4; py = fy = 8; setWorldTag(); checkTalk(); save(); };
+/* does the page fit: every one of these whole in the window, uncut, and nothing scrolled */
+const FITS = q => { const R = [], sc = document.getElementById('paperScroll'), bar = document.querySelector('#paperSheet .docbar'), low = Math.min(innerHeight, bar && bar.getClientRects().length ? bar.getBoundingClientRect().top + 1 : 1e9), v = document.getElementById('vp').getBoundingClientRect();
+  document.querySelectorAll('#docBody ' + q).forEach(e => { if (!e.getClientRects().length) return; const r = e.getBoundingClientRect(); if (r.top < -0.5 || r.bottom > low + 0.5 || r.right > innerWidth + 0.5) R.push((e.textContent || '').slice(0, 24) + ' ' + Math.round(r.top) + ' to ' + Math.round(r.bottom) + ' of ' + Math.round(low)); });
+  document.querySelectorAll('#docBody button').forEach(b => { const r = b.getBoundingClientRect(); if (r.height < 43.5) R.push('the button ' + b.textContent.slice(0, 20) + ' is ' + r.height + ' high'); if (b.scrollWidth > b.clientWidth + 1) R.push('the button ' + b.textContent.slice(0, 20) + ' is cut'); });
+  for (const e of [sc, document.getElementById('docBody'), document.getElementById('reader')]) if (e && e.scrollWidth > e.clientWidth + 1) R.push('it runs ' + (e.scrollWidth - e.clientWidth) + ' off the side');
+  return { R, n: document.querySelectorAll('#docBody ' + q).length, scrolls: [sc, document.getElementById('reader')].some(e => e && e.scrollHeight > e.clientHeight + 1), beside: kitBeside(), vp: v.left >= -1 && v.top >= -1 && v.bottom <= innerHeight + 1 && v.right <= document.getElementById('reader').getBoundingClientRect().left + 1 }; };
+
+async function momentHalf(H) { const F = [], J = JSON.stringify, T0 = TOASTER(), step = id => T0.steps.find(s => s.id === id);
+  /* 4 · which packs load it, and what is kept */
+  const kept = [], KEPT = () => { heroName = 'Ana'; save(); return [Object.keys(localStorage).filter(k => k !== SK('log')).sort().join(), localStorage.getItem(SK('1')).replace(/"(t|ts|at|when|seen|last\w*)":[\d.]+/g, '')].join(' | '); };
+  for (const [what, o] of [['a pack with lines and no moments', { bare: true }], ['a pack with both', {}]]) { const { pp, err, asked } = await open(H, o), hit = asked.filter(u => /engine\/moments\.js/.test(u)).length; if (hit !== (o.bare ? 0 : 1)) F.push(what + ' asked for engine/moments.js ' + hit + ' times'); if (o.bare && await pp.evaluate(() => typeof momentDoc !== 'undefined')) F.push(what + ' has moments all the same');
+    if (!o.bare) await pp.evaluate(ENTER).then(() => pp.evaluate(() => { docOpen('toaster'); document.querySelector('[data-go]').click(); document.querySelector('[data-go=burned]').click(); save(); document.getElementById('docClose').click(); world = PL.home; px = fx = PL.spawn[0]; py = fy = PL.spawn[1]; })).catch(e => F.push('a moment played through threw: ' + e.message.split('\n')[0]));
+    kept.push(await pp.evaluate(KEPT)); if (err.length) F.push(what + ' threw: ' + err[0]); const far = asked.filter(u => !/^(file|data|blob):/.test(u)); if (far.length) F.push(what + ' asked for ' + far[0]); await pp.close(); }
+  if (kept[0] !== kept[1]) { let i = 0; while (kept[0][i] === kept[1][i]) i++; F.push('with a moment played through, what is saved is not what it was: …' + kept[1].slice(Math.max(0, i - 60), i + 60) + ' where it was …' + kept[0].slice(Math.max(0, i - 60), i + 60)); }
+  { const bad = TOASTER(); bad.id = 'bad'; bad.steps[2].clock = '8:01'; const { pp } = await open(H, { moments: [bad, TOASTER()] }), r = await pp.evaluate(() => ({ ids: MO.list.map(m => m.id), log: mqLog.filter(l => J(l).indexOf('moment') >= 0).length, all: J(mqLog), J: 0 })).catch(() => pp.evaluate(() => ({ ids: MO.list.map(m => m.id), all: JSON.stringify(mqLog) })));
+    if (J(r.ids) !== '["toaster"]') F.push('a bad moment beside a good one left ' + J(r.ids)); if ((r.all.match(/"msg":"clock: moment bad/g) || []).length !== 1) F.push('a bad moment is not said once in the log');
+    await pp.evaluate(ENTER); await pp.evaluate(() => docOpen('ghost')); const g = await pp.evaluate(() => [document.getElementById('docBody').textContent, !!MO.now].join()); if (!/nothing to decide/.test(g) || !/false$/.test(g)) F.push('a page that asks for a moment nobody wrote says ' + g); await pp.close(); }
+  /* 5 to 12 */
+  const { pp, err, refused } = await open(H, { voices: VOICES }), look = () => pp.evaluate(LOOK), say = m => F.push(m), press = q => pp.evaluate(s => { const b = document.querySelector('#docBody ' + s); if (!b) throw new Error('no ' + s); b.click(); }, q), op = () => pp.evaluate(() => docOpen('toaster')), shut = async () => { await pp.evaluate(() => document.getElementById('docClose').click()); await pp.waitForTimeout(40); };
+  await pp.evaluate(ENTER); const home = await look(), store = () => pp.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => k !== SK('log') && k !== SK('lang') && k !== SK('drawers')).sort().map(k => [k, localStorage.getItem(k)])));
+  const st0 = await store(), names = { en: { you: ['You', 'you', ' to '], chispa: 'Chispa' }, es: { you: ['Tú', 'ti', ' a '], chispa: 'Chispa' } }; Object.values(FOLK).forEach(f => { names.en[f[0]] = f[1]; names.es[f[0]] = f[2]; });
+  const wants = (v, id, l, how) => { const s = step(id), nm = names[l], who = q => (q[0] === 'you' ? nm.you[0] : nm[q[0]]) + nm.you[2] + (q[1] === 'you' ? nm.you[1] : nm[q[1]]), L = LINESOF().lines; if (v.clock !== s.clock || v.head.indexOf(s.clock) !== 0) say(how + ' the time is ' + J(v.head) + ', and it is ' + s.clock); if (s.ask && v.head.indexOf(s.ask[l]) < 0) say(how + ' the question is not asked: ' + J(v.head));
+    if (v.tell !== (s.tell ? s.tell[l] : '')) say(how + ' what came of it reads ' + J(v.tell)); const want = [...(s.say || []), ...(s.board || []).map(b => ['', '', b[0], b[1][l]]), ...s.choices.filter(c => c.say).map(c => c.say)]; if (J(v.lines.map(q => q.id)) !== J(want.map(q => q[2]))) say(how + ' the lines are ' + J(v.lines.map(q => q.id)));
+    else want.forEach((q, i) => { const g = v.lines[i], w = L.find(z => z.id === q[2]); if (q[0] && g.who.indexOf(who(q)) !== 0) say(how + ' the line ' + q[2] + ' says ' + J(g.who) + ', and it is ' + who(q)); if (J(g.ja) !== J(w.parts)) say(how + ' the line ' + q[2] + ' is written ' + J(g.ja)); if (g.mean.indexOf(w.mean[l]) !== 0 || q[3] && g.mean.indexOf(q[3]) < 0) say(how + ' the line ' + q[2] + ' means ' + J(g.mean)); });
+    if (v.kana.length) say(how + ' there is Japanese with no sound beside it: ' + J(v.kana)); if (J(v.go) !== J(s.choices.map(c => [c.to, c.act[l]]))) say(how + ' the choices are ' + J(v.go)); if (J(v.show.slice().sort()) !== J((s.show || []).slice().sort())) say(how + ' the room shows ' + J(v.show)); if (!v.on) say(how + ' the keyboard is not on the page\'s time');
+    const at = new Map((s.at || []).map(a => [a[0], a])); v.people.forEach((p, i) => { const a = at.get(p.split(',')[0]), h = home.people[i].split(','); if (a) { h[4] = a[1]; h[6] = a[2]; h[3] = h[5] = true; } if (p !== h.join()) say(how + ' a person stands ' + p + ', and it is ' + h.join()); }); if (v.grid !== home.grid) say(how + ' the floor\'s squares are not what they were'); if (v.me !== home.me) say(how + ' the player is not as he was: ' + v.me);
+    if (/\b(right answer|wrong|correct|mistake|points|streak|score|slip)\b|\b(correcto|incorrecto|puntos|racha|fallaste)\b/i.test(v.text)) say(how + ' the page judges: ' + v.text.match(/\b(right answer|wrong|correct|mistake|points|streak|score|slip|correcto|incorrecto|puntos|racha|fallaste)\b/i)[0]); };
+  const same = (a, b, how) => ['people', 'grid', 'me', 'show', 'bar'].forEach(k => { if (J(a[k]) !== J(b[k])) say(how + ' the ' + k + ' is not as it was: ' + J(b[k]).slice(0, 160)); });
+  for (const l of ['en', 'es']) { await pp.evaluate(q => { lang = q; applyLang(); }, l); await op(); let v = await look(); const at = 'in ' + l + ', ';
+    wants(v, 'arrive', l, at + 'at the start'); if (v.note !== T0.note[l]) say(at + 'the first page does not say that nobody has listened to the lines: ' + J(v.note)); if (v.back.length) say(at + 'the first page has a way back to nowhere'); if (v.bar !== 'true,true') say(at + 'a moment\'s page still offers Copy and Download');
+    await press('[data-go=choose]'); const ch = await look(); wants(ch, 'choose', l, at + 'choosing'); if (J(ch.people) !== J(v.people) || ch.clock !== v.clock) say(at + 'the page turned moved the clock or a person'); if (ch.back.length !== 1) say(at + 'choosing, there are ' + ch.back.length + ' ways back');
+    for (const c of step('choose').choices) { await press('[data-go=' + c.to + ']'); v = await look(); wants(v, c.to, l, at + 'after ' + c.to); if (J(v.back.map(b => b[0])) !== '["one","start"]' || v.back[0][1].indexOf('8:06') < 0) say(at + 'after ' + c.to + ' the ways back are ' + J(v.back));
+      await press('[data-back=one]'); const b = await look(); if (J(b) !== J(ch)) say(at + 'back from ' + c.to + ' the page or the room is not what it was before the choice'); }
+    await press('[data-go=burned]'); await press('[data-back=start]'); wants(await look(), 'arrive', l, at + 'back at the start'); await press('[data-go=choose]'); await press('[data-back=one]'); wants(await look(), 'arrive', l, at + 'a page back'); await shut(); same(home, await look(), at + 'closed,'); }
+  /* 8 · the language, changed while it is open */
+  await op(); await press('[data-go=choose]'); await press('[data-go=burned]'); await pp.evaluate(() => { lang = 'en'; applyLang(); }); const en = await look(); wants(en, 'burned', 'en', 'with the language changed while it is open,'); if (en.title !== 'The toaster') say('with the language changed while it is open the title is ' + J(en.title));
+  await pp.evaluate(() => { window.__b = document.getElementById('langQuick') || document.getElementById('optEs'); document.getElementById('settings') && (document.getElementById('settings').hidden = false); for (let e = document.getElementById('optEs').parentElement; e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; document.getElementById('optEs').focus(); document.getElementById('optEs').click(); }); if (await pp.evaluate(() => document.getElementById('optEs').getClientRects().length && document.activeElement.id !== 'optEs')) say('changing the language on a panel took the keyboard off its button'); await pp.evaluate(() => { document.getElementById('settings') && (document.getElementById('settings').hidden = true); lang = 'en'; applyLang(); });
+  /* 6 · nothing moves by itself */
+  const b0 = await look(); await pp.waitForTimeout(10000); const b1 = await look(); ['clock', 'text', 'people', 'show', 'grid', 'me'].forEach(k => { if (J(b0[k]) !== J(b1[k])) say('ten seconds with nothing pressed, and the ' + k + ' is another'); });
+  /* 10 · every way out */
+  const outs = { Escape: () => pp.keyboard.press('Escape'), 'another page opened over it': () => pp.evaluate(() => docOpen('moplain')), 'the page put away by the engine': () => pp.evaluate(() => { document.getElementById('reader').hidden = true; }) };
+  for (const how of Object.keys(outs)) { await outs[how](); await pp.waitForTimeout(60); const v = await look(); same(home, v, 'after ' + how); if (how === 'Escape' && v.open) say('Escape did not close the page'); await shut(); await op(); wants(await look(), 'arrive', 'en', 'opened again after ' + how + ','); await press('[data-go=choose]'); await press('[data-go=burned]'); }
+  await op(); wants(await look(), 'arrive', 'en', 'opened again over itself,'); await shut(); same(home, await look(), 'opened over itself and closed,');
+  /* 9 · the keyboard */
+  await op(); await pp.keyboard.press('Tab'); for (let i = 0; i < 12 && !await pp.evaluate(() => document.activeElement.dataset.go); i++) await pp.keyboard.press('Tab'); await pp.keyboard.press('Enter'); await pp.keyboard.press('Enter'); await pp.keyboard.press('Space'); await pp.waitForTimeout(60); wants(await look(), 'choose', 'en', 'by the keyboard, Enter and then Enter and Space again,'); if (await pp.evaluate(() => document.getElementById('paperScroll').scrollTop)) say('a turned page is not shown from its top'); await shut();
+  /* 11 · the player on a square somebody moves to */
+  await pp.evaluate(() => { px = fx = 5; py = fy = 4; }); const h2 = await look(); await op(); await press('[data-go=choose]'); await press('[data-go=burned]'); const hv = await look(), sq = hv.people.map(p => { const q = p.split(','); return q[4] + ',' + q[6]; }).concat('5,4'), nico = hv.people.find(p => /^monico/.test(p)).split(','); if (new Set(sq).size !== sq.length) say('with the player on a square somebody moves to, two stand on one: ' + J(sq)); if (Math.abs(nico[4] - 5) + Math.abs(nico[6] - 4) !== 1) say('with the player on his square, Nico stands at ' + nico[4] + ',' + nico[6] + ', which is not beside it'); await shut(); same(h2, await look(), 'closed with the player on that square,'); await pp.evaluate(ENTER);
+  /* 7 · it fits */
+  for (const [w, h, vs] of [[1280, 680, 'on'], [1280, 680, 'off'], [1280, 680, 'late'], [1440, 790, 'on'], [1440, 790, 'off'], [1440, 790, 'late'], [1160, 680, 'on'], [1159, 680, 'on'], [390, 844, 'off']]) for (const l of ['en', 'es']) { const at = 'at ' + w + ' by ' + h + ' in ' + l + ', voice ' + vs + ', '; await pp.setViewportSize({ width: w, height: h }); await pp.evaluate(([q, v]) => { lang = q; applyLang(); window.__voices(v); }, [l, vs === 'on' ? VOICES : NETONLY]); await op(); const box = w >= 1160 && h > 600, tight = w >= 1280;
+    const fit = async (q, n, what) => { const r = await pp.evaluate(FITS, q); if (r.n !== n) say(at + what + ' there are ' + r.n + ' of ' + q); if (r.beside !== box) say(at + 'the page ' + (r.beside ? 'stands beside the room' : 'covers the room')); if (box && !r.vp) say(at + what + ' the room is not whole beside the page'); if (tight && r.R.length) say(at + what + ' not in view: ' + r.R.join('; ')); if (!tight) r.R.filter(m => /side|cut|high/.test(m)).forEach(m => say(at + what + ' ' + m)); if (tight && q !== '[data-back]' && r.scrolls) say(at + what + ' the page scrolls'); };
+    if (vs === 'late') { await pp.waitForTimeout(1000); await pp.evaluate(v => window.__voices(v), VOICES); }
+    await fit('[data-go]', 1, 'the first page:'); await pp.evaluate(v => window.__voices(v), vs === 'on' ? VOICES : NETONLY); await press('[data-go=choose]'); if (vs === 'late') { await pp.waitForTimeout(1000); await pp.evaluate(v => window.__voices(v), VOICES); }
+    await fit('[data-choice]', 3, 'choosing:'); for (const c of ['burned', 'noted', 'cake']) { await press('[data-go=' + c + ']'); await fit('[data-back]', 2, 'after ' + c + ':'); await press('[data-back=one]'); } await shut(); }
+  { const st1 = await store(); let i = 0; while (st1[i] && st1[i] === st0[i]) i++; if (st1 !== st0) say('what the device keeps is not what it was before the moments: …' + st1.slice(Math.max(0, i - 60), i + 80) + ' where it was …' + st0.slice(Math.max(0, i - 60), i + 80)); } if (refused.length) say('the page\'s own security rule refused something: ' + refused[0]); if (err.length) say('a moment threw: ' + err[0]); await pp.close(); return F; }
+
+async function browserHalf(H) { return [...await besideHalf(H), ...await momentHalf(H)]; }
 module.exports = browserHalf;
-Object.assign(module.exports, { LINESOF, open });
+Object.assign(module.exports, { LINESOF, TOASTER, ROOM, FOLK, nodeHalf, open });
 
 if (require.main === module) (async () => {
-  const args = process.argv.slice(2), i = args.indexOf('--index'), F = [];
+  const args = process.argv.slice(2), i = args.indexOf('--index'), F = nodeHalf();
   if (i >= 0) { const { chromium } = require('playwright-core');
     const C = [process.env.CHROMIUM_PATH, '/opt/pw-browsers/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
     let exe; try { const p = chromium.executablePath(); if (p && fs.existsSync(p)) exe = p; } catch (e) {}
@@ -143,6 +314,6 @@ if (require.main === module) (async () => {
       try { F.push(...await browserHalf({ browser, file, boot })); } catch (e) { F.push('the check itself threw: ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
       await browser.close(); } }
   F.forEach(m => console.log('FAIL: ' + m));
-  console.log(F.length ? '\n' + F.length + ' thing(s) wrong with the moments.' : 'OK — a page beside a world, and the small card of a line.');
+  console.log(F.length ? '\n' + F.length + ' thing(s) wrong with the moments.' : 'OK — a moment to decide: ' + (i >= 0 ? 'the rules, the page beside a world, and all the ways through in a browser.' : 'the rules (no browser was asked; --index <shell> asks it).'));
   process.exitCode = F.length ? 1 : 0;
 })();

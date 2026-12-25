@@ -45,10 +45,10 @@ function docBeside(on){const r=$("reader");if(!r||!on&&!r.dataset.beside)return;
   if(on){r.dataset.beside="1";
     if(!besideSheet){try{besideSheet=new CSSStyleSheet();besideSheet.replaceSync(`@media (min-width:${BESIDEAT}px){
       .settings.reader[data-beside]{inset:0 0 0 auto;width:${BESIDEW};box-sizing:border-box;padding:10px 10px 10px 0;background:none;}
-      .reader[data-beside] .paper{max-width:none;padding:14px 16px 10px;}
+      .reader[data-beside] .paper{max-width:none;padding:12px 16px 8px;}
       .reader[data-beside] .staple,.reader[data-beside] .dsub:empty{display:none;}
       .reader[data-beside] .paper h2{margin:0 0 4px;}
-      .reader[data-beside] .docbar{margin-top:8px;padding-top:8px;}
+      .reader[data-beside] .docbar{margin:4px 0 0;padding:7px 0 0;}
       ${BESIDEON} .wrap{max-width:min(760px,calc(100vw - ${BESIDEW} - 20px));margin-right:0;margin-left:max(0px,calc((100vw - ${BESIDEW} - 780px)/2));}
       ${BESIDEON} :is(#talk,#serve,#read){visibility:hidden;}}`);
       document.adoptedStyleSheets=[...document.adoptedStyleSheets,besideSheet];}catch(e){besideSheet=null;}}}   /* a browser that makes no sheet shows the page as any other */
