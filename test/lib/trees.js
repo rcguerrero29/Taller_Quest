@@ -12,23 +12,30 @@
       each of the four sides, and every square round it can be walked; the motorbike may not be left on it.
    4. THE LOOK follows the calendar, each look on its first and its last day; with the seasons switched off it is the look named `always`; with
       a season picked by name, the look of the day that season begins, or of today when it has no days; and a new look is drawn by the next frame.
-   5. IN 3D it is one thing on its own square, as tall as its file, its leaves in full near the camera within 60 frames and as cards afar, the
-      same trunk both times; the hour of the day tints its trunk and its leaves.
+   5. IN 3D it is one thing on its own square, as tall as its file, its leaves in full near the camera within 60 frames and light afar, the
+      same trunk both times; the hour of the day tints its trunk and its leaves. Where the light leaves take over from the full ones, painted
+      alone at that distance and small patch by small patch, the two look the same, for a bunch of many flowers and for a plain leaf.
    6. HE IS SEEN PAST IT. In each of the camera's four turns, one and two squares behind it, its trunk and its leaves are see-through, and one
-      skin of them, drawn after a skin that writes depth alone; in front of it, beside it and away from it, it is solid.
+      skin of them, drawn after a skin that writes depth alone, and the leaves are the light ones; in front of it, beside it and away from it, it is
+      solid, and so beside a crown wider than a square.
    7. THE FLAT CAMERAS AND THE MAP show it, in the colour of its leaves, and bare where the look has none, as does the directory look of the map.
-   8. A FILE THAT IS NOT THERE, is not a plant, has a fault, is too long, or never comes: no tree, its square open again, one line that says
-      why, and the tree beside it stands; opened from a file on the disk, where nothing can be fetched, the same, and no red.
+   8. A FILE THAT IS NOT THERE, is not a plant, has a fault, is too long, is sent on to another address, or never comes: no tree, its square open again, one line that says
+      why, and the tree beside it stands; opened from a file on the disk, where nothing can be fetched, the same, and no red. While the files are
+      on their way its square is shut and a bare trunk stands on it, in 3D and in the flat cameras.
    9. OFF WHERE NOTHING ASKS. With no TREES the letter is not solid, nothing is fetched, and the rows, the steps, the flat cameras' pictures
       and the 3D scene are the base's; and a declaration with a fault stands no tree, says so once, and leaves the same.
    The faults planted, each alone in a copy, are at the foot of the file. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..'), HOST = 'http://trees.test/', sh = v => JSON.stringify(v), clone = v => JSON.parse(sh(v));
+const LOOKOFF = 18;   /* how far a patch of the light leaves may be off the full ones, of 255 */
 const N = 24, ROWS = Array.from({ length: N }, (_, y) => Array.from({ length: N }, (_, x) => x && y && x < N - 1 && y < N - 1 ? '.' : '#').join('')), AT = [12, 12];
 /* three small plants: in leaf, in another colour, and bare */
 const plant = (kind, c) => ({ kind, category: 'flora', height: 2, leafTypes: c ? ['oval_leaf_1'] : [], parts: [{ s: 'cyl', rt: 0.08, rb: 0.16, h: 1, y: 0.5, c: '#6B4A34' }, { s: 'cyl', rt: 0.03, rb: 0.06, h: 0.9, x: 0.2, y: 1.3, rz: -0.5, c: '#6B4A34' }]
   .concat(c ? [{ s: 'leaf_fill', leaf: 'oval_leaf_1', mode: 'canopy', shape: 'sph', r: 0.9, sy: 0.6, lsc: 0.34, count: 220, seed: 7, y: 1.45, c, cb: c }] : []) });
 const PINK = '#F06AA0', GREEN = '#3FA046', PLANTS = { pink: plant('pink', PINK), green: plant('green', GREEN), bare: plant('bare', null) };
+/* a wide crown of bunches of many flowers, and one of plain leaves, for sentences 5 and 6 */
+const wide = (kind, leaf, c, cb, n, lsc) => ({ kind, category: 'flora', height: 2, leafTypes: [leaf], parts: [{ s: 'cyl', rt: 0.08, rb: 0.16, h: 1.1, y: 0.55, c: '#4A3230' }].concat([0, 1, 2, 3, 4, 5].map(i => ({ s: 'leaf_fill', leaf, mode: 'branch', shape: 'sph', pts: [[0, 1.05, 0], [Math.cos(i * 1.047) * 0.45, 1.5, Math.sin(i * 1.047) * 0.45], [Math.cos(i * 1.047) * 0.95, 1.25, Math.sin(i * 1.047) * 0.95]], r: 0.16, droop: 0.5, count: n, lsc, seed: 31 + i, preserveRelY: true, c, cb }))) });
+Object.assign(PLANTS, { flowers: wide('flowers', 'blossom_cluster_1', '#F7B0CB', '#88163C', 30, 0.25), leaves: wide('leaves', 'oval_leaf_1', '#4C9A3E', '#24531F', 40, 0.3) });
 const LOOKS = { pink: { file: 'content/plants/pink.json', from: [3, 1], to: [5, 31] }, green: { file: 'content/plants/green.json', from: [6, 1], to: [11, 30] }, bare: { file: 'content/plants/bare.json', from: [12, 1], to: [2, 29] } };
 const tree = more => Object.assign({ x: AT[0], y: AT[1], always: 'pink', looks: clone(LOOKS) }, more || {});
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), fromGit = ref => f => execFileSync('git', ['show', ref + ':' + f], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -66,13 +73,24 @@ function inPage() {
   /* `n` frames of the 3D camera, the last one's draw calls counted and none of them painted */
   window.__see = (n, q) => { if (q !== undefined) { T3.yaw = q * Math.PI / 2; T3.turn = null; } for (let i = 0; i < (n || 1); i++) { __tick(16); if (T3.renderer && !T3.renderer.__still) { T3.renderer.__still = T3.renderer.render; T3.renderer.render = (s, c) => { s.updateMatrixWorld(); c.updateMatrixWorld(); }; } draw3d(); } };
   window.__trees = () => T3.group.children.filter(o => o.userData.tree !== undefined);
-  window.__tris = m => m.geometry.attributes.position.count / 3;
+  window.__tris = m => (m.geometry.index || m.geometry.attributes.position).count / 3;
   window.__leaves = m => m.children.filter(k => k.userData.leaves);
   /* a flat camera's whole picture with nobody in it and no hour over it */
   window.__flat = (k, x, y) => { const kept = [drawPerson, drawAmbient, drawDaylight, drawWindows]; drawPerson = drawAmbient = drawDaylight = drawWindows = () => {}; camMode = k; __put(x, y); __draw(); [drawPerson, drawAmbient, drawDaylight, drawWindows] = kept; return ctx.getImageData(0, 0, cv.width, cv.height).data; };
   /* how many pixels of a picture are near a colour */
   window.__near = (D, hex) => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); let n = 0; for (let i = 0; i < D.length; i += 4) if (Math.abs(D[i] - c[0]) + Math.abs(D[i + 1] - c[1]) + Math.abs(D[i + 2] - c[2]) < 90) n++; return n; };
   window.__map = dir => { const s = 12, W = WORLDS.wk, c = document.createElement('canvas'); c.width = c.height = W.W * s; const g = c.getContext('2d', { willReadFrequently: true }); if (dir) planDirectory(g, { s, W: W.W, H: W.H, rows: W.rows, world: 'wk', zoom: 1, mark: 1, outlines: [] }); else for (let y = 0; y < W.H; y++) for (let x = 0; x < W.W; x++) planTile(g, W, x, y, x * s, y * s, s, { '.': '#D5D2C6' }); return g.getImageData(0, 0, c.width, c.height).data; };
+}
+/* IN A PAGE: a tree's full and light leaves, each painted alone with its trunk where the one takes over from the other, as large as on a window 900 high, and
+   compared in patches of 6 by 6: how far the colour of a patch is off, on the mean, of 255, and how much ground the light one covers of the full one's */
+function lookSame(q) {
+  const N = 240, H = 900, R = window.__lookR = window.__lookR || new THREE.WebGLRenderer({ alpha: true, preserveDrawingBuffer: true }), far = Math.hypot(T3CAMD, T3CAMH), D = PLANTVIEW.farFrom, C = window.__lookC = window.__lookC || document.createElement('canvas');
+  R.setSize(N, N, false); R.setClearColor(0, 0); C.width = C.height = N; const cam = new THREE.PerspectiveCamera(T3FOV, 1, 0.1, 60); cam.setViewOffset(H, H, (H - N) / 2, (H - N) / 2, N, N); cam.position.set(0, 1.2 + T3CAMH * D / far, T3CAMD * D / far); cam.lookAt(0, 1.2, 0);
+  const S = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(3, 6, 4); S.add(new THREE.AmbientLight(0xffffff, 0.6), sun);
+  const paint = k => { const g = new THREE.Group(), at = u => new THREE.Mesh(u.geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); g.add(at(q.m), at(k)); S.add(g); R.render(S, cam); S.remove(g); const c = C.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, N, N); c.drawImage(R.domElement, 0, 0); return c.getImageData(0, 0, N, N).data; };
+  if (!q.near || !q.far) return null; const a = paint(q.near), b = paint(q.far), B = 6; let sum = 0, n = 0, ca = 0, cb = 0; for (let i = 3; i < a.length; i += 4) { ca += a[i] > 127; cb += b[i] > 127; }
+  for (let y = 0; y < N; y += B) for (let x = 0; x < N; x += B) { const e = [0, 0, 0]; let on = 0; for (let v = 0; v < B; v++) for (let u = 0; u < B; u++) { const i = 4 * ((y + v) * N + x + u); on += a[i + 3] + b[i + 3]; for (let j = 0; j < 3; j++) e[j] += (a[i + j] * a[i + 3] - b[i + j] * b[i + 3]) / 255; } if (on) { n++; sum += Math.hypot(...e) / B / B; } }
+  return { off: sum / Math.max(1, n), cover: cb / Math.max(1, ca), patches: n };
 }
 async function openPage({ browser, file, boot, decl, more, engine, files, disk }) {
   const { packOwnOut } = require('./bike-boot.js'), pp = await browser.newPage({ viewport: { width: 900, height: 700 } }), err = [], told = [], asked = [], rel = path.relative(ROOT, file).split(path.sep).join('/'), base = disk ? 'file://' + ROOT + '/' : HOST;
@@ -112,7 +130,8 @@ async function askPage(ctx, F, say) {
     /* 6 */
     const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]]; let asked = 0;
     for (let q = 0; q < 4; q++) { const [ux, uz] = DIR[q], at = (b, s) => [12 - ux * b + uz * s, 12 - uz * b + ux * s];
-      for (const [p, want, why] of [[at(1, 0), 1, 'right behind it'], [at(2, 0), 1, 'two squares behind it'], [at(-1, 0), 0, 'in front of it'], [at(0, 1), 0, 'beside it'], [at(6, 0), 0, 'six squares behind it'], [at(2, 4), 0, 'behind it and four to the side']]) { asked++; const r = await g.ev(([p, q]) => { __put(...p); __see(12, q); const m = __trees()[0], one = o => ({ o: o.material.transparent ? o.material.opacity : 1, r: o.renderOrder, w: o.material.depthWrite, first: o.children.some(k => k.userData.glass && k.visible && k.material.colorWrite === false && k.material.depthWrite && k.renderOrder < o.renderOrder && k.geometry === o.geometry) }); return [one(m), one(__leaves(m).find(l => l.visible))]; }, [p, q]);
+      for (const [p, want, why] of [[at(1, 0), 1, 'right behind it'], [at(2, 0), 1, 'two squares behind it'], [at(-1, 0), 0, 'in front of it'], [at(0, 1), 0, 'beside it'], [at(6, 0), 0, 'six squares behind it'], [at(2, 4), 0, 'behind it and four to the side']]) { asked++; const r = await g.ev(([p, q]) => { __put(...p); __see(12, q); const m = __trees()[0], one = o => ({ o: o.material.transparent ? o.material.opacity : 1, r: o.renderOrder, w: o.material.depthWrite, first: o.children.some(k => k.userData.glass && k.visible && k.material.colorWrite === false && k.material.depthWrite && k.renderOrder < o.renderOrder && k.geometry === o.geometry) }); const on = __leaves(m).filter(l => l.visible); return [one(m), Object.assign(one(on[0]), { n: on.length, tris: __tris(on[0]) })]; }, [p, q]);
+        if (r[1].n !== 1 || (want && r[1].tris !== far.leaves[0])) F.push('6 · he is seen past it: ' + why + ', the camera turned ' + q + ', it wears ' + r[1].n + ' crowns, of ' + r[1].tris + ' triangles, and see-through it is the light one of ' + far.leaves[0]);
         r.forEach((o, i) => { const what = '6 · he is seen past it: ' + why + ', the camera turned ' + q + ', its ' + (i ? 'leaves' : 'trunk'); if (want ? !(o.o <= 0.5) : o.o !== 1) F.push(what + (want ? ' hide him' : ' are see-through') + ' (' + o.o + ')'); else if (want && !(o.first && o.r >= 1500 && !o.w)) F.push(what + ' are glass many skins deep, or drawn before him: ' + sh(o)); }); } }
     if (await g.ev(() => T3.fail)) P('5', 'the 3D camera gave up');
     /* 7 */
@@ -122,10 +141,20 @@ async function askPage(ctx, F, say) {
     if (g.err.length) P('5', 'the page threw: ' + g.err[0].slice(0, 200)); say.push('one tree stood, looked past from ' + asked + ' places and turns, ' + near.leaves + ' triangles of leaves near and ' + far.leaves + ' afar, in full after ' + near.k + ' frames');
   } finally { await g.close(); }
 }
+/* 5 and 6 · the light leaves beside the full ones, and a crown wider than a square */
+async function askWide(ctx, F, say) { const told = []; for (const k of ['flowers', 'leaves']) { const g = await openPage(Object.assign({}, ctx, { decl: [tree({ always: 'a', looks: { a: { file: 'content/plants/' + k + '.json', from: [1, 1], to: [12, 31] } } })] })); try {
+    if (!await settled(g)) return; await g.ev('window.__same=' + lookSame); const r = await g.ev(() => { camSet('3d'); __put(12, 15); for (let i = 0; i < 40; i++) __see(1, 0); return __same(T3.group.userData.trees[0]); });
+    if (!r || r.patches < 100) F.push('5 · in 3D: the light and the full ' + k + ' could not be compared: ' + sh(r)); else { told.push(k + ' ' + r.off.toFixed(1)); if (r.off > LOOKOFF || Math.abs(r.cover - 1) > 0.12) F.push('5 · in 3D: where the light ' + k + ' take over they do not look like the full ones: ' + r.off.toFixed(1) + ' of 255 off a patch, ' + LOOKOFF + ' at most, and they cover ' + r.cover.toFixed(2) + ' of them'); }
+    if (k === 'flowers') for (let q = 0; q < 4; q++) for (const [b, s, want] of [[0, 1, false], [0, -1, false], [-1, 0, false], [1, 0, true]]) { const c = [1, 0, -1, 0], x = 12 - c[(q + 3) % 4] * b + c[q] * s, y = 12 - c[q] * b - c[(q + 3) % 4] * s, is = await g.ev(([x, y, q]) => { __put(x, y); __see(2, q); return !!__trees()[0].material.transparent; }, [x, y, q]); if (is !== want) F.push('6 · he is seen past it: a wide crown, he at ' + x + ',' + y + ' and the camera turned ' + q + ', is ' + (is ? 'see-through, and he is ' + (s ? 'beside' : 'in front of') + ' it' : 'solid, and he is behind it')); }
+    if (g.err.length) F.push('5 · the page threw: ' + g.err[0].slice(0, 200)); } finally { await g.close(); } } say.push('light and full leaves ' + told.join(' and ') + ' of 255 apart'); }
 /* 8 · files that do not come, or are not what they say */
-async function askFiles(ctx, F, say) { const one = (x, y, f) => ({ x, y, always: 'a', looks: { a: { file: 'content/plants/' + f + '.json', from: [1, 1], to: [12, 31] } } }), bad = { gone: undefined, words: '{"kind":"x"', wrong: Object.assign(plant('wrong', PINK), { script: 'x' }), long: '{"kind":"' + 'x'.repeat(300000) + '"}', cut: 'cut', never: 'never' }, K = Object.keys(bad);
-  const why = { gone: /404/, words: /not JSON|read/i, wrong: /script/, long: /long/, cut: /not fetched|could not/i, never: /in time/ };
-  const g = await openPage(Object.assign({}, ctx, { decl: K.map((k, i) => one(3 + i * 3, 5, k)).concat([one(12, 12, 'pink')]), files: bad, more: 'const __st=window.setTimeout;window.setTimeout=(f,ms,...a)=>__st(f,ms>=10000?300:ms,...a);' })); try {
+async function askFiles(ctx, F, say) { const one = (x, y, f) => ({ x, y, always: 'a', looks: { a: { file: 'content/plants/' + f + '.json', from: [1, 1], to: [12, 31] } } }), bad = { gone: undefined, words: '{"kind":"x"', wrong: Object.assign(plant('wrong', PINK), { script: 'x' }), long: '{"kind":"' + 'x'.repeat(300000) + '"}', cut: 'cut', moved: PLANTS.pink, never: 'never' }, K = Object.keys(bad);
+  const why = { gone: /404/, words: /not JSON|read/i, wrong: /script/, long: /long/, cut: /not fetched|could not/i, moved: /could not/i, never: /in time/ };
+  const g = await openPage(Object.assign({}, ctx, { decl: K.map((k, i) => one(3 + i * 2, 5, k)).concat([one(12, 12, 'pink')]), files: bad, 
+    /* the long wait is over when the check says so; and an address sent on answers as a browser does: an error to who asks for one, the other address's file to who follows */
+    more: 'const __st=window.setTimeout,__late=[];window.setTimeout=(f,ms,...a)=>ms>=10000?__late.push(f):__st(f,ms,...a);const __fe=window.fetch;window.fetch=(u,o)=>!/moved/.test(u)?__fe(u,o):o&&o.redirect==="error"?Promise.reject(new TypeError("sent on")):__fe(String(u).replace("moved","pink"),o);' })); try {
+    const wait = await g.ev(async x => { for (let i = 0; i < 100 && (typeof TREE === 'undefined' || !TREE.wk || TREE.wk.length > 2); i++) await new Promise(r => __st(r, 20)); if (typeof TREE === 'undefined') return null; const D = c => { const a = __flat(c, x, 7), L = TREE.wk, h = v => v.reduce((h, v) => (h * 31 + v) | 0, 7), one = h(a); TREE.wk = L.filter(t => t.x !== x || t.y !== 5); const two = h(__flat(c, x, 7)); TREE.wk = L; return one !== two; }; const flat = ['top', 'front', 'iso'].filter(c => !D(c)); camSet('3d'); __put(x, 7); __see(2, 0); const m = __trees().find(m => m.position.x === x + 0.5); return { shut: WORLDS.wk.grid[5][x] === TREEG, flat, d3: !!m && __tris(m) > 0 }; }, 3 + (K.length - 1) * 2);
+    if (wait && !(wait.shut && wait.d3 && !wait.flat.length)) F.push('8 · a file on its way: its square is ' + (wait.shut ? 'shut' : 'open') + (wait.d3 ? '' : ', and nothing stands on it in 3D') + (wait.flat.length ? ', nor is anything drawn by ' + wait.flat : '')); await g.ev(() => __late.forEach(f => f()));
     if (!await settled(g)) { F.push('8 · a file that is not there: the engine loads no trees'); return; }
     const r = await g.ev(n => ({ row: WORLDS.wk.rows[5], row0: WORLDS.wk.rows0[5], grid: WORLDS.wk.grid[5].join(''), good: WORLDS.wk.grid[12][12] === TREEG, up: TREE.wk.filter(t => t.plants).length, walk: (() => { world = 'wk'; return isSolid(3, 5); })() }), 0);
     if ([r.row, r.row0, r.grid].some(s => s !== ROWS[5]) || r.walk) F.push('8 · a file that is not there: its square stays shut: ' + r.row); if (!r.good || r.up !== 1) F.push('8 · a file that is not there: ' + r.up + ' trees stand, and it is the one whose file is good');
@@ -145,9 +174,9 @@ async function treesCheck({ browser, file, boot, node, base }) { const F = [], s
   if (base === undefined) { const i = process.argv.indexOf('--base'); base = i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'origin/main'; }
   /* the engine is the same whatever page is open, so it is asked with the game's own page and never again with another shell's */
   if (!node && file && path.resolve(file) !== path.join(ROOT, 'index.html')) { console.log('  COUNT-ONLY: a tree stood in a world: asked with the game\'s own page alone'); return F; }
-  askRules(F, say); askOffline(F, say); if (!node && browser) { const ctx = { browser, file, boot, base }; for (const [n, f] of [['3 to 7', askPage], ['8', askFiles], ['9', askOff]]) try { await f(ctx, F, say); } catch (e) { F.push(n + ' · the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); } }
+  askRules(F, say); askOffline(F, say); if (!node && browser) { const ctx = { browser, file, boot, base }; for (const [n, f] of [['3 to 7', askPage], ['5 and 6', askWide], ['8', askFiles], ['9', askOff]]) try { await f(ctx, F, say); } catch (e) { F.push(n + ' · the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); } }
   if (say.length) console.log('  COUNT-ONLY: a tree stood in a world: ' + say.join('; ')); return F; }
-module.exports = treesCheck;
+module.exports = treesCheck; treesCheck.lookSame = lookSame; treesCheck.LOOKOFF = LOOKOFF;
 
 if (require.main === module) (async () => {
   const args = process.argv.slice(2), arg = k => args.includes(k) ? args[args.indexOf(k) + 1] : undefined, node = args.includes('--node'); let browser, F;
@@ -162,4 +191,6 @@ if (require.main === module) (async () => {
    off and today's look worn (4) · 5 a look over the new year worn on no day of it (1) · 6 a plant with a fault stood (8) · 7 a refused tree's
    square left shut (8) · 8 no tree in the front camera (7) · 9 none on the map (7) · 10 every tree whole however far (5) · 11 a tree that never
    goes to glass (6) · 12 its leaves solid while its trunk is glass (6) · 13 no skin before the glass, so it is many leaves deep (6) · 14 a new day
-   that changes nothing in 3D (4) · 15 the letter solid where no world stands a tree (9) · 16 leaves that keep noon's colours at night (5). */
+   that changes nothing in 3D (4) · 15 the letter solid where no world stands a tree (9) · 16 leaves that keep noon's colours at night (5) ·
+   17 the light leaves drawn as the plant builder's cards (5) · 18 one mark on him enough for glass (6) · 19 the full leaves worn as glass (6) · 20 nothing on the square
+   while the files are on their way (8) · 21 an address sent on is followed (8). */

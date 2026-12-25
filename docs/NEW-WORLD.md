@@ -442,9 +442,9 @@ a look may run over the new year, and together they cover every day once (29 Feb
 `[1,1]` to `[12,31]`. It follows the game's seasons setting: on "auto" it wears today's look; with a season picked by name, the look
 of that season's first day; switched off, the look named by `always`. Its square is closed, to a person and to the motorbike, and
 every square round it is open, under its branches too. The 3D camera stands it whole while it is the nearest tree and within
-`PLANTVIEW.farFrom` of the camera, and as a light one otherwise; it is seen through where it hides the person you steer; the flat
+`PLANTVIEW.farFrom` of the camera, and as a light one that looks the same otherwise; it is seen through where it hides the person you steer; the flat
 cameras and the map draw something simple in its own colours. The files are fetched, only for a pack that names them, so three
-things are the pack's: they are the page's own files, its content policy lets the page fetch them (`connect-src 'self'`), and they
+things are the pack's (a bare trunk stands there until they are in): they are the page's own files, its content policy lets the page fetch them (`connect-src 'self'`), and they
 are in its service worker's list, or the tree does not stand offline. A page opened straight from a disk fetches nothing, so it
 stands no tree and says so. A file is read as data, never run, and held to the plant rules above; one that is missing or faulty stands no tree and says why
 (`CRIT tree: …`), and the world is whole without it. A declaration with any fault stands nothing. Say nothing and nothing changes.

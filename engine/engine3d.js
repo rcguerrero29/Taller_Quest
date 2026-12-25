@@ -643,10 +643,10 @@ function leafAxes(fwd,up,roll){const x=lfNorm(fwd);let u=up;
    lays `keep` of its leaves, each `grow` times as long so the crown stays as full, except a cloud of `few` leaves or fewer,
    which keeps them all as they are (the flowers of a bed are a few, and they are what is seen); and it leaves out the leaves on its
    innermost shell (those a canopy or a mound tucks inside itself, where no camera sees them from that far). A copy is drawn far once the camera is `farFrom` tiles from it or more. These are STARTING
-   numbers: they are settled by pictures of both, side by side at the game's camera from all four turns, and by measuring
+   numbers (the view called light is a stood tree's; grep "TREES IN 3D"): they are settled by pictures of both, side by side at the game's camera from all four turns, and by measuring
    on the owner's laptop and phone, before any plant enters a world. */
 const PLANTVIEW=Object.freeze({near:Object.freeze({keep:1,grow:1,inner:true,card:false}),far:Object.freeze({keep:0.6,grow:1.15,inner:false,card:true}),
-  farFrom:14,innerBelow:0.46,few:24});
+  light:Object.freeze({keep:1,grow:1,inner:true,card:"parts"}),farFrom:14,innerBelow:0.46,few:24});
 /* THE CLOUD, in its own frame: {pos, nor, k, idx}; k is how far up its leaf each corner is, already mixed with how high in the
    cloud the leaf sits, as the plant files do it. `o` is near or far (PLANTVIEW); a leaf left out still takes its numbers from
    the dice, so every leaf that stays is exactly where it is near */
@@ -655,11 +655,35 @@ const PLANTVIEW=Object.freeze({near:Object.freeze({keep:1,grow:1,inner:true,card
    leaf's own up, out of its face (a leaf's own normals curl both ways and average to almost nothing), its k at the foot the leaf's lowest, at the tip its highest, and the mean on the sides. Worked out
    once a shape and kept */
 const LEAFCARDS=new Map();
-function leafCard(name){if(LEAFCARDS.has(name))return LEAFCARDS.get(name);
+function leafCard(name,by){if(by==="parts")return leafParts(name);if(LEAFCARDS.has(name))return LEAFCARDS.get(name);
   const L=LEAFSHAPES[name],nv=L.v.length/3;let zl=0,ym=0,kl=1,kh=0,ks=0;
   for(let i=0;i<nv;i++){zl=Math.max(zl,Math.abs(L.v[3*i+2]));ym+=L.v[3*i+1]/nv;kl=Math.min(kl,L.k[i]);kh=Math.max(kh,L.k[i]);ks+=L.k[i]/nv;}
   const N=[0,1,0],v=[[-0.5,ym,0],[-0.25,ym,-zl],[0.25,ym,-zl],[0.5,ym,0],[0.25,ym,zl],[-0.25,ym,zl]];
   const card=Object.freeze({v:[].concat(...v),n:[].concat(...v.map(()=>N)),k:[kl,ks,ks,kh,ks,ks],i:[0,5,1,1,5,2,2,5,4,2,4,3]});LEAFCARDS.set(name,card);return card;} /* wound so its front faces its normal: a back face is lit as the other side */
+/* A LEAF MADE OF MANY PARTS, LIGHT (PLANTVIEW.light, mq-v402: a tree stood in a world, afar). One flat card for a whole bunch of
+   flowers reads as a sheet of paper, and one shade for all of it is the shade of its dark hearts. So each part of the shape (a petal: corners
+   joined by triangles) is ONE triangle: at the part's own middle, facing as it faces, of the same area and spread the same way, and shaded
+   from foot to tip as the part is. A part under a quarter of the largest is left out (a stem, a flower's heart, a bud), and what is left is darkened by
+   as much as they darkened the whole. A shape in one piece, or the rare one of a few large ones, is its card. Worked out once a shape and kept */
+const LEAFLIGHTS=new Map();
+function leafParts(name){if(LEAFLIGHTS.has(name))return LEAFLIGHTS.get(name);
+  const L=LEAFSHAPES[name],nv=L.v.length/3,up=Array.from({length:nv},(_,i)=>i),top=i=>{while(up[i]!==i)i=up[i];return i;},seen=new Map(),by=new Map(),at=i=>[L.v[3*i],L.v[3*i+1],L.v[3*i+2]];
+  for(let i=0;i<nv;i++){const k=at(i).map(v=>v.toFixed(4)).join();if(seen.has(k))up[top(i)]=top(seen.get(k));else seen.set(k,i);}
+  for(let t=0;t<L.i.length;t+=3){up[top(L.i[t+1])]=top(L.i[t]);up[top(L.i[t+2])]=top(L.i[t]);}
+  for(let t=0;t<L.i.length;t+=3){const r=top(L.i[t]);if(!by.has(r))by.set(r,[]);by.get(r).push([L.i[t],L.i[t+1],L.i[t+2]]);}
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],less=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  const P=[...by.values()].map(T=>{const c=[0,0,0],N=[0,0,0];let A=0,k=0;
+    const w=T.map(t=>{const [a,b,d]=t.map(at),x=lfCross(less(b,a),less(d,a)),s=Math.hypot(...x)/2;A+=s;k+=s*(L.k[t[0]]+L.k[t[1]]+L.k[t[2]])/3;for(let j=0;j<3;j++){c[j]+=s*(a[j]+b[j]+d[j])/3;N[j]+=x[j];}return s;});
+    return {T,w,A,k:k/A,c:c.map(v=>v/A),N};});
+  const most=Math.max(...P.map(p=>p.A)),big=P.filter(p=>p.A>=most/4&&Math.hypot(...p.N)>1e-6),mean=Q=>Q.reduce((v,p)=>v+p.A*p.k,0)/Q.reduce((v,p)=>v+p.A,0);
+  if(big.length<5){const c=leafCard(name);LEAFLIGHTS.set(name,c);return c;}
+  const off=mean(P)-mean(big),o={v:[],n:[],k:[],i:[]};
+  big.forEach(p=>{const n=lfNorm(p.N),U=lfNorm(lfCross(n,Math.abs(n[1])>0.9?[1,0,0]:[0,1,0])),W=lfCross(n,U);let xx=0,xy=0,yy=0,gx=0,gy=0;
+    p.T.forEach((t,q)=>t.forEach(i=>{const d=less(at(i),p.c),x=dot(d,U),y=dot(d,W),s=p.w[q]/3/p.A,e=L.k[i]-p.k;xx+=s*x*x;xy+=s*x*y;yy+=s*y*y;gx+=s*e*x;gy+=s*e*y;}));
+    const a=Math.sqrt(Math.max(xx,1e-9)),b=xy/a,d=Math.sqrt(Math.max(yy-b*b,1e-9)),D=(a*d)**2,sx=(gx*yy-gy*xy)/D,sy=(gy*xx-gx*xy)/D,foot=Math.atan2(-sy*d,-(sx*a+sy*b)),r=Math.sqrt(p.A/(a*d*3*Math.sqrt(3)/4));
+    for(let j=0;j<3;j++){const th=foot+j*Math.PI*2/3,x=r*a*Math.cos(th),y=r*(b*Math.cos(th)+d*Math.sin(th));o.i.push(o.k.length);
+      o.v.push(...p.c.map((v,q)=>v+U[q]*x+W[q]*y));o.n.push(...n);o.k.push(Math.max(0,Math.min(1,p.k+off+sx*x+sy*y)));}});
+  LEAFLIGHTS.set(name,o);return o;}
 /* TWO THINGS A CLOUD MAY SAY (the owner's confirmed goal of 2026-12-08), each read as the plant files' own viewer reads it:
      cutouts       balls where no leaf grows, [x, y, z, r] in the plant's own frame, so a flower set into the leaves shows: a
                    leaf is left out when its middle is inside 0.92 of a ball's radius or its tip inside 0.96 of it. The
@@ -674,7 +698,7 @@ function leafCloud(p,o){o=o||PLANTVIEW.near;if(p.count<=PLANTVIEW.few)o=Object.a
     hv=holes&&new THREE.Vector3(),inHole=(c,fwd,ls)=>{const f=lfNorm(fwd),mid=hv.set(c[0],c[1],c[2]).applyMatrix4(toPlant).toArray(),
       tip=hv.set(c[0]+f[0]*ls*0.48,c[1]+f[1]*ls*0.48,c[2]+f[2]*ls*0.48).applyMatrix4(toPlant).toArray();
     return holes.some(H=>Math.hypot(mid[0]-H[0],mid[1]-H[1],mid[2]-H[2])<H[3]*0.92||Math.hypot(tip[0]-H[0],tip[1]-H[1],tip[2]-H[2])<H[3]*0.96);};
-  const L=o.card?leafCard(p.leaf):LEAFSHAPES[p.leaf],V=L.v,N=L.n,K=L.k,I=L.i,vc=V.length/3,rnd=leafDice(p.seed===undefined?1:p.seed);
+  const L=o.card?leafCard(p.leaf,o.card):LEAFSHAPES[p.leaf],V=L.v,N=L.n,K=L.k,I=L.i,vc=V.length/3,rnd=leafDice(p.seed===undefined?1:p.seed);
   const pos=[],nor=[],k=[],idx=[],n=Math.max(1,Math.round(p.count*o.keep)),r=p.r,ax=r*(p.sx||1),ay=r*(p.sy||1),az=r*(p.sz||1),lsc=p.lsc*o.grow,GA=2.399963229728653;
   const put=(c,fwd,up,roll,ls,hr)=>{if(holes&&inHole(c,fwd,ls))return;const [bx,by,bz]=leafAxes(fwd,up,roll),base=pos.length/3;
     for(let i=0;i<vc;i++){const vx=V[3*i]*ls,vy=V[3*i+1]*ls,vz=V[3*i+2]*ls,nx=N[3*i],ny=N[3*i+1],nz=N[3*i+2];
@@ -740,11 +764,11 @@ function leafCloud(p,o){o=o||PLANTVIEW.near;if(p.count<=PLANTVIEW.few)o=Object.a
       if(o.inner||radF>=PLANTVIEW.innerBelow)put([ux*ax*radF,uy*ay*radF,uz*az*radF],fwd,[0,1,0],roll,ls,hr);}}
   return {pos,nor,k,idx};}
 /* ONE LEAF, in its own frame, a unit long */
-function leafOne(p,o){const L=o&&o.card?leafCard(p.leaf):LEAFSHAPES[p.leaf];return {pos:L.v.slice(),nor:L.n.slice(),k:L.k.slice(),idx:L.i.slice()};}
+function leafOne(p,o){const L=o&&o.card?leafCard(p.leaf,o.card):LEAFSHAPES[p.leaf];return {pos:L.v.slice(),nor:L.n.slice(),k:L.k.slice(),idx:L.i.slice()};}
 /* THE LEAVES OF A PLANT, baked like the shape builder bakes parts: every leaf placed and turned (YXZ) where its part says,
    a single leaf stretched too, and each corner coloured from its part's c and cb by its k. Hands back unindexed positions,
    normals and colours, ready for one geometry */
-function t3BakeLeaves(list,tint,at,o){tint=tint||tc;
+function t3BakeLeaves(list,tint,at,o,idx){tint=tint||tc;   /* given a list `idx`, each corner is handed back once and the triangles' corners are put in it: a third of the size, and less to draw */
   const m4=new THREE.Matrix4(),nm=new THREE.Matrix3(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),tr=new THREE.Vector3(),
     v=new THREE.Vector3(),c=new THREE.Color(),cb=new THREE.Color(),mix=[0,0,0],pos=[],nor=[],col=[];
   list.forEach(p=>{const g=p.s==="leaf_fill"?leafCloud(p,o):leafOne(p,o);
@@ -752,7 +776,8 @@ function t3BakeLeaves(list,tint,at,o){tint=tint||tc;
     if(p.s==="leaf_fill")sc.set(1,1,1);else sc.set(p.sx||1,p.sy||1,p.sz||1);   /* a cloud's sx, sy and sz are its axes, already laid */
     tr.set(p.x||0,p.y||0,p.z||0);m4.compose(tr,q,sc);nm.getNormalMatrix(m4);
     c.set(tint(p.c||"#888888"));cb.copy(c);if(p.cb)cb.set(tint(p.cb));
-    g.idx.forEach(i=>{v.set(g.pos[3*i],g.pos[3*i+1],g.pos[3*i+2]).applyMatrix4(m4);pos.push(v.x,v.y,v.z);
+    const n0=pos.length/3;if(idx)g.idx.forEach(i=>idx.push(n0+i));
+    (idx?g.k.map((_,i)=>i):g.idx).forEach(i=>{v.set(g.pos[3*i],g.pos[3*i+1],g.pos[3*i+2]).applyMatrix4(m4);pos.push(v.x,v.y,v.z);
       v.set(g.nor[3*i],g.nor[3*i+1],g.nor[3*i+2]).applyMatrix3(nm).normalize();nor.push(v.x,v.y,v.z);
       t3CornerMix(c,cb,g.k[i],at,mix);col.push(mix[0],mix[1],mix[2]);});});
   return {pos,nor,col};}
@@ -2752,54 +2777,64 @@ function t3StructHiders(hx,hz,ux,uz){const L=typeof STRUCT==="object"&&STRUCT[wo
     const t=t3StripNear(q.F,hx,hz,ux,uz);return t!==null&&t3Hides(q.top,t);})).map(o=>({x:hx,z:hz,h:o.t3Top,o}));}
 /* ---- TREES IN 3D (mq-v402, 2026-12-25; engine.js, grep "TREES STOOD IN A WORLD"; test/lib/trees.js) ----
    Each tree that stands is one mesh on its square, its trunk and branches, grown by the plant builder from the file of the look it wears
-   today, with its leaves as a child; grp.userData.trees keeps them: {m the mesh, t the tree, n its look, far the leaves as cards, near the
+   today, with its leaves as a child; grp.userData.trees keeps them: {m the mesh, t the tree, n its look, far the light leaves, near the
    leaves in full or null}.
    WHAT IT COSTS. A tree in full can be 130,000 triangles and a quarter of a second to grow, so:
-     afar      every tree wears its leaves as cards (PLANTVIEW.far), some 5,000 triangles with its trunk, and is made with the scene;
+     afar      every tree wears light leaves (PLANTVIEW.light: a petal is one triangle), some 12,000 triangles with its trunk, made with the scene.
+               They are the same leaves in the same places and shades, so where one takes over from the other nobody sees it;
      near      the ONE tree nearest the camera, while it is within PLANTVIEW.farFrom, wears them in full: that is the budget, one tree's leaves
                however many stand. They are grown one part of the plant a frame, begun T3TREES.early tiles before they are wanted, so no
-               frame carries them all, and the cards stay on until they are whole. It keeps them T3TREES.keep tiles past, so a step to and fro
+               frame carries them all, and the light ones stay on until they are whole. It keeps them T3TREES.keep tiles past, so a step to and fro
                does not flicker, and they are let go when another tree is the nearest.
-   SEEN PAST. A tree that stands between him and the camera goes to glass by the cutaway's own rule (t3Near, t3Reveal), at T3CROWNGLASS. A crown
-   is hundreds of leaves deep, and glass that deep is solid, so while it is glass a skin that writes depth and no colour is drawn before it and
-   only its nearest leaves show, as a shop's things do (grep "HE IS SEEN PAST IT").
-   A look that changes, by the day or by the seasons' switch, is seen by t3TreesStep, and the scene is made again. */
-const T3TREES=Object.freeze({early:3,keep:1,lo:0.25,part:0.85});
+   SEEN PAST. A tree that covers him from the camera goes to glass, at T3CROWNGLASS (t3Near, t3Reveal), and one he is only beside does not: it is asked
+   of the tree's own shape (t3TreeHiders). A crown is hundreds of leaves deep, and glass that deep is solid, so while it is glass a skin that writes
+   depth and no colour is drawn before it and only its nearest leaves show, as a shop's things do (grep "HE IS SEEN PAST IT"); and glass is always the
+   light leaves, since two skins of the full ones were a quarter of a million triangles.
+   A look that changes, by the day, by the seasons' switch or because its files have come, is seen by t3TreesStep, and the scene is made again. */
+const T3TREES=Object.freeze({early:3,keep:1,cell:0.16,near:4,body:Object.freeze([0.12,0.38,0.64,0.9,1.12]),side:0.2,most:8});
 function t3Trees(grp){const L=TREE[world];if(!L||!L.length)return;const all=grp.userData.trees=[];
-  L.forEach(t=>{const n=treeNow(t);if(!n)return;let m=null;try{m=t3PlantMesh(n.a,{},{world,x:t.x,y:t.y},PLANTVIEW.far);}catch(e){t3Note("tree "+t.at,e);}if(!m)return;
+  L.forEach(t=>{const n=treeNow(t);let m=null;try{m=t3PlantMesh(n.a,{},{world,x:t.x,y:t.y},PLANTVIEW.light);}catch(e){t3Note("tree "+t.at,e);}if(!m)return;
     m.position.set(t.x+0.5,0,t.y+0.5);m.rotation.y=-t.turn*Math.PI/2;Object.assign(m.userData,{tree:t.i,x:t.x,y:t.y});
-    const far=m.children.find(k=>k.userData.leaves)||null,b=new THREE.Box3().setFromBufferAttribute((far||m).geometry.attributes.position);
-    m.userData.crown={r:Math.max(-b.min.x,b.max.x,-b.min.z,b.max.z)*T3TREES.part,lo:far?b.min.y:0};   /* how far out and how low what can hide him reaches */
-    grp.add(m);all.push({m,t,n,far,near:null,job:null,on:false});});}
+    grp.add(m);all.push({m,t,n,far:m.children.find(k=>k.userData.leaves)||null,near:null,job:null,on:false,fill:null});});}
 /* the leaves in full, a part of the plant at a time: the same leaves, each where the whole plant has it, in one mesh of the tree's own leaf material */
-function* t3TreeLeaves(q){const at={world,x:q.t.x,y:q.t.y},B=[];let n=0;
-  for(const p of q.n.a.parts){if(p.s!=="leaf"&&p.s!=="leaf_fill")continue;const b=t3BakeLeaves([p],tc,at,PLANTVIEW.near);B.push(b);n+=b.pos.length;yield null;}
-  const geo=new THREE.BufferGeometry();[["position","pos"],["normal","nor"],["color","col"]].forEach(([k,f])=>{const a=new Float32Array(n);let i=0;B.forEach(b=>{a.set(b[f],i);i+=b[f].length;});geo.setAttribute(k,new THREE.BufferAttribute(a,3));});
-  const m=new THREE.Mesh(geo,q.far.material);m.userData={leaves:true};m.visible=false;return m;}
+function* t3TreeLeaves(q){const at={world,x:q.t.x,y:q.t.y},B=[];let n=0,ni=0;
+  for(const p of q.n.a.parts){if(p.s!=="leaf"&&p.s!=="leaf_fill")continue;const idx=[],b=t3BakeLeaves([p],tc,at,PLANTVIEW.near,idx);b.idx=idx;B.push(b);n+=b.pos.length;ni+=idx.length;yield null;}
+  const geo=new THREE.BufferGeometry(),I=new Uint32Array(ni);[["position","pos"],["normal","nor"],["color","col"]].forEach(([k,f])=>{const a=new Float32Array(n);let i=0;B.forEach(b=>{a.set(b[f],i);i+=b[f].length;});geo.setAttribute(k,new THREE.BufferAttribute(a,3));});
+  let v=0,i=0;B.forEach(b=>{b.idx.forEach(j=>{I[i++]=v+j;});v+=b.pos.length/3;});geo.setIndex(new THREE.BufferAttribute(I,1));
+  const m=new THREE.Mesh(geo,q.m.userData.leafSolid||q.far.material);m.userData={leaves:true};m.visible=false;return m;}
+/* which of its two crowns a tree wears */
+function t3TreeWear(q){if(!q.far)return;const full=q.on&&!q.m.userData.glassOn;if(q.near)q.near.visible=full;q.far.visible=!full;}
 /* every frame, once the camera is placed: which tree is in full, a part more of the one being grown, and whether any look has changed */
 function t3TreesStep(){const L=T3.group&&T3.group.userData.trees;if(!L)return;
   if(L.some(q=>treeNow(q.t)!==q.n)){t3Invalidate();return;}
   const c=T3.cam.position;let one=null,d1=Infinity;L.forEach(q=>{const d=Math.hypot(c.x-q.m.position.x,c.y,c.z-q.m.position.z);if(d<d1){d1=d;one=q;}});
   L.forEach(q=>{if(!q.far)return;const mine=q===one;
-    if(mine&&!q.near&&d1<PLANTVIEW.farFrom+T3TREES.early){q.job=q.job||t3TreeLeaves(q);const s=q.job.next();if(s.done){q.near=s.value;q.job=null;q.near.material=q.far.material;q.near.renderOrder=q.far.renderOrder;q.m.add(q.near);}}
+    if(mine&&!q.near&&d1<PLANTVIEW.farFrom+T3TREES.early){q.job=q.job||t3TreeLeaves(q);const s=q.job.next();if(s.done){q.near=s.value;q.job=null;q.m.add(q.near);}}
     if(!mine){q.job=null;if(q.near){q.m.remove(q.near);q.near.geometry.dispose();q.near=null;}}
-    q.on=mine&&!!q.near&&d1<PLANTVIEW.farFrom+(q.on?T3TREES.keep:0);
-    if(q.near)q.near.visible=q.on;q.far.visible=!q.on;});}
-/* the trees that hide you from the camera at (hx,hz) looking along (ux,uz) (t3Near's frame): one whose crown the way from you to the camera
-   passes through, over its foot and under its top, listed as t3StructHiders lists a structure */
+    q.on=mine&&!!q.near&&d1<PLANTVIEW.farFrom+(q.on?T3TREES.keep:0);t3TreeWear(q);});}
+/* where a tree is, as the small cells its trunk and its light leaves pass through, turned as it stands: worked out the first time he is near it */
+const t3TreeCell=(x,y,z)=>{const c=T3TREES.cell;return Math.floor(x/c)+","+Math.floor(y/c)+","+Math.floor(z/c);};
+function t3TreeFill(q){if(q.fill)return q.fill;const S=q.fill=new Set(),c=Math.cos(q.m.rotation.y),s=Math.sin(q.m.rotation.y);
+  [q.m,q.far].forEach(k=>{if(!k)return;const p=k.geometry.attributes.position,I=k.geometry.index,n=I?I.count:p.count,at=i=>{const j=I?I.getX(i):i;return [p.getX(j),p.getY(j),p.getZ(j)];};
+    for(let i=0;i<n;i+=3){const A=at(i),B=at(i+1),D=at(i+2),far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),w=Math.max(1,Math.ceil(Math.max(far(A,B),far(B,D),far(D,A))/T3TREES.cell));
+      for(let u=0;u<=w;u++)for(let v=0;u+v<=w;v++){const e=u/w,f=v/w,g=[0,1,2].map(o=>A[o]+(B[o]-A[o])*e+(D[o]-A[o])*f);S.add(t3TreeCell(g[0]*c+g[2]*s,g[1],g[2]*c-g[0]*s));}}});
+  return S;}
+/* how many of the marks on him, five heights by three across, a tree covers from the camera, he being at (hx,hz) and the camera along (ux,uz) */
+function t3TreeCovers(q,hx,hz,ux,uz){const dx=hx-q.m.position.x,dz=hz-q.m.position.z;if(Math.hypot(dx,dz)>T3TREES.near)return 0;const S=t3TreeFill(q);let n=0;
+  for(const y of T3TREES.body)for(const a of [-1,0,1])for(let t=0.1;t<T3TREES.near;t+=T3TREES.cell/2){const f=t/T3CAMD,s=a*T3TREES.side*(1-f);if(S.has(t3TreeCell(dx+ux*t+uz*s,y+(T3CAMH-y)*f,dz+uz*t-ux*s))){n++;break;}}
+  return n;}
+/* the trees that hide you from the camera (t3Near's frame), listed as t3StructHiders lists a structure: more than half of the fifteen marks, so leaves over one edge of him hide nobody */
 function t3TreeHiders(hx,hz,ux,uz){const L=T3.group&&T3.group.userData.trees;if(!L)return [];
-  return L.filter(({m})=>{const k=m.userData.crown,dx=m.position.x-hx,dz=m.position.z-hz;
-    for(let t=T3WAY.from;t<T3CAMD;t+=0.25)for(const s of [-T3TREES.lo,0,T3TREES.lo])if(Math.hypot(ux*t+uz*s-dx,uz*t-ux*s-dz)<k.r&&t3Hides(m.t3Top,t)&&k.lo<1+t*T3CAMH/T3CAMD)return true;
-    return false;}).map(({m})=>({x:hx,z:hz,h:m.t3Top,o:m}));}
-/* a tree to glass, or back: its trunk and its leaves, each with the skin drawn before it */
-function t3TreeGlass(o,cut){const u=o.userData;if(!cut&&!u.glassy)return;u.glassy=true;
-  [o].concat(o.children.filter(k=>k.userData.leaves)).forEach(k=>{const v=k===o?u:k.userData;
+  return L.filter(q=>t3TreeCovers(q,hx,hz,ux,uz)>=T3TREES.most).map(({m})=>({x:hx,z:hz,h:m.t3Top,o:m}));}
+/* a tree to glass, or back: its trunk and its light leaves, each with the skin drawn before it */
+function t3TreeGlass(o,cut){const u=o.userData;if(!cut&&!u.glassy)return;u.glassy=true;u.glassOn=cut;const q=T3.group.userData.trees.find(q=>q.m===o);
+  [o,q.far].forEach(k=>{if(!k)return;const v=k.userData;
     if(cut&&!v.first){const f=new THREE.Mesh(k.geometry,new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,side:k.material.side,forceSinglePass:true}));f.renderOrder=1498;f.userData={glass:true};k.add(f);v.first=f;}
     if(v.first)v.first.visible=cut;
     if(k===o)return;   /* the trunk's own two materials are t3Reveal's, as any object's are */
     if(cut&&!u.leafGlass){u.leafSolid=k.material;const c=u.leafGlass=k.material.clone();c.transparent=true;c.opacity=T3CROWNGLASS;c.depthWrite=false;c.forceSinglePass=true;T3.tintables.push(c);}   /* each skin once: the library would draw a see-through sheet's back and its front apart, and the skin before it has already chosen */
     k.material=cut?u.leafGlass:u.leafSolid;k.renderOrder=cut?1500:0;});
-  if(u.glass3)u.glass3.color.copy(u.solid3.color);}
+  t3TreeWear(q);if(u.glass3)u.glass3.color.copy(u.solid3.color);}
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
