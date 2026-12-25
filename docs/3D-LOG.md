@@ -2438,5 +2438,18 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   fewer. Laying his shirt over his thighs costs about half a millisecond of a frame for each person who walks, a whole one in a jacket, on the machine that builds this; today's body has no such work.
   The leg alone, against a colour nobody wears, 216 pictures of it from the front and behind, standing and walking: sewn a ten-millionth apart 21 pixels of light, sewn at one point none.
 - **Not done.** Heads tall and kinds of shirt are later parts, and so is the button. His arm meets his trunk in a step at the shoulder and keeps its dark ring at the elbow, as today's. The light stand-in and the flat card
-  keep today's shape, so he changes shape as one takes over. A joint a world moves by hand (`BODYREST`) moves the joint and not the rings. A sliver of an apron shows under a jacket on the motorbike, the jacket's lining
-  shows as a thin line where it folds over a thick thigh, and the slimmest body with the thickest legs shows a little trouser at the side of his shirt.
+  keep today's shape, so he changes shape as one takes over. A joint a world moves by hand (`BODYREST`) moves the joint and not the rings.
+- **Mended the same day, after somebody else had looked at both.** What he wears was asked in front and behind, in a shirt alone, and as he walked. Asked from eight sides, in an apron and a jacket, at the ends of his
+  height, width, limbs and length of shirt together, cloth came through cloth: as he walked up to 212 spots of 0.004 of a square of his shirt through his apron, 670 of his apron through his jacket, 118 of his trousers
+  through his shirt. Now the most is 23, 9 and 1.
+  - *Walking* (grep `WHERE ONE CLOTH LIES OVER ANOTHER`). Each garment was set out to his legs by itself. Now each is held clear of the one under it, point by point and between the points: `clothUnder` works out once a
+    body which triangle of the inner cloth lies under each point of the outer one. His shin is asked as well as his thigh, and a thigh thicker than the shirt is wide lets the shirt out at the side.
+  - *Riding and crouching* (`sitFit`, `clothNets`). The same, inner garment first, and a hem is smoothed along its neighbours, so no corner of a jacket is thrown out as a spike beside a thigh. A shirt under a jacket rides
+    up inside it. A crouch, which bent his waist and left his thighs to come through, now lays his clothes over them too.
+  - *Hair* (`plaitOver`). A plait hung where today's rounder chest is; on a wide person 78 to 86 in a hundred of its points were inside his shirt, today's 55. It lies on the chest that is there.
+  - *The jacket.* Its collar runs up from his chest in one curve (it stood out in a beak from the side), and its lining is drawn a hair behind its cloth (the two took turns along a fold, a pale line of dashes).
+  - *The one place.* What says which body people are drawn from was a plain name any file on the page could write over. It is kept inside `bodyStart` and `bodyStartSet`, which are constants.
+  - *The check* asks all of it: sentences 3, 5, 6 and 7 are wider and 10, his hair, is new. Fourteen more planted faults were seen red.
+- **What the mending costs.** A person of these bodies who walks takes about 0.7 of a millisecond of a frame, 1.4 in a jacket and an apron; the first step of all about a tenth of a second in both, once, as which cloth lies over which is worked
+  out; a crouch 6 to 9 milliseconds a frame while he moves. All on the machine that builds this, busy. Today's body has none of it.
+- **Still to be seen.** Bent, his knees truly stand before a hem, so what the check allows there is a number and not nothing. A short heavy fold of an apron can stand up over a knee, and a thin line of a jacket's lining shows under its hem beside a thigh.

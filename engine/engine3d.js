@@ -1805,7 +1805,7 @@ function t3SitCut(g,M,levels){
    once as he comes to the seat, moved only when his pose changes, so a rider sitting still costs nothing, and at 0 every piece is
    the very geometry it was made with again. Each piece it was made with is let go by the graphics card while the bent one is worn,
    so a body made again while he rides (his clothes changed) leaves nothing behind (t3Dispose disposes what is worn) */
-function t3SitCloth(B,k){const U=B.userData,sp=U.joints.spine,H=U.skel.build.height;
+function t3SitCloth(B,k,foot){const U=B.userData,sp=U.joints.spine,H=U.skel.build.height;
   if(!(k>0)){sitUnfit(B);if(U.cloth){U.cloth.parts.concat(U.cloth.seat||[]).forEach(q=>{q.o.geometry.dispose();q.o.geometry=q.rest;});U.cloth=null;}return;}
   if(!U.cloth){if(U.over)clothOver(B,true);const levels=[];for(let y=SITWAIST.from;y<=SITWAIST.to+1e-9;y+=SITWAIST.cut)levels.push(y*H);
     let low=0;const parts=sp.children.filter(o=>o.isMesh).map(o=>{o.updateMatrix();const rest=o.geometry,M=o.matrix.clone(),back=M.clone().invert(),g=t3SitCut(rest,M,levels);
@@ -1814,9 +1814,11 @@ function t3SitCloth(B,k){const U=B.userData,sp=U.joints.spine,H=U.skel.build.hei
       rest.dispose();o.geometry=g;return {o,rest,p,n,back,nback:new THREE.Matrix3().getNormalMatrix(back)};});
     U.cloth={parts,low,k:-1,f:0};}   /* low: how far his shirt hangs below his back's joint, as made */
   const C=U.cloth,f=sp.rotation.x,Z=t3SitPose(B);if(C.k===k&&C.f===f&&C.of===Z.of)return;C.k=k;C.f=f;C.of=Z.of;
-  const hem=-(U.skel.joints.spine[2]+SITWAIST.hem/(B.scale.y||1)),draw=C.low<hem?1+(hem/C.low-1)*k:1,a0=SITWAIST.from*H,a1=SITWAIST.to*H,[t0,t1]=SITWAIST.chest.map(q=>q*H),tuck=Z.tuck*k,ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},v=new THREE.Vector3(),n=new THREE.Vector3(),turn=(q,c,s)=>q.set(q.x,q.y*c-q.z*s,q.y*s+q.z*c);
-  C.parts.forEach(q=>{const P=q.o.geometry.attributes.position,N=q.o.geometry.attributes.normal;
-    for(let i=0;i<P.count;i++){v.fromArray(q.p,3*i);n.fromArray(q.n,3*i);if(v.y<0){v.y*=draw;n.y/=draw;}
+  const hem=-(U.skel.joints.spine[2]+SITWAIST.hem/(B.scale.y||1)),draw=C.low<hem?1+(hem/C.low-1)*k:1,a0=SITWAIST.from*H,a1=SITWAIST.to*H,[t0,t1]=SITWAIST.chest.map(q=>q*H),tuck=foot?0:Z.tuck*k,ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},v=new THREE.Vector3(),n=new THREE.Vector3(),turn=(q,c,s)=>q.set(q.x,q.y*c-q.z*s,q.y*s+q.z*c);
+  const T=U.skel.trunk,G=new Map(),wide=y=>{if(!G.has(y)){const a=T.at(y),b=T.at(y*draw);G.set(y,a.map((w,i)=>Math.max(1,b[i]/w)));}return G.get(y);};   /* a body of another start is not as wide all the way down: a hem drawn up is let out to where it comes to lie */
+  const under=T&&C.parts.some(q=>q.o.userData.wears==="jacket")?1-0.3*k:1,ds=C.parts.map(q=>q.o.userData.wears==="shirt"?under:1);   /* a shirt under a jacket rides up inside it as he bends, so its hem does not hang out beside his thigh */
+  C.parts.forEach((q,j)=>{const P=q.o.geometry.attributes.position,N=q.o.geometry.attributes.normal;
+    for(let i=0;i<P.count;i++){v.fromArray(q.p,3*i);n.fromArray(q.n,3*i);if(v.y<0){v.y*=ds[j];if(T&&draw<1){const g=wide(v.y);v.x*=g[0];v.z*=g[v.z>0?1:2];}v.y*=draw;n.y/=draw;}
       if(v.z>0&&tuck){const z=1-tuck*ease((v.y-t1)/(t0-t1));v.z*=z;n.z/=z;}
       const a=-f*k*(1-ease((v.y-a0)/(a1-a0))),c=Math.cos(a),s=Math.sin(a);   /* turned back by the lean his back has on his hips, all of it below the waist and none above */
       turn(v,c,s).applyMatrix4(q.back);turn(n,c,s).applyMatrix3(q.nback).normalize();P.setXYZ(i,v.x,v.y,v.z);N.setXYZ(i,n.x,n.y,n.z);}
@@ -3104,7 +3106,7 @@ function legSkin(M,s,R,T,col){const{J,skel,part,b,H}=M,sd=s==="l"?1:-1,A=18,pos=
       const kn=hsm(0.187,0.133,y/H),an=hsm(0.098,0.064,y/H);W.push(...(kn<=0.5?[1-2*kn,2*kn,0,0]:[0,2-2*kn,(2*kn-1)*(1-an),an]));}};
   LEGYS.forEach(y=>put(y*H,1));const lo=LEGYS[LEGYS.length-1]*H;put(lo,0.9,0.002*H);put(lo,0.82,0.012*H);   /* and its hem turned in */
   const g=rowSkin(pos,A+1,true),n=pos.length/3,at=new Uint16Array(n*4);for(let i=0;i<at.length;i++)at[i]=i%4;g.setAttribute("skinIndex",new THREE.BufferAttribute(at,4));g.setAttribute("skinWeight",new THREE.Float32BufferAttribute(W,4));
-  T.lap=[0.24,0.19].map(y=>{const q=ring(y*H);return (q[0]+q[2])/2;});   /* how thick his thigh is near his hip and near his knee: his shirt lies over it as he sits */
+  T.leg=ring;T.lap=[0.24,0.19].map(y=>{const q=ring(y*H);return (q[0]+q[2])/2;});   /* how thick his thigh is near his hip and near his knee: his shirt lies over it as he sits */
   const half=halfJoint(J,"knee_"+s),m=part("upleg_"+s,g,"trousers",col,0,0,0,null,THREE.SkinnedMesh);M.root.updateMatrixWorld(true);m.bind(new THREE.Skeleton([J["upleg_"+s],half,J["knee_"+s],J["ankle_"+s]]));return m;}
 /* a joint that turns half as far as another, beside it: cloth held by it keeps its thickness where a limb folds. It works its turn out
    whenever its place is worked out, so nothing has to be told that he moved */
@@ -3144,7 +3146,7 @@ function startBody(M,trousers){const{J,skel,part,b,H,Lm,lk}=M,R=skel.start,T=ske
   const hem=hip-(R.hem[0]*b.hang+R.hem[1])*H,[e0,e1,e2]=R.ease.map(e=>e*H),n=17;T.hem=hem;
   {const rows=[[hem,-0.012*H,hem+0.012*H,e2],[hem,-0.002*H,hem+0.001*H,e2]];   /* its hem turned under */
     for(let i=0;i<=n;i++){const t=i/n,y=hem+(T.top-hem)*t;rows.push([y,e0+e1*(1-hsm(0,0.3,t)),undefined,e2*(1-hsm(0.235*H,0.31*H,y))]);}
-    rows.push([T.top,0,T.top+0.003*H,0,0.8],[T.top,0,T.top,0,0.15]);part("spine",trunkShell(T,rows),"shirt",lk.shirt,0,0,0);}
+    rows.push([T.top,0,T.top+0.003*H,0,0.8],[T.top,0,T.top,0,0.15]);part("spine",trunkShell(T,rows),"shirt",lk.shirt,0,0,0).material.side=THREE.DoubleSide;}   /* its inside is cloth too, seen under a hem that stands off a bent thigh */
   if(lk.outfit==="formal"){const y=0.517*H,len=0.2*H;part("spine",trunkPatch(T,y,y-0.42*len,v=>Math.max(0.001,0.32*T.U*(1-v)),e0+0.002*H,6,6),"collar","#F2F1EA",0,0,0);
     part("spine",trunkPatch(T,y-0.05*len,y-0.72*len,v=>0.062*T.U*(0.8+0.5*v),e0+0.007*H,4,8,0.003*H),"necktie","#8E2F3C",0,0,0);}}
 /* an apron on it: its bib, and its skirt round his front from his waist to the middle of his thighs */
@@ -3157,33 +3159,57 @@ function startApron(M){const{part,H,skel}=M,T=skel.trunk,e=skel.start.ease[0]*H+
 function plaitOver(M,cv,sd){const{r,hc}=M,P=cv.getPoints(24),L=P.map(p=>{const x=Math.abs(p.x)/r,y=(p.y-hc)/r;return Math.max(0,Math.max(...[-0.17,-0.08,0,0.08,0.17].map(d=>M.torso(x+d,y,1)))+0.12-p.z/r)*hsm(-0.8,-1.05,y);});
   let S=L.slice();for(let k=0;k<4;k++)S=S.map((v,i)=>Math.max(L[i],(S[Math.max(0,i-1)]+v+S[Math.min(24,i+1)])/3));return P.map((p,i)=>{p.z+=S[i]*r;return p;});}
 /* a jacket's body on it: round his trunk's own rings, off his shirt all the way, up to the collar ring its hood is sewn to; answers what its hood asks */
-function startJacket(M,col,rib,inside){const{part,H,skel}=M,T=skel.trunk,sx=T.U*JACKETFIT[0],sz=T.U*0.85*JACKETFIT[1],hem=T.hem-0.014*H,top=T.collar,E=0.02*H,gap=y=>JACKETGAP[0]+(JACKETGAP[1]-JACKETGAP[0])*hsm(0.4*H,0.54*H,y);
-  const shell=rows=>{const A=28,pos=[];rows.forEach(([y,e,k,w])=>{const g=gap(y),q=JACKETNECK*(w||1),fore=0.005*H*(1-hsm(0.235*H,0.31*H,y));k=k||0;for(let j=0;j<=A;j++){const a=g+(2*Math.PI-2*g)*j/A,p=T.pt(Math.max(y,0.2*H),a>Math.PI?a-2*Math.PI:a,e);if(Math.cos(a)>0)p[1]+=fore*Math.pow(Math.cos(a),0.7);
+function startJacket(M,col,rib,inside){const{part,H,skel}=M,T=skel.trunk,sx=T.U*JACKETFIT[0],sz=T.U*0.85*JACKETFIT[1],hem=T.hem-0.014*H,top=T.collar,E=0.023*H,high=0.455*H,gap=y=>JACKETGAP[0]+(JACKETGAP[1]-JACKETGAP[0])*hsm(0.4*H,0.54*H,y);
+  const shell=rows=>{const A=28,pos=[];rows.forEach(([y,e,k])=>{const g=gap(y),q=JACKETNECK,fore=0.005*H*(1-hsm(0.235*H,0.31*H,y));k=k||0;for(let j=0;j<=A;j++){const a=g+(2*Math.PI-2*g)*j/A,p=T.pt(Math.min(high,Math.max(y,0.2*H)),a>Math.PI?a-2*Math.PI:a,e);if(Math.cos(a)>0)p[1]+=fore*Math.pow(Math.cos(a),0.7);
       pos.push(p[0]*(1-k)+q*sx*Math.sin(a)*k,y-T.sp,p[1]*(1-k)+q*sz*Math.cos(a)*k);}});return rowSkin(pos,A+1);};
-  const rows=[];for(let i=0;i<=9;i++)rows.push([hem+0.02*H+(0.48*H-hem)*i/9,E]);rows.push([0.511*H,E,0.35,1.1],[0.521*H,E,0.85,1.08],[0.53*H,E,1,1.035],[top+T.sp,E,1]);const body=shell(rows);
-  part("spine",body,"jacket",col,0,0,0);part("spine",body,"jacket",inside,0,0,0).material.side=THREE.BackSide;part("spine",shell([[hem,E-0.004*H],[hem+0.028*H,E-0.002*H]]),"jacket",rib,0,0,0).material.side=THREE.DoubleSide;
+  const rows=[];for(let i=0;i<=8;i++)rows.push([hem+0.02*H+(high-hem-0.02*H)*i/8,E]);for(let i=1;i<=5;i++)rows.push([high+(top+T.sp-high)*i/5,E,Math.pow(i/5,1.6)]);const body=shell(rows);   /* from his chest to the collar in one curve: drawn in under his collar bones and out again it made a beak */
+  part("spine",body,"jacket",col,0,0,0);{const m=part("spine",body,"jacket",inside,0,0,0).material;m.side=THREE.BackSide;m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=2;}   /* the lining a hair behind the cloth it is the back of: where a fold is seen edge on, the two took turns, a pale line of dashes */
+  part("spine",shell([[hem,E-0.004*H],[hem+0.028*H,E-0.002*H]]),"jacket",rib,0,0,0).material.side=THREE.DoubleSide;
   return {top,sx,sz,gap:gap(top+T.sp)};}
-/* HIS CLOTHES LIE OVER HIS THIGHS AS HE WALKS: what hangs below his waist is set out to where a thigh stands under it, in front and
-   behind, and falls back to where it was made as he stands (or where `rest` says so). Not while he is seated (t3SitCloth bends it then). Where each point
-   of his clothes lies on his trunk is worked out once a body */
-function clothOver(B,rest){const U=B.userData,S=U.skel,T=S.trunk;if(U.cloth||U.light)return;const J=U.joints,H=T.H,r=S.limb.leg*1.12;
-  const A=["l","r"].map(s=>{const a=-J["upleg_"+s].rotation.x;return Math.sign(a)*Math.max(0,Math.abs(a)-0.06);}),still=rest||(!A[0]&&!A[1])||J.hips.rotation.x!==0;
-  if(still&&!U.over)return;U.over=!still;
-  const X=[J.upleg_l.position.x,J.upleg_r.position.x],len=-J.knee_l.position.y,y0=S.joints.upleg_l[2]-S.joints.spine[2],top=0.045*H;
-  if(!U.drape)U.drape=J.spine.children.filter(o=>o.isMesh&&/^(shirt|jacket|apron)$/.test(o.userData.wears)).map(o=>{const g=o.geometry,p=g.attributes.position.array.slice(),V=[],same=new Map();let low=0;
-    for(let i=1;i<p.length;i+=3)low=Math.min(low,p[i]);
-    for(let i=0;i<p.length/3;i++){const x=p[3*i],y=p[3*i+1],z=p[3*i+2],k=[x,y,z].map(v=>Math.round(v*1e5)).join();if(!same.has(k))same.set(k,[]);same.get(k).push(i);if(y>=top)continue;
-      const sg=z>=0?1:-1,near=X.map(h=>1-hsm(0.8*r,2.1*r,Math.abs(x-h)));if(!near[0]&&!near[1])continue;
-      V.push({i,z,sg,cl:T.z(x,y,sg),near,c:X.map(h=>{const d=Math.min(Math.abs(x-h),r*0.8);return Math.sqrt(r*r-d*d);}),t:Math.pow((top-y)/(top-low),1.4),side:Math.min(1,Math.abs(z)/(0.35*T.at(y)[sg>0?1:2])),foot:T.z(x,low,sg),y:Math.max(0,y0-y),yl:Math.max(0,y0-low)});}
-    return {more:o.userData.wears==="shirt"?0:0.006*H,g,V,n:g.attributes.normal.array.slice(),same:[...same.values()].filter(l=>l.length>1)};});
-  const tan=A.map(a=>Math.tan(Math.abs(a))),cos=A.map(a=>Math.cos(a)),sin=A.map(a=>Math.sin(Math.abs(a)));
-  U.drape.forEach(({g,V,n,same,more})=>{const P=g.attributes.position.array,N=g.attributes.normal;
-    for(const v of V){let add=0;if(!still)for(let k=0;k<2;k++){if(A[k]*v.sg<=0||!v.near[k])continue;const most=len*sin[k]+v.c[k]+0.004*H,out=v.c[k]/cos[k]+0.004*H;
-        /* the cloth runs from his belly to where the thigh lifts its hem, and never inside the thigh on the way */
-        add=Math.max(add,v.near[k]*Math.max((Math.min(v.yl*tan[k]+out,most)-v.foot)*v.t,Math.min(v.y*tan[k]+out,most)-v.cl));}
-      P[3*v.i+2]=v.z+v.sg*(add+more*Math.min(1,add/(0.01*H)))*v.side;}
+/* WHERE ONE CLOTH LIES OVER ANOTHER. Under each point of the outer one, the triangle of the inner one it lies over and its share of each corner; both are asked flat, by two numbers a
+   point: how high it is and `u` how far across (or how far round). Each answer is [point, its corners a, b, c, their shares], or nothing where nothing lies under it */
+function clothUnder(U,Y,ask,u2,y2,I,ok){const out=[],K=0.02,rows=new Map();
+  for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2],l=Math.min(y2[a],y2[b],y2[c]),h=Math.max(y2[a],y2[b],y2[c]);for(let k=Math.floor(l/K);k<=Math.floor(h/K);k++){if(!rows.has(k))rows.set(k,[]);rows.get(k).push(a,b,c);}}
+  ask.forEach(i=>{const L=rows.get(Math.floor(Y[i]/K));if(!L)return;for(let t=0;t<L.length;t+=3){const a=L[t],b=L[t+1],c=L[t+2];if(ok&&!ok(i,a,b,c))continue;let A=u2[a],B=u2[b],C=u2[c],x=U[i];
+      if(!ok){const m=Math.max(A,B,C);if(m-Math.min(A,B,C)>Math.PI){if(m-A>Math.PI)A+=2*Math.PI;if(m-B>Math.PI)B+=2*Math.PI;if(m-C>Math.PI)C+=2*Math.PI;if(x<0)x+=2*Math.PI;}}   /* round his back, where the count starts again */
+      const d=(B-A)*(y2[c]-y2[a])-(C-A)*(y2[b]-y2[a]);if(Math.abs(d)<1e-12)continue;const v=((x-A)*(y2[c]-y2[a])-(C-A)*(Y[i]-y2[a]))/d,w=((B-A)*(Y[i]-y2[a])-(x-A)*(y2[b]-y2[a]))/d;if(v<-1e-6||w<-1e-6||v+w>1+1e-6)continue;
+      out.push([i,a,b,c,1-v-w,v,w]);return;}});return out;}
+/* HIS CLOTHES LIE OVER HIS THIGHS AS HE WALKS: what hangs below his waist is set out to where a leg stands under it, in front and
+   behind, and falls back to where it was made as he stands (or where `rest` says so); then each piece is set out to clear the one under it, his shirt, his apron, his jacket in turn,
+   so no cloth comes through another. Not while he is seated (t3SitCloth bends it then). Where each point of his clothes lies on his trunk, and over which cloth, is worked out once a body */
+function clothOver(B,rest){const U=B.userData,S=U.skel,T=S.trunk;if(U.cloth||U.light)return;const J=U.joints,H=T.H;
+  const L=["l","r"].map(s=>{const a=-J["upleg_"+s].rotation.x,b=a-J["knee_"+s].rotation.x,l=-J["knee_"+s].position.y;return {a,b,y:l*Math.cos(a),z:l*Math.sin(a)};}),still=rest||L.every(q=>Math.abs(q.a)<0.06&&Math.abs(q.b)<0.06)||J.hips.rotation.x!==0;
+  if(still&&!U.over)return;U.over=!still;if(!U.drape)U.drape=clothDrape(B);
+  /* how far a leg stands out on a side at a depth under his hip's joint, `c` half as thick there: his thigh, below his knee his shin (behind him, where a knee folds, both), and cloth over his knee hangs straight down from it */
+  const ends=(q,sg,d,c)=>{if(d<0)return c*Math.max(0,1+d/(0.045*H));const k=c/Math.cos(q.a),up=d<=q.y?d*sg*Math.tan(q.a)+k:sg*q.z+k;return d>q.y||sg<0?Math.max(up,sg*q.z+(d-q.y)*sg*Math.tan(q.b)+c/Math.cos(q.b)):up;};
+  const out=L.map(q=>hsm(0.05,0.4,Math.abs(q.a)));   /* a thigh swung out of his shirt's own round stands wider in it than it did under him */
+  U.drape.forEach(({g,p,all,V,n,same,under,over})=>{const P=g.attributes.position.array,N=g.attributes.normal;all.forEach(i=>{P[3*i]=p[3*i];P[3*i+2]=p[3*i+2];});   /* from as it was made, each step */
+    for(const v of V){let add=0;if(!still)for(let k=0;k<2;k++){if(!v.near[k])continue;const q=L[k],c=v.c[k]+0.006*H;
+        /* the cloth runs from his belly to where the leg lifts its hem, and never inside the leg on the way */
+        add=Math.max(add,v.near[k]*Math.max((ends(q,v.sg,v.yl,c)-v.foot)*v.t,ends(q,v.sg,v.y,c)-v.cl));}
+      P[3*v.i+2]=v.z+v.sg*add*v.side;P[3*v.i]=v.x*(1+(still?0:v.wide*out[v.x>0?0:1]));}
+    if(!still)for(let pass=0;pass<2;pass++){   /* over the cloth under it: its own points, then what of that cloth stands between them, its points and the middles of its edges */
+      under.forEach(({q,p:Q,e})=>q.forEach(([i,a,b,c,x,y,w,sg])=>{const z=x*Q[3*a+2]+y*Q[3*b+2]+w*Q[3*c+2]+sg*e;if((P[3*i+2]-z)*sg<0)P[3*i+2]=z;}));
+      over.forEach(({q,p:Q,e,I})=>q.forEach(([i,a,b,c,x,y,w,sg])=>{const d=((Q[3*I[2*i]+2]+Q[3*I[2*i+1]+2])/2+sg*e-x*P[3*a+2]-y*P[3*b+2]-w*P[3*c+2])*sg;if(d>0){const k=sg*d/(x*x+y*y+w*w);P[3*a+2]+=k*x;P[3*b+2]+=k*y;P[3*c+2]+=k*w;}}));}
     g.attributes.position.needsUpdate=true;if(still)N.array.set(n);else{g.computeVertexNormals();const a=N.array;same.forEach(l=>{let x=0,y=0,z=0;l.forEach(i=>{x+=a[3*i];y+=a[3*i+1];z+=a[3*i+2];});const d=Math.hypot(x,y,z)||1;l.forEach(i=>{a[3*i]=x/d;a[3*i+1]=y/d;a[3*i+2]=z/d;});});}
     N.needsUpdate=true;g.computeBoundingSphere();});}
+const CLOTHS=["shirt","collar","necktie","apron","jacket"];   /* the inner one first */
+function clothDrape(B){const U=B.userData,S=U.skel,T=S.trunk,J=U.joints,H=T.H,X=[J.upleg_l.position.x,J.upleg_r.position.x],y0=S.joints.upleg_l[2]-S.joints.spine[2],top=0.1*H,made=[],lows={};
+  const own=J.spine.children.filter(o=>o.isMesh&&CLOTHS.includes(o.userData.wears)).filter((o,i,l)=>l.findIndex(q=>q.geometry===o.geometry)===i).sort((a,b)=>CLOTHS.indexOf(a.userData.wears)-CLOTHS.indexOf(b.userData.wears));   /* a jacket's lining is its own cloth from behind: one skin, worked out once */
+  own.forEach(o=>{const p=o.geometry.attributes.position.array;let l=0;for(let i=1;i<p.length;i+=3)l=Math.min(l,p[i]);lows[o.userData.wears]=Math.min(lows[o.userData.wears]||0,l);});
+  return own.map(o=>{const g=o.geometry,wears=o.userData.wears,low=lows[wears],p=g.attributes.position.array.slice(),N=p.length/3,V=[],same=new Map(),x=new Float64Array(N),y=new Float64Array(N);
+    for(let i=0;i<N;i++){x[i]=p[3*i];y[i]=p[3*i+1];const z=p[3*i+2],k=[x[i],y[i],z].map(v=>Math.round(v*1e5)).join();if(!same.has(k))same.set(k,[]);same.get(k).push(i);if(y[i]>=top)continue;
+      const sg=z>=0?1:-1,R=T.leg(Math.max(y[i]+T.sp,0.1*H)),w=X.map((h,k)=>(k?-1:1)*(x[i]-h)>0?R[0]:R[1]),near=X.map((h,k)=>y[i]+T.sp>0.33*H?0:1-hsm(1.05*w[k],2.2*w[k],Math.abs(x[i]-h)));if(!near[0]&&!near[1])continue;
+      V.push({i,z,sg,cl:T.z(x[i],y[i],sg),near,c:X.map((h,k)=>{const c=Math.max(R[sg>0?2:3],T.leg(Math.max(y[i]+T.sp,0.1*H)+0.04*H)[sg>0?2:3])*Math.pow(1-Math.pow(Math.min(0.9,Math.abs(x[i]-h)/w[k]),2.15),1/2.15);return c+(Math.min(c,0.955*T.z(x[i],y[i],sg))-c)*hsm(0.15*H,0.205*H,y[i]+T.sp);}),x:x[i],
+        wide:Math.max(0,(T.cx+Math.max(...[0,0.02,0.04].map(d=>T.leg(y[i]+T.sp-d*H)[0]))+0.003*H)/(0.975*T.at(y[i])[0])-1),t:Math.pow(Math.max(0,top-y[i])/(top-low),1.7),side:Math.min(1,Math.abs(z)/(0.22*T.at(y[i])[sg>0?1:2])),foot:T.z(x[i],low,sg),y:y0-y[i],yl:Math.max(0,y0-low)});}
+    /* what is asked of it: `all` its points as high as his legs move them, and `I` two by two the ends of its edges there (a point being both ends of its own) */
+    const reach=top+0.03*H,all=[],I=[],seen=new Set(),ix=g.index.array;for(let i=0;i<N;i++)if(y[i]<reach){all.push(i);I.push(i,i);}
+    for(let t=0;t<ix.length;t+=3)for(let k=0;k<3;k++){const a=Math.min(ix[t+k],ix[t+(k+1)%3]),b=Math.max(ix[t+k],ix[t+(k+1)%3]),id=a*65536+b;if(y[a]<reach&&y[b]<reach&&!seen.has(id)){seen.add(id);I.push(a,b);}}
+    const side=i=>p[3*i+2]>=0?1:-1,mid=(A,B)=>(A+B)/2,edge=[...Array(I.length/2).keys()],me={wears,p,x,y,side,I,ix:ix.filter((_,k,l)=>Math.min(y[l[k-k%3]],y[l[k-k%3+1]],y[l[k-k%3+2]])<reach),g,all,ex:edge.map(k=>mid(x[I[2*k]],x[I[2*k+1]])),ey:edge.map(k=>mid(y[I[2*k]],y[I[2*k+1]])),edge},
+      lies=(X,Y,ask,sd,C)=>clothUnder(X,Y,ask,C.x,C.y,C.ix,(i,a,b,c)=>sd(i)===C.side(a)&&sd(i)===C.side(b)&&sd(i)===C.side(c)).map(q=>[...q,sd(q[0])]);
+    const inner=made.filter(q=>q.wears!==wears),e=0.005*H,under=inner.map(C=>({q:lies(x,y,all,side,C),p:C.g.attributes.position.array,e})),
+      over=inner.map(C=>({q:lies(C.ex,C.ey,C.edge.filter(k=>C.side(C.I[2*k])===C.side(C.I[2*k+1])),k=>C.side(C.I[2*k]),me),p:C.g.attributes.position.array,e,I:C.I}));made.push(me);
+    return {g,p,all,V,under,over,n:g.attributes.normal.array.slice(),same:[...same.values()].filter(l=>l.length>1)};});}
 /* HIS BODY GIVES WHERE THE MOTORBIKE IS (in place of t3SitPress): seated, what he wears from his chest down is set out of the seat, the backbone, the tail, the battery and
    the frame, up or to its own side, whichever is nearer, and the front of his chest is pressed in behind the mirrors and his hands, `k` of the way as he sits down. The
    bike's flat-sided parts are read off its own shapes, once a motorbike. Off the seat every piece is as it was made (sitUnfit) */
@@ -3193,40 +3219,72 @@ function sitParts(lib){if(SITPARTS&&SITPARTS.of===lib)return SITPARTS;const soli
     for(let i=0;i<P.length;i+=9){const a=v(i),n=v(i+3).sub(a).cross(v(i+6).sub(a));if(n.length()<1e-10)continue;n.normalize();if(n.dot(c.clone().sub(a))>0)n.negate();F.push([n.x,n.y,n.z,n.dot(a)]);}
     solid.push({F,box,over:SITOVER.test(q.part)});});
   return SITPARTS={of:lib,solid,mirror};}
-function sitFit(B,place,k){const U=B.userData,C=U.cloth,lib=t3BikeModel(),J=U.joints,V=THREE.Vector3;if(!place||!C||!lib||!lib.points)return;const H=U.skel.build.height,sc=B.scale.y||1;k=k===undefined?1:hsm(0,1,k);
-  B.updateWorldMatrix(true,true);const O=new V(...place([0,0,0])),toBike=new THREE.Matrix4().makeBasis(new V(...place([1,0,0])).sub(O),new V(0,1,0),new V(...place([0,0,1])).sub(O)).setPosition(O).invert(),m=new THREE.Matrix4(),back=new THREE.Matrix4(),v=new V();
+function sitFit(B,place,k){const U=B.userData,C=U.cloth,lib=t3BikeModel(),J=U.joints,V=THREE.Vector3;if(!C||(place&&(!lib||!lib.points)))return;const H=U.skel.build.height,sc=B.scale.y||1;k=k===undefined?1:hsm(0,1,k);
+  B.updateWorldMatrix(true,true);const at0=place||(q=>new V(...q).applyQuaternion(B.quaternion).add(B.position).toArray()),O=new V(...at0([0,0,0])),toBike=new THREE.Matrix4().makeBasis(new V(...at0([1,0,0])).sub(O),new V(0,1,0),new V(...at0([0,0,1])).sub(O)).setPosition(O).invert(),m=new THREE.Matrix4(),back=new THREE.Matrix4(),v=new V();
   const now=[k,C.k,C.f].concat(m.multiplyMatrices(toBike,J.hips.matrixWorld).elements.slice(0,16),J.upleg_l.quaternion.x,J.upleg_r.quaternion.x);if(U.fit&&U.fit.now.every((q,i)=>Math.abs(q-now[i])<1e-6))return;
   if(!U.fit){U.fit={legs:[]};B.traverse(o=>{if(o.isMesh&&o.userData.wears==="trousers")U.fit.legs.push({o,rest:o.geometry.attributes.position.array.slice()});});}
-  const F=U.fit,front=C.parts.filter(q=>/^(shirt|jacket|apron|collar|necktie)$/.test(q.o.userData.wears));
+  const F=U.fit,front=C.parts.filter(q=>CLOTHS.includes(q.o.userData.wears)).sort((a,b)=>CLOTHS.indexOf(a.o.userData.wears)-CLOTHS.indexOf(b.o.userData.wears));
   if(F.bent&&F.bent.k===C.k&&F.bent.f===C.f)front.forEach((q,i)=>q.o.geometry.attributes.position.array.set(F.bent.p[i]));else F.bent={k:C.k,f:C.f,p:front.map(q=>q.o.geometry.attributes.position.array.slice())};F.now=now;   /* from how the bend of his waist left them, never from the last fit */
-  const parts=sitParts(lib);
+  const {solid,mirror}=place?sitParts(lib):{solid:[],mirror:[]};if(!F.nets)F.nets=clothNets(front,H);
   /* what sits on the saddle lies flat over it: raised to its top a little past its sides as well, so no edge of cloth crosses under it */
-  const over=p=>{const x=Math.sign(p.x)*Math.max(0,Math.abs(p.x)-0.03);for(const q of parts.solid){if(!q.over)continue;let up=9,inn=true;for(const f of q.F){const e=f[0]*x+f[1]*p.y+f[2]*p.z-f[3]-0.005;if(f[1]<-0.5)continue;if(e>=-1e-6){inn=false;break;}if(f[1]>0.05)up=Math.min(up,-e/f[1]);}if(inn&&up<0.13)p.y+=up+1e-4;}};
-  const out=(p,side,G)=>{for(let t=0;t<4;t++){let moved=false;for(const q of parts.solid){const b=q.box;if(p.x<b.min.x-G||p.x>b.max.x+G||p.y<b.min.y-G||p.y>b.max.y+G||p.z<b.min.z-G||p.z>b.max.z+G)continue;let up=9,sw=9,inn=true;
+  const over=p=>{const x=Math.sign(p.x)*Math.max(0,Math.abs(p.x)-0.03);for(const q of solid){if(!q.over)continue;let up=9,inn=true;for(const f of q.F){const e=f[0]*x+f[1]*p.y+f[2]*p.z-f[3]-0.005;if(f[1]<-0.5)continue;if(e>=-1e-6){inn=false;break;}if(f[1]>0.05)up=Math.min(up,-e/f[1]);}if(inn&&up<0.13)p.y+=up+1e-4;}};
+  const out=(p,side,G)=>{for(let t=0;t<4;t++){let moved=false;for(const q of solid){const b=q.box;if(p.x<b.min.x-G||p.x>b.max.x+G||p.y<b.min.y-G||p.y>b.max.y+G||p.z<b.min.z-G||p.z>b.max.z+G)continue;let up=9,sw=9,inn=true;
         for(const f of q.F){const e=f[0]*p.x+f[1]*p.y+f[2]*p.z-f[3]-G;if(e>=-1e-6){inn=false;break;}if(f[1]>0.05)up=Math.min(up,-e/f[1]);const n=f[0]*side;if(n>0.05)sw=Math.min(sw,-e/n);}
         if(!inn||Math.min(up,sw)>8)continue;if(up<sw)p.y+=up+1e-4;else p.x+=side*(sw+1e-4);moved=true;}if(!moved)break;}};
   /* his chest behind the mirrors and his hands */
-  const hand=(U.skel.limb.hand||0.04)*sc,stop=parts.mirror.map(b=>({x:[b.min.x-0.012,b.max.x+0.012],y:(b.min.y+b.max.y)/2,r:0.03,z:b.min.z-0.006}));
-  ["l","r"].forEach(s=>{const g=lib.points["grip_"+s];if(g)stop.push({x:[g[0]-hand*0.8,g[0]+hand*0.8],y:g[1],r:hand*0.6,z:g[2]-hand*0.75});});
+  const hand=(U.skel.limb.hand||0.04)*sc,stop=mirror.map(b=>({x:[b.min.x-0.012,b.max.x+0.012],y:(b.min.y+b.max.y)/2,r:0.03,z:b.min.z-0.006}));
+  if(place)["l","r"].forEach(s=>{const g=lib.points["grip_"+s];if(g)stop.push({x:[g[0]-hand*0.8,g[0]+hand*0.8],y:g[1],r:hand*0.6,z:g[2]-hand*0.75});});
   const at=j=>new V().setFromMatrixPosition(j.matrixWorld).applyMatrix4(toBike),P=front.map(q=>{m.multiplyMatrices(toBike,q.o.matrixWorld);const p=q.o.geometry.attributes.position,l=[];for(let i=0;i<p.count;i++)l.push(new V().fromBufferAttribute(p,i).applyMatrix4(m));return l;}),nk=at(J.neck),z0=at(J.chest).z+0.01;
   stop.forEach(t=>{t.need=0;P.forEach(l=>l.forEach(p=>{if(p.z>t.z&&Math.abs(p.y-t.y)<t.r&&p.x>t.x[0]-0.02&&p.x<t.x[1]+0.02)t.need=Math.max(t.need,p.z-t.z);}));t.need=Math.min(t.need,0.075*sc);});
   const bump=(y,t)=>{const d=Math.max(0,Math.abs(y-t.y)-t.r)/(y>t.y?0.062*sc:0.085*sc);return d>=1?0:(1-d*d)*(1-d*d);};
   /* his lap: his thighs, from hip to knee, which his clothes lie over */
   const lap=["l","r"].map(s=>[at(J["upleg_"+s]),at(J["knee_"+s])]),LR=U.skel.trunk.lap.map(r=>r*sc),ab=new V(),pp=new V(),q0=new V();
-  const onLap=(w,more)=>lap.forEach(([a,b],i)=>{const sd=i?-1:1;if(w.x*sd<0)return;ab.copy(b).sub(a);const t=Math.max(0,Math.min(1,pp.copy(w).sub(a).dot(ab)/ab.lengthSq()));if(t<=0)return;pp.copy(w).sub(a).addScaledVector(ab,-t);const r=LR[0]+(LR[1]-LR[0])*t+more;if(pp.length()>=r)return;q0.copy(pp);
+  const onLap=(w,more)=>lap.forEach(([a,b],i)=>{const sd=i?-1:1;if(w.x*sd<0)return;ab.copy(b).sub(a);const t=Math.max(0,Math.min(1,pp.copy(w).sub(a).dot(ab)/ab.lengthSq()));if(t<=0)return;const r=LR[0]+(LR[1]-LR[0])*t+more;
+    if((w.x-a.x-ab.x*t)*sd>0)w.y=Math.max(w.y,w.y+(a.y+ab.y*t-0.1*r-w.y)*Math.min(1,t/0.22));   /* beside his thigh a hem comes up as far as its middle, from where it hangs at his hip */
+    pp.copy(w).sub(a).addScaledVector(ab,-t);if(pp.length()>=r)return;q0.copy(pp);
     pp.y=Math.max(0.25*r,pp.y);pp.x+=sd*0.15*r;pp.z*=0.5;pp.normalize();const e=q0.dot(pp),c=q0.lengthSq()-r*r;w.addScaledVector(pp,(-e+Math.sqrt(Math.max(0,e*e-c)))*Math.min(1,t/0.25));});
-  front.forEach((q,n)=>{m.multiplyMatrices(toBike,q.o.matrixWorld);back.copy(m).invert();const p=q.o.geometry.attributes.position;P[n].forEach((w,i)=>{const was=pp.clone().copy(w),f=Math.max(0,Math.min(1,(w.z-z0)/(0.05*sc)));if(f>0){let push=0;stop.forEach(t=>push=Math.max(push,t.need*bump(w.y,t)));w.z=Math.max(w.z-push*f,Math.abs(w.x)<0.09*sc&&w.y>nk.y-0.12*sc?Math.min(w.z,nk.z+0.066*sc+(nk.y-w.y)*0.25):-9);}
-      onLap(w,(q.o.userData.wears==="shirt"?0.0085:q.o.userData.wears==="jacket"?0.022:0.014)*sc);over(w);out(w,w.x>=0?1:-1,0.005);v.copy(was).lerp(w,k).applyMatrix4(back);p.setXYZ(i,v.x,v.y,v.z);});p.needsUpdate=true;});
+  /* each piece in turn, the inner one first: it goes with the cloth under it, then off his thighs and out of the bike, and between those a point is drawn half way to where its neighbours
+     were moved, so no corner of a hem is thrown out alone; at the end it stands off the cloth under it as far as it was made to */
+  const high=Math.max(...lap.map(([a,b])=>Math.max(a.y,b.y)+LR[0]+0.08*sc),...solid.map(q=>q.box.max.y+0.01)),done=[];front.forEach((q,n)=>{const N=F.nets[n],l=P[n],W=[],more=(q.o.userData.wears==="shirt"?0.0085:q.o.userData.wears==="jacket"?0.022:0.014)*sc,w=new V();
+    if(N.twin!==undefined){done.push(done[N.twin]);return;}
+    if(N.goes!==undefined){const D=done[N.goes];l.forEach(p=>W.push(p.clone()));N.on.forEach(([,i,a,b,c,x,y,z])=>W[i].addScaledVector(D.all[a],x).addScaledVector(D.all[b],y).addScaledVector(D.all[c],z));if(solid.length)W.forEach(p=>{over(p);out(p,p.x>=0?1:-1,0.005);});done.push({w:W,n:netNormals(N,W)});return;}
+    const base=l.map(p=>{const w=p.clone(),f=Math.max(0,Math.min(1,(w.z-z0)/(0.05*sc)));if(f>0&&stop.length){let push=0;stop.forEach(t=>push=Math.max(push,t.need*bump(w.y,t)));w.z=Math.max(w.z-push*f,Math.abs(w.x)<0.09*sc&&w.y>nk.y-0.12*sc?Math.min(w.z,nk.z+0.0575*sc+more+(nk.y-w.y)*0.25):-9);}return w;});
+    base.forEach(p=>W.push(p.clone()));N.on.forEach(([h,i,a,b,c,x,y,z])=>{const D=done[h];W[i].copy(base[i]).addScaledVector(D.d[a],x).addScaledVector(D.d[b],y).addScaledVector(D.d[c],z);});
+    const low=N.first.map((i,k)=>k).filter(k=>base[N.first[k]].y<high),d=N.first.map(()=>new V());   /* what is over his thighs and the bike cannot be moved by them, and is not asked */
+    const push=last=>low.forEach(k=>{const p=W[N.first[k]];onLap(p,more);if(solid.length){over(p);if(last)out(p,p.x>=0?1:-1,0.005);}});
+    for(let t=solid.length?4:2;t--;){push(false);low.forEach(k=>{const i=N.first[k];d[k].copy(W[i]).sub(base[i]);});low.forEach(k=>{const i=N.first[k],L=N.near[k];w.set(0,0,0);for(const j of L)w.add(d[j]);w.multiplyScalar(1/L.length);W[i].copy(base[i]).add(w.lerp(d[k],0.5));});}
+    push(false);N.on.forEach(([h,i,a,b,c,x,y,z,e])=>{if(N.of[i]!==i)return;const D=done[h],p=W[i];w.set(0,0,0).addScaledVector(D.n[a],x).addScaledVector(D.n[b],y).addScaledVector(D.n[c],z);const g=w.length();if(g<0.2)return;w.multiplyScalar(1/g);
+      const s=e*sc-(p.x-x*D.w[a].x-y*D.w[b].x-z*D.w[c].x)*w.x-(p.y-x*D.w[a].y-y*D.w[b].y-z*D.w[c].y)*w.y-(p.z-x*D.w[a].z-y*D.w[b].z-z*D.w[c].z)*w.z;if(s>0)p.addScaledVector(w,s);});push(true);
+    W.forEach((p,i)=>{if(N.of[i]!==i)p.copy(W[N.of[i]]);});done.push({w:W,d:W.map((p,i)=>p.clone().sub(base[i])),all:W.map((p,i)=>p.clone().sub(l[i])),n:netNormals(N,W)});});
+  /* and what is under a cloth is drawn in where it stands before it: a hem on a thigh ends under the hem over it */
+  for(let n=front.length;n--;){const N=F.nets[n],D=done[n],w=new V();if(N.in)N.in.forEach(([h,i,a,b,c,x,y,z])=>{const p=done[h].w[i];w.set(0,0,0).addScaledVector(D.n[a],x).addScaledVector(D.n[b],y).addScaledVector(D.n[c],z);const g=w.length();if(g<0.2)return;w.multiplyScalar(1/g);
+    const s=(p.x-x*D.w[a].x-y*D.w[b].x-z*D.w[c].x)*w.x+(p.y-x*D.w[a].y-y*D.w[b].y-z*D.w[c].y)*w.y+(p.z-x*D.w[a].z-y*D.w[b].z-z*D.w[c].z)*w.z+0.003*sc;if(s>0)p.addScaledVector(w,-s);});}
+  front.forEach((q,n)=>{m.multiplyMatrices(toBike,q.o.matrixWorld);back.copy(m).invert();const p=q.o.geometry.attributes.position,D=done[n];P[n].forEach((w,i)=>{v.copy(w).lerp(D.w[i],k).applyMatrix4(back);p.setXYZ(i,v.x,v.y,v.z);});p.needsUpdate=true;});
   /* his trousers: his seat's front drawn in with his shirt's, and every piece out of the bike */
-  const tuck=t3SitPose(B).tuck;
+  if(!place)return;const tuck=t3SitPose(B).tuck;
   F.legs.forEach(({o,rest})=>{const p=o.geometry.attributes.position,sk=o.isSkinnedMesh,side=/_l$/.test(o.parent.name)?1:/_r$/.test(o.parent.name)?-1:0,bm=new THREE.Matrix4(),t=new THREE.Matrix4(),w0=new V();if(!sk)m.multiplyMatrices(toBike,o.matrixWorld);
     for(let i=0;i<p.count;i++){v.fromArray(rest,3*i);w0.copy(v);if(sk){
         /* the thigh under his shirt, out of sight: thinner, so it never shows through the cloth over it */
         const hid=Math.max(0,Math.min(1,(v.y/H+0.066)/0.03));v.x*=1-0.32*hid;v.z*=1-0.32*hid;const e=bm.elements;e.fill(0);for(let q=0;q<4;q++){const w=o.geometry.attributes.skinWeight.array[4*i+q];if(!w)continue;t.multiplyMatrices(o.skeleton.bones[q].matrixWorld,o.skeleton.boneInverses[q]);for(let c=0;c<16;c++)e[c]+=w*t.elements[c];}
         m.multiplyMatrices(toBike,bm).multiply(o.bindMatrix);}
-      else if(v.z>0)v.z*=1-tuck-0.13;
+      else if(v.z>0)v.z*=1-tuck-0.13-0.17*hsm(-0.06,-0.02,v.y/H);
       back.copy(m).invert();v.applyMatrix4(m);if(!side)over(v);out(v,side||(v.x>=0?1:-1),side?0.009:0.005);w0.lerp(v.applyMatrix4(back),k);p.setXYZ(i,w0.x,w0.y,w0.z);}
     p.needsUpdate=true;});}
+/* what is kept of the pieces that fit is made on, once as he sits down: which points are one (`of`), the first of each and its neighbours, and where each lies on the cloth under it, asked round him:
+   [which piece, its point, three corners there, their shares, how far off it stands], and `in` the other way about, where each point under it lies in it. A jacket's lining goes where its cloth goes (`twin`), and so does the band at its hem (`goes`) */
+function clothNets(front,H){const nets=[];front.forEach((q,n)=>{const p=q.p,N=p.length/3,wears=q.o.userData.wears,ix=q.o.geometry.index.array,t=front.findIndex((r,k)=>k<n&&r.o.userData.wears===wears&&r.p.length===p.length&&r.p.every((v,i)=>v===p[i]));if(t>=0){nets.push({twin:t});return;}
+    const id=new Map(),of=[],first=[],near=[],slot={};for(let i=0;i<N;i++){const k=[0,1,2].map(c=>Math.round(p[3*i+c]*1e6)).join();if(!id.has(k)){id.set(k,i);slot[i]=first.length;first.push(i);near.push(new Set([slot[i]]));}of.push(id.get(k));}
+    for(let i=0;i<ix.length;i+=3)for(let k=0;k<3;k++){const a=slot[of[ix[i+k]]],b=slot[of[ix[i+(k+1)%3]]];near[a].add(b);near[b].add(a);}
+    const me={of,first,near:near.map(s=>[...s]),ix,p,wears,u:Array.from({length:N},(_,i)=>Math.atan2(p[3*i],p[3*i+2])),y:Array.from({length:N},(_,i)=>p[3*i+1]),all:[...Array(N).keys()],on:[]};
+    const within=()=>{me.in=[];nets.forEach((C,h)=>{if(C.twin!==undefined||C.goes!==undefined||C.wears===wears)return;clothUnder(C.u,C.y,C.all,me.u,me.y,ix).forEach(q=>me.in.push([h,...q]));});};
+    const cloth=nets.findIndex(C=>C.wears===wears&&wears==="jacket");
+    if(cloth>=0){const C=nets[cloth],low=Math.min(...C.y)+1e-6;me.goes=cloth;clothUnder(me.u,me.y.map(y=>Math.max(y,low)),me.all,C.u,C.y,C.ix).forEach(q=>me.on.push([cloth,...q]));within();nets.push(me);return;}
+    front.slice(0,n).forEach((r,h)=>{const C=nets[h];if(C.twin!==undefined||C.wears===wears||/^(collar|necktie)$/.test(C.wears))return;clothUnder(me.u,me.y,me.all,C.u,C.y,C.ix).forEach(([i,a,b,c,x,y,z])=>{
+        const g=Math.hypot(...[0,1,2].map(k=>p[3*i+k]-x*C.p[3*a+k]-y*C.p[3*b+k]-z*C.p[3*c+k]));me.on.push([h,i,a,b,c,x,y,z,Math.max(0.004*H,Math.min(0.02*H,0.75*g))]);});});
+    within();nets.push(me);});return nets;}
+/* the way each point of a piece faces where it stands, one way for points that are one */
+function netNormals(N,W){const n=W.map(()=>new THREE.Vector3()),a=new THREE.Vector3(),b=new THREE.Vector3();for(let i=0;i<N.ix.length;i+=3){const [p,q,r]=[0,1,2].map(k=>N.of[N.ix[i+k]]);a.copy(W[q]).sub(W[p]);b.copy(W[r]).sub(W[p]);a.cross(b);n[p].add(a);n[q].add(a);n[r].add(a);}
+  return n.map((v,i)=>N.of[i]===i?v.normalize():n[N.of[i]]);}
 function sitUnfit(B){const U=B.userData;if(!U.fit)return;U.fit.legs.forEach(({o,rest})=>{o.geometry.attributes.position.array.set(rest);o.geometry.attributes.position.needsUpdate=true;});U.fit=null;}
 /* the skeleton a world gets: the engine's, with any joint the world moves by hand (a list of three numbers) put there, and
    every joint, the head, the limbs and the walk sized for the build (BODYBUILD unless one is handed in). `from`: the starting body it is for (BODYSTART), today's unless a person is
@@ -4618,7 +4676,7 @@ function bodyPetal(B,ms,pose){const J=B.userData.joints;if(!J||!J.spine||!J.wris
     e=x=>x*x*(3-2*x),K=e(k),H=e(h);
   B.userData.crouch=PETALCROUCH*K;if(pose)pose();
   J.spine.rotation.x=0.7*K;J.chest.rotation.x=0.3*K;J.neck.rotation.x=0;J.head.rotation.set(0.25*K+0.12*H,-0.5*H,-0.12*H);   /* down at the deck, then turned to the petal beside him */
-  if(B.userData.skel.start&&(K>0||B.userData.squat)){B.userData.squat=K>0;t3SitCloth(B,K);}   /* a longer shirt bends at his waist as it does when he sits, and is let down again as he rises */
+  if(B.userData.skel.start&&(K>0||B.userData.squat)){B.userData.squat=K>0;t3SitCloth(B,K,true);sitFit(B,null,K);}   /* a longer shirt bends at his waist as it does when he sits, and is let down again as he rises */
   if(ms<0){if(p&&p.visible){p.visible=false;handPose(B,"r","rest");}B.updateWorldMatrix(true,true);return;}
   if(!p)p=B.userData.petal=petalMesh(B);
   /* reaching: his arm forward and down to the deck; holding: raised forward and out to his right, the petal at his ear, as the card holds it */

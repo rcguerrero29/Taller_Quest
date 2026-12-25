@@ -90,7 +90,7 @@ const CHECKS = [
   { self: 'test/lib/rider.js', run: 'node test/lib/rider.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'engine/shapes.js', 'vendor/'] },
   /* the starting bodies in plain node: it holds today's body to the same code at {base}, point by point, on differently built and dressed people,
      asks the list and the one place that says which body is drawn, reads every file the game loads for one that changes it, and measures
-     every other body of the list. A minute and a half, so not marked quick: it runs where something it reads changed
+     every other body of the list. Two to three minutes, so not marked quick: it runs where something it reads changed
      (test/engine.smoke.js also calls it, `--part body`, without a base) */
   { self: 'test/lib/bodies.js', run: 'node test/lib/bodies.js --base {base}', reads: ['engine/', 'content/', 'index.html', 'sw.js', 'test/lib/rider.js', 'vendor/'] },
   /* the motorbike at boot, in a browser: pages of its own stand a test street by the boot's first lines and a BIKEAT by init
