@@ -1535,7 +1535,7 @@ const t3WalkDoorX=s=>t3WalkAt(s).in(s.door[0]+0.5,s.door[1]+0.5)[0];
    its marks under the eave. Nothing under 2.05 stands out past 0.35 from the building's side, so the walk is as wide as it was, and
    nothing at all stands on the ground of the walk. The roof keeps `in` clear of the ends of its place, where a neighbour's tiles
    may stand out over it. */
-const T3WALKF=Object.freeze({d:0.26,head:2.12,top:2.46,sill:0.42,end:0.36,pier:0.3,jamb:0.34,wide:3.6,arch:1.55,in:0.085,eave:0.42,slab:0.1,low:0.34,awn:Object.freeze([2.72,2.36,0.55])});
+const T3WALKF=Object.freeze({d:0.26,head:2.12,top:2.46,sill:0.42,end:0.36,pier:0.3,jamb:0.34,wide:3.6,arch:1.55,in:0.085,eave:0.42,slab:0.1,low:0.34,awn:Object.freeze([2.68,2.36,0.55])});
 /* the roof's own shape, which its parts are laid to and whatever flies over it is kept above: the tiles' slope, up from the eave to a
    ridge over the middle of the room and down behind it; or, for a ledge, how high its front stands at `x` */
 function t3WalkRoof(s){const W=s.w/2-T3WALKF.in,D=T3WALKF.d,back=-(s.deep+WALKIN.wall),zr=(D+back)/2,k=s.rise/(D-zr),y0=s.h+0.09;
@@ -1543,7 +1543,7 @@ function t3WalkRoof(s){const W=s.w/2-T3WALKF.in,D=T3WALKF.d,back=-(s.deep+WALKIN
     crest:x=>{const u=Math.abs(x)/(s.w*0.36);return u>=1?0:s.rise*(u<0.5?1-u*u*0.24:0.94*(1-Math.sqrt(Math.max(0,1-Math.pow((1-u)/0.5,2)))));}};}
 function t3WalkTop(s,x,z){const R=t3WalkRoof(s);if(s.walk.top!=="ledge")return R.slope(z)+0.08;return s.h+(z>-0.06?T3WALKF.low+R.crest(x)+0.06:T3WALKF.slab);}
 /* the wood a shop's front is made of, and the doors with it */
-const t3WalkWood=s=>s.walk.wood||"#5B3A28";
+const t3WalkWood=s=>s.walk.wood||"#3F2C23";
 function t3WalkFront(s){const T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3WalkDoorX(s),arches=s.walk.windows!=="square",ledge=s.walk.top==="ledge",wall=s.c||"#D8C6BA",clay=s.roof||"#B5583A",awn=s.walk.awn,wood=t3WalkWood(s),
     pale=mixHex(wall,"#FFF6E4",0.55),stone="#A79C8C",iron="#2A2B2E",glass="#22323A",F=[],R=[],
     into=L=>(x,y,z,w,h,d,c,m)=>{if(w>1e-4&&h>1e-4&&d>1e-4)L.push(Object.assign({s:"box",x,y,z,w,h,d,c},m||{}));},b=into(F),r=into(R),
@@ -1560,13 +1560,13 @@ function t3WalkFront(s){const T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3Wa
   const piers=[];let u=X0;holes.concat([{x0:X1}]).forEach(o=>{piers.push([u,o.x0]);u=o.x1;});
   piers.forEach(([a,c])=>slab((a+c)/2,0,T.top,c-a,D/2,D));slab(0,T.top,H,W,D/2,D);
   holes.forEach(o=>{if(!o.door)slab(o.x,0,T.sill,o.w,D/2-0.02,D-0.04);
-    if(o.ar){const n=16;for(let i=0;i<n;i++){const xa=o.x-Math.cos(Math.PI*i/n)*o.w/2,xb=o.x-Math.cos(Math.PI*(i+1)/n)*o.w/2,y=Math.min(o.at(xa),o.at(xb));if(T.top-y>0.002)slab((xa+xb)/2,y,T.top+0.004,xb-xa+0.004,D/2-0.001,D-0.004);}}});
+    if(o.ar){const n=20;for(let i=0;i<n;i++){const xa=o.x-Math.cos(Math.PI*i/n)*o.w/2,xb=o.x-Math.cos(Math.PI*(i+1)/n)*o.w/2,y=Math.max(o.at(xa),o.at(xb));if(T.top-y>0.002)slab((xa+xb)/2,y,T.top+0.004,xb-xa+0.004,D/2-0.001,D-0.004);}}});
   /* its inside face, in the room's own colour */
   const inner=s.walk.inner||"#EFE3CF",face=(x,y0,y1,w)=>b(x,(y0+y1)/2,-0.008,w,y1-y0,0.016,inner,{cb:shadeHex(inner,-0.12)});
-  const k0=X0+WALKIN.side,k1=X1-WALKIN.side;piers.forEach(([a,c])=>{a=Math.max(a,k0);c=Math.min(c,k1);if(c>a)face((a+c)/2,0,T.top,c-a);});face(0,T.top,H,k1-k0);holes.forEach(o=>{if(!o.door)face(o.x,0,T.sill,o.w);});
+  const k0=X0+WALKIN.side,k1=X1-WALKIN.side;piers.forEach(([a,c])=>{a=Math.max(a,k0);c=Math.min(c,k1);if(c>a)face((a+c)/2,0,T.top,c-a);});face(0,T.top,H,k1-k0);holes.forEach(o=>{if(!o.door)face(o.x,0,T.sill,o.w);if(o.ar)for(let i=0;i<20;i++){const xa=o.x-Math.cos(Math.PI*i/20)*o.w/2,xb=o.x-Math.cos(Math.PI*(i+1)/20)*o.w/2,y=Math.max(o.at(xa),o.at(xb));if(T.top-y>0.002)face((xa+xb)/2,y,T.top,xb-xa);}});
   /* ---- what the years left on it: soft patches the sun took, the trowel's marks, and the rain's under the eave ---- */
   const aw=awn?T.awn[0]+0.05:T.top+0.1,clear=(x,y,m)=>y>aw+m*0.4||(y>0.5+m*0.5&&y<T.top-0.1&&piers.some(([a,c])=>x>a+m&&x<c-m));
-  for(let i=0;i<46;i++){const rx=0.18+rnd(i,2)*0.42,ry=0.1+rnd(i,3)*0.2,x=X0+rx+rnd(i,1)*(W-2*rx),y=aw+ry+rnd(i,4)*Math.max(0,H-0.1-aw-2*ry);if(y+ry<H-0.04)F.push({s:"cyl",r:1,h:0.002,x,y,z:D+0.0005+i*0.00006,sx:rx,sz:ry,rx:Math.PI/2,c:mixHex(sun(y),rnd(i,5)<0.6?"#FFF6E4":shadeHex(wall,-0.35),0.05+rnd(i,6)*0.09)});}
+  for(let i=0;i<54;i++){const rx=0.35+rnd(i,2)*0.8,ry=Math.min(0.12+rnd(i,3)*0.3,(H-0.1-aw)/2-0.01),x=X0+rx+rnd(i,1)*(W-2*rx),y=aw+ry+rnd(i,4)*Math.max(0,H-0.1-aw-2*ry);if(y+ry<H-0.04)F.push({s:"cyl",r:1,h:0.002,x,y,z:D+0.0005+i*0.00006,sx:rx,sz:ry,rx:Math.PI/2,c:mixHex(sun(y),rnd(i,5)<0.6?"#FFF6E4":shadeHex(wall,-0.35),0.02+rnd(i,6)*0.04)});}
   for(let i=0;i<420;i++){const x=X0+0.05+rnd(i,7)*(W-0.1),y=0.5+rnd(i,8)*(H-0.6);if(!clear(x,y,0.05))continue;b(x,y,D+0.004,0.03+rnd(i,9)*0.06,0.008+rnd(i,10)*0.007,0.003,shadeHex(sun(y),rnd(i,11)<0.7?-0.05-rnd(i,12)*0.09:0.12),{rz:(rnd(i,13)-0.5)*2.2});}
   for(let i=0;i<W*4;i++){const h=0.16+rnd(i,14)*Math.min(0.5,(H-aw)*0.5),x=X0+0.06+rnd(i,15)*(W-0.12);b(x,H-h/2,D+0.005,0.02+rnd(i,16)*0.03,h,0.002,shadeHex(sun(H),-0.12-rnd(i,17)*0.08),{cb:sun(H-h)});}
   /* ---- the stone foot of the piers, and the step into the shop ---- */
@@ -1578,7 +1578,7 @@ function t3WalkFront(s){const T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3Wa
   const arc=(o,rr,z,w,d,c,n)=>{const p=i=>{const a=Math.PI*i/n;return [o.x-Math.cos(a)*(o.w/2+rr),o.sp+Math.sin(a)*(o.ar+rr)];};for(let i=0;i<n;i++){const [xa,ya]=p(i),[xb,yb]=p(i+1);b((xa+xb)/2,(ya+yb)/2,z,Math.hypot(xb-xa,yb-ya)+0.02,w,d,c,{rz:Math.atan2(yb-ya,xb-xa)});}};
   holes.forEach((o,oi)=>{const y0=o.door?T.head:T.sill,m=0.1;
     /* the band of plaster round it, paler than the wall */
-    if(o.ar){[-1,1].forEach(k=>b(o.x+k*(o.w/2+m/2),(T.sill+o.sp)/2,D+0.012,m,o.sp-T.sill,0.05,pale,{cb:shadeHex(pale,-0.08)}));arc(o,m/2,D+0.012,m,0.05,pale,14);b(o.x,T.top+0.07,D+0.022,0.16,0.2,0.075,shadeHex(pale,0.15),{cb:shadeHex(pale,-0.06)});}
+    if(o.ar){[-1,1].forEach(k=>b(o.x+k*(o.w/2+m/2),(T.sill+o.sp)/2,D+0.012,m,o.sp-T.sill,0.05,pale,{cb:shadeHex(pale,-0.08)}));arc(o,m/2,D+0.012,m,0.05,pale,20);arc(o,0.008,(D+0.02)/2,0.02,D-0.02,shadeHex(sun(T.top),-0.22),20);b(o.x,T.top+0.07,D+0.022,0.16,0.2,0.075,shadeHex(pale,0.15),{cb:shadeHex(pale,-0.06)});}
     else{[-1,1].forEach(k=>b(o.x+k*(o.w/2+m/2),(T.sill+T.top)/2,D+0.012,m,T.top-T.sill,0.05,pale,{cb:shadeHex(pale,-0.08)}));b(o.x,T.top+0.06,D+0.017,o.w+0.34,0.12,0.06,pale);b(o.x,T.top+0.13,D+0.027,o.w+0.42,0.03,0.08,shadeHex(pale,0.15));}
     /* its frame, set back in the wall: over the door a light of its own, that the leaves shut up against */
     [-1,1].forEach(k=>{if(!o.door)fr(o.x+k*(o.w/2-0.028),(y0+o.sp)/2,0.056,o.sp-y0);});if(o.door)b(o.x,T.head+0.03,zf,1,0.06,0.09,wood);
@@ -1601,11 +1601,12 @@ function t3WalkFront(s){const T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3Wa
     for(let i=0;i<n;i++){const col=i%2?white:worn,x=a+w*(i+0.5),t=(rnd(i,30)-0.5)*0.05;b(x,(ya+yl)/2,z0+out/2,w,0.022,sl,shadeHex(col,t),{rx:tl,cb:shadeHex(col,t-0.07)});b(x,yl-0.055,z0+out,w,0.11,0.014,shadeHex(col,t-0.08));
       F.push({s:"cyl",r:w/2,h:0.013,x,y:yl-0.11,z:z0+out,rx:Math.PI/2,sz:0.62,c:shadeHex(col,t-0.12)});}
     b((a+c)/2,ya+0.02,D+0.03,c-a+0.04,0.06,0.07,shadeHex(wood,-0.1));[a+0.02,c-0.02].forEach(x=>{b(x,yl+0.005,z0+out/2,0.02,0.02,out,iron);b(x,(ya+yl)/2-0.02,z0+out/2,0.016,0.016,sl,iron,{rx:tl});});}
-  /* ---- the name: letters raised on a painted board ---- */
-  const nm=[...String(s.name||"")].filter(ch=>T3ABC[ch]),y0=awn?T.awn[0]+0.1:T.top+0.24,room=H-0.14-y0,ink="#FBF1DC",board=mixHex(awn||wood,"#1D1916",awn?0.5:0.28),gw=nm.reduce((t,ch)=>t+t3AbcWide(ch)+1.9,-0.9)/4;   /* the word's width, for letters one tall (a stroke and a gap to each) */
-  if(nm.length){const bh=Math.min(0.92,room),lh=Math.min(0.56,(bh-0.14)/1.26,(W-0.9)/gw),g=lh/4,st=g,tw=gw*lh,bw=Math.min(W-0.24,tw+0.42),yc=y0+Math.min(room/2,0.62),zb=D+0.05;
+  /* ---- the name: letters raised on a painted board, lit from within, so they are read at night, and the shade they throw on it ---- */
+  const nm=[...String(s.name||"")].filter(ch=>T3ABC[ch]),y0=awn?T.awn[0]+0.06:T.top+0.24,room=H-0.1-y0,ink="#FBF1DC",board=mixHex(awn||wood,"#1D1916",awn?0.5:0.28),gw=nm.reduce((t,ch)=>t+t3AbcWide(ch)+1.9,-0.9)/4;   /* the word's width, for letters one tall (a stroke and a gap to each) */
+  if(nm.length){const bh=Math.min(0.92,room),lh=Math.min(0.54,(bh-0.14)/1.26,(W-0.9)/gw),g=lh/4,st=g,tw=gw*lh,bw=Math.min(W-0.24,tw+0.42),yc=y0+Math.min(room/2,0.46),zb=D+0.05;
     b(0,yc,D+0.02,bw,lh*1.26+0.13,0.06,board,{cb:shadeHex(board,-0.2)});[-1,1].forEach(k=>{b(0,yc+k*(lh*0.63+0.05),D+0.03,bw+0.04,0.035,0.07,pale);b(k*bw/2,yc,D+0.03,0.035,lh*1.26+0.13,0.07,pale);});
-    let x=-tw/2+st/2;nm.forEach(ch=>{T3ABC[ch].forEach(S=>{const Q=S.map(([p,q])=>[x+p*g,yc-lh/2+q*g]);Q.forEach(([X,Y],i)=>{F.push({s:"cyl",r:st/2,h:0.05,x:X,y:Y,z:zb+0.025,rx:Math.PI/2,c:ink,sign:1});if(!i)return;const [P,q]=Q[i-1];b((X+P)/2,(Y+q)/2,zb+0.025,Math.hypot(X-P,Y-q),st,0.05,ink,{rz:Math.atan2(Y-q,X-P),sign:1});});});x+=(t3AbcWide(ch)+1.9)*g;});
+    let x=-tw/2+st/2;nm.forEach(ch=>{T3ABC[ch].forEach(S=>{const Q=S.map(([p,q])=>[x+p*g,yc-lh/2+q*g]);Q.forEach(([X,Y],i)=>{F.push(t3Lit({s:"cyl",r:st/2,h:0.05,x:X,y:Y,z:zb+0.025,rx:Math.PI/2,c:ink,sign:1}));if(!i)return;const [P,q]=Q[i-1],l=Math.hypot(X-P,Y-q),a=Math.atan2(Y-q,X-P);F.push(t3Lit({s:"box",w:l,h:st,d:0.05,x:(X+P)/2,y:(Y+q)/2,z:zb+0.025,rz:a,c:ink,sign:1}));
+      b((X+P)/2+g*0.24,(Y+q)/2-g*0.3,zb+0.002,l+st*0.8,st,0.004,shadeHex(board,-0.55),{rz:a});});});x+=(t3AbcWide(ch)+1.9)*g;});
     /* its lamps, on bent arms over the board, where there is room for them */
     const yt=yc+lh*0.63+0.09;if(H-yt>0.3){const n=bw>3?3:2;for(let i=0;i<n;i++){const lx=-bw/2+bw*(i+0.5)/n;b(lx,yt+0.13,D+0.13,0.022,0.022,0.26,iron);b(lx,yt+0.13,D+0.01,0.06,0.1,0.03,iron);F.push({s:"cone",r:0.085,h:0.09,x:lx,y:yt+0.1,z:D+0.27,c:iron},t3Lit({s:"sph",r:0.036,x:lx,y:yt+0.055,z:D+0.27,c:"#FFE3A8"}));}}
     /* a tall wall has three small openings under its eave, with their slats */
@@ -1635,7 +1636,7 @@ function t3WalkTiles(R,r,s,G,C){const D=T3WALKF.d,zo=D+T3WALKF.eave,RW=G.W-0.13,
 function t3WalkLedge(r,s,G,C){const D=T3WALKF.d,H=s.h,L=T3WALKF.low,W=G.W,w1=C.sun(H),cope=mixHex(C.clay,"#F3DDBE",0.18);
   r(0,H+T3WALKF.slab/2,(G.back+D-0.02)/2,2*W,T3WALKF.slab,D-0.02-G.back,mixHex(C.clay,"#CFC2AC",0.6));
   /* the front, in upright strips as high as the curve, and the coping laid along it */
-  const n=44,top=x=>H+L+G.crest(x),X=i=>-W+2*W*i/n;for(let i=0;i<n;i++){const xa=X(i),xb=X(i+1),y=Math.min(top(xa),top(xb)),y1=(top(xa)+top(xb))/2;r((xa+xb)/2,(H-0.005+y1-0.01)/2,D/2,xb-xa+0.002,y1-0.005-H,D,w1,{cb:C.sun(H*0.95)});
+  const n=44,top=x=>H+L+G.crest(x),X=i=>-W+2*W*i/n;for(let i=0;i<n;i++){const xa=X(i),xb=X(i+1),y=Math.min(top(xa),top(xb)),y1=(top(xa)+top(xb))/2;r((xa+xb)/2,(H-0.005+y1-0.01)/2,D/2,xb-xa+0.002,y1-0.005-H,D,w1);
     r((xa+xb)/2,y1+0.03,D/2+0.005,Math.hypot(xb-xa,top(xb)-top(xa))+0.012,0.06,D+0.11,cope,{rz:Math.atan2(top(xb)-top(xa),xb-xa),cb:shadeHex(cope,-0.14)});}
   /* the course along its foot: three steps out, and blocks under them */
   [[0.05,0.07],[0.11,0.13],[0.17,0.2]].forEach(([y,o],i)=>r(0,H-0.04+y,D/2+o/2,2*W+0.0,0.06,D+o,shadeHex(C.pale,i*0.06-0.04),{cb:shadeHex(C.pale,-0.12)}));
@@ -1675,7 +1676,8 @@ function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world];(L||[]).forE
    thickness of the front, so the front is away too unless the camera is behind the shop.
    GENTLY: what goes, goes to nothing in T3WALKMS thousandths of a second, the roof rising a little as it goes, and what comes back comes
    back the same way; each piece only ever moves toward where it should be, so nothing flickers. A step is one square. Whoever is set down
-   further off than that (a door, a tram, a world just built), or a camera thrown round at once, finds it open or shut already.
+   further off than that (a door, a tram, a world just built), a camera thrown round at once, or a person who
+   asked for less motion, finds it open or shut already.
    THE DRONE over the shop is over its roof: nobody is inside because of it, and the shop stays shut under it. */
 const T3WALKSIDE=Object.freeze(["front","right","back","left"]),T3WALKMS=220;
 /* a piece drawn `o` of itself, 1 whole and 0 gone: its own material while it is whole, a see-through copy of it on its way; its panes and lights with it */
@@ -1686,7 +1688,7 @@ function t3WalkFade(m,o){m.visible=o>0;if(!m.visible)return;
 function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.userData&&o.userData.walkin);if(!G.length)return;const [tx,ty]=focusTile(),now=performance.now();
   G.forEach(g=>{const s=g.userData.walkin,inn=!DRONE.on&&s.has(tx,ty),sill=inn&&s.door[0]===tx&&s.door[1]===ty,b=T3.group.children.find(o=>o.userData&&o.userData.building&&o.userData.outline===g.userData.outline),
       q=((Math.round((T3.yaw-g.rotation.y)/(Math.PI/2))%4)+4)%4,cut=!!b&&!!b.userData.solid3&&b.material===b.userData.glass3;
-    const was=g.userData.seen,jump=!was||Math.max(Math.abs(was.x-tx),Math.abs(was.y-ty))>1||Math.abs(was.yaw-T3.yaw)>0.6,by=jump?1:Math.max(0,now-was.t)/T3WALKMS,V=was&&was.v||{},
+    const was=g.userData.seen,jump=!was||Math.max(Math.abs(was.x-tx),Math.abs(was.y-ty))>1||Math.abs(was.yaw-T3.yaw)>0.6||bodyStill(),by=jump?1:Math.max(0,now-was.t)/T3WALKMS,V=was&&was.v||{},
       to=(k,want)=>{const v=V[k]===undefined?want:V[k];return V[k]=jump?want:v<want?Math.min(want,v+by):Math.max(want,v-by);};
     g.userData.seen={x:tx,y:ty,yaw:T3.yaw,t:now,v:V};
     const inside=to("in",inn?1:0),faces=n=>Math.cos(T3.yaw-g.rotation.y-n*Math.PI/2),part={};   /* how squarely the camera looks through side `n`, 1 to -1 */
@@ -1695,8 +1697,10 @@ function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.u
     if(b){if(b.userData.glass3)b.userData.glass3.opacity=cut?T3GHOST+(T3WALKGLASS-T3GHOST)*inside:T3GHOST;b.children.forEach(k=>{k.visible=!(cut&&inside>0.5);});}
     const gl=cut&&!inn;g.traverse(m=>{const u=m.userData;if(!m.isMesh||u.glass||u.lit)return;if(gl&&!u.glass3){u.solid3=u.whole3||m.material;const c=u.solid3.clone();c.transparent=true;c.opacity=T3GHOST;c.depthWrite=false;u.glass3=c;}
       if(u.solid3){m.material=gl?u.glass3:u.solid3;m.renderOrder=gl?1500:0;}});
-    /* the walls and the roof on their way, over the glass or the whole of them just worn */
-    g.children.forEach(m=>{const v=part[m.userData.part];if(v===undefined)return;const o=(1-v)*(cut?T3GHOST+(1-T3GHOST)*inside:1);if(m.userData.part==="roof")m.position.y=v*0.35;
+    /* the walls and the roof on their way, over the glass or the whole of them just worn. `gh`: how far the shop itself has gone to glass
+       with its building. On the street that is at once, as for any building; with him in it, and on his way in or out, by degrees */
+    const gh=inn||inside>0?to("gh",gl?1:0):(V.gh=gl?1:0);
+    g.children.forEach(m=>{const v=part[m.userData.part];if(v===undefined)return;const o=(1-v)*(1-(1-T3GHOST)*gh);if(m.userData.part==="roof")m.position.y=v*0.35;
       if(gl&&v===0&&inside===0){m.visible=true;m.children.forEach(k=>{if(k.userData.a0!==undefined)k.material.opacity=k.userData.a0;if(k.userData.lit&&k.userData.whole3)k.material=k.userData.whole3;});}else t3WalkFade(m,o);});
     if(inn)t3WalkThingSee(g,s,q);});}
 /* ═══════════ STRUCTURES IN 3D (mq-v356; slice 1b of the shaping step, confirmed on 2026-12-11) ═══════════
