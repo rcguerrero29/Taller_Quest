@@ -2427,7 +2427,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   on the second tap (`engine/lines.js`, `lnSmall`). And `engine/moments.js`, loaded only for a pack with `LINES` and `MOMENTS`. People are moved by `fx` and `fy` and nothing
   else; what a room's art shows it asks for with `momentShows`, and the room's shapes are built again only when that changes.
 - **Checked.** `test/lib/moments.js`, new, red first; its plants are at its foot. Run against this game's shell and those of the other packs, one of which has no 3D camera.
-- **Measured.** At 1280 by 680 the page is 500 wide and the room's view 734 by 587. Three choices with their lines need 557 of the 557 there are when the device has no voice, in Spanish,
-  so a fourth would scroll. The page first stands beside the room at 1160.
+- **Measured.** At 1280 by 680 the page is 500 wide and the room's view 734 by 587. Three choices with their lines, in Spanish on a device with no voice, leave 3 of its 660 in height to spare,
+  so a fourth would scroll there. The page first stands beside the room at 1160.
 - **Not done.** Nothing here declares a moment. On a phone the page covers the room, as every page does: a sheet under the room is a later step. The art that shows a thing burned or on a
   bench is each pack's own.

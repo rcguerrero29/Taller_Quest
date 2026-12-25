@@ -233,7 +233,7 @@ async function cards([VS, NET, L]) { const R = [], say = m => R.push(m), J = JSO
   lang = 'en'; docOpen('mocards'); window.__ran = []; act('one-moment').click(); if (J(window.__ran) !== '["one-moment"]') say('the action of a small card ran ' + J(window.__ran)); if (spoken().length && window.speechSynthesis.speaking) say('the action of a small card spoke');
   /* no voice, then voices late */
   const notes = () => [...body.querySelectorAll('.dnote')].filter(e => e.getClientRects().length); window.__voices(NET); docOpen('mocards'); if (notes().length !== 1) say('with no voice for it the page of small cards says so ' + notes().length + ' times'); if (hear('one-moment')) say('with no voice a small card has a Listen button'); if (!act('one-moment')) say('with no voice a small card lost its action'); 
-  const a = act('chispa-cake-first'); a.focus(); await tick(); window.__voices(VS); if (!hear('one-moment') || !hear('bread-burned')) say('voices that arrived late did not bring Listen to the small cards'); if (act('chispa-cake-first') !== a || document.activeElement !== a) say('voices that arrived late built the action again, or took the keyboard off it'); if (notes().length) say('voices arrived and the page of small cards still says there are none');
+  const a = act('chispa-cake-first'); a.focus(); await tick(); window.__voices(VS); if (!hear('one-moment') || !hear('bread-burned')) say('voices that arrived late did not bring Listen to the small cards'); if (act('chispa-cake-first') !== a || document.activeElement !== a) say('voices that arrived late built the action again, or took the keyboard off it'); hear('one-moment').focus(); window.__voices(VS); if (bt(card('one-moment')).length !== 2 || document.activeElement !== hear('one-moment')) say('voices that arrived a second time gave a small card another Listen, or took the keyboard off it'); if (notes().length) say('voices arrived and the page of small cards still says there are none');
   hear('one-moment').click(); document.getElementById('docClose').click(); await tick(); if (window.speechSynthesis.speaking) say('closing the page of small cards left the voice speaking'); return R; }
 
 /* what a page about a moment says, and how the room stands: read off the page, off the people and off the save */
@@ -320,3 +320,18 @@ if (require.main === module) (async () => {
   console.log(F.length ? '\n' + F.length + ' thing(s) wrong with the moments.' : 'OK — a moment to decide: ' + (i >= 0 ? 'the rules, the page beside a world, and all the ways through in a browser.' : 'the rules (no browser was asked; --index <shell> asks it).'));
   process.exitCode = F.length ? 1 : 0;
 })();
+/* PLANTED (mq-v396, each in a copy of the tree outside the repository, and each RED here).
+   The rules: every one of the 47 refusals in engine/moments.js taken away, one at a time. 46 were missed, the last two of
+   them (a cast name with a capital, a third thing on the board) only after a plant was added for each. The one that is not missed is the first of three
+   that hold a function or a true, and the next one refuses them under the same rule.
+   In the browser, twenty-two, by what was broken:
+   · a page handed over in a quest stands beside the world; the page stands beside it from 1150; closing leaves the shell moved over;
+     full screen entered with the page open leaves it outside; the world is not drawn beside it.
+   · the second tap at the same pace; the button never says slower; the pieces at 20; every card shown again each
+     time the device says its voices changed, GREEN until the voices here arrived a second time with the keyboard on Listen.
+   · the file loaded for lines alone; a choice that keeps something on the device.
+   · Back leaves the people of the step before; closing leaves them there; a person moved on the floor itself; the player's square not
+     asked; the room's shapes never built again.
+   · the page not drawn again when the language changes; Escape and Close not heard; the keyboard left behind when a page turns; a page
+     that turns itself after four seconds; the no-voice sentence said by a card and not the page; who says it to whom the other way round.
+   Red on the engine before: the page beside the world and the small card, 16 lines. */
