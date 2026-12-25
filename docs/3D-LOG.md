@@ -2452,6 +2452,10 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **On the way.** On a short neck the bottom of a raised hood went down through its own collar and showed its lining behind; its foot stays at the collar now. On a neck longer than 1 the mullet opened and the
   neck showed between its locks; it hangs as much lower now as the neck is longer. So two looks that could already be made on the oval and the square head are drawn a little differently: a neck shorter than 1
   under a raised hood, round its foot, and one longer than 1 under a mullet.
+- **The animals went with it.** A person is the measure the animals' heights are read against (170 cm), and the shorter neck took 3.7 % off a person, so a lab stood 71 cm at the shoulder where his height is 69. The same 3.7 % came
+  off every build's `size`, their cards' numbers (`ANIMALCARDCM`) and the hummingbird's (`BIRDLONGAT`). Every pose was measured against the one before: the same pose, smaller, to within 0.002 of a tile (0.014 in the lab's curl).
+  Checks that hold frames to an older engine draw that engine with the new sizes, and this one with the neck of then (`test/lib/resized.js`), so they still hold everything else to the pixel. That is also the proof that the two
+  sliders at 1 and 0 bring back the old neck: 60 frames of 15 worlds came out the same.
 - **Checked.** `test/lib/heads.js`: sentences 21 to 27 are new, each red first, and 7, 16 and 17 are asked at the ends of the two sliders too. Sentence 21 reads the untouched neck's width off its own edges, so 3 % more is red.
   **`--base <ref>` is the proof to run by hand before merging a change here:** it compares every point of dressed people, and of people saved before with a length of neck, with the engine at a git ref; the check that runs every time asks a few numbers only.
   Before the new start was switched on, `--base` found nobody moved; the starts were each tried in a copy, and every sentence holds with them.
