@@ -104,6 +104,9 @@ const CHECKS = [
   /* lines to learn in another language: their rules in plain node, then pages of its own in a browser (test/engine.smoke.js also
      calls the browser half) */
   { self: 'test/lib/lines.js', run: 'node test/lib/lines.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/'] },
+  /* a moment to decide, the page beside the world it is read on, and the small card of a line: a room of its own in a browser
+     (test/engine.smoke.js also calls the browser half) */
+  { self: 'test/lib/moments.js', run: 'node test/lib/moments.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/', 'test/lib/lines.js'] },
   /* what a crew builds on a pack's empty lot: its rules in plain node, then a street of its own in a browser (test/engine.smoke.js
      also calls the browser half) */
   { self: 'test/lib/crew-builds.js', run: 'node test/lib/crew-builds.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/parts.js'] },

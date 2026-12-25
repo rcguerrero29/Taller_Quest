@@ -8034,7 +8034,7 @@ function loop(ts){
     if(!covered&&!$("world").hidden){const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();}
   }
   if(kitEmptyAt&&(world!==kitEmptyAt.id||px!==kitEmptyAt.x||py!==kitEmptyAt.y))kitEmptyOff();   /* the hero stepped away from an empty place: its doors shut (grep "AN EMPTY PLACE") */
-  if(!$("world").hidden&&(!covered||kitBeside()))draw();   /* behind a page, not drawn; but beside a kitchen place's page the room is in view, and drawn (sprint 6) */
+  if(!$("world").hidden&&(!covered||kitBeside()))draw();   /* behind a page, not drawn; but beside a kitchen place's page, or one that asked to stand beside the world, the room is in view, and drawn (sprint 6; mq-v396) */
 }
 /* the door marker — the third door affordance (the owner asked for a
    marker). Within three steps of a door that LEADS somewhere, a bouncing arrow floats over
@@ -8388,7 +8388,7 @@ function docOpen(id,from){
   /* a kitchen place's page marks the reader, so a shell may leave the room in view beside it (sprint 5); never set otherwise */
   if(d.kit)$("reader").dataset.kit="1";else delete $("reader").dataset.kit;
   /* and opened in full screen it stays in full screen, the reader standing inside the view (sprint 6, readerSeat above) */
-  const kitFs=!!d.kit&&$("vp").classList.contains("fs");
+  const beside=d.beside===true&&from!=="card",kitFs=(!!d.kit||beside)&&$("vp").classList.contains("fs");   /* a page that asks to stand beside the world too (mq-v396, grep "A PAGE THAT ASKS" in engine/kitchen-room.js) */
   readerSeat(kitFs);docBesideV=null;
   docCur=id;docBack=from==="card"?"card":null;body.innerHTML="";
   $("docTitle").textContent=docTitle(id);
@@ -8404,6 +8404,7 @@ function docOpen(id,from){
      `position:fixed; inset:0` OUTSIDE #vp, so its width does not depend on the `.fs` class that
      exitFsForCard strips a few lines below — showing it early cannot change what that call sees. */
   $("reader").hidden=false;held=null;   /* overlays the world, like Settings — hiding it collapses the panel's parent */
+  docBeside(beside);   /* before the page is drawn, which measures it; nothing, for a page that never asked */
   docRender(body,secs);
   body.scrollTop=0;{const sc=$("paperScroll");if(sc)sc.scrollTop=0;}  /* the paper scrolls in its own box now, so that is what returns to the top */
   /* a document handed over inside a quest must NOT re-run exitFsForCard: questStart already
@@ -8786,7 +8787,7 @@ $("read").addEventListener("click",()=>{const rb=$("read");
   if(rb.dataset.closet){closetOpen();return;}       /* or the closet's */
   const id=rb.dataset.doc;if(id)docOpen(id);});
 $("npcDoc").addEventListener("click",()=>{if(npcHeld)docOpen(npcHeld,"card");});
-$("docClose").addEventListener("click",()=>{$("reader").hidden=true;readerSeat(false);
+$("docClose").addEventListener("click",()=>{$("reader").hidden=true;readerSeat(false);docBeside(false);
   kitShut();   /* a kitchen place's page put down shuts the place (grep "THE KITCHEN LAYOUT"); nothing, for any other page */
   /* handed over by a person mid-quest: close returns to them, not to the street. checkTalk()
      here would light the talk button and nudge lines behind a card the player is still in. */
@@ -11931,7 +11932,7 @@ $("fsbtn").addEventListener("click",()=>{
   if(fs&&root.requestFullscreen)root.requestFullscreen().catch(()=>{});
   else if(!fs&&document.fullscreenElement){fsLive=false;document.exitFullscreen().catch(()=>{});}
   /* a kitchen page open when full screen is entered goes inside the view, and one open when it is left goes back out (sprint 6) */
-  if(fs){if(kitNow&&$("reader")&&!$("reader").hidden&&$("reader").dataset.kit)readerSeat(true);}else readerSeat(false);
+  if(fs){if($("reader")&&!$("reader").hidden&&(kitNow&&$("reader").dataset.kit||$("reader").dataset.beside))readerSeat(true);}else readerSeat(false);
   docBesideV=null;
   setTimeout(sizeCanvas,80);
 });

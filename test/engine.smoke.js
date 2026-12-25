@@ -4772,6 +4772,16 @@ function findChromium() {
     fails.push(...LT.map(m => 'lines to learn: ' + m));
   }
 
+  /* ---- A MOMENT TO DECIDE, ON A PAGE BESIDE THE WORLD (mq-v396) ----
+     In a room of the check's own: a page that asks to stand beside the world, the small card of a line, and a pack that declares
+     none of it loading and saving as before. The check is test/lib/moments.js, a file of its own so a fault can be planted against
+     it alone. */
+  {
+    const moments = require('./lib/moments.js');
+    const MM = await moments({ browser, file, boot });
+    fails.push(...MM.map(m => 'a moment to decide: ' + m));
+  }
+
   /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v392) ----
      On a street of the check's own: choosing, changing and clearing a build, somebody in the way, the save, the page he shows,
      and a pack that keeps no lots loading and saving as before. The check is test/lib/crew-builds.js, a file of its own so a
