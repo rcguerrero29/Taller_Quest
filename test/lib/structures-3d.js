@@ -359,7 +359,7 @@ const DICE = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;c
 function baseEngine3d() {
   const ROOT = path.resolve(__dirname, '..', '..'), i = process.argv.indexOf('--base'), ref = i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'origin/main';
   const git = a => execFileSync('git', ['-C', ROOT].concat(a), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
-  try { return { ref, src: git(['show', ref + ':engine/engine3d.js']), sha: git(['rev-parse', '--short', ref + '^{commit}']).trim() }; }
+  try { return { ref, src: require('./resized.js').resized('engine3d.js', git(['show', ref + ':engine/engine3d.js']), fs.readFileSync(path.join(ROOT, 'engine/engine3d.js'), 'utf8')), sha: git(['rev-parse', '--short', ref + '^{commit}']).trim() }; }
   catch (e) { return { ref, why: 'the base engine (' + ref + ') could not be read: ' + String(e.stderr || e.message).split('\n')[0] }; }
 }
 /* in a page: every world of the pack built in 3D, what it holds and what t3Near answers; with `stub`, the two calls the slice

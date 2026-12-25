@@ -163,7 +163,7 @@ function everyStep() {
 async function diagonalCheck({ browser, file, boot, alone, records = true }) {   /* records: false only from --records-elsewhere (test/engine.smoke.js) */
   const F = recordFaults(records), said = [];
   const i = process.argv.indexOf('--base'), ref = i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'origin/main';
-  let base = null; try { base = Object.fromEntries(['engine.js', 'engine3d.js'].map(f => [f, execFileSync('git', ['-C', ROOT, 'show', ref + ':engine/' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 })])); }   /* its two that name each other: the walking and the 3D camera */
+  let base = null; try { base = Object.fromEntries(['engine.js', 'engine3d.js'].map(f => [f, require('./resized.js').resized(f, execFileSync('git', ['-C', ROOT, 'show', ref + ':engine/' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }), fs.readFileSync(path.join(ROOT, 'engine', f), 'utf8'))])); }   /* its two that name each other: the walking and the 3D camera */
   catch (e) { F.push('the engine at ' + ref + ' could not be read, so the switch-off page was held to nothing: fetch it first (git fetch origin), or name with --base a commit this clone holds'); }
   const open = async ({ take, engine, bike }) => {
     const pp = await browser.newPage({ viewport: { width: 480, height: 900 } }), err = [], warns = [], hit = [];

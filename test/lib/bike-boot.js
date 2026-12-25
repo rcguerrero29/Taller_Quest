@@ -60,8 +60,8 @@
      line declared backwards with a stop (TROLLEYAT); a building from an outline (OUTLINES) and an arcade on a half tile
      (STRUCTURES), so the rows are stamped. A street page with no BIKEAT is opened first; a street page that does not stand
      both worlds, its building and its arcade, or never asked for engine/boot.js, is a red that says nothing was asked.
-   · 1. Three pages of the pack as it ships: this engine twice and the base's engine/engine.js (`git show <base>`, origin/main
-     or --base <ref>, handed to the page by route; a page that never asked for it is a red). CLOSED: a base this clone
+   · 1. Three pages of the pack as it ships: this engine twice and the base's engine/engine.js and engine/engine3d.js (`git show <base>`, origin/main
+     or --base <ref>, handed to the page by route; a page that never asked for both is a red). CLOSED: a base this clone
      cannot read is a red that says how to fetch it, not a note (until the fixer's change of 2026-12-16 it was a note, and
      the frames went unasked with a green); every checkout on GitHub fetches every branch (fetch-depth 0), and the engine's
      own check is already red without origin/main (test/engine.smoke.js, grep "no git, or no origin/main").
@@ -528,7 +528,8 @@ function recordFaults() {
 /* the base's engine/engine.js, as test/lib/structures-3d.js reads its base's engine3d.js: origin/main, or --base <ref> */
 function baseEngine() {
   const i = process.argv.indexOf('--base'), ref = i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'origin/main';
-  try { return { ref, src: execFileSync('git', ['-C', ROOT, 'show', ref + ':engine/engine.js'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }) }; }
+  /* its two files that name each other, as a pair: one engine's walking beside another's 3D camera may be missing a name between them, and then nothing is drawn; each with the sizes a step changed on purpose */
+  try { return { ref, src: Object.fromEntries(['engine.js', 'engine3d.js'].map(f => [f, require('./resized.js').resized(f, execFileSync('git', ['-C', ROOT, 'show', ref + ':engine/' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }), fs.readFileSync(path.join(ROOT, 'engine', f), 'utf8'))])) }; }
   catch (e) { return { ref, why: String(e.stderr || e.message).split('\n')[0] }; }
 }
 /* how to fetch a base this clone does not hold, said with the red: a remote's branch by its own name, anything else named
@@ -563,7 +564,7 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
       if ((street || cams || constBike || ownConst) && p.endsWith('/engine/boot.js')) { hit.push('boot');
         return r.fulfill({ status: 200, contentType: 'text/javascript', body: (ownConst ? OWNCONST : '') + (constBike ? 'const BIKEAT=' + constBike + ';\n' : '') + PREFIX + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8') }); }
       if (ownConst && p.endsWith('/engine/' + OWNFILE)) { hit.push('own'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: (ownLet ? 'let' : 'const') + ' BIKEAT=' + ownConst + ';\n' }); }
-      if (engine && p.endsWith('/engine/engine.js')) { hit.push('engine'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: engine }); }
+      for (const f of ['engine.js', 'engine3d.js']) if (engine && p.endsWith('/engine/' + f)) { hit.push(f === 'engine.js' ? 'engine' : 'engine3d'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: engine[f] }); }
       if (shapesTail && p.endsWith('/engine/shapes.js')) { hit.push('shapes'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: shapesSrc + '\n;' + shapesTail }); }
       if (bike !== undefined || street || cams || constBike || ownConst) { const out = packOwnOut(p, hit); if (out !== null) return r.fulfill({ status: 200, contentType: 'text/javascript', body: out }); }
       return r.continue(); });
@@ -642,8 +643,11 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
       const n0 = await compare('two pages of this engine', A1.p, A2.p, s.worlds, 'on a second page of this engine');
       await A2.close();
       if (B0.src) { const B = await open({ engine: B0.src });
-        if (!B.hit.includes('engine')) F.push('the base\'s page never asked for engine/engine.js, so this engine was not held to ' + B0.ref + '\'s');
-        else { const n = await compare('the pack as it ships', A1.p, B, s.worlds, 'on ' + B0.ref + '\'s engine');
+        if (!B.hit.includes('engine') || !B.hit.includes('engine3d')) F.push('the base\'s page never asked for engine/engine.js and engine/engine3d.js, so this engine was not held to ' + B0.ref + '\'s');
+        else { const own = Object.fromEntries(['engine.js', 'engine3d.js'].map(f => [f, fs.readFileSync(path.join(ROOT, 'engine', f), 'utf8')])), then = require('./resized.js').asBefore(own['engine.js'], B0.src['engine.js']);
+          /* against an engine from before everybody's neck was changed on purpose, this one is drawn with the neck of then, on a page of its own; the page as it ships otherwise */
+          const A = then === own['engine.js'] ? A1.p : await open({ engine: Object.assign(own, { 'engine.js': then }) }), n = await compare('the pack as it ships', A, B, s.worlds, 'on ' + B0.ref + '\'s engine');
+          if (A !== A1.p) { if (A.err.length) F.push('the pack on this engine with the neck of then threw: ' + A.err[0].split('\n')[0]); await A.pp.close(); }
           if (B.err.length) F.push('the pack on ' + B0.ref + '\'s engine threw: ' + B.err[0].split('\n')[0]);
           said.push('the pack declares no BIKEAT: nothing parked, nothing said, and every world\'s rows and its ' + n + ' frames (' + s.cams.length + ' cameras by ' + s.worlds.length + ' worlds, ' + n0 + ' held to a second page first) the same as on ' + B0.ref + '\'s engine'); }
         await B.pp.close(); }
