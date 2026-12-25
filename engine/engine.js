@@ -8718,6 +8718,18 @@ function svcRun(who,n){
   if(k==="chair"){openChair(who);return true;}
   return false;
 }
+/* ACROSS THE COUNTER (mq-v399): whoever is laid on the keeper's square of a shop walked into (grep "A SHOP WALKED INTO") stands behind
+   its counter, so nobody can step up beside them from the street's side. They are offered by Talk, as the person beside him is, from each
+   square along the counter's other side, straight across from where they serve; and their body faces that side (engine3d.js, shopYaw).
+     shopCounter(n)     {at, w, d, out}: the counter the person n keeps, and the way from them to it, [dx,dy]; or null
+     shopAcross(n,x,y)  whether (x,y) is a square along its other side
+     shopYaw(n)         the turn their body has at the counter, 0 to +y; or null
+   Null for everybody in a world with no such shop. Held by test/lib/walkin-inside.js. */
+function shopCounter(n){const s=olShopAt(world,n.x,n.y);if(!s||s.keeper[0]!==n.x||s.keeper[1]!==n.y)return null;const q=s.things.find(t=>t.kind==="counter"),[x,y]=q.at,w=q.w||1,d=q.d||1;
+  return {at:q.at,w,d,out:n.x<x?[1,0]:n.x>=x+w?[-1,0]:n.y<y?[0,1]:[0,-1]};}
+function shopAcross(n,x,y){const c=shopCounter(n);if(!c)return false;const [u,v]=c.out;
+  return u?y>=c.at[1]&&y<c.at[1]+c.d&&x===(u>0?c.at[0]+c.w:c.at[0]-1):x>=c.at[0]&&x<c.at[0]+c.w&&y===(v>0?c.at[1]+c.d:c.at[1]-1);}
+function shopYaw(n){const c=shopCounter(n);return c?Math.atan2(c.out[0],c.out[1]):null;}
 /* WHO TALK OFFERS, AND SO WHO ENTER TALKS TO, when more than one person is beside you (#285). The
    owner agreed that Enter talks to the person you face first — answering the order put
    to him: the one you face, then the one with a quest for you, then the nearest. It used to be whoever
@@ -8729,7 +8741,7 @@ function talkPick(){
   const f=DIRS[dir]||[0,0],ax=px+f[0],ay=py+f[1];
   let quest=null,first=null;
   for(const n of CW().npcs){
-    if(Math.abs(n.x-px)+Math.abs(n.y-py)!==1)continue;
+    if(Math.abs(n.x-px)+Math.abs(n.y-py)!==1&&!shopAcross(n,px,py))continue;   /* beside him, or keeping a shop and across its counter */
     const q=pendingAt(n)!==undefined;
     if(!q&&!n.chat)continue;
     if(n.x===ax&&n.y===ay)return n;
