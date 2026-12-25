@@ -3,7 +3,7 @@
    game's own shell and nothing else — never a cross-origin request (an API answer must not
    be frozen in a cache), never a non-ok response (a 403 must not become the permanent
    answer), and it deletes only caches it owns (another pack on this origin keeps its own). */
-const CACHE = "mq-v398";   /* 2026-12-25: in the 3D view every head has a length of neck to choose, the round one too, and a slider says how much the neck thickens toward the head; a neck nobody changes is the one it was */
+const CACHE = "mq-v398";   /* 2026-12-25: in the 3D view everybody's neck is shorter from behind and thickens into the back of the head, and two sliders in the character maker say how long it is, on every head, and how much it thickens */
 const PFX = "mq-"; /* the cache names this worker owns */
 const ASSETS = ["./", "./index.html", "./shell.css", "./frame-guard.js", "./sw-register.js", "./qr.js",
   "./vendor/fonts/fonts.css", "./vendor/fonts/unbounded-latin-500-normal.woff2", "./vendor/fonts/unbounded-latin-700-normal.woff2", "./vendor/fonts/ibm-plex-sans-latin-400-normal.woff2", "./vendor/fonts/ibm-plex-sans-latin-500-normal.woff2", "./vendor/fonts/ibm-plex-sans-latin-600-normal.woff2", "./vendor/fonts/ibm-plex-sans-latin-400-italic.woff2", "./vendor/fonts/ibm-plex-mono-latin-400-normal.woff2", "./vendor/fonts/ibm-plex-mono-latin-500-normal.woff2", "./engine/boot.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
