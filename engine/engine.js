@@ -420,7 +420,8 @@ const WALKIN=Object.freeze({deep:Object.freeze([3,8]),h:Object.freeze([SHOPFRONT
 const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood"]),WALKTHING=Object.freeze(["counter","shelf","table"]),WALKGOODS=Object.freeze(["bread","cakes"]);
 const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge"]),windows:Object.freeze(["arches","square"])});
 const olWalkDeep=v=>typeof v==="number"&&isFinite(v)&&v*2===Math.round(v*2)&&v>=WALKIN.deep[0]&&v<=WALKIN.deep[1];
-const olSquare=v=>Array.isArray(v)&&v.length===2&&v.every(q=>Number.isInteger(q));
+const olList=v=>Array.isArray(v)&&String(Object.keys(v))===String([...v.keys()]);   /* a plain list: no gap in it, and no name of its own */
+const olSquare=v=>olList(v)&&v.length===2&&v.every(q=>Number.isInteger(q)&&Math.abs(q)<1e6);   /* a number so large that one more is the same number is no square: counting on from it never ends (2026-12-25) */
 const olWalkBack=k=>k&&olWalkDeep(k.deep)?k.deep+WALKIN.wall:SHOPFRONT.back;
 /* where a shop walked into lies, once its side, its width and its `deep` are known good: `P` the ring, `e` its side, `u0` how far
    along it the piece starts, `p` the piece. `at(t,d)` a point `t` along the piece and `d` in from the side, `of(x,y)` a point of the
@@ -443,13 +444,13 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   if(k.h!==undefined&&!(typeof k.h==="number"&&isFinite(k.h)&&k.h>=WALKIN.h[0]&&k.h<=WALKIN.h[1]))no("h is "+olSay(k.h)+": a number of tiles from "+WALKIN.h[0]+" to "+WALKIN.h[1]);
   Object.keys(WALKLOOK).forEach(q=>{if(k[q]!==undefined&&WALKLOOK[q].indexOf(k[q])<0)no(q+" is "+olSay(k[q])+": one of "+WALKLOOK[q].map(v=>JSON.stringify(v)).join(", "));});
   ["awn","floor","inner","wood"].forEach(q=>{if(k[q]!==undefined&&!hex(k[q]))no(q+" is "+olSay(k[q])+", not #rrggbb");});
-  ["door","keeper"].forEach(q=>{if(!olSquare(k[q]))bad(q+" is "+olSay(k[q])+": a square, [x,y] in whole numbers");});
-  if(!Array.isArray(k.things)||!k.things.length||k.things.length>WALKIN.most)bad("things is "+(Array.isArray(k.things)?k.things.length+" long":olSay(k.things))+": a list of 1 to "+WALKIN.most);
+  ["door","keeper"].forEach(q=>{if(!olSquare(k[q]))bad(q+" is "+olSay(k[q])+": a square of the world, [x,y] in whole numbers");});
+  if(!Array.isArray(k.things)||!k.things.length||k.things.length>WALKIN.most||!olList(k.things))bad("things is "+(Array.isArray(k.things)?k.things.length+" long":olSay(k.things))+": a list of 1 to "+WALKIN.most+", with no gap in it");
   else k.things.forEach((q,i)=>{const qa="thing "+i;
     if(!q||typeof q!=="object"||Array.isArray(q)){bad(qa+" is "+olSay(q)+": an object");return;}
     Object.keys(q).forEach(v=>{if(["kind","at","w","d","goods"].indexOf(v)<0)no(qa+" says "+JSON.stringify(v)+", which a thing does not have");});
     if(WALKTHING.indexOf(q.kind)<0)bad(qa+" kind is "+olSay(q.kind)+": one of "+WALKTHING.map(v=>JSON.stringify(v)).join(", "));
-    if(!olSquare(q.at))bad(qa+" at is "+olSay(q.at)+": a square, [x,y] in whole numbers");
+    if(!olSquare(q.at))bad(qa+" at is "+olSay(q.at)+": a square of the world, [x,y] in whole numbers");
     ["w","d"].forEach(v=>{if(q[v]!==undefined&&!(Number.isInteger(q[v])&&q[v]>=WALKIN.size[0]&&q[v]<=WALKIN.size[1]))bad(qa+" "+v+" is "+olSay(q[v])+": whole squares, "+WALKIN.size[0]+" to "+WALKIN.size[1]);});
     if(q.goods!==undefined&&WALKGOODS.indexOf(q.goods)<0)no(qa+" goods is "+olSay(q.goods)+": one of "+WALKGOODS.map(v=>JSON.stringify(v)).join(", "));});
   if(roof&&(roof.kind!=="flat"||roof.ledge!==undefined))no("its building's roof is not a flat one with a low wall, which its block can be cut from");
@@ -631,20 +632,21 @@ function outlineFaults(decl,defs,places,people){const F=[],say=(rule,at,msg)=>F.
         else if(olTouch(e0,e1,f0,f1)){say("cross",at,"crosses itself (edges "+a+" and "+b+")");ok=false;}}
       if(!ok)return;
       if(kind)olRoofShape(kind,P,say,at,o.roof);
-      if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof);
+      const named=F.length;if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof);
+      const WK=F.length===named?olWalks(o):[];   /* its shops walked into, read only from fronts with no fault: read from a refused one, a keeper that is null stopped the page and a size of 1e9 was counted out square by square (2026-12-25) */
       const T=outlineTiles(P,W,H);
       if(!T.length){say("empty",at,"holds no tile's centre, so nothing would stand there");return;}
-      const post=new Set(olWalks(o).map(s=>String(s.keeper))),kept=ch=>{const w=own(people,id)?people[id]:null;return own(w,ch)&&!!w[ch]&&w[ch].floor===true;};   /* a shop's keeper, laid as a person on plain floor (WNPC, floor:true), stands on that one square */
+      const post=new Set(WK.map(s=>String(s.keeper))),kept=ch=>{const w=own(people,id)?people[id]:null;return own(w,ch)&&!!w[ch]&&w[ch].floor===true;};   /* a shop's keeper, laid as a person on plain floor (WNPC, floor:true), stands on that one square */
       T.forEach(([x,y])=>{const ch=rows[y][x];if(ch!=="."&&!(post.has(x+","+y)&&kept(ch)))say("floor",at,"would stand on "+JSON.stringify(ch)+" at ("+x+","+y+"), and a building stands on plain floor only");});
       (places||[]).forEach(pl=>{if(pl&&pl.world===id&&T.some(t=>t[0]===pl.x&&t[1]===pl.y))say("floor",at,"would stand on "+pl.why+" at ("+pl.x+","+pl.y+")");});
-      olWalks(o).forEach(s=>{[1,2].forEach(k=>{const x=s.door[0]+s.out[0]*k,y=s.door[1]+s.out[1]*k,ch=rows[y]&&rows[y][x];   /* the two squares in front of a shop's doors: the ground they open over, and the one he comes from */
+      WK.forEach(s=>{[1,2].forEach(k=>{const x=s.door[0]+s.out[0]*k,y=s.door[1]+s.out[1]*k,ch=rows[y]&&rows[y][x];   /* the two squares in front of a shop's doors: the ground they open over, and the one he comes from */
         if(ch!=="."||T.some(t=>t[0]===x&&t[1]===y))say("front",at,"has a shop walked into by the square ("+s.door+"), and its doors open over ("+x+","+y+"), which is not plain floor");});});
-      good.push({i,P,T});});
+      good.push({i,P,T,WK});});
     for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a],B=good[b],n=A.P.length,m=B.P.length;let hit=false;
       for(let i=0;i<n&&!hit;i++)for(let j=0;j<m&&!hit;j++)if(olCross(A.P[i],A.P[(i+1)%n],B.P[j],B.P[(j+1)%m]))hit=true;
       if(!hit)hit=A.P.some(p=>outlineIn(B.P,p[0],p[1],true))||B.P.some(p=>outlineIn(A.P,p[0],p[1],true));
       if(!hit)hit=A.T.some(t=>B.T.some(u=>u[0]===t[0]&&u[1]===t[1]));
-      [[A,B],[B,A]].forEach(([p,q])=>olWalks(L[p.i]).forEach(s=>{if([1,2].some(k=>q.T.some(t=>t[0]===s.door[0]+s.out[0]*k&&t[1]===s.door[1]+s.out[1]*k)))say("front",id+"["+p.i+"]","has a shop walked into by the square ("+s.door+"), and "+id+"["+q.i+"] stands in front of its doors");}));
+      [[A,B],[B,A]].forEach(([p,q])=>p.WK.forEach(s=>{if([1,2].some(k=>q.T.some(t=>t[0]===s.door[0]+s.out[0]*k&&t[1]===s.door[1]+s.out[1]*k)))say("front",id+"["+p.i+"]","has a shop walked into by the square ("+s.door+"), and "+id+"["+q.i+"] stands in front of its doors");}));
       if(hit)say("overlap",id+"["+A.i+"] and "+id+"["+B.i+"]","overlap");}});
   return F;}
 /* the tiles the game stands a person on that are known before any world is built; the full list (arrivals) is asked again at boot */

@@ -88,10 +88,24 @@ const REDS = [
   ['a keeper across the room', W_(w => { w.keeper = [13, 9]; }), 'does not stand beside the counter'], ['a keeper on the counter', W_(w => { w.keeper = [10, 10]; }), 'does not stand beside the counter'],
   ['a counter with its back to the wall', W_(w => { w.things[0].at = [9, 9]; w.keeper = [10, 8]; }), 'at the keeper\'s side of the counter is not clear'],
   ['a corner nobody can reach', W_(w => { w.things = [{ kind: 'counter', at: [9, 10], w: 6 }, { kind: 'shelf', at: [8, 12] }]; w.door = [12, 14]; w.keeper = [10, 9]; }), null, b => { b.fronts[0].pieces[1].walk.things = [{ kind: 'counter', at: [10, 9], d: 5 }]; b.fronts[0].pieces[1].walk.keeper = [11, 10]; return b; }, 'cannot be walked to from its doors'],
+  /* read again after its rules named it, a bad one stopped the page at boot (2026-12-25): each of these is refused in words, and nothing is thrown */
+  ...[['null', null], ['a number', 5], ['nothing', undefined], ['an object', {}], ['words', 'x'], ['one number', [1]]].map(([n, v]) => ['a keeper that is ' + n, W_(w => { w.keeper = v; }), 'keeper is ']),
+  ['no keeper', W_(w => { delete w.keeper; }), 'keeper is undefined'], ['a doorway that is null', W_(w => { w.door = null; }), 'door is null'], ['a thing with no place', W_(w => { delete w.things[1].at; }), 'thing 1 at is undefined'],
+  ['a gap in the list of things', W_(w => { delete w.things[1]; }), 'things is '], ['a list of things that carries a name of its own', W_(w => { w.things.constructor = 'x'; }), 'things is '], ['a keeper that carries a name of its own', W_(w => { w.keeper = Object.assign([10, 9], { constructor: 'x' }); }), 'keeper is '],
+  ['a side by a name every object has', W_((w, p, b) => { b.fronts[0].edge = '__proto__'; }), 'edge is "__proto__"'], ['a piece that is null beside it', W_((w, p, b) => { b.fronts[0].pieces[0] = null; }), 'piece 0 is null'],
   ['a building under a hip roof', W_((w, p, b) => { b.roof = { kind: 'hip', rise: 1 }; }), 'is not a flat one with a low wall'],
   ['a door that opens over a planter', W_(() => {}), null, null, 'its doors open over (12,15)', rows => rows.map((r, y) => y === 15 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
   ['a door with a planter two squares off', W_(() => {}), null, null, 'its doors open over (12,16)', rows => rows.map((r, y) => y === 16 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
 ];
+/* a size or a place out of all measure: refused at once, never counted out square by square until the page stops. Asked in a process of
+   its own, with a little memory and a time to be done in, so a fault is a red and not a check that never ends: [why, the change, the words] */
+const HUGE = [1e9, 1e300, Infinity].flatMap(v => [['a thing ' + v + ' wide', W_(w => { w.things[0].w = v; }), 'thing 0 w is '], ['a thing ' + v + ' deep', W_(w => { w.things[1].d = v; }), 'thing 1 d is '], ['a shop ' + v + ' wide', W_((w, p) => { p.w = v; }), 'piece 1 w is '], ['a shop ' + v + ' deep', W_(w => { w.deep = v; }), 'deep is ']])
+  .concat([[2 ** 53, 2], [2 ** 53, 1], [1e300, 1], [-(2 ** 53), 3]].map(([v, n]) => ['a thing ' + n + ' wide at ' + v, W_(w => { w.things[3].at = [v, 11]; w.things[3].w = n; }), 'thing 3']), [['a doorway at ' + 2 ** 53, W_(w => { w.door = [2 ** 53, 14]; }), 'door'], ['a keeper at 1e300', W_(w => { w.keeper = [1e300, 9]; }), 'keeper']]);
+function askHuge(F) { const kid = i => { try { return execFileSync(process.execPath, ['--max-old-space-size=300', __filename, '--huge', String(i)], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return String(e.stdout || ''); } };
+  /* one process for them all; the one it stops at is named, and the next carries on after it */
+  for (let i = 0, stops = 0; i < HUGE.length && stops < 3;) { const got = kid(i).split('\n').filter(Boolean).map(l => JSON.parse(l)); got.forEach(([why, ok, named]) => { if (!ok) F.push('1 · the rules: ' + why + ' is not refused in words: ' + named); }); i += got.length; if (i < HUGE.length) { F.push('1 · the rules: ' + HUGE[i][0] + ' is not refused at once: the engine counted it out until it was stopped'); i++; stops++; } } }
+function hugeKid(E, from) { HUGE.slice(from).forEach(([why, make, words]) => { let got; try { got = E.outlineFaults({ t: [make()] }, { t: ROWS }, []); } catch (e) { got = [{ rule: 'threw', msg: e.message }]; }
+  fs.writeSync(1, JSON.stringify([why, got.some(f => f.rule === 'front' && f.msg.includes(words)), got.map(f => f.rule + ' (' + f.msg + ')').slice(0, 3).join('; ') || 'nothing named']) + '\n'); }); }
 function askRules(E, F, say) {
   let n = 0; const ask = (o, rows, people) => E.outlineFaults({ t: [o].flat() }, { t: rows || ROWS }, [], people);
   for (const [why, make, words, more, words2, rows] of REDS) { let b = make(); if (more) b = more(b); n++; const want = words || words2; let got;
@@ -106,7 +120,8 @@ function askRules(E, F, say) {
   if (floor(ask(building(WALK), lay(10, 9), P))) F.push('1 · the rules: the keeper laid as a person on his own square is refused');
   if (!floor(ask(building(WALK), lay(12, 12), P))) F.push('1 · the rules: a person laid on another square of the shop is let through');
   if (!floor(ask(building(WALK), lay(10, 9), { t: { k: { npc: 'x' } } })) || !floor(ask(building(WALK), lay(10, 9)))) F.push('1 · the rules: a letter that is nobody on plain floor is let through on the keeper\'s square');
-  say.push(n + ' plants each named their rule, and the good shop named nothing on four sides and two ways round');
+  askHuge(F);
+  say.push((n + HUGE.length) + ' plants each named their rule, and the good shop named nothing on four sides and two ways round');
 }
 function askSquares(E, F) { const S = L => L.map(String).sort().join(' ');
   for (let k = 0; k < 4; k++) for (const [nm, o] of [['', turned(building(WALK), k)], [' (its ring backward)', backward(turned(building(WALK), k))]]) { const L = E.olWalks(o), at = '2 · the squares, side ' + k + nm + ': ', s = L[0];
@@ -217,7 +232,8 @@ async function walkinCheck({ browser, file, boot, node, only, ready, base = 'ori
 }
 module.exports = Object.assign(walkinCheck, { building, WALK, turned, backward, stand, loadEngine, openPage, HANDOPEN, HANDSHUT, ROWS });
 
-if (require.main === module) (async () => {
+if (require.main === module && process.argv[2] === '--huge') hugeKid(loadEngine(fromTree, 'this tree'), +process.argv[3] || 0);
+else if (require.main === module) (async () => {
   const args = process.argv.slice(2), arg = k => args.includes(k) ? args[args.indexOf(k) + 1] : undefined, node = args.includes('--node'), only = arg('--only') && arg('--only').split(','), ready = args.includes('--ready');
   if (only && only.some(l => !['skeleton'].concat(LANES).includes(l))) { console.log('FAIL: --only takes skeleton, ' + LANES.join(', ')); process.exitCode = 1; return; }
   let browser, F; if (!node) { const { chromium } = require('playwright-core'), C = [process.env.CHROMIUM_PATH, '/opt/pw-browsers/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
