@@ -328,6 +328,8 @@ const MARKMOUNT = 'THE MOTORBIKE, THE MOVEMENT ON AND OFF', MOUNTNEW = ['BIKEMOU
 const MARKWAYS = 'THE MOTORBIKE ACROSS A WORLD\'S EDGE', WAYSNEW = ['BIKEWAYS'];
 /* it shuts nothing (mq-v379): BIKEBACK, the roll back before he gets off, and BIKEBACKMAX, how far, are their block's own, named nowhere else */
 const MARKBACK = 'THE MOTORBIKE SHUTS NOTHING', BACKNEW = ['BIKEBACK', 'BIKEBACKMAX'];
+/* the way it faces (mq-v395): BIKEHEAD, which way it points while it is ridden, is its block's own, named nowhere else */
+const MARKFACE = 'THE WAY THE MOTORBIKE FACES', FACENEW = ['BIKEHEAD'];
 const MARKPLACE = 'THE MOTORBIKE\'S PLACE', PLACENEW = ['BIKEHERE'];   /* its place (ride step 9a): BIKEHERE is its block's own, named nowhere else */   /* ridden (ride step 7): BIKERIDE is its block's own, named nowhere else */
 /* the boot's own names (ride step 2): read only inside its block, and bikeBoot called once from the boot */
 const BOOTNEW = ['bikeBoot', 'BIKEPARK', 'bikeSnap', 'bikePlaces', 'BIKECAM', 'bikeRead'];
@@ -727,6 +729,8 @@ function nodeCheck() {
     /* where it stands now (ride step 9a): starts from the parking, read; its place is its own, written here alone */
     { file: 'engine/engine.js', name: 'bikeAt', mark: MARKPLACE, reads: ['BIKEPARK', 'BIKETURN'], owns: PLACENEW, what: 'the motorbike\'s place' },
     { file: 'engine/engine.js', name: 'bikeRidden', mark: MARKRIDE, reads: ['BIKEPARK'], owns: RIDENEW, what: 'the motorbike ridden' },
+    /* the way it faces (mq-v395): reads the turns, and writes its own BIKEHEAD alone; it asks bikePress to get him off, and never names the ridden state */
+    { file: 'engine/engine.js', name: 'bikeStraight', mark: MARKFACE, reads: ['BIKETURN'], owns: FACENEW, what: 'the way the motorbike faces' },
     /* getting on and off (ride step 8a): writes the ridden state, its own as the ridden block's is, and reads the parking and the turns */
     { file: 'engine/engine.js', name: 'bikeSwap', mark: 'THE MOTORBIKE, GETTING ON AND OFF', reads: ['BIKEPARK', 'BIKETURN'], owns: RIDENEW, what: 'getting on and off the motorbike' },
     /* the movement on and off (ride step 19): writes its own movement and never the ridden state (at the end of getting on it asks
@@ -738,12 +742,12 @@ function nodeCheck() {
     /* across a world's edge (mq-v377): reads whether a motorbike is parked, and asks the parking rules' square (bikeTile) of each
        marked way out's landing, saying its refusals in their words (bikeSay, bikeShow, bikeCut); writes its own BIKEWAYS alone */
     { file: 'engine/engine.js', name: 'bikeWaysBoot', mark: MARKWAYS, reads: ['BIKEPARK', 'bikeTile', 'bikeSay', 'bikeShow', 'bikeCut'], owns: WAYSNEW, what: 'the motorbike across a world\'s edge' },
-    /* seated (ride step 7b): the 3D body sits on the ridden bike, turned as the bike is, so it reads the turns and nothing else */
-    { file: 'engine/engine3d.js', name: 't3BikeSeat', mark: 'SEATED', reads: ['BIKETURN'], what: 'seated on the motorbike' },
-    /* it follows (ride step 9c): the 3D motorbike set where it stands now, turned as it faces, so it reads the turns alone */
-    { file: 'engine/engine3d.js', name: 't3BikeFollow', mark: 'THE MOTORBIKE FOLLOWS', reads: ['BIKETURN'], what: 'the motorbike following him' }];
+    /* seated (ride step 7b): the 3D body sits on the ridden bike, turned as the bike is; since mq-v395 both ask bikeFace which way that is, and read not even the turns */
+    { file: 'engine/engine3d.js', name: 't3BikeSeat', mark: 'SEATED', reads: [], what: 'seated on the motorbike' },
+    /* it follows (ride step 9c): the 3D motorbike set where it stands now, turned as it faces (bikeFace) */
+    { file: 'engine/engine3d.js', name: 't3BikeFollow', mark: 'THE MOTORBIKE FOLLOWS', reads: [], what: 'the motorbike following him' }];
   const readers = [];
-  READERS.forEach(R => { const t = read(R.file), says = R.reads.join(' and ');
+  READERS.forEach(R => { const t = read(R.file), says = R.reads.length ? R.reads.join(' and ') + ' alone' : 'none of them';
     if (t === null) { F.push('this tree has no ' + R.file + ', so where ' + R.what + ' reads BIKEPARK was not read'); return; }
     const b = lineAt(t, 'function ' + R.name + '('), e = b < 0 ? -1 : stmtEnd(t, b), c = b < 0 ? -1 : t.lastIndexOf('/*', b);
     if (b < 0 || e < 0) { F.push(R.file + ' has no line that starts "function ' + R.name + '(", ending where this check finds its end, so what ' + R.what + ' reads was not read'); return; }
@@ -751,19 +755,19 @@ function nodeCheck() {
     /* the whole block is read, from the end of its opening comment to the end of its function: code set between the two is
        read too, not passed over (ride step 7) */
     const b0 = t.indexOf('*/', c) + 2, own = R.owns || [];
-    readers.push({ file: R.file, from: c, to: e }); const bare = blank(t.slice(b0, e)), re = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW, RIDENEW, PLACENEW, MOUNTNEW, WAYSNEW, BACKNEW).join('|') + ')\\b', 'g'); let m;
+    readers.push({ file: R.file, from: c, to: e }); const bare = blank(t.slice(b0, e)), re = new RegExp('\\b(' + ['BIKEAT'].concat(NEW, BOOTNEW, RIDENEW, PLACENEW, MOUNTNEW, WAYSNEW, BACKNEW, FACENEW).join('|') + ')\\b', 'g'); let m;
     while ((m = re.exec(bare))) { const nm = m[1], ln = t.slice(0, b0 + m.index).split('\n').length;
       if (own.indexOf(nm) >= 0) continue;   /* its own state: written here, and only here */
-      if (R.reads.indexOf(nm) < 0) { F.push(R.file + ':' + ln + ' names ' + nm + ' in ' + R.what + ', and it reads ' + says + ' alone' + (own.length ? ' and its own ' + own.join(' and ') : '')); continue; }
+      if (R.reads.indexOf(nm) < 0) { F.push(R.file + ':' + ln + ' names ' + nm + ' in ' + R.what + ', and it reads ' + says + (own.length ? ' and its own ' + own.join(' and ') : '')); continue; }
       const after = bare.slice(m.index + nm.length).replace(/^(\s*(\.\s*\w+|\[[^\]]*\]))*/, ''), before = bare.slice(0, m.index);
       if (/^\s*(=(?!=)|\+\+|--|[-+*\/%&|^]=|\*\*=|<<=|>>>?=)/.test(after) || /(\+\+|--|\bdelete)\s*$/.test(before) || /\bObject\s*\.\s*(assign|defineProperty|defineProperties|setPrototypeOf)\s*\(\s*$/.test(before))
         F.push(R.file + ':' + ln + ' writes to ' + nm + ' in ' + R.what + ', and it only reads it'); }
-    { const k = /\b(eval|Function|Reflect|globalThis)\b|\b(window|self)\s*\[/.exec(bare); if (k) F.push(R.file + ':' + t.slice(0, b0 + k.index).split('\n').length + ' reaches for ' + k[0] + ' in ' + R.what + ', a road to a name this check cannot read, and it names ' + says + ' alone and only reads ' + (R.reads.length > 1 ? 'them' : 'it')); } });
+    { const k = /\b(eval|Function|Reflect|globalThis)\b|\b(window|self)\s*\[/.exec(bare); if (k) F.push(R.file + ':' + t.slice(0, b0 + k.index).split('\n').length + ' reaches for ' + k[0] + ' in ' + R.what + ', a road to a name this check cannot read, and it names ' + says + (R.reads.length ? ' and only reads ' + (R.reads.length > 1 ? 'them' : 'it') : '')); } });
   /* everywhere else (every engine file and the shell): none of the rules' names, BIKEAT, or the boot's own, except bikeBoot
      called ONCE, on a line of its own that opens with the call, in the boot section after structureAudit */
   const callers = [], bootCalls = [], BOOTSEC = '/* ---------- boot ---------- */';
   files('engine').concat(fs.existsSync(path.join(ROOT, 'index.html')) ? ['index.html'] : []).forEach(f => { const t = read(f);
-    NEW.concat(['BIKEAT'], BOOTNEW, RIDENEW, PLACENEW, MOUNTNEW, WAYSNEW, BACKNEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
+    NEW.concat(['BIKEAT'], BOOTNEW, RIDENEW, PLACENEW, MOUNTNEW, WAYSNEW, BACKNEW, FACENEW).forEach(nm => { const re = new RegExp('\\b' + nm + '\\b', 'g'); let m;
       while ((m = re.exec(t))) { if (f === 'engine/engine.js' && ((blockFrom >= 0 && m.index >= blockFrom && m.index < src.indexOf('*/', blockFrom) + 2) || (m.index >= region.from && m.index < region.to) ||
           (boot && m.index >= boot.from && m.index < boot.to))) continue;
         if (readers.some(k => k.file === f && m.index >= k.from && m.index < k.to)) continue;   /* a block that reads the parked motorbike, read above */

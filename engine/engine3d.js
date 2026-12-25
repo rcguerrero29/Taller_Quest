@@ -1615,8 +1615,8 @@ function t3BikeFolded(down,up){up.material.color.copy(down.material.color);
 /* ═══ THE MOTORBIKE FOLLOWS (ride step 9c, mq-v373) ═══ Every frame the 3D camera draws, the motorbike t3Bike built for this
    world (grp.userData.bikeMesh) is set where it stands now and turned the way it faces (bikeAt, engine/engine.js): while he
    rides it, on his own square as it slides toward the next (fx, fy), so it carries him rather than jumping a square at a
-   time (t3BikeSlide); parked, on the square where he left it. Turned as t3Bike turns it, from the library's `.front` onto
-   DIRS[BIKETURN[turn]]. Nothing in a world that parks none; the meshes are t3Bike's, the folded one built through it the first
+   time (t3BikeSlide); parked, on the square where he left it. Turned as t3Bike turns it, from the library's `.front` onto the
+   way it faces (bikeFace, engine/engine.js: its turn's, or between two of them while he rides it). Nothing in a world that parks none; the meshes are t3Bike's, the folded one built through it the first
    time he rides (ride step 18, 2026-12-21). Since mq-v378 its wheels turn as it rolls (THE WHEELS TURN, below): each frame the
    way it went along its front is added to how far it has rolled, and the mesh drawn is set to that. */
 function t3BikeFollow(){const g=T3.group,P=typeof bikeAt==="function"?bikeAt():null;
@@ -1625,16 +1625,19 @@ function t3BikeFollow(){const g=T3.group,P=typeof bikeAt==="function"?bikeAt():n
     if(want!==g.userData.bikeMesh){g.remove(g.userData.bikeMesh);g.add(want);g.userData.bikeMesh=want;}}
   const m=g&&g.userData.bikeMesh;
   if(!m||!P||P.world!==world||typeof SHAPES!=="object"||!SHAPES||typeof SHAPES.motorbike!=="function")return;
-  const f=SHAPES.motorbike.front,d=DIRS[BIKETURN[P.turn]];if(!f||!d)return;const [X,Y]=t3BikeSlide(P);
+  const f=SHAPES.motorbike.front,d=bikeFace(P);if(!f||!d)return;const [X,Y]=t3BikeSlide(P);
   m.rotation.y=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]);m.position.set(X+0.5,0,Y+0.5);
   /* the way it rolled since the last frame drawn, along its front, while he rides it (not while he gets on or off), in the same
      world and no further than a frame can slide it: a jump across worlds, a place forgotten or a scene built again is no roll */
   const L=T3BIKEROLL.last,dx=L&&L.w===world?X-L.x:0,dy=L&&L.w===world?Y-L.y:0;
   const rides=typeof bikeRidden==="function"&&!!bikeRidden()&&!(typeof bikeMount==="function"&&bikeMount());
   /* or while he rode it a frame ago: rolled back to get off (mq-v379), the last of the step ends in the frame getting off begins */
+  /* the end of a step is drawn in the frame the next one begins, so on or off a diagonal it is measured along the front it was
+     ridden with (mq-v395); from one straight way to another, along the new one, as before */
+  const h=L&&(d[0]*d[1]||L.d[0]*L.d[1])?L.d:d;
   if(L&&L.w===world&&Math.hypot(dx,dy)<=T3BIKEJUMP&&(rides||L.rides))
-    T3BIKEROLL.d+=dx*d[0]+dy*d[1];
-  T3BIKEROLL.last={w:world,x:X,y:Y,rides};t3BikeRoll(m,T3BIKEROLL.d);}
+    T3BIKEROLL.d+=dx*h[0]+dy*h[1];
+  T3BIKEROLL.last={w:world,x:X,y:Y,d,rides};t3BikeRoll(m,T3BIKEROLL.d);}
 /* ═══ THE WHEELS TURN (mq-v378; his confirmed goal of 2026-12-21) ═══ While he rides the motorbike both its wheels turn about
    their own axles, forward as he rides forward, as fast as it goes: in one turn of a wheel it goes as far as the wheel's edge
    travels, so the tyre never seems to skid. Each WHOLE wheel turns, every part the shape library names it by (SHAPES.motorbike
@@ -1674,9 +1677,9 @@ function t3BikeRoll(m,d){const K=m&&m.t3Wheels;if(!K||m.t3Roll===d)return;m.t3Ro
       p[i+1]=w.ay+c*y-s*z;p[i+2]=w.az+s*y+c*z;n[i+1]=c*ny-s*nz;n[i+2]=s*ny+c*nz;});});
   [P,N].forEach(B=>{B.updateRange.offset=K.lo*3;B.updateRange.count=(K.hi-K.lo+1)*3;B.needsUpdate=true;});}
 /* where the motorbike stands this frame: its square, or, while he rides a step on it, partway from the last square to it,
-   as far as his own step has gone (mt along DIRS[dir]: the same slide that sets his fx and fy in play), or along the way it rolls
+   as far as his own step has gone (mt along wayOf(dir), a diagonal's too: the same slide that sets his fx and fy in play), or along the way it rolls
    back before he gets off (bikeBack, mq-v379), which is not the way it faces */
-function t3BikeSlide(P){const R=typeof bikeRidden==="function"&&!!bikeRidden(),v=R&&moving?(typeof bikeBack==="function"&&bikeBack())||DIRS[dir]:null;
+function t3BikeSlide(P){const R=typeof bikeRidden==="function"&&!!bikeRidden(),v=R&&moving?(typeof bikeBack==="function"&&bikeBack())||wayOf(dir):null;
   return v?[P.x-v[0]*(1-mt),P.y-v[1]*(1-mt)]:[P.x,P.y];}
 const SITLIFT=0.03;   /* his hip joint over the seat's top: about half his pelvis, in squares */
 /* ═══ WHAT A MOTORBIKE SAYS ABOUT ITSELF (mq-v394) ═══ A rider is posed from what the motorbike under him says, and nothing about the one the library has
@@ -1712,7 +1715,7 @@ function t3PoseLaid(C,o,at){const num=v=>typeof v==="number"&&isFinite(v),row=v=
   return L;}
 /* ═══ SEATED (ride step 7b) ═══ While the motorbike is ridden (bikeRidden() answers its parked place, engine/engine.js; null
    when it is not ridden), his body B is set on it: on its square, at the seat the shape library gives (SHAPES.motorbike.points.seat,
-   in the bike's own frame, turned as t3Bike turns the bike, from its `.front` onto DIRS[BIKETURN[turn]]), turned the way the
+   in the bike's own frame, turned as t3BikeFollow turns the bike, from its `.front` onto bikeFace's way), turned the way the
    bike faces, and its hips raised to the seat's height plus SITLIFT by a crouch below 0 (t3BodyPose lets his hips down by
    `crouch`, his feet kept on the ground, so a crouch below 0 lifts them and his legs hang, bent only where his own legs are
    longer than the seat is high). The bike stands on the ground at height 0, as t3Bike sets it, and so does its seat. Returns
@@ -1720,7 +1723,7 @@ function t3PoseLaid(C,o,at){const num=v=>typeof v==="number"&&isFinite(v),row=v=
    in the world this frame, and both his feet (t3BikeFeet, mq-v374) and his hands (t3BikeHands, mq-v375) find the bike through
    it, after his stance, so the two read one motorbike the same way. His hands were left at his sides here until ride step 18. */
 function t3BikeSeat(B){const P=typeof bikeRidden==="function"?bikeRidden():null;
-  const lib=P&&t3BikeModel(),f=lib&&lib.front,d=P&&DIRS[BIKETURN[P.turn]];if(!lib||!lib.points.seat||!f||!d)return null;
+  const lib=P&&t3BikeModel(),f=lib&&lib.front,d=P&&bikeFace(P);if(!lib||!lib.points.seat||!f||!d)return null;
   const st=t3SitAt(B,lib);
   const a=Math.atan2(d[0],d[1])-Math.atan2(f[0],f[2]),c=Math.cos(a),s=Math.sin(a),S=B.userData.skel,sc=B.scale.y||1;
   const [X,Y]=t3BikeSlide(P);B.position.set(X+0.5+st[0]*c+st[2]*s,0,Y+0.5-st[0]*s+st[2]*c);B.rotation.set(0,a,0);   /* where the motorbike stands this frame, sliding under him as he rides (ride step 9c) */
