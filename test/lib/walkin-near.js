@@ -6,6 +6,7 @@
    frame is how many parts the library was asked to copy while the engine's two makers of shops ran (each part baked is one copy); and what is seen is the picture read back, held
    to the one with every shop made and every piece of it drawn.
    The faults planted are listed at the foot of the file. */
+const { ACROSS } = require('./walkin-front.js');
 const LONG = 104, DEEP = 44, STEP = 200;   /* the most parts one frame may bake for a shop nobody sees yet */
 /* six shops of the trades there are, two of bread where the most is asked of one: whatever a trade sells sleeps and wakes alike (2026-12-25) */
 const { CLOTHES, BAGS } = require('./walkin-wear.js'), { LAMPS, PAPER } = require('./walkin-lamps-paper.js'), TRADES = WALK => [['lamps and candles', LAMPS], ['paper and pens', PAPER], ['bread', WALK], ['clothes', CLOTHES], ['bags', BAGS], ['bread again', WALK]];
@@ -66,9 +67,16 @@ module.exports = { lane: 'near', ready: true, sentences: [
         o.short = __short(G()); const was = ask(), [dx, dy] = s.door, ang = () => G().children.filter(m => m.userData.part === 'doors').map(m => Math.abs(m.rotation.y)); WORLDS.wk.npcs.length = 0; PEERS.push({ w: 'wk', x: dx, y: dy + 1, name: 'x' }); __blind(() => { for (let i = 0; i < 30; i++) __look(2, 18, 0, 40); }); o.still = __short(G()).length;
         __look(dx, 20, 0, 1); o.found = ang(); o.whole = __short(G()); o.same = ask() === was; PEERS.pop(); return o; });
       if (r.short.length < 7) F.push(at + 'the shop at the far end is made already, so nothing was asked'); if (r.still < 7) F.push(at + 'it was made for somebody else at its door'); if (r.found.length !== 2 || r.found.some(a => a < 1.4)) F.push(at + 'come upon, its leaves stand at ' + r.found); if (r.whole.length) F.push(at + 'come upon, it is without its ' + r.whole); if (!r.same) F.push(at + 'a square of it changed when it was made'); }) },
+  { game: true, says: 'N7 · whoever stands in the shop next door, drawn as a card, is seen through its glass with nothing round them: the clear part of the card cuts no hole in the floor and the wall behind',
+    page: async a => { const { F, say } = a, at = 'N7 · no hole round a card: ', g = await a.openPage(Object.assign({}, a.ctx, { outl: ACROSS(a.building, a.WALK) }));   /* two shops of one building: with him in the one and the camera behind, the other is glass */
+      try { if (g.told.length) F.push(at + 'its world is refused at boot: ' + g.told[0]); await g.ev(inNear); const r = await g.ev(() => { const S = OUTL.wk[0].shops, out = []; WORLDS.wk.npcs.length = 0; S.forEach(s => s.open.forEach(([x, y], i) => { if (i % 5 === 3) WORLDS.wk.npcs.push({ x, y, npc: 'x', still: true }); }));
+        for (const k of [0, 1]) for (const yaw of [Math.PI, Math.PI / 2, -Math.PI / 2]) { const [x, y] = S[k].door; for (let i = 0; i < 12; i++) __look(x, y - 2, yaw, 60); const a = __px(), P = T3.pool.filter(p => p.live && p.spr.visible && p.spr.material.depthWrite && p.spr.material.depthTest), was = P.map(p => p.spr.material.alphaTest), glass = __shops()[1 - k].children.some(m => m.userData.glass3 && m.material === m.userData.glass3);
+          const set = f => P.forEach((p, i) => { p.spr.material.alphaTest = f(i); p.spr.material.needsUpdate = true; }); set(() => 0.02); __again(false); const b = __px(); set(i => was[i]); __again(false); out.push([yaw, glass ? P.length : 0, __differ(a, b), __differ(a, __px())]); } return out; });
+      if (!r.some(q => q[1])) F.push(at + 'nobody was drawn as a card with a shop of glass beside him, so nothing was asked'); r.forEach(([yaw, n, hole, still]) => { if (still) F.push(at + 'turned ' + yaw.toFixed(1) + ' the same frame twice is ' + still + ' pixels apart, so nothing was asked'); if (hole) F.push(at + 'turned ' + yaw.toFixed(1) + ' the clear part of ' + n + ' card(s) hides ' + hole + ' pixels of what is behind it'); }); say.push('cards beside a shop of glass ' + r.map(q => q[1])); if (g.err.length) F.push(at + 'the page threw: ' + g.err[0]); } finally { await g.pp.close(); } } },
 ] };
 /* PLANTED, each alone in a copy of the engine held in memory (2026-12-25), and red on the sentence named: every shop made with the place (N2), a
    step ten times as long (N2), no pause between the pieces (N2), made only from 6 squares off (N2), made however far off (N2), none made for the
    frame that holds it (N3), a box that leaves the front out (N2 and N3), not drawn in the frame (N3), made after the light is set (N3), drawn
    wherever it is (N4), kept on the card when he leaves for a new place (N5), for one that stands already (N5), and down the street (N5), the shape
-   thrown away with it (N5), leaves hung shut (N6), a square asked of the shop as it stands (N6). The engine before this: N2, N4, N5 and N6. */
+   thrown away with it (N5), leaves hung shut (N6), a square asked of the shop as it stands (N6). The engine before this: N2, N4, N5 and N6.
+   Every card with its clear part left in the depth (N7): the engine as it was when the sentence was written, 8,049 pixels gone in one turn. */

@@ -7458,6 +7458,9 @@ function t3Actors(){
     const cs=a.sign?T3SIGN:T3PERSON*(a.fc&&typeof animalCardScale==="function"?animalCardScale(a.fc):1);   /* a dog's or a cat's card at his height (mq-v318) */
     p.spr.scale.set(36/32*cs,48/32*cs,1);
     p.spr.material.color.copy(T3.tint);
+    /* in a shop walked into (2026-12-25) a card keeps its clear part out of the depth, or once the shop is glass, which is drawn after it, the whole
+       card cut a hole in the floor and the wall behind. Under any soft edge or shadow a card has; and nowhere else, so every other card draws as it did */
+    const clr=olShopAt(world,Math.round(a.x),Math.round(a.y))?T3CARDCLR:0;if(p.spr.material.alphaTest!==clr){p.spr.material.alphaTest=clr;p.spr.material.needsUpdate=true;}
     /* billboards draw in order of distance from the camera, farthest first, all of them after the
        scene's transparent pieces: whoever stands nearer the camera than you draws over you. The hero
        used to draw LAST, over everyone, so behind a person you stood on their head (the owner
@@ -7700,6 +7703,7 @@ let T3TRAMGLASS=0.30;
    because the thing eating it was invisible. alphaTest throws those pixels away before they reach
    the depth buffer. 0.25 is low enough to keep a soft edge and high enough to drop the margin. */
 const T3ALPHA=0.25;
+const T3CARDCLR=0.02;   /* and a person's card in a shop walked into (t3Actors): what is wholly clear, and nothing of his soft edges or his shadow */
 function t3Hides(h,d){return h>0.65*d+0.3;}
 /* #140: how high the top of a piece stands, whatever KIND of piece it is. The near-wall rule used to
    read `geometry.parameters.height`, which a sprite does not have — so a tree crown, a lamp or a
