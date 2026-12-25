@@ -20817,11 +20817,11 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
             else {
             if (!pre.body3d) P.push('in a world that takes the body, the creator\'s preview is not his body: no 3D picture of him is drawn there');
             /* the person a new character starts as, before anything is touched: the card's build, every option at the word a row
-               starts at (long sleeves, the round head, no beard, ...), and on his body the hair his card wears; every measure at 1 but how much
-               his neck thickens (`neckf`, mq-v398), an amount added, which starts where the engine's one line says (NECKSTART) (mq-v265: the hair is
+               starts at (long sleeves, the round head, no beard, ...), and on his body the hair his card wears; every measure at 1 but his neck's
+               length and how much it thickens (`neckl` and `neckf`, mq-v398), which start where the engine's one line says (NECKSTART) (mq-v265: the hair is
                the look's own style; until then a row "cut" whose word was "cap") */
             if (!pre.nb) P.push('a new character\'s look has no body');
-            else { const off = pre.rows.filter(r => r.kind === 'measure' && pre.nb[r.key] !== (r.key === 'neckf' ? r.def : 1)).map(r => r.key + ' ' + pre.nb[r.key]);
+            else { const off = pre.rows.filter(r => r.kind === 'measure' && pre.nb[r.key] !== (/^neck[lf]$/.test(r.key) ? r.def : 1)).map(r => r.key + ' ' + pre.nb[r.key]);
               pre.rows.filter(r => r.kind === 'option' && pre.nb[r.key] !== r.def).forEach(r => off.push(r.key + ' ' + pre.nb[r.key]));
               if (pre.drawn !== pre.style) off.push('the hair "' + pre.drawn + '" on his body where his card wears "' + pre.style + '"');
               if (off.length) P.push('a new character does not start as the card-matching person: ' + off.join(', ')); }
@@ -20996,12 +20996,16 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
                 const o = saveLook({ body: b }).body; if (clean(o, 'from ' + why)) rows.forEach(r => { if (o[r.key] !== r.def) P.push('from ' + why + ', his ' + r.key + ' comes out ' + JSON.stringify(o[r.key]) + ', not the default'); }); });
               /* the person a new character starts as: the card's build, every option at the word its row starts at (long sleeves,
                  the round head, no beard, ...); mq-v265: the hair on his body is his card's style, which the look keeps itself */
-              const card = b => { const off = []; M.forEach(r => { if (b[r.key] !== (r.key === 'neckf' ? r.def : 1)) off.push(r.key + ' ' + b[r.key]); });   /* neckf: an amount added, as above */
+              const card = b => { const off = []; M.forEach(r => { if (b[r.key] !== (/^neck[lf]$/.test(r.key) ? r.def : 1)) off.push(r.key + ' ' + b[r.key]); });   /* his neck's two: as above */
                 O.forEach(r => { if (b[r.key] !== r.def) off.push(r.key + ' ' + b[r.key]); }); return off; };
               const old = (sanitizeSave({ n: 'Old', lk: { shirt: '#8B5CF6', skin: '#E5AC82', hair: '#26202B', style: 'cap', outfit: 'casual' } }) || {}).lk;
               if (!old || !old.body) P.push('a look saved before the body\'s choices existed comes out of the save with no body');
               else { const off = card(old.body); if (off.length) P.push('a look saved before the body\'s choices existed comes out as another person: ' + off.join(', '));
                 if (hairStyleOf(old) !== 'cap') P.push('a look saved before the body\'s choices existed, with short hair, wears the hair "' + hairStyleOf(old) + '" on his body'); }
+              /* mq-v398, A NECK SAVED BEFORE EVERY HEAD HAD A LENGTH: on the round head, which never showed the length of another head he
+                 had tried, he starts where a new character does; on the oval one his own length is kept (test/lib/heads.js asks the rest) */
+              for (const [face, mine] of [['round', false], ['oval', true]]) { const o = ((sanitizeSave({ n: 'Old', lk: { style: 'cap', body: { face, neckl: 1.5 } } }) || {}).lk || {}).body || {}, D = k => (rows.find(r => r.key === k) || {}).def, want = [mine ? 1.5 : D('neckl'), D('neckf')];
+                if (o.neckl !== want[0] || o.neckf !== want[1]) P.push('a save from before the thickening of the neck, with the ' + face + ' head and a length of neck of 1.5, comes out with a length of ' + o.neckl + ' and a thickening of ' + o.neckf + ', where it has ' + want.join(' and ')); }
               /* mq-v265, A STYLE HIS BODY CANNOT WEAR, AND THE ROW THAT WAS: a save with a style no game offers, or with the hair row
                  the body had until mq-v265 (body.cut), comes out wearing a style his body can wear, keeps no "cut", and the body
                  made from it wears that style; the card's "beard", which is a beard and not a haircut, is short hair with a beard */

@@ -2117,10 +2117,12 @@ const PEOPLEON=new Set(BODYON&&typeof PEOPLETAKE!=="undefined"&&Array.isArray(PE
    body (BODYON); a name it does not know is nothing, and a world that says nothing has their cards stand in, as before */
 const LIGHTKINDS=Object.freeze(["person"]);
 const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGHTTAKE)?LIGHTTAKE.filter(k=>LIGHTKINDS.includes(k)):[]);
-/* WHERE HIS NECK STARTS (mq-v398, 2026-12-25): the one line that says what neck a person has whose sliders nobody moved. `neckl` is the
-   length his slider draws at its middle (its 1), `neckf` where the slider of how much it thickens toward his head starts. A look is
-   saved with every row written out, so a look that never moved its length says 1: that is why the length is moved here, under the
-   middle of its slider, and both its ends stay where they are (neckLong). The three looks measured, seen from behind on the round head,
+/* WHERE HIS NECK STARTS (mq-v398, 2026-12-25): the one line that says what neck a person has whose sliders nobody moved. `neckl` is
+   how long it is and `neckf` how much it thickens toward his head; each is where its slider starts, a stop of that slider (0.1 apart).
+   CHOOSE IT BEFORE THIS VERSION GOES OUT, NEVER AFTER: a look is saved with every row written out, so a look this version saves keeps
+   the two numbers it was saved with, and a start changed later reaches only characters made after that. The looks saved by the
+   versions before are reached: they name no `neckf`, and are read as THE NECKS SAVED BEFORE says (bodyChoicesOf, below).
+   The three looks measured, seen from behind on the round head,
    the neck's height from collar to hairline as a share of the head's, and its width as a share of the head's:
      today  {neckl:1,neckf:0}      41 %, 27 %      A shorter  {neckl:0.3,neckf:0}     31 %, 28 %
      B thicker {neckl:1,neckf:0.7} 41 %, 42 %      C both     {neckl:0.3,neckf:0.7}   31 %, 43 % */
@@ -2132,7 +2134,7 @@ const BODYCHOICE=Object.freeze([
   {key:"limbs",kind:"measure",min:0.7,max:1.5,step:0.05,def:1,group:"build"},      /* how thick his arms and legs are */
   {key:"head",kind:"measure",min:0.85,max:1.2,step:0.05,def:1,group:"build"},      /* how big his head is */
   {key:"neckw",kind:"measure",min:0.75,max:1.3,step:0.05,def:1,group:"neck"},      /* how thick his neck is */
-  {key:"neckl",kind:"measure",min:0.2,max:1.5,step:0.1,def:1,group:"neck"},        /* how long his neck is: every head's since mq-v398, the round one's too, and down to where his chin still clears his collar */
+  {key:"neckl",kind:"measure",min:0.2,max:1.5,step:0.1,def:NECKSTART.neckl,group:"neck"},        /* how long his neck is: every head's since mq-v398, the round one's too, and down to where his chin still clears his collar */
   {key:"neckf",kind:"measure",min:0,max:1,step:0.1,def:NECKSTART.neckf,group:"neck"},   /* how much his neck thickens on its way up into his head (mq-v398) */
   {key:"hang",kind:"measure",min:0.4,max:1.5,step:0.1,def:1,group:"fit"},          /* how far below his waist his shirt hangs */
   {key:"sleeves",kind:"option",list:["long","short"],def:"long",group:"fit"},      /* long sleeves to the wrist, or short ones and bare arms */
@@ -2202,11 +2204,13 @@ const HAIRREACH=Object.freeze(Object.fromEntries(Object.entries({
 const hairStyleOf=lk=>{const s=lk&&typeof lk.style==="string"?lk.style:"";return HAIRSTYLES.includes(s)?s:"cap";};
 /* a beard on the body: where the body's own choice says so, or where the look's style is the card's `beard` */
 const beardOf=lk=>!!lk&&((lk.style==="beard")||(bodyChoicesOf(lk.body).beard!=="none"));
-/* how long a neck his slider's number draws: `start` (NECKSTART's) at its middle, and its own two ends at its ends; with a start of 1 every number is itself */
-const neckLong=(n,start=NECKSTART.neckl)=>{if(start===1)return n;const R=BODYCHOICE.find(r=>r.key==="neckl"),e=n<1?R.min:R.max;return start+(e-start)*(n-1)/(e-1);};
 const bodyRows=of=>BODYCHOICE.filter(r=>(r.of||"person")===(of||"person"));
-function bodyChoicesOf(raw,of){const o={},src=raw&&typeof raw==="object"?raw:{};
-  bodyRows(of).forEach(r=>{const v=Object.prototype.hasOwnProperty.call(src,r.key)?src[r.key]:undefined;
+/* THE NECKS SAVED BEFORE (mq-v398): a look that names no `neckf` was saved before every head had a length of neck. Its length is his own
+   only where he could see it and moved it: on the oval or the square head, and not at the 1 every look was given. The round head never
+   showed the length of another head he had tried, so there, and at 1, he starts where a new character does (NECKSTART) */
+const neckUnset=b=>!Object.prototype.hasOwnProperty.call(b,"neckf")&&(b.neckl===1||(b.face!=="oval"&&b.face!=="square"));
+function bodyChoicesOf(raw,of){const o={},src=raw&&typeof raw==="object"?raw:{},unset=neckUnset(src);
+  bodyRows(of).forEach(r=>{const v=Object.prototype.hasOwnProperty.call(src,r.key)&&!(unset&&r.key==="neckl")?src[r.key]:undefined;
     if(r.kind==="measure")o[r.key]=typeof v==="number"&&isFinite(v)?Math.max(r.min,Math.min(r.max,v)):r.def;
     else o[r.key]=typeof v==="string"&&r.list.includes(v)?v:r.def;});
   return o;}
