@@ -1,13 +1,15 @@
 'use strict';
 /* A SHOP WALKED INTO: A STREET OF THEM — the near lane's sentences (test/lib/walkin.js asks them; test/lib/walkin-front.js says what a
    sentence is). The engine's side: engine/engine3d.js, grep "THE SHOPS OF A LONG STREET".
-   HOW EACH IS ASKED. On a page of its own: a street 104 squares long with six shops along it, each 8 wide in a building of its own. Whether
+   HOW EACH IS ASKED. On a page of its own: a street 104 squares long with six shops along it, of every trade there is, each 8 wide in a building of its own. Whether
    the frame holds a shop is worked out here, from points of its walls put through the camera, never by the engine's own box; how much is made in a
    frame is how many parts the library was asked to copy while the engine's two makers of shops ran (each part baked is one copy); and what is seen is the picture read back, held
    to the one with every shop made and every piece of it drawn.
    The faults planted are listed at the foot of the file. */
 const LONG = 104, DEEP = 44, STEP = 200;   /* the most parts one frame may bake for a shop nobody sees yet */
-const street = (building, WALK, n) => Array.from({ length: n }, (_, k) => { const b = building(WALK), d = 16 * k; b.pts = b.pts.map(p => [p[0] + d, p[1]]);
+/* six shops of the trades there are, two of bread where the most is asked of one: whatever a trade sells sleeps and wakes alike (2026-12-25) */
+const { CLOTHES, BAGS } = require('./walkin-wear.js'), { LAMPS, PAPER } = require('./walkin-lamps-paper.js'), TRADES = WALK => [['lamps and candles', LAMPS], ['paper and pens', PAPER], ['bread', WALK], ['clothes', CLOTHES], ['bags', BAGS], ['bread again', WALK]];
+const street = (building, WALK, n) => Array.from({ length: n }, (_, k) => { const b = building(TRADES(WALK)[k][1]), d = 16 * k; b.pts = b.pts.map(p => [p[0] + d, p[1]]);
   b.fronts.forEach(f => f.pieces.forEach(p => { const w = p.walk; if (w) { w.door[0] += d; w.keeper[0] += d; w.things.forEach(q => { q.at[0] += d; }); } })); return b; });
 const rows = Array.from({ length: DEEP }, (_, y) => Array.from({ length: LONG }, (_, x) => x && y && x < LONG - 1 && y < DEEP - 1 ? '.' : '#').join(''));
 
@@ -32,11 +34,11 @@ const page = f => async a => { const g = await open(a, 6); try { if (g.told.leng
 
 module.exports = { lane: 'near', ready: true, sentences: [
   { says: 'N1 · made a step at a time, the pieces are byte for byte the ones made at once',
-    node({ E, F, building, WALK, stand }) { const { s, groups } = stand(E, building(WALK)), sh = s.shops[0], g = groups[0], f = E.t3WalkFront(sh), R = E.t3WalkRoom(sh), T = E.t3WalkThings(sh), n = { asked: 0 };
-      const bare = L => L.map(q => { const r = Object.assign({}, q); delete r.lit; delete r.fine; delete r.skin; return r; }), ask = (nm, m, L) => { if (!m) { F.push('N1 · ' + nm + ' is not there'); return; }
+    node({ E, F, building, WALK, stand }) { TRADES(WALK).slice(0, 5).forEach(([trade, W]) => { const { s, groups } = stand(E, building(W)), sh = s.shops[0], g = groups[0], f = E.t3WalkFront(sh), R = E.t3WalkRoom(sh), T = E.t3WalkThings(sh), n = { asked: 0 };
+      const bare = L => L.map(q => { const r = Object.assign({}, q); delete r.lit; delete r.fine; delete r.skin; return r; }), ask = (nm, m, L) => { if (!m) { F.push('N1 · ' + trade + ': ' + nm + ' is not there'); return; }
         [[m, q => !q.lit && !(q.a < 1)], [m.children.find(c => c.userData.glass), q => q.a < 1], [m.children.find(c => c.userData.lit), q => q.lit]].forEach(([c, is]) => { const P = L.filter(is); if (!P.length) return; n.asked++; const b = E.t3BakeParts(bare(P), c => c, null);
-          if (!c || [['position', 'pos'], ['normal', 'nor']].some(([k, j]) => { const a = c.geometry.attributes[k].array; return a.length !== b[j].length || b[j].some((v, i) => a[i] !== Math.fround(v)); }) || c.geometry.attributes.color.array.length !== b.col.length) F.push('N1 · ' + nm + ' is not the one a single bake makes'); }); };
-      ask('the front', g.children.find(m => m.userData.part === 'front'), f.front); ask('the roof', g.children.find(m => m.userData.part === 'roof'), f.roof); ['floor', 'back', 'left', 'right'].forEach(k => ask('the ' + k, g.children.find(m => m.userData.part === k), R[k])); T.forEach((L, i) => ask('thing ' + i, g.children.find(m => m.userData.thing === i), L)); if (n.asked < 12) F.push('N1 · only ' + n.asked + ' meshes were asked'); } },
+          if (!c || [['position', 'pos'], ['normal', 'nor']].some(([k, j]) => { const a = c.geometry.attributes[k].array; return a.length !== b[j].length || b[j].some((v, i) => a[i] !== Math.fround(v)); }) || c.geometry.attributes.color.array.length !== b.col.length) F.push('N1 · ' + trade + ': ' + nm + ' is not the one a single bake makes'); }); };
+      ask('the front', g.children.find(m => m.userData.part === 'front'), f.front); ask('the roof', g.children.find(m => m.userData.part === 'roof'), f.roof); ['floor', 'back', 'left', 'right'].forEach(k => ask('the ' + k, g.children.find(m => m.userData.part === k), R[k])); T.forEach((L, i) => ask('thing ' + i, g.children.find(m => m.userData.thing === i), L)); if (n.asked < 12) F.push('N1 · ' + trade + ': only ' + n.asked + ' meshes were asked'); }); } },
   { game: true, says: 'N2 · a street of six is stood up as light as one with none in sight: the first frame far from them makes no more than a step, no later frame makes more, those he could soon come to are whole in a few seconds, and those past that are not made; a ride along the whole street never makes one in a single frame, and never shows one that is not whole; and his first step inside costs no more',
     page: page(async ({ g, F, say }) => { const at = 'N2 · made as he comes: ', r = await g.ev(STEP => { __fresh(); const o = { first: __look(2, 40, 0) }; o.none = __shops().filter(g => !__short(g).length).length; o.all = __shops().length; o.most = 0; __blind(() => { for (let i = 0; i < 400; i++) o.most = Math.max(o.most, __look(2, 40, 0)); }); o.near = __shops().slice(0, 2).map(g => __short(g).join()); o.far = __shops().slice(4).filter(g => !__short(g).length).length;
         /* the ride: 120 ms a square, 60 frames a second, the length of the street before the shops' doors, from where the first two stand made */
