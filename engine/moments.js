@@ -121,7 +121,8 @@ function moFaults(D,land){const out={list:[],said:[]},had=new Set();
 const MOLAND={worlds:WORLDS,line:new Map(LN.lines.map(l=>[l.id,l])),
   people:[].concat(...Object.keys(WORLDS).map(id=>WORLDS[id].npcs.map(n=>({world:id,x:n.x,y:n.y,who:n.npc,still:!wanders(n),named:!!(CHILLN[n.npc]||NPCN.en[n.npc]&&NPCN.es[n.npc])})))),
   open:(id,x,y)=>{const w=WORLDS[id],c=w&&w.rows[y]&&w.rows[y][x];return !!c&&!shutToPeople(c)&&(!isSolidAt(id,x,y)||w.npcs.some(n=>n.x===x&&n.y===y))&&!portalsOf(id).some(d=>d.x===x&&d.y===y);}};
-/* `now`, while a moment's page is open: the moment, the steps walked to where he is, its box, and where everybody he may see moved was */
+/* `now`, while a moment's page is open: the moment, the steps walked to where he is, its box, where everybody he may see moved was, and
+   `at`, where on the screen the press that turned to this step was (ONE PRESS, ONE STEP, at the foot) */
 const MO=(()=>{const r=moFaults(MOMENTS,MOLAND),by=Object.create(null);r.list.forEach(m=>{by[m.id]=m;});r.said.forEach(s=>mqwarn("moments",s.rule+": "+s.msg,true));return {list:r.list,said:r.said,by,now:null};})();
 /* asked by a room's own art as it is drawn: is this shown now? Only in the moment's own room */
 const momentShows=k=>!!MO.now&&MO.now.m.world===world&&MO.now.show.indexOf(k)>=0;
@@ -159,7 +160,7 @@ function moDraw(focus){const N=MO.now,m=N.m,L=lnTongue(),S=MOSAY[L],s=moStep(N.t
   if(s.tell){const p=add(lnEl("p",{margin:"0 0 10px",fontSize:"14.5px",lineHeight:"1.45",fontFamily:face},s.tell[L]));p.dataset.tell="";}
   s.choices.forEach(c=>{const go=()=>{N.trail.push(c.to);moTurn();};let b;
     if(c.say){const card=add(lnEl("div",{margin:"0 0 5px",padding:"4px 9px 7px",border:"1px solid rgba(127,127,127,.45)",borderRadius:"12px"}));card.dataset.choice="";lnSmall(card,LN.by[c.say[2]],{who:moWho(m,c.say),act:c.act[L],run:go});b=card.querySelector("[data-act]");}
-    else b=add(moKey(c.act[L],{width:"100%",fontSize:"14.5px",marginBottom:"6px"},go));b.dataset.go=c.to;});
+    else b=add(moKey(c.act[L],{width:"100%",fontSize:"14.5px",marginBottom:"6px"},go));b.dataset.go=c.to;if(!c.say)b.dataset.turn="";});
   if(N.trail.length>1){const was=moStep(N.trail[N.trail.length-2]),pale={background:"transparent",color:"inherit"},to=cards?row:add(lnEl("div",{display:"flex",flexWrap:"wrap",gap:"8px"})),wide=cards?{}:{flex:"1 1 180px"};
     const one=moKey(was.clock===s.clock?S.page:S.back(was.clock),Object.assign({},wide,cards?pale:{}),()=>{N.trail.pop();moTurn();});one.dataset.back="one";to.append(one);
     if(N.trail.length>2){const all=moKey(S.start,Object.assign({},wide,pale),()=>{N.trail.length=1;moTurn();});all.dataset.back="start";to.append(all);}}
@@ -169,7 +170,7 @@ function moDraw(focus){const N=MO.now,m=N.m,L=lnTongue(),S=MOSAY[L],s=moStep(N.t
 function moTurn(){lnStop();moDraw(true);const sc=$("paperScroll");if(sc)sc.scrollTop=0;}
 const moBar=off=>["docCopy","docDl"].forEach(i=>{if($(i))$(i).hidden=off;});   /* Copy and Download write a page's words, and these are not written there */
 function moOpen(box,m){if(MO.now)moShut();const w=WORLDS[m.world],ids=new Set([].concat(...m.steps.map(s=>(s.at||[]).map(a=>a[0]))));
-  MO.now={m,trail:[m.start],box,show:[],kept:w.npcs.filter(n=>ids.has(n.npc)).map(n=>({n,fx:n.fx,fy:n.fy}))};moBar(true);moDraw(true);}
+  MO.now={m,trail:[m.start],box,show:[],at:null,kept:w.npcs.filter(n=>ids.has(n.npc)).map(n=>({n,fx:n.fx,fy:n.fy}))};moBar(true);moDraw(true);}
 /* the page is away, whichever way it went: everybody and everything as it was */
 function moShut(){if(!MO.now)return;moBack();moShow([]);MO.now=null;moBar(false);}
 /* the page a pack hands the reader. Built here and not shown yet, so asking for it moves nobody */
@@ -179,4 +180,14 @@ function momentDoc(id){const m=typeof id==="string"&&MO.by[id];if(!m){mqwarn("mo
    the step's time, but for somebody whose keys are on a button of a panel, which is where he changed it */
 function momentTongue(){if(!MO.now)return;lnStop();const a=document.activeElement,away=a&&a!==document.body&&!MO.now.box.contains(a);$("docTitle").textContent=docTitle(docCur);moDraw(!away);}
 (()=>{const R=$("reader"),B=$("docBody"),see=new MutationObserver(()=>{if(MO.now&&(R.hidden||!MO.now.box.isConnected))moShut();});
+  /* ONE PRESS, ONE STEP. A page is turned under the mouse, and the second click of a double click would land on whatever the new one has
+     put there: a choice he never read. So the second is no press, on a choice, a way back or Close. The browser counts a quick one
+     (detail); a slow one it does not, so a click in the very place of the press that turned to this step is let pass by once, and
+     only where the mouse has not been moved since. The next is his, wherever it is, and so is any key. A button that only turns a page
+     may be pressed slowly in one place again and again: the clock stands still there. Listen is not asked: its second tap is Slower */
+  const far=(a,e)=>Math.abs(e.clientX-a[0])>12||Math.abs(e.clientY-a[1])>12;
+  if(R)R.addEventListener("click",e=>{const N=MO.now,b=N&&e.target.closest("[data-go],[data-back],#docClose");if(!b)return;
+    const second=e.detail>1||e.detail===1&&!!N.at&&!far(N.at,e)&&b.dataset.turn===undefined;
+    N.at=second||!e.detail?null:[e.clientX,e.clientY];if(second){e.preventDefault();e.stopPropagation();}},true);
+  document.addEventListener("pointermove",e=>{const N=MO.now;if(N&&N.at&&far(N.at,e))N.at=null;});
   if(R)see.observe(R,{attributes:true,attributeFilter:["hidden"]});if(B)see.observe(B,{childList:true});})();

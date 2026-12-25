@@ -2429,5 +2429,8 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Checked.** `test/lib/moments.js`, new, red first; its plants are at its foot. Run against this game's shell and those of the other packs, one of which has no 3D camera.
 - **Measured.** At 1280 by 680 the page is 500 wide and the room's view 734 by 587. Three choices with their lines, in Spanish on a device with no voice, leave 3 of its 660 in height to spare,
   so a fourth would scroll there. The page first stands beside the room at 1160.
+- **Read again, and mended the same day.** A double click chose for the player, where the new page had put a choice under the mouse: one press is one step now, a slow second click in
+  the same place included. In full screen the page lay over the right of the view and four of its buttons: the view now ends where the page begins, 780 of 1280 wide. Escape with
+  Settings or the map open closed the moment under it: the panel goes first. What the rules ask of the real room had no check of its own, and has one.
 - **Not done.** Nothing here declares a moment. On a phone the page covers the room, as every page does: a sheet under the room is a later step. The art that shows a thing burned or on a
   bench is each pack's own.

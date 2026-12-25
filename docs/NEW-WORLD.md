@@ -463,7 +463,8 @@ rule to a red.
 
 **A page beside the world** (mq-v396): a document of `DOCS` may say `beside:true`. On a window 1160 wide or more it is read at the
 right, with the world in view and drawn live at its left, in full screen too; narrower, a phone among them, it covers the view as
-every page does. Nobody walks while it is open. Say nothing and the page stands where it always did.
+every page does. In full screen the view ends where the page begins, so the player still stands in the middle of what is seen and
+the view's buttons stay in reach. Nobody walks while it is open; Escape puts down a panel opened over the world first, and then the page. Say nothing and the page stands where it always did.
 
 **`MOMENTS`** (a file of the pack's own, before `engine/boot.js`, beside its `LINES`; mq-v396) — something happens in a room at a
 time on a clock, somebody says so in a language the player is learning, and he chooses what to do:
@@ -481,8 +482,8 @@ A step with no choices ends the event; one choice alone may have no line, and th
 Give a word of formal speech to whoever would use it: the page tells the player how formal each line is, and who says it to whom.
 Everything is refused by default: a bad moment alone, once at boot (`CRIT moments: <rule>: …`), and nothing written in one is ever run or read as markup.
 The most: 24 moments, 12 steps, 4 choices a step, 6 lines a step, 6 words on the board, 12 people moved, 6 in the cast; 240 letters told, 80 a question or a button.
-People are moved only in how they are drawn, and with the page put away everybody is where he was. Nothing is kept in the save. Say nothing, or declare no `LINES`,
-and `engine/moments.js` is not even loaded; a pack that declares both and lists its files anywhere must add that file.
+People are moved only in how they are drawn, and with the page put away everybody is where he was. Nothing is kept in the save. One press is one step: a double click, or a second click in the same place, does not choose on the next page.
+Say nothing and `engine/moments.js` is not even loaded; declare `MOMENTS` and no `LINES` and it is not loaded either, with one warning (`CRIT moments: line: …`); a pack that declares both and lists its files anywhere must add that file.
 `node test/lib/moments.js` holds every rule to a red, and with `--index` plays one through in a browser.
 
 **`CREWLOTS` and `CREWBUILDS`** (a file of the pack's own, before `engine/boot.js`; mq-v392) — an empty lot, the person who

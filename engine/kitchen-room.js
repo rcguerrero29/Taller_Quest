@@ -36,7 +36,9 @@ function kitBeside(){const r=$("reader");if(!r||r.hidden)return false;const own=
    about what is happening in the room is no use on top of the room. Narrower, a phone among them, it covers the view as every page
    does, and nothing is drawn under it. Where it stands is written here and not in a shell, so every shell that opens one shows it
    alike; the sheet is made the first time a page asks, so a world with no such page has nothing of it. The world's panel moves
-   over and fits what is left, and its picture is sized to it, both ways. What the world offers beside the player (Talk, Read)
+   over and fits what is left, and its picture is sized to it, both ways. In full screen the view itself ends where the page begins,
+   so the player stands in the middle of what is seen and none of the view's buttons is under the page. A panel opened over the
+   world (Settings, the map) stands in what is left too, and Escape puts it down before the page (engine/engine.js). What the world offers beside the player (Talk, Read)
    waits while the page is open: nobody walks behind a page. Never for a page handed over in a quest, which hides the world.
    Held by test/lib/moments.js. */
 const BESIDEAT=1160,BESIDEW="min(500px,40vw)",BESIDEON="body:has(.reader[data-beside]:not([hidden]))";
@@ -50,6 +52,9 @@ function docBeside(on){const r=$("reader");if(!r||!on&&!r.dataset.beside)return;
       .reader[data-beside] .paper h2{margin:0 0 4px;}
       .reader[data-beside] .docbar{margin:4px 0 0;padding:7px 0 0;}
       ${BESIDEON} .wrap{max-width:min(760px,calc(100vw - ${BESIDEW} - 20px));margin-right:0;margin-left:max(0px,calc((100vw - ${BESIDEW} - 780px)/2));}
+      ${BESIDEON} .viewport.fs{right:${BESIDEW};}
+      .viewport.fs>.settings.reader[data-beside]{background:inherit;}
+      ${BESIDEON} .settings:not(.reader){right:${BESIDEW};}
       ${BESIDEON} :is(#talk,#serve,#read){visibility:hidden;}}`);
       document.adoptedStyleSheets=[...document.adoptedStyleSheets,besideSheet];}catch(e){besideSheet=null;}}}   /* a browser that makes no sheet shows the page as any other */
   else delete r.dataset.beside;

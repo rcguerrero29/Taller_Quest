@@ -14,7 +14,8 @@
    IN A BROWSER, with lines and a room of this check's own and voices of its own standing in for the device's:
    1. A PAGE MAY ASK TO STAND BESIDE THE WORLD (`beside:true`). At 1160 wide and over it is at the right, the world's view whole
       beside it and drawn live; a pixel under 1160 it covers the view, as any page does, and nothing is drawn under it. The keys
-      walk nobody. In full screen it stays in full screen, inside the view, also when full screen is entered with it open.
+      walk nobody. In full screen it stays in full screen, the view whole beside it and none of the view's buttons under it, also when
+      full screen is entered with it open.
       Closed, or with another page over it, the shell is as it was to the pixel. Handed over in a quest it is a page like any other.
    2. A PAGE THAT DOES NOT ASK is where it always was.
    3. THE SMALL CARD: who says it to whom and how formal it is, the writing with its sound under each piece, the meaning beside it
@@ -33,9 +34,15 @@
       room, too, and the room is whole beside it. A pixel under that, and on a phone, nothing runs off the side.
    8. THE LANGUAGE CHANGED WHILE IT IS OPEN is the same page at the same time in the other language.
    9. THE KEYBOARD: after every page the focus is on that page's own time; Enter chooses, and a second Enter chooses nothing.
+      A turned page is shown from its top, asked on a window small enough for it to scroll.
    10. ESCAPE, CLOSE, ANOTHER PAGE OVER IT and the page put away each put the room back, and opened again it starts at the start.
+      With a panel open over the room (Settings, the map) Escape puts down the panel first, the moment stays on its step at its time,
+      and the panel is not under the page; where the page covers the view, the page goes first, as it always did.
    11. WHERE THE PLAYER STANDS on a square somebody moves to, that person stands beside it, and nobody stands on anybody.
    12. NO JUDGEMENT: no page says right, wrong, slip, points or streak.
+   13. ONE PRESS, ONE STEP: a double click, or a slow second click in the same place, on every button that turns a page goes one step.
+   And the engine as it boots asks the REAL ROOM who may be moved and where to: bad ones for each, beside sound ones. A pack that
+   declares moments and forgets its lines is told so once, and loads nothing.
 
    PLANTED: see the foot of this file. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -86,6 +93,12 @@ const TOASTER = () => ({ id: 'toaster', world: 'moroom', learn: 'ja', start: 'ar
       tell: words('It took one minute. The toaster waits on the bench with a name on it, and the bread still has 3 minutes. A customer who knows when it will be ready can go home.', 'Tomó un minuto. El tostador espera en la mesa con un nombre, y al pan le faltan 3 minutos. Quien sabe cuándo estará listo puede irse a su casa.'), choices: [] },
     { id: 'cake', clock: '8:10', say: [['chispa', 'you', 'replied'], ['monico', 'you', 'its-done'], ['motencha', 'you', 'sumimasen']],
       tell: words('The big order is safe and the bread came out in time. Doña Tencha has waited four minutes, and nobody has spoken to her yet.', 'El pedido grande está a salvo y el pan salió a tiempo. Doña Tencha lleva cuatro minutos esperando, y nadie le ha hablado todavía.'), choices: [] }] });
+/* a second room, for what only the real game can answer: who stands still and who walks about, who has a name in both languages, which
+   floor is a wall's and which a doorway's. Its letters: t and v stand still, u walks about, w has no name in Spanish; E is its door */
+const YARD = ['#######', '#t...u#', '#.....#', '#v...w#', '###E###'];
+const YARDFOLK = { t: ['mostill', 'Still', 'Quieta'], v: ['mosecond', 'Second', 'Segunda'], u: ['mowalks', 'Walker', 'Andante'], w: ['monospanish', 'Nameless', ''] };
+const YARDS = () => { const m = (id, at, who) => ({ id, world: 'moyard', learn: 'ja', start: 'a', steps: [{ id: 'a', clock: '9:00', say: [[who || 'mostill', 'you', 'thank-you']], choices: [{ to: 'b', say: ['you', 'mostill', 'sumimasen'], act: words('Ask', 'Preguntar') }] }, Object.assign({ id: 'b', clock: '9:01', say: [['mostill', 'you', 'thank-you']], choices: [] }, at ? { at: [at] } : {})] });
+  return { good: [m('yard-floor', ['mostill', 3, 2]), m('yard-taken-left', ['mosecond', 3, 3])], bad: [['square', 'yard-wall', ['mostill', 2, 0]], ['square', 'yard-door', ['mostill', 3, 4]], ['square', 'yard-on-one', ['mostill', 1, 3]], ['who', 'yard-walker', ['mowalks', 3, 2]], ['who', 'yard-nameless', null, 'monospanish'], ['who', 'yard-stranger', null, 'motere']].map(([rule, id, at, who]) => ({ rule, id, m: m(id, at, who) })) }; };
 /* a second one, small and sound, so that what is refused is seen to be refused alone */
 const SMALL = () => ({ id: 'small', world: 'moroom', learn: 'ja', start: 'a', steps: [{ id: 'a', clock: '23:50', say: [['motere', 'you', 'thank-you']], choices: [] }] });
 const MOMENTSOF = () => ({ v: 1, list: [TOASTER(), SMALL()] });
@@ -152,6 +165,7 @@ function nodeHalf() { const F = []; let src, lsrc; try { src = read('engine/mome
 /* engine/boot.js is handed to the page with these lines before it: after the pack's content, before the engine. The pack's own
    lines are set aside on this page. Every person stands on plain floor, so a world with other letters draws nothing of theirs */
 const PREFIX = `;(function(S){if(!S)return;
+if(S.nolines){if(!S.none)window.MOMENTS={v:1,list:[]};return;}
 if(typeof LINES==="undefined")window.LINES={v:1,sets:[],lines:[]};
 LINES.sets.splice(0,LINES.sets.length);LINES.lines.splice.apply(LINES.lines,[0,LINES.lines.length].concat(S.lines.lines));
 if(typeof DOCS==="undefined")window.DOCS={};
@@ -161,6 +175,7 @@ DOCS.mocards={title:{en:"Cards",es:"Tarjetas"},beside:true,build:function(){retu
   lnSmall(box,LN.by[id],i<3?{who:"You to Nico",act:"Do "+id,run:function(){(window.__ran=window.__ran||[]).push(id);}}:{});}};});}};
 if(!S.moments)return;
 WORLD_DEFS.moroom=S.room;PORTALS.moroom={};WNPC.moroom={};Object.keys(S.folk).forEach(function(k){var f=S.folk[k];WNPC.moroom[k]={npc:f[0],q:[],chat:1,still:true,floor:true};NPCN.en[f[0]]=f[1];NPCN.es[f[0]]=f[2];if(typeof NPCLOOK!=="undefined")NPCLOOK[f[0]]=NPCLOOK[Object.keys(NPCLOOK)[0]];});
+if(S.yard){WORLD_DEFS.moyard=S.yard;PORTALS.moyard={E:{to:"moroom",x:4,y:8,dir:"up"}};WNPC.moyard={};Object.keys(S.yardfolk).forEach(function(k){var f=S.yardfolk[k];WNPC.moyard[k]=k==="u"?{npc:f[0],q:[],chat:1,floor:true}:{npc:f[0],q:[],chat:1,still:true,floor:true};NPCN.en[f[0]]=f[1];if(f[2])NPCN.es[f[0]]=f[2];if(typeof NPCLOOK!=="undefined")NPCLOOK[f[0]]=NPCLOOK[Object.keys(NPCLOOK)[0]];});}
 if(typeof MOMENTS==="undefined")window.MOMENTS={v:1,list:[]};
 MOMENTS.list.splice.apply(MOMENTS.list,[0,MOMENTS.list.length].concat(S.moments));
 DOCS.toaster={title:{en:"The toaster",es:"El tostador"},beside:true,build:function(){return momentDoc("toaster");}};
@@ -171,7 +186,7 @@ async function open(H, o) { const { browser, file, boot } = H, pp = await browse
   pp.on('pageerror', e => err.push(e.message.split('\n')[0]));
   pp.on('console', m => { if (/Content Security|Refused to/i.test(m.text())) refused.push(m.text().slice(0, 160)); });
   if (o.voices) await pp.addInitScript(STAND, { vs: o.voices, old: false });
-  if (!o.plain) await pp.addInitScript(d => { window.__MOST = d; }, o.bare ? { lines: LINESOF() } : { lines: LINESOF(), room: ROOM, folk: FOLK, moments: o.moments || [TOASTER()] });
+  if (!o.plain) await pp.addInitScript(d => { window.__MOST = d; }, o.nolines ? { nolines: true, none: !!o.none } : o.bare ? { lines: LINESOF() } : { yard: o.yard && YARD, yardfolk: YARDFOLK, lines: LINESOF(), room: ROOM, folk: FOLK, moments: o.moments || [TOASTER()] });
   await pp.route('**', r => { const u = r.request().url(); asked.push(u); if (!u.startsWith('file://')) return r.abort();
     if (!o.plain && /engine\/boot\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: PREFIX + read('engine/boot.js') }); return r.continue(); });
   await pp.goto('file://' + file); await boot(pp);
@@ -188,6 +203,8 @@ const STANDS = async () => { const b = e => { const r = e.getBoundingClientRect(
 async function besideHalf(H) { const F = [], { pp, err } = await open(H, { voices: VOICES }), st = () => pp.evaluate(STANDS), J = JSON.stringify, say = m => F.push(m);
   const near = (a, b) => Math.abs(a - b) <= 1, box = (a, b) => a && b && ['l', 't', 'r', 'b'].every(k => near(a[k], b[k]));
   const put = f => pp.evaluate(f), close = () => put(() => { document.getElementById('docClose').click(); });
+  /* the view whole beside the page, and every button it has in reach: what lies on top at its middle is itself */
+  const REACH = () => ['mapbtn', 'fsbtn', 'gear', 'rot3d', 'cmd'].filter(i => { const e = document.getElementById(i), r = e && e.getBoundingClientRect(); if (!r || !r.width || getComputedStyle(e).visibility === 'hidden') return false; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !(h && (h === e || e.contains(h))); });
   for (const [w, h] of [[1280, 680], [1440, 790], [1160, 680], [1159, 680], [1920, 1000]]) { const at = 'at ' + w + ' by ' + h + ' ';
     await pp.setViewportSize({ width: w, height: h }); await pp.waitForTimeout(80); const was = await st();
     await put(() => docOpen('moplain')); const plain = await st(); if (plain.beside || plain.drawn || plain.rd.w < w - 1) say(at + 'a page that never asked to stand beside the world does not cover it: ' + J([plain.beside, plain.drawn, plain.rd]));
@@ -197,6 +214,7 @@ async function besideHalf(H) { const F = [], { pp, err } = await open(H, { voice
     else { if (!on.beside || on.drawn < 3) say(at + 'the world is not drawn beside a page that asks to stand beside it (drawn ' + on.drawn + ' times in a quarter of a second)');
       if (on.vp.r > on.rd.l + 1 || on.vp.l < -1 || on.vp.t < -1 || on.vp.b > h + 1) say(at + 'the world\'s view is not whole beside the page: the view ' + J(on.vp) + ', the page from ' + on.rd.l);
       if (on.paper.r > w + 1 || on.paper.b > h + 1 || on.paper.w < 380) say(at + 'the page is not whole at the right: ' + J(on.paper)); if (on.vp.w < 540) say(at + 'the world\'s view is left ' + on.vp.w + ' wide');
+      { const hid = await put(REACH); if (hid.length) say(at + 'the page lies over the view\'s own buttons: ' + hid.join(', ')); }
       if (on.cv && !near(on.cv.w, on.vp.w)) say(at + 'the picture is ' + on.cv.w + ' wide in a view of ' + on.vp.w); }
     if (w === 1280) { await pp.keyboard.press('ArrowLeft'); await pp.keyboard.press('ArrowRight'); await pp.keyboard.press('ArrowUp'); await pp.waitForTimeout(400); const k = await st(); if (k.at !== was.at) say('with a page beside the world the arrow keys walked the player from ' + was.at + ' to ' + k.at);
       await put(() => docOpen('moplain')); const over = await st(); if (!box(over.vp, was.vp) || over.beside || over.rd.w < w - 1) say('a page that never asked, opened over one beside the world, does not stand where it always did: ' + J([over.vp, was.vp, over.rd]));
@@ -204,9 +222,10 @@ async function besideHalf(H) { const F = [], { pp, err } = await open(H, { voice
     await close(); const off = await st(); if (!box(off.vp, was.vp) || !box(off.cv, was.cv)) say(at + 'closing the page did not put the shell back: the view ' + J([was.vp, off.vp]) + ', the picture ' + J([was.cv, off.cv])); }
   /* full screen */
   await pp.setViewportSize({ width: 1280, height: 680 }); await put(() => { document.documentElement.requestFullscreen = () => Promise.resolve(); document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(150);
-  const good = (s, how) => { if (!s.fs || !s.inVp || !s.beside || s.drawn < 3 || s.rd.r > s.W + 1 || s.rd.l < s.W / 2) say(how + ' the page does not stand beside the world inside full screen: ' + J([s.fs, s.inVp, s.beside, s.drawn, s.rd])); };
-  await put(() => docOpen('mobeside')); good(await st(), 'opened in full screen,'); await close(); let s = await st(); if (!s.fs || s.inVp) say('closing the page in full screen left ' + (s.fs ? 'the page\'s box inside the view' : 'full screen'));
-  await put(() => { document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(120); await put(() => { docOpen('mobeside'); document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(120); good(await st(), 'with full screen entered while it is open,');
+  const good = async (s, how) => { if (s.rd && (s.vp.r > s.rd.l + 1 || s.vp.l < -1 || s.vp.t < -1 || s.vp.b > s.H + 1 || s.vp.w < s.W / 2 || s.vp.h < s.H - 1)) say(how + ' the world\'s view is not whole beside the page: the view ' + J(s.vp) + ', the page from ' + s.rd.l); if (s.cv && !(near(s.cv.w, s.vp.w) && near(s.cv.h, s.vp.h))) say(how + ' the picture is ' + s.cv.w + ' by ' + s.cv.h + ' in a view of ' + s.vp.w + ' by ' + s.vp.h);
+    const hid = await put(REACH); if (hid.length) say(how + ' the page lies over the view\'s own buttons: ' + hid.join(', ')); if (!s.fs || !s.inVp || !s.beside || s.drawn < 3 || s.rd.r > s.W + 1 || s.rd.l < s.W / 2) say(how + ' the page does not stand beside the world inside full screen: ' + J([s.fs, s.inVp, s.beside, s.drawn, s.rd])); };
+  await put(() => docOpen('mobeside')); await good(await st(), 'opened in full screen,'); await close(); let s = await st(); if (!s.fs || s.inVp) say('closing the page in full screen left ' + (s.fs ? 'the page\'s box inside the view' : 'full screen'));
+  await put(() => { document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(120); await put(() => { docOpen('mobeside'); document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(120); await good(await st(), 'with full screen entered while it is open,');
   await put(() => { document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(120); s = await st(); if (s.fs || s.inVp || !s.beside) say('full screen left with the page open: it does not stand beside the world any more: ' + J([s.fs, s.inVp, s.beside])); await close();
   /* 3 · the small card */
   F.push(...await pp.evaluate(cards, [VOICES, NETONLY, LINESOF()]).catch(e => ['the page of small cards threw: ' + e.message.split('\n')[0]]));
@@ -260,7 +279,12 @@ async function momentHalf(H) { const F = [], J = JSON.stringify, T0 = TOASTER(),
   { const bad = TOASTER(); bad.id = 'bad'; bad.steps[2].clock = '8:01'; const { pp } = await open(H, { moments: [bad, TOASTER()] }), r = await pp.evaluate(() => ({ ids: MO.list.map(m => m.id), log: mqLog.filter(l => J(l).indexOf('moment') >= 0).length, all: J(mqLog), J: 0 })).catch(() => pp.evaluate(() => ({ ids: MO.list.map(m => m.id), all: JSON.stringify(mqLog) })));
     if (J(r.ids) !== '["toaster"]') F.push('a bad moment beside a good one left ' + J(r.ids)); if ((r.all.match(/"msg":"clock: moment bad/g) || []).length !== 1) F.push('a bad moment is not said once in the log');
     await pp.evaluate(ENTER); await pp.evaluate(() => docOpen('ghost')); const g = await pp.evaluate(() => [document.getElementById('docBody').textContent, !!MO.now].join()); if (!/nothing to decide/.test(g) || !/false$/.test(g)) F.push('a page that asks for a moment nobody wrote says ' + g); await pp.close(); }
-  /* 5 to 12 */
+  /* what the rules ask of the real game (MOLAND): each bad only by how the room stands, beside two that are sound */
+  { const Y = YARDS(), { pp, err } = await open(H, { moments: [...Y.good, ...Y.bad.map(b => b.m)], yard: true }), r = await pp.evaluate(() => ({ ids: MO.list.map(m => m.id), said: MO.said.map(s => s.rule + ': ' + s.msg), log: mqLog.filter(l => l.kind === 'moments').length, walks: wanders(WORLDS.moyard.npcs.find(n => n.npc === 'mowalks')) }));
+    if (!r.walks) F.push('the person who is to walk about does not, so nothing asked whether one may be moved'); if (J(r.ids) !== J(Y.good.map(m => m.id))) F.push('of the moments the real room must judge, these stand: ' + J(r.ids)); Y.bad.forEach(b => { const g = r.said.filter(q => q.indexOf('moment ' + b.id + ' ') >= 0); if (g.length !== 1 || g[0].indexOf(b.rule + ': ') !== 0) F.push(b.id + ' was to be refused once by the real room, under ' + b.rule + ', and was said: ' + (g.join(' | ') || 'nothing')); }); if (r.log !== Y.bad.length) F.push('the log holds ' + r.log + ' refusals, and there were ' + Y.bad.length); if (err.length) F.push('a room with moments of its own threw: ' + err[0]); await pp.close(); }
+  /* moments declared and no lines: nothing loaded, and said once; with neither, not a word */
+  for (const [what, o, n] of [['moments and no lines', { nolines: true }, 1], ['neither', { nolines: true, none: true }, 0]]) { const { pp, asked, err } = await open(H, o), r = await pp.evaluate(() => ({ said: mqLog.filter(l => l.kind === 'moments' && l.crit && /LINES/.test(l.msg)).map(l => l.n).join(), mo: typeof momentDoc })); if (asked.some(u => /engine\/moments\.js/.test(u)) || r.mo !== 'undefined') F.push('a pack that declares ' + what + ' loaded engine/moments.js'); if (r.said !== (n ? '1' : '')) F.push('a pack that declares ' + what + ' is told of it so many times: ' + (r.said || 'none')); if (err.length) F.push('a pack that declares ' + what + ' threw: ' + err[0]); await pp.close(); }
+  /* 5 to 13 */
   const { pp, err, refused } = await open(H, { voices: VOICES }), look = () => pp.evaluate(LOOK), say = m => F.push(m), press = q => pp.evaluate(s => { const b = document.querySelector('#docBody ' + s); if (!b) throw new Error('no ' + s); b.click(); }, q), op = () => pp.evaluate(() => docOpen('toaster')), shut = async () => { await pp.evaluate(() => document.getElementById('docClose').click()); await pp.waitForTimeout(40); };
   await pp.evaluate(ENTER); const home = await look(), store = () => pp.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => k !== SK('log') && k !== SK('lang') && k !== SK('drawers')).sort().map(k => [k, localStorage.getItem(k)])));
   const st0 = await store(), names = { en: { you: ['You', 'you', ' to '], chispa: 'Chispa' }, es: { you: ['Tú', 'ti', ' a '], chispa: 'Chispa' } }; Object.values(FOLK).forEach(f => { names.en[f[0]] = f[1]; names.es[f[0]] = f[2]; });
@@ -289,8 +313,30 @@ async function momentHalf(H) { const F = [], J = JSON.stringify, T0 = TOASTER(),
   const outs = { Escape: () => pp.keyboard.press('Escape'), 'another page opened over it': () => pp.evaluate(() => docOpen('moplain')), 'the page put away by the engine': () => pp.evaluate(() => { document.getElementById('reader').hidden = true; }) };
   for (const how of Object.keys(outs)) { await outs[how](); await pp.waitForTimeout(60); const v = await look(); same(home, v, 'after ' + how); if (how === 'Escape' && v.open) say('Escape did not close the page'); await shut(); await op(); wants(await look(), 'arrive', 'en', 'opened again after ' + how + ','); await press('[data-go=choose]'); await press('[data-go=burned]'); }
   await op(); wants(await look(), 'arrive', 'en', 'opened again over itself,'); await shut(); same(home, await look(), 'opened over itself and closed,');
+  /* 10 · a panel open over the room beside the page: Escape puts down the panel, and the moment stays where he was */
+  const over = () => pp.evaluate(() => { const p = topPanel(), b = p && (p.querySelector('.box') || p).getBoundingClientRect(), r = document.getElementById('reader').getBoundingClientRect(); return { id: p && p.id, clear: !b || b.right <= r.left + 1 && b.left >= -1 }; }), full = async () => { await pp.evaluate(() => { document.documentElement.requestFullscreen = () => Promise.resolve(); document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(150); };
+  for (const how of ['', 'in full screen, ']) { if (how) await full(); await op(); await press('[data-go=choose]'); await press('[data-go=burned]');
+    for (const b of ['gear', 'mapbtn']) { const at = how + 'with the panel of ' + b + ' open over the room, ', before = await look(); await pp.mouse.click(...await pp.evaluate(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, b)); await pp.waitForTimeout(250); const p = await over(); if (!p.id) { say(how + 'pressing ' + b + ' beside a moment opened no panel'); continue; } if (!p.clear) say(at + 'the page lies over it');
+      await pp.keyboard.press('Escape'); await pp.waitForTimeout(80); const v = await look(); if ((await over()).id) say(at + 'Escape left it open'); if (!v.open) { say(at + 'Escape closed the moment under it'); await op(); await press('[data-go=choose]'); await press('[data-go=burned]'); } else ['clock', 'text', 'people', 'show', 'me'].forEach(k => { if (J(v[k]) !== J(before[k])) say(at + 'Escape changed the ' + k + ' of the moment'); });
+      await pp.evaluate(() => document.querySelectorAll('.settings:not(.reader)').forEach(q => { q.hidden = true; })); }
+    await pp.keyboard.press('Escape'); await pp.waitForTimeout(60); if ((await look()).open) say(how + 'with no panel open Escape does not close the moment'); if (how) await full(); }
+  await pp.setViewportSize({ width: 1159, height: 680 }); await op(); await pp.evaluate(() => { document.getElementById('settings').hidden = false; }); await pp.keyboard.press('Escape'); if ((await look()).open || (await over()).id !== 'settings') say('where the page covers the view, Escape is to put down the page before a panel under it, as it always did'); await pp.evaluate(() => { document.getElementById('settings').hidden = true; }); await shut(); await pp.setViewportSize({ width: 1280, height: 680 });
+  /* 13 · one press, one step: a second click that comes with the first, quick (the browser calls it a double click) or slow (it does
+     not), lands on whatever the new page has put there, and is no choice of his. A third, or one after the mouse has moved, is */
+  const WAYS = [['choose'], ...['burned', 'noted', 'cake'].map(c => ['choose', c])], trail = () => pp.evaluate(() => MO.now ? MO.now.trail.join('>') : 'closed'), spot = q => pp.evaluate(s => { const b = document.querySelector('#docBody ' + s); b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q), walk = async w => { await op(); for (const c of w) await press('[data-go=' + c + ']'); await pp.mouse.move(5, 5); };
+  const twice = { 'a double click': xy => pp.mouse.dblclick(...xy, { delay: 15 }), 'two slow clicks': async xy => { await pp.mouse.click(...xy); await pp.waitForTimeout(120); await pp.mouse.click(...xy); } };
+  for (const [w, h] of [[1280, 680], [1440, 790], [1366, 650], [390, 844]]) for (const l of ['en', 'es']) { await pp.setViewportSize({ width: w, height: h }); await pp.evaluate(q => { lang = q; applyLang(); }, l);
+    for (const how of Object.keys(twice)) { const at = 'at ' + w + ' by ' + h + ' in ' + l + ', ' + how + ' on '; for (const w2 of WAYS) { await walk(w2.slice(0, -1)); await twice[how](await spot('[data-go=' + w2[w2.length - 1] + ']')); const t = await trail(), want = ['arrive', ...w2].join('>'); if (t !== want) say(at + 'the choice ' + w2[w2.length - 1] + ' went to ' + t + ', and one step is ' + want); }
+      for (const w2 of WAYS) for (const b of w2.length > 1 ? ['one', 'start'] : ['one']) { await walk(w2); await twice[how](await spot('[data-back=' + b + ']')); const t = await trail(), want = w2.length > 1 && b === 'one' ? 'arrive>choose' : 'arrive'; if (t !== want) say(at + 'the way back (' + b + ') from ' + w2[w2.length - 1] + ' went to ' + t + ', and one step is ' + want); } } }
+  await pp.setViewportSize({ width: 1280, height: 680 }); await pp.evaluate(() => { lang = 'es'; applyLang(); });
+  { /* where a place is shared by the first page's button and a choice, the third press there, and one after the mouse has moved away */
+    const share = async () => { await walk([]); const a = await spot('[data-go=choose]'); await press('[data-go=choose]'); return pp.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y), b = e && e.closest('[data-go]'); return b ? { go: b.dataset.go, xy: [x, y] } : null; }, a); }, s = await share();
+    if (s) { await walk([]); await pp.mouse.click(...s.xy); await pp.mouse.click(...s.xy); await pp.mouse.click(...s.xy); if (await trail() !== 'arrive>choose>' + s.go) say('a third press in one place is his own, and it went to ' + await trail()); await walk([]); await pp.mouse.click(...s.xy); await pp.mouse.move(s.xy[0] - 60, s.xy[1] - 90, { steps: 4 }); await pp.mouse.click(...s.xy); if (await trail() !== 'arrive>choose>' + s.go) say('a press after the mouse has moved away and back is his own, and it went to ' + await trail()); }
+    await walk([]); const n = await pp.evaluate(() => window.__heard.filter(q => q !== 'stop').length), y = await pp.evaluate(() => { const b = [...document.querySelectorAll('#docBody [data-line] button')][0].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }); await pp.mouse.dblclick(...y); const got = await pp.evaluate(k => window.__heard.filter(q => q !== 'stop').slice(k).map(q => q.rate), n); if (got.length !== 2 || got[0] !== 1 || !(got[1] < 1)) say('two quick taps on Listen are to say the line and then slower, and said ' + J(got)); }
+  await shut(); await pp.evaluate(() => { lang = 'en'; applyLang(); });
   /* 9 · the keyboard */
-  await op(); await pp.keyboard.press('Tab'); for (let i = 0; i < 12 && !await pp.evaluate(() => document.activeElement.dataset.go); i++) await pp.keyboard.press('Tab'); await pp.keyboard.press('Enter'); await pp.keyboard.press('Enter'); await pp.keyboard.press('Space'); await pp.waitForTimeout(60); wants(await look(), 'choose', 'en', 'by the keyboard, Enter and then Enter and Space again,'); if (await pp.evaluate(() => document.getElementById('paperScroll').scrollTop)) say('a turned page is not shown from its top'); await shut();
+  await op(); await pp.keyboard.press('Tab'); for (let i = 0; i < 12 && !await pp.evaluate(() => document.activeElement.dataset.go); i++) await pp.keyboard.press('Tab'); await pp.keyboard.press('Enter'); await pp.keyboard.press('Enter'); await pp.keyboard.press('Space'); await pp.waitForTimeout(60); wants(await look(), 'choose', 'en', 'by the keyboard, Enter and then Enter and Space again,'); await shut();
+  await pp.setViewportSize({ width: 390, height: 500 }); await op(); { const low = () => pp.evaluate(() => { const sc = [document.getElementById('paperScroll'), document.getElementById('reader')].find(e => e.scrollHeight > e.clientHeight + 40); if (!sc) return -1; sc.scrollTop = 1e6; return sc.scrollTop; }), top = () => pp.evaluate(() => Math.max(document.getElementById('paperScroll').scrollTop, document.getElementById('reader').scrollTop)); for (const q of ['[data-go=choose]', '[data-go=burned]', '[data-back=one]']) { const n = await low(); if (n < 20) say('on a small window the page before ' + q + ' does not scroll (' + n + '), so nothing asked whether a turned page is shown from its top'); await press(q); const t = await top(); if (t) say('a page turned by ' + q + ' is shown ' + t + ' below its top'); } } await shut(); await pp.setViewportSize({ width: 1280, height: 680 });
   /* 11 · the player on a square somebody moves to */
   await pp.evaluate(() => { px = fx = 5; py = fy = 4; }); const h2 = await look(); await op(); await press('[data-go=choose]'); await press('[data-go=burned]'); const hv = await look(), sq = hv.people.map(p => { const q = p.split(','); return q[4] + ',' + q[6]; }).concat('5,4'), nico = hv.people.find(p => /^monico/.test(p)).split(','); if (new Set(sq).size !== sq.length) say('with the player on a square somebody moves to, two stand on one: ' + J(sq)); if (Math.abs(nico[4] - 5) + Math.abs(nico[6] - 4) !== 1) say('with the player on his square, Nico stands at ' + nico[4] + ',' + nico[6] + ', which is not beside it'); await shut(); same(h2, await look(), 'closed with the player on that square,'); await pp.evaluate(ENTER);
   /* 7 · it fits */

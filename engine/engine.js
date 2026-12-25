@@ -8751,6 +8751,9 @@ window.addEventListener("keydown",e=>{
      before this a keyboard reached Read only by Tabbing to it */
   if(mine&&(e.key==="Enter"||e.key===" ")){const b=(e.key==="Enter"&&!$("talk").hidden)?$("talk"):$("read");
     if(b&&!b.hidden){e.preventDefault();b.click();}}
+  /* a panel opened over the world beside a page (Settings, the map) is the nearer of the two, and goes first: Escape took the page
+     from under it and left the panel (mq-v396). A page that covers the view is over the panel, and goes first as it always did */
+  if(e.key==="Escape"&&kitBeside()){const w=panelWayOut(topPanel());if(w){e.preventDefault();w.click();return;}}
   /* Escape puts the paper down, wherever you have scrolled to */
   if(e.key==="Escape"&&!$("reader").hidden){e.preventDefault();$("docClose").click();return;}
   /* Rosa 4: and it leaves a panel, the way it does in every other program. Only a panel that
@@ -12963,6 +12966,9 @@ if(SV&&SV.n){$("continueBtn").hidden=false;
   });
   $("tpSkip").addEventListener("click",()=>{stripPassHash();$("tpFound").hidden=true;});
 })();
+/* MOMENTS AND NO LINES (mq-v396): a pack that declares MOMENTS and forgets LINES has no engine/moments.js (engine/boot.js), so its page
+   would open empty with no reason in the log. Said once here; still nothing is loaded, and a pack that declares neither hears nothing */
+if(typeof MOMENTS!=="undefined"&&typeof LINES==="undefined")mqwarn("moments","line: this pack declares MOMENTS and no LINES, so none of its moments is read: they are spoken in those lines",true);
 applyAdmin();applyStakes();applyLang();applyCtl();applyTheme();camSet(camMode);
 /* the version shows on the opening page AND in Settings (the owner wants to know
    which version he is using) — the number a phone actually loaded, not the one a branch claims */
