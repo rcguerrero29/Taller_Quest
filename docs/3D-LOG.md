@@ -2499,3 +2499,20 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   out; a crouch 6 to 9 milliseconds a frame while he moves. All on the machine that builds this, busy. Today's body has none of it.
 - **Still to be seen.** Bent, his knees truly stand before a hem, so what the check allows there is a number and not nothing. A short heavy fold of an apron can stand up over a knee, and a thin line of a jacket's lining shows under its hem beside a thigh.
   Half way onto the motorbike his knees still come through his shirt and his apron for the moment he takes to sit: the check does not ask that pose.
+
+### 2026-12-25 · a tree that stands in a world, through the year (mq-v402)
+
+- **What was missing.** The plant builder grew a tree from a file, and only a test page showed one. No world could stand one. Now a pack says `TREES` (`docs/NEW-WORLD.md`), in any world it lays; the cherry's
+  four files are the first it was made for. A world that says nothing is the same as before, held by the check to the base's rows, steps, pictures and scene.
+- **How.** One seam in `engine/engine.js` (grep `TREES STOOD IN A WORLD`) and one block in `engine/engine3d.js` (grep `TREES IN 3D`). The tree shuts its own square with the reserved letter `♣`, so walking, the
+  animals and the motorbike needed no code of their own. The file is fetched and read as data, and the plant rules decide whether it stands. This is the first file the engine fetches for itself.
+- **One tree in full, the rest as cards.** The cherry in blossom is 133,722 triangles, and thinning its clouds (`keep`) hardly lightens it, since each holds 24 leaves or fewer. So the budget is a count of trees and
+  not a thinner tree: the one nearest the camera, inside `PLANTVIEW.farFrom`, is whole, and any other is its trunk and its leaves as cards, 5,100. Growing it whole takes a quarter of a second, so it is grown one
+  part of the plant a frame, from three tiles before it is wanted.
+- **Measured** in the widest world that stands one, 1440 by 900, on a machine with no graphics card, the middle of eight frames, before and with the tree. Beside it: 643,583 triangles and 89 ms, then 777,305 and 110. Far from it: 700,557
+  and 82, then 705,657 and 81. Right behind it, where it is glass: 687,947 and 103, then 955,391 and 161. In summer, autumn and winter beside it the tree is 21,808, 19,696 and 1,864.
+- **Glass a crown deep is solid.** Hundreds of leaves, each a third there, hid him as well as solid ones. While it is glass, a skin that writes depth and no colour is drawn first, so only the nearest leaves
+  show. The library draws a see-through sheet's back and its front in two goes; here it is told one (`forceSinglePass`), which saved a fifth of the triangles and changed no picture we could see.
+- **Checked.** `test/lib/trees.js`, new, nine sentences, eight seconds in a browser. The faults planted, each in a copy, are at its foot.
+- **Still to be seen.** The cards are flatter and a little redder than the whole crown where one takes over from the other. The flat cameras draw one small tree shape for every kind, in its file's own colours. No tree was
+  timed on a laptop or a phone here.

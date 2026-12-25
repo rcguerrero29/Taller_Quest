@@ -464,7 +464,8 @@ const t3MeshBuild=(parts,tag,at)=>{
    may not name its plants in the engine or in another world's repository. scripts/leaf-uses.js writes it from the world's
    plant files (content/<world>/plants/*.json), and the build check reds it when the two disagree. BEFORE EDITING A SHAPE'S
    NUMBERS, run `node scripts/leaf-uses.js --shape <name>`: it lists every plant that uses it, to be looked at together.
-   NO WORLD USES THIS YET: nothing in either game says a plant, so every world draws exactly as before.
+   A WORLD STANDS ONE by declaring it (engine.js, grep "TREES STOOD IN A WORLD"; below, grep "TREES IN 3D"); one that declares none
+   draws exactly as before.
    ---- plant-builder:begin ---- (test/plants.js loads exactly these lines, with the shape builder above) */
 /* every shape and every list of its numbers frozen, so no code that runs later can change a leaf */
 function leafFreeze(t){Object.keys(t).forEach(k=>{const L=t[k];["v","n","k","i"].forEach(a=>Object.freeze(L[a]));Object.freeze(L);});return Object.freeze(t);}
@@ -890,6 +891,9 @@ function t3GroundTile(w,x,y){
     const g3=ctx.createRadialGradient(sx+16,sy+16,3,sx+16,sy+16,17);
     g3.addColorStop(0,"rgba(15,12,20,.34)");g3.addColorStop(1,"rgba(15,12,20,0)");
     ctx.fillStyle=g3;ctx.fillRect(sx,sy,32,32);}
+  /* a tree stood near darkens this tile: its crown's soft shade, and the foot of its trunk (grep "TREES IN 3D"); each tile its own part, so a block's edge cannot cut it */
+  if(TREE[world])TREE[world].forEach(t=>{const n=Math.abs(t.x-x)<=1&&Math.abs(t.y-y)<=1&&treeNow(t);if(!n)return;const cx=(t.x+0.5)*32,cy=(t.y+0.5)*32;
+    [[n.face.leaf?44:30,n.face.leaf?0.15:0.07],[14,0.3]].forEach(([r,a])=>{const g4=ctx.createRadialGradient(cx,cy,r*0.2,cx,cy,r);g4.addColorStop(0,"rgba(15,12,20,"+a+")");g4.addColorStop(1,"rgba(15,12,20,0)");ctx.fillStyle=g4;ctx.fillRect(sx,sy,32,32);});});
   if(wellDepth(w,x,y)>0)ctx.clearRect(sx,sy,32,32); /* the well is a HOLE in the floor: the sunken steps stand in it (#62) */
 }
 /* the floor of tiles x0..x1, y0..y1 (the end ones not included) as one canvas at factor K, with `spill` tiles of the
@@ -2746,6 +2750,56 @@ function t3StripNear(F,hx,hz,ux,uz){let Q=F.map(([x,z])=>{const dx=x-hx,dz=z-hz;
 function t3StructHiders(hx,hz,ux,uz){const L=typeof STRUCT==="object"&&STRUCT[world];if((!L||!L.length)&&typeof t3CrewSync!=="function")return [];
   return T3.group.children.filter(o=>o.userData&&(o.userData.structure!==undefined||o.userData.crew!==undefined)&&Array.isArray(o.t3Hide)&&o.t3Hide.some(q=>{
     const t=t3StripNear(q.F,hx,hz,ux,uz);return t!==null&&t3Hides(q.top,t);})).map(o=>({x:hx,z:hz,h:o.t3Top,o}));}
+/* ---- TREES IN 3D (mq-v402, 2026-12-25; engine.js, grep "TREES STOOD IN A WORLD"; test/lib/trees.js) ----
+   Each tree that stands is one mesh on its square, its trunk and branches, grown by the plant builder from the file of the look it wears
+   today, with its leaves as a child; grp.userData.trees keeps them: {m the mesh, t the tree, n its look, far the leaves as cards, near the
+   leaves in full or null}.
+   WHAT IT COSTS. A tree in full can be 130,000 triangles and a quarter of a second to grow, so:
+     afar      every tree wears its leaves as cards (PLANTVIEW.far), some 5,000 triangles with its trunk, and is made with the scene;
+     near      the ONE tree nearest the camera, while it is within PLANTVIEW.farFrom, wears them in full: that is the budget, one tree's leaves
+               however many stand. They are grown one part of the plant a frame, begun T3TREES.early tiles before they are wanted, so no
+               frame carries them all, and the cards stay on until they are whole. It keeps them T3TREES.keep tiles past, so a step to and fro
+               does not flicker, and they are let go when another tree is the nearest.
+   SEEN PAST. A tree that stands between him and the camera goes to glass by the cutaway's own rule (t3Near, t3Reveal), at T3CROWNGLASS. A crown
+   is hundreds of leaves deep, and glass that deep is solid, so while it is glass a skin that writes depth and no colour is drawn before it and
+   only its nearest leaves show, as a shop's things do (grep "HE IS SEEN PAST IT").
+   A look that changes, by the day or by the seasons' switch, is seen by t3TreesStep, and the scene is made again. */
+const T3TREES=Object.freeze({early:3,keep:1,lo:0.25,part:0.85});
+function t3Trees(grp){const L=TREE[world];if(!L||!L.length)return;const all=grp.userData.trees=[];
+  L.forEach(t=>{const n=treeNow(t);if(!n)return;let m=null;try{m=t3PlantMesh(n.a,{},{world,x:t.x,y:t.y},PLANTVIEW.far);}catch(e){t3Note("tree "+t.at,e);}if(!m)return;
+    m.position.set(t.x+0.5,0,t.y+0.5);m.rotation.y=-t.turn*Math.PI/2;Object.assign(m.userData,{tree:t.i,x:t.x,y:t.y});
+    const far=m.children.find(k=>k.userData.leaves)||null,b=new THREE.Box3().setFromBufferAttribute((far||m).geometry.attributes.position);
+    m.userData.crown={r:Math.max(-b.min.x,b.max.x,-b.min.z,b.max.z)*T3TREES.part,lo:far?b.min.y:0};   /* how far out and how low what can hide him reaches */
+    grp.add(m);all.push({m,t,n,far,near:null,job:null,on:false});});}
+/* the leaves in full, a part of the plant at a time: the same leaves, each where the whole plant has it, in one mesh of the tree's own leaf material */
+function* t3TreeLeaves(q){const at={world,x:q.t.x,y:q.t.y},B=[];let n=0;
+  for(const p of q.n.a.parts){if(p.s!=="leaf"&&p.s!=="leaf_fill")continue;const b=t3BakeLeaves([p],tc,at,PLANTVIEW.near);B.push(b);n+=b.pos.length;yield null;}
+  const geo=new THREE.BufferGeometry();[["position","pos"],["normal","nor"],["color","col"]].forEach(([k,f])=>{const a=new Float32Array(n);let i=0;B.forEach(b=>{a.set(b[f],i);i+=b[f].length;});geo.setAttribute(k,new THREE.BufferAttribute(a,3));});
+  const m=new THREE.Mesh(geo,q.far.material);m.userData={leaves:true};m.visible=false;return m;}
+/* every frame, once the camera is placed: which tree is in full, a part more of the one being grown, and whether any look has changed */
+function t3TreesStep(){const L=T3.group&&T3.group.userData.trees;if(!L)return;
+  if(L.some(q=>treeNow(q.t)!==q.n)){t3Invalidate();return;}
+  const c=T3.cam.position;let one=null,d1=Infinity;L.forEach(q=>{const d=Math.hypot(c.x-q.m.position.x,c.y,c.z-q.m.position.z);if(d<d1){d1=d;one=q;}});
+  L.forEach(q=>{if(!q.far)return;const mine=q===one;
+    if(mine&&!q.near&&d1<PLANTVIEW.farFrom+T3TREES.early){q.job=q.job||t3TreeLeaves(q);const s=q.job.next();if(s.done){q.near=s.value;q.job=null;q.near.material=q.far.material;q.near.renderOrder=q.far.renderOrder;q.m.add(q.near);}}
+    if(!mine){q.job=null;if(q.near){q.m.remove(q.near);q.near.geometry.dispose();q.near=null;}}
+    q.on=mine&&!!q.near&&d1<PLANTVIEW.farFrom+(q.on?T3TREES.keep:0);
+    if(q.near)q.near.visible=q.on;q.far.visible=!q.on;});}
+/* the trees that hide you from the camera at (hx,hz) looking along (ux,uz) (t3Near's frame): one whose crown the way from you to the camera
+   passes through, over its foot and under its top, listed as t3StructHiders lists a structure */
+function t3TreeHiders(hx,hz,ux,uz){const L=T3.group&&T3.group.userData.trees;if(!L)return [];
+  return L.filter(({m})=>{const k=m.userData.crown,dx=m.position.x-hx,dz=m.position.z-hz;
+    for(let t=T3WAY.from;t<T3CAMD;t+=0.25)for(const s of [-T3TREES.lo,0,T3TREES.lo])if(Math.hypot(ux*t+uz*s-dx,uz*t-ux*s-dz)<k.r&&t3Hides(m.t3Top,t)&&k.lo<1+t*T3CAMH/T3CAMD)return true;
+    return false;}).map(({m})=>({x:hx,z:hz,h:m.t3Top,o:m}));}
+/* a tree to glass, or back: its trunk and its leaves, each with the skin drawn before it */
+function t3TreeGlass(o,cut){const u=o.userData;if(!cut&&!u.glassy)return;u.glassy=true;
+  [o].concat(o.children.filter(k=>k.userData.leaves)).forEach(k=>{const v=k===o?u:k.userData;
+    if(cut&&!v.first){const f=new THREE.Mesh(k.geometry,new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,side:k.material.side,forceSinglePass:true}));f.renderOrder=1498;f.userData={glass:true};k.add(f);v.first=f;}
+    if(v.first)v.first.visible=cut;
+    if(k===o)return;   /* the trunk's own two materials are t3Reveal's, as any object's are */
+    if(cut&&!u.leafGlass){u.leafSolid=k.material;const c=u.leafGlass=k.material.clone();c.transparent=true;c.opacity=T3CROWNGLASS;c.depthWrite=false;c.forceSinglePass=true;T3.tintables.push(c);}   /* each skin once: the library would draw a see-through sheet's back and its front apart, and the skin before it has already chosen */
+    k.material=cut?u.leafGlass:u.leafSolid;k.renderOrder=cut?1500:0;});
+  if(u.glass3)u.glass3.color.copy(u.solid3.color);}
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
@@ -3167,6 +3221,7 @@ function t3Build(key){
   t3WalkIns(grp);    /* the shops of theirs that are walked into, each a thing of its own (grep "A SHOP WALKED INTO, IN 3D") */
   t3Structures(grp); /* the structures stood in this world, one mesh each (grep "STRUCTURES IN 3D") */
   t3Bike(grp);       /* the motorbike parked in this world, one mesh, or nothing (grep "THE MOTORBIKE PARKED IN 3D") */
+  t3Trees(grp);      /* the trees stood in this world, one mesh each (grep "TREES IN 3D") */
   /* Decor: the pack's landmarks. A flat thing declared on a SOLID tile is paint — it goes on
      that box's open face as a plane, so a mural stays on its wall from every camera stop.
      A decor on open ground is an object, so it gets a billboard. (Pili's rule: flat on walls,
@@ -7569,6 +7624,7 @@ function draw3d(){ /* returns true when it rendered; false → caller falls back
     T3.cam.position.set(hx+Math.sin(T3.yaw)*T3CAMD*zf,T3CAMH*zf,hz+Math.cos(T3.yaw)*T3CAMD*zf);
     T3.cam.lookAt(hx,0.4,hz);
     t3WalkWake();   /* the shops walked into that he can see, or is coming to (grep "THE SHOPS OF A LONG STREET"): before the light, which tints what is new */
+    t3TreesStep();   /* the tree nearest him in full, the rest as cards (grep "TREES IN 3D") */
     t3Light();
     t3Glow();
     t3Reveal();
@@ -7811,7 +7867,7 @@ function t3Near(x,y,yaw,fake){ /* the pieces nearest (x,y) that hide you at this
      between me and the camera", so that is what is asked now, of everything that has a footprint. */
   const pieces=fake?fake.map(([ax,ay,h])=>({x:ax+0.5,z:ay+0.5,h,o:null}))
     :T3.group.children.filter(o=>{const u=o.userData;
-      return u&&!u.stub&&!u.apron&&!u.papel&&!u.swag&&!u.string&&(t3Wallish(u)||u.x!==undefined);})
+      return u&&!u.stub&&!u.apron&&!u.papel&&!u.swag&&!u.string&&u.tree===undefined&&(t3Wallish(u)||u.x!==undefined);})
       .map(o=>({x:o.position.x,z:o.position.z,h:t3Top(o),o}));
   const hits=[];pieces.forEach(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
     if(d>0.4&&d<T3CAMD&&side<0.9&&t3Hides(p.h,d))hits.push({p,d});});
@@ -7831,7 +7887,7 @@ function t3Near(x,y,yaw,fake){ /* the pieces nearest (x,y) that hide you at this
   const near=hits.length?pieces.filter(p=>{const dx=p.x-hx,dz=p.z-hz,d=dx*ux+dz*uz,side=Math.abs(dz*ux-dx*uz);
     return Math.abs(d-dmin)<0.55&&side<1.6&&t3Hides(p.h,Math.max(d,0.4));}):[];
   const sts=fake?[]:t3StructHiders(hx,hz,ux,uz);   /* the structures join it here too (grep "STRUCTURES IN 3D", rule 3) */
-  return near.concat(blds,sts);}
+  return near.concat(blds,sts,fake?[]:t3TreeHiders(hx,hz,ux,uz));}   /* and the trees stood in a world, by their crowns (grep "TREES IN 3D") */
 /* #140: TWO ways out of the way, because a wall and a tree are not the same thing.
    A wall is a plane you are meant to see over: dropping it to a knee-high stub in its own top colour
    reads as a cutaway, which is what every third-person camera does, and it is what the owner already
@@ -7852,7 +7908,7 @@ function t3Reveal(){
   if(T3.nearKey!==key){T3.nearKey=key;T3.near=t3Near(tx,ty,Math.round(T3.yaw/(Math.PI/2))*(Math.PI/2));}
   const cut3=new Set((T3.near||[]).map(p=>p.o).filter(Boolean));
   T3.group.children.slice().forEach(o=>{const u=o.userData;if(!u||u.stub)return;
-    const cut=cut3.has(o);
+    const cut=cut3.has(o);if(u.tree!==undefined&&!cut)t3TreeGlass(o,false);
     if(t3Wallish(u)){
       if(cut&&!u.stub3){const g=o.geometry.parameters||{},m=o.material,top=Array.isArray(m)?m[2]:m;
         const st=new THREE.Mesh(new THREE.BoxGeometry(g.width||1,T3STUB,g.depth||1),top);
@@ -7863,11 +7919,12 @@ function t3Reveal(){
     if(!u.solid3){u.solid3=o.material;
       /* a thing you stand UNDER gets the crown's ghost; everything else keeps the one it has had
          since #140. t3Top is the honest height now, so the question can finally be asked. */
-      const gh=u.building?T3GHOST:t3Top(o)>T3OVERHEAD?T3CROWNGLASS:T3GHOST;   /* nobody stands under a building from an outline */
+      const gh=u.building?T3GHOST:t3Top(o)>T3OVERHEAD||u.tree!==undefined?T3CROWNGLASS:T3GHOST;   /* nobody stands under a building from an outline */
       const mk=q=>{const c=q.clone();c.transparent=true;c.opacity=gh;c.depthWrite=false;return c;};
       u.glass3=Array.isArray(o.material)?o.material.map(mk):mk(o.material);}
     o.material=cut?u.glass3:u.solid3;
     o.renderOrder=cut?1500:0;                /* after the people, so it tints them instead of hiding them */
+    if(cut&&u.tree!==undefined)t3TreeGlass(o,true);   /* its leaves too, one skin of them (grep "TREES IN 3D") */
     /* the name on a structure's board is the body's own face: it goes to the body's glass and comes back with it (grep "THE NAME ON ITS BOARD") */
     if(u.structure!==undefined)o.children.forEach(k=>{const n=k.userData;if(!n||!n.name)return;
       if(!n.solid3){n.solid3=k.material;const c=k.material.clone();c.transparent=true;c.opacity=u.glass3.opacity;c.depthWrite=false;n.glass3=c;}
@@ -7886,6 +7943,7 @@ function t3Reveal(){
 function t3TileTop(x,y){ /* how high the top of a tile is: its floor or tread, or the roof of whatever is built on it */
   const w=CW();if(y<0||y>=w.H||x<0||x>=w.W)return 0;
   {const s=olShopAt(world,x,y);if(s)return t3WalkTop(s,...t3WalkAt(s).in(x+0.5,y+0.5));}   /* a square inside a shop walked into: its roof, for what flies over it */
+  if(w.grid[y][x]===TREEG&&T3.group){const q=(T3.group.userData.trees||[]).find(q=>q.t.x===x&&q.t.y===y);if(q)return q.m.t3Top;}   /* a tree stood here */
   if(!SOLID.has(flatG(w.grid[y][x])))return stairLift(w,x,y);   /* a tile a structure shuts is its floor (grep "STRUCTURES STOOD IN A WORLD") */
   if(w.grid[y][x]===OUTLINEG){const o=olAt(world,x,y);if(o)return olRoofAt(o,x+0.5,y+0.5);}   /* a building from an outline: its roof, over the tile's middle (h, with no roof or a flat one) */
   if(T3.topMemoKey!==T3.builtKey){T3.topMemo={};T3.topMemoKey=T3.builtKey;}

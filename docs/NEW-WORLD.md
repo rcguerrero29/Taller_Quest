@@ -388,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES TREES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -432,6 +432,23 @@ every camera, and the structure stands only in the 3D camera, for now, as today.
 never on a building from an outline, the spawn, a door's landing or a stop, and two may not overlap: a declaration with any
 fault stands nothing and says why at boot (`CRIT structure: …`). Say nothing and nothing changes. `node test/lib/structures-seam.js`
 (no browser) holds every rule to a red on its own plant.
+
+**`TREES`** (by world, mq-v402) — trees that stand in a world, each on one square, grown from plant files:
+`const TREES={yard:[{x:9,y:4,always:"blossom",looks:{`
+`blossom:{file:"content/plants/cherry_blossom.json",from:[3,1],to:[5,31]},leaf:{file:"content/plants/cherry_blossom_summer.json",from:[6,1],to:[2,29]}}}]};`
+`x` `y` a whole tile of plain floor inside the world, never a place a person is stood on; `turn` 0 to 3, or left out. `looks` is the
+tree through the year, each look under a name of your own with its plant file and the first and last day it is worn, `[month, day]`;
+a look may run over the new year, and together they cover every day once (29 February is a day). An evergreen has one look, from
+`[1,1]` to `[12,31]`. It follows the game's seasons setting: on "auto" it wears today's look; with a season picked by name, the look
+of that season's first day; switched off, the look named by `always`. Its square is closed, to a person and to the motorbike, and
+every square round it is open, under its branches too. The 3D camera stands it whole while it is the nearest tree and within
+`PLANTVIEW.farFrom` of the camera, and as a light one otherwise; it is seen through where it hides the person you steer; the flat
+cameras and the map draw something simple in its own colours. The files are fetched, only for a pack that names them, so three
+things are the pack's: they are the page's own files, its content policy lets the page fetch them (`connect-src 'self'`), and they
+are in its service worker's list, or the tree does not stand offline. A page opened straight from a disk fetches nothing, so it
+stands no tree and says so. A file is read as data, never run, and held to the plant rules above; one that is missing or faulty stands no tree and says why
+(`CRIT tree: …`), and the world is whole without it. A declaration with any fault stands nothing. Say nothing and nothing changes.
+`node test/lib/trees.js --node` (no browser) holds every rule to a red on its own plant.
 
 **`BIKEAT`** (maps.js, one object, mq-v360; read at boot from mq-v361) — where the shape library's motorbike stands parked:
 `const BIKEAT={world:"yard",x:6,y:4,turn:0,way:"red and cream"};` — `world` a world the pack lays; `x` `y` a whole tile of

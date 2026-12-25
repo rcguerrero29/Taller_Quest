@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v401";
+const GAMEV="mq-v402";
+/* mq-v402 (2026-12-25): a world may stand a tree on one of its squares, grown from a plant file and changing its look through the year; no world here asks for one, so nothing here changes */
 /* mq-v401 (2026-12-25): a shop walked into may sell clothes, bags, lamps and candles, or paper and pens, with furniture made for each and a roofline that rises in steps, and a street of such shops starts as light as one; no world here asks for one, so nothing here changes */
 /* mq-v400 (2026-12-25): a building's front may hold a shop that is walked straight into (`walk` on a shop piece): its rules, its squares and the way it opens; no world here asks for one, so nothing here changes */
 /* mq-v399 (2026-12-25): the engine keeps a list of the bodies a person may be drawn from, today's first and as it was; nothing in the game picks another, so nothing here changes */

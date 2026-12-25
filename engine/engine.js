@@ -780,7 +780,7 @@ const BODYR=0.2,KNEE=0.35;   /* a person's half width, and the height under whic
 const STEPH=0.06,STRUCTREACH=0.25;
 /* the letter a flat camera and the map draw for a tile: a tile a structure shuts is drawn as the plain floor it was ("." ),
    since only the 3D camera stands the structure (engine3d.js, grep "STRUCTURES IN 3D"), and the map and the flat views do not show it, for now */
-const flatG=g=>g===STRUCTG||g===SHOPG?".":g;   /* a shop's furniture too: floor, with what stands on it drawn after (grep "WALKED INTO, IN THE FLAT CAMERAS") */
+const flatG=g=>g===STRUCTG||g===SHOPG||g===TREEG?".":g;   /* a shop's furniture too: floor, with what stands on it drawn after (grep "WALKED INTO, IN THE FLAT CAMERAS"), and a tree's square (grep "TREES STOOD IN A WORLD") */
 /* the footprint of an entry, turned, as [x0,y0,x1,y1] in world tiles: span [w,d] across and deep; an odd turn swaps them */
 function structFoot(e,span){const odd=e.turn===1||e.turn===3,w=odd?span[1]:span[0],d=odd?span[0]:span[1];
   return [e.x-w/2,e.y-d/2,e.x+w/2,e.y+d/2];}
@@ -1021,6 +1021,134 @@ const stAt=(id,x,y)=>{const A=STRUCTAT[id];if(!A)return null;const i=A[x+","+y];
 function structureAudit(){const out=[];if(!Object.keys(STRUCT).length)return out;
   arrivals().forEach(a=>{if(stAt(a.world,a.x,a.y))out.push(a.why+" stands the player on a tile a structure shuts at "+a.world+" ("+a.x+","+a.y+")");});
   return out;}
+/* ═══════════ TREES STOOD IN A WORLD (mq-v402, 2026-12-25) ═══════════
+   A plant grown from a file (engine3d.js, grep "PLANTS MADE OF LEAVES") stood on a square of a world by choice. A pack says, in its
+   maps.js:
+     const TREES={<world id>:[{x:<int>,y:<int>,turn?:<0..3>,always:"<look>",looks:{<look>:{file:"content/plants/<kind>.json",from:[<month>,<day>],to:[<month>,<day>]},…}}]};
+   `x`,`y` its square; `turn` quarter turns, clockwise seen from above; `looks` what it looks like through the year, each a plant file and the
+   days it is worn, first and last, by the pack's own names; `always` the look it wears where the player has switched the seasons off.
+   A tree that looks the same all year has one look, from [1,1] to [12,31].
+   WHICH LOOK (treeNow): with the seasons "auto", today's; "off", `always`; a season picked by name in Settings, the look of the day that
+   season begins, or today's for a season with no days. The engine names no season and no tree.
+   THE FILE IS DATA. Its address is relative to the page and always ends in plants/<kind>.json, so it can name no other site and no folder above;
+   it is fetched, never run, is at most TREEFILE characters, is read as JSON, and stands only when the plant builder finds no fault in it
+   (plantFaults). It is asked for only by a world that declares it, all of a tree's looks together as the page opens, so a bad one is told that
+   day and not in the season it is for. A page whose world stands a tree says connect-src 'self' in its policy; where the page works offline,
+   its files are in the service worker's list (test/lib/trees.js, sentence 2).
+   WALKING. The tree shuts its own square and no other, with the reserved letter TREEG, in the rows, the rows a world is rebuilt from and the
+   grid, so walking, the paths, the animals and the motorbike ask SOLID as they always have. Under it the floor is the floor it was (flatG).
+   REFUSED, IN WORDS. A declaration with any fault stands no tree of any world. A file that does not come, or is not what it says, takes down
+   that one tree: its square is opened again, nothing is drawn, and the reason is told once. A page opened from a file on the disk can fetch
+   nothing, so there no tree stands, and that is said without a red.
+   DRAWN by every camera and the map: in 3D from its file (engine3d.js, grep "TREES IN 3D"); in the flat cameras and on the map a plain small tree in
+   the colours of its file's own trunk and leaves, bare where the look has none (treePaint, treeMark).
+   OFF BY DEFAULT: with no TREES the letter joins no set, nothing is fetched and every world is built and drawn as before.
+   The rules (treeFaults), each held to a red on its own plant by test/lib/trees.js:
+     shape   TREES is not an object of lists, or a tree, its looks or a look is not an object
+     key     a tree or a look says a key it does not have            world   a world id the pack does not lay
+     most    a world stands more than TREEMOST trees                 letter  a world already lays the reserved letter itself
+     grid    x or y is not a whole number                            bounds  its square is outside the world
+     floor   its square is not plain floor ("."), is a square a person is stood on (a spawn, a door's landing, a stop), or is under a structure
+     round   one of the eight squares round it cannot be walked, so nobody could walk round it: it can never close a way
+     turn    turn is not 0, 1, 2 or 3                                always  `always` names none of its looks
+     file    a look's file is not such an address                    year    a look's days are no days, or a day of the year has no look, or two
+   ---- trees-seam:begin ---- (test/lib/trees.js reads exactly these lines) */
+const TREEG="♣",TREEKEYS=Object.freeze(["x","y","turn","always","looks"]),TREELOOK=Object.freeze(["file","from","to"]),TREEMOST=24,TREEFILE=200000;
+const TREEADDR=/^(?:[a-z0-9_-]{1,40}\/){0,6}plants\/[a-z0-9_]{1,40}\.json$/;
+const TREEDAYS=Object.freeze([31,29,31,30,31,30,31,31,30,31,30,31]),TREEMON=Object.freeze(["January","February","March","April","May","June","July","August","September","October","November","December"]);
+/* is a day, month and day as 101 to 1231, inside a look's days; its last may be before its first, round the new year */
+const treeIn=(k,md)=>{const a=k.from[0]*100+k.from[1],b=k.to[0]*100+k.to[1];return a<=b?md>=a&&md<=b:md>=a||md<=b;};
+/* every fault in a declaration, as {rule, msg}: `defs` the worlds' rows as the outlines and the structures stamp them, `places` the squares a
+   person is stood on ({why,world,x,y}), `foots` the ground each world's structures stand over ([x0,y0,x1,y1]). Pure: it reads nothing else and changes none of it */
+function treeFaults(decl,defs,places,foots){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg}),obj=v=>!!v&&typeof v==="object"&&!Array.isArray(v),own=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k);
+  const show=v=>{try{return String(typeof v==="object"&&v?Array.isArray(v)?"a list":"an object":olSay(v)).slice(0,40);}catch(e){return "a "+typeof v;}};
+  if(decl===undefined)return F;
+  if(!obj(decl)){say("shape","TREES","is "+show(decl)+", and it is an object of worlds, each a list of trees");return F;}
+  Object.keys(defs||{}).forEach(id=>{if((defs[id]||[]).some(r=>String(r).indexOf(TREEG)>=0))say("letter",id,"already lays "+TREEG+", the letter a tree shuts its square with");});
+  const day=d=>Array.isArray(d)&&d.length===2&&d.every(Number.isInteger)&&d[0]>=1&&d[0]<=12&&d[1]>=1&&d[1]<=31,said=d=>d[1]+" "+TREEMON[d[0]-1];
+  Object.keys(decl).forEach(id=>{const rows=own(defs,id)?defs[id]:null,L=decl[id],name=id.slice(0,20);
+    if(!Array.isArray(rows)||!rows.length){say("world",JSON.stringify(name),"is no world this pack lays");return;}
+    if(!Array.isArray(L)){say("shape",name,"is "+show(L)+", and it is a list of trees");return;}
+    if(L.length>TREEMOST){say("most",name,"stands "+L.length+" trees, and at most "+TREEMOST+" stand in a world");return;}
+    const W=rows[0].length,H=rows.length,may=structStand(rows),taken=new Map();
+    L.forEach((e,i)=>{if(obj(e)&&Number.isInteger(e.x)&&Number.isInteger(e.y))taken.set(e.x+","+e.y,i);});
+    L.forEach((e,i)=>{const at=name+"["+i+"]";
+      if(!obj(e)){say("shape",at,"is "+show(e)+", and a tree is an object");return;}
+      Object.keys(e).forEach(k=>{if(TREEKEYS.indexOf(k)<0)say("key",at,"says "+JSON.stringify(k.slice(0,20))+", which a tree does not have");});
+      if(e.turn!==undefined&&[0,1,2,3].indexOf(e.turn)<0)say("turn",at,"turn is "+show(e.turn)+", and a tree is turned 0, 1, 2 or 3 quarter turns");
+      /* its looks, and the year they fill between them */
+      const names=obj(e.looks)?Object.keys(e.looks):[];let whole=names.length>0;
+      if(!names.length)say("shape",at,"looks is "+show(e.looks)+", and it is an object of looks, one at least");
+      names.forEach(k=>{const q=e.looks[k],on=at+" "+JSON.stringify(k.slice(0,20));
+        if(!obj(q)){say("shape",on,"is "+show(q)+", and a look is an object");whole=false;return;}
+        Object.keys(q).forEach(j=>{if(TREELOOK.indexOf(j)<0)say("key",on,"says "+JSON.stringify(j.slice(0,20))+", which a look does not have");});
+        if(typeof q.file!=="string"||!TREEADDR.test(q.file))say("file",on,"file is "+show(q.file)+", and it is an address under this page that ends in plants/<kind>.json");
+        ["from","to"].forEach(j=>{if(!day(q[j])){say("year",on,j+" is "+show(q[j])+", and it is a month and a day");whole=false;}else if(q[j][1]>TREEDAYS[q[j][0]-1]){say("year",on,j+" is "+said(q[j])+", which is no day");whole=false;}});});
+      if(whole)scan:for(let m=1;m<=12;m++)for(let d=1;d<=TREEDAYS[m-1];d++){const n=names.filter(k=>treeIn(e.looks[k],m*100+d)).length;if(n!==1){say("year",at,"has "+(n?n+" looks":"no look")+" on "+said([m,d])+", and every day of the year has one");break scan;}}
+      if(names.length&&(typeof e.always!=="string"||names.indexOf(e.always)<0))say("always",at,"always is "+show(e.always)+", and it names one of its looks");
+      /* its square, and the eight round it */
+      let ok=true;["x","y"].forEach(k=>{if(!Number.isInteger(e[k])){say("grid",at,k+" is "+show(e[k])+", and a tree stands on a whole square");ok=false;}});if(!ok)return;
+      const {x,y}=e;if(x<0||y<0||x>=W||y>=H){say("bounds",at,"stands at ("+x+","+y+"), outside the world, "+W+" by "+H);return;}
+      const pl=(places||[]).find(p=>p&&p.world===id&&p.x===x&&p.y===y);
+      if(rows[y][x]!=="."){say("floor",at,"would stand on "+JSON.stringify(rows[y][x])+" at ("+x+","+y+"), and a tree stands on plain floor");return;}
+      if(pl){say("floor",at,"would stand on "+pl.why+" at ("+x+","+y+")");return;}
+      if(((foots&&foots[id])||[]).some(f=>x+0.5>f[0]&&x+0.5<f[2]&&y+0.5>f[1]&&y+0.5<f[3])){say("floor",at,"would stand under a structure at ("+x+","+y+")");return;}
+      if(taken.get(x+","+y)!==i){say("round",at,"stands on the square of "+name+"["+taken.get(x+","+y)+"]");return;}
+      for(let v=y-1;v<=y+1;v++)for(let u=x-1;u<=x+1;u++){if(u===x&&v===y)continue;const other=taken.get(u+","+v);
+        if(u<0||v<0||u>=W||v>=H||!may(u,v)||other!==undefined){say("round",at,"at ("+x+","+y+") cannot be walked round: "+(other!==undefined?name+"["+other+"] stands":"nobody can stand")+" at ("+u+","+v+")");return;}}});});
+  return F;}
+/* ---- trees-seam:end ---- */
+/* the trees that stand, by world: {i, at (as a refusal names it), x, y, turn, always, looks, plants (null until its files are in, then by look {name, a the plant, face})} */
+const TREE={},TREEBAD=[];
+if(typeof TREES!=="undefined"){let bad;try{bad=treeFaults(TREES,WORLD_DEFS,outlinePlaces().concat(olDoorPlaces()),Object.fromEntries(Object.keys(STRUCT).map(k=>[k,STRUCT[k].map(s=>s.foot)])));}catch(e){bad=[{rule:"shape",msg:"TREES could not be read"}];}
+  TREEBAD.push(...bad);bad.slice(0,12).forEach(f=>mqwarn("tree",f.rule+": "+f.msg,true));
+  if(!bad.length)Object.keys(TREES).forEach(id=>{const rows=WORLD_DEFS[id];
+    TREE[id]=TREES[id].map((e,i)=>{rows[e.y]=rows[e.y].slice(0,e.x)+TREEG+rows[e.y].slice(e.x+1);SOLID.add(TREEG);
+      return {i,at:id+"["+i+"]",x:e.x,y:e.y,turn:e.turn|0,always:e.always,looks:Object.keys(e.looks).map(name=>({name,file:e.looks[name].file,from:e.looks[name].from.slice(),to:e.looks[name].to.slice()})),plants:null};});});}
+/* the tree whose square this is, once it stands, or null; `w` a world's id, or the world itself */
+function treeAt(w,x,y){const id=typeof w==="string"?w:Object.keys(TREE).find(k=>WORLDS[k]===w),L=TREE[id];return (L&&L.find(t=>t.x===x&&t.y===y&&t.plants))||null;}
+/* the look a tree wears now, or null while its files are not in */
+function treeNow(t){if(!t.plants)return null;if(seasonPick==="off")return t.plants[t.always];
+  const s=seasonPick!=="auto"&&SEAS()[seasonPick];let md;if(s&&s.from)md=s.from[0]*100+s.from[1];else{const d=new Date();md=(d.getMonth()+1)*100+d.getDate();}
+  const k=t.looks.find(k=>treeIn(k,md));return t.plants[k?k.name:t.always];}
+/* a tree that cannot stand: its square is the floor it was, and why is told once */
+function treeOut(id,t,why,crit){TREE[id]=TREE[id].filter(q=>q!==t);const w=WORLDS[id],on=r=>r[t.y]&&r[t.y][t.x]===TREEG;
+  [w.rows,w.rows0].forEach(r=>{if(on(r))onFloor(r,t.x,t.y);});if(on(w.grid))w.grid[t.y][t.x]=".";w._cuts=null;
+  mqwarn("tree",t.at+" at ("+t.x+","+t.y+") does not stand: "+why,crit!==false);}
+/* the plain colours of a plant, for a flat camera and the map: its trunk's, and its leaves' own mixed by how many there are, or null when it is bare */
+function treeFace(a){const wood=a.parts.find(p=>p.s==="cyl"||p.s==="cone"),L=a.parts.filter(p=>p.s==="leaf_fill"&&typeof p.c==="string"),n=L.reduce((v,p)=>v+p.count,0),c=[0,0,0];
+  L.forEach(p=>hex2rgb(p.c).forEach((v,i)=>{c[i]+=v*p.count/n;}));return {wood:(wood&&wood.c)||"#6B4A34",leaf:n?rgb2hex(c):null};}
+/* a file, fetched and read: {a} the plant, or {why} not. 15 seconds for all of it */
+async function treeFetch(file){const c=new AbortController(),T=setTimeout(()=>c.abort(),15000),f=file.slice(-50);
+  try{const r=await fetch(file,{signal:c.signal,credentials:"same-origin",redirect:"error"});if(!r.ok)return {why:f+" is not there ("+r.status+")"};
+    const s=await r.text();if(s.length>TREEFILE)return {why:f+" is too long, "+s.length+" characters"};
+    let a;try{a=JSON.parse(s);}catch(e){return {why:f+" is not JSON"};}
+    const F=plantFaults(a);return F.length?{why:f+": "+F[0].msg}:{a};}
+  catch(e){return {why:c.signal.aborted?f+" did not come in time":f+" could not be fetched"};}finally{clearTimeout(T);}}
+/* every tree's files, asked for once the page's own scripts are in; a tree stands when all of its looks do */
+async function treesLoad(){const ids=Object.keys(TREE);if(!ids.length)return;
+  const disk=location.protocol==="file:",got=new Map(),need=f=>{if(!got.has(f))got.set(f,disk?Promise.resolve({why:"this page was opened from a file on the disk, which can fetch nothing"}):treeFetch(f));return got.get(f);};
+  await Promise.all([].concat(...ids.map(id=>TREE[id].map(async t=>{const R=await Promise.all(t.looks.map(k=>need(k.file))),no=R.find(r=>r.why);
+    if(no){treeOut(id,t,no.why,!disk);return;}
+    const P={};t.looks.forEach((k,j)=>{P[k.name]={name:k.name,a:R[j].a,face:treeFace(R[j].a)};});t.plants=P;}))));
+  if(typeof t3Invalidate==="function")t3Invalidate();}
+const treesIn=new Promise(ok=>{if(!Object.keys(TREE).length)ok();else document.addEventListener("DOMContentLoaded",()=>treesLoad().then(ok,e=>{mqwarn("tree","the trees could not be loaded: "+(e&&e.message),true);ok();}));});
+/* an arrival (arrivals(), which finds more of them than the rules are handed) that stands the player on a tree's square: that tree does not stand */
+function treeAudit(){Object.keys(TREE).forEach(id=>TREE[id].slice().forEach(t=>{const a=arrivals().find(q=>q.world===id&&q.x===t.x&&q.y===t.y);if(a)treeOut(id,t,a.why+" is on its square");}));}
+/* A TREE IN A FLAT CAMERA: the foot of its trunk at (cx,by), `s` pixels a tile; see-through (`veil`) while he is behind it */
+function treePaint(t,cx,by,s,veil){const n=treeNow(t);if(!n)return;const {wood,leaf}=n.face,sw=leaf?Math.sin(Date.now()/1100+t.x)*s*0.02:0,dot=(x,y,r)=>{ctx.beginPath();ctx.arc(cx+x*s+sw,by-y*s,r*s,0,7);ctx.fill();},limb=(x0,y0,x1,y1,w)=>{ctx.lineWidth=w*s;ctx.beginPath();ctx.moveTo(cx+x0*s,by-y0*s);ctx.lineTo(cx+x1*s,by-y1*s);ctx.stroke();};
+  ctx.save();ctx.fillStyle="rgba(15,12,20,"+(leaf?".2":".14")+")";ctx.beginPath();ctx.ellipse(cx,by,s*(leaf?0.62:0.34),s*(leaf?0.2:0.12),0,0,7);ctx.fill();
+  if(veil)ctx.globalAlpha=0.42;ctx.lineCap="round";ctx.strokeStyle=tc(wood);limb(0,0.02,0,0.75,0.17);limb(0,0.6,-0.42,1.12,0.09);limb(0,0.6,0.42,1.08,0.09);limb(0,0.7,0.06,1.4,0.09);
+  if(!leaf)[[-0.42,1.12,-0.66,1.3],[-0.42,1.12,-0.34,1.42],[0.42,1.08,0.66,1.22],[0.42,1.08,0.4,1.42],[0.06,1.4,-0.1,1.62],[0.06,1.4,0.24,1.6],[-0.24,0.9,-0.6,0.98],[0.24,0.86,0.58,0.9]].forEach(q=>limb(...q,0.045));
+  else{ctx.fillStyle=tc(shadeHex(leaf,-0.2));dot(-0.52,0.98,0.34);dot(0.52,0.96,0.34);dot(0,1.06,0.42);
+    ctx.fillStyle=tc(leaf);dot(-0.44,1.14,0.34);dot(0.42,1.12,0.34);dot(-0.04,1.34,0.4);dot(0.2,1.5,0.24);
+    ctx.fillStyle=tc(shadeHex(leaf,0.35));[[-0.6,1.22],[-0.3,1.38],[-0.02,1.6],[0.24,1.4],[0.5,1.24],[0.02,1.16],[-0.42,1.0],[0.44,0.94]].forEach(q=>dot(q[0],q[1],0.055));}
+  ctx.restore();}
+/* and on the map: a small round crown, or bare branches, the middle of its square at (cx,cy); `r` its half width in pixels */
+function treeMark(g,t,cx,cy,r){const n=treeNow(t);if(!n)return;const {wood,leaf}=n.face;g.save();g.lineCap="round";
+  if(leaf){g.fillStyle=leaf;g.strokeStyle=shadeHex(leaf,-0.45);g.lineWidth=Math.max(0.6,r*0.12);g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.stroke();g.fillStyle=shadeHex(leaf,0.45);g.beginPath();g.arc(cx-r*0.3,cy-r*0.3,r*0.3,0,7);g.fill();}
+  else{g.strokeStyle=wood;g.lineWidth=Math.max(0.7,r*0.2);[0,1,2,3,4].forEach(k=>{const a=k*Math.PI*2/5-Math.PI/2;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);g.stroke();});}
+  g.restore();}
 /* A PERSON WHO STANDS ON PLAIN FLOOR (`floor:true` in WNPC). A letter on a world's map says where a person stands, and it stays
    in the world's rows as the ground there: the map draws it as a small thing on the street. One who says floor:true stands on
    the plain floor instead: the letter gives the square and is then "." for every camera and the map. rows0 keeps the letter,
@@ -2714,10 +2842,11 @@ function drawIso(){
   /* depth pass: blocks + actors, painter's order */
   const R=[];
   for(let y=0;y<w.H;y++)for(let x=0;x<w.W;x++){
-    const gch=flatG(w.grid[y][x]),wg=winAt(w,x,y),shop=w.grid[y][x]===SHOPG;
-    if(!SOLID.has(gch)&&!wg&&!shop)continue;
+    const gch=flatG(w.grid[y][x]),wg=winAt(w,x,y),shop=w.grid[y][x]===SHOPG,tree=w.grid[y][x]===TREEG?treeAt(w,x,y):null;
+    if(!SOLID.has(gch)&&!wg&&!shop&&!tree)continue;
     const[cx,cy]=P(x,y);
     if(cx<-ISW||cx>VW+ISW||cy<-ISH-40||cy>VH+ISH+40)continue;
+    if(tree){const[tx,ty]=focusTile(),a=x-tx,b=y-ty;R.push({d:x+y+0.2,f:()=>treePaint(tree,cx,cy+3,ISW*0.74,a+b>0&&a+b<=4&&Math.abs(a-b)<=1)});continue;}   /* a tree stood here (grep "TREES STOOD IN A WORLD") */
     if(shop){const k=walkFlat(world,x,y);if(k)R.push({d:x+y,f:()=>walkIso(k,cx,cy)});continue;}   /* a shop's furniture (grep "WALKED INTO, IN THE FLAT CAMERAS") */
     if(wg)R.push({d:x+y,f:()=>isoBlock(cx,cy,ISOCOL[wg]||C.wall,isoH(w,x,y))}); /* the counter she stands behind */
     else if(gch==="J")R.push({d:x+y,f:()=>{isoBlock(cx,cy,"#6E4A2C",isoH(w,x,y));
@@ -4821,6 +4950,7 @@ function drawFront(){
     if(sx<-TS||sy<-TS||sx>VW||sy>VH)return;
     R.push({d:d.y+0.05,f:()=>f(sx,sy,d)});}); /* after its row's facade, before actors */
   for(let y=Math.max(0,y0-1);y<=yEnd;y++)for(let x=x0;x<=xEnd;x++){
+    if(w.grid[y][x]===TREEG){const t=treeAt(w,x,y),[tx,ty]=focusTile();if(t)R.push({d:y+0.5,f:()=>treePaint(t,x*TS-camX+16,y*TS-camY+27,TS,Math.abs(x-tx)<=1&&y>ty&&y-ty<=2)});continue;}   /* a tree stood here (grep "TREES STOOD IN A WORLD") */
     if(w.grid[y][x]===SHOPG){const k=walkFlat(world,x,y),sx=x*TS-camX,sy=y*TS-camY;if(k)R.push({d:y,f:()=>walkFront(k,x,y,sx,sy)});continue;}   /* a shop's furniture (grep "WALKED INTO, IN THE FLAT CAMERAS") */
     const gch0=flatG(w.grid[y][x]),wg=winAt(w,x,y);if(!SOLID.has(gch0)&&!standsUp(gch0)&&!wg)continue;
     const gch=wg||gch0,ch=wg||w.rows[y][x],sx=x*TS-camX,sy=y*TS-camY;
@@ -4957,6 +5087,7 @@ function draw(){
       ctx.beginPath();ctx.arc(cxT+p[0],cyT+p[1],1.7,0,7);ctx.fill();});
     canopyDress(ctx,cxT,cyT);
   });
+  if(TREE[world])TREE[world].forEach(t=>treePaint(t,t.x*TS-camX+16,t.y*TS-camY+27,TS,false));   /* the trees stood here, under the people as every crown is in this camera (grep "TREES STOOD IN A WORLD") */
   w.npcs.forEach(n=>{
     const sx=(n.fx===undefined?n.x:n.fx)*TS-camX,sy=(n.fy===undefined?n.y:n.fy)*TS-camY;
     if(sx<-TS||sy<-TS||sx>VW||sy>VH)return;
@@ -11257,6 +11388,8 @@ function planTile(g2,ww,x,y,sx,sy,s,col){
      a thing nobody ever thought about on this map, and those are the eight that were being painted
      as open floor. Symbols go to the kinds named below, which are things, not areas. */
   const SYMBOLIC={tree:1,nature:1,fence:1,transit:1,site:1,marker:1,furniture:1,appliance:1};
+  const tree=ww.rows[y][x]===TREEG?treeAt(ww,x,y):null; /* a tree stood here (grep "TREES STOOD IN A WORLD") */
+  if(tree){g2.fillStyle=ground;g2.fillRect(sx,sy,s,s);treeMark(g2,tree,sx+s*0.5,sy+s*0.5,s*0.42);return;}
   if(!SYMBOLIC[kind]){                                  /* an area: exactly what the plan drew before */
     g2.fillStyle=named||(kind==="water"?"#4A4B52":ground);g2.fillRect(sx,sy,s,s);
     if(kind==="water"||g==="≈"){                        /* two ripples, so a canal is not a slab */
@@ -11605,6 +11738,7 @@ function planDirectory(g,m){
       [[0.35,0.62,0.3,0.42],[0.5,0.62,0.52,0.38],[0.65,0.62,0.72,0.44]].forEach(([a,b,c2,d])=>{g.moveTo(sx+s*a,sy+s*b);g.lineTo(sx+s*c2,sy+s*d);});g.stroke();}
     else if(k==="stair"){g.strokeStyle=P.tread;g.lineWidth=lw;g.beginPath();
       [0.25,0.5,0.75].forEach(f=>{g.moveTo(sx+s*0.12,sy+s*f);g.lineTo(sx+s*0.88,sy+s*f);});g.stroke();}}
+  if(TREE[m.world])TREE[m.world].forEach(t=>treeMark(g,t,(t.x+0.5)*s,(t.y+0.5)*s,s*1.3));   /* a tree stood in the world, a little wider than its crown so it is found on a map of a wide one (grep "TREES STOOD IN A WORLD") */
   /* 4 · every raised thing's soft shadow, to the south-east, under them all */
   const sh=new Path2D();
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(K[y][x]==="wall")sh.rect(x*s+L*0.55,y*s+L*0.3,s,s);
@@ -13113,6 +13247,7 @@ buildAudit().forEach(function(m){mqwarn("builder",m,true);});
 outfitAudit().forEach(function(m){mqwarn("outfit",m,true);});
 outlineAudit().forEach(function(m){mqwarn("outline",m,true);});   /* a building no door may land in (grep "BUILDINGS FROM OUTLINES") */
 structureAudit().forEach(function(m){mqwarn("structure",m,true);});   /* a pier no door may land on (grep "STRUCTURES STOOD IN A WORLD") */
+treeAudit();   /* a tree no door may land on (grep "TREES STOOD IN A WORLD") */
 bikeBoot();   /* the motorbike parked, or one warning why not (grep "THE MOTORBIKE AT BOOT") */
 bikeWaysBoot();   /* the ways out ridden through, or one warning each why not (grep "THE MOTORBIKE ACROSS A WORLD'S EDGE") */
 panelAudit().forEach(function(m){mqwarn("panel",m,true);});panelInit();diagAudit().forEach(function(m){mqwarn("diag",m,true);});   /* the customizing panel a world takes (grep "THE CUSTOMIZING PANEL A WORLD TAKES") */

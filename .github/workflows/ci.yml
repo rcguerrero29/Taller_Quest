@@ -119,6 +119,21 @@ jobs:
           else
             node test/lib/walkin.js --node --base HEAD
           fi
+      # A tree stood in a world, in plain node (test/lib/trees.js): every rule on its plant, a plant file refused where it is not
+      # one, and a pack that stands none the same as the base's. The base is chosen as the step above chooses it.
+      - name: A tree stood in a world follows its rules, and a world with none is as before
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            node test/lib/trees.js --node --base "origin/$BASE_REF"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            node test/lib/trees.js --node --base "$BEFORE"
+          else
+            node test/lib/trees.js --node --base HEAD
+          fi
       # The walkway's structures (engine/shapes.js, grep "THE WALKWAY'S STRUCTURES"): the library's pieces bigger than a tile,
       # bound to no letter, each built through the engine's own shape builder in plain node and measured (test/structures.js).
       - name: The walkway's structures stand on the floor, inside their spans, and measure as their own checks say
