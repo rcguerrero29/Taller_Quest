@@ -4759,16 +4759,6 @@ function findChromium() {
     fails.push(...DG.map(m => 'diagonal steps: ' + m));
   }
 
-  /* ---- A SHOP WALKED INTO, ONLY WHERE A WORLD ASKS (mq-v400, engine/engine.js grep "A SHOP WALKED INTO") ----
-     On a page of its own that lays one: in and out on foot with no change of place, straight and with two keys, and he is seen in
-     every turn of the camera; with none laid, the squares, the steps and the scene are the base engine's. The check is
-     test/lib/walkin.js, a file of its own so a fault can be planted against it alone. */
-  {
-    const walkin = require('./lib/walkin.js');
-    const WI = await walkin({ browser, file, boot });
-    fails.push(...WI.map(m => 'a shop walked into: ' + m));
-  }
-
   /* ---- A NEIGHBOUR WHO STEPS UP BESIDE YOU, OR STEPS AWAY, IS OFFERED BY TALK, OR NO LONGER (mq-v366) ----
      A wanderer's finished step that starts or ends beside the hero asks again who is there. The check is
      test/lib/talk-neighbour.js, a file of its own so a fault can be planted against it alone. */
@@ -11957,6 +11947,16 @@ function findChromium() {
 
   }
   if (runs('map')) {   /* ---- the part `map` ---- */
+  /* ---- A SHOP WALKED INTO, ONLY WHERE A WORLD ASKS (mq-v400, engine/engine.js grep "A SHOP WALKED INTO") ----
+     On a page of its own that lays one: in and out on foot with no change of place, straight and with two keys, and he is seen in
+     every turn of the camera; with none laid, the squares, the steps and the scene are the base engine's. The check is
+     test/lib/walkin.js, a file of its own so a fault can be planted against it alone. */
+  {
+    const walkin = require('./lib/walkin.js');
+    const WI = await walkin({ browser, file, boot });
+    fails.push(...WI.map(m => 'a shop walked into: ' + m));
+  }
+
   /* ---- A WORLD'S OWN DRAWING OF ITS MAP, AND ZOOM ON THE MAP (mq-v334, engine/engine.js grep "A WORLD'S OWN DRAWING OF ITS MAP") ----
      A world that declares neither PLANDRAW nor PLANZOOM draws, in every world it has, the map the engine before this change
      drew, pixel for pixel, with no zoom button; a drawing and zoom planted on a page of their own (never in any pack's
