@@ -2427,9 +2427,9 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   went to 0.6 on the heads with a jaw; its number is the length drawn, and each stop moves the head as far as the next. *Neck: how much it thickens toward the head* (`neckf`, 0 to 1) is new: wider at the
   collar and a lot wider where it runs into the skull (`NECK`, `engine/engine3d.js`: `waist`, `head`), in one curve with no corner in it, never wider than the back of the skull, and no wider at the collar than the shirt has room
   for: on a narrow body the whole neck is drawn in, not only its foot. The plain body that stands in while the full one is made follows both.
-- **Nothing is changed for anybody yet.** `NECKSTART` (`engine/engine.js`) is the one line that says what neck a person has whose sliders nobody moved, with the numbers of the three looks that were
-  drawn beside today's. **It has to be chosen before this version goes out, never after:** a look is saved with every row written out, so a look this version has saved keeps its two numbers,
-  and a start changed later reaches only characters made after that.
+- **Everybody starts with the third look,** shorter and thicker: 31 % of the head's height and 43 % of its width, seen from behind. `NECKSTART` (`engine/engine.js`) is the one line that says what neck a person has whose sliders
+  nobody moved, with the numbers of the looks that were drawn beside each other. **It was chosen before this version went out, and could not be changed for everybody after:** a look is saved with every row written out, so a
+  look this version has saved keeps its two numbers, and a start changed later reaches only characters made after that.
 - **Looks saved before.** They name no `neckf`, and that is how they are known (`neckUnset`). Their length counts as their own only on the oval or the square head and where it is not 1. The round head kept, unseen, the length of
   any other head that had been tried, and would have grown a longer neck by itself; it starts where a new character does.
 - **On the way.** On a short neck the bottom of a raised hood went down through its own collar and showed its lining behind; its foot stays at the collar now. On a neck longer than 1 the mullet opened and the
@@ -2437,6 +2437,6 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   under a raised hood, round its foot, and one longer than 1 under a mullet.
 - **Checked.** `test/lib/heads.js`: sentences 21 to 27 are new, each red first, and 7, 16 and 17 are asked at the ends of the two sliders too. Sentence 21 reads the untouched neck's width off its own edges, so 3 % more is red.
   **`--base <ref>` is the proof to run by hand before merging a change here:** it compares every point of dressed people, and of people saved before with a length of neck, with the engine at a git ref; the check that runs every time asks a few numbers only.
-  The three other starts were each tried in a copy: every sentence holds with them.
+  Before the new start was switched on, `--base` found nobody moved; the starts were each tried in a copy, and every sentence holds with them.
 - **Not done.** The plain body that stands in still takes no notice of the thickness slider (`neckw`), as before. Far off, past `PEOPLENEAR` squares and past `BODYNEAR` for the player, people are flat cards, which
   follow neither slider, as they follow no choice of the body. Looking far down on the shortest neck, the chin dips into the shirt, as it did at the shortest neck a head with a jaw could have, and by more; the mouth stays in view.

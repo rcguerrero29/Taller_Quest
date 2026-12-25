@@ -2126,7 +2126,7 @@ const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGH
    the neck's height from collar to hairline as a share of the head's, and its width as a share of the head's:
      today  {neckl:1,neckf:0}      41 %, 27 %      A shorter  {neckl:0.3,neckf:0}     31 %, 28 %
      B thicker {neckl:1,neckf:0.7} 41 %, 42 %      C both     {neckl:0.3,neckf:0.7}   31 %, 43 % */
-const NECKSTART=Object.freeze({neckl:1,neckf:0});
+const NECKSTART=Object.freeze({neckl:0.3,neckf:0.7});
 const BODYCHOICE=Object.freeze([
   /* each row says where the creator shows it: `group`, one of the groups of CRTABS (grep "THE CREATOR'S TABS") */
   {key:"height",kind:"measure",min:0.75,max:1.25,step:0.05,def:1,group:"build"},   /* how tall he is; his head stays the same share of him */
