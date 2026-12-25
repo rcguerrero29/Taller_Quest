@@ -260,7 +260,7 @@ function t3Trim(){
   while(T3CACHE.size>T3CACHE_MAX){const k=T3CACHE.keys().next().value,e=T3CACHE.get(k);T3CACHE.delete(k);t3Park(e);}}
 function t3Reuse(key){
   const e=T3CACHE.get(key);if(!e||!e.grp)return false;
-  if(T3.group&&T3.group!==e.grp)T3.scene.remove(T3.group);
+  if(T3.group&&T3.group!==e.grp){T3.scene.remove(T3.group);t3WalkLeave(T3.group);}
   T3.group=e.grp;T3.tintables=e.tintables;T3.glows=e.glows;T3.pinatas=e.pinatas;
   if(!e.grp.parent)T3.scene.add(e.grp);
   T3.builtKey=key;T3CACHE.delete(key);T3CACHE.set(key,e);   /* re-inserting is the LRU touch: a Map keeps insertion order */
@@ -1514,12 +1514,16 @@ function t3WalkRuns(o,j,len){const R=[];let u=0;(o.shops||[]).filter(s=>s.edge==
 function t3WalkAt(s){const c=s.at(s.w/2,0),yaw=Math.atan2(s.out[0],s.out[1]),cs=Math.cos(yaw),sn=Math.sin(yaw);
   return {x:c[0],z:c[1],yaw,in:(wx,wy)=>{const a=wx-c[0],b=wy-c[1];return [a*cs-b*sn,a*sn+b*cs];}};}
 /* one piece of the shop, a mesh of its own parts in its frame, its see-through parts (`a` under 1) and its lights (`lit`) children of it */
-function t3WalkPiece(g,part,parts){const bare=q=>{const r=Object.assign({},q);delete r.lit;delete r.fine;delete r.skin;return r;},geo=L=>{const B=t3BakeParts(L.map(bare),tc,null),b=new THREE.BufferGeometry();
-    b.setAttribute("position",new THREE.Float32BufferAttribute(B.pos,3));b.setAttribute("normal",new THREE.Float32BufferAttribute(B.nor,3));b.setAttribute("color",new THREE.Float32BufferAttribute(B.col,3));return b;};
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true}),m=new THREE.Mesh(geo(parts.filter(q=>!q.lit&&!(q.a<1))),mat);T3.tintables.push(mat);m.userData={part};
+function t3WalkPiece(g,part,parts){const K=t3WalkBake(g,part,parts);let k;do k=K.next();while(!k.done);return k.value;}
+/* the same, a step at a time (THE SHOPS OF A LONG STREET, below): it stops after every T3WALKWAKE.step parts baked, and hangs the piece in
+   `g` once it is whole. Each part is baked by itself, so however it is cut the bytes are the ones of a single bake */
+function* t3WalkBake(g,part,parts){const bare=q=>{const r=Object.assign({},q);delete r.lit;delete r.fine;delete r.skin;return r;},N=T3WALKWAKE.step;
+  const geo=function*(L){const B=[];for(let i=0;i===0||i<L.length;i+=N){if(i)yield;B.push(t3BakeParts(L.slice(i,i+N).map(bare),tc,null));}
+    const b=new THREE.BufferGeometry();[["position","pos"],["normal","nor"],["color","col"]].forEach(([k,f])=>{const A=new Float32Array(B.reduce((n,q)=>n+q[f].length,0));let u=0;B.forEach(q=>{A.set(q[f],u);u+=q[f].length;});b.setAttribute(k,new THREE.BufferAttribute(A,3));});return b;};
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true}),m=new THREE.Mesh(yield* geo(parts.filter(q=>!q.lit&&!(q.a<1))),mat);T3.tintables.push(mat);m.userData={part};
   const see=parts.filter(q=>q.a<1),lit=parts.filter(q=>q.lit);
-  if(see.length){const k=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false}),c=new THREE.Mesh(geo(see),k);T3.tintables.push(k);c.userData={glass:true};m.add(c);}
-  if(lit.length){const c=new THREE.Mesh(geo(lit),new THREE.MeshBasicMaterial({vertexColors:true}));c.userData={lit:true};m.add(c);}
+  if(see.length){const k=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false}),c=new THREE.Mesh(yield* geo(see),k);T3.tintables.push(k);c.userData={glass:true};m.add(c);}
+  if(lit.length){const c=new THREE.Mesh(yield* geo(lit),new THREE.MeshBasicMaterial({vertexColors:true}));c.userData={lit:true};m.add(c);}
   g.add(m);return m;}
 /* the way in, in the shop's frame: the middle of the doorway, and half its width */
 const t3WalkDoorX=s=>t3WalkAt(s).in(s.door[0]+0.5,s.door[1]+0.5)[0];
@@ -1748,8 +1752,11 @@ function t3WalkThings(s){const wood=s.walk.wood||"#8A5A38",pale=mixHex(wood,"#F0
    as softly; and since a shelf of loaves is many skins deep, only its nearest is drawn while it is glass: a child that writes the
    depth and no colour goes before it. t3WalkSee puts its solid material back in the street, which is why that is kept where it looks. */
 const T3WALKHULL=new WeakMap();
-function t3WalkHull(s){let H=T3WALKHULL.get(s);if(H)return H;H=t3WalkThings(s).map(L=>{const B=L.filter(p=>!p.lit&&!(p.a<1)).map(p=>{const e=t3BakeParts([Object.assign({},p)],c=>c,null).pos,r=[9e9,9e9,9e9,-9e9,-9e9,-9e9];for(let i=0;i<e.length;i++){const a=i%3;if(e[i]<r[a])r[a]=e[i];if(e[i]>r[a+3])r[a+3]=e[i];}return r;});
-    return {all:B.reduce((m,r)=>m.map((v,i)=>i<3?Math.min(v,r[i]):Math.max(v,r[i])),[9e9,9e9,9e9,-9e9,-9e9,-9e9]),parts:B};});T3WALKHULL.set(s,H);return H;}
+function t3WalkHull(s){if(!T3WALKHULL.has(s)){const K=t3WalkHulls(s);while(!K.next().done);}return T3WALKHULL.get(s);}
+/* the same a step at a time, as the shop is made: worked out all at once it was some 20 ms in the frame of his first step inside */
+function* t3WalkHulls(s){if(T3WALKHULL.has(s))return;const H=[];let n=0;for(const L of t3WalkThings(s)){const B=[];
+    for(const p of L){if(p.lit||p.a<1)continue;if(++n%T3WALKWAKE.step===0)yield;const e=t3BakeParts([Object.assign({},p)],c=>c,null).pos,r=[9e9,9e9,9e9,-9e9,-9e9,-9e9];for(let i=0;i<e.length;i++){const a=i%3;if(e[i]<r[a])r[a]=e[i];if(e[i]>r[a+3])r[a+3]=e[i];}B.push(r);}
+    H.push({all:B.reduce((m,r)=>m.map((v,i)=>i<3?Math.min(v,r[i]):Math.max(v,r[i])),[9e9,9e9,9e9,-9e9,-9e9,-9e9]),parts:B});}T3WALKHULL.set(s,H);}
 /* does the stretch from a to b go through the box r */
 function t3WalkThrough(a,b,r){let lo=0,hi=1;for(let i=0;i<3;i++){const d=b[i]-a[i];if(Math.abs(d)<1e-9){if(a[i]<r[i]||a[i]>r[i+3])return false;continue;}let u=(r[i]-a[i])/d,v=(r[i+3]-a[i])/d;if(u>v){const t=u;u=v;v=t;}if(u>lo)lo=u;if(v<hi)hi=v;if(lo>hi)return false;}return true;}
 function t3WalkThingSee(g,s,q){if(!T3.cam)return;const A=t3WalkAt(s),[fx,fy]=focusXY(),c=A.in(T3.cam.position.x,T3.cam.position.z),m=A.in(fx+0.5,fy+0.5),cam=[c[0],T3.cam.position.y,c[1]],l=Math.hypot(c[0]-m[0],c[1]-m[1])||1,ux=-(c[1]-m[1])/l,uz=(c[0]-m[0])/l,H=t3WalkHull(s),now=performance.now(),gone=now-(g.userData.seeT||0),dt=Math.min(100,gone);g.userData.seeT=now;
@@ -1779,7 +1786,7 @@ function t3WalkDoorParts(k){const D=T3DOOR,dark="#2B2624",brass="#B08A45",glass=
   P.push(b(D.w/2,D.h/2+0.06,D.w-2*st+0.01,D.h-0.28+0.01,0.012,glass,{a:0.4}));
   [m-D.d/2-0.016,m+D.d/2+0.016].forEach(z=>{P.push(b(D.w-0.075,1.04,0.018,0.42,0.018,brass,{z}));[0.87,1.21].forEach(y=>P.push(b(D.w-0.075,y,0.014,0.014,0.02,brass,{z:z+(z<m?0.012:-0.012)})));});   /* a long pull on each face */
   [0.25,1.0,1.75].forEach(y=>P.push(b(0.008,y,0.016,0.09,D.d+0.004,brass)));return P;}   /* three hinges */
-function t3WalkDoors(g,s){const X=t3WalkDoorX(s);[-1,1].forEach(k=>{const l=new THREE.Group();l.position.set(X+k*T3DOOR.side,0,T3DOOR.z);l.userData={part:"doors",leaf:k};t3WalkPiece(l,"doors",t3WalkDoorParts(k));g.add(l);});}
+function t3WalkDoors(g,s){const X=t3WalkDoorX(s);[-1,1].forEach(k=>{const l=new THREE.Group();l.position.set(X+k*T3DOOR.side,0,T3DOOR.z);l.userData={part:"doors",leaf:k};t3WalkPiece(l,"doors",t3WalkDoorParts(k));l.rotation.y=k*t3WalkDoorTurn(g.userData.doorP||0);g.add(l);});}
 /* how near a leaf turned by `a` comes to the point [x,z] of the shop's frame, `X` the doorway's middle */
 function t3WalkLeafFar(X,k,a,x,z){const D=T3DOOR,c=Math.cos(a),n=Math.sin(a),u=-k*(x-X-k*D.side),v=z-D.z,r=Math.max(0,Math.min(D.w,u*c+v*n)),e=-D.d/2;   /* u toward the middle, v to the street; the leaf's own middle line lies half its thickness to the room */
   return Math.hypot(u-(r*c-e*n),v-(r*n+e*c));}
@@ -1787,7 +1794,8 @@ function t3WalkDoorFree(s,from,to){const D=T3DOOR,A=t3WalkAt(s),X=t3WalkDoorX(s)
   const add=(x,y)=>{const q=A.in(x,y);if(Math.hypot(q[0]-X,q[1]-D.z)<D.side+D.w+need)B.push(q);};
   walkFolk().forEach(p=>add(p.x+0.5,p.y+0.5));if(f)[-0.2,0.2].forEach(r=>add(fx+0.5+f[0]*r,fy+0.5+f[1]*r));
   return !B.some(q=>[-1,1].some(k=>{const d=t3WalkLeafFar(X,k,to,q[0],q[1]);return d<need&&d<t3WalkLeafFar(X,k,from,q[0],q[1])-1e-9;}));}
-function t3WalkDoorTick(g,s){const D=T3DOOR,u=g.userData,now=performance.now(),gone=u.doorT===undefined?Infinity:now-u.doorT,want=walkDoorWant(s)?1:0,turn=p=>p*p*(3-2*p)*D.open;u.doorT=now;
+const t3WalkDoorTurn=p=>p*p*(3-2*p)*T3DOOR.open;   /* how far a leaf is turned, `p` of the way from shut to open */
+function t3WalkDoorTick(g,s){const D=T3DOOR,u=g.userData,now=performance.now(),gone=u.doorT===undefined?Infinity:now-u.doorT,want=walkDoorWant(s)?1:0,turn=t3WalkDoorTurn;u.doorT=now;
   if(u.doorP===undefined)u.doorP=0;if(u.doorP===want)return;
   let p=u.doorP,left=bodyStill()?1:Math.min(1,gone/D.ms);while(left>1e-9&&p!==want){const d=Math.min(left,D.step),q=want?Math.min(1,p+d):Math.max(0,p-d);if(!t3WalkDoorFree(s,turn(p),turn(q)))break;p=q;left-=d;}
   if(p===u.doorP)return;u.doorP=p;const a=turn(p);g.children.forEach(m=>{if(m.userData.part==="doors")m.rotation.y=m.userData.leaf*a;});}
@@ -1815,12 +1823,42 @@ function t3WalkRoom(s){const W=s.w,D=s.deep,S=WALKIN.side,T=WALKIN.wall,H=s.h,in
   [-1,1].forEach(k=>B.push(b(k*(W/2-S/2),H/2,-T/2,S,H,T,wall),...lamp(k*(W/2-S-0.35),2.02)));   /* and the two corners behind the side walls, so its block is whole to the rain */
   const side=()=>{const L=face(D,S);[-0.28,0.28].forEach(k=>L.push(...lamp(k*D,2.02)));return L;};
   return {floor:F,back:put(B,0,-D,0),left:put(side(),-W/2+S,-D/2,Math.PI/2),right:put(side(),W/2-S,-D/2,-Math.PI/2)};}
-/* the shops walked into of this world, each a group in `grp` */
-function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world];(L||[]).forEach((o,i)=>(o.shops||[]).forEach((s,k)=>{const A=t3WalkAt(s),g=new THREE.Group(),R=t3WalkRoom(s);
-  g.position.set(A.x,0,A.z);g.rotation.y=A.yaw;g.userData={walkin:s,outline:i,shop:k};
-  ["floor","back","left","right"].forEach(p=>t3WalkPiece(g,p,R[p]));
-  const f=t3WalkFront(s);t3WalkPiece(g,"front",f.front);t3WalkPiece(g,"roof",f.roof);const T=t3WalkThings(s);s.things.forEach((q,n)=>{t3WalkPiece(g,"things",T[n]||[]).userData.thing=n;});t3WalkDoors(g,s);
-  grp.add(g);}));}
+/* the shops walked into of this world, each a group in `grp`, its pieces made when they are wanted (below) */
+function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world],G=[];(L||[]).forEach((o,i)=>(o.shops||[]).forEach((s,k)=>{const A=t3WalkAt(s),g=new THREE.Group();
+  g.position.set(A.x,0,A.z);g.rotation.y=A.yaw;g.userData={walkin:s,outline:i,shop:k};g.userData.make=t3WalkMake(g,s);grp.add(g);G.push(g);}));
+  if(!G.length)return;grp.userData.shops=G;if(!T3.cam)G.forEach(g=>t3WalkMade(g));}   /* with no camera there is no "in the frame": whole at once */
+/* ---- THE SHOPS OF A LONG STREET (2026-12-25; test/lib/walkin-near.js) ----
+   A street of six shops costs what a street of one does. Measured first, for one shop on a machine with no graphics card: about 60 ms to
+   make (the front and the roof half of it, the goods a third), 71,000 triangles, and next to nothing a frame where the frame does not
+   hold it. So the making is what grows with a street, and the frame's own shops are all that is ever drawn.
+     t3WalkMake(g,s)   makes the shop's pieces in the group `g`, a step at a time: a step is T3WALKWAKE.step parts, some 2 ms of work;
+                       last, once it is whole, what t3WalkThingSee asks of its things (t3WalkHulls)
+     t3WalkMade(g)     makes whatever of it is not made yet, now, until it is whole
+     t3WalkWake()      once a frame, the camera set and the light not yet: every shop IN THE FRAME (t3WalkBox) is made, now, whole, so none
+                       is ever seen half made, however he came there; of those within `near` of what the camera looks at and
+                       not finished, the nearest is made one step further, so by the time he has walked to it, it stands. One out of the frame and more than
+                       `hide` away is not drawn; its round bounds, which the library asks, are half as wide again as the shop
+     t3WalkRest(g)     takes what the shop holds off the graphics card. The shape itself is kept, and goes up again by itself the first
+                       time it is drawn: done past `far`, and to every shop of a place he leaves (t3Reuse, t3Build)
+   `near` is past where the frame reaches at the game's camera (31 tiles at 16:9, 37 at 21:9), with some to spare for a motorbike, and all
+   three are counted in what the zoom shows. WHAT DOES NOT WAIT: its squares, its walls, its keeper and its place on the map (engine.js, which asks no mesh); and its
+   doors, which open and shut for whoever passes by the same count, so its leaves, once hung, are found where they should be. The pieces are made
+   in the one order always, for where two faces lie at one depth the later made is the one seen. A world with no such shop does nothing here. */
+const T3WALKWAKE=Object.freeze({step:120,near:42,far:54,hide:12});
+function* t3WalkMake(g,s){const R=t3WalkRoom(s);for(const p of ["floor","back","left","right"]){yield* t3WalkBake(g,p,R[p]);yield;}
+  const f=t3WalkFront(s);yield;for(const p of ["front","roof"]){yield* t3WalkBake(g,p,f[p]);yield;}
+  const T=t3WalkThings(s);for(let n=0;n<s.things.length;n++){(yield* t3WalkBake(g,"things",T[n]||[])).userData.thing=n;yield;}
+  t3WalkDoors(g,s);yield "whole";yield* t3WalkHulls(s);}
+function t3WalkMade(g,one){const u=g.userData;while(u.make&&(one||!u.whole)){const k=u.make.next();if(k.value==="whole")u.whole=true;if(k.done)u.make=null;if(one)return;}}
+/* the box round all a shop can be, in the world: its block, its eave and its open leaves out from it, its roofline over it */
+function t3WalkBox(s){const X=s.block.map(q=>q[0]),Z=s.block.map(q=>q[1]),m=0.8;return new THREE.Box3(new THREE.Vector3(Math.min(...X)-m,0,Math.min(...Z)-m),new THREE.Vector3(Math.max(...X)+m,s.h+s.rise+WALKIN.over,Math.max(...Z)+m));}
+function t3WalkRest(g){g.traverse(m=>{if(m.isMesh)m.geometry.dispose();});g.userData.rest=true;}
+function t3WalkLeave(grp){const G=grp&&grp.userData.shops;if(G)G.forEach(t3WalkRest);}
+function t3WalkWake(){const G=T3.group&&T3.group.userData.shops;if(!G)return;const W=T3WALKWAKE,zf=Math.max(1,camZoomF()),[x,y]=focusXY(),at=new THREE.Vector3(x+0.5,0,y+0.5);T3.cam.updateMatrixWorld();
+  const F=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(T3.cam.projectionMatrix,T3.cam.matrixWorldInverse));let next=null,best=W.near*zf;
+  G.forEach(g=>{const u=g.userData,B=u.box=u.box||t3WalkBox(u.walkin),d=B.distanceToPoint(at),seen=F.intersectsBox(B);g.visible=seen||d<=W.hide*zf;
+    if(g.visible)u.rest=false;if(seen)t3WalkMade(g);if(d>W.far*zf&&!g.visible){if(!u.rest)t3WalkRest(g);}else if(u.make&&d<=best){best=d;next=g;}});
+  if(next)t3WalkMade(next,true);}
 /* what stands between him and the camera, and is lifted while he is inside. In the shop's frame the camera is out the front, to the
    right, out the back or to the left, in quarters `q`; the wall it looks through is lifted while it stands within a third of a turn of
    square to it, so on its way from one side to the next both are away, and neither comes and goes. IN THE DOORWAY he stands in the
@@ -2427,6 +2465,7 @@ function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
   T3.builtKey=key;
+  t3WalkLeave(T3.group);   /* the shops walked into of the place he leaves (grep "THE SHOPS OF A LONG STREET") */
   if(T3.group)T3.scene.remove(T3.group);        /* parked in T3CACHE, not destroyed — t3Trim disposes it when it goes stale or falls off the end */
   T3.tintables=[];T3.glows=[];
   const grp=T3.group=new THREE.Group();
@@ -7240,6 +7279,7 @@ function draw3d(){ /* returns true when it rendered; false → caller falls back
     const zf=camZoomF();   /* how near the world's zoom has it (engine.js, grep "THE CAMERA'S ZOOM"): exactly 1 for a world without */
     T3.cam.position.set(hx+Math.sin(T3.yaw)*T3CAMD*zf,T3CAMH*zf,hz+Math.cos(T3.yaw)*T3CAMD*zf);
     T3.cam.lookAt(hx,0.4,hz);
+    t3WalkWake();   /* the shops walked into that he can see, or is coming to (grep "THE SHOPS OF A LONG STREET"): before the light, which tints what is new */
     t3Light();
     t3Glow();
     t3Reveal();

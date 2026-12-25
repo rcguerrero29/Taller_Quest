@@ -1,6 +1,6 @@
 'use strict';
 /* A SHOP WALKED INTO — the check (engine/engine.js, grep "A SHOP WALKED INTO"; engine/engine3d.js, grep "A SHOP WALKED INTO, IN 3D").
-   Run alone: `node test/lib/walkin.js [--node] [--index <shell>] [--base <ref>] [--only skeleton,front,doors,inside | --ready]`; also from
+   Run alone: `node test/lib/walkin.js [--node] [--index <shell>] [--base <ref>] [--only skeleton,front,doors,inside,near | --ready]`; also from
    test/engine.smoke.js. Sentences 1 to 4 are plain node (--node asks them and the lanes' node halves alone); the rest stand on a
    page of this check's own, where a small world ("wk") is laid before the engine loads and OUTLINES is declared as a pack does.
 
@@ -20,12 +20,12 @@
    7. OFF, IN A PAGE. The same world with a shop of the old kind lays the base's rows, solid letters and buildings, stands the base's
       scene, and every step from every square is the base's.
    And each lane's own, in a file of its own, so the three are filled side by side: walkin-front.js (the front and how it opens),
-   walkin-doors.js (the two leaves), walkin-inside.js (the room, the furniture, the goods). A sentence nobody has written yet is told,
+   walkin-doors.js (the two leaves), walkin-inside.js (the room, the furniture, the goods), walkin-near.js (a street of six, 2026-12-25). A sentence nobody has written yet is told,
    NOT YET, and is a fault of a whole run. While the three are being filled the build check asks --ready: the skeleton's own and those
    of each lane whose file says `ready: true`, naming aloud the ones that do not; `--only` asks some of them. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const parts = require('./parts.js'), ROOT = parts.ROOT;
-const LANES = ['front', 'doors', 'inside'];
+const LANES = ['front', 'doors', 'inside', 'near'];
 
 /* ── the check's own world and shop: 24 squares each way, plain floor in a wall; a building 14 wide and 9.5 deep whose south side runs
    through the middle of row 14; the shop 8 wide in the middle of it, its doorway at (12,14), its room 8 squares wide and 5 deep ── */
