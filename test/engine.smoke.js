@@ -4758,7 +4758,7 @@ function findChromium() {
      test/lib/walkin.js, a file of its own so a fault can be planted against it alone. */
   {
     const walkin = require('./lib/walkin.js');
-    const WI = await walkin({ browser, file, boot, ready: true });
+    const WI = await walkin({ browser, file, boot });
     fails.push(...WI.map(m => 'a shop walked into: ' + m));
   }
 

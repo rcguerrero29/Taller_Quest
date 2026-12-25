@@ -77,8 +77,8 @@ const CHECKS = [
      vendored 3D library, against the same code at {base} (test/engine.smoke.js also calls it in the browser) */
   { self: 'test/lib/outlines.js', run: 'node test/lib/outlines.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/'] },
   /* a shop walked into: its rules, its squares and its block cut from the building, in plain node, against the same code at {base}
-     (test/engine.smoke.js also calls its browser half). --ready leaves out the parts that say they are not built yet */
-  { self: 'test/lib/walkin.js', run: 'node test/lib/walkin.js --node --ready --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/', 'test/lib/walkin-front.js', 'test/lib/walkin-doors.js', 'test/lib/walkin-inside.js'] },
+     (test/engine.smoke.js also calls its browser half) */
+  { self: 'test/lib/walkin.js', run: 'node test/lib/walkin.js --node --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/', 'test/lib/walkin-front.js', 'test/lib/walkin-doors.js', 'test/lib/walkin-inside.js'] },
   /* his head on his shoulders, in plain node: it cuts his body's maker out of the engine's two files, runs it on the vendored 3D
      library and measures his skull, his neck, his ear and his jaw as they are drawn (test/engine.smoke.js also calls it, `--part body`) */
   { self: 'test/lib/heads.js', run: 'node test/lib/heads.js', selftest: 'node test/lib/heads.js --selftest', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/'] },

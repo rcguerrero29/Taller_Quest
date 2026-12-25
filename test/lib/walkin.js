@@ -52,8 +52,9 @@ function loadEngine(read, label) {
   const e = read('engine/engine.js'), e3 = read('engine/engine3d.js'), ctx = vm.createContext({ console });
   vm.runInContext(parts.threeText(), ctx, { filename: 'vendor/three.min.js' });
   const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s)).join('\n');
-  const names = ['outlineFaults', 'outlineIn', 'olWalks', 'olWalkPlace', 'olWalkCopy', 'WALKIN', 'WALKKEYS', 'WALKTHING', 'WALKGOODS', 'WALKLOOK', 'SHOPG', 'OUTLINEG', 'SHOPFRONT', 't3Outlines', 't3WalkIns', 't3WalkAt', 't3WalkCut', 't3WalkRuns', 't3WalkFront', 't3WalkRoom', 't3WalkThings', 't3WalkThingSee', 't3WalkDoors', 't3WalkDoorTick', 't3WalkDoorX', 't3WalkSee', 't3BakeParts', 'T3ABC', 'shadeHex'];
+  const names = ['outlineFaults', 'outlineIn', 'olWalks', 'olWalkPlace', 'olWalkCopy', 'WALKIN', 'WALKKEYS', 'WALKTHING', 'WALKGOODS', 'WALKLOOK', 'SHOPG', 'OUTLINEG', 'SHOPFRONT', 't3Outlines', 't3WalkIns', 't3WalkAt', 't3WalkCut', 't3WalkRuns', 't3WalkFront', 't3WalkRoom', 't3WalkThings', 't3WalkThingSee', 't3WalkDoors', 't3WalkDoorTick', 't3WalkDoorX', 't3WalkSee', 't3BakeParts', 'T3ABC', 'shadeHex', 'structTop'];
   const code = '(function(tc,T3){let world="t",AT=[0,0];const OUTL={};const T3GHOST=0.68;const t3Note=()=>{};const focusTile=()=>AT;const walkDoorWant=()=>false;\n' + helpers + '\n' + parts.cutBuilder(e3, label + "'s engine3d.js").code + '\n' + cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' +
+    cut(e, 'const STRUCTCREST=', '/* whether any of a straight line on the ground') + '\n' +
     cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(') + '\n;return {OUTL,stand:p=>{AT=p;},' + names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
   const T3 = { tintables: [], yaw: 0 };
   return Object.assign(vm.runInContext(code, ctx, { filename: label })(parts.THEME_TC, T3), { T3, label, THREE: ctx.THREE });

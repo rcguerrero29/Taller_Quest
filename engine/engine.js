@@ -416,7 +416,7 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
    beside the counter, and the whole side of the counter he stands at is clear; every open square can be walked to from the doors.
    A shop that says no `walk` is checked, stamped and built exactly as before. The 3D camera stands it apart from its building, so
    it alone opens when somebody is in it (engine3d.js, grep "A SHOP WALKED INTO, IN 3D"). Held by test/lib/walkin.js. */
-const WALKIN=Object.freeze({deep:Object.freeze([3,8]),h:Object.freeze([SHOPFRONT.h,6]),side:0.2,wall:0.15,body:0.2,jamb:0.6,size:Object.freeze([1,6]),most:12});   /* `body` is BODYR, a person's half width */
+const WALKIN=Object.freeze({deep:Object.freeze([3,8]),h:Object.freeze([SHOPFRONT.h,6]),side:0.2,wall:0.15,body:0.2,jamb:0.6,size:Object.freeze([1,6]),most:12,out:0.75,over:0.42});   /* `body` is BODYR, a person's half width; `out` how far its eave stands out and `over` how far its roofline stands over its height and its rise, at the most (structTop) */
 const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood"]),WALKTHING=Object.freeze(["counter","shelf","table"]),WALKGOODS=Object.freeze(["bread","cakes"]);
 const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge"]),windows:Object.freeze(["arches","square"])});
 const olWalkDeep=v=>typeof v==="number"&&isFinite(v)&&v*2===Math.round(v*2)&&v>=WALKIN.deep[0]&&v<=WALKIN.deep[1];
@@ -891,7 +891,7 @@ function structWalk(e,foot,over,rows,stand,front){const odd=e.turn===1||e.turn==
 /* how high a building from an outline stands anywhere over a box of ground [x0,y0,x1,y1], or -Infinity when none of it is there
    (mq-v384): a flat roof the top of its low wall, or of its ledge as far out as that
    stands; a sloped one its highest point wherever the box is, a roof in sections those the box is over; and what
-   stands on a front over the box: a tall entrance block (a gate) and its crest, a shop's roof, and the urn at either end (the heights the 3D
+   stands on a front over the box: a tall entrance block (a gate) and its crest, a shop's roof (one walked into, its own, over the whole of its block), and the urn at either end (the heights the 3D
    camera builds them to: engine/engine3d.js, grep "T3CREST" and "f.urns") */
 const STRUCTCREST=0.6,STRUCTURN=0.36;
 function structTop(o,b){const clip=(P,k,v,s)=>{const R=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=s*(p[k]-v),c=s*(q[k]-v);
@@ -904,7 +904,8 @@ function structTop(o,b){const clip=(P,k,v,s)=>{const R=[];P.forEach((p,i)=>{cons
   (o.fronts||[]).forEach(f=>{const p=o.pts[f.edge],q=o.pts[(f.edge+1)%n];if(!p||!q)return;const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L,g=A>0?1:-1;let t=0;
     const on=(u,v,a,c)=>over([[u,a],[v,a],[v,c],[u,c]].map(([d,z])=>[p[0]+ux*d+g*uy*z,p[1]+uy*d-g*ux*z]));   /* the ground from u to v along the front, a to c out from it */
     (f.pieces||[]).forEach(c=>{const u=t;t+=num(c.w);if(c.kind==="gate"&&on(u,t,-0.05,0.4))top=Math.max(top,o.h+num(c.lift)+(c.crest?STRUCTCREST:0));
-      if(c.kind==="shop"&&on(u,t,-SHOPFRONT.roof,SHOPFRONT.out))top=Math.max(top,o.h+SHOPFRONT.eave+num(c.rise)+SHOPFRONT.ridge);});
+      if(c.kind==="shop"&&c.walk){if(on(u,t,-olWalkBack(c.walk),WALKIN.out))top=Math.max(top,num(c.walk.h||o.h)+num(c.rise)+WALKIN.over);}   /* a shop walked into: its own height, over its whole block */
+      else if(c.kind==="shop"&&on(u,t,-SHOPFRONT.roof,SHOPFRONT.out))top=Math.max(top,o.h+SHOPFRONT.eave+num(c.rise)+SHOPFRONT.ridge);});
     if(f.urns&&(on(0,0.24,-0.18,0.06)||on(L-0.24,L,-0.18,0.06)))top=Math.max(top,o.h+(o.roof&&o.roof.kind==="flat"?rise:0)+STRUCTURN);});
   return top;}
 /* whether any of a straight line on the ground is inside a ring, or lies along its edge, or ends on it (a wall is asked 0.05 short

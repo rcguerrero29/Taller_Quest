@@ -28,12 +28,16 @@ const pieces = g => { const o = []; g.children.forEach(m => { const part = m.use
 /* where a straight look from `a` toward `b` meets the triangles, nearest first: [how far, 0 at a and 1 at b, the triangle] */
 function looker(T) {
   const box = T.map(t => [0, 1, 2].map(k => [Math.min(t.v[0][k], t.v[1][k], t.v[2][k]) - 1e-6, Math.max(t.v[0][k], t.v[1][k], t.v[2][k]) + 1e-6]));
+  /* near ones together, sixteen in a bunch with a box round each bunch, so a look asks only the bunches it goes through; the answer is the one every triangle asked in turn gives */
+  const cell = i => box[i].map(q => Math.floor((q[0] + q[1]) / 2 / 0.6) + 50), key = T.map((t, i) => { const c = cell(i); return c[0] * 1e4 + c[2] * 100 + c[1]; }), ord = T.map((t, i) => i).sort((m, n) => key[m] - key[n]), bunch = [];
+  for (let i = 0; i < ord.length; i += 16) { const L = ord.slice(i, i + 16); bunch.push([L, [0, 1, 2].map(k => [Math.min(...L.map(j => box[j][k][0])), Math.max(...L.map(j => box[j][k][1]))])]); }
   return (a, b, only) => { const d = [0, 1, 2].map(k => b[k] - a[k]), out = [];
-    T.forEach((t, i) => { if (only && !only(t)) return; const B = box[i]; let lo = 0, hi = 1; for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-12) { if (a[k] < B[k][0] || a[k] > B[k][1]) return; continue; } let p = (B[k][0] - a[k]) / d[k], q = (B[k][1] - a[k]) / d[k]; if (p > q) [p, q] = [q, p]; lo = Math.max(lo, p); hi = Math.min(hi, q); if (lo > hi) return; }
+    const near = B => { let lo = 0, hi = 1; for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-12) { if (a[k] < B[k][0] || a[k] > B[k][1]) return false; continue; } let p = (B[k][0] - a[k]) / d[k], q = (B[k][1] - a[k]) / d[k]; if (p > q) [p, q] = [q, p]; lo = Math.max(lo, p); hi = Math.min(hi, q); if (lo > hi) return false; } return true; };
+    bunch.forEach(([L, W]) => { if (near(W)) L.forEach(i => { const t = T[i]; if (only && !only(t)) return; const B = box[i]; let lo = 0, hi = 1; for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-12) { if (a[k] < B[k][0] || a[k] > B[k][1]) return; continue; } let p = (B[k][0] - a[k]) / d[k], q = (B[k][1] - a[k]) / d[k]; if (p > q) [p, q] = [q, p]; lo = Math.max(lo, p); hi = Math.min(hi, q); if (lo > hi) return; }
       const [p, q, r] = t.v, e = [0, 1, 2].map(k => q[k] - p[k]), f = [0, 1, 2].map(k => r[k] - p[k]), h = [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]], D = e[0] * h[0] + e[1] * h[1] + e[2] * h[2]; if (Math.abs(D) < 1e-14) return;
       const s = [0, 1, 2].map(k => a[k] - p[k]), u = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) / D; if (u < -1e-9 || u > 1 + 1e-9) return; const w = [s[1] * e[2] - s[2] * e[1], s[2] * e[0] - s[0] * e[2], s[0] * e[1] - s[1] * e[0]], v = (d[0] * w[0] + d[1] * w[1] + d[2] * w[2]) / D; if (v < -1e-9 || u + v > 1 + 1e-9) return;
-      const m = (f[0] * w[0] + f[1] * w[1] + f[2] * w[2]) / D; if (m >= 0 && m <= 1) out.push([m, t]); });
-    return out.sort((m, n) => m[0] - n[0]); }; }
+      const m = (f[0] * w[0] + f[1] * w[1] + f[2] * w[2]) / D; if (m >= 0 && m <= 1) out.push([m, t, i]); }); });
+    return out.sort((m, n) => m[0] - n[0] || m[2] - n[2]); }; }
 const range = (T, k) => { let lo = Infinity, hi = -Infinity; T.forEach(t => t.v.forEach(q => { if (q[k] < lo) lo = q[k]; if (q[k] > hi) hi = q[k]; })); return [lo, hi]; };
 const solid = t => t.kind === 'solid', steps = (a, b, d) => { const o = [], n = Math.max(1, Math.round(Math.abs(b - a) / d)); for (let i = 0; i <= n; i++) o.push(a + (b - a) * i / n); return o; };
 /* every look, built once and kept: {why, o, s, g, T, look, dx}; a look refused by the rules is a fault of this file and is told */
@@ -167,6 +171,18 @@ async function askDrone(p, F, say, why) { const at = 'F7 · the drone: ' + why +
   const low = r.out.filter(q => Math.abs(q.at - q.says - (r.street - r.floor)) > 0.02 || Math.abs(q.lamp - q.says - 0.02) > 1e-3 || Math.abs(q.shade - q.says - 0.016) > 1e-3); some(F, at, low, (q, k) => 'over (' + q.x + ',' + q.y + ') it is drawn ' + f2(q.at) + ' up, its lamp ' + f2(q.lamp) + ' and its shadow ' + f2(q.shade) + ', and the roof there is ' + f2(q.roof) + ' (' + k + ' squares)'); const opened = r.out.filter(q => q.open.length); some(F, at, opened, (q, k) => 'the shop opens under it at (' + q.x + ',' + q.y + '), with nobody in it: its ' + q.open.join(', ') + ' gone (' + k + ' squares)');
   say.push(why + ': the drone over ' + r.out.length + ' squares of its roof'); }
 
+/* ── F9 · what a canopy over it is told ── the rules ask structTop how high a building stands over a box of ground before they let a
+   beam cross it. Asked here of small boxes all over the shop and its eave, against the shop as it is built */
+function askTop(a) { const { E, F, building, WALK, turned, stand } = a, S9 = 'F9 · how high a canopy is told it is: ';
+  const L = shops(a).map(q => [q.why, q.s, q.S]); [1, 2, 3].forEach(k => { const o = turned(LOOKS(building, WALK)[3][1], k), S = stand(E, o); L.push(['turned ' + k, S.s.shops[0], S]); });
+  L.forEach(([why, s, S]) => { const at = E.t3WalkAt(s), T = pieces(S.groups[0]).filter(t => t.kind === 'solid' && (t.part === 'roof' || t.part === 'front')), top = Math.max(...T.map(t => Math.max(...t.v.map(q => q[1])))), low = [], far = []; let n = 0;
+    const world = new E.THREE.Vector3(), pts = T.map(t => t.v.map(q => { world.set(...q).applyMatrix4(S.groups[0].matrixWorld); return [world.x, world.z, q[1]]; }));
+    const B = pts.map(v => [Math.min(...v.map(q => q[0])), Math.min(...v.map(q => q[1])), Math.max(...v.map(q => q[0])), Math.max(...v.map(q => q[1])), Math.max(...v.map(q => q[2]))]);
+    for (let u = -s.w / 2 + 0.25; u < s.w / 2; u += 0.5) for (let z = -s.deep; z < 0.9; z += 0.45) { const p = new E.THREE.Vector3(u, 0, z).applyMatrix4(S.groups[0].matrixWorld), b = [p.x - 0.3, p.z - 0.3, p.x + 0.3, p.z + 0.3]; let y = -Infinity; B.forEach(q => { if (q[0] >= b[0] && q[2] <= b[2] && q[1] >= b[1] && q[3] <= b[3] && q[4] > y) y = q[4]; });
+      const says = E.structTop(S.s, b); n++; if (says < y - 1e-3) low.push([u, z, says, y]); if (z < 0 && says > Math.max(top, S.s.h + 0.3) + 0.35) far.push([u, z, says, top]); }
+    some(F, S9 + why + ': ', low, (q, k) => 'over (' + f2(q[0]) + ',' + f2(q[1]) + ') of the shop it is told ' + f2(q[2]) + ', and the shop is built up to ' + f2(q[3]) + ' there (' + k + ' of ' + n + ' places)');
+    some(F, S9 + why + ': ', far, (q, k) => 'over (' + f2(q[0]) + ',' + f2(q[1]) + ') it is told ' + f2(q[2]) + ', and the shop\'s top is ' + f2(q[3]) + ' (' + k + ' of ' + n + ' places)'); }); }
+
 /* ── F8 · the cost ── */
 function askCost(a) { const { F, say } = a, got = []; shops(a).forEach(({ why, s, S, T }) => { const n = T.filter(t => t.part === 'front' || t.part === 'roof').length; let m = 0; S.groups[0].children.forEach(q => { if (q.userData.part === 'front' || q.userData.part === 'roof') q.traverse(k => { if (k.geometry && k.geometry.attributes.position.count) m++; }); }); got.push(n + ' at ' + s.w + ' wide'); if (!n) F.push('F8 · its cost: ' + why + ': nothing is drawn'); if (s.w === 8 && n >= 40000) F.push('F8 · its cost: ' + why + ' costs ' + n + ' triangles, and one 8 wide is held under 40,000'); if (m > 6) F.push('F8 · its cost: ' + why + ' takes ' + m + ' draws, and it is six at most'); }); say.push('its triangles ' + got.join(', ')); }
 
@@ -183,4 +199,5 @@ module.exports = { lane: 'front', ready: true, LOOKS, sentences: [
   { says: 'F7 · the drone over the shop flies over its roof and not in the room (t3TileTop), and the shop does not open under it', page: async a => { await askDrone(a.g, a.F, a.say, 'the example');
     const p = await other(a); try { if (p.told.length) a.F.push('F3 · windows one can look into: the second shop is refused at boot: ' + p.told[0]); await p.ev(() => camSet('3d')); await seeWindows(p, a.F, a.say, 'square windows under a ledge'); await askOpens(a, p, 'square windows under a ledge'); await askDrone(p, a.F, a.say, 'square windows under a ledge'); if (p.err.length) a.F.push('F7 · the drone: the second page threw: ' + p.err[0].slice(0, 160)); } finally { await p.pp.close(); } } },
   { says: 'F8 · its cost: the front and the roof together are under 40,000 triangles and six draws at 8 wide', node: askCost },
+  { says: 'F9 · how high a canopy over it is told it is (structTop, engine.js): never lower than the shop is built, and never much over it', node: askTop },
 ] };
