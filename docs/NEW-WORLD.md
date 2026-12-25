@@ -649,7 +649,8 @@ stands empty; `goods` on the counter gives it a case of glass. A shelf stands wi
 or a cat within 2.7 squares of the doorway and shut 0.6 of a second after nobody is within 3.75; somebody who never moves (its keeper) holds
 them only by standing in the doorway, and nobody is ever passed through: a leaf waits. A motorbike is not ridden in: it stops at the doorway,
 its rider is told to get off, and it is not left there nor on the two squares in front. While he is inside, the roof lifts and the wall the
-camera looks through goes, in 220 ms; whatever furniture still hides him goes to glass; from behind, the shop goes clearer than its building.
+camera looks through goes, in 220 ms; whatever furniture still hides him goes to glass; from behind, the shop goes clearer than its building. While
+he stands before its front with the camera toward it, the building across the street goes nearly clear, so the shop is seen from its own street.
 The drone flies over its roof and the shop stays shut. A canopy that crosses it is asked to clear its own height (`structTop`).
 
 *Who keeps it.* A person laid on `keeper` (`floor:true, still:true`) faces the counter and is offered by Talk from every square along its
