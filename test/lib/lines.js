@@ -396,7 +396,7 @@ async function browserHalf(H) { const p0 = await plainPage(H), F = p0.F, g = GOO
   if (!F.length) console.log('  COUNT-ONLY: lines to learn, on pages of this check\'s own: ' + looks + ' looks measured (320, 390 and 1280, in Japanese, Spanish and English, read in English and Spanish, with a voice and without), ' + told[0] + ' lines spoken by a tap');
   return F; }
 module.exports = browserHalf;
-Object.assign(module.exports, { nodeHalf, open, VOICES, NETONLY });
+Object.assign(module.exports, { nodeHalf, open, VOICES, NETONLY, STAND });
 
 if (require.main === module) (async () => {
   const args = process.argv.slice(2), i = args.indexOf('--index'), F = nodeHalf();

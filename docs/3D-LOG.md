@@ -2417,3 +2417,20 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Measured.** Ridden straight 8.33 squares a second, on a diagonal 8.32. On one square, facing a diagonal and facing straight: 280 draw calls over the frame's passes, 55126 triangles and 117 meshes, both.
 - **Not done.** Rounded corners, leaning, the front wheel steering, free steering: the way it faces is kept as an angle, so they have one place to write. A change of way while riding is still at
   once. At a corner between two straight ways the wheels still miss the last few hundredths of a square of the step before, as they did.
+
+### 2026-12-25 · a moment to decide, on a page beside the world (mq-v396)
+
+- **Asked.** Something happens in a room at a time on a clock, somebody says so in the language being learned, and the player chooses; the room stays in view and
+  shows what came of it. The clock moves only when he chooses, and he can always go back and choose again.
+- **Built.** Three things, each off unless a pack asks. A page that says `beside:true` stands at the right of the world, which is drawn live beside it
+  (`engine/kitchen-room.js`, grep `A PAGE THAT ASKS`). The small card of a line, with who says it to whom, its meaning at its side, one action and one Listen that is slower
+  on the second tap (`engine/lines.js`, `lnSmall`). And `engine/moments.js`, loaded only for a pack with `LINES` and `MOMENTS`. People are moved by `fx` and `fy` and nothing
+  else; what a room's art shows it asks for with `momentShows`, and the room's shapes are built again only when that changes.
+- **Checked.** `test/lib/moments.js`, new, red first; its plants are at its foot. Run against this game's shell and those of the other packs, one of which has no 3D camera.
+- **Measured.** At 1280 by 680 the page is 500 wide and the room's view 734 by 587. Three choices with their lines, in Spanish on a device with no voice, leave 3 of its 660 in height to spare,
+  so a fourth would scroll there. The page first stands beside the room at 1160.
+- **Read again, and mended the same day.** A double click chose for the player, where the new page had put a choice under the mouse: one press is one step now, a slow second click in
+  the same place included. In full screen the page lay over the right of the view and four of its buttons: the view now ends where the page begins, 780 of 1280 wide. Escape with
+  Settings or the map open closed the moment under it: the panel goes first. What the rules ask of the real room had no check of its own, and has one.
+- **Not done.** Nothing here declares a moment. On a phone the page covers the room, as every page does: a sheet under the room is a later step. The art that shows a thing burned or on a
+  bench is each pack's own.

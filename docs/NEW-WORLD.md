@@ -388,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT LINES CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -460,6 +460,31 @@ said once at boot (`CRIT lines: …`, the first 20 and then how many more), and 
 and Download on such a page write its headings and not its lines. Say nothing and `engine/lines.js` is not even loaded; a pack that
 declares lines and lists its files anywhere (an offline list, a server's) must add that file. `node test/lib/lines.js` holds every
 rule to a red.
+
+**A page beside the world** (mq-v396): a document of `DOCS` may say `beside:true`. On a window 1160 wide or more it is read at the
+right, with the world in view and drawn live at its left, in full screen too; narrower, a phone among them, it covers the view as
+every page does. In full screen the view ends where the page begins, so the player still stands in the middle of what is seen and
+the view's buttons stay in reach. Nobody walks while it is open; Escape puts down a panel opened over the world first, and then the page. Say nothing and the page stands where it always did.
+
+**`MOMENTS`** (a file of the pack's own, before `engine/boot.js`, beside its `LINES`; mq-v396) — something happens in a room at a
+time on a clock, somebody says so in a language the player is learning, and he chooses what to do:
+`const MOMENTS={v:1,list:[{id:"toaster",world:"bakery",learn:"ja",start:"arrive",cast:{lamp:{en:"The lamp",es:"La lámpara"}},steps:[`
+`{id:"arrive",clock:"8:06",say:[["ana","you","toaster-broke"]],choices:[{to:"choose",act:{en:"Decide",es:"Decidir"}}]},`
+`{id:"choose",clock:"8:06",ask:{en:"What do you do?",es:"¿Qué haces?"},choices:[{to:"burned",say:["you","luis","fix-it"],act:{en:"Send Luis",es:"Mandar a Luis"}}]},`
+`{id:"burned",clock:"8:11",say:[["luis","you","it-burned"]],tell:{en:"Nobody took the bread out.",es:"Nadie sacó el pan."},show:["burned"],at:[["luis",5,4]],choices:[]}]}]};`
+and its page is `DOCS.toaster={title:{en:"The toaster",es:"El tostador"},beside:true,build:()=>momentDoc("toaster")}`.
+Each step says its own time and the whole picture of its moment, so Back only shows the step before it; the clock moves when the player chooses and never by itself.
+`say` is who says which of the pack's `LINES` to whom, in order (`you` is the player, a person is named by the `npc` of `WNPC`, and `cast` names those who have no body);
+`board`, words to learn that say how the room stands, `[line,{en,es}]`; `ask` and `tell`, his own language; `note`, one sentence for the first page;
+`at`, who stands on another square while the step is open, `[who,x,y]`, only somebody who stands still in that room; `show`, what the room's own art draws
+while the step is open, by a name in `MOSHOWS` (`burned`, `on-bench`, `bread-out`, `answered`): the art asks `typeof momentShows==="function"&&momentShows("burned")`.
+A step with no choices ends the event; one choice alone may have no line, and then it turns a page and the clock, the people and the things stay as they are.
+Give a word of formal speech to whoever would use it: the page tells the player how formal each line is, and who says it to whom.
+Everything is refused by default: a bad moment alone, once at boot (`CRIT moments: <rule>: …`), and nothing written in one is ever run or read as markup.
+The most: 24 moments, 12 steps, 4 choices a step, 6 lines a step, 6 words on the board, 12 people moved, 6 in the cast; 240 letters told, 80 a question or a button.
+People are moved only in how they are drawn, and with the page put away everybody is where he was. Nothing is kept in the save. One press is one step: a double click, or a second click in the same place, does not choose on the next page.
+Say nothing and `engine/moments.js` is not even loaded; declare `MOMENTS` and no `LINES` and it is not loaded either, with one warning (`CRIT moments: line: …`); a pack that declares both and lists its files anywhere must add that file.
+`node test/lib/moments.js` holds every rule to a red, and with `--index` plays one through in a browser.
 
 **`CREWLOTS` and `CREWBUILDS`** (a file of the pack's own, before `engine/boot.js`; mq-v392) — an empty lot, the person who
 builds on it, and the ready-made builds a player may choose between:
