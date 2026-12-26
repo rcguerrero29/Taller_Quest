@@ -145,7 +145,8 @@ function setUp() {
    A world that takes no body for him (BODYTAKE) draws his flat card, which has no seat and no front: there his, seat and body are null, and what is
    asked is the motorbike under him. Where he stands as a body it is read, and a body missing there stops the check. */
 function setRide() {
-  window.__bike = (x, y, d) => { __put(x, y, d); KEYSDOWN.clear(); BIKERIDE = true; bikeAt({ world: 'dg', x, y, dir: d }); };
+  window.__bike = (x, y, d) => { __put(x, y, d); if (typeof KEYSDOWN !== 'undefined') KEYSDOWN.clear();   /* an engine from before the diagonals keeps no list of the keys held down: `held`, which __put clears, is all it has */
+    BIKERIDE = true; bikeAt({ world: 'dg', x, y, dir: d }); };
   window.__look = () => { draw3d(); const m = T3.group.userData.bikeMesh, B = BODYON && bodyScreenOK() ? T3.body : null, P = bikeAt(), flat = (v, q) => { const w = new THREE.Vector3(...v).applyQuaternion(q); return [w.x, w.z]; };
     m.updateMatrixWorld(true); if (BODYON && bodyScreenOK() && !B) throw new Error('this world stands him as a body here, and there is none'); const L = B && m.worldToLocal(B.position.clone()); let n = 0; T3.group.traverse(o => { if (o.userData && o.userData.bike) n++; });
     return { p: [px, py], f: [fx, fy], dir, moving, ridden: !!bikeRidden(), mount: !!bikeMount(), turn: P.turn, park: [P.x, P.y], at: [m.position.x - 0.5, m.position.z - 0.5], front: flat(SHAPES.motorbike.front, m.quaternion), his: B && flat([0, 0, 1], B.quaternion), seat: L && [L.x, L.y, L.z], body: B && B.position.toArray(), roll: m.t3Roll, n }; };
@@ -436,7 +437,14 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
   } catch (e) { F.push('the switch-on page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 200)); }
   pageErrs('with DIAGTAKE=["player"]', g); await g.pp.close();
   if (base) { const [a, b] = [await open({ take: '["player"]', bike: true }), await open({ take: '["player"]', bike: true, engine: base })];
-    same('with DIAGTAKE=["player"] a walk and a ride by the keys and the pad', await walk(a), await walk(b)); await a.pp.close(); await b.pp.close(); }
+    /* an engine that never learned the switch walks him the four ways whatever a world names, and keeps no key held down beside another: there the walk is not asked, and
+       of the ride, four ways on both, the stretches before a key is let go beside another (counted from where he gets on), without the word for what is held (the sixth of a
+       frame's seven), which that one has no diagonal of */
+    const [c, d] = [await walk(a), await walk(b)], from = await b.ev(() => typeof DIAGON !== 'undefined') ? 0 : c.findIndex(v => !Array.isArray(v)), nm = 'with DIAGTAKE=["player"] a ';
+    if (!from) same(nm + 'walk and a ride by the keys and the pad', c, d);
+    else { const [x, y] = [c, d].map(L => [0, 1, 2, 5, 6].filter(k => from + k < L.length).map(k => L[from + k]).map(v => Array.isArray(v) ? v.map(f => { const q = f.split(','); if (q.length === 7) q.splice(5, 1); return q.join(); }) : v));
+      same(nm + 'ride by the keys, before any is let go,', x, y); said.push('NOT ASKED, the engine at ' + ref + ' not knowing DIAGTAKE: a walk where a world names the player, and a ride there once one of two keys is let go, and which key it says is held on the ride before that; ' + (x[0] ? 'the ride before it, ' + x.filter(Array.isArray).flat().length + ' frames, is as there' : 'and no 3D camera here, so no ride')); }
+    await a.pp.close(); await b.pp.close(); }
   await ridden(); try { await eachWord(); } catch (e) { F.push('the page with DIAGTAKE=["motorbike"] stopped the check: ' + String(e.message).split('\n')[0].slice(0, 200)); }
   if (!F.length) console.log('  COUNT-ONLY: diagonal steps: ' + said.join('; '));
   return F;
