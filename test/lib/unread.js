@@ -19,13 +19,13 @@ function unread(before, now) {
 /* WHAT A PERSON IS MADE OF THAT AN ENGINE BEFORE NEVER LEARNED (test/lib/bodies.js, rider.js, heads.js, bike-boot.js and bike-3d.js, which hold a person to the engine
    before, point by point). Each row: `what` it is, in words; `mark`, what stands in the text of an engine that learned it, asked of the older engine's own text and never of a
    version or a day; and what of him was made anew by it: `parts`, by what they are and the joint they hang from, in every way he stands but those of `posed`, which has its
-   own (`joints`, where he may be of another number of pieces too); or `stands`, the ways he stands that are posed anew. Only that is let off, only beside an engine without
+   own (`joints`, where he may be of another number of pieces too); or `stands`, the ways he stands that are posed anew. `off` says all of that in words, for the line that tells it. Only that is let off, only beside an engine without
    the mark, and whoever lets it off says NOT ASKED and the words; every other part of him is held to the last bit. A row does nothing once the engine before has its mark, nor where this engine has lost it, so none can let off for good */
 const LEARNED = Object.freeze([
-  { what: 'a head built as a skull is, and a neck of its own', mark: /^const HEADALL=/m, joints: ['head', 'neck'], parts: / on (head|neck)$/ },
-  { what: 'a hand of four fingers and a thumb that holds what it is given, and an arm that ends at it', mark: /\bconst fore=\(r,len\)/,
+  { what: 'a head built as a skull is, and a neck of its own', mark: /^const HEADALL=/m, off: 'his head and his neck, and all that hangs from them', joints: ['head', 'neck'], parts: / on (head|neck)$/ },
+  { what: 'a hand of four fingers and a thumb that holds what it is given, and an arm that ends at it', mark: /\bconst fore=\(r,len\)/, off: 'his hands, a petal held in one, his forearms with their sleeves, and, while he pulls his hood, both arms whole from the shoulder down',
     parts: /^((skin|shirt|jacket) on (wrist|elbow)_[lr]|petal on \w+)$/, posed: { 'pulling the hood': / on (wrist|elbow|shoulder)_[lr]$/ } },
-  { what: 'a rider posed by what the motorbike says of itself', mark: /^function t3PoseLaid\(/m, stands: ['riding', 'getting on'] }]);
+  { what: 'a rider posed by what the motorbike says of itself', mark: /^function t3PoseLaid\(/m, off: 'the whole of a person riding or getting on', stands: ['riding', 'getting on'] }]);
 /* before, now: the text of each engine's engine.js and engine3d.js, one after the other -> the rows the one before never learned */
 const unlearned = (before, now) => LEARNED.filter(r => r.mark.test(now) && !r.mark.test(before));
 /* whether those rows let off the part called `name` ("skin on neck") of somebody standing `how` */

@@ -115,7 +115,7 @@ const FRAME = 'globalThis.OUTFITON=new Set();globalThis.BODYON=true;globalThis.b
 const SENTENCES = {
   1(K, B0, bad, say, C) { if (!B0) { say('not asked: no base was named'); return; }
     const news = unlearned(C.old, C.now), stands = [].concat(...news.map(r => r.stands || [])), kept = (B, how) => parts(B).filter(p => !letOff(news, p.name, how));
-    news.forEach(r => say('NOT ASKED, the engine at ' + C.base + ' not knowing ' + r.what + ': ' + (r.stands ? 'a person ' + r.stands.join(' or ') : 'those parts of a person; the rest of him is')));
+    news.forEach(r => say('NOT ASKED, the engine at ' + C.base + ' not knowing ' + r.what + ': ' + r.off + '; the rest is'));
     if (!C.old.includes('NECKSTART')) { K = rider.engine(n => n === 'engine/engine.js' ? asBefore(C.here(n), C.old) : C.here(n), 'this engine with the neck of then'); say('the engine at ' + C.base + ' is from before everybody\'s shorter neck, so this one\'s people are made with the neck of then'); }
     others(K).forEach(n => ['standing', 'walking', 'riding'].forEach(how => free(K, stand(K, person(K, HEAVY, { wear: ['jacket'], style: 'long' }, n), how)))); let n = 0, points = 0, off = 0;
     const same = (at, a, b, how) => { const p = kept(a, how), d = differ(p, kept(b, how)); n++; p.forEach(q => { points += q.S[0][1].length / 3; }); if (d) { off++; if (off <= 6) bad(at + ' ' + d + ': today\'s body stays exactly as it is'); } };

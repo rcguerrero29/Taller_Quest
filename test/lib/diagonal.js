@@ -443,7 +443,7 @@ async function diagonalCheck({ browser, file, boot, alone, records = true }) {  
     const [c, d] = [await walk(a), await walk(b)], from = await b.ev(() => typeof DIAGON !== 'undefined') ? 0 : c.findIndex(v => !Array.isArray(v)), nm = 'with DIAGTAKE=["player"] a ';
     if (!from) same(nm + 'walk and a ride by the keys and the pad', c, d);
     else { const [x, y] = [c, d].map(L => [0, 1, 2, 5, 6].filter(k => from + k < L.length).map(k => L[from + k]).map(v => Array.isArray(v) ? v.map(f => { const q = f.split(','); if (q.length === 7) q.splice(5, 1); return q.join(); }) : v));
-      same(nm + 'ride by the keys, before any is let go,', x, y); said.push('NOT ASKED, the engine at ' + ref + ' not knowing DIAGTAKE: a walk where a world names the player, and a ride there once one of two keys is let go; ' + (x[0] ? 'the ride before it, ' + x.filter(Array.isArray).flat().length + ' frames, is as there' : 'and no 3D camera here, so no ride')); }
+      same(nm + 'ride by the keys, before any is let go,', x, y); said.push('NOT ASKED, the engine at ' + ref + ' not knowing DIAGTAKE: a walk where a world names the player, and a ride there once one of two keys is let go, and which key it says is held on the ride before that; ' + (x[0] ? 'the ride before it, ' + x.filter(Array.isArray).flat().length + ' frames, is as there' : 'and no 3D camera here, so no ride')); }
     await a.pp.close(); await b.pp.close(); }
   await ridden(); try { await eachWord(); } catch (e) { F.push('the page with DIAGTAKE=["motorbike"] stopped the check: ' + String(e.message).split('\n')[0].slice(0, 200)); }
   if (!F.length) console.log('  COUNT-ONLY: diagonal steps: ' + said.join('; '));
