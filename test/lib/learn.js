@@ -21,6 +21,7 @@
    5. ANY KEPT WORD BUT 1 IS OFF, and none of it is on the page or in the log. A device that keeps nothing still turns on.
    6. TURNED OFF IN THE MIDDLE OF A SCENE, everybody is where he was; on again, the same step at the same time, once. A lesson of two
       pages opens at the page he was on; an ordinary page stays, without its lesson part and without its row to a lesson.
+      On a phone the page lies over the button and is closed first, and the step is the same all the same. A new game has nobody's place.
    7. NO SAVE, PASS, COPIED PAGE OR REPORT says whether learning is on.
    8. ONE BAD LESSON AMONG THREE is refused alone and its pages stay shut, on or off, whichever word of it was the slip; so do all pages of a table that cannot be read,
       and of one whose engine/learn.js never came.
@@ -138,7 +139,7 @@ if(typeof MAPMARK==="undefined")window.MAPMARK=[];["work","host","read"].forEach
 if(S.learn)window.LEARN=S.learn;
 })(window.__LRST);
 `;
-async function open(H, o) { const { browser, file, boot } = H, pp = await browser.newPage({ viewport: { width: o.w || 1280, height: o.h || 720 } }), err = [], asked = [], said = [];
+async function open(H, o) { const { browser, file, boot } = H, pp = await browser.newPage({ viewport: { width: o.w || 1280, height: o.h || 720 }, hasTouch: !!o.touch }), err = [], asked = [], said = [];
   pp.on('pageerror', e => err.push(e.message.split('\n')[0])); pp.on('console', m => said.push(m.text().slice(0, 200)));
   if (o.voices) await pp.addInitScript(STAND, { vs: o.voices, old: false });
   await pp.addInitScript(([d, kept, lg]) => { window.__LRST = d; try { if (kept !== null && !sessionStorage.getItem('lrseen')) { sessionStorage.setItem('lrseen', '1'); window.__kept = kept; } } catch (e) {} window.__lg = lg; }, [o.world || null, o.kept === undefined ? null : o.kept, o.lang || null]);
@@ -196,8 +197,19 @@ async function gateHalf(H, F) { const say = m => F.push(m), world = VILLAGE();
   /* a page with no part of its own, and only a row that leads to a lesson */
   { const ROWS = () => [...document.querySelectorAll('#docBody button')].map(b => b.textContent).join(), r = [await put(() => { docOpen('lerow'); }), await put(ROWS), await put(() => learnSet(false)), await put(ROWS), await put(() => learnSet(true)), await put(ROWS)]; if (r[1] !== 'Good morning,Prices' || r[3] !== 'Prices' || r[5] !== r[1]) say('a row that leads to a lesson, on a page that is open: on, off and on again there are ' + J([r[1], r[3], r[5]])); }
   /* a new game */
-  await put(() => { document.getElementById('docClose').click(); }); await put(() => { document.getElementById('begin').click(); }); if (await put(() => LR.on || localStorage.getItem(SK('learn')) !== null)) say('a new game does not start with learning off');
+  await put(() => { document.getElementById('docClose').click(); docOpen('first-loaf'); }); await put(GO, 'choose'); await put(() => { document.getElementById('begin').click(); }); if (await put(() => LR.on || localStorage.getItem(SK('learn')) !== null)) say('a new game does not start with learning off');
+  await put(() => { learnSet(true); docOpen('first-loaf'); }); { const n = await put(CLOCK); if (n !== 'arrive 8:06') say('a new game begun with a scene open starts that scene where the last player was: ' + n); } await put(() => document.getElementById('docClose').click());
   clean(F, 'in the village', p, 1); if (!p.said.some(s => /goes with the lesson "ghost", which is not there/.test(s))) say('a part that goes with a lesson that is not there is not said once'); await pp.close();
+  /* 6 on a phone · the page lies over the button, so he closes it first: every press here is a tap */
+  { const q = await open(H, { world: VILLAGE(), voices: VOICES, w: 390, h: 844, touch: true }), ask = (f, a) => q.pp.evaluate(f, a), tap = async s => { await q.pp.locator(s).first().tap(); await q.pp.waitForTimeout(80); }, WAY1 = '#learnP .box>button:nth-of-type(2)', PLAY = async () => { await tap(WAY1); await tap('#docBody [data-lesson="first-loaf"] button'); };
+    await tap('#learnBtn'); await PLAY(); await tap('[data-go="choose"]'); await tap('[data-go="burned"]'); const mid2 = await ask(CLOCK); if (!/burned 8:11$/.test(mid2)) say('on a phone the scene did not reach its third step here: ' + mid2);
+    if (await ask(() => { const b = document.getElementById('learnBtn'), r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h === b || b.contains(h); })) say('on a phone the page does not lie over the button, and nothing was asked of closing it first');
+    await tap('#docClose'); await tap('#learnBtn'); await tap('#learnOff'); if (await ask(() => LR.on)) say('on a phone the card\'s last button does not turn learning off'); await tap('#learnBtn'); await PLAY(); { const n = await ask(CLOCK); if (n !== mid2) say('on a phone, closed, turned off and on again, the scene opens at ' + n + ' and it was left at ' + mid2); }
+    /* once, and not where another page was opened in between */
+    const SHUT = () => document.getElementById('docClose').click(), AGAIN = async how => { await ask(() => { learnSet(false); learnSet(true); docOpen('first-loaf'); }); const n = await ask(CLOCK); if (n !== 'arrive 8:06') say(how + ' the scene opens at ' + n + ' and not at its start'); };
+    await ask(SHUT); await ask(() => docOpen('first-loaf')); { const n = await ask(CLOCK); if (n !== 'arrive 8:06') say('closed, and learning left on, the scene opens at ' + n + ' and not at its start'); }
+    await ask(GO, 'choose'); await ask(SHUT); await ask(() => { docOpen('leplain'); }); await ask(SHUT); await AGAIN('closed, another page read, off and on again,');
+    await ask(SHUT); await ask(() => { docOpen('throat-page'); docOpen('throat-two'); }); await ask(SHUT); await ask(() => { learnSet(false); learnSet(true); docOpen('throat-page'); }); if (await ask(() => docCur) !== 'throat-two') say('a lesson\'s second page closed, off and on again, does not open at that page'); clean(F, 'on a phone,', q); await q.pp.close(); }
   /* 2 · an old save, and one somebody wrote learning into */
   { const run = 'localStorage.setItem(((typeof STOREPFX==="string"&&STOREPFX)||"mq")+"1",JSON.stringify({n:"Ana",w:"lelane",px:7,py:4,d:[],v:2,hairV:2,learn:"1",learning:true}));\n', q = await open(H, { world: VILLAGE(), run }), r = await q.pp.evaluate(() => { document.getElementById('continueBtn').click(); return [heroName, LR.on]; }); if (J(r) !== '["Ana",false]') say('an old save, carried on with, does not start with learning off: ' + J(r)); await q.pp.close(); }
   /* 5 · the kept word */
@@ -337,7 +349,8 @@ if (require.main === module) (async () => { const F = nodeHalf(), args = process
    · any kept word is on; a scene left is not remembered; a scene remembered for good; a new game keeps learning on; nothing shut while
      engine/learn.js has not come; the choice put in the save; an ordinary page not written again.
    · asked of the engine as it stood before each was mended, and red: a row to a lesson that stayed on a page already open; a lesson's page under a
-     second name, or named by a number; two slips in a table that left a page open; a place used up by asking for it while learning was off.
+     second name, or named by a number; two slips in a table that left a page open; a place used up by asking for it while learning was off;
+     a scene closed on a phone to reach the button, and lost; the last player's place in a new game.
    · Tab leaves the card; the keyboard not given back to the button; an area with no lesson named; no smaller word on a phone; the button
      over the chip at its left.
    · every lesson on the school's page; Copy never back; the page left in the old language; a lesson's words written as markup.

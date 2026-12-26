@@ -2581,7 +2581,8 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Built.** A table a pack writes, `LEARN`, and one file that reads it, `engine/learn.js`, loaded for such a pack alone. In `engine/engine.js` there is one question, `lessonShut` (grep `ONE GATE FOR EVERY LESSON`), asked by
   everything that opens a page, names one or marks that somebody has one. It knows a page by its name and by being the same page under another name. A page open beside the room is written again when learning
   is turned on or off, if it has a part that goes with a lesson or a row that leads to one. A gate on the reader alone would have been enough to keep a lesson shut, and the mark over a head would still have promised one.
-- **Off in the middle of a scene.** Everybody goes back where he was, as on any Close. The step is remembered until the page is reloaded, used once, and never written on the device.
+- **Off in the middle of a scene.** Everybody goes back where he was, as on any Close. The step is remembered until the page is reloaded, used once, and never written on the device. On a phone the page lies over the button and has to be closed first, so the
+  step he closed is held until another page opens, and kept if learning is turned off before that.
 - **Start.** He is put on the open square nearest the person that somebody walking in can reach, beside them before in front of them, facing them, with the page beside the room. What was under way ends first, each as the engine
   ends it: a door shutting, the tram, the drone, a step, a motorbike's movement. A motorbike he was riding is left where it stands, or, where it would shut a door or a way, on the square it would have rolled back to (`bikeSwap("leave")`).
 - **The button has the keyboard after its card.** The engine gives the keyboard back to the world whenever a panel closes. Here it goes to the button, and to the world at the first step he takes, so Enter beside a person talks.

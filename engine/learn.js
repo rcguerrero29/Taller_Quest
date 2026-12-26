@@ -145,10 +145,10 @@ function lrFaults(D,land){const said=[],by=new Map(),gone=new Set(),whose=new Ma
 const LRLAND={worlds:WORLDS,page:id=>lrHas(DC(),id)&&!!DC()[id]&&typeof DC()[id].build==="function",stands:(id,who)=>WORLDS[id].npcs.some(n=>n.npc===who),
   open:(id,x,y)=>{const w=WORLDS[id],g=w&&w.grid[y]&&w.grid[y][x];return !!g&&!shutToPeople(g)&&g!=="N"&&!portalAt(id,x,y);}};
 /* `own`, each sound lesson's pages, to the lesson; `shut`, the pages of what was refused; `on`, the player's choice; `trails` and `pages`,
-   where somebody was when learning was turned off, until the page is reloaded; `parted`, the pages with a part that goes with a lesson */
+   where somebody was when learning was turned off, until the page is reloaded; `left`, where he was on the page he closed last; `parted`, the pages with a part that goes with a lesson */
 const LR=(()=>{const r=lrFaults(LEARN,LRLAND),by=Object.create(null),own=new Map();r.list.forEach(l=>{by[l.id]=l;lrPages(l).forEach(p=>own.set(p,l));});
   r.said.forEach(s=>mqwarn("learn",s.rule+": "+s.msg,true));let on=false;try{on=r.list.length>0&&localStorage.getItem(SK("learn"))==="1";}catch(e){}
-  return {list:r.list,areas:r.areas,places:r.places,order:r.order,said:r.said,by,own,shut:new Set(r.shut),on,trails:new Map(),pages:new Map(),parted:new WeakSet(),box:null};})();
+  return {list:r.list,areas:r.areas,places:r.places,order:r.order,said:r.said,by,own,shut:new Set(r.shut),on,trails:new Map(),pages:new Map(),left:{},parted:new WeakSet(),box:null};})();
 /* ---- THE GATE, as engine.js asks it (grep "ONE GATE FOR EVERY LESSON") ---- a page is named by its id, or handed over whole. A number is
    read as the word DOCS keeps it under, and the same page kept under a second name is still the lesson's */
 const lrPageOf=id=>{if(id==null)return null;if(typeof id!=="object"){id=String(id);if(LR.own.has(id)||LR.shut.has(id))return id;}
@@ -162,15 +162,22 @@ function learnHides(id){if(typeof id==="string"&&LR.by[id])return !LR.on;const n
 function learnParts(d,S){const R=learnRows(S);if(Array.isArray(S)&&S.some(s=>!!s&&typeof s==="object"&&(s.learn!==undefined||Array.isArray(s.docs)&&s.docs.some(k=>lrPageOf(k)!==null))))LR.parted.add(d);return R;}
 
 /* ---- WHERE HE WAS ---- a scene (engine/moments.js) opens again at the step it was left at, once, and a lesson of several pages at the
-   page. Nothing of it is kept on the device. An ordinary Close leaves nothing here, so the next time starts from the beginning, as ever */
+   page. Nothing of it is kept on the device. An ordinary Close and the next time starts from the beginning, as ever. But on a phone the
+   page lies over the button, so Close is the only way to it, and the card says that nothing is lost: so where he was on the page he closed
+   last is held (`left`) until another opens, and if learning is turned off before that, it is kept as if the page were still there. The
+   last step of a scene is a step like the others: his way back and the scene's start are on it */
 function learnTrail(id){const t=LR.trails.get(id);LR.trails.delete(id);return t||null;}
-function learnPage(id){const p=lrPageOf(id),l=p&&LR.own.get(p),k=l&&LR.pages.get(l.id);if(!k)return id;LR.pages.delete(l.id);return p===lrPages(l)[0]?k:id;}
-function lrLeave(){if($("reader").hidden)return;const p=lrPageOf(docCur),l=p&&LR.own.get(p),mine=docCur===LRSCHOOL||docCur===LRPLACES;
-  if(typeof MO!=="undefined"&&MO.now&&(l||LR.parted.has(docDef(docCur))))LR.trails.set(MO.now.m.id,MO.now.trail.slice());
-  if(l&&p!==lrPages(l)[0])LR.pages.set(l.id,p);
-  if(l||mine)$("docClose").click();}
+function learnPage(id){LR.left={};const p=lrPageOf(id),l=p&&LR.own.get(p),k=l&&LR.pages.get(l.id);if(!k)return id;LR.pages.delete(l.id);return p===lrPages(l)[0]?k:id;}
+const lrLesson=()=>{const p=lrPageOf(docCur);return p===null?null:LR.own.get(p)||null;};
+function lrWhere(){const l=lrLesson(),p=lrPageOf(docCur),N=typeof MO!=="undefined"?MO.now:null,w={};
+  if(N&&(l||LR.parted.has(docDef(docCur))))w.scene=[N.m.id,N.trail.slice()];if(l&&p!==lrPages(l)[0])w.page=[l.id,p];return w;}
+function lrKeep(w){if(w.scene)LR.trails.set(w.scene[0],w.scene[1]);if(w.page)LR.pages.set(w.page[0],w.page[1]);}
+function lrLeave(){const open=!$("reader").hidden;lrKeep(open?lrWhere():LR.left);
+  if(open&&(lrLesson()||docCur===LRSCHOOL||docCur===LRPLACES))$("docClose").click();LR.left={};}
+/* heard before Close itself, while the page and its scene are still there; a press the scene lets pass by (moments.js) closes nothing */
+$("reader").addEventListener("click",e=>{if(e.defaultPrevented||!e.target.closest("#docClose"))return;LR.left=LR.on?lrWhere():{};},true);
 /* a page that stays, with a part that comes or goes: written again where it stands */
-function lrAgain(){if($("reader").hidden||!docCur)return;if(kitNow){kitRepage();return;}if(!LR.parted.has(docDef(docCur)))return;
+function lrAgain(){if($("reader").hidden||!docCur)return;if(kitNow){kitRepage();return;}if(!LR.parted.has(docDef(docCur)))return;lrKeep(lrWhere());   /* a scene on it goes on at its step */
   const b=$("docBody"),sc=$("paperScroll"),y=sc?sc.scrollTop:0;b.replaceChildren();docRender(b,docSections(docCur)||[]);if(sc)sc.scrollTop=y;}
 
 /* ---- ON AND OFF ---- the one place it changes */
@@ -179,8 +186,8 @@ function learnSet(on){on=on===true&&LR.list.length>0;if(on===LR.on)return;if(!on
   lrAgain();
   lrButton();
   setWorldTag();if(!$("world").hidden){checkTalk();checkRead();}}
-/* a new game: whoever starts it starts with learning off */
-function learnNew(){LR.trails.clear();LR.pages.clear();learnSet(false);}
+/* a new game: whoever starts it starts with learning off, and with nobody's place. Turned off first, for that keeps the place of a page still open */
+function learnNew(){learnSet(false);LR.trails.clear();LR.pages.clear();LR.left={};}
 
 /* ---- WHAT THE PLAYER READS, in his own language ---- */
 const LRSAY=Object.freeze({
