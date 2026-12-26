@@ -318,6 +318,7 @@ function lrToMap(l){$("docClose").click();openMap();const d=lrMapAt(l);if(!d)ret
 function learnTongue(){lrButton();const p=$("learnP");if(p&&!p.hidden)lrCard();
   if(!$("reader").hidden&&(docCur===LRSCHOOL||docCur===LRPLACES)){$("docTitle").textContent=docTitle(docCur);const b=$("docBody");b.replaceChildren();docRender(b,docSections(docCur));}
 }
+$("docTitle").style.overflowWrap="anywhere";   /* a long name of a lesson, or of the second way, is a page's title too */
 (()=>{lrButton();const see=()=>{lrButton();lrCardPlace();};window.addEventListener("resize",see);
   if(typeof ResizeObserver==="function"){const o=new ResizeObserver(see);o.observe($("vp"));if($("status"))o.observe($("status"));}
   /* put away or written over: Copy and Download are back, but for a scene, which has them hidden too */
