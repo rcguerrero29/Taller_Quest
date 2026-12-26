@@ -104,8 +104,8 @@
        FAIL: the street with no BIKEAT, in a wide window: a frame of bk at noon makes 202 draw calls, and 201 on HEAD's engine, with the same plain figure in his place on both
      no body for him in a wide window:
        FAIL: the street with no BIKEAT, in a wide window: bk at noon: he stands as a body on one engine and not on the other, so the frame was not compared with the one on HEAD's engine
-     And for ANEW by version (sentence 25): a head made wider is red against the engine that first made it so (mq-v393), and let off against an older one; a shirt made
-     wider is red against both; nothing planted, the engine is green against one two versions back.
+     And for what the base never learned (anewSince, sentence 25): a head made wider is red against an engine that builds a head as a skull is and has the neck of now, and let off
+     against an older one; a shirt made wider is red against both; nothing planted, the engine is green against one two versions back.
    · 1: a material made where nothing is parked:
        FAIL: the pack as it ships: the hour washes 5 materials in lamp, and 4 on origin/main's engine
    · 1: built with no BIKEAT, at a parking of its own:
@@ -498,7 +498,7 @@
       touched them; and his hands go no deeper into the grips and the bar they hold than there (HELD). The widest body at the tallest
       goes at most 0.005 into the cover.
       On foot, standing and in the middle of a step, five bodies (jacket, apron, collar and tie, patterns) are corner by corner what the
-      engine before makes of them, his hands apart (test/lib/rider.js asks those) and but for what hangs from a joint a version newer than that engine makes anew on purpose (ANEW), before he rides; and once he is off again they are the same still, he wears the very pieces he was
+      engine before makes of them, his hands apart (test/lib/rider.js asks those) and but for what hangs from a joint this engine makes anew on purpose and that one never learned to (anewSince), before he rides; and once he is off again they are the same still, he wears the very pieces he was
       made with, and the graphics card holds as many geometries as before. His clothes changed while he rides, he sits as he would have
       sat down in them, clear of the same parts, and off again he is as he is in them on foot.
       Getting on and off at three heights, frame by frame: nothing jumps as he settles on the seat nor as he sets off from it (STILL);
@@ -548,6 +548,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
+const { unlearned } = require('./unread.js');   /* what a person is made of that the base's engine never learned */
 const { STREET, PREFIX, packOwnOut } = require('./bike-boot.js');   /* the test street and the boot's first lines that stand it, never copied */
 
 /* ── WHERE IT STANDS ON THE STREET, written here by hand ── */
@@ -557,13 +558,11 @@ const SPOT = { bk: [9, 6], bm: [7, 4] };
 /* the way the front faces at each turn, map x and map y, by hand (engine/engine.js, "THE MOTORBIKE PARKED IN A WORLD": 0 faces
    +y, down the rows; 1 -x; 2 -y; 3 +x); in 3D map x is x and map y is z */
 const FACE = [[0, 1], [-1, 0], [0, -1], [1, 0]];
-/* the joints whose pieces an engine makes otherwise than the one before it, on purpose (sentence 25), each under the version that first did: every other joint's are held
-   corner by corner to the base. A row counts only while the base is OLDER than its version, so it ends by itself, and a world that takes several versions at once (its base is
-   some steps back) is still held on all the rest. His hands and the end of the forearm inside them sentence 25 sets apart itself. The head and the neck: test/lib/heads.js holds them */
-const ANEW = { 'mq-v393': ['neck', 'head'], 'mq-v398': ['neck', 'head'] };
-const verOf = v => { const m = /^mq-v(\d+)$/.exec(v || ''); return m ? +m[1] : null; };
-/* the joints let off against a base of version v; a base whose version cannot be read lets off none */
-const anewSince = v => (verOf(v) === null ? [] : Object.keys(ANEW).filter(k => verOf(v) < verOf(k)).flatMap(k => ANEW[k]));
+/* the joints whose pieces this engine makes otherwise than the base, on purpose (sentence 25): what a person is made of that the base never learned (LEARNED, test/lib/unread.js),
+   and where his neck starts (NECKSTART), each asked of the base's own text; every other joint's are held corner by corner to the base. It ends by itself once the base has the
+   name, and a world that takes several steps at once is still held on all the rest. His hands and the end of the forearm inside them sentence 25 sets apart itself. The head
+   and the neck: test/lib/heads.js holds them */
+const anewSince = (old, now) => { const J = unlearned(old, now).flatMap(r => r.joints || []); return now.includes('NECKSTART') && !old.includes('NECKSTART') ? J.concat('neck', 'head') : J; };
 /* seated (sentence 13): the heights asked, the body's least, its middle and its most (the body's "height" choice), and how far his hips may sit
    above the seat (his pelvis, and a little more) and from where he sits across the ground, in squares: SEATBACK, a number for each of
    those heights, how far behind the middle of the seat that is, so his arms are not folded up (confirmed 2026-12-24) */
@@ -1678,8 +1677,7 @@ function recordFaults() {
 function baseEngine() {
   const i = process.argv.indexOf('--base'), named = i >= 0 && !!process.argv[i + 1], ref = named ? process.argv[i + 1] : 'origin/main';
   const git = f => execFileSync('git', ['-C', ROOT, 'show', ref + ':' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
-  let ver = null; try { ver = (/^const GAMEV="(mq-v\d+)"/m.exec(git('content/meridian/config.js')) || [])[1] || null; } catch (e) { /* read as no version: nothing is let off */ }
-  try { return { ref, ver, src: Object.fromEntries(['engine/engine.js', 'engine/engine3d.js'].map(f => [f, require('./resized.js').resized(f, git(f), fs.readFileSync(path.join(ROOT, f), 'utf8'))])) }; }   /* with the sizes a step changed on purpose */
+  try { return { ref, src: Object.fromEntries(['engine/engine.js', 'engine/engine3d.js'].map(f => [f, require('./resized.js').resized(f, git(f), fs.readFileSync(path.join(ROOT, f), 'utf8'))])) }; }   /* with the sizes a step changed on purpose */
   catch (e) { return { ref, why: String(e.stderr || e.message).split('\n')[0] }; }
 }
 const DICE0 = '(()=>{const g=crypto.getRandomValues.bind(crypto);let first=true;crypto.getRandomValues=a=>{if(first&&a instanceof Uint32Array&&a.length===1){first=false;a[0]=12345;return a;}return g(a);};})();';
@@ -1722,7 +1720,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
   catch (e) { F.push('engine/shapes.js gives no motorbike with its colourways (' + e.message + '), so nothing was asked'); return F; }
   if (NAMES.length !== 4) { F.push('the library\'s motorbike has ' + NAMES.length + ' colourway(s), and this check asks each of four'); return F; }
   const open = o => openPage(browser, file, boot, alone, o);
-  const B0 = baseEngine(), ANEW0 = anewSince(B0.ver);
+  const B0 = baseEngine(), ANEW0 = B0.src ? anewSince(...[f => B0.src[f], f => fs.readFileSync(path.join(ROOT, f), 'utf8')].map(q => q('engine/engine.js') + '\n' + q('engine/engine3d.js'))) : [];
   if (!B0.src) F.push('the base engine (' + B0.ref + ') could not be read (' + B0.why + '), so nothing was held to it: fetch it with `git fetch origin main`, or name one this checkout holds with --base <ref>');
   const errs = (nm, p) => { if (p.err.length) F.push(nm + ': the page threw: ' + p.err[0].split('\n')[0].slice(0, 200)); };
   const spots = Object.keys(SPOT).map(id => [id, SPOT[id][0], SPOT[id][1]]);
@@ -2317,7 +2315,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
               if (j >= 0) F.push(at + ', frame ' + (j + 1) + ' of ' + N + ' moves ' + what + sq(x.steps[j][t]) + ', and ' + sq(y.steps[j][t]) + ' on ' + B0.ref + '\'s engine: nothing jumps on the way (within ' + MORE[t] + ' of it)');
               (k === 'on' ? [0, 1, 2] : [N - 3, N - 2, N - 1]).forEach(j => { if (Math.abs(x.steps[j][t] - y.steps[j][t]) > SAME) F.push(at + ', on foot, frame ' + (j + 1) + ' of ' + N + ' moves ' + what + sq(x.steps[j][t]) + ', and ' + sq(y.steps[j][t]) + ' on ' + B0.ref + '\'s engine: that end is as it was'); }); });
             ['tail', 'stripe behind'].forEach(t => { if (!x.deep[t] || !y.deep[t]) F.push(at + ', ' + WHERE[t] + ' was not measured'); else if (x.deep[t].deep > Math.max(0, y.deep[t].deep) + SAME) F.push(at + ', his ' + x.deep[t].who + ' goes ' + sq(x.deep[t].deep) + ' into ' + WHERE[t] + ' on the way, and ' + sq(y.deep[t].deep) + ' on ' + B0.ref + '\'s engine: no further than there'); }); }));
-          if (F.length === before) said.push(nm + ': on foot, standing and stepping, before riding and after, ' + n + ' pieces of ' + r.foot.length + ' bodies the same as on ' + B0.ref + '\'s engine, corner by corner' + (anew.size ? ' (what hangs from his ' + [...anew].join(' and ') + ' is made anew on purpose, and is held to itself before and after he rides)' : '') + '; on the way on and off, the deepest into the cover behind the seat, and there: ' + m.out.map((o, i) => ['on', 'off'].map(k => o.h + ' ' + k + ' ' + sq(o[k].deep.tail.deep) + ' and ' + sq(q.m.out[i][k].deep.tail.deep)).join(', ')).join(', ')); } }
+          if (F.length === before) said.push(nm + ': on foot, standing and stepping, before riding and after, ' + n + ' pieces of ' + r.foot.length + ' bodies the same as on ' + B0.ref + '\'s engine, corner by corner' + (anew.size ? ' (NOT ASKED, the engine at ' + B0.ref + ' not knowing how this one makes it: what hangs from his ' + [...anew].join(' and ') + ', held to itself before and after he rides)' : '') + '; on the way on and off, the deepest into the cover behind the seat, and there: ' + m.out.map((o, i) => ['on', 'off'].map(k => o.h + ' ' + k + ' ' + sq(o[k].deep.tail.deep) + ' and ' + sq(q.m.out[i][k].deep.tail.deep)).join(', ')).join(', ')); } }
       if (F.length === before) said.push(nm + ': the least gap left, in squares, behind him and in front of him: ' + r.sat.map(o => { const g = ks => -Math.max(...ks.map(k => o.clear[k].deep)); return sq(g(['tail', 'stripe behind'])) + ' and ' + sq(g(['fairing', 'fairing_top', 'stripe in front', 'grip'])) + ' at ' + o.h; }).join(', ')); } }
   await drawn(browser); await S0.pp.close();
   /* ── 8 · COST, COUNT-ONLY ── */
