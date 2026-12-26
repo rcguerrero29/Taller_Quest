@@ -148,3 +148,34 @@ const LRLAND={worlds:WORLDS,page:id=>lrHas(DC(),id)&&!!DC()[id]&&typeof DC()[id]
 const LR=(()=>{const r=lrFaults(LEARN,LRLAND),by=Object.create(null),own=new Map();r.list.forEach(l=>{by[l.id]=l;lrPages(l).forEach(p=>own.set(p,l));});
   r.said.forEach(s=>mqwarn("learn",s.rule+": "+s.msg,true));let on=false;try{on=r.list.length>0&&localStorage.getItem(SK("learn"))==="1";}catch(e){}
   return {list:r.list,areas:r.areas,places:r.places,order:r.order,said:r.said,by,own,shut:new Set(r.shut),on,trails:new Map(),pages:new Map(),parted:new WeakSet(),box:null};})();
+/* ---- THE GATE, as engine.js asks it (grep "ONE GATE FOR EVERY LESSON") ---- a page is named by its id, or handed over whole */
+const lrPageOf=id=>{if(typeof id==="string")return LR.own.has(id)||LR.shut.has(id)?id:null;if(!id||typeof id!=="object")return null;
+  return [...LR.own.keys(),...LR.shut].find(k=>lrHas(DC(),k)&&DC()[k]===id)||null;};
+function learnShut(id){const p=lrPageOf(id);return p!==null&&!(LR.on&&LR.own.has(p));}
+/* a section, or a line somebody says, that goes with a lesson: with learning off it is left out, and with a lesson that is not there, always */
+const LRLOST=new Set();
+function learnHides(id){if(typeof id==="string"&&LR.by[id])return !LR.on;const n=lrShow(id);
+  if(!LRLOST.has(n)&&LRLOST.size<LRSAID){LRLOST.add(n);if(!LR.shut.has(id))mqwarn("learn","id: a page's part goes with the lesson "+n+", which is not there",true);}return true;}
+function learnParts(d,S){const R=learnRows(S);if(Array.isArray(S)&&S.some(s=>!!s&&typeof s==="object"&&s.learn!==undefined))LR.parted.add(d);return R;}
+
+/* ---- WHERE HE WAS ---- a scene (engine/moments.js) opens again at the step it was left at, once, and a lesson of several pages at the
+   page. Nothing of it is kept on the device. An ordinary Close leaves nothing here, so the next time starts from the beginning, as ever */
+function learnTrail(id){const t=LR.trails.get(id);LR.trails.delete(id);return t||null;}
+function learnPage(id){const p=lrPageOf(id),l=p&&LR.own.get(p),k=l&&LR.pages.get(l.id);if(!k)return id;LR.pages.delete(l.id);return p===lrPages(l)[0]?k:id;}
+function lrLeave(){if($("reader").hidden)return;const p=lrPageOf(docCur),l=p&&LR.own.get(p),mine=docCur===LRSCHOOL||docCur===LRPLACES;
+  if(typeof MO!=="undefined"&&MO.now&&(l||LR.parted.has(docDef(docCur))))LR.trails.set(MO.now.m.id,MO.now.trail.slice());
+  if(l&&p!==lrPages(l)[0])LR.pages.set(l.id,p);
+  if(l||mine)$("docClose").click();}
+/* a page that stays, with a part that comes or goes: written again where it stands */
+function lrAgain(){if($("reader").hidden||!docCur)return;if(kitNow){kitRepage();return;}if(!LR.parted.has(docDef(docCur)))return;
+  const b=$("docBody"),sc=$("paperScroll"),y=sc?sc.scrollTop:0;b.replaceChildren();docRender(b,docSections(docCur)||[]);if(sc)sc.scrollTop=y;}
+
+/* ---- ON AND OFF ---- the one place it changes */
+function learnSet(on){on=on===true&&LR.list.length>0;if(on===LR.on)return;if(!on)lrLeave();LR.on=on;
+  if(on)mqStore(SK("learn"),"1");else try{localStorage.removeItem(SK("learn"));}catch(e){}
+  lrAgain();
+  setWorldTag();if(!$("world").hidden){checkTalk();checkRead();}}
+/* a new game: whoever starts it starts with learning off */
+function learnNew(){LR.trails.clear();LR.pages.clear();learnSet(false);}
+const LRSCHOOL={},LRPLACES={};
+if(!$("hud").hidden){setWorldTag();if(!$("world").hidden)checkTalk();}   /* the world was up before this file came: said again, now that it can be answered */
