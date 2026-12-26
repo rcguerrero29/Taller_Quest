@@ -2554,3 +2554,19 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Checked.** `test/lib/walkin-doorway.js`, new, five sentences. Four in plain node, about five seconds: the rules, the way in, each mark read against a picture drawn by hand, the name. One on the game's page.
   The faults planted, each in a copy, are at its foot.
 - **Still to be seen.** The flat cameras draw no front of any shop, so no doorway. On a middling colour, an amber, the pale mark stands out 2.4 to 1: read, and less sharp than on red or green.
+
+### 2026-12-26 · a building's shape is kept, so riding back does not stop the picture (mq-v404)
+
+- **What was missing.** The 3D view builds a scene again from nothing whenever something in it may have changed: he rides in on the motorbike, a season is picked, a tree changes its look. In a street of 26
+  buildings laid from outlines that took over a second of the processor's time, and the picture stood still for it. Nine tenths went into the building fronts, which had not changed.
+- **What is kept.** A building's three lists of points: walls and front, window glass, lights (grep `A BUILDING'S SHAPE, KEPT` in `engine/engine3d.js`). Its meshes, materials and tags are still new each time, so glass
+  while he is behind it and bare while he is in its shop end with the scene, as before. A shop walked into, its doors, doorway and sign, is made each time as it was.
+- **What decides that a kept shape still serves.** Everything one is worked out from: all the outline says, letter for letter (corners, height, colours, roof, each piece with its name, awning and display, each shop cut out of it), and the
+  theme's own colour with dark or light. The season, the hour, the camera and where he stands reach no shape.
+- **How long.** Worn by a scene, the shapes cost nothing more. Once no scene wears them they go after ten minutes, or at once in another theme; and those of all worlds together are held to 128 MB, the world left longest ago going first. One
+  world's alone may be larger. The 26 buildings come to 101.5 MB. The graphics card holds none while he is away.
+- **Measured** in the processor's time of the frame that builds, on a machine with no graphics card. Riding in: 1,221 and 1,130 ms before, 133 and 105 after. A season picked: 1,374 and 1,248, then 96 and 100. A tree's change: 1,245 and
+  1,644, then 96 and 96. **The first ride in after the page opens is not helped** (1,422 and 1,483), nor the first in another theme.
+- **Nothing else moved.** In that street, beside the engine before it, fourteen states (four places, in and before two shops, two themes, dark, no season, summer, a winter night) are the same picture and the same pieces to the last bit.
+- **Checked.** `test/lib/kept-fronts.js`, new, seven sentences: two in plain node, five on a page, a lost graphics context among them. The 33 faults planted, each in a copy, are at its foot.
+- **Still to be seen.** No laptop or phone was timed here.

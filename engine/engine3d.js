@@ -257,7 +257,8 @@ function t3Trim(){
   const now=String(T3.dirty),stale=[];
   T3CACHE.forEach((e,k)=>{if(k.slice(k.lastIndexOf("|")+1)!==now)stale.push(k);});
   stale.forEach(k=>{const e=T3CACHE.get(k);T3CACHE.delete(k);t3Park(e);});
-  while(T3CACHE.size>T3CACHE_MAX){const k=T3CACHE.keys().next().value,e=T3CACHE.get(k);T3CACHE.delete(k);t3Park(e);}}
+  while(T3CACHE.size>T3CACHE_MAX){const k=T3CACHE.keys().next().value,e=T3CACHE.get(k);T3CACHE.delete(k);t3Park(e);}
+  if(T3KEPT.size)t3KeptGo(performance.now());}   /* the buildings' shapes that no scene wears now (grep "A BUILDING'S SHAPE, KEPT") */
 function t3Reuse(key){
   const e=T3CACHE.get(key);if(!e||!e.grp)return false;
   if(T3.group&&T3.group!==e.grp){T3.scene.remove(T3.group);t3WalkLeave(T3.group);}
@@ -1480,8 +1481,49 @@ function t3Skin(L,bare){const out={pos:[],nor:[],col:[]};L.forEach(q=>{const B=t
     for(let i=0;i<B.pos.length;i+=9){const k=q.skin==="up"?(B.nor[i+1]+B.nor[i+4]+B.nor[i+7]>-1.2||B.nor[i]*ux+B.nor[i+2]*uz>0.7):B.nor[i]*ux+B.nor[i+2]*uz>0.9;
       if(k)for(let j=i;j<i+9;j++){out.pos.push(B.pos[j]);out.nor.push(B.nor[j]);out.col.push(B.col[j]);}}});
   return out;}
+/* A BUILDING'S SHAPE, KEPT (mq-v404, 2026-12-26; test/lib/kept-fronts.js). A scene is built again from nothing whenever something in
+   it may have changed: he rides into it, a season is picked, a tree turns. Nine tenths of the time that took was these buildings,
+   which had not changed. So what is slow to work out, a building's three lists of points (its walls and front, its glass, its lights),
+   is kept, and a scene built again stands them once more. Its meshes, its materials and its tags are new each time, as they always were,
+   so whatever is done to a standing building (glass while he is behind it, bare while he is in its shop, the hour's light) ends with it.
+     WHAT DECIDES whether a kept shape still serves: all that a shape is worked out from, and nothing else goes into one.
+       - the whole of what the outline says (t3KeptSays): its corners, height, colours and roof, every piece of its fronts with its
+         kind, colours, name, awning and window display, and every shop walked into, whose block and doorway are cut out of it. It is
+         compared letter for letter, so a building changed in any way is another building, and so is one of another world;
+       - the colour theme (t3KeptTint): the one colour everything is mixed toward, and whether by day's or by dark's share, for every
+         colour passes through `tc` (engine.js) as the shape is worked out. A palette of the player's own is told by its colour, not its name.
+       The season, the hour, the day, the camera and where he stands reach no shape. A shop walked into is no part of its building's shape
+       and is not kept: it is made as it always was (t3WalkIns), its doors too.
+     HOW LONG. While a scene wears them they cost nothing: they are the scene's own. Once the last scene that wore a world's is gone:
+       - they go after T3KEEP.away thousandths of a second (ten minutes), or as soon as the theme is another;
+       - of several worlds' all that is worn by no scene comes to T3KEEP.most bytes at most, and past it the world left longest ago goes
+         first; one world's alone may be larger. So however many worlds he rides between, never more than that is held beside the scenes.
+     THE GRAPHICS CARD holds none of it while no scene does: t3Park frees it there as it always did, and the library sends it up again
+       when it is next drawn; the same after a card that lost everything, for the points are here and not only there.
+   A world with no building keeps nothing and asks nothing. */
+const T3KEEP=Object.freeze({away:600000,most:128e6}),T3KEPT=new Map();   /* by world: {tint, by: what an outline says -> {geo,glass,lit}, bytes, grp: the newest scene that wears them, null once it is gone, at: when it went} */
+let t3KeptTimer=0;
+const t3KeptTint=()=>tintCol?tintCol+(tintDark?" dark":" light"):"",t3KeptSays=o=>JSON.stringify(o);
+/* asked after every build, once the scenes that are done with are parked, and by itself when the oldest is due */
+function t3KeptGo(now){const tint=t3KeptTint(),worn=new Set([...T3CACHE.values()].map(e=>e.grp)),L=[];let all=0;clearTimeout(t3KeptTimer);
+  T3KEPT.forEach((e,id)=>{if(worn.has(e.grp))return;if(e.grp){e.grp=null;e.at=now;}
+    if(e.tint!==tint||now-e.at>=T3KEEP.away)T3KEPT.delete(id);else{L.push([id,e]);all+=e.bytes;}});
+  L.sort((a,b)=>a[1].at-b[1].at);while(all>T3KEEP.most&&L.length>1){const[id,e]=L.shift();T3KEPT.delete(id);all-=e.bytes;}
+  if(L.length)t3KeptTimer=setTimeout(()=>t3KeptGo(performance.now()),Math.max(0,L[0][1].at+T3KEEP.away-now)+50);}
 function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.length)return;
-  L.forEach((o,i)=>{const P=o.pts,n=P.length,h=o.h,pos=[],nor=[],col=[];
+  const tint=t3KeptTint(),was=T3KEPT.get(world),by=new Map();let bytes=0;
+  L.forEach((o,i)=>{const says=t3KeptSays(o),K=was&&was.tint===tint&&was.by.get(says)||t3OutlineShape(o);by.set(says,K);
+    [K.geo,K.glass,K.lit].forEach(g=>{if(g)Object.values(g.attributes).forEach(a=>{bytes+=a.array.byteLength;});});
+    const mat=new THREE.MeshLambertMaterial({vertexColors:true});T3.tintables.push(mat);
+    const m=new THREE.Mesh(K.geo,mat);m.userData={outline:i,building:true};m.t3Top=o.h+olRise(o);grp.add(m);
+    /* a window display's glass and its light (grep "THE WINDOW DISPLAYS"): children of the building, like a tile's glass */
+    const kid=(g,mt,tag)=>{const k=new THREE.Mesh(g,mt);k.userData=tag;m.add(k);};
+    if(K.glass){const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false});T3.tintables.push(gm);
+      kid(K.glass,gm,{glass:true,a:T3DSP.ga});}
+    if(K.lit)kid(K.lit,new THREE.MeshBasicMaterial({vertexColors:true}),{lit:true});});   /* not a tintable: the night does not dim it */
+  T3KEPT.set(world,{tint,by,bytes,grp,at:0});}   /* only what stands here now: a building that is gone or changed takes its old shape with it */
+/* the shape of the outline `o`, worked out from nothing: {geo, glass, lit}, the last two null where it has none */
+function t3OutlineShape(o){const P=o.pts,n=P.length,h=o.h,pos=[],nor=[],col=[];
     const cw=new THREE.Color(tc(o.wall)),cf=new THREE.Color(tc(shadeHex(o.wall,-0.25))),cc=new THREE.Color(tc(o.cap));
     const tri=(a,b,c,nv,ca,cb2,cc2)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
       const k=(uy*vz-uz*vy)*nv[0]+(uz*vx-ux*vz)*nv[1]+(ux*vy-uy*vx)*nv[2];   /* wound to face the way its normal points */
@@ -1516,15 +1558,10 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
     geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
     geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
-    const mat=new THREE.MeshLambertMaterial({vertexColors:true});T3.tintables.push(mat);
-    const m=new THREE.Mesh(geo,mat);m.userData={outline:i,building:true};m.t3Top=h+olRise(o);grp.add(m);
-    /* a window display's glass and its light (grep "THE WINDOW DISPLAYS"): children of the building, like a tile's glass */
-    const kid=(parts,mt,tag)=>{const B=t3BakeParts(parts,tc,null),g=new THREE.BufferGeometry();
+    const kid=parts=>{if(!parts.length)return null;const B=t3BakeParts(parts,tc,null),g=new THREE.BufferGeometry();
       g.setAttribute("position",new THREE.Float32BufferAttribute(B.pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(B.nor,3));
-      g.setAttribute("color",new THREE.Float32BufferAttribute(B.col,3));const k=new THREE.Mesh(g,mt);k.userData=tag;m.add(k);};
-    if(glassP.length){const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false});T3.tintables.push(gm);
-      kid(glassP,gm,{glass:true,a:T3DSP.ga});}
-    if(litP.length)kid(litP,new THREE.MeshBasicMaterial({vertexColors:true}),{lit:true});});}   /* not a tintable: the night does not dim it */
+      g.setAttribute("color",new THREE.Float32BufferAttribute(B.col,3));return g;};
+    return {geo,glass:kid(glassP),lit:kid(litP)};}
 /* ═══════════ A SHOP WALKED INTO, IN 3D (mq-v400; engine.js, grep "A SHOP WALKED INTO") ═══════════
    Such a shop is no part of its building's one mesh: its whole block is cut out of the building (its side, its flat top, its low
    wall and the trim along it: t3WalkCut, t3WalkRuns), and it stands there as a thing of its own, a group in the scene, so it alone
