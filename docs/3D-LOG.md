@@ -2573,3 +2573,17 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Checked.** `test/lib/visitors.js`, new, six sentences: the rules in plain node, the rest on a page of its own, the frames of walking in and out asked one by one, eight looks painted light and full and compared patch by
   patch. The faults planted, each in a copy, are at its foot.
 - **Still to be seen.** A light one shows no sign of what they are busy with. Behind the glass a shop shows them in the glass's own light. No laptop or phone was timed.
+
+### 2026-12-26 · learning, turned on by the player (mq-v405)
+
+- **Asked.** Lessons that show only when they are wanted. A small button at the top beside the map turns learning on and off; off is how everybody starts, and then no lesson shows anywhere. On, there are
+  two ways: a school, step by step, and the places themselves, in any order. Nothing is locked, turning it off loses nothing, and any world can have it.
+- **Built.** A table a pack writes, `LEARN`, and one file that reads it, `engine/learn.js`, loaded for such a pack alone. In `engine/engine.js` there is one question, `lessonShut` (grep `ONE GATE FOR EVERY LESSON`), asked by
+  everything that opens a page, names one or marks that somebody has one. A gate on the reader alone would have been enough to keep a lesson shut, and the mark over a head would still have promised one.
+- **Off in the middle of a scene.** Everybody goes back where he was, as on any Close. The step is remembered until the page is reloaded, used once, and never written on the device.
+- **Start.** He is put on the open square nearest the person that somebody walking in can reach, beside them before in front of them, facing them, with the page beside the room. What was under way ends first, each as the engine
+  ends it: a door shutting, the tram, the drone, a step, a motorbike's movement. A motorbike he was riding is left where it stands, or, where it would shut a door or a way, on the square it would have rolled back to (`bikeSwap("leave")`).
+- **The button has the keyboard after its card.** The engine gives the keyboard back to the world whenever a panel closes. Here it goes to the button, and to the world at the first step he takes, so Enter beside a person talks.
+- **Checked.** `test/lib/learn.js`, new: twelve rules in plain node on 80 plants, then a village and an island in a browser. The gate was asked of the engine before it, and was red on 24 lines. Its faults, planted each in a copy, are at its foot.
+- **Not done.** The mark on the ground before a door, the card a hard place opens with, and somebody who keeps the school's page: the table holds what they need, and nothing shows it yet. On a phone the word on
+  the button gives way to the book alone where the place's own chip is long. Nothing here declares a lesson.

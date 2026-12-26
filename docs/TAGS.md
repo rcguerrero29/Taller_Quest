@@ -682,6 +682,9 @@ helper, and the person who hits it will be reading their content files, not `san
 - **Registered 2026-12-25 — `walk` on a shop piece, and the reserved letter `⊡`** (mq-v400). `⊡` is stamped only on the squares the
   furniture of a shop walked into stands on, and drawn in the flat cameras as floor with the thing on it (plain floor on the map); its open squares stay plain floor. A world
   that lays no such shop gets no `⊡` in any row.
+- **Registered 2026-12-26 — `LEARN`** (mq-v405; the inventory row above). Which pages of a pack are lessons, and the areas, minutes, places and order they
+  are listed by. An area is the pack's own name and no list of the engine's; `learn:"<lesson id>"` on a section of a page or on a line of `chat` says that part goes with the lesson.
+  There is no key that locks a lesson, and none that says a player has done one.
 - **Registered 2026-12-26 — `doorway` on the `walk` of a shop walked into** (mq-v403). A painted doorway, `{c, mark}`, and nothing but a look: it stamps no square and
   opens no way. A mark is a name on the list, never a drawing or an address.
 - **Registered 2026-12-26 — `VISITTAKE`** (mq-v403; the inventory row above). A list of worlds, `const VISITTAKE=["yard"];`, whose visitors, the people added while the game

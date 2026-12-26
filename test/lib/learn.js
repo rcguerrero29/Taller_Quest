@@ -1,7 +1,7 @@
 'use strict';
 /* LEARNING, TURNED ON BY THE PLAYER — the check (engine/learn.js, and the one gate engine/engine.js asks; mq-v405).
 
-   Run alone: `node test/lib/learn.js` asks the rules, in plain node; `--index <shell>` asks the browser half too. The browser half
+   Run alone: `node test/lib/learn.js` asks the rules, in plain node; `--index <shell>` asks the browser half too (`--only gate`, or plain, card, pages, start, asks one part of it). The browser half
    is also called from test/engine.smoke.js, in the part `rest`. Every lesson, room and person here is this check's own.
 
    IN PLAIN NODE. The rules are cut out of engine/learn.js between its two marks:
@@ -11,6 +11,30 @@
    c. NOTHING IN THE TABLE IS EVER RUN: a function, a getter, a class's object, each refused unrun.
    d. A TABLE THAT CANNOT BE READ AT ALL leaves no lesson, and still names every page it can, to be shut.
    e. THE FILE HAS NO CLOCK OF ITS OWN, NO WIRE AND NO MARKUP in it, and is written by engine/boot.js for a pack that declares LEARN alone.
+
+   IN A BROWSER, in a village of this check's own (a lane, a bakery, a clinic), and then on an island that has nothing to do with it:
+   1. A PACK THAT KEEPS NO TABLE has no button and never asks for engine/learn.js.
+   2. A NEW PLAYER, AND AN OLD SAVE, start with learning off.
+   3. OFF, NO LESSON'S PAGE OPENS: not from its person, a paper, a row on another page, a page handed over, or asked for by name.
+   4. OFF, NOBODY OFFERS ONE: no mark over a head, on the map or on the place's name; and nobody's own page, paper or line has gone.
+      On, every one of those is there: the same list is asked both times, so a road that was never there would be told.
+   5. ANY KEPT WORD BUT 1 IS OFF, and none of it is on the page or in the log. A device that keeps nothing still turns on.
+   6. TURNED OFF IN THE MIDDLE OF A SCENE, everybody is where he was; on again, the same step at the same time, once. A lesson of two
+      pages opens at the page he was on; an ordinary page stays, without its lesson part.
+   7. NO SAVE, PASS, COPIED PAGE OR REPORT says whether learning is on.
+   8. ONE BAD LESSON AMONG THREE is refused alone and its page stays shut, on or off; so do all pages of a table that cannot be read,
+      and of one whose engine/learn.js never came.
+   9. THE BUTTON stands beside the map's, touching nothing, with its word at 390 and over, off and on, in both languages, and in full screen.
+   10. THE CARD fits whole, at 1440, 1280, 390 and 320 wide, says its words in both languages, keeps Tab inside it, and the keys walk nobody
+      under it. Escape and the cross put it down, learning on, the keyboard on the button. Its last button turns learning off and says so.
+   11. THE SCHOOL'S PAGE has the lessons in the school's order, and THE PLACES' PAGE by area, word for word; nothing runs off either; neither
+      offers to copy itself, and the next page has its Copy back. An area with no lesson is named nowhere. Words are text, never markup.
+   12. ON THE ISLAND there are its own people and places and nobody else's: no school, the engine's name for the second way, no map button on
+      a row, for no map shows it.
+   13. START puts him in the lesson's own room, on open floor beside its person and facing them, the page open and the room in view: from another
+      place, from across the room, from the middle of a step, from a shutting door, and from the motorbike, which is left where it shuts nothing.
+      Beside them already, he does not move. Full screen stays.
+   14. SHOW ON THE MAP puts the page away and opens the map with its flag where the lesson is; nobody is moved, and the flag goes when he is there.
 
    PLANTED: see the foot of this file. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -101,7 +125,7 @@ const PREFIX = `;(function(S){if(!S)return;
 if(typeof DOCS==="undefined")window.DOCS={};var P=function(en,es,b){return {title:{en:en,es:es},build:b};},T=function(t){return function(){return [{p:t}];};};
 if(S.moments){if(typeof LINES==="undefined")window.LINES={v:1,sets:[],lines:[]};LINES.sets.splice(0,LINES.sets.length);LINES.lines.splice.apply(LINES.lines,[0,LINES.lines.length].concat(S.lines.lines));window.MOMENTS={v:1,list:S.moments};
 DOCS["first-loaf"]=P("The first loaf","El primer pan",function(){return momentDoc("toaster");});DOCS["first-loaf"].beside=true;}
-DOCS["throat-page"]=P("A sore throat","Dolor de garganta",function(){return [{p:"Throat, page one."},{docs:["throat-two"]}];});DOCS["throat-two"]=P("The second page","La segunda página",T("Throat, page two."));
+DOCS["throat-page"]=P("A sore throat","Dolor de garganta",function(){return [{p:"Throat, page one."},{docs:["throat-two"]}];});DOCS["throat-page"].beside=true;DOCS["throat-two"]=P("The second page","La segunda página",T("Throat, page two."));
 DOCS["good-morning"]=P("Good morning","Buenos días",T("Good morning, page."));DOCS["tie-a-knot"]=P("Tie a knot","Hacer un nudo",T("A knot."));DOCS.lost=P("Lost","Perdido",T("Nobody reads this."));
 DOCS.leorder=P("Order book","Libro de pedidos",function(){return [{h:"Orders"},{p:"Twelve rolls."},{learn:"good-morning",p:"How to say good morning."},{learn:"ghost",p:"A part of nothing."},{docs:["good-morning","leplain"]}];});DOCS.leplain=P("Prices","Precios",T("Prices."));
 Object.keys(S.rooms).forEach(function(w){WORLD_DEFS[w]=S.rooms[w];PORTALS[w]=S.doors[w];WNPC[w]={};["en","es"].forEach(function(l){if(UI[l]&&UI[l].locs)UI[l].locs[w]=S.name[w][l];});
@@ -140,7 +164,7 @@ async function gateHalf(H, F) { const say = m => F.push(m), world = VILLAGE();
     L.forEach(k => { docOpen(k); if (sh()) R.push('opened ' + k); shut(); docOpen(DOCS[k]); if (sh()) R.push('handed ' + k); shut(); if (docSections(k)) R.push('sections ' + k); if (docMarkdown(k)) R.push('copied ' + k); });
     const at = (w, x, y) => { world = w; px = fx = x; py = fy = y; held = null; moving = false; setWorldTag(); checkTalk(); checkRead(); };
     [['lelane', 3, 3, 'lebeto'], ['lebakery', 8, 3, 'leana'], ['leclinic', 4, 2, 'leluz']].forEach(([w, x, y, who]) => { at(w, x, y); const n = WORLDS[w].npcs.find(q => q.npc === who), tb = document.getElementById('talk'); if (hasSay(n)) R.push('a mark over ' + who); if (markOf(n) === 'read') R.push('on the plan ' + who); if (svcKind(who, n) === 'doc') R.push('served by ' + who); if (/“/.test(tb.textContent)) R.push('named by ' + who);
-      if (tb.hidden) R.push('NOBODY to talk to at ' + who); const real = DICE.roll; DICE.roll = () => 0; tb.click(); DICE.roll = real; if (sh()) R.push('talked open ' + who); shut(); const L2 = (typeof learnRows === 'function' ? learnRows : a => a)((T().chat || {})[who] || []); if (L2.some(l => l.t === 'Learn with me.')) R.push('a line of ' + who); if (!L2.some(l => /^Just /.test(l))) R.push('NO line of his own ' + who); });
+      if (tb.hidden) R.push('NOBODY to talk to at ' + who); const real = DICE.roll; DICE.roll = () => 0.99; tb.click(); DICE.roll = real; if (/Learn with me/.test(document.getElementById('toast').textContent)) R.push('said by ' + who); if (sh()) R.push('talked open ' + who); shut(); const L2 = (typeof learnRows === 'function' ? learnRows : a => a)((T().chat || {})[who] || []); if (L2.some(l => l.t === 'Learn with me.')) R.push('a line of ' + who); if (!L2.some(l => /^Just /.test(l))) R.push('NO line of his own ' + who); });
     at('lelane', 7, 4); const rd = document.getElementById('read'); if (!rd.hidden) R.push('a paper'); if (readMarks().some(r => r.doc === 'good-morning')) R.push('a paper\'s mark'); if (/❗/.test(document.getElementById('worldTag').textContent) !== true) R.push('NO mark on the tag for Rosa');
     at('lelane', 12, 3); if (rd.hidden || !/Order|Libro/.test(rd.textContent)) R.push('NO paper of the shop\'s own');
     at('lelane', 10, 3); if (!hasSay(WORLDS.lelane.npcs.find(q => q.npc === 'lerosa'))) R.push('NO mark over Rosa'); document.getElementById('talk').click(); const t = document.getElementById('docBody').textContent; if (!sh() || !/Twelve rolls/.test(t) || !/Prices|Precios/.test(t)) R.push('NO page of Rosa\'s own'); if (/How to say/.test(t)) R.push('a part of Rosa\'s page'); if (/A part of nothing/.test(t)) R.push('a part of nobody\'s lesson'); if ([...document.querySelectorAll('#docBody button')].some(b => /Good morning|Buenos/.test(b.textContent))) R.push('a row of Rosa\'s page'); if (/How to say|Good morning/.test(docMarkdown('leorder'))) R.push('copied in Rosa\'s page'); shut();
@@ -171,6 +195,8 @@ async function gateHalf(H, F) { const say = m => F.push(m), world = VILLAGE();
   /* a new game */
   await put(() => { document.getElementById('docClose').click(); }); await put(() => { document.getElementById('begin').click(); }); if (await put(() => LR.on || localStorage.getItem(SK('learn')) !== null)) say('a new game does not start with learning off');
   clean(F, 'in the village', p, 1); if (!p.said.some(s => /goes with the lesson "ghost", which is not there/.test(s))) say('a part that goes with a lesson that is not there is not said once'); await pp.close();
+  /* 2 · an old save, and one somebody wrote learning into */
+  { const run = 'localStorage.setItem(((typeof STOREPFX==="string"&&STOREPFX)||"mq")+"1",JSON.stringify({n:"Ana",w:"lelane",px:7,py:4,d:[],v:2,hairV:2,learn:"1",learning:true}));\n', q = await open(H, { world: VILLAGE(), run }), r = await q.pp.evaluate(() => { document.getElementById('continueBtn').click(); return [heroName, LR.on]; }); if (J(r) !== '["Ana",false]') say('an old save, carried on with, does not start with learning off: ' + J(r)); await q.pp.close(); }
   /* 5 · the kept word */
   for (const w of ['1', 'true', 'on', '1 ', '01', '{"on":1}', '<img src=x onerror=alert(1)>', '']) { const q = await open(H, { world: VILLAGE(), kept: w }), r = await q.pp.evaluate(() => [LR.on, (docOpen('good-morning'), !document.getElementById('reader').hidden), document.documentElement.outerHTML, JSON.stringify(mqLog)]); if (r[0] !== (w === '1') || r[1] !== (w === '1')) say('the kept word ' + J(w) + ' turns learning ' + (r[0] ? 'on' : 'off')); if (w.length > 4 && (r[2].includes(w) || r[3].includes('onerror') || q.said.some(s => s.includes(w)))) say('the odd word kept on the device is shown or logged: ' + w); clean(F, 'with ' + J(w) + ' kept,', q); await q.pp.close(); }
   { const run = 'const G=Storage.prototype.getItem,S=Storage.prototype.setItem;Storage.prototype.getItem=function(k){if(/learn$/.test(k))throw new Error("no");return G.call(this,k);};Storage.prototype.setItem=function(k,v){if(/learn$/.test(k))throw new Error("no");return S.call(this,k,v);};\n'; const q = await open(H, { world: VILLAGE(), run }); const r = await q.pp.evaluate(() => { const a = LR.on; learnSet(true); docOpen('good-morning'); return [a, LR.on, !document.getElementById('reader').hidden]; }); if (J(r) !== '[false,true,true]') say('a device that keeps nothing does not start off, and turn on until the page is closed: ' + J(r)); clean(F, 'on a device that keeps nothing,', q, 1); await q.pp.close(); }
@@ -228,7 +254,7 @@ async function pagesHalf(H, F) { const say = m => F.push(m);
       s: ['first-loaf: 1. El primer pan / Pedir pan, por favor. / La panadería · 4 min [Empezar | Empezar: 1. El primer pan]', 'sore-throat: 2. Dolor de garganta / Decir dónde duele &amp; &lt;b&gt;por qué&lt;/b&gt;. / La clínica · 6 min [Empezar | Empezar: 2. Dolor de garganta]'],
       p: ['first-loaf: La panadería / El primer pan: pedir pan, por favor. 4 min.', 'good-morning: La calle / Buenos días: saludar a un vecino. 3 min.', 'sore-throat: La clínica / Dolor de garganta: decir dónde duele &amp; &lt;b&gt;por qué&lt;/b&gt;. 6 min. / Al principio puede costar un poco. Lo que ayuda: El primer pan, Buenos días.'], map: 'Ver en el mapa' } };
   for (const w of [1280, 390, 320]) for (const lg of ['en', 'es']) { const at = 'at ' + w + ' in ' + lg + ', ', S = WANT[lg], O = WANT[lg === 'en' ? 'es' : 'en'], p = await open(H, { world: VILLAGE(), w, h: w === 320 ? 568 : 800, lang: lg }), { pp } = p, put = (f, a) => pp.evaluate(f, a); await put(() => docOpen('leplain')); const before = (await put(PAGE)).copy; await put(() => document.getElementById('docClose').click());
-    const PL_ = S.p.map(r => r + ' []');
+    const PL_ = S.p.map(r => { const place = r.slice(r.indexOf(': ') + 2).split(' / ')[0]; return r + ' [' + S.map + ' | ' + S.map + ': ' + place + ']'; });
     const fits = (g, how) => { if (g.off || g.l < 0 || g.r > w || g.small || g.marks) say(at + how + ' something runs off it, is too small to press, or is markup: ' + J([g.off, g.l, g.r, g.small, g.marks])); if (g.beside !== (w >= 1160)) say(at + how + ' does not stand where a page beside the world does'); if (/true/.test(g.copy)) say(at + how + ' offers to copy itself: ' + g.copy); };
     await put(WAY, 1); await pp.waitForTimeout(80); let g = await put(PAGE); if (!g) { say(at + 'the first way opens no page'); await pp.close(); continue; } if (g.title !== S.school || g.lead !== S.lead || J(g.rows) !== J(S.s)) say(at + 'the school\'s page says ' + J(g)); if (!/^(Start|Empezar)$/.test(g.focus)) say(at + 'the keyboard is not on the first Start, but on ' + g.focus); fits(g, 'the school\'s page');
     await put(o => { lang = o; applyLang(); }, lg === 'en' ? 'es' : 'en'); g = await put(PAGE); if (g.title !== O.school || J(g.rows) !== J(O.s)) say(at + 'the language changed on the school\'s page leaves it saying ' + J(g.rows)); if (/true/.test(g.copy)) say(at + 'the language changed brings back Copy'); await put(o => { lang = o; applyLang(); }, lg);
@@ -241,12 +267,43 @@ async function pagesHalf(H, F) { const say = m => F.push(m);
     await put(() => document.querySelectorAll('#learnP .box>button')[1].click()); await pp.waitForTimeout(80); const g = await put(PAGE); if (!g || J(g.rows) !== J(['tie-a-knot: The boat house / Tie a knot: ask how it is tied. 2 min. []'])) say('on the island the places\' page says ' + J(g && g.rows)); await put(() => { document.getElementById('docClose').click(); docOpen('tie-a-knot'); }); if (await put(shown) !== 'Tie a knot') say('on the island the lesson does not open'); await put(() => { document.getElementById('docClose').click(); docOpen('lost'); }); if (await put(shown)) say('on the island the refused lesson\'s page opens'); if (await put(() => readMarks().length || WORLDS.lehut.npcs.some(n => n.npc !== 'letono'))) say('on the island a refused lesson\'s paper is marked');
     clean(F, 'on the island,', p, 1); await pp.close(); }
 }
+/* 12 · Start puts him in the lesson's own room with its person; "Show on the map" sets the flag, and he walks */
+async function startHalf(H, F) { const say = m => F.push(m);
+  const START = i => { learnSet(true); docOpen(LRSCHOOL); document.querySelectorAll('#docBody [data-lesson] button')[i].click(); }, NOW = () => ({ at: [world, px, py, dir].join(), page: document.getElementById('reader').hidden ? '' : document.getElementById('docTitle').textContent, fx: fx === px && fy === py, moving, free: WORLDS[world].npcs.every(n => n.x !== px || n.y !== py) && !shutToPeople(CW().grid[py][px]) && !portalAt(world, px, py), beside: kitBeside(), saved: JSON.parse(localStorage.getItem(SK('1')) || '{}'), lost: LR.on });
+  const PUT = ([w, x, y]) => { if (!document.getElementById('reader').hidden) document.getElementById('docClose').click(); world = w; px = fx = x; py = fy = y; moving = false; held = null; dir = 'down'; };
+  const p = await open(H, { world: VILLAGE(), voices: VOICES }), { pp } = p, put = (f, a) => pp.evaluate(f, a);
+  const see = async (how, want, page) => { const n = await put(NOW); if (n.at !== want || n.page !== page || !n.fx || n.moving || !n.free || !n.beside || !n.lost) say(how + ' Start leaves him at ' + n.at + ' reading ' + J(n.page) + ', and it was to be ' + want + ' reading ' + J(page) + ' ' + J([n.fx, n.moving, n.free, n.beside])); if ([n.saved.w, n.saved.px, n.saved.py].join() !== n.at.split(',').slice(0, 3).join()) say(how + ' the save says he is at ' + [n.saved.w, n.saved.px, n.saved.py]); };
+  /* Ana stands at 8,2 by the east wall, and the squares beside her are 7,2 and 8,1 and 8,3; Luz at 4,1 under the north wall, 3,1 and 5,1 beside her and 4,2 before her */
+  await put(START, 0); await see('from the lane,', 'lebakery,7,2,right', 'The first loaf'); if (await put(() => !MO.now)) say('the scene is not on its page');
+  await put(PUT, ['lebakery', 8, 3]); await put(START, 0); await see('beside her already,', 'lebakery,8,3,up', 'The first loaf'); await put(PUT, ['lebakery', 2, 9]); await put(START, 0); await see('across her room,', 'lebakery,7,2,right', 'The first loaf');
+  /* in the middle of a step, of a door shutting on him, under the drone */
+  await put(PUT, ['lelane', 7, 4]); await put(() => { held = 'left'; moving = true; mt = 0; px = 6; }); await put(START, 1); await see('in the middle of a step,', 'leclinic,3,1,right', 'A sore throat');
+  await put(PUT, ['lelane', 4, 1]); await put(() => { warpPend = { p: PORTALS.lelane.E, fromW: 'lelane', fromX: 4, fromY: 1, kind: 'flat', at: performance.now() + 600, bike: null }; }); await put(START, 1); await pp.waitForTimeout(1500); await see('with a door shutting on him,', 'leclinic,3,1,right', 'A sore throat');
+  /* full screen is kept */
+  await put(PUT, ['lelane', 7, 4]); await put(() => { document.documentElement.requestFullscreen = () => Promise.resolve(); document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(200); await put(START, 0); await pp.waitForTimeout(100); if (!await put(() => document.getElementById('vp').classList.contains('fs') && document.getElementById('vp').contains(document.getElementById('reader')))) say('a lesson started in full screen leaves full screen');
+  { const b = await put(() => { document.getElementById('docClose').click(); const r = e => document.getElementById(e).getBoundingClientRect(), a = r('learnBtn'), m = r('mapbtn'); return [a.right <= m.left + 1, Math.abs(a.top - m.top) <= 1, a.width > 60]; }); if (b.includes(false)) say('in full screen the button does not stand beside the map\'s: ' + J(b)); await put(() => document.getElementById('fsbtn').click()); }
+  await pp.waitForTimeout(150);
+  /* the map: the flag where the lesson is, the page away, the map open, nobody moved; the flag itself goes when he gets there */
+  const MAP = i => { document.getElementById('docClose').click(); docOpen(LRPLACES); document.querySelectorAll('#docBody [data-lesson] button')[i].click(); return { rd: document.getElementById('reader').hidden, map: !document.getElementById('mapov').hidden, d: mapDest && [mapDest.w, mapDest.x, mapDest.y].join(), who: mapDest && mapDest.who, note: document.getElementById('mapNote').textContent, at: [world, px, py].join(), tag: document.getElementById('worldTag').textContent }; };
+  await put(PUT, ['lelane', 7, 4]); for (const [i, d, who] of [[0, 'lebakery,8,2', 'leana'], [1, 'lelane,3,2', 'lebeto'], [2, 'leclinic,4,1', 'leluz']]) { const m = await put(MAP, i); if (!m.rd || !m.map || m.d !== d || m.who !== who || !/🎯/.test(m.note) || m.at !== 'lelane,7,4') say('"Show on the map" on row ' + (i + 1) + ' gives ' + J(m)); await put(() => { ['closeMap', 'mapClose'].forEach(k => { const b = document.getElementById(k); if (b) b.click(); }); document.getElementById('mapov').hidden = true; }); }
+  { const f = await put(() => { const w = destOwn(); world = mapDest.w; px = fx = w[0]; py = fy = w[1]; destCheck(); return mapDest; }); if (f) say('the flag stays when he gets there'); }
+  /* a game with no map button: no row offers the map, so there is no button that does nothing, and the Learn button stands beside the next one */
+  { const m = await put(() => { document.getElementById('mapbtn').hidden = true; document.getElementById('mapov').hidden = true; learnTongue(); docOpen(LRPLACES); const n = document.querySelectorAll('#docBody [data-lesson] button').length; document.getElementById('docClose').click(); const a = document.getElementById('learnBtn').getBoundingClientRect(), b = document.getElementById('fsbtn').getBoundingClientRect(); return [n, Math.round(b.left - a.right)]; }); if (m[0] || m[1] < 0 || m[1] > 12) say('with no map button, ' + m[0] + ' rows offer the map, and the Learn button is ' + m[1] + ' from the next'); }
+  clean(F, 'starting,', p); await pp.close();
+  /* from the motorbike: left standing where it shuts nothing, and he is off it */
+  { const g = VILLAGE(); g.bike = { world: 'lelane', x: 7, y: 2, turn: 0 }; const q = await open(H, { world: g, at: ['lelane', 7, 3] }); await q.pp.evaluate(() => camSet('3d')); await q.pp.waitForFunction(() => typeof T3 !== 'undefined' && T3 && !T3.fail && window.THREE && T3.group, null, { timeout: 90000 }).catch(() => {});
+    const on = await q.pp.evaluate(() => { const r = bikeSwap(true); bikeMount(1e9); return r + ' ' + !!bikeRidden(); }); if (on !== 'on true') say('he could not get on the motorbike here, and nothing was asked of starting from it: ' + on);
+    else { const r = await q.pp.evaluate(() => { const b = {}; bikeAt({ x: 4, y: 1, dir: 'up' }); px = fx = 4; py = fy = 1; b.shuts = bikeShuts(4, 1) && !!bikeRidden(); learnSet(true); docOpen(LRSCHOOL); document.querySelectorAll('#docBody [data-lesson] button')[1].click(); const P = bikeAt(); b.ridden = !!bikeRidden(); b.at = [world, px, py].join(); b.bike = [P.world, P.x, P.y].join(); world = 'lelane'; b.still = bikeShuts(P.x, P.y); b.again = !!bikeRidden(); world = 'leclinic'; return b; }); if (!r.shuts) say('the motorbike shut nothing here, so nothing was asked of leaving it'); if (r.ridden || r.again || r.at !== 'leclinic,3,1' || r.still || !/^lelane,/.test(r.bike) || r.bike === 'lelane,4,1') say('started from the motorbike in front of a door: ' + J(r)); }
+    /* on it in the lesson's own street, he is put down beside its person and not on the motorbike's square */
+    clean(F, 'from the motorbike,', q); await q.pp.close(); }
+}
 
-async function browserHalf(H) { const F = [];
+async function browserHalf(H) { const F = [], only = H.only;   /* one half alone, by the start of its name, while a fault is looked for */
   for (const f of [plainHalf, gateHalf,
     cardHalf,
     pagesHalf,
-  ]) { try { await f(H, F); } catch (e) { F.push(f.name + ' threw: ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' ')); } }
+    startHalf,
+  ]) { if (only && !f.name.startsWith(only)) continue; try { await f(H, F); } catch (e) { F.push(f.name + ' threw: ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' ')); } }
   if (!F.length) console.log('  COUNT-ONLY: learning, in a browser: the gate, the kept choice and the middle of a scene, in a village and on an island');
   return F; }
 
@@ -257,7 +314,7 @@ if (require.main === module) (async () => { const F = nodeHalf(), args = process
     C.push('/usr/bin/chromium', '/usr/bin/google-chrome'); exe = C.find(p => { try { return p && fs.statSync(p).isFile(); } catch (e) { return false; } });
     if (!exe) F.push('no Chromium found (CHROMIUM_PATH)');
     else { const browser = await chromium.launch({ executablePath: exe }), file = path.resolve(ROOT, args[i + 1] || 'index.html'), boot = async p => { await p.waitForFunction(() => document.readyState === 'complete' && document.fonts.status === 'loaded', null, { timeout: 60000 }); await p.waitForTimeout(400); };
-      try { F.push(...await browserHalf({ browser, file, boot })); } catch (e) { F.push('the check itself threw: ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
+      try { F.push(...await browserHalf({ browser, file, boot, only: args.includes('--only') ? args[args.indexOf('--only') + 1] : '' })); } catch (e) { F.push('the check itself threw: ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
       await browser.close(); } }
   F.forEach(m => console.log('FAIL: ' + m));
   console.log(F.length ? '\n' + F.length + ' thing(s) wrong with learning.' : 'OK — learning: the rules' + (i >= 0 ? ', and all it does in a browser.' : ' (no browser was asked; --index <shell> asks it).'));

@@ -503,6 +503,26 @@ People are moved only in how they are drawn, and with the page put away everybod
 Say nothing and `engine/moments.js` is not even loaded; declare `MOMENTS` and no `LINES` and it is not loaded either, with one warning (`CRIT moments: line: …`); a pack that declares both and lists its files anywhere must add that file.
 `node test/lib/moments.js` holds every rule to a red, and with `--index` plays one through in a browser.
 
+**`LEARN`** (a file of the pack's own, before `engine/boot.js`; mq-v405) — which of the pack's pages are lessons. A small button then
+stands at the top beside the map's, *Learn* while learning is off, which is how everybody starts, and *Learning* while it is on. Off, no
+lesson shows anywhere: nobody offers one, no paper or row leads to one, and its page does not open. On, the button opens a card with two
+ways: the school's page, step by step, whose Start puts the player in the lesson's own room beside its person; and the places' page, in any
+order, where *Show on the map* sets the map's flag and he walks there himself. Turning it off loses nothing:
+`const LEARN={v:1,areas:{living:{en:"Everyday living",es:"Vida diaria"}},places:{en:"Practise in the village",es:"Practicar en la aldea"},school:{order:["first-loaf"]},list:[`
+`{id:"first-loaf",area:"living",at:{world:"bakery",who:"ana"},minutes:4,name:{en:"The first loaf",es:"El primer pan"},place:{en:"The bakery",es:"La panadería"},`
+`teaches:{en:"ask for bread, please",es:"pedir pan, por favor"},marks:[{world:"street",x:10,y:1}],first:[]}]};`
+and its page is an ordinary one, `DOCS["first-loaf"]={title:{…},beside:true,build:()=>…}`: say `beside:true`, so its person stays in view beside it.
+`opens` names the page where it is not the lesson's own name, and `pages` its other pages, 12 more at most: all of them are shut with it. `areas` are 1 to 8, and one with no lesson is
+named nowhere. `places` is what the second way is called, the engine's own words without it. `school.order` is the school's steps, each lesson once; a lesson may be left out of it, and with none there is no school's page.
+`teaches` finishes a sentence and begins small. `first` names what helps before a hard one, 4 at most: it is told, and nothing is locked.
+`marks`, up to 3 open squares before its door, and `school.at`, who keeps the school's page, are read and held to the rules and shown by nothing yet.
+A section of any page may say `learn:"first-loaf"` beside its words, and so may a line of somebody's `chat`, `{t:"…",learn:"first-loaf"}`: it is left out while learning is off. **Write what somebody says of a lesson that
+way**, and give a person whose only page is a lesson a line of his own too, or he has nothing to say while it is off.
+Everything is refused by default: a bad lesson alone, once at boot (`CRIT learn: <rule>: …`), and its pages stay shut, on or off; a table that cannot be read shuts every page it still names, and there is no button. Nothing written in one is ever run or read as markup.
+The choice is kept on the device as one letter, `1`, by itself, never in the save, a pass, a report or a copied page. Turned off in the middle of a moment (`MOMENTS`), the room goes back as it was, and on again it opens at that step until the page is reloaded.
+A map button shows on a row only where the map can show the place, by a door from a street the plan draws. No person, room or street is named by the engine, so a table moves to another world with the pages and people it names.
+Say nothing and `engine/learn.js` is not even loaded; a pack that declares it and lists its files anywhere must add that file. `node test/lib/learn.js` holds every rule to a red, and with `--index` turns learning on in a browser.
+
 **`CREWLOTS` and `CREWBUILDS`** (a file of the pack's own, before `engine/boot.js`; mq-v392) — an empty lot, the person who
 builds on it, and the ready-made builds a player may choose between:
 `const CREWLOTS=[{id:"corner-lot",world:"yard",x:6,y:3,w:3,h:2,step:[5,4],crew:"mason",builds:["tent","hut"]}];`

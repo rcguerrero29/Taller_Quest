@@ -101,7 +101,7 @@ function lrNamed(v){const out=[],word=(o,k)=>{try{const d=Object.getOwnPropertyD
   try{const d=Object.getOwnPropertyDescriptor(v,"pages"),P=d&&d.value;if(Array.isArray(P))for(let i=0;i<Math.min(P.length,LRMAX.named);i++)out.push(word(P,i));}catch(e){}
   return out.filter(p=>p!==undefined);}
 /* THE WHOLE TABLE: what is sound, frozen; the pages of what is not; and what was refused, each said once */
-function lrFaults(D,land){const said=[],by=new Map(),gone=new Set(),owner=new Map(),shut=new Set(),areas=Object.create(null);
+function lrFaults(D,land){const said=[],by=new Map(),gone=new Set(),whose=new Map(),shut=new Set(),areas=Object.create(null);
   const ask=(f,at)=>{try{return f();}catch(e){said.push(e===lrWhy?e:{rule:"kind",msg:at+" could not be read"});return null;}};
   const copy=(o,k,at)=>lrCopy(lrRead(o,k,at),at,{n:LRMAX.things},0);
   const out=()=>{const list=[...by.values()];list.forEach(l=>lrPages(l).forEach(p=>shut.delete(p)));if(said.length>LRSAID)said.push({rule:"count",msg:"and "+(said.splice(LRSAID).length)+" more, not said one by one"});
@@ -123,8 +123,8 @@ function lrFaults(D,land){const said=[],by=new Map(),gone=new Set(),owner=new Ma
   for(let i=0;i<Math.min(n,LRMAX.list);i++){let a="lesson "+(i+1),id;
     try{const w=lrRead(raw,i,a),d=w&&typeof w==="object"?Object.getOwnPropertyDescriptor(w,"id"):null;if(d&&typeof d.value==="string"){id=d.value;a="lesson "+(id.length>24?id.slice(0,24)+"…":id);}}catch(e){}
     const l=ask(()=>{const o=copy(raw,i,a);lrLessonOK(o,a,land,areas);if(by.has(o.id))lrNo("id","two lessons are named "+o.id+", and only the first is read");
-      lrPages(o).forEach(p=>{if(owner.has(p))lrNo("page",a+" names the page "+lrShow(p)+", which is the lesson "+owner.get(p)+"'s");});return o;},a);
-    if(l){by.set(l.id,l);lrPages(l).forEach(p=>owner.set(p,l.id));}else{each(i,i+1);if(id===undefined)blind=true;else if(!by.has(id))gone.add(id);}}
+      lrPages(o).forEach(p=>{if(whose.has(p))lrNo("page",a+" names the page "+lrShow(p)+", which is the lesson "+whose.get(p)+"'s");});return o;},a);
+    if(l){by.set(l.id,l);lrPages(l).forEach(p=>whose.set(p,l.id));}else{each(i,i+1);if(id===undefined)blind=true;else if(!by.has(id))gone.add(id);}}
   /* what helps first: somebody's lesson, and never round to itself. One refused already is let go of, for it was said */
   const wrote=new Set([...by.keys(),...gone]),drop=id=>{lrPages(by.get(id)).forEach(p=>shut.add(p));by.delete(id);gone.add(id);},firsts=id=>(by.get(id)||{}).first||[];
   [...by.keys()].forEach(id=>{const a="lesson "+id;if(ask(()=>{const F=firsts(id);F.forEach((f,i)=>{if(typeof f!=="string"||(!wrote.has(f)&&!blind))lrNo("first",a+" names "+lrShow(f)+" first, which is nobody's lesson");
@@ -252,16 +252,44 @@ const lrBar=off=>["docCopy","docDl"].forEach(i=>{if($(i))$(i).hidden=off;});
 const lrPageDoc=(title,fill)=>Object.freeze({get title(){return title();},beside:true,build:()=>[{node:box=>{LR.box=box;lrBar(true);fill(box);const b=box.querySelector("button");if(b)setTimeout(()=>{if(b.isConnected&&!$("reader").hidden)b.focus({preventScroll:true});},0);}}]});
 const LRSCHOOL=lrPageDoc(()=>({en:LRSAY.en.school,es:LRSAY.es.school}),box=>{const S=lrS();lrLead(box,S.schoolLead);
   lrSchool().forEach((l,i)=>{lrRow(box,(i+1)+". "+lrT(l.name),lrDot(lrBig(lrT(l.teaches))),[lrT(l.place)+" \u00b7 "+lrMin(l)],S.start,
-    ()=>docOpen(lrPages(l)[0])
+    ()=>lrStart(l)
     ,!i).dataset.lesson=l.id;});
 });
 const LRPLACES=lrPageDoc(()=>LR.places||{en:LRSAY.en.places,es:LRSAY.es.places},box=>{const S=lrS();lrLead(box,S.walk);
   lrAreas().forEach(k=>{box.append(lrEl("h3",{margin:"16px 0 0",fontSize:"14px"},lrT(LR.areas[k])));
     LR.list.filter(l=>l.area===k).forEach(l=>{const F=(l.first||[]).map(id=>lrT(LR.by[id].name));
       lrRow(box,lrT(l.place),lrDot(lrT(l.name)+": "+lrT(l.teaches))+" "+lrMin(l)+".",F.length?[S.helps+F.join(", ")+"."]:[],S.map,
-        null
+        lrMapAt(l)?()=>lrToMap(l):null
         ).dataset.lesson=l.id;});});
 });
+
+/* ---- A LESSON STARTS IN ITS OWN ROOM, WITH ITS PERSON ---- from the school's page alone: practice is walked to.
+   He stands on the open square nearest the person that somebody walking in can reach, beside them before in front of them, facing them.
+   (A CARD BEFORE A HARD PLACE OPENS, from what `first` names, is a later step: it is asked where a page is opened by the person, and
+   never here.) */
+function lrSpot(l){const id=l.at.world,w=WORLDS[id],n=w&&w.npcs.find(q=>q.npc===l.at.who);if(!n)return null;
+  const to=(x,y)=>{const dx=n.x-x,dy=n.y-y;return {x,y,dir:Math.abs(dx)>=Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")};};
+  if(world===id&&!bikeRidden()&&(Math.abs(n.x-px)+Math.abs(n.y-py)===1||shopAcross(n,px,py)))return to(px,py);   /* he is there already */
+  const ok=(x,y)=>LRLAND.open(id,x,y)&&!(world===id&&bikeInWay(x,y)),from=[],seen=new Set(),good=[];
+  Object.keys(WORLDS).forEach(k=>portalsOf(k).forEach(d=>{if(d.p&&d.p.to===id)from.push([d.p.x,d.p.y]);}));(typeof TRV!=="undefined"?TRV:[]).forEach(d=>{if(d.w===id)from.push([d.x,d.y]);});
+  if(id===PL.home)from.push([PL.spawn[0],PL.spawn[1]]);if(id===world)from.push([px,py]);
+  while(from.length){const [x,y]=from.pop(),k=x+","+y,in0=!seen.has(k);if(!in0||x<0||y<0||x>=w.W||y>=w.H)continue;seen.add(k);if(ok(x,y))good.push([x,y]);
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{if(ok(x+a,y+b))from.push([x+a,y+b]);});}
+  const far=q=>{const dx=Math.abs(q[0]-n.x),dy=q[1]-n.y;return (dx+Math.abs(dy))*4+(dy===0?0:dy>0?1:2);};
+  good.sort((a,b)=>far(a)-far(b));return good.length?to(good[0][0],good[0][1]):null;}
+/* on his own feet where he is: a door shutting on him, the tram, the drone, a step under way and the motorbike, each ended as the engine ends it */
+function lrFeet(){if(warpPend){warpPend=null;doorRest();}if(RIDE.on){RIDE.to=null;rideArrive();}if(DRONE.on)dronePut(false);if(moving){moving=false;mt=0;fx=px;fy=py;}return bikeSwap("leave")!=="noroom";}
+function lrStart(l){const s=lrSpot(l);if(!LR.on)return;
+  if(s){if(!lrFeet()){$("docClose").click();toast(bikeWord("bikeNoRoom"));return;}
+    const at=lrSpot(l)||s,fromW=world,fromX=px,fromY=py;world=l.at.world;px=fx=at.x;py=fy=at.y;held=null;moving=false;dir=at.dir;
+    if(fromW!==world){worldArrived(fromW,fromX,fromY);if(fromW===PL.park){parkExit();$("parkCard").hidden=true;}}else{save();destCheck();}}
+  docOpen(lrPages(l)[0]);}
+
+/* ---- SHOWN ON THE MAP ---- the map opens with its flag where the lesson is, as if he had chosen it there, and he walks. A place the map
+   cannot show, or a game with no map button, has no such button on its row */
+function lrMapAt(l){const w=l.at.world,n=WORLDS[w].npcs.find(q=>q.npc===l.at.who),b=$("mapbtn");if(!n||!b||b.hidden||getComputedStyle(b).display==="none")return null;
+  const pn=planPanelOf(w),at=pn?null:planPlace(w);return pn?{w,x:n.x,y:n.y,gx:n.x+pn.ox,gy:n.y+pn.oy,who:n.npc}:at?{w,x:n.x,y:n.y,gx:at.gx,gy:at.gy,who:n.npc}:null;}
+function lrToMap(l){$("docClose").click();openMap();const d=lrMapAt(l);if(!d)return;mapDest=destPut(d);drawTown();setWorldTag();mapNoteSet();}
 
 /* ---- THE LANGUAGE CHANGED (applyLang) ---- the button, and the card or the page if one is open, in the other one */
 function learnTongue(){lrButton();const p=$("learnP");if(p&&!p.hidden)lrCard();
