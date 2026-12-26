@@ -1591,7 +1591,41 @@ function t3WalkRoof(s){const W=s.w/2-T3WALKF.in,D=T3WALKF.d,back=-(s.deep+WALKIN
 function t3WalkTop(s,x,z){const R=t3WalkRoof(s);if(s.walk.top!=="ledge"&&s.walk.top!=="steps")return R.slope(z)+0.08;return s.h+(z>-0.06?T3WALKF.low+R.crest(x)+0.06:T3WALKF.slab);}
 /* the wood a shop's front is made of, and the doors with it */
 const t3WalkWood=s=>s.walk.wood||"#3F2C23";
-function t3WalkFront(s){const T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3WalkDoorX(s),arches=s.walk.windows!=="square",ledge=s.walk.top==="ledge"||s.walk.top==="steps",wall=s.c||"#D8C6BA",clay=s.roof||"#B5583A",awn=s.walk.awn,wood=t3WalkWood(s),
+/* ---- A PAINTED DOORWAY (mq-v403; engine.js, grep "A PAINTED DOORWAY"; test/lib/walkin-doorway.js) ----
+   t3WalkPort(F,s,dx) stands it in the front's own list, so it is lifted, and seen through, with the front and never by itself. Two thick legs, each a
+     block from the inside of the wall out to WALKPORT.out, with the doors' way between them as wide as it was; a block over them; all one colour, a
+     little deeper by the ground; a stone shoe under each leg, a thin cap that sheds the rain, a strip of light under the block. It stops a hand
+     under the eave.
+   t3WalkMark(mark,L) the picture on it: a plate cut out and pinned on, `L` {bar, dot, ring, cone} laying each piece of it, x to the right and y
+     up from its middle, within 0.52 either way and 0.36 up and down. It is laid twice, first as its own shade on the paint and then as itself, lit as the
+     letters of a name are, so it is read at night; and pale on a deep colour, dark on a pale one.
+   The doors of such a shop open a quarter turn and no further (t3WalkOpen): the legs are where they would swing on to. */
+const T3PORT=Object.freeze({top:3.42,eave:0.12,shoe:0.09,pale:"#FBF1DC",dark:"#2A211C"});
+const t3WalkOpen=s=>s.walk.doorway?Math.PI/2:T3DOOR.open;
+function t3WalkMark(mark,L){const {bar,dot,ring,cone}=L,P=Math.PI;
+  if(mark==="key"){ring(-0.34,0,0.145,0.052);bar(-0.2,0,0.46,0,0.1);bar(0.28,0,0.28,-0.17,0.09);bar(0.43,0.05,0.43,-0.22,0.09);}
+  else if(mark==="stamp"){dot(0,0.23,0.155);cone(0,0.06,0.065,0.14,0.26,0);bar(-0.31,-0.11,0.31,-0.11,0.15);bar(-0.41,-0.3,0.41,-0.3,0.07);}   /* a knob, its neck, its foot, and the line it left */
+  else if(mark==="brush"){const a=P/4.6,c=Math.cos(a),n=Math.sin(a),at=u=>[u*c,u*n];bar(...at(0.06),...at(0.5),0.09);dot(...at(0.5),0.045);bar(...at(-0.14),...at(0.03),0.2);
+    dot(...at(-0.29),0.135);cone(...at(-0.43),0.005,0.115,0.2,a+P/2);}   /* its handle, the tin that holds the hair, the hair to a point */
+  else if(mark==="book"){[-1,1].forEach(k=>{const a=k*0.2,c=Math.cos(a),n=Math.sin(a)*k,x=u=>k*(0.025+u*c),y=(u,v)=>u*n+v-0.03;bar(x(0),y(0,0.04),x(0.43),y(0.43,0.04),0.42);bar(x(0),y(0,-0.24),x(0.45),y(0.45,-0.24),0.05);
+    [0.14,0.03,-0.08].forEach(v=>bar(x(0.08),y(0.08,v),x(0.35),y(0.35,v),0.035,true));});}   /* two pages with their lines, and the cover under them */
+  else if(mark==="hammer"){const a=P/4,c=Math.cos(a),n=Math.sin(a),at=(u,v)=>[u*c-v*n-0.02,u*n+v*c-0.02];bar(...at(-0.42,0),...at(0.2,0),0.09);dot(...at(-0.42,0),0.045);
+    bar(...at(0.24,0.1),...at(0.24,-0.16),0.17);bar(...at(0.24,-0.15),...at(0.24,-0.23),0.23);cone(...at(0.24,0.23),0.012,0.085,0.28,a);}   /* its handle, its head, the face it strikes with, and the wedge behind */
+  else if(mark==="wrench"){const a=P/4,g=1.75;bar(-0.2,-0.2,0.17,0.17,0.115);ring(-0.27,-0.27,0.085,0.045);ring(0.27,0.27,0.125,0.06,2*P-g,a+g/2);}   /* one end a ring, the other open */
+  else if(mark==="gate"){[-1,1].forEach(k=>{bar(k*0.42,-0.33,k*0.42,0.2,0.09);dot(k*0.42,0.265,0.07);});[-0.2,0.05].forEach(y=>bar(-0.42,y,0.42,y,0.05));
+    for(let i=-2;i<=2;i++){const h=0.24-i*i*0.04;bar(i*0.14,-0.33,i*0.14,h,0.045);dot(i*0.14,h,0.034);}}}   /* two posts and the bars between them, highest in the middle */
+function t3WalkPort(F,s,dx){const q=s.walk.doorway,P=WALKPORT,T=T3PORT,c=q.c,top=Math.min(T.top,s.h-T.eave),lo=T3WALKF.head,z0=0.02,at=y=>shadeHex(c,-0.16+0.16*y/top),stone="#A79C8C",dark=(()=>{const L=hex2rgb(c).map(v=>v/255);return 0.2126*L[0]+0.7152*L[1]+0.0722*L[2]>0.62;})();
+  const b=(x,y0,y1,w,za,zb,col,cb,m)=>F.push(Object.assign({s:"box",x,y:(y0+y1)/2,z:(za+zb)/2,w,h:y1-y0,d:zb-za,c:col},cb?{cb}:{},m||{}));
+  [-1,1].forEach(k=>{const w=P.side-0.497;b(dx+k*(0.497+w/2),T.shoe,top,w,z0,P.out,at(top),at(T.shoe));b(dx+k*(0.497+(w+0.02)/2),0,T.shoe,w+0.02,z0,P.out+0.012,shadeHex(stone,0.06),shadeHex(stone,-0.12));});
+  b(dx,lo,top,0.994,z0,P.out,at(top),at(lo));b(dx,top,top+0.035,2*P.side+0.05,z0,P.out+0.018,shadeHex(c,-0.3));
+  F.push(t3Lit({s:"box",x:dx,y:lo-0.012,z:0.38,w:0.72,h:0.024,d:0.06,c:"#FFE2A6"}));
+  const ink=dark?T.dark:T.pale,my=(lo+top)/2,lay=(ox,oy,z,d,col,back,tag)=>{const X=dx+ox,Y=my+oy,put=(m,off)=>F.push(tag?t3Lit(Object.assign(m,{z:z+d/2+(off||0),mark:1})):Object.assign(m,{z:z+d/2}));
+    t3WalkMark(q.mark,{bar:(x0,y0,x1,y1,t,cut)=>{if(cut&&!tag)return;put({s:"box",x:X+(x0+x1)/2,y:Y+(y0+y1)/2,w:Math.hypot(x1-x0,y1-y0),h:t,d,rz:Math.atan2(y1-y0,x1-x0),c:cut?back:col},cut?0.003:0);},   /* `cut`: through the plate, to the paint */
+      dot:(x,y,r)=>put({s:"cyl",r,h:d,x:X+x,y:Y+y,rx:Math.PI/2,c:col}),
+      cone:(x,y,rt,rb,h,a)=>put({s:"cyl",rt,rb,h,x:X+x,y:Y+y,sz:d/2/Math.max(rt,rb),rz:a,c:col}),
+      ring:(x,y,r,t,arc,a)=>put({s:"torus",r,t,arc:arc||Math.PI*2,x:X+x,y:Y+y,rz:a||0,sz:d/2/t,c:col})});};
+  lay(0.026,-0.032,P.out,0.004,shadeHex(c,-0.42),c,false);lay(0,0,P.out+0.004,0.045,ink,c,true);}
+function t3WalkFront(s){const port=s.walk.doorway,T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3WalkDoorX(s),arches=s.walk.windows!=="square",ledge=s.walk.top==="ledge"||s.walk.top==="steps",wall=s.c||"#D8C6BA",clay=s.roof||"#B5583A",awn=s.walk.awn,wood=t3WalkWood(s),
     pale=mixHex(wall,"#FFF6E4",0.55),stone="#A79C8C",iron="#2A2B2E",glass="#22323A",F=[],R=[],
     into=L=>(x,y,z,w,h,d,c,m)=>{if(w>1e-4&&h>1e-4&&d>1e-4)L.push(Object.assign({s:"box",x,y,z,w,h,d,c},m||{}));},b=into(F),r=into(R),
     rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7+W*17.3+H*5.1)*43758.5453;return v-Math.floor(v);},
@@ -1642,24 +1676,26 @@ function t3WalkFront(s){const T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3Wa
     if(o.ar){const q=0.13,nx=Math.max(1,Math.round(o.w/q)),qw=o.w/nx,A=awn||mixHex(clay,"#2F5F66",0.75),B2=mixHex(pale,"#FFFFFF",0.3);for(let i=0;i<nx;i++)for(let j=0;j<3;j++){const on=(i+j)%2,c=on?A:B2;b(o.x0+qw*(i+0.5),0.018+0.118*(j+0.5),D-0.035,qw-0.01,0.108,0.012,shadeHex(c,(rnd(i*3+j,20+oi)-0.5)*0.16));if(!on)b(o.x0+qw*(i+0.5),0.018+0.118*(j+0.5),D-0.028,0.036,0.036,0.006,A,{rz:Math.PI/4});}}
     else{b(o.x,T.sill/2-0.01,D-0.035,o.w,T.sill-0.02,0.02,shadeHex(wood,-0.12));const np=Math.max(1,Math.round(o.w/0.62)),pw=o.w/np;for(let i=0;i<np;i++)b(o.x0+pw*(i+0.5),T.sill/2-0.005,D-0.02,pw-0.13,T.sill-0.17,0.02,shadeHex(wood,0.1),{cb:shadeHex(wood,-0.02)});}});
   /* a menu in its frame, on the pier by the door */
-  {const p=piers.find(([a])=>Math.abs(a-dx-0.5)<1e-6),x=(p[0]+0.1+Math.min(p[1],p[0]+0.7)-0.1)/2;if(p[1]-p[0]>0.3){b(x,1.42,D+0.012,0.13,0.4,0.024,iron);b(x,1.42,D+0.026,0.1,0.36,0.006,"#F3EAD6");for(let i=0;i<6;i++)b(x,1.54-i*0.045,D+0.03,0.07-(i%3)*0.014,0.01,0.004,"#6A5B4C");}}
+  {const p=piers.find(([a])=>Math.abs(a-dx-0.5)<1e-6),x=(p[0]+0.1+Math.min(p[1],p[0]+0.7)-0.1)/2;if(p[1]-p[0]>0.3&&!port){b(x,1.42,D+0.012,0.13,0.4,0.024,iron);b(x,1.42,D+0.026,0.1,0.36,0.006,"#F3EAD6");for(let i=0;i<6;i++)b(x,1.54-i*0.045,D+0.03,0.07-(i%3)*0.014,0.01,0.004,"#6A5B4C");}}
   /* ---- the awning: sun-worn cloth in stripes on an iron frame, its edge cut in rounds ---- */
-  if(awn){const [ya,yl,out]=T.awn,a=holes[0].x0-0.12,c=holes[holes.length-1].x1+0.12,n=Math.max(6,Math.round((c-a)/0.27)),w=(c-a)/n,sl=Math.hypot(ya-yl,out),tl=Math.atan2(ya-yl,out),z0=D+0.02,white=mixHex(awn,"#FFF7E8",0.86),worn=mixHex(awn,"#FFF1DA",0.14);
+  const hung=awn?[[holes[0].x0-0.12,holes[holes.length-1].x1+0.12]]:[];if(awn&&port){const [[a,c]]=hung,m=WALKPORT.side+0.02;hung.splice(0,1,[a,dx-m],[dx+m,c]);}   /* a painted doorway parts it in two */
+  hung.forEach(([a,c])=>{if(c-a<0.4)return;const [ya,yl,out]=T.awn,n=Math.max(6,Math.round((c-a)/0.27)),w=(c-a)/n,sl=Math.hypot(ya-yl,out),tl=Math.atan2(ya-yl,out),z0=D+0.02,white=mixHex(awn,"#FFF7E8",0.86),worn=mixHex(awn,"#FFF1DA",0.14);
     for(let i=0;i<n;i++){const col=i%2?white:worn,x=a+w*(i+0.5),t=(rnd(i,30)-0.5)*0.05;b(x,(ya+yl)/2,z0+out/2,w,0.022,sl,shadeHex(col,t),{rx:tl,cb:shadeHex(col,t-0.07)});b(x,yl-0.055,z0+out,w,0.11,0.014,shadeHex(col,t-0.08));
       F.push({s:"cyl",r:w/2,h:0.013,x,y:yl-0.11,z:z0+out,rx:Math.PI/2,sz:0.62,c:shadeHex(col,t-0.12)});}
-    b((a+c)/2,ya+0.02,D+0.03,c-a+0.04,0.06,0.07,shadeHex(wood,-0.1));[a+0.02,c-0.02].forEach(x=>{b(x,yl+0.005,z0+out/2,0.02,0.02,out,iron);b(x,(ya+yl)/2-0.02,z0+out/2,0.016,0.016,sl,iron,{rx:tl});});}
+    b((a+c)/2,ya+0.02,D+0.03,c-a+0.04,0.06,0.07,shadeHex(wood,-0.1));[a+0.02,c-0.02].forEach(x=>{b(x,yl+0.005,z0+out/2,0.02,0.02,out,iron);b(x,(ya+yl)/2-0.02,z0+out/2,0.016,0.016,sl,iron,{rx:tl});});});
   /* ---- the name: letters raised on a painted board, lit from within, so they are read at night, and the shade they throw on it ---- */
   const nm=[...String(s.name||"")].map(t3Glyph).filter(Boolean),UP=nm.some(q=>q.marked)?T3MARKS.up/4:0,y0=awn?T.awn[0]+0.06:T.top+0.24,room=H-0.1-y0,ink="#FBF1DC",board=mixHex(awn||wood,"#1D1916",awn?0.5:0.28),gw=nm.reduce((t,q)=>t+q.w+1.9,-0.9)/4,tal=1.26+UP;   /* the word's width, for letters one tall (a stroke and a gap to each); and the board's height, for the same, with room for a mark where a letter has one */
-  if(nm.length){const bh=Math.min(0.92+0.54*UP,room),lh=Math.min(0.54,(bh-0.14)/tal,(W-0.9)/gw),g=lh/4,st=g,tw=gw*lh,bw=Math.min(W-0.24,tw+0.42),yb=y0+Math.min(room/2,0.46+0.27*UP),yc=yb-lh*UP/2,zb=D+0.05;   /* `yb` the board's middle, `yc` the capitals' */
-    b(0,yb,D+0.02,bw,lh*tal+0.13,0.06,board,{cb:shadeHex(board,-0.2)});[-1,1].forEach(k=>{b(0,yb+k*(lh*tal/2+0.05),D+0.03,bw+0.04,0.035,0.07,pale);b(k*bw/2,yb,D+0.03,0.035,lh*tal+0.13,0.07,pale);});
-    let x=-tw/2+st/2;nm.forEach(ch=>{ch.S.forEach(([S,th])=>{const sk=st*th,Q=S.map(([p,q])=>[x+p*g,yc-lh/2+q*g]);Q.forEach(([X,Y],i)=>{F.push(t3Lit({s:"cyl",r:sk/2,h:0.05,x:X,y:Y,z:zb+0.025,rx:Math.PI/2,c:ink,sign:1}));if(!i)return;const [P,q]=Q[i-1],l=Math.hypot(X-P,Y-q),a=Math.atan2(Y-q,X-P);F.push(t3Lit({s:"box",w:l,h:sk,d:0.05,x:(X+P)/2,y:(Y+q)/2,z:zb+0.025,rz:a,c:ink,sign:1}));
+  if(nm.length){const [n0,n1]=olNameSpan(s.walk,W,dx),cx=(n0+n1)/2,nw=n1-n0,bh=Math.min(0.92+0.54*UP,room),lh=Math.min(0.54,(bh-0.14)/tal,(nw-(port?0.33:0.9))/gw),g=lh/4,st=g,tw=gw*lh,bw=Math.min(nw-(port?0.1:0.24),tw+0.42),yb=y0+Math.min(room/2,0.46+0.27*UP),yc=yb-lh*UP/2,zb=D+0.05;   /* `yb` the board's middle, `yc` the capitals' */
+    b(cx,yb,D+0.02,bw,lh*tal+0.13,0.06,board,{cb:shadeHex(board,-0.2)});[-1,1].forEach(k=>{b(cx,yb+k*(lh*tal/2+0.05),D+0.03,bw+0.04,0.035,0.07,pale);b(cx+k*bw/2,yb,D+0.03,0.035,lh*tal+0.13,0.07,pale);});
+    let x=cx-tw/2+st/2;nm.forEach(ch=>{ch.S.forEach(([S,th])=>{const sk=st*th,Q=S.map(([p,q])=>[x+p*g,yc-lh/2+q*g]);Q.forEach(([X,Y],i)=>{F.push(t3Lit({s:"cyl",r:sk/2,h:0.05,x:X,y:Y,z:zb+0.025,rx:Math.PI/2,c:ink,sign:1}));if(!i)return;const [P,q]=Q[i-1],l=Math.hypot(X-P,Y-q),a=Math.atan2(Y-q,X-P);F.push(t3Lit({s:"box",w:l,h:sk,d:0.05,x:(X+P)/2,y:(Y+q)/2,z:zb+0.025,rz:a,c:ink,sign:1}));
       b((X+P)/2+g*0.24,(Y+q)/2-g*0.3,zb+0.002,l+sk*0.8,sk,0.004,shadeHex(board,-0.55),{rz:a});});});x+=(ch.w+1.9)*g;});
     /* its lamps, on bent arms over the board, where there is room for them */
-    const yt=yb+lh*tal/2+0.09;if(H-yt>0.3){const n=bw>3?3:2;for(let i=0;i<n;i++){const lx=-bw/2+bw*(i+0.5)/n;b(lx,yt+0.13,D+0.13,0.022,0.022,0.26,iron);b(lx,yt+0.13,D+0.01,0.06,0.1,0.03,iron);F.push({s:"cone",r:0.085,h:0.09,x:lx,y:yt+0.1,z:D+0.27,c:iron},t3Lit({s:"sph",r:0.036,x:lx,y:yt+0.055,z:D+0.27,c:"#FFE3A8"}));}}
+    const yt=yb+lh*tal/2+0.09;if(H-yt>0.3){const n=bw>3?3:2;for(let i=0;i<n;i++){const lx=cx-bw/2+bw*(i+0.5)/n;b(lx,yt+0.13,D+0.13,0.022,0.022,0.26,iron);b(lx,yt+0.13,D+0.01,0.06,0.1,0.03,iron);F.push({s:"cone",r:0.085,h:0.09,x:lx,y:yt+0.1,z:D+0.27,c:iron},t3Lit({s:"sph",r:0.036,x:lx,y:yt+0.055,z:D+0.27,c:"#FFE3A8"}));}}
     /* a tall wall has three small openings under its eave, with their slats */
     if(H-yt>1.1)[-1,0,1].forEach(k=>{const x=k*W*0.27,y=H-0.62;b(x,y,D+0.012,0.5,0.5,0.04,pale);b(x,y,D+0.03,0.36,0.36,0.012,shadeHex(wood,-0.35));for(let i=0;i<5;i++)b(x,y-0.14+i*0.07,D+0.042,0.36,0.03,0.014,wood,{rx:0.5});b(x,y-0.27,D+0.03,0.58,0.04,0.09,shadeHex(pale,0.1));});}
   /* a lamp by the door, where no awning is in its way: over a person's head */
-  if(!awn){const x=dx-0.5-T.jamb/2,y=2.36;b(x,y+0.14,D+0.08,0.024,0.024,0.16,iron);b(x,y+0.1,D+0.01,0.07,0.16,0.02,iron);F.push({s:"cone",r:0.09,h:0.08,x,y:y+0.09,z:D+0.16,c:iron},{s:"cyl",rt:0.07,rb:0.048,h:0.15,x,y:y-0.02,z:D+0.16,c:iron},t3Lit({s:"cyl",rt:0.074,rb:0.052,h:0.11,x,y:y-0.02,z:D+0.16,c:"#FFDF9A"}));}
+  if(port)t3WalkPort(F,s,dx);
+  if(!awn&&!port){const x=dx-0.5-T.jamb/2,y=2.36;b(x,y+0.14,D+0.08,0.024,0.024,0.16,iron);b(x,y+0.1,D+0.01,0.07,0.16,0.02,iron);F.push({s:"cone",r:0.09,h:0.08,x,y:y+0.09,z:D+0.16,c:iron},{s:"cyl",rt:0.07,rb:0.048,h:0.15,x,y:y-0.02,z:D+0.16,c:iron},t3Lit({s:"cyl",rt:0.074,rb:0.052,h:0.11,x,y:y-0.02,z:D+0.16,c:"#FFDF9A"}));}
   /* ---- the outside of the block's walls, where they stand over the building's roof ---- */
   const G=t3WalkRoof(s),bk=G.back;[-1,1].forEach(k=>r(k*(W/2-0.002),(H+3)/2,bk/2,0.006,H-3,-bk,sun(H),{cb:sun(3)}));r(0,(H+3)/2,bk+0.002,W,H-3,0.006,sun(H),{cb:sun(3)});
   if(ledge)t3WalkLedge(r,s,G,{wall,clay,pale,sun,arches});else t3WalkTiles(R,r,s,G,{wall,clay,pale,sun,rnd});
@@ -2044,7 +2080,7 @@ function t3WalkDoorParts(k){const D=T3DOOR,dark="#2B2624",brass="#B08A45",glass=
   P.push(b(D.w/2,D.h/2+0.06,D.w-2*st+0.01,D.h-0.28+0.01,0.012,glass,{a:0.4}));
   [m-D.d/2-0.016,m+D.d/2+0.016].forEach(z=>{P.push(b(D.w-0.075,1.04,0.018,0.42,0.018,brass,{z}));[0.87,1.21].forEach(y=>P.push(b(D.w-0.075,y,0.014,0.014,0.02,brass,{z:z+(z<m?0.012:-0.012)})));});   /* a long pull on each face */
   [0.25,1.0,1.75].forEach(y=>P.push(b(0.008,y,0.016,0.09,D.d+0.004,brass)));return P;}   /* three hinges */
-function t3WalkDoors(g,s){const X=t3WalkDoorX(s);[-1,1].forEach(k=>{const l=new THREE.Group();l.position.set(X+k*T3DOOR.side,0,T3DOOR.z);l.userData={part:"doors",leaf:k};t3WalkPiece(l,"doors",t3WalkDoorParts(k));l.rotation.y=k*t3WalkDoorTurn(g.userData.doorP||0);g.add(l);});}
+function t3WalkDoors(g,s){const X=t3WalkDoorX(s);[-1,1].forEach(k=>{const l=new THREE.Group();l.position.set(X+k*T3DOOR.side,0,T3DOOR.z);l.userData={part:"doors",leaf:k};t3WalkPiece(l,"doors",t3WalkDoorParts(k));l.rotation.y=k*t3WalkDoorTurn(s,g.userData.doorP||0);g.add(l);});}
 /* how near a leaf turned by `a` comes to the point [x,z] of the shop's frame, `X` the doorway's middle */
 function t3WalkLeafFar(X,k,a,x,z){const D=T3DOOR,c=Math.cos(a),n=Math.sin(a),u=-k*(x-X-k*D.side),v=z-D.z,r=Math.max(0,Math.min(D.w,u*c+v*n)),e=-D.d/2;   /* u toward the middle, v to the street; the leaf's own middle line lies half its thickness to the room */
   return Math.hypot(u-(r*c-e*n),v-(r*n+e*c));}
@@ -2052,8 +2088,8 @@ function t3WalkDoorFree(s,from,to){const D=T3DOOR,A=t3WalkAt(s),X=t3WalkDoorX(s)
   const add=(x,y)=>{const q=A.in(x,y);if(Math.hypot(q[0]-X,q[1]-D.z)<D.side+D.w+need)B.push(q);};
   walkFolk().forEach(p=>add(p.x+0.5,p.y+0.5));if(f)[-0.2,0.2].forEach(r=>add(fx+0.5+f[0]*r,fy+0.5+f[1]*r));
   return !B.some(q=>[-1,1].some(k=>{const d=t3WalkLeafFar(X,k,to,q[0],q[1]);return d<need&&d<t3WalkLeafFar(X,k,from,q[0],q[1])-1e-9;}));}
-const t3WalkDoorTurn=p=>p*p*(3-2*p)*T3DOOR.open;   /* how far a leaf is turned, `p` of the way from shut to open */
-function t3WalkDoorTick(g,s){const D=T3DOOR,u=g.userData,now=performance.now(),gone=u.doorT===undefined?Infinity:now-u.doorT,want=walkDoorWant(s)?1:0,turn=t3WalkDoorTurn;u.doorT=now;
+const t3WalkDoorTurn=(s,p)=>p*p*(3-2*p)*t3WalkOpen(s);   /* how far a leaf of the shop `s` is turned, `p` of the way from shut to open */
+function t3WalkDoorTick(g,s){const D=T3DOOR,u=g.userData,now=performance.now(),gone=u.doorT===undefined?Infinity:now-u.doorT,want=walkDoorWant(s)?1:0,turn=p=>t3WalkDoorTurn(s,p);u.doorT=now;
   if(u.doorP===undefined)u.doorP=0;if(u.doorP===want)return;
   let p=u.doorP,left=bodyStill()?1:Math.min(1,gone/D.ms);while(left>1e-9&&p!==want){const d=Math.min(left,D.step),q=want?Math.min(1,p+d):Math.max(0,p-d);if(!t3WalkDoorFree(s,turn(p),turn(q)))break;p=q;left-=d;}
   if(p===u.doorP)return;u.doorP=p;const a=turn(p);g.children.forEach(m=>{if(m.userData.part==="doors")m.rotation.y=m.userData.leaf*a;});}

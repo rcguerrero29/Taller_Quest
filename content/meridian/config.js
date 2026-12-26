@@ -1,7 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
 const GAMEV="mq-v403";
-/* mq-v403 (2026-12-26): the name over a shop may carry the letters Spanish marks, and a longer name is written smaller to fit its front; no world here asks for one, so nothing here changes */
+/* mq-v403 (2026-12-26): the name over a shop may carry the letters Spanish marks, and a longer name is written smaller to fit its front; and a shop walked into may stand a painted doorway round its doors, with a picture mark on it; no world here asks for either, so nothing here changes */
 /* mq-v402 (2026-12-25): a world may stand a tree on one of its squares, grown from a plant file and changing its look through the year; no world here asks for one, so nothing here changes */
 /* mq-v401 (2026-12-25): a shop walked into may sell clothes, bags, lamps and candles, or paper and pens, with furniture made for each and a roofline that rises in steps, and a street of such shops starts as light as one; no world here asks for one, so nothing here changes */
 /* mq-v400 (2026-12-25): a building's front may hold a shop that is walked straight into (`walk` on a shop piece): its rules, its squares and the way it opens; no world here asks for one, so nothing here changes */

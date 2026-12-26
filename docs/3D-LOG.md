@@ -2537,3 +2537,20 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Nothing else moved.** With plain letters every shop, walked into or not, is the one before to the last bit.
 - **Checked.** `test/lib/walkin-front.js`, sentence F4, reads each marked letter back off the sign as a person would, letter and mark apart, on both kinds of shop, and asks the counts from both
   sides; `test/lib/outlines.js` holds the longest name in the dearest letter, `Ó` nineteen times, to its triangles (54,446 of 55,000). The faults planted are at the foot of the first.
+
+### 2026-12-26 · a painted doorway, with a picture on it (mq-v403)
+
+- **What was missing.** Shops walked into differ by wall, roof and name, and from across a street none of those is read. Now a shop may ask for a doorway of its own colour with one of seven marks on it
+  (`doorway` on `walk`; grep `A PAINTED DOORWAY` in both engine files).
+- **Where it stands.** The building's side runs through the middle of a row of squares, so there is half a square of its own ground before the wall, and the doorway takes 0.48 of it. The two squares before the doors begin
+  after that. Its legs stand on the squares beside the doors, which nobody walks on. No square, step or bump was touched.
+- **The doors open less.** They used to swing a little past a quarter turn, which is into the legs. A shop with a doorway opens them a quarter turn and no more; the way between them is as wide.
+- **It is part of the front.** Its parts go into the front's own list, so it costs no draw of its own, and it lifts and goes to glass with the front. Asked frame by frame, in and out, from each turn of the camera,
+  he is hidden by it no longer than by the shop without it.
+- **How it is made.** Two legs, a block across them, a stone shoe under each leg, a thin cap; one colour, a little deeper by the ground. A mark is a plate cut out and pinned on: laid once as its own shade and once
+  as itself, lit. The pages of the book are cut through to the paint, or it was two white cards.
+- **Its name stands beside it**, on the longer stretch. Twelve letters in 3.6 tiles come to about 0.27 tall, over the 0.24 that is the least read from the street.
+- **Nothing else moved.** 216 shops that ask for no doorway, every roofline, window, height and awning, are the ones before to the last bit.
+- **Checked.** `test/lib/walkin-doorway.js`, new, five sentences. Four in plain node, about five seconds: the rules, the way in, each mark read against a picture drawn by hand, the name. One on the game's page.
+  The faults planted, each in a copy, are at its foot.
+- **Still to be seen.** The flat cameras draw no front of any shop, so no doorway. On a middling colour, an amber, the pale mark stands out 2.4 to 1: read, and less sharp than on red or green.

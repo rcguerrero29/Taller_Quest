@@ -672,7 +672,8 @@ off the street with no change of place. Every square is a square of the WORLD, a
   h:4.6,               // this shop's own height, 3.3 to 6 (left out, its building's)
   top:"tiles",         // or "ledge", or "steps"
   windows:"arches",    // or "square"
-  awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45" }}   // colours, each may be left out
+  awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45",    // colours, each may be left out
+  doorway:{c:"#B0302A", mark:"key"} }}   // a painted doorway round its doors (mq-v403), may be left out
 ```
 
 Refused at boot, `CRIT outline: front: …`, and nothing stands: a side along neither x nor y, or not through the middle of a row; a block
@@ -692,6 +693,15 @@ fits its front: 17 letters on 6 tiles, 19 on 7 or more, and one more is refused 
 its one size: 9 on 6 tiles, 12 on 8, 19 on 12.) With no `goods` a shelf, a table or a counter
 stands empty; `goods` on the counter gives it a case of glass. By night its lamps light it. In the flat cameras
 what stands in it is plain blocks, and the wall nearest whoever looks is let down while the person played is in the shop. A shelf stands with its back to the wall it runs along: of two, the longer.
+
+*A painted doorway* (mq-v403). `doorway:{c, mark}` stands a thick doorway round the doors, in the colour `c`, so a shop is known from far
+off: two legs a third of a tile wide and half a tile deep, a block over the doors, and on it a picture, `mark`, one of `key`, `stamp`, `brush`,
+`book`, `hammer`, `wrench`, `gate`. Nothing else is taken: no drawing, no address of a picture. The mark is pale on a deep colour and dark on a
+pale one, and lit, so it is read at night. It is a look and no more: the way in is as wide as it was, nobody's square changes, the two
+squares before the doors stay clear, and it goes with the front when the front goes, so he is seen as much as without it. The `name`
+goes on the longer stretch of the front beside it, smaller where it must be: 12 letters on 6 tiles with the door one square in from the end,
+and one more is refused in words. An awning is parted by it. It stands in the 3D camera alone, as the front and its name do. Left out,
+the shop is as it was. `test/lib/walkin-doorway.js` holds it (`--only doorway`).
 
 *Clothes and bags.* `shirts`, `trousers` and `dresses`, `handbags`, `backpacks` and `marketbags` go on a counter, a shelf or a table as bread
 does, folded or stood up; and four things are made for them. A `rail` is what goods hang from: clothes on hangers, side on and some facing
