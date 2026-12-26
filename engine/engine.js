@@ -18,10 +18,10 @@ const SK=k=>((typeof STOREPFX==="string"&&STOREPFX)||"mq")+k;
    come, every page the table names stays shut. `learnRows`: a page's sections, or somebody's lines, without those of a shut lesson. */
 const LEARNS=(()=>{try{return typeof LEARN!=="undefined";}catch(e){return false;}})();   /* false too where the table's own file failed as it was read: the browser says so, and there is nothing to read */
 let learnNames=null;
-function lessonShut(id){if(!LEARNS||!id)return false;try{if(typeof learnShut==="function")return learnShut(id);}catch(e){}
+function lessonShut(id){if(!LEARNS||id==null)return false;try{if(typeof learnShut==="function")return learnShut(id);}catch(e){}
   if(!learnNames){learnNames=new Set();const val=(o,k)=>{const d=o&&typeof o==="object"?Object.getOwnPropertyDescriptor(o,k):null;return d?d.value:undefined;};
-    try{const L=val(LEARN,"list");for(let i=0;i<Math.min(L.length,600);i++){const l=val(L,i),P=val(l,"pages");[val(l,"id"),val(l,"opens")].concat(Array.isArray(P)?P.slice(0,60):[]).forEach(k=>{if(typeof k==="string")learnNames.add(k);});}}catch(e){}}
-  return learnNames.has(id)||(typeof id==="object"&&[...learnNames].some(k=>DC()[k]===id));}
+    try{const L=val(LEARN,"list");for(let i=0;i<Math.min(L.length,600);i++){const l=val(L,i),P=val(l,"pages");[val(l,"id"),val(l,"opens")].concat(Array.isArray(P)?P.slice(0,600):P).forEach(k=>{if(typeof k==="string")learnNames.add(k);});}}catch(e){}}
+  const d=docDef(id);return (typeof id!=="object"&&learnNames.has(String(id)))||(!!d&&[...learnNames].some(k=>DC()[k]===d));}   /* by its name, or by being the same page under another */
 function learnRows(L){if(!LEARNS||!Array.isArray(L))return L;return L.filter(s=>{if(!s||typeof s!=="object"||s.learn===undefined)return true;try{return typeof learnHides==="function"&&!learnHides(s.learn);}catch(e){return false;}});}
 /* ---------- THE LOG (#8, IDEAS §15.5 — asked for: lean, and small on storage) ----------
    What went wrong, kept small: thirty entries under the pack's prefix, one per kind|message
@@ -8762,8 +8762,8 @@ function paperSkin(){
 }
 const PAPER_APPLIED=paperSkin();
 function docOpen(id,from){
-  if(typeof learnPage==="function")id=learnPage(id);   /* a lesson of several pages, left in the middle when learning was turned off: the page he was on, once */
   if(lessonShut(id))return;
+  if(typeof learnPage==="function")id=learnPage(id);   /* a lesson of several pages, left in the middle when learning was turned off: the page he was on, once */
   if(kitNow&&docDef(id)!==kitNow.doc)kitShut();   /* another page over a kitchen place's shuts it first */
   const secs=docSections(id);if(!secs)return;
   const d=docDef(id)||{},body=$("docBody");

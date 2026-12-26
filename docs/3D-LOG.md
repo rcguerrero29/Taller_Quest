@@ -2579,7 +2579,8 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Asked.** Lessons that show only when they are wanted. A small button at the top beside the map turns learning on and off; off is how everybody starts, and then no lesson shows anywhere. On, there are
   two ways: a school, step by step, and the places themselves, in any order. Nothing is locked, turning it off loses nothing, and any world can have it.
 - **Built.** A table a pack writes, `LEARN`, and one file that reads it, `engine/learn.js`, loaded for such a pack alone. In `engine/engine.js` there is one question, `lessonShut` (grep `ONE GATE FOR EVERY LESSON`), asked by
-  everything that opens a page, names one or marks that somebody has one. A gate on the reader alone would have been enough to keep a lesson shut, and the mark over a head would still have promised one.
+  everything that opens a page, names one or marks that somebody has one. It knows a page by its name and by being the same page under another name. A page open beside the room is written again when learning
+  is turned on or off, if it has a part that goes with a lesson or a row that leads to one. A gate on the reader alone would have been enough to keep a lesson shut, and the mark over a head would still have promised one.
 - **Off in the middle of a scene.** Everybody goes back where he was, as on any Close. The step is remembered until the page is reloaded, used once, and never written on the device.
 - **Start.** He is put on the open square nearest the person that somebody walking in can reach, beside them before in front of them, facing them, with the page beside the room. What was under way ends first, each as the engine
   ends it: a door shutting, the tram, the drone, a step, a motorbike's movement. A motorbike he was riding is left where it stands, or, where it would shut a door or a way, on the square it would have rolled back to (`bikeSwap("leave")`).

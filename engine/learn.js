@@ -95,9 +95,10 @@ function lrLessonOK(l,at,land,areas){lrIs(l,at);lrOnly(l,LRKEYS.lesson,at);
       if(!Number.isInteger(m.x)||!Number.isInteger(m.y)||m.x<0||m.y<0||m.x>=w.W||m.y>=w.H||!land.open(m.world,m.x,m.y))lrNo("square",a+" is at "+sq+", which is not open floor");
       const k=m.world+" "+sq;if(had.has(k))lrNo("square",a+" is at "+sq+" a second time");had.add(k);});}
   if(l.first!==undefined&&lrIsList(l.first,at+"'s first").length>LRMAX.first)lrNo("count",at+" names "+l.first.length+" lessons first, and "+LRMAX.first+" is the most");}
-/* the pages a lesson names, as far as they can be read without running anything: what is refused is still shut */
+/* the pages a lesson names, as far as they can be read without running anything: what is refused is still shut. Its id and `opens`, both,
+   and `pages` even where it is one word and no list: which of them was the slip nobody can say, so every one stays shut */
 function lrNamed(v){const out=[],word=(o,k)=>{try{const d=Object.getOwnPropertyDescriptor(o,k);return d&&typeof d.value==="string"?d.value:undefined;}catch(e){return undefined;}};
-  if(!v||typeof v!=="object")return out;const opens=word(v,"opens");out.push(opens===undefined?word(v,"id"):opens);
+  if(!v||typeof v!=="object")return out;out.push(word(v,"id"),word(v,"opens"),word(v,"pages"));
   try{const d=Object.getOwnPropertyDescriptor(v,"pages"),P=d&&d.value;if(Array.isArray(P))for(let i=0;i<Math.min(P.length,LRMAX.named);i++)out.push(word(P,i));}catch(e){}
   return out.filter(p=>p!==undefined);}
 /* THE WHOLE TABLE: what is sound, frozen; the pages of what is not; and what was refused, each said once */
@@ -126,7 +127,7 @@ function lrFaults(D,land){const said=[],by=new Map(),gone=new Set(),whose=new Ma
       lrPages(o).forEach(p=>{if(whose.has(p))lrNo("page",a+" names the page "+lrShow(p)+", which is the lesson "+whose.get(p)+"'s");});return o;},a);
     if(l){by.set(l.id,l);lrPages(l).forEach(p=>whose.set(p,l.id));}else{each(i,i+1);if(id===undefined)blind=true;else if(!by.has(id))gone.add(id);}}
   /* what helps first: somebody's lesson, and never round to itself. One refused already is let go of, for it was said */
-  const wrote=new Set([...by.keys(),...gone]),drop=id=>{lrPages(by.get(id)).forEach(p=>shut.add(p));by.delete(id);gone.add(id);},firsts=id=>(by.get(id)||{}).first||[];
+  const wrote=new Set([...by.keys(),...gone]),drop=id=>{lrNamed(by.get(id)).forEach(p=>shut.add(p));by.delete(id);gone.add(id);},firsts=id=>(by.get(id)||{}).first||[];
   [...by.keys()].forEach(id=>{const a="lesson "+id;if(ask(()=>{const F=firsts(id);F.forEach((f,i)=>{if(typeof f!=="string"||(!wrote.has(f)&&!blind))lrNo("first",a+" names "+lrShow(f)+" first, which is nobody's lesson");
       if(f===id)lrNo("first",a+" names itself first");if(F.indexOf(f)!==i)lrNo("first",a+" names "+lrShow(f)+" first twice");});return true;},a)===null)drop(id);});
   const round=id=>{const seen=new Set(),Q=[...firsts(id)];while(Q.length){const f=Q.pop();if(f===id)return true;if(!seen.has(f)){seen.add(f);Q.push(...firsts(f));}}return false;};
@@ -148,15 +149,17 @@ const LRLAND={worlds:WORLDS,page:id=>lrHas(DC(),id)&&!!DC()[id]&&typeof DC()[id]
 const LR=(()=>{const r=lrFaults(LEARN,LRLAND),by=Object.create(null),own=new Map();r.list.forEach(l=>{by[l.id]=l;lrPages(l).forEach(p=>own.set(p,l));});
   r.said.forEach(s=>mqwarn("learn",s.rule+": "+s.msg,true));let on=false;try{on=r.list.length>0&&localStorage.getItem(SK("learn"))==="1";}catch(e){}
   return {list:r.list,areas:r.areas,places:r.places,order:r.order,said:r.said,by,own,shut:new Set(r.shut),on,trails:new Map(),pages:new Map(),parted:new WeakSet(),box:null};})();
-/* ---- THE GATE, as engine.js asks it (grep "ONE GATE FOR EVERY LESSON") ---- a page is named by its id, or handed over whole */
-const lrPageOf=id=>{if(typeof id==="string")return LR.own.has(id)||LR.shut.has(id)?id:null;if(!id||typeof id!=="object")return null;
-  return [...LR.own.keys(),...LR.shut].find(k=>lrHas(DC(),k)&&DC()[k]===id)||null;};
+/* ---- THE GATE, as engine.js asks it (grep "ONE GATE FOR EVERY LESSON") ---- a page is named by its id, or handed over whole. A number is
+   read as the word DOCS keeps it under, and the same page kept under a second name is still the lesson's */
+const lrPageOf=id=>{if(id==null)return null;if(typeof id!=="object"){id=String(id);if(LR.own.has(id)||LR.shut.has(id))return id;}
+  const d=docDef(id);if(!d)return null;for(const S of [LR.own.keys(),LR.shut])for(const k of S)if(lrHas(DC(),k)&&DC()[k]===d)return k;return null;};
 function learnShut(id){const p=lrPageOf(id);return p!==null&&!(LR.on&&LR.own.has(p));}
 /* a section, or a line somebody says, that goes with a lesson: with learning off it is left out, and with a lesson that is not there, always */
 const LRLOST=new Set();
 function learnHides(id){if(typeof id==="string"&&LR.by[id])return !LR.on;const n=lrShow(id);
   if(!LRLOST.has(n)&&LRLOST.size<LRSAID){LRLOST.add(n);if(!LR.shut.has(id))mqwarn("learn","id: a page's part goes with the lesson "+n+", which is not there",true);}return true;}
-function learnParts(d,S){const R=learnRows(S);if(Array.isArray(S)&&S.some(s=>!!s&&typeof s==="object"&&s.learn!==undefined))LR.parted.add(d);return R;}
+/* and a page with such a section, or with a row that leads to a lesson, is known: it is written again when learning is turned on or off beside it */
+function learnParts(d,S){const R=learnRows(S);if(Array.isArray(S)&&S.some(s=>!!s&&typeof s==="object"&&(s.learn!==undefined||Array.isArray(s.docs)&&s.docs.some(k=>lrPageOf(k)!==null))))LR.parted.add(d);return R;}
 
 /* ---- WHERE HE WAS ---- a scene (engine/moments.js) opens again at the step it was left at, once, and a lesson of several pages at the
    page. Nothing of it is kept on the device. An ordinary Close leaves nothing here, so the next time starts from the beginning, as ever */
