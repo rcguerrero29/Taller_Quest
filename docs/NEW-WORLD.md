@@ -640,6 +640,49 @@ is pressed flatter where it is too wide for a round arch under it, and so is a p
 before. Any fault in a front is a fault of its outline, `CRIT outline: front: …`, and stands nothing. An outline that says no
 fronts is built exactly as before. `node test/lib/outlines.js` plants every rule and measures every kind.
 
+**A shop that is walked into** (`walk` on a `shop` piece, mq-v400) — its inside is squares of the same world: whoever plays walks in
+off the street with no change of place. Every square is a square of the WORLD, as people and doors are said:
+
+```js
+{kind:"shop", w:8, rise:0.4, name:"SOLPAN", c:"#E9C98F", roof:"#8A5A3A", walk:{
+  deep:5.5,            // tiles from the building's side to the back wall: 3 to 8, on a half tile
+  door:[12,14],        // the doorway's square; the building's side runs through the middle of this row of squares
+  keeper:[10,9],       // where whoever keeps it stands: beside the counter
+  things:[{kind:"counter",at:[9,10],w:3},{kind:"shelf",at:[15,9],d:4,goods:"bread"},{kind:"table",at:[13,11],d:2,goods:"bread"}],
+                       // counter | shelf | table; `at` the square nearest (0,0), w across x, d down y, 1 to 6; goods bread | cakes
+  h:4.6,               // this shop's own height, 3.3 to 6 (left out, its building's)
+  top:"tiles",         // or "ledge"
+  windows:"arches",    // or "square"
+  awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45" }}   // colours, each may be left out
+```
+
+Refused at boot, `CRIT outline: front: …`, and nothing stands: a side along neither x nor y, or not through the middle of a row; a block
+that does not lie whole in its building, or a building whose roof is not flat with a low wall; a thing not whole in the room; two things
+without one clear square between them, corner to corner too; anything on the square inside the doors, or on the keeper's side of the
+counter; no counter, or two; a square nobody can walk to; and anything but plain floor on the two squares in front of the doors. A person
+the world lays on plain floor (`floor:true`) may stand on `keeper` and on no other square of a building. Two keys held beside the doorway
+go in by it. A world that says no `walk` has the squares, the steps and the buildings it had.
+
+*How it looks.* `c` its wall, bleached by the sun toward the top; `roof` the clay; `rise` how far its roofline climbs; `h` its own height,
+whatever its building's. `top:"tiles"` is a sloped roof between two end walls, `"ledge"` a flat one behind a low wall that rises in a curve
+over the middle. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
+frames and the furniture; `floor` and `inner` the boards and the plaster. Its `name` is written in raised letters lit from within: every
+capital from A to Z has a shape, and a letter that has none, an accented one too, is refused. With no `goods` a shelf, a table or a counter
+stands empty; `goods` on the counter gives it a case of glass. By night its lamps light it. In the flat cameras
+what stands in it is plain blocks, and the wall nearest whoever looks is let down while the person played is in the shop. A shelf stands with its back to the wall it runs along: of two, the longer.
+
+*How it opens.* Two glass doors on hinges fill the doorway's square and swing out to the street. They open by themselves for a person, a dog
+or a cat within 2.7 squares of the doorway and shut 0.6 of a second after nobody is within 3.75; somebody who never moves (its keeper) holds
+them only by standing in the doorway, and nobody is ever passed through: a leaf waits. A motorbike is not ridden in: it stops at the doorway,
+its rider is told to get off, and it is not left there nor on the two squares in front. While he is inside, the roof lifts and the wall the
+camera looks through goes, in 220 ms; whatever furniture still hides him goes to glass; from behind, the shop goes clearer than its building. While
+he stands before its front with the camera toward it, the building across the street goes nearly clear, so the shop is seen from its own street.
+The drone flies over its roof and the shop stays shut. A canopy that crosses it is asked to clear its own height (`structTop`).
+
+*Who keeps it.* A person laid on `keeper` (`floor:true, still:true`) faces the counter and is offered by Talk from every square along its
+other side. Leave a way round him: a keeper who shuts off a square behind the counter is told at boot, `CRIT map`, as in any room.
+`node test/lib/walkin.js` holds all of it: its rules on their plants, then the front, the doors and the inside, each in a file beside it.
+
 **Window displays on a bay** (`display`, mq-v331) — a `bay` may say `display`, one of `clothes`, `shoes`, `sport`, `bags`,
 `jewellery` or `cafe`. Its lower window becomes a shallow glass case standing out from the wall, wider than the plain window
 and under a flatter arch: a lit back panel, a stage, a light bar, clear glass at the front and sides, and the goods of its kind,

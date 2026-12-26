@@ -15,7 +15,10 @@
        parts test/engine.smoke.js has (`--part`), each handed to it, so a part added to the file is never left unrun;
      · EVERY BLOCK IN EXACTLY ONE PART (2026-12-25): in test/engine.smoke.js every check stands inside one stretch,
        `if (runs('<part>')) {` to its own closing brace, so a check added later is neither left unrun nor run twice; every part
-       has a stretch; and the file's usage line and the lists in test/gauge.js and test/horno.js name the same parts.
+       has a stretch; nothing inside a stretch asks which part is running, so no check sits under a condition no part meets;
+       and the file's usage line and the lists in test/gauge.js and test/horno.js name the same parts;
+     · NOTHING SWITCHED OFF: no part leaves a leg out of its matrix (`exclude:`, `include:`), runs on a condition (`if:`) or
+       passes with a red inside it (`continue-on-error:`).
    It reads the file as text, with no YAML library, so what it cannot read is a red, never a pass.
      node test/gate.js              reads .github/workflows/ci.yml
      node test/gate.js --selftest   its own red cases, on copies of the real file held in memory */
@@ -59,6 +62,11 @@ function judge(src, engineParts) {
       if (!m || !m[1].split(',').map(x => x.trim()).includes('privacy')) say('the part `' + j.id + '` does not wait for the privacy scans (`needs: [privacy]`), so it can start before they are green'); });
     ['scripts/private-terms.js', 'test/authors.js', 'test/vendored.js', 'test/keys.js', 'test/quotes.js'].forEach(f => { if (!jl(pv).some(l => l.includes(f) && !/^\s*#/.test(l))) say('the part `privacy` does not run ' + f); });
   }
+  /* a part switched off where it stands: the gate would still be told it passed. Read as keys, on a line of their own or in braces */
+  const OFF = { exclude: 'leaves legs out of its matrix, so what they ask is never asked', include: 'adds to or changes the legs of its matrix, where this check reads the one list of them',
+    if: 'runs, or runs a step of it, only on a condition, and a step that is skipped counts as passed', 'continue-on-error': 'passes with a red inside it, so the gate would be told it is green' };
+  jobs.slice(1).forEach(j => jl(j).forEach((l, i) => { const m = /^\s*#/.test(l) ? null : /(?:^\s*(?:-\s+)*|[{,]\s*)["']?(exclude|include|if|continue-on-error)["']?\s*:(?:\s|$)/.exec(l);
+    if (m) say('the part `' + j.id + '` has `' + m[1] + ':` (' + FILE + ' line ' + (j.from + i + 1) + '): it ' + OFF[m[1]]); }));
   const en = job('engine');
   if (!en) say('there is no part named `engine`');
   else if (!Array.isArray(engineParts) || !engineParts.length) say('test/engine.smoke.js names no parts this check can read, so whether the part `engine` runs them all is not known');
@@ -76,8 +84,10 @@ function judge(src, engineParts) {
    stretch the body of `if (runs('<part>')) {` at the file's own indent. Code between two stretches would be asked by every part,
    code under a part's name nobody runs by none, and code under two names twice. So: from the end of the opening to the closing
    report there are stretches and, between them, only comments; each stretch is one whole block (its text up to a closing brace
-   reads as code by itself; it is only read, never run); its part is one the file lists; and `runs('<part>')` is asked nowhere
-   else. What every part asks on opening and closing its page (that the game has what test/has.js says, that the dice
+   reads as code by itself; it is only read, never run); its part is one the file lists; `runs('<part>')` is asked nowhere
+   else; and nothing else asks which part is running (`part === null`, `part !== 'rest'`): GitHub, the gauge and the oven world
+   always name a part, so a check under `part === null` would be asked by nobody. A `part` compared with any other word is a
+   check's own (a part of the dogs' course, of a bike) and is let be. What every part asks on opening and closing its page (that the game has what test/has.js says, that the dice
    started where they were told, that nothing was refused) is COMMON findings, counted, so one more is a red too. */
 const COMMON = 3;
 const reads = body => { try { new (Object.getPrototypeOf(async function () {}).constructor)(body); return true; } catch (e) { return false; } };
@@ -96,6 +106,11 @@ function blocks(src, parts) {
   stray(loose(from + 1, heads[0]));
   L.forEach((l, i) => { if (heads.includes(i) || i === def) return;
     if (/\bruns\s*\(\s*['"`](?!<)/.test(l)) say(F + ' line ' + (i + 1) + ' asks for a part by name where no stretch begins (`' + l.trim().slice(0, 80) + '`), so what it holds is in two parts or in none: a block stands in one stretch, at the file\'s own indent'); });
+  const own = i => i === def || i === to || (i < from && (/^ {2}const part = args\.includes\('--part'\)/.test(L[i]) || /^ {2}if \(part !== null && !\[[^\]]*\]\.includes\(part\)\) \{ console\.error\(/.test(L[i])));
+  const q = '(?:null\\b|undefined\\b|[\'"`](?:' + parts.join('|') + ')[\'"`])', v = '(?<![\\w$.])part(?![\\w$])', rest = L.map((l, i) => own(i) ? '' : l).join('\n');
+  const asks = new RegExp([v + '\\s*[!=]==?\\s*' + q, q + '\\s*[!=]==?\\s*' + v, '\\b(?:includes|indexOf)\\(\\s*part\\s*\\)', '\\b(?:if|switch)\\s*\\(\\s*part\\s*\\)', '!\\s*part(?![\\w$.\\[(])', '[\'"]--part[\'"]'].join('|'), 'g');
+  for (const m of rest.matchAll(asks)) { const i = rest.slice(0, m.index).split('\n').length - 1;
+    say(F + ' line ' + (i + 1) + ' asks which part is running (`' + L[i].trim().slice(0, 80) + '`), so what hangs on it may be asked by no part, or by one that is not its own: a check stands in a stretch, on no other condition of the part'); }
   heads.forEach((h, k) => { const name = HEAD.exec(L[h])[1], next = k + 1 < heads.length ? heads[k + 1] : to;
     if (!parts.includes(name)) say(F + ' line ' + (h + 1) + ' opens a stretch of the part `' + name + '`, which the file does not list (' + parts.join(', ') + '), so no part asks what is in it');
     let end = -1; for (let i = h + 1; i < next && end < 0; i++) if (/^ {2}\}\s*$/.test(L[i]) && reads(L.slice(h + 1, i).join('\n'))) end = i;
@@ -152,6 +167,15 @@ if (process.argv.includes('--selftest')) {
   expect('a part added to the file and not run', real, /part `extra` is never run/, ['map', 'body', 'street', 'rest', 'extra']);
   expect('one red stopping the others', rep('      fail-fast: false\n      matrix:\n        part:', '      matrix:\n        part:'), /stops its other parts when one fails/);
   expect('the part not handed', rep('--part "$PART"', ''), /does not hand its part/);
+  const MX = '        part: [map, body, street, rest]\n', WX = '        world: [plain, 3d, lib]\n', ER = '        run: node test/engine.smoke.js --index index.html', HR = '        run: node test/horno.js';
+  expect('an engine part left out by exclude', rep(MX, MX + '        exclude:\n          - part: street\n'), /`engine` has `exclude:`/);
+  expect('an engine leg changed by include', rep(MX, MX + '        include: [{ part: rest, PART: map }]\n'), /`engine` has `include:`/);
+  expect('a world left out by exclude', rep(WX, WX + '        exclude: [{ world: lib }]\n'), /`gauge` has `exclude:`/);
+  expect('the engine\'s red let through', rep(ER, '        continue-on-error: true\n' + ER), /`engine` has `continue-on-error:`/);
+  expect('the gauge\'s red let through, for the whole part', rep('\n  gauge:\n', '\n  gauge:\n    continue-on-error: true\n'), /`gauge` has `continue-on-error:`/);
+  expect('the oven world\'s red let through', rep(HR, '        continue-on-error: true\n' + HR), /`horno` has `continue-on-error:`/);
+  expect('the engine\'s step skipped', rep(ER, '        if: matrix.part != \'street\'\n' + ER), /`engine` has `if:`/);
+  expect('a leg left out, written in braces', rep('      matrix:\n' + WX, '      matrix: { world: [plain, 3d, lib], exclude: [{ world: 3d }] }\n'), /`gauge` has `exclude:`/);
   /* the engine's own file, planted in memory: a block in no part, in two, under a name nobody runs, and the lists that name the parts */
   const eng = text('test/engine.smoke.js'), judged = (name, P, re) => { plants++; if (!P.some(x => re.test(x))) bad.push(name + ': expected a finding like ' + re + ', got: ' + (P.join(' | ') || 'none')); };
   { const clean = blocks(eng, EP).concat(lists(text, EP)); if (clean.length) bad.push('the engine\'s file as it is: expected no finding, got: ' + clean.join(' | ')); }
@@ -168,6 +192,11 @@ if (process.argv.includes('--selftest')) {
     judged('a block in two parts, a stretch opened inside another', blocks(put(sect, "  if (runs('" + EP[0] + "')) {", BLOCK, '  }'), EP), /in two parts, or cannot be read/);
     judged('a block of one part held inside another\'s stretch', blocks(put(sect, "    if (runs('" + EP[0] + "')) " + BLOCK.trim()), EP), /in two parts or in none/);
     judged('a stretch of a part nobody runs', blocks(put(heads[1], "  if (runs('ghost')) {", BLOCK, '  }'), EP), /part `ghost`, which the file does not list/);
+    [["if (part === null) {", 'only the whole file'], ["if (part !== '" + EP[0] + "') {", 'every part but one'], ["if ('" + EP[1] + "' == part) {", 'one part, by its name first'], ['if (!part) {', 'no part'],
+      ['if (part) {', 'any part'], ["if (['" + EP[0] + "'].includes(part)) {", 'a list of parts'], ['if (part ===\n      null) {', 'only the whole file, on two lines'], ["if (!args.includes('--part')) {", 'the word on the command line']]
+      .forEach(([open, what]) => judged('a check inside a stretch, asked of ' + what, blocks(put(sect, '  ' + open, BLOCK, '  }'), EP), new RegExp('line ' + (sect + 1) + ' asks which part is running')));
+    judged('a check in the opening, asked of only the whole file', blocks(put(L.findIndex(l => /^  let r = null;/.test(l)), '  if (part === null) {', BLOCK, '  }'), EP), /asks which part is running/);
+    { const P = blocks(put(sect, "  { const on = part => part !== 'pace', all = ['pace'].filter(on), p = { part: 'rest' }; if (p.part === 'rest' && !p.part) all.push(1); }"), EP); if (P.length) bad.push('a check\'s own `part`, let be: expected no finding, got: ' + P.join(' | ')); }
     judged('a stretch emptied', blocks(put(heads[1], "  if (runs('" + EP[0] + "')) {", '  /* nothing */', '  }'), EP), /nothing in it/);
     judged('a part with no stretch', blocks(eng, EP.concat('extra')), /part `extra` of .* has no stretch/);
     judged('the rule for which part runs changed', blocks(eng.replace('const runs = w => part === null || part === w;', 'const runs = w => true;'), EP), /the rule for which part runs/);
@@ -183,4 +212,4 @@ if (process.argv.includes('--selftest')) {
 }
 const P = judge(real, EP).concat(blocks(text('test/engine.smoke.js'), EP), lists(text, EP));
 if (P.length) { console.log('FAIL — the gate does not name every part, or a check is not in exactly one:'); P.forEach(s => console.log('- ' + s)); process.exit(1); }
-console.log('OK — the gate named smoke is first, runs whatever the parts did, waits for every other job in the workflow, and asks about each of them; the privacy scans run first and every other part waits for them; the engine runs its parts (' + (EP || []).join(', ') + ') side by side, every block of its file is in exactly one of them, and the gauge and the oven world ask them all.');
+console.log('OK — the gate named smoke is first, runs whatever the parts did, waits for every other job in the workflow, and asks about each of them; the privacy scans run first and every other part waits for them; the engine runs its parts (' + (EP || []).join(', ') + ') side by side, every block of its file is in exactly one of them and none asks which part is running, no part is switched off in the workflow, and the gauge and the oven world ask them all.');

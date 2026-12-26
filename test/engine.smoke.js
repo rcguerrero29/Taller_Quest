@@ -11947,6 +11947,16 @@ function findChromium() {
 
   }
   if (runs('map')) {   /* ---- the part `map` ---- */
+  /* ---- A SHOP WALKED INTO, ONLY WHERE A WORLD ASKS (mq-v400, engine/engine.js grep "A SHOP WALKED INTO") ----
+     On a page of its own that lays one: in and out on foot with no change of place, straight and with two keys, and he is seen in
+     every turn of the camera; with none laid, the squares, the steps and the scene are the base engine's. The check is
+     test/lib/walkin.js, a file of its own so a fault can be planted against it alone. */
+  {
+    const walkin = require('./lib/walkin.js');
+    const WI = await walkin({ browser, file, boot });
+    fails.push(...WI.map(m => 'a shop walked into: ' + m));
+  }
+
   /* ---- A WORLD'S OWN DRAWING OF ITS MAP, AND ZOOM ON THE MAP (mq-v334, engine/engine.js grep "A WORLD'S OWN DRAWING OF ITS MAP") ----
      A world that declares neither PLANDRAW nor PLANZOOM draws, in every world it has, the map the engine before this change
      drew, pixel for pixel, with no zoom button; a drawing and zoom planted on a page of their own (never in any pack's
@@ -13535,11 +13545,10 @@ function findChromium() {
           /* A PLACE WITH A PAGE OF ITS OWN is held to the engine before only where that engine draws pages too: before it did,
              its map there was the street's, and the page is the change. What the page must be is asked in section 1 */
           const oldPages = await o.evaluate(() => typeof planPageNow === 'function'), pageOff = new Set();
-          /* AND A WORLD WHOSE BUILDINGS THE ENGINE BEFORE CANNOT READ is not held to it either: a front piece of a kind this
-             engine has and that one has not makes it refuse the pack's OUTLINES, every building of them, so its map there has
-             none. Only that: this engine refuses nothing, and all that one says is that it does not know a kind this one knows.
-             It ends by itself, once the engine before knows the kind, and a fault of any other sort beside it ends it at once */
-          const refuses = q => q.evaluate(() => typeof OUTLBAD !== 'undefined' ? OUTLBAD.map(f => { const m = /^\S+ front \d+ piece \d+ kind is "([a-z]+)", and a piece is /.exec(f.msg); return f.rule === 'front' && m ? m[1] : '!' + f.msg; }) : []);
+          /* AND A WORLD WHOSE BUILDINGS THE ENGINE BEFORE CANNOT READ is not held to it either: a word this
+             engine has and that one has not (a kind of front piece, a shop's `walk`) makes it refuse the pack's OUTLINES, every
+             building of them, so its map there has none. test/lib/unread.js says when, and when not */
+          const refuses = q => q.evaluate(() => typeof OUTLBAD !== 'undefined' ? OUTLBAD : []);
           /* A PERSON ON PLAIN FLOOR (floor:true in WNPC): the engine before this change may not know the word, and then draws the
              person's letter as a thing on the street. Its page is given what the word means, a "." at that one square, and nothing
              else: any other square, and this engine's own drawing of that one, are still held pixel for pixel */
@@ -13548,8 +13557,8 @@ function findChromium() {
             Object.keys(WNPC).forEach(id => { const w = WORLDS[id]; if (w) Object.keys(WNPC[id]).forEach(ch => { if (WNPC[id][ch].floor !== true) return;
               w.rows0.forEach((row, y) => [...row].forEach((c, x) => { if (c === ch && w.rows[y][x] === ch) { w.rows[y] = w.rows[y].slice(0, x) + '.' + w.rows[y].slice(x + 1); out.push(id + ' ' + x + ',' + y); } })); }); });
             return out; };
-          const newKinds = [...new Set(await refuses(o))], ours = await p.evaluate(ks => ks.every(k => Object.prototype.hasOwnProperty.call(typeof OLFRONT === 'object' ? OLFRONT : {}, k)), newKinds), wordOff = new Set();
-          const unread = newKinds.length && ours && !(await refuses(p)).length ? await p.evaluate(() => Object.keys(OUTLINES)) : [];
+          const newKinds = require('./lib/unread.js').unread(await refuses(o), await refuses(p)) || [], wordOff = new Set();
+          const unread = newKinds.length ? await p.evaluate(() => Object.keys(OUTLINES)) : [];
           /* the plan drawn now, kept in the page, with a fingerprint for each 10×10 block of it; where your own door is and
              whether a marker the engine paints stands on it; and where the destination is drawn, drawn alone */
           const snapNow = () => {
@@ -13632,7 +13641,7 @@ function findChromium() {
           if (oErr.length) MP.push('the engine before this change threw while its maps were drawn for the comparison: ' + oErr[0]);
           if (pageOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' draws no page of its own, so the map in ' + [...pageOff].join(', ') + ' was not held to it');
           if (floored.length) MN.push('COUNT-ONLY: the engine at ' + before.base + ' does not know floor:true, so its page was given plain floor under ' + floored.length + ' person(s): ' + floored.join('; '));
-          if (wordOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' does not know a front piece of kind ' + newKinds.join(', ') + ', so it stands no building in ' + [...wordOff].join(', ') + ', and the map there was not held to it');
+          if (wordOff.size) MN.push('COUNT-ONLY: the engine at ' + before.base + ' does not know the word ' + newKinds.join(', ') + ', so it stands no building in ' + [...wordOff].join(', ') + ', and the map there was not held to it');
           MN.push('COUNT-ONLY: the map was held pixel for pixel against the engine at ' + before.base + ' in ' + placesHeld + ' place(s) with nothing chosen (' + ringsHeld + ' of them at a door where a marker stands, where 16 px round that door may differ) and with ' + destsHeld + ' destination(s) chosen' + (before.same ? ' — that engine is this one, byte for byte, so this is green by construction' : ''));
         }
         await c2.close(); await ctx.close();
@@ -13882,6 +13891,9 @@ function findChromium() {
              map shows at that door */
           const shownAt = id => { const was2 = world; world = id; try { const h = planHere(); return h ? h[0] + ',' + h[1] : null; } finally { world = was2; } };
           const building = id => { const at = shownAt(id); return new Set(Object.keys(WORLDS).filter(w => !drawn.has(w) && !/^__/.test(w) && shownAt(w) === at)); };
+          /* a place with a page of its own is a street drawn on that page while you stand in it, and no building either: somebody
+             farther along it is somewhere to go (the first person with a name in one, 2026-12-25) */
+          const ownPage = id => { if (typeof planPanelOf !== 'function') return false; const was2 = world; world = id; try { return !!planPanelOf(id); } finally { world = was2; } };
           const named = B => [...B].some(w => (WORLDS[w].npcs || []).some(q => npcName(q.npc)));
           const people = Object.keys(WORLDS).reduce((n, id) => n + (WORLDS[id].npcs || []).length, 0), M = Math.max(8, people + 2);   /* every place in the list it picks from, as section 13 sweeps it */
           const real = DICE.all, was = { world, px, py, fx, fy, mapDest };
@@ -13897,7 +13909,7 @@ function findChromium() {
             try { return f(); } finally { Object.keys(kept).forEach(id => { WORLDS[id].npcs = kept[id]; }); } };
           try {
             __mqMap.placesNow().forEach(pl => {
-              if (drawn.has(pl.id) || !shownAt(pl.id)) return;       /* a street the plan draws, or a place the map cannot show */
+              if (drawn.has(pl.id) || !shownAt(pl.id) || ownPage(pl.id)) return;       /* a street the plan draws, or a place the map cannot show */
               const B = building(pl.id), r = { name: pl.name, floors: [...B].map(__mqMap.placeName) };
               if (!named(B)) return;                                 /* nobody in it to pick */
               world = pl.id; px = fx = pl.at[0]; py = fy = pl.at[1]; mapDest = null;
@@ -23227,9 +23239,10 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
          between, or a wall in front. Not someone who keeps a window (an npc with win): their body stands against the counter
          and faces the street (PEOPLEWIN), so there is no square two from them to stand him on; and not someone who walks
          (wanders): they are gone from the square the checks look at (both found 2026-11-19, run against a world whose largest
-         one has a window-keeper and a walker) */
+         one has a window-keeper and a walker); and not someone who keeps a shop walked into, who faces their counter however
+         the camera is turned (test/lib/walkin-inside.js asks that) */
       roomy: (() => { if (typeof PEOPLETAKE === 'undefined' || !Array.isArray(PEOPLETAKE)) return null; let best = null, most = -1;
-        for (const who of PEOPLETAKE) for (const id of Object.keys(WORLDS)) { const w = WORLDS[id]; if (!(w.npcs || []).some(q => q.npc === who && !q.win && !(typeof wanders === 'function' && wanders(q)))) continue;
+        for (const who of PEOPLETAKE) for (const id of Object.keys(WORLDS)) { const w = WORLDS[id]; if (!(w.npcs || []).some(q => q.npc === who && !q.win && !(typeof wanders === 'function' && wanders(q)) && !(typeof olShopAt === 'function' && olShopAt(id, q.x, q.y)))) continue;
           let free = 0; for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) if (!SOLID.has(w.grid[y][x])) free++;
           if (free > most) { most = free; best = who; } }
         return best; })() }));

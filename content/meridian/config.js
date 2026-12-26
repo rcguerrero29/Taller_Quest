@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v399";
+const GAMEV="mq-v400";
+/* mq-v400 (2026-12-25): a building's front may hold a shop that is walked straight into (`walk` on a shop piece): its rules, its squares and the way it opens; no world here asks for one, so nothing here changes */
 /* mq-v399 (2026-12-25): the engine keeps a list of the bodies a person may be drawn from, today's first and as it was; nothing in the game picks another, so nothing here changes */
 /* mq-v398 (2026-12-25): in the 3D view everybody's neck is shorter from behind and thickens into the back of the head, and two sliders in the character maker say how long it is, on every head, and how much it thickens; the animals are sized to match, so each still stands at its height beside a person */
 /* mq-v396 (2026-12-25): a pack may declare a moment to decide in, a page that stands beside the world while its people act out what you chose, and that one press takes back; no world here does, so nothing here changes */
