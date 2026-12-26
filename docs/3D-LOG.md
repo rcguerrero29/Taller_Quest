@@ -2566,10 +2566,11 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   draw twice. It costs about 40 ms beside the 35 of making the body, in an idle moment, once a visitor.
 - **What went wrong on the way.** A cap's brim and thin hair came out black: two faces of a thin sheet were drawn into one point and their light cancelled. Such a point takes its upper face's light. A hat sank into the hair
   under it: a round thing thinned is a little smaller, so what lies over hair stands out by a hundredth of a square. The face was a smudge until its parts were cut finer than the rest.
-- **One piece with its shadow.** The shadow is a see-through ring, so the piece is mixed over the floor by its corners' own clearness, which is whole everywhere but there. It is still laid with the solid things, before the
-  panes of a window.
+- **The shadows are one piece for them all.** At first each light body had its shadow in its own piece. A piece counts as ground wherever it is drawn, its shadow too, so when the shop was seen through, its floor, laid later, was
+  left out under each shadow: a pale disc at their feet, on every side. A fresh reader found it. The shadows are now one piece beside the bodies, however many stand, that is seen through and counts as nothing.
+- **One bad entry costs one person.** Somebody added with no look stopped the camera for the page, because their look was read before anything stood round it. It is now read once a frame in one place, and whoever has none gets no body.
 - **No flicker.** The light one goes in the frame the full one stands and not before, on one spot, facing one way; near is half a square further for one who is full already.
-- **Measured.** Six in a shop, seen from the street: 17,197 triangles in 6 pieces. Forty in one yard: about a millisecond a frame of deciding. The mark over somebody with something to say is a picture beside the six, as it was over a card.
-- **Checked.** `test/lib/visitors.js`, new, six sentences: the rules in plain node, the rest on a page of its own, the frames of walking in and out asked one by one, eight looks painted light and full and compared patch by
-  patch. The faults planted, each in a copy, are at its foot.
+- **Measured.** Six in a shop, seen from the street: 17,269 triangles in 7 pieces, one of them their shadows. Forty in one yard: about a millisecond a frame of deciding. The mark over somebody with something to say is a picture beside the six, as it was over a card.
+- **Checked.** `test/lib/visitors.js`, new, six sentences: the rules in plain node, the rest on a page of its own, the frames of walking in and out asked one by one, nine looks painted light and full and compared patch by
+  patch, one of them through the shop from behind. The average over a patch passed a face with no eyes, so the eyes are asked by themselves, against the full one with them taken off. The faults planted, each in a copy, are at its foot.
 - **Still to be seen.** A light one shows no sign of what they are busy with. Behind the glass a shop shows them in the glass's own light. No laptop or phone was timed.

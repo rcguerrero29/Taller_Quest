@@ -7552,7 +7552,7 @@ function t3PeopleBodies(dt){
 /* ---- THE VISITORS' BODIES (mq-v403, 2026-12-26) ----
    Somebody a world adds while it runs (visitorOf, engine/engine.js, grep "WHICH WORLDS GIVE THEIR VISITORS BODIES") stands as a body in the
    look they were added with. A full body is 14,000 to 38,000 triangles in 33 to 70 pieces, and a street may hold dozens of visitors, so there are two:
-     · THE LIGHT ONE, wherever they stand in this world: at most VISITTRIS triangles and ONE piece, its shadow on the ground with it. It is not
+     · THE LIGHT ONE, wherever they stand in this world: at most VISITTRIS triangles and ONE piece; the shadows of them all are one piece more (visitShades). It is not
        drawn by hand: it is their own full body, made once and thinned (visitLight), so its clothes, pattern, hair, skin, face and hat are
        theirs, whatever a body learns to wear next. It hangs on the same joints, so it stands and walks as the full one does.
      · THE FULL ONE, by the same lines as everybody's (t3PeopleBodies): while he is in the same room and within PEOPLENEAR squares, of those
@@ -7564,45 +7564,56 @@ function t3PeopleBodies(dt){
    Bounded: VISITMOST light bodies stand, the nearest first; the others, of this world and of others, are kept hidden to VISITKEEP in all, then thrown away. */
 const VISITTRIS=2900,VISITMOST=60,VISITKEEP=90;
 const visitRoom=(x,y)=>typeof olShopAt==="function"&&olShopAt(world,x,y)||null;
-/* what a visitor's light body is made from: their look, and whether their hood is down by now */
-const visitKey=(n,lk)=>peopleKey(lk)+(n.hoodDown?"|down":"");
+/* a visitor's look as one word, or null where they were added with none that can be read: they get no body, and everybody else keeps theirs */
+const visitLook=n=>{try{return peopleKey(npcWhimsy(n));}catch(e){return null;}};
+/* what their light body is made from: that look, and whether their hood is down by now */
+const visitKey=(n,look)=>look+(n.hoodDown?"|down":"");
 /* the visitors of this world: who stands full this frame, and who light, nearest first */
 function visitWho(w,qx,qy,room){const[hx,hy]=focusTile(),here=visitRoom(hx,hy),on=T3.peopleOn;
-  const L=w.npcs.filter(n=>visitorOf(world,n)&&!(T3.peopleBad&&T3.peopleBad.has(n))).map(n=>{const x=n.fx===undefined?n.x:n.fx,y=n.fy===undefined?n.y:n.fy,d=Math.hypot(x-qx,y-qy),B=on.get(n);
-    return{n,x,y,d,near:visitRoom(n.x,n.y)===here&&d<=PEOPLENEAR+(B&&B.visible?BODYHYST:0)};}).sort((a,b)=>a.d-b.d);
+  const L=w.npcs.filter(n=>visitorOf(world,n)&&!(T3.peopleBad&&T3.peopleBad.has(n))).map(n=>{const look=visitLook(n);if(look===null)return null;const x=n.fx===undefined?n.x:n.fx,y=n.fy===undefined?n.y:n.fy,d=Math.hypot(x-qx,y-qy),B=on.get(n);
+    return{n,look,x,y,d,near:visitRoom(n.x,n.y)===here&&d<=PEOPLENEAR+(B&&B.visible?BODYHYST:0)};}).filter(Boolean).sort((a,b)=>a.d-b.d);
   L.filter(e=>e.near).slice(Math.max(0,room)).forEach(e=>{e.near=false;});
-  L.forEach(e=>{let B=on.get(e.n);if(B&&(B.parent!==T3.scene||B.userData.key!==peopleKey(npcWhimsy(e.n)))){B.parent&&B.parent.remove(B);t3Dispose(B);on.delete(e.n);B=null;}e.ready=e.near&&!!B;});   /* a full one in a look that is no longer theirs is made again, their light one standing meanwhile */
+  L.forEach(e=>{let B=on.get(e.n);if(B&&(B.parent!==T3.scene||B.userData.key!==e.look)){B.parent&&B.parent.remove(B);t3Dispose(B);on.delete(e.n);B=null;}e.ready=e.near&&!!B;});   /* a full one in a look that is no longer theirs is made again, their light one standing meanwhile */
   T3.visitNear=new Set(L.filter(e=>e.near).map(e=>e.n));
   return{full:L.filter(e=>e.ready),light:L.filter(e=>!e.ready).slice(0,VISITMOST)};}
 /* asked as the maker comes to a visitor: is there a body of theirs still to make? */
-function visitWants(n){const lk=npcWhimsy(n),L=T3.visitOn&&T3.visitOn.get(n);
-  return !L||L.userData.key!==visitKey(n,lk)||T3.visitNear.has(n)&&!T3.peopleOn.has(n);}
+function visitWants(n){const look=visitLook(n),L=T3.visitOn&&T3.visitOn.get(n);if(look===null)return false;
+  return !L||L.userData.key!==visitKey(n,look)||T3.visitNear.has(n)&&!T3.peopleOn.has(n);}
 /* a full body of theirs was just made, still as it was built: their light one is made from it where there is none; true when the full one is wanted too */
-function visitKeep(n,B,lk){const on=T3.visitOn||(T3.visitOn=new Map()),key=visitKey(n,lk),old=on.get(n);
+function visitKeep(n,B,lk){const on=T3.visitOn||(T3.visitOn=new Map()),key=visitKey(n,peopleKey(lk)),old=on.get(n);
   if(!old||old.userData.key!==key){if(n.hoodDown&&B.userData.hoodPiece)hoodPull(B,(B.userData.hoodRow||GARMENTS.jacket).pull);
     const L=visitLight(B);L.userData.key=key;L.userData.world=world;L.userData.seen=T3.pplTick||0;L.visible=false;T3.scene.add(L);if(old)visitDrop(n);on.set(n,L);}
   return T3.visitNear.has(n)&&!T3.peopleOn.has(n);}
 function visitDrop(n){const on=T3.visitOn,L=on&&on.get(n);if(!L)return;L.parent&&L.parent.remove(L);t3Dispose(L);on.delete(n);}
 /* before each frame's: nobody's light body shows until it is stood; one who has left, or a scene left behind, goes; past VISITKEEP, those not wanted in the frame before go, the one wanted longest ago first */
-function visitTidy(){const on=T3.visitOn||(T3.visitOn=new Map());T3.visitShown=new Map();T3.visitNear=new Set();
+function visitTidy(){const on=T3.visitOn||(T3.visitOn=new Map());T3.visitShown=new Map();T3.visitNear=new Set();if(T3.visitShade)T3.visitShade.visible=false;
   [...on.keys()].forEach(n=>{const L=on.get(n),h=WORLDS[L.userData.world];L.visible=false;if(L.parent!==T3.scene||!h||!h.npcs.includes(n))visitDrop(n);});
   if(on.size>VISITKEEP){const away=[...on.keys()].filter(n=>on.get(n).userData.seen!==T3.pplTick).sort((a,b)=>on.get(a).userData.seen-on.get(b).userData.seen);while(on.size>VISITKEEP&&away.length)visitDrop(away.shift());}}
+/* THE LIGHT ONES' SHADOWS, one piece for them all, each a full body's own shadow under its own body. Apart from the body, because a shadow is
+   seen through and may not count as ground: in one piece with the body it did, and a shop's floor seen through, drawn after it, was left out
+   under it, a pale disc at their feet (found by a fresh reader, 2026-12-26). Laid before all else that is seen through */
+function visitShades(L){let S=T3.visitShade;if(S&&S.parent!==T3.scene){t3Dispose(S);S=null;}
+  if(!S){if(!L.length)return;S=T3.visitShade=new THREE.InstancedMesh(new THREE.CircleGeometry(1,VISITSHADE),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.2,depthWrite:false}),VISITMOST);
+    S.frustumCulled=false;S.renderOrder=-1;S.userData={shadow:true};S.name="visitors' shadows";S.raycast=()=>{};T3.scene.add(S);}   /* never asked where it is: its pieces stand all over the world */
+  const m=new THREE.Matrix4();let k=0;L.forEach(B=>{if(!B.userData.shade||k>=VISITMOST)return;B.updateMatrix();S.setMatrixAt(k++,m.multiplyMatrices(B.matrix,B.userData.shade));});
+  S.count=k;S.visible=k>0;S.instanceMatrix.needsUpdate=true;}
 /* stand the light ones, and ask for what is still to be made: first the full bodies of those near him, then the light ones */
 function visitStand(w,{full,light},shown,wait,dt){const cam=T3.cam.position,sc=T3PERSON/0.92,lift=(a,b)=>stairLift(w,Math.floor(a),Math.floor(b));
-  const ask=n=>{if(visitWants(n))wait.push({n,key:peopleKey(npcWhimsy(n)),visit:true});};
-  full.forEach(({n})=>{const L=T3.visitOn.get(n);if(L)L.userData.seen=T3.pplTick||0;ask(n);});   /* and somebody standing full whose light one is out of date: their hood came down */
-  light.forEach(({n,x,y})=>{const L=T3.visitOn.get(n);ask(n);if(!L)return;
+  const ask=(n,key)=>{if(visitWants(n))wait.push({n,key,visit:true});};
+  full.forEach(({n,look})=>{const L=T3.visitOn.get(n);if(L)L.userData.seen=T3.pplTick||0;ask(n,look);});   /* and somebody standing full whose light one is out of date: their hood came down */
+  light.forEach(({n,look,x,y})=>{const L=T3.visitOn.get(n);ask(n,look);if(!L)return;
     const U=L.userData,walking=!!n.mv,post=t3PostYaw(n),up=stairLift(w,Math.round(x),Math.round(y)),hx=walking?n.mv[0]-n.x:0,hy=walking?n.mv[1]-n.y:0,go=U.at?Math.hypot(x-U.at[0],y-U.at[1]):0;U.at=[x,y];U.seen=T3.pplTick||0;
     if(walking){if(hx||hy)U.yaw=Math.atan2(hx,hy);if(go>0&&go<1&&dt>0)U.phase=(U.phase||0)+Math.PI*Math.min(BODYSTEPS[1],Math.max(BODYSTEPS[0],go/dt/(2*U.skel.stride*sc)))*dt;}
     else U.yaw=post!==null?post:Math.atan2(cam.x-(x+0.5),cam.z-(y+0.5));
     L.position.set(x+0.5,up,y+0.5);L.rotation.set(0,U.yaw,0);L.scale.setScalar(sc);t3BodyLight(L);
     if(walking||U.stood!==up){t3BodyPose(L,U.phase||0,walking,lift);U.stood=walking?null:up;}   /* standing still, its joints are where they were */
-    L.visible=true;T3.visitShown.set(n,L);shown.add(n);});}
+    L.visible=true;T3.visitShown.set(n,L);shown.add(n);});
+  visitShades([...T3.visitShown.values()]);}
 /* A FULL BODY THINNED TO ONE PIECE. `B` stands as it was made, its joints unturned. Every part of it that shows is brought into the body's own space
    with the colour it has there (its paint read off its sheet), and near points of one part are drawn together into one (a cell of a grid: what
    is left is the triangles whose corners fall in three cells), by a cell just wide enough that VISITTRIS triangles are left. Each part keeps
    its joint, so the piece bends where the body does. A patterned shirt keeps its pattern as a small picture of its own, since a pattern is
-   finer than the points; whatever has none reads that picture's one white line. The shadow lies in the same piece, as clear as the full one's */
+   finer than the points; whatever has none reads that picture's one white line. Its shadow is no part of it (visitShades) */
 function visitLight(B){const J=B.userData.joints,names=Object.keys(J),V=new THREE.Vector3(),Q=[],sheets=new Map(),c=new THREE.Color();let pat=null;
   B.updateMatrixWorld(true);const inv=B.matrixWorld.clone().invert(),M=new THREE.Matrix4(),NM=new THREE.Matrix3();
   const sheet=t=>{let d=sheets.get(t);if(!d){const i=t.image;d={w:i.width,h:i.height,d:i.getContext("2d").getImageData(0,0,i.width,i.height).data};sheets.set(t,d);}return d;};
@@ -7632,26 +7643,22 @@ function visitLight(B){const J=B.userData.joints,names=Object.keys(J),V=new THRE
     for(let j=0;j<q.N;j++){const v=id[j];cnt[v]++;for(let k=0;k<3;k++){sum[9*v+k]+=q.P[3*j+k];sum[9*v+3+k]+=q.D[3*j+k];sum[9*v+6+k]+=q.C[3*j+k];}if(rep[v]<0)rep[v]=j;if(top[v]<0||q.D[3*j+1]>q.D[3*top[v]+1])top[v]=j;}
     const mk=(v,u)=>{const j=rep[v],m=cnt[v],r=P.length/3;let l=Math.hypot(sum[9*v+3],sum[9*v+4],sum[9*v+5]);
       if(l<0.4*m){const t=3*top[v];for(let k=0;k<3;k++)sum[9*v+3+k]=q.D[t+k];l=1;}   /* a thin sheet, its two faces drawn into one: it is lit as its upper face is */
-      P.push(sum[9*v]/m,sum[9*v+1]/m,sum[9*v+2]/m);D.push(sum[9*v+3]/l,sum[9*v+4]/l,sum[9*v+5]/l);C.push(sum[9*v+6]/m,sum[9*v+7]/m,sum[9*v+8]/m,1);
+      P.push(sum[9*v]/m,sum[9*v+1]/m,sum[9*v+2]/m);D.push(sum[9*v+3]/l,sum[9*v+4]/l,sum[9*v+5]/l);C.push(sum[9*v+6]/m,sum[9*v+7]/m,sum[9*v+8]/m);
       K.push(q.B[2*j],q.B[2*j+1],0,0);W.push(q.W[2*j],q.W[2*j+1],0,0);U.push(u?u[0]*PW/AW:0.5,u?1-(1-u[1])*PH/AH:1.5/AH);return r;};
     const made=new Map(),get=(v,u)=>{const k=u?v+"|"+Math.round(u[0]*200)+"|"+Math.round(u[1]*200):v;let r=made.get(k);if(r===undefined){r=mk(v,u);made.set(k,r);}return r;};
     for(let t=0;t<T.length;t+=3){const a=[T[t],T[t+1],T[t+2]],uv=q.U?a.map(j=>[q.U[2*j],q.U[2*j+1]]):null;if(uv){const m=Math.max(...uv.map(k=>k[0]));uv.forEach(k=>{if(m-k[0]>0.5)k[0]+=1;k[0]=Math.min(1.5,k[0]);});}
       const r=a.map((j,k)=>get(id[j],uv&&uv[k]));/* wound the way it is lit */
       const[i0,i1,i2]=r.map(k=>3*k),e=k=>P[i1+k]-P[i0+k],f=k=>P[i2+k]-P[i0+k],o=k=>D[i0+k]+D[i1+k]+D[i2+k];if((e(1)*f(2)-e(2)*f(1))*o(0)+(e(2)*f(0)-e(0)*f(2))*o(1)+(e(0)*f(1)-e(1)*f(0))*o(2)<0)r.reverse();X.push(...r);}});
-  /* his shadow, a ring of triangles on the ground, black and a fifth there */
-  const shade=B.children.find(o=>o.userData&&o.userData.shadow);
-  if(shade){const h=Math.max(0,names.indexOf("root")),n0=P.length/3,rx=shade.scale.x*(shade.geometry.parameters&&shade.geometry.parameters.radius||1),rz=shade.scale.y*(shade.geometry.parameters&&shade.geometry.parameters.radius||1);
-    for(let i=0;i<VISITSHADE;i++){const a=2*Math.PI*i/VISITSHADE;P.push(Math.cos(a)*rx,0.006,-Math.sin(a)*rz);D.push(0,1,0);C.push(0,0,0,0.2);K.push(names.length,0,0,0);W.push(1,0,0,0);U.push(0.5,1.5/AH);if(i>1)X.push(n0,n0+i-1,n0+i);}}
-  const g=new THREE.BufferGeometry(),F=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),n));F("position",P,3);F("normal",D,3);F("color",C,4);F("skinWeight",W,4);g.setAttribute("skinIndex",new THREE.BufferAttribute(new Uint16Array(K),4));
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor});   /* laid with the solid things, after them (renderOrder), so the panes before it still lie over it; the blending is for its shadow alone, the rest is whole */
+  const g=new THREE.BufferGeometry(),F=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),n));F("position",P,3);F("normal",D,3);F("color",C,3);F("skinWeight",W,4);g.setAttribute("skinIndex",new THREE.BufferAttribute(new Uint16Array(K),4));
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   if(pat){F("uv",U,2);const cv=document.createElement("canvas");cv.width=AW;cv.height=AH;const x=cv.getContext("2d");x.fillStyle="#FFFFFF";x.fillRect(0,0,AW,AH);x.drawImage(pat.image,0,0);x.drawImage(pat.image,PW,0);x.fillStyle="#FFFFFF";x.fillRect(0,PH,AW,AH-PH);
     const tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;mat.map=tx;}
   g.setIndex(X);g.computeBoundingSphere();g.computeBoundingBox();
   const root=new THREE.Group(),JJ={},skel=B.userData.skel;root.name="visitor";names.forEach(k=>{const o=new THREE.Object3D();o.name=k;o.position.copy(J[k].position);JJ[k]=o;});names.forEach(k=>{const up=J[k].parent;(up&&JJ[up.name]?JJ[up.name]:root).add(JJ[k]);});
-  const still=new THREE.Object3D();root.add(still);   /* what the shadow hangs on: the ground, whatever his joints do */
-  const m=new THREE.SkinnedMesh(g,mat);m.userData={wears:"visitor",base:new THREE.Color(1,1,1)};m.renderOrder=1;m.boundingSphere=g.boundingSphere;root.add(m);root.updateMatrixWorld(true);m.bind(new THREE.Skeleton(names.map(k=>JJ[k]).concat(still)));
-  root.userData={joints:JJ,skel,light:true,top:g.boundingBox.max.y*T3PERSON/0.92};return root;}
-const VISITSHADE=14;
+  const m=new THREE.SkinnedMesh(g,mat);m.userData={wears:"visitor",base:new THREE.Color(1,1,1)};m.boundingSphere=g.boundingSphere;root.add(m);root.updateMatrixWorld(true);m.bind(new THREE.Skeleton(names.map(k=>JJ[k])));
+  const sh=B.children.find(o=>o.userData&&o.userData.shadow),R=sh&&sh.geometry.parameters&&sh.geometry.parameters.radius||1;if(sh)sh.updateMatrix();   /* where the full one's shadow lies, for a circle one wide */
+  root.userData={joints:JJ,skel,shade:sh?sh.matrix.clone().scale(new THREE.Vector3(R,R,1)):null,light:true,top:g.boundingBox.max.y*T3PERSON/0.92};return root;}
+const VISITSHADE=24;   /* how many triangles a shadow is, of a light one's VISITTRIS */
 const VISITOUT=Object.freeze({hat:-0.012,hood:-0.004});   /* drawing points together sinks a round thing a little, and what is under it would show through */
 /* how much finer than the rest a part is cut: his face, which is small, and what he wears on his head */
 const VISITFINE=Object.freeze({eye:0.55,brow:0.45,mouth:0.35,nose:0.6,ear:0.7,necktie:0.5,collar:0.7,clipboard:0.6,lamp:0.4,shoe:0.9});
