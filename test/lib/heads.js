@@ -57,7 +57,7 @@
          node test/lib/heads.js --selftest       every planted fault, each in a copy of the engine's text held in memory: `--from N
                                                  --to M` for a slice of them, numbered from 0, both ends included */
 'use strict';
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const fs = require('fs'), path = require('path'), vm = require('vm'), { unlearned, letOff } = require('./unread.js');
 const ROOT = path.resolve(__dirname, '..', '..');
 const FACES = ['round', 'oval', 'square'];
 
@@ -102,7 +102,7 @@ function engineOf(dir, plant, start) {
   const M = {}; Object.getOwnPropertyNames(Math).forEach(k => { M[k] = Math[k]; }); const count = { pow: 0 }; M.pow = (x, y) => { count.pow++; return Math.pow(x, y); };
   const box = { console, Math: M, document: { createElement: canvas }, innerWidth: 1200, innerHeight: 900, MADE: null }; box.window = box.self = box.globalThis = box;
   vm.createContext(box); vm.runInContext(fs.readFileSync(path.join(ROOT, 'vendor/three.min.js'), 'utf8'), box); vm.runInContext(src, box, { filename: 'his body, cut out of the engine' });
-  return { T: box.THREE, E: box.MADE, count, starting: n => engineOf(dir, plant, n) }; }   /* starting: the same engine, a neck nobody moved starting elsewhere */
+  return { T: box.THREE, E: box.MADE, count, text: a + '\n' + b, starting: n => engineOf(dir, plant, n) }; }   /* starting: the same engine, a neck nobody moved starting elsewhere */
 
 /* ---- his body, made and posed ---- */
 const LOOK = { skin: '#D9874A', hair: '#7A3FB8', shirt: '#2F9E6E', outfit: 'casual', pattern: 'plain', style: 'bald' };
@@ -375,8 +375,11 @@ function ask(X, say, only) { const has = q => !only || only.parts.includes(q); c
 const DRESSED = [{}, { style: 'cap' }, { style: 'long' }, { style: 'braids' }, { style: 'mullet' }, { style: 'cap', hat: 'hard' }, { style: 'cap', wear: ['hoodie'] }, { style: 'cap', wear: ['jacket'] }, { style: 'cap', outfit: 'formal', body: { beard: 'beard' } }, { style: 'cap', body: { width: 0.6, neckw: 1.3, head: 1.2 } },
   /* and people saved before the thickening, a length of neck in their look: the round head never drew it, and the others keep theirs */
   { style: 'cap', body: { neckl: 1.5 } }, { style: 'cap', body: { neckl: 0.6 } }];
-function same(X, O, say) { const bad = []; let n = 0; for (const maker of ['bodyMake', 'lightMake']) for (const face of FACES) for (const look of DRESSED) for (const pose of [POSES[0], POSES[1], POSES[6]]) { const [a, b] = [X, O].map(E => { const l = [], lk = Object.assign({}, look); delete lk.body; make(E, Object.assign({ face }, look.body), pose, lk, maker).B.traverse(m => { if (m.isMesh && m.geometry.attributes.normal) { l.push(drawn(E, m), m.geometry.attributes.normal.array); if (m.geometry.attributes.color) l.push(m.geometry.attributes.color.array); } }); return l; });
-    let far = a.length === b.length ? 0 : Infinity; a.forEach((p, i) => { if (!b[i] || b[i].length !== p.length) far = Infinity; else for (let k = 0; k < p.length; k++) { far = Math.max(far, Math.abs(p[k] - b[i][k])); if (p[k] !== p[k] || b[i][k] !== b[i][k]) far = Infinity; } if (far < Infinity) n += p.length / 3; });
+/* what the older engine never learned to make of a person (LEARNED, test/lib/unread.js) is let off and named; beside one from before everybody's shorter neck, this one's people start with the neck of then */
+function same(X, O, say, ref) { const bad = [], news = unlearned(O.text, X.text); if (!O.text.includes('NECKSTART') && X.text.includes('NECKSTART')) { X = X.starting({ neckl: 1, neckf: 0 }); if (say) say('the engine at ' + ref + ' is from before everybody\'s shorter neck, so this one\'s people are made with the neck of then'); }
+  news.filter(r => r.parts).forEach(r => { if (say) say('NOT ASKED, the engine at ' + ref + ' not knowing ' + r.what + ': ' + r.off + '; the rest of him is'); });
+  let n = 0; for (const maker of ['bodyMake', 'lightMake']) for (const face of FACES) for (const look of DRESSED) for (const pose of [POSES[0], POSES[1], POSES[6]]) { const [a, b] = [X, O].map(E => { const l = [], lk = Object.assign({}, look); delete lk.body; make(E, Object.assign({ face }, look.body), pose, lk, maker).B.traverse(m => { if (m.isMesh && m.geometry.attributes.normal && !letOff(news, (m.userData.wears || '?') + ' on ' + (m.parent && m.parent.name), '')) { l.push(drawn(E, m), m.geometry.attributes.normal.array); if (m.geometry.attributes.color) l.push(m.geometry.attributes.color.array); } }); return l; });
+    let far = a.length === b.length && a.length > (maker === 'bodyMake' ? 25 : 12) ? 0 : Infinity; a.forEach((p, i) => { if (!b[i] || b[i].length !== p.length) far = Infinity; else for (let k = 0; k < p.length; k++) { far = Math.max(far, Math.abs(p[k] - b[i][k])); if (p[k] !== p[k] || b[i][k] !== b[i][k]) far = Infinity; } if (far < Infinity) n += p.length / 3; });
     if (!(far <= 1e-6)) bad.push('the ' + face + ' head, ' + pose[0] + ', ' + JSON.stringify(look) + (maker === 'lightMake' ? ', the light body' : '') + ': he is not drawn as before: the furthest number of his moved by ' + far); }
   if (say) say(n + ' points and directions of dressed people compared'); return bad; }
 
@@ -459,5 +462,5 @@ function selftest(args) { const at = k => args.includes(k) ? +args[args.indexOf(
 if (require.main === module && process.argv.includes('--selftest')) process.exit(selftest(process.argv.slice(2)));
 if (require.main === module) { const args = process.argv.slice(2), dir = args.includes('--engine') ? path.resolve(args[args.indexOf('--engine') + 1]) : ROOT;
   const X = engineOf(dir), said = n => console.log('  ' + n), base = args.includes('--base') ? args[args.indexOf('--base') + 1] : null; if (args.includes('--base') && !base) { console.log('FAIL — --base wants a git ref'); process.exit(1); }
-  const bad = ask(X, said); if (base) bad.push(...same(X, engineOf('git:' + base), said)); bad.forEach(m => console.log('FAIL — ' + m));
+  const bad = ask(X, said); if (base) bad.push(...same(X, engineOf('git:' + base), said, base)); bad.forEach(m => console.log('FAIL — ' + m));
   console.log(bad.length ? bad.length + ' FAIL' : 'ok — his head on his shoulders: every sentence holds, on ' + FACES.length + ' heads, in ' + POSES.length + ' poses and at both ends of ' + MOVES.length + ' choices'); process.exit(bad.length ? 1 : 0); }

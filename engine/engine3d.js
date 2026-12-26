@@ -5672,7 +5672,7 @@ function t3BodyThrough(){
   /* AND ANYONE STANDING AS A BODY NEARER THE CAMERA (THE OTHER PEOPLE'S BODIES, mq-v274), as a nearer card is: drawn again only
      where he is, their ground shadow left out. Without it he stood on the head of anyone he walked behind (Chema, run
      2026-11-17-claude-5d3e: 1,068 to 1,665 pixels of a body painted over on a laptop) */
-  (T3.peopleShown||new Set()).forEach(n=>{const P=T3.lightShown&&T3.lightShown.get(n)||T3.peopleOn&&T3.peopleOn.get(n);   /* or the light body standing in (THE LIGHT STAND-IN) */
+  (T3.peopleShown||new Set()).forEach(n=>{const P=T3.lightShown&&T3.lightShown.get(n)||T3.visitShown&&T3.visitShown.get(n)||T3.peopleOn&&T3.peopleOn.get(n);   /* or the light body standing in (THE LIGHT STAND-IN) */
     if(!P||!P.visible||cam.position.distanceTo(P.position)>=me)return;
     over(P);});
   /* the animals standing as bodies: the dogs and cats, the parrots, the small birds; a bird's bubble hangs in the scene beside it (t3BirdBubble), so it is asked by itself */
@@ -7508,13 +7508,14 @@ function t3PeopleMake(){
   T3.peopleIdle=true;
   idle(()=>{T3.peopleIdle=false;
     const wait=T3.peopleWait||[],on=T3.peopleOn;T3.peopleWait=[];
-    const e=wait.find(e=>on&&!on.has(e.n)&&T3.scene&&CW().npcs.includes(e.n));
+    const e=wait.find(e=>on&&(e.visit?visitWants(e.n):!on.has(e.n))&&T3.scene&&CW().npcs.includes(e.n));
     if(!e)return;
     try{const lk=npcWhimsy(e.n),Ch=bodyChoicesOf(lk.body),B=lk.robot?robotMake(bodySkeleton("person",Ch),lk):bodyMake(bodySkeleton("person",Ch,bodyStart()),{...lk,body:Ch},Ch);   /* a tin man as his card draws him (A TIN MAN'S BODY) */
       /* NOT THROUGH A WALL: the maker puts every part on layer 1, the layer t3BodyThrough draws again over the street so a wall
          never hides the person you steer. Another person is hidden by a wall as their card is, so their parts leave it (found on
          the first pictures, 2026-11-17: a body at a window was drawn over the counter in front of it) */
       B.traverse(o=>{o.layers.disable(1);if(o.material)o.material.stencilWrite=false;});
+      if(e.visit&&!visitKeep(e.n,B,lk)){t3Dispose(B);if(wait.length>1)T3.peopleWait=wait.filter(x=>x!==e),t3PeopleMake();return;}   /* a visitor's light body, made from it (THE VISITORS' BODIES); the full one is kept only for one near him */
       /* and their parts leave no mark on the screen: the nearer cards t3BodyThrough draws again over the person you steer are
          drawn only where his parts marked it, so a body that marked it too was painted over by a card behind it (Chema, run
          2026-11-17-claude-5d3e: a card one square behind a named body covered 2,006 to 2,570 of its pixels on a laptop) */
@@ -7540,13 +7541,16 @@ function t3PeopleBodies(dt){
   const drop=n=>{const B=on.get(n);if(B){B.parent&&B.parent.remove(B);t3Dispose(B);}on.delete(n);};
   const lit=LIGHTON.has("person"),light=lit?(T3.lightShown=new Map()):null;   /* who stands as a light body this frame (THE LIGHT STAND-IN) */
   if(lit&&T3.lightOn)[...T3.lightOn.keys()].forEach(k=>{if(k!=="me"&&T3.lightOn.get(k).parent!==T3.scene)lightDrop(k);});   /* a scene left behind */
-  if(!PEOPLEON.size){[...on.keys()].forEach(drop);T3.peopleShown=shown;return shown;}
+  const guests=typeof VISITON==="object"&&VISITON.size>0;   /* where the world gives its visitors bodies (THE VISITORS' BODIES); no such word beside an engine.js that does not know them */
+  if(guests)visitTidy();
+  if(!PEOPLEON.size&&!guests){[...on.keys()].forEach(drop);T3.peopleShown=shown;return shown;}
   if(!bodyScreenOK()){on.forEach(B=>{B.visible=false;});if(lit&&T3.lightOn)T3.lightOn.forEach((B,k)=>{if(k!=="me")B.visible=false;});T3.peopleShown=shown;return shown;}   /* a screen too small for bodies (BODYSCREEN): their cards */
   const w=CW(),[qx,qy]=focusXY(),sc=T3PERSON/0.92,cam=T3.cam.position,wait=[];
   const want=w.npcs.filter(n=>n.npc&&PEOPLEON.has(n.npc)&&!(T3.peopleBad&&T3.peopleBad.has(n))).map(n=>{
       const x=n.fx===undefined?n.x:n.fx,y=n.fy===undefined?n.y:n.fy,d=Math.hypot(x-qx,y-qy),B=on.get(n);
       return{n,x,y,d,ok:d<=PEOPLENEAR+(B&&B.visible?BODYHYST:0)};})
     .filter(e=>e.ok).sort((a,b)=>a.d-b.d).slice(0,PEOPLEMAX);
+  const visits=guests?visitWho(w,qx,qy,PEOPLEMAX-want.length):null;if(visits)want.push(...visits.full);   /* those of them whose full body is made and wanted stand by the same lines as everybody's */
   const keep=new Set(want.map(e=>e.n)),tick=T3.pplTick=(T3.pplTick||0)+1;
   /* not wanted this frame: hidden and kept, in this room or in the room they stand in (KEPT BETWEEN ROOMS); thrown away when
      they stand in no room any more */
@@ -7555,7 +7559,7 @@ function t3PeopleBodies(dt){
     else if(home&&home.npcs.includes(n))B.visible=false;
     else drop(n);});
   /* past PEOPLEKEEP, the bodies of other rooms go, the one shown longest ago first */
-  if(on.size>PEOPLEKEEP){const away=[...on.keys()].filter(n=>!w.npcs.includes(n)).sort((a,b)=>on.get(a).userData.seen-on.get(b).userData.seen);
+  if(on.size>PEOPLEKEEP){const away=[...on.keys()].filter(n=>!w.npcs.includes(n)||guests&&visitorOf(world,n)&&!keep.has(n)).sort((a,b)=>on.get(a).userData.seen-on.get(b).userData.seen);
     while(on.size>PEOPLEKEEP&&away.length)drop(away.shift());}
   if(lit&&T3.lightOn)[...T3.lightOn.keys()].forEach(k=>{if(k!=="me"&&!keep.has(k))lightDrop(k);});   /* out of reach: no light body kept */
   want.forEach(({n,x,y})=>{const lk=npcWhimsy(n),key=peopleKey(lk);let B=on.get(n);
@@ -7579,9 +7583,123 @@ function t3PeopleBodies(dt){
     t3BodyPose(B,B.userData.phase||0,walking,(a,b)=>stairLift(w,Math.floor(a),Math.floor(b)));
     if(B.userData.hoodPiece)peopleHood(B,n,dt);
     shown.add(n);});
+  if(visits)visitStand(w,visits,shown,wait,dt);
   if(wait.length){T3.peopleWait=wait;t3PeopleMake();}
   if(lit&&(light.size||T3.lightOn&&T3.lightOn.has("me")))lightLit();
   T3.peopleShown=shown;return shown;}
+/* ---- THE VISITORS' BODIES (mq-v403, 2026-12-26) ----
+   Somebody a world adds while it runs (visitorOf, engine/engine.js, grep "WHICH WORLDS GIVE THEIR VISITORS BODIES") stands as a body in the
+   look they were added with. A full body is 14,000 to 38,000 triangles in 33 to 70 pieces, and a street may hold dozens of visitors, so there are two:
+     · THE LIGHT ONE, wherever they stand in this world: at most VISITTRIS triangles and ONE piece; the shadows of them all are one piece more (visitShades). It is not
+       drawn by hand: it is their own full body, made once and thinned (visitLight), so its clothes, pattern, hair, skin, face and hat are
+       theirs, whatever a body learns to wear next. It hangs on the same joints, so it stands and walks as the full one does.
+     · THE FULL ONE, by the same lines as everybody's (t3PeopleBodies): while he is in the same room and within PEOPLENEAR squares, of those
+       the nearest, as many as PEOPLEMAX leaves after the people the world names. A room is a shop walked into (olShopAt), or all that is not one.
+   BETWEEN THE TWO NOTHING FLICKERS: in every frame exactly one of card, light and full is drawn; the light one goes in the very frame the full
+   one stands, and it stays until then; both stand on one spot, face one way and take one light. Near is a little further for one who is full
+   (BODYHYST), so a step to and fro does not change it.
+   Their bodies wait their turn with everybody's (t3PeopleMake, one each time the browser has a moment), and until the light one is made their card stands.
+   Bounded: VISITMOST light bodies stand, the nearest first; the others, of this world and of others, are kept hidden to VISITKEEP in all, then thrown away. */
+const VISITTRIS=2900,VISITMOST=60,VISITKEEP=90;
+const visitRoom=(x,y)=>typeof olShopAt==="function"&&olShopAt(world,x,y)||null;
+/* a visitor's look as one word, or null where they were added with none that can be read: they get no body, and everybody else keeps theirs */
+const visitLook=n=>{try{return peopleKey(npcWhimsy(n));}catch(e){return null;}};
+/* what their light body is made from: that look, and whether their hood is down by now */
+const visitKey=(n,look)=>look+(n.hoodDown?"|down":"");
+/* the visitors of this world: who stands full this frame, and who light, nearest first */
+function visitWho(w,qx,qy,room){const[hx,hy]=focusTile(),here=visitRoom(hx,hy),on=T3.peopleOn;
+  const L=w.npcs.filter(n=>visitorOf(world,n)&&!(T3.peopleBad&&T3.peopleBad.has(n))).map(n=>{const look=visitLook(n);if(look===null)return null;const x=n.fx===undefined?n.x:n.fx,y=n.fy===undefined?n.y:n.fy,d=Math.hypot(x-qx,y-qy),B=on.get(n);
+    return{n,look,x,y,d,near:visitRoom(n.x,n.y)===here&&d<=PEOPLENEAR+(B&&B.visible?BODYHYST:0)};}).filter(Boolean).sort((a,b)=>a.d-b.d);
+  L.filter(e=>e.near).slice(Math.max(0,room)).forEach(e=>{e.near=false;});
+  L.forEach(e=>{let B=on.get(e.n);if(B&&(B.parent!==T3.scene||B.userData.key!==e.look)){B.parent&&B.parent.remove(B);t3Dispose(B);on.delete(e.n);B=null;}e.ready=e.near&&!!B;});   /* a full one in a look that is no longer theirs is made again, their light one standing meanwhile */
+  T3.visitNear=new Set(L.filter(e=>e.near).map(e=>e.n));
+  return{full:L.filter(e=>e.ready),light:L.filter(e=>!e.ready).slice(0,VISITMOST)};}
+/* asked as the maker comes to a visitor: is there a body of theirs still to make? */
+function visitWants(n){const look=visitLook(n),L=T3.visitOn&&T3.visitOn.get(n);if(look===null)return false;
+  return !L||L.userData.key!==visitKey(n,look)||T3.visitNear.has(n)&&!T3.peopleOn.has(n);}
+/* a full body of theirs was just made, still as it was built: their light one is made from it where there is none; true when the full one is wanted too */
+function visitKeep(n,B,lk){const on=T3.visitOn||(T3.visitOn=new Map()),key=visitKey(n,peopleKey(lk)),old=on.get(n);
+  if(!old||old.userData.key!==key){if(n.hoodDown&&B.userData.hoodPiece)hoodPull(B,(B.userData.hoodRow||GARMENTS.jacket).pull);
+    const L=visitLight(B);L.userData.key=key;L.userData.world=world;L.userData.seen=T3.pplTick||0;L.visible=false;T3.scene.add(L);if(old)visitDrop(n);on.set(n,L);}
+  return T3.visitNear.has(n)&&!T3.peopleOn.has(n);}
+function visitDrop(n){const on=T3.visitOn,L=on&&on.get(n);if(!L)return;L.parent&&L.parent.remove(L);t3Dispose(L);on.delete(n);}
+/* before each frame's: nobody's light body shows until it is stood; one who has left, or a scene left behind, goes; past VISITKEEP, those not wanted in the frame before go, the one wanted longest ago first */
+function visitTidy(){const on=T3.visitOn||(T3.visitOn=new Map());T3.visitShown=new Map();T3.visitNear=new Set();if(T3.visitShade)T3.visitShade.visible=false;
+  [...on.keys()].forEach(n=>{const L=on.get(n),h=WORLDS[L.userData.world];L.visible=false;if(L.parent!==T3.scene||!h||!h.npcs.includes(n))visitDrop(n);});
+  if(on.size>VISITKEEP){const away=[...on.keys()].filter(n=>on.get(n).userData.seen!==T3.pplTick).sort((a,b)=>on.get(a).userData.seen-on.get(b).userData.seen);while(on.size>VISITKEEP&&away.length)visitDrop(away.shift());}}
+/* THE LIGHT ONES' SHADOWS, one piece for them all, each a full body's own shadow under its own body. Apart from the body, because a shadow is
+   seen through and may not count as ground: in one piece with the body it did, and a shop's floor seen through, drawn after it, was left out
+   under it, a pale disc at their feet (found by a fresh reader, 2026-12-26). Laid before all else that is seen through */
+function visitShades(L){let S=T3.visitShade;if(S&&S.parent!==T3.scene){t3Dispose(S);S=null;}
+  if(!S){if(!L.length)return;S=T3.visitShade=new THREE.InstancedMesh(new THREE.CircleGeometry(1,VISITSHADE),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.2,depthWrite:false}),VISITMOST);
+    S.frustumCulled=false;S.renderOrder=-1;S.userData={shadow:true};S.name="visitors' shadows";S.raycast=()=>{};T3.scene.add(S);}   /* never asked where it is: its pieces stand all over the world */
+  const m=new THREE.Matrix4();let k=0;L.forEach(B=>{if(!B.userData.shade||k>=VISITMOST)return;B.updateMatrix();S.setMatrixAt(k++,m.multiplyMatrices(B.matrix,B.userData.shade));});
+  S.count=k;S.visible=k>0;S.instanceMatrix.needsUpdate=true;}
+/* stand the light ones, and ask for what is still to be made: first the full bodies of those near him, then the light ones */
+function visitStand(w,{full,light},shown,wait,dt){const cam=T3.cam.position,sc=T3PERSON/0.92,lift=(a,b)=>stairLift(w,Math.floor(a),Math.floor(b));
+  const ask=(n,key)=>{if(visitWants(n))wait.push({n,key,visit:true});};
+  full.forEach(({n,look})=>{const L=T3.visitOn.get(n);if(L)L.userData.seen=T3.pplTick||0;ask(n,look);});   /* and somebody standing full whose light one is out of date: their hood came down */
+  light.forEach(({n,look,x,y})=>{const L=T3.visitOn.get(n);ask(n,look);if(!L)return;
+    const U=L.userData,walking=!!n.mv,post=t3PostYaw(n),up=stairLift(w,Math.round(x),Math.round(y)),hx=walking?n.mv[0]-n.x:0,hy=walking?n.mv[1]-n.y:0,go=U.at?Math.hypot(x-U.at[0],y-U.at[1]):0;U.at=[x,y];U.seen=T3.pplTick||0;
+    if(walking){if(hx||hy)U.yaw=Math.atan2(hx,hy);if(go>0&&go<1&&dt>0)U.phase=(U.phase||0)+Math.PI*Math.min(BODYSTEPS[1],Math.max(BODYSTEPS[0],go/dt/(2*U.skel.stride*sc)))*dt;}
+    else U.yaw=post!==null?post:Math.atan2(cam.x-(x+0.5),cam.z-(y+0.5));
+    L.position.set(x+0.5,up,y+0.5);L.rotation.set(0,U.yaw,0);L.scale.setScalar(sc);t3BodyLight(L);
+    if(walking||U.stood!==up){t3BodyPose(L,U.phase||0,walking,lift);U.stood=walking?null:up;}   /* standing still, its joints are where they were */
+    L.visible=true;T3.visitShown.set(n,L);shown.add(n);});
+  visitShades([...T3.visitShown.values()]);}
+/* A FULL BODY THINNED TO ONE PIECE. `B` stands as it was made, its joints unturned. Every part of it that shows is brought into the body's own space
+   with the colour it has there (its paint read off its sheet), and near points of one part are drawn together into one (a cell of a grid: what
+   is left is the triangles whose corners fall in three cells), by a cell just wide enough that VISITTRIS triangles are left. Each part keeps
+   its joint, so the piece bends where the body does. A patterned shirt keeps its pattern as a small picture of its own, since a pattern is
+   finer than the points; whatever has none reads that picture's one white line. Its shadow is no part of it (visitShades) */
+function visitLight(B){const J=B.userData.joints,names=Object.keys(J),V=new THREE.Vector3(),Q=[],sheets=new Map(),c=new THREE.Color();let pat=null;
+  B.updateMatrixWorld(true);const inv=B.matrixWorld.clone().invert(),M=new THREE.Matrix4(),NM=new THREE.Matrix3();
+  const sheet=t=>{let d=sheets.get(t);if(!d){const i=t.image;d={w:i.width,h:i.height,d:i.getContext("2d").getImageData(0,0,i.width,i.height).data};sheets.set(t,d);}return d;};
+  const seen=o=>{for(;o&&o!==B;o=o.parent)if(!o.visible)return false;return true;};
+  B.traverse(o=>{if(!o.isMesh||o.userData.shadow||!seen(o))return;const g=o.geometry,p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,vc=o.material.vertexColors?g.attributes.color:null,N=p.count,map=o.material.map,own=o.userData.patterned?map:null,S=map&&!own&&uv?sheet(map):null;
+    let jn=o.parent;while(jn&&!J[jn.name])jn=jn.parent;const ji=Math.max(0,names.indexOf(jn&&jn.name)),bones=o.skeleton&&o.skeleton.bones.map(b=>names.indexOf(b.name)),si=bones&&g.attributes.skinIndex,sw=bones&&g.attributes.skinWeight;
+    M.multiplyMatrices(inv,o.matrixWorld);NM.getNormalMatrix(M);const back=o.material.side===THREE.BackSide,base=o.userData.base||o.material.color,q={N,P:new Float32Array(N*3),D:new Float32Array(N*3),C:new Float32Array(N*3),B:[],W:[],I:g.index?g.index.array:null,fine:VISITFINE[o.userData.wears]||1,U:null};
+    if(own&&uv){pat=own;q.U=new Float32Array(N*2);q.ax=o;}
+    const lin=[0,0,0,0];
+    for(let i=0;i<N;i++){V.fromBufferAttribute(n,i).applyMatrix3(NM).normalize();const s=back?-1:1;q.D[3*i]=V.x*s;q.D[3*i+1]=V.y*s;q.D[3*i+2]=V.z*s;const dx=V.x,dy=V.y,dz=V.z;
+      V.fromBufferAttribute(p,i).applyMatrix4(M);const e=back?0.012:VISITOUT[o.userData.wears]||0;q.P[3*i]=V.x-dx*e;q.P[3*i+1]=V.y-dy*e;q.P[3*i+2]=V.z-dz*e;   /* a lining, seen from inside alone, a little inside its cloth; what lies over his hair, a little out from it (VISITOUT) */
+      if(own)c.setRGB(1,1,1);else c.copy(base);if(S){const u=uv.getX(i),v=uv.getY(i),X=Math.min(S.w-1,Math.max(0,Math.floor((u-Math.floor(u))*S.w))),Y=Math.min(S.h-1,Math.max(0,Math.floor((1-v)*S.h))),k=4*(Y*S.w+X);c.r*=S.d[k]/255;c.g*=S.d[k+1]/255;c.b*=S.d[k+2]/255;}
+      if(vc){c.r*=vc.getX(i);c.g*=vc.getY(i);c.b*=vc.getZ(i);}q.C[3*i]=c.r;q.C[3*i+1]=c.g;q.C[3*i+2]=c.b;
+      if(q.U){q.U[2*i]=uv.getX(i);q.U[2*i+1]=uv.getY(i);}
+      if(bones){let a=0,b=-1;for(let k=1;k<4;k++)if(sw.array[4*i+k]>sw.array[4*i+a])a=k;for(let k=0;k<4;k++)if(k!==a&&sw.array[4*i+k]>0&&(b<0||sw.array[4*i+k]>sw.array[4*i+b]))b=k;
+        const wa=sw.array[4*i+a],wb=b<0?0:sw.array[4*i+b],t=wa+wb||1;q.B.push(Math.max(0,bones[si.array[4*i+a]]),b<0?0:Math.max(0,bones[si.array[4*i+b]]));q.W.push(wa/t,wb/t);}else{q.B.push(ji,0);q.W.push(1,0);}}
+    Q.push(q);});
+  /* the cell each point falls in, and the triangles left, for a cell `s` wide */
+  const cut=(q,s)=>{const f=1/(s*q.fine),id=new Int32Array(q.N),at=new Map();for(let i=0;i<q.N;i++){const k=(Math.floor(q.P[3*i]*f+0.5)+512)*1048576+(Math.floor(q.P[3*i+1]*f+0.5)+512)*1024+Math.floor(q.P[3*i+2]*f+0.5)+512;let v=at.get(k);if(v===undefined){v=at.size;at.set(k,v);}id[i]=v;}
+    const T=[],n=q.I?q.I.length:q.N,had=new Set();for(let i=0;i<n;i+=3){const a=q.I?q.I[i]:i,b=q.I?q.I[i+1]:i+1,d=q.I?q.I[i+2]:i+2,A=id[a],E=id[b],G=id[d];if(A===E||E===G||G===A)continue;
+      const m=Math.min(A,E,G),M=Math.max(A,E,G),k=(m*65536+A+E+G-m-M)*65536+M;if(had.has(k))continue;had.add(k);T.push(a,b,d);}
+    return{id,n:at.size,T};};
+  let lo=0.004,hi=0.12,got=null;for(let i=0;i<9;i++){const s=(lo+hi)/2,L=Q.map(q=>cut(q,s)),t=L.reduce((a,k)=>a+k.T.length/3,0);if(t<=VISITTRIS-VISITSHADE){hi=s;got=L;}else lo=s;}
+  if(!got)got=Q.map(q=>cut(q,hi));
+  const P=[],D=[],C=[],K=[],W=[],U=[],X=[],PW=112,PH=52,AW=PW*1.5,AH=PH+4;
+  Q.forEach((q,i)=>{const{id,n,T}=got[i],sum=new Float64Array(n*9),cnt=new Float64Array(n),rep=new Int32Array(n).fill(-1),top=new Int32Array(n).fill(-1);
+    for(let j=0;j<q.N;j++){const v=id[j];cnt[v]++;for(let k=0;k<3;k++){sum[9*v+k]+=q.P[3*j+k];sum[9*v+3+k]+=q.D[3*j+k];sum[9*v+6+k]+=q.C[3*j+k];}if(rep[v]<0)rep[v]=j;if(top[v]<0||q.D[3*j+1]>q.D[3*top[v]+1])top[v]=j;}
+    const mk=(v,u)=>{const j=rep[v],m=cnt[v],r=P.length/3;let l=Math.hypot(sum[9*v+3],sum[9*v+4],sum[9*v+5]);
+      if(l<0.4*m){const t=3*top[v];for(let k=0;k<3;k++)sum[9*v+3+k]=q.D[t+k];l=1;}   /* a thin sheet, its two faces drawn into one: it is lit as its upper face is */
+      P.push(sum[9*v]/m,sum[9*v+1]/m,sum[9*v+2]/m);D.push(sum[9*v+3]/l,sum[9*v+4]/l,sum[9*v+5]/l);C.push(sum[9*v+6]/m,sum[9*v+7]/m,sum[9*v+8]/m);
+      K.push(q.B[2*j],q.B[2*j+1],0,0);W.push(q.W[2*j],q.W[2*j+1],0,0);U.push(u?u[0]*PW/AW:0.5,u?1-(1-u[1])*PH/AH:1.5/AH);return r;};
+    const made=new Map(),get=(v,u)=>{const k=u?v+"|"+Math.round(u[0]*200)+"|"+Math.round(u[1]*200):v;let r=made.get(k);if(r===undefined){r=mk(v,u);made.set(k,r);}return r;};
+    for(let t=0;t<T.length;t+=3){const a=[T[t],T[t+1],T[t+2]],uv=q.U?a.map(j=>[q.U[2*j],q.U[2*j+1]]):null;if(uv){const m=Math.max(...uv.map(k=>k[0]));uv.forEach(k=>{if(m-k[0]>0.5)k[0]+=1;k[0]=Math.min(1.5,k[0]);});}
+      const r=a.map((j,k)=>get(id[j],uv&&uv[k]));/* wound the way it is lit */
+      const[i0,i1,i2]=r.map(k=>3*k),e=k=>P[i1+k]-P[i0+k],f=k=>P[i2+k]-P[i0+k],o=k=>D[i0+k]+D[i1+k]+D[i2+k];if((e(1)*f(2)-e(2)*f(1))*o(0)+(e(2)*f(0)-e(0)*f(2))*o(1)+(e(0)*f(1)-e(1)*f(0))*o(2)<0)r.reverse();X.push(...r);}});
+  const g=new THREE.BufferGeometry(),F=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),n));F("position",P,3);F("normal",D,3);F("color",C,3);F("skinWeight",W,4);g.setAttribute("skinIndex",new THREE.BufferAttribute(new Uint16Array(K),4));
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  if(pat){F("uv",U,2);const cv=document.createElement("canvas");cv.width=AW;cv.height=AH;const x=cv.getContext("2d");x.fillStyle="#FFFFFF";x.fillRect(0,0,AW,AH);x.drawImage(pat.image,0,0);x.drawImage(pat.image,PW,0);x.fillStyle="#FFFFFF";x.fillRect(0,PH,AW,AH-PH);
+    const tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;mat.map=tx;}
+  g.setIndex(X);g.computeBoundingSphere();g.computeBoundingBox();
+  const root=new THREE.Group(),JJ={},skel=B.userData.skel;root.name="visitor";names.forEach(k=>{const o=new THREE.Object3D();o.name=k;o.position.copy(J[k].position);JJ[k]=o;});names.forEach(k=>{const up=J[k].parent;(up&&JJ[up.name]?JJ[up.name]:root).add(JJ[k]);});
+  const m=new THREE.SkinnedMesh(g,mat);m.userData={wears:"visitor",base:new THREE.Color(1,1,1)};m.boundingSphere=g.boundingSphere;root.add(m);root.updateMatrixWorld(true);m.bind(new THREE.Skeleton(names.map(k=>JJ[k])));
+  const sh=B.children.find(o=>o.userData&&o.userData.shadow),R=sh&&sh.geometry.parameters&&sh.geometry.parameters.radius||1;if(sh)sh.updateMatrix();   /* where the full one's shadow lies, for a circle one wide */
+  root.userData={joints:JJ,skel,shade:sh?sh.matrix.clone().scale(new THREE.Vector3(R,R,1)):null,light:true,top:g.boundingBox.max.y*T3PERSON/0.92};return root;}
+const VISITSHADE=24;   /* how many triangles a shadow is, of a light one's VISITTRIS */
+const VISITOUT=Object.freeze({hat:-0.012,hood:-0.004});   /* drawing points together sinks a round thing a little, and what is under it would show through */
+/* how much finer than the rest a part is cut: his face, which is small, and what he wears on his head */
+const VISITFINE=Object.freeze({eye:0.55,brow:0.45,mouth:0.35,nose:0.6,ear:0.7,necktie:0.5,collar:0.7,clipboard:0.6,lamp:0.4,shoe:0.9});
 function t3Actors(){
   const list=[];
   const w=CW();
@@ -7589,14 +7707,15 @@ function t3Actors(){
      in the list, so somebody standing on the same tile is drawn over it, as in the flat cameras */
   {const shape=t3MessOn();   /* where the mess stands as a shape (THE MESS AS A SHAPE, t3Mess), its card is not drawn as well */
     decalsNow().forEach(({dc,a})=>{if(!DECALFLAT[dc.kind]&&!(shape&&dc.kind==="poop"))list.push({x:dc.x,y:dc.y,f:g=>drawDecal(g,2,6,dc,a)});});}
-  w.npcs.forEach(n=>{const body=T3.peopleShown&&T3.peopleShown.has(n)&&(T3.lightShown&&T3.lightShown.get(n)||T3.peopleOn.get(n));   /* a light body's too (THE LIGHT STAND-IN) */   /* standing as a body this frame (THE OTHER PEOPLE'S BODIES): their marks only, above the body's head */
+  w.npcs.forEach(n=>{const body=T3.peopleShown&&T3.peopleShown.has(n)&&(T3.lightShown&&T3.lightShown.get(n)||T3.visitShown&&T3.visitShown.get(n)||T3.peopleOn.get(n));   /* a light body's too (THE LIGHT STAND-IN) */   /* standing as a body this frame (THE OTHER PEOPLE'S BODIES): their marks only, above the body's head */
+    const small=!!body&&!!T3.visitShown&&T3.visitShown.get(n)===body;if(small&&!hasSay(n))return;   /* a visitor's light body is one piece: a card over it only for a mark that says something, not for what they are busy with */
     list.push({x:n.fx===undefined?n.x:n.fx,y:n.fy===undefined?n.y:n.fy,...(body?{h:Math.max(0,(body.userData.top||0)+PEOPLEMARKGAP-PEOPLEMARK*T3PERSON)}:{}),f:(g)=>{
     if(!body)drawPerson(g,2,6,npcWhimsy(n),{dir:"down",idle:Math.sin(Date.now()/500+n.x)*0.8,who:n.npc||n.key});
     /* the SAME painter the flat cameras use, smaller and closer because this sprite has six pixels
        of headroom — see drawSayMark. It was its own copy of the fillText until 2026-09-15, which is
        how "three engine sites" turned out to be four. */
     if(hasSay(n))drawSayMark(g,2,6,"bake");
-    drawEmote(n,2,6); /* the trade is drawn BESIDE the mark here too, never instead of it */
+    if(!small)drawEmote(n,2,6); /* the trade is drawn BESIDE the mark here too, never instead of it */
   }});});
   PEERS.forEach(p=>{if(p.w===world)list.push({x:p.x,y:p.y,f:g=>drawPerson(g,2,6,peerLook(p),{dir:t3ScreenDir(p.dir||"down"),who:p.id||p.name||"peer"})});});
   if(world===AW("dog"))list.push({x:DOG.fx,y:DOG.fy,fc:DOG,f:g=>drawDog(g,2,6)});

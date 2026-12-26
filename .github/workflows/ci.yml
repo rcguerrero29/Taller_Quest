@@ -139,6 +139,9 @@ jobs:
       # browser half, the picture, the work saved and when it is let go, runs with the engine's checks.
       - name: A building's kept shape is never a stale one, whatever about the building or the colours is changed
         run: node test/lib/kept-fronts.js --node
+      # Which worlds give their visitors bodies, in plain node (test/lib/visitors.js): every rule of the pack's list on its plant.
+      - name: A world whose visitors stand as bodies says so by the rules
+        run: node test/lib/visitors.js --node
       # The walkway's structures (engine/shapes.js, grep "THE WALKWAY'S STRUCTURES"): the library's pieces bigger than a tile,
       # bound to no letter, each built through the engine's own shape builder in plain node and measured (test/structures.js).
       - name: The walkway's structures stand on the floor, inside their spans, and measure as their own checks say
