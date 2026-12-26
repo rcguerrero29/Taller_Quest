@@ -340,9 +340,14 @@ const OLFRONT=Object.freeze({
   wall:Object.freeze({w:Object.freeze([0.5,12]),num:Object.freeze({}),col:Object.freeze([]),flag:Object.freeze([])})});
 /* a whole shop (grep "A SHOP OF ITS OWN" in engine3d.js): the building under it is `h` tiles tall or more, for its arches, its
    name and its eave; its room goes `back` tiles into that building; and its name is in capitals the sign has a shape for (`abc`,
-   the letters T3ABC draws), `wide` of a tile each and `side` to spare. Its eave stands `eave` over the building's `h` and `out`
+   the letters T3ABC draws; `marked`, mq-v403, the ones Spanish writes with a mark over them, each the capital under it and the mark's name,
+   T3MARKS), `wide` of a tile each and `side` to spare. A shop walked into writes a longer name smaller (olNameRoom): `small` of a tile
+   each and `spare` to spare, and no name of more than `most` letters, which is as many as the widest sign ever had. Its eave stands `eave` over the building's `h` and `out`
    from the side; its roof runs `roof` back from the side, up to its `rise` over the eave, and its ridge tiles `ridge` over that */
-const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",wide:0.6,side:0.6,eave:0.1,out:0.88,roof:1.1,ridge:0.15,low:0.08,climb:0.39});
+const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",wide:0.6,side:0.6,eave:0.1,out:0.88,roof:1.1,ridge:0.15,low:0.08,climb:0.39,
+  small:0.32,spare:0.35,most:19,marked:Object.freeze(Object.fromEntries(Object.entries({"Á":["A","acute"],"É":["E","acute"],"Í":["I","acute"],"Ó":["O","acute"],"Ú":["U","acute"],"Ü":["U","dots"],"Ñ":["N","tilde"]}).map(([k,v])=>[k,Object.freeze(v)])))});
+/* every letter a sign may be written in, and how many of them a shop walked into has room for on `w` tiles of its front */
+const olSignAbc=()=>[...SHOPFRONT.abc,...Object.keys(SHOPFRONT.marked)],olNameRoom=w=>Math.min(SHOPFRONT.most,Math.floor((w-SHOPFRONT.spare)/SHOPFRONT.small+1e-9));
 const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,PORTALMINH=2,FRONTFIT=1e-6;
 /* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height */
 function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],r3=v=>Math.round(v*1000)/1000;
@@ -371,9 +376,9 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
       K.col.forEach(key=>{if(p[key]!==undefined&&!hex(p[key]))say("front",at,pa+" "+key+" is "+olSay(p[key])+", not #rrggbb");});
       K.flag.forEach(key=>{if(p[key]!==undefined&&typeof p[key]!=="boolean")say("front",at,pa+" "+key+" is "+olSay(p[key])+", and it is true or false");});
       Object.keys(pick).forEach(key=>{if(p[key]!==undefined&&pick[key].indexOf(p[key])<0)say("front",at,pa+" "+key+" is "+olSay(p[key])+", and "+an+"'s "+key+" is one of "+pick[key].map(v=>JSON.stringify(v)).join(", "));});
-      word.forEach(key=>{const v=p[key],odd=typeof v==="string"?[...v].find(q=>SHOPFRONT.abc.indexOf(q)<0):undefined,max=Math.floor((p.w-SHOPFRONT.side)/SHOPFRONT.wide+1e-9);
+      word.forEach(key=>{const v=p[key],odd=typeof v==="string"?[...v].find(q=>olSignAbc().indexOf(q)<0):undefined,max=p.walk!==undefined?olNameRoom(p.w):Math.floor((p.w-SHOPFRONT.side)/SHOPFRONT.wide+1e-9);
         if(typeof v!=="string"||!v.length)say("front",at,pa+" "+key+" is "+olSay(v)+", and "+an+"'s "+key+" is a word in capitals");
-        else if(odd!==undefined)say("front",at,pa+" "+key+" holds "+JSON.stringify(odd)+", and the sign has a shape for "+[...SHOPFRONT.abc].join(", ")+" and no other");
+        else if(odd!==undefined)say("front",at,pa+" "+key+" holds "+JSON.stringify(odd)+", and the sign has a shape for "+olSignAbc().join(", ")+" and no other");
         else if(v.length>max)say("front",at,pa+" "+key+" is "+v.length+" letters long, and "+an+" "+p.w+" tiles wide has room for "+max);});
       if(p.awn!==undefined&&p.canopy!==undefined)say("front",at,pa+" says both an awning and a canopy, and a bay has one or the other");
       const mh=p.kind==="portal"?PORTALMINH:FRONTMINH;

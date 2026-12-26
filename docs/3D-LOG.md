@@ -2523,3 +2523,17 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Checked.** `test/lib/trees.js`, new, nine sentences, eleven seconds in a browser; the light bunch of flowers in `test/plants.js` too. The faults planted, each in a copy, are at its foot.
 - **Still to be seen.** The flat cameras draw one small tree shape for every kind, in its file's own colours. No tree was
   timed on a laptop or a phone here.
+
+### 2026-12-26 · a sign in Spanish, and a longer name on its front (mq-v403)
+
+- **What was missing.** A shop's sign had a shape for A to Z and refused every letter with a mark, so a name in Spanish was refused or spelt wrong. And a name was held to a count
+  of letters, 9 on a front 6 tiles wide, though the board already wrote its letters smaller where they would not fit.
+- **The marks.** `Á É Í Ó Ú Ü Ñ` are their capitals, unchanged, with a mark over them (`T3MARKS`, `t3Glyph`): the acute a stroke that climbs to the right, the two dots, the wave.
+  Each stands clear of its letter by more than a third of a stroke, or from the street the two run together. On a shop walked into the board grows upward by the room a mark
+  needs, and only where a letter has one. On a shop of the old kind, whose letters are of one size and have no board, a marked name stands a little lower where the eave would cover the mark.
+- **A longer name.** The count on a shop walked into is now about a third of a tile a letter (`olNameRoom`): 17 on 6 tiles, 19 on 7 or more. The smallest letter that comes of it, seventeen of the
+  widest on 6 tiles, is 0.32 tall. The old kind keeps its count: a longer name there would cost more triangles than one shop is allowed, and its size was never the board's.
+- **Refused as before, in words**: a letter with no shape (a small one, a digit, a space, `À`, a mark written apart from its letter) and one letter too many.
+- **Nothing else moved.** With plain letters every shop, walked into or not, is the one before to the last bit.
+- **Checked.** `test/lib/walkin-front.js`, sentence F4, reads each marked letter back off the sign as a person would, letter and mark apart, on both kinds of shop, and asks the counts from both
+  sides; `test/lib/outlines.js` holds the longest name in the dearest letter, `Ó` nineteen times, to its triangles (54,446 of 55,000). The faults planted are at the foot of the first.

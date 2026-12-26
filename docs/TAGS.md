@@ -680,6 +680,9 @@ helper, and the person who hits it will be reading their content files, not `san
 - **Registered 2026-12-25 — `walk` on a shop piece, and the reserved letter `⊡`** (mq-v400). `⊡` is stamped only on the squares the
   furniture of a shop walked into stands on, and drawn in the flat cameras as floor with the thing on it (plain floor on the map); its open squares stay plain floor. A world
   that lays no such shop gets no `⊡` in any row.
+- **Registered 2026-12-26 — the marked letters of a shop's `name`** (mq-v403). `name` on a `shop` piece takes `Á É Í Ó Ú Ü Ñ` beside A to Z
+  (`SHOPFRONT.marked`, **closed**, 7), and on a shop walked into a longer name, written smaller (`olNameRoom`). A name of plain letters that was taken before is
+  drawn as it was.
 - **Registered 2026-12-25 — `TREES` and the reserved letter `♣`** (mq-v402; the inventory row above). A world stands a tree on one of
   its squares, grown from the pack's plant files. `♣` is stamped only on the tree's own square, which nobody walks or rides through,
   and drawn as plain floor with the tree on it; every square round it is walked as before. A world that stands none gets no `♣` in any

@@ -640,7 +640,7 @@ floor between two pilasters, with a keystone, its crown at the eave of a front w
 say `c`, the colour of its surround; the look only, the outline stays solid and nobody walks through it); `shop` (6 to 12
 wide, mq-v386: a whole shop in a wall and under a roofline of its own: rough stucco on a stone foot, three wide openings under
 low arches, the last one its door standing open, a room of goods seen through the glass, a hanging sign, a lantern and a clay
-tile roof; it says `name`, a word in capitals from the letters A L N O P S U, no longer than its width has room for, and
+tile roof; it says `name`, a word in capitals, A to Z and `Á É Í Ó Ú Ü Ñ`, no longer than its width has room for, and
 `rise` (0.3 to 1.5), how high its roof climbs over the building's own, and may say `c`, its stucco, and `roof`, its tiles; the
 room is inside the building, and nobody walks into it: the building must be 3.3 tiles tall and two deep behind the whole of
 the shop, clear of any other shop's room; a flat roof says no ledge there, and a low wall no higher than the shop's tiles clear
@@ -686,7 +686,10 @@ go in by it. A world that says no `walk` has the squares, the steps and the buil
 whatever its building's. `top:"tiles"` is a sloped roof between two end walls, `"ledge"` a flat one behind a low wall that rises in a curve
 over the middle, `"steps"` the same rising in steps. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
 frames and the furniture; `floor` and `inner` the boards and the plaster. Its `name` is written in raised letters lit from within: every
-capital from A to Z has a shape, and a letter that has none, an accented one too, is refused. With no `goods` a shelf, a table or a counter
+capital from A to Z has a shape, and from mq-v403 so have the ones Spanish marks, `Á É Í Ó Ú Ü Ñ`, each typed as the one letter it is and
+not as a letter with a mark after it. Any other letter, a small one, a digit, a space or an `À` is refused. A long name is written smaller, so it
+fits its front: 17 letters on 6 tiles, 19 on 7 or more, and one more is refused in words. (A `shop` that is not walked into takes the marked letters too, in
+its one size: 9 on 6 tiles, 12 on 8, 19 on 12.) With no `goods` a shelf, a table or a counter
 stands empty; `goods` on the counter gives it a case of glass. By night its lamps light it. In the flat cameras
 what stands in it is plain blocks, and the wall nearest whoever looks is let down while the person played is in the shop. A shelf stands with its back to the wall it runs along: of two, the longer.
 

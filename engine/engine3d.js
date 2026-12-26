@@ -1308,6 +1308,12 @@ const T3ABC=(()=>{const arc=(cx,cy,rx,ry,a,b,n)=>Array.from({length:n+1},(_,i)=>
   return Object.freeze({...rest,P:[[[0,0],[0,4]].concat([[1.2,4]],arc(1.2,2.9,1.1,1.1,90,-90,6).slice(1),[[0,1.8]])],A:[[[0,0],[1.2,4],[2.4,0]],[[0.42,1.25],[1.98,1.25]]],
     S:[arc(1.15,2.95,1.05,1.05,35,270,6).concat(arc(1.15,1.0,1.1,1.0,90,-145,6).slice(1))],O:[arc(1.25,2,1.25,2,0,360,14)],L:[[[0,4],[0,0],[1.8,0]]],
     U:[[[0,4],[0,1.15]].concat(arc(1.15,1.15,1.15,1.15,180,360,7).slice(1),[[2.3,4]])],N:[[[0,0],[0,4],[2.2,0],[2.2,4]]]});})();
+/* the marks Spanish writes over a capital (mq-v403), on the same grid over the middle of the letter: `t` how thick against the letter's own stroke; a stroke of
+   one point is a dot. `up`: how far over the capitals the tallest of them reaches, so a sign with one makes room for it. A letter in SHOPFRONT.marked is
+   its capital, unchanged, and its mark: t3Glyph(ch) {w, S:[[the points, how thick], …]}, null for one a sign has no shape for */
+const T3MARKS=Object.freeze({up:1.95,acute:{t:0.85,S:[[[-0.3,5.35],[0.55,6.02]]]},dots:{t:1,S:[[[-0.66,5.5]],[[0.66,5.5]]]},tilde:{t:0.75,S:[[[-1,5.28],[-0.45,5.72],[0.45,5.33],[1,5.77]]]}});
+function t3Glyph(ch){const M=SHOPFRONT.marked,m=Object.prototype.hasOwnProperty.call(M,ch)?M[ch]:null,k=m?m[0]:ch;if(!Object.prototype.hasOwnProperty.call(T3ABC,k))return null;const w=t3AbcWide(k),S=T3ABC[k].map(q=>[q,1]);
+  if(m)T3MARKS[m[1]].S.forEach(q=>S.push([q.map(([x,y])=>[x+w/2,y]),T3MARKS[m[1]].t]));return {w,S,marked:!!m};}
 const t3AbcWide=ch=>T3ABC[ch]?Math.max(...T3ABC[ch].map(S=>Math.max(...S.map(p=>p[0])))):2;   /* how wide a letter is, on its grid */
 function t3Shop(p,c){const T=T3SHOP,W=p.w,D=T.deep,eave=c.h+SHOPFRONT.eave,wall=p.c||"#D8C6BA",clay=p.roof||"#B5583A",cream="#FBF0E0",stone="#9B958C",metal="#24272A",L=[],F=[],
     box=(x,y,z,w,h,d,col,more)=>{const q=Object.assign({s:"box",x,y,z,w,h,d,c:col},more||{});L.push(q);return q;},
@@ -1388,12 +1394,12 @@ function t3Shop(p,c){const T=T3SHOP,W=p.w,D=T.deep,eave=c.h+SHOPFRONT.eave,wall=
     else{boot(lx+u-0.06,y,-0.24,i?0:4,0.25);boot(lx+u+0.07,y,-0.26,i?0:4,-0.1);}});
   };goods();
   /* ---- the name in raised letters ---- */
-  const nm=String(p.name||""),lh=0.54,g=lh/4,st=0.13,wid=Object.assign(Object.fromEntries(Object.keys(T3ABC).map(k=>[k,t3AbcWide(k)])),{L:1.8,U:2.3,N:2.2,P:2.3,S:2.2,O:2.5,A:2.4}),gap=0.12,tw=[...nm].reduce((a,ch)=>a+(wid[ch]||2)*g+st+gap,-gap),sy=T.crown+(eave-T.crown)*0.385,ink="#2B2D31";let lx0=opens[1]-tw/2;
-  [...nm].forEach(ch=>{(T3ABC[ch]||[]).forEach(S=>{const Q=S.map(([a,b])=>[lx0+st/2+a*g,sy+b*g]);
+  const nm=String(p.name||""),lh=0.54,g=lh/4,st=0.13,wid=Object.assign(Object.fromEntries(Object.keys(T3ABC).map(k=>[k,t3AbcWide(k)])),{L:1.8,U:2.3,N:2.2,P:2.3,S:2.2,O:2.5,A:2.4}),gap=0.12,own=ch=>wid[ch]||(t3Glyph(ch)||{w:2}).w,tw=[...nm].reduce((a,ch)=>a+own(ch)*g+st+gap,-gap),tall=[...nm].some(ch=>(t3Glyph(ch)||{}).marked),sy=Math.min(T.crown+(eave-T.crown)*0.385,tall?eave-0.2-(4.5+T3MARKS.up)*g:9),ink="#2B2D31";let lx0=opens[1]-tw/2;   /* a name with a mark over a letter stands lower where the eave would cover the mark */
+  [...nm].forEach(ch=>{((t3Glyph(ch)||{}).S||[]).forEach(([S,th])=>{const Q=S.map(([a,b])=>[lx0+st/2+a*g,sy+b*g]),sk=st*th;
       [[0,0,D+0.055,0.08,ink],[0.035,-0.04,D+0.012,0.003,shadeHex(wall,-0.24)]].forEach(([ox,oy,z,d,col])=>{   /* the letter, and its shadow on the wall */
-        Q.forEach(([X,Y],i)=>{if(z>D+0.05)L.push({s:"cyl",r:st/2,h:d-0.004,x:X,y:Y,z,rx:Math.PI/2,c:col});if(!i)return;const[A,B]=Q[i-1],l=Math.hypot(X-A,Y-B);
-          box((X+A)/2+ox,(Y+B)/2+oy,z,l+(z>D+0.05?0:st*0.6),st,d,col,Object.assign({rz:Math.atan2(Y-B,X-A)},z>D+0.05?{}:{skin:"out"}));});});});
-    lx0+=(wid[ch]||2)*g+st+gap;});
+        Q.forEach(([X,Y],i)=>{if(z>D+0.05)L.push({s:"cyl",r:sk/2,h:d-0.004,x:X,y:Y,z,rx:Math.PI/2,c:col});if(!i)return;const[A,B]=Q[i-1],l=Math.hypot(X-A,Y-B);
+          box((X+A)/2+ox,(Y+B)/2+oy,z,l+(z>D+0.05?0:sk*0.6),sk,d,col,Object.assign({rz:Math.atan2(Y-B,X-A)},z>D+0.05?{}:{skin:"out"}));});});});
+    lx0+=own(ch)*g+st+gap;});
   /* ---- the hanging sign on its iron arm, by the middle window ---- */
   const hx=(px[1][0]+px[1][1])/2,hy=2.02;box(hx,hy+0.27,D+0.24,0.025,0.025,0.5,metal);box(hx,hy+0.27,D+0.01,0.09,0.16,0.03,metal);
   box(hx,hy,D+0.27,0.045,0.42,0.42,ink);[-1,1].forEach(k=>{L.push({s:"torus",r:0.1,t:0.02,arc:Math.PI*1.25,x:hx+k*0.026,y:hy+0.03,z:D+0.27,ry:Math.PI/2,rz:0.9,sx:1,c:"#F4E9CF"});box(hx+k*0.026,hy-0.13,D+0.27,0.006,0.035,0.24,"#F4E9CF");box(hx,hy+0.235,D+0.27+k*0.14,0.012,0.06,0.012,metal);});
@@ -1643,13 +1649,13 @@ function t3WalkFront(s){const T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3Wa
       F.push({s:"cyl",r:w/2,h:0.013,x,y:yl-0.11,z:z0+out,rx:Math.PI/2,sz:0.62,c:shadeHex(col,t-0.12)});}
     b((a+c)/2,ya+0.02,D+0.03,c-a+0.04,0.06,0.07,shadeHex(wood,-0.1));[a+0.02,c-0.02].forEach(x=>{b(x,yl+0.005,z0+out/2,0.02,0.02,out,iron);b(x,(ya+yl)/2-0.02,z0+out/2,0.016,0.016,sl,iron,{rx:tl});});}
   /* ---- the name: letters raised on a painted board, lit from within, so they are read at night, and the shade they throw on it ---- */
-  const nm=[...String(s.name||"")].filter(ch=>T3ABC[ch]),y0=awn?T.awn[0]+0.06:T.top+0.24,room=H-0.1-y0,ink="#FBF1DC",board=mixHex(awn||wood,"#1D1916",awn?0.5:0.28),gw=nm.reduce((t,ch)=>t+t3AbcWide(ch)+1.9,-0.9)/4;   /* the word's width, for letters one tall (a stroke and a gap to each) */
-  if(nm.length){const bh=Math.min(0.92,room),lh=Math.min(0.54,(bh-0.14)/1.26,(W-0.9)/gw),g=lh/4,st=g,tw=gw*lh,bw=Math.min(W-0.24,tw+0.42),yc=y0+Math.min(room/2,0.46),zb=D+0.05;
-    b(0,yc,D+0.02,bw,lh*1.26+0.13,0.06,board,{cb:shadeHex(board,-0.2)});[-1,1].forEach(k=>{b(0,yc+k*(lh*0.63+0.05),D+0.03,bw+0.04,0.035,0.07,pale);b(k*bw/2,yc,D+0.03,0.035,lh*1.26+0.13,0.07,pale);});
-    let x=-tw/2+st/2;nm.forEach(ch=>{T3ABC[ch].forEach(S=>{const Q=S.map(([p,q])=>[x+p*g,yc-lh/2+q*g]);Q.forEach(([X,Y],i)=>{F.push(t3Lit({s:"cyl",r:st/2,h:0.05,x:X,y:Y,z:zb+0.025,rx:Math.PI/2,c:ink,sign:1}));if(!i)return;const [P,q]=Q[i-1],l=Math.hypot(X-P,Y-q),a=Math.atan2(Y-q,X-P);F.push(t3Lit({s:"box",w:l,h:st,d:0.05,x:(X+P)/2,y:(Y+q)/2,z:zb+0.025,rz:a,c:ink,sign:1}));
-      b((X+P)/2+g*0.24,(Y+q)/2-g*0.3,zb+0.002,l+st*0.8,st,0.004,shadeHex(board,-0.55),{rz:a});});});x+=(t3AbcWide(ch)+1.9)*g;});
+  const nm=[...String(s.name||"")].map(t3Glyph).filter(Boolean),UP=nm.some(q=>q.marked)?T3MARKS.up/4:0,y0=awn?T.awn[0]+0.06:T.top+0.24,room=H-0.1-y0,ink="#FBF1DC",board=mixHex(awn||wood,"#1D1916",awn?0.5:0.28),gw=nm.reduce((t,q)=>t+q.w+1.9,-0.9)/4,tal=1.26+UP;   /* the word's width, for letters one tall (a stroke and a gap to each); and the board's height, for the same, with room for a mark where a letter has one */
+  if(nm.length){const bh=Math.min(0.92+0.54*UP,room),lh=Math.min(0.54,(bh-0.14)/tal,(W-0.9)/gw),g=lh/4,st=g,tw=gw*lh,bw=Math.min(W-0.24,tw+0.42),yb=y0+Math.min(room/2,0.46+0.27*UP),yc=yb-lh*UP/2,zb=D+0.05;   /* `yb` the board's middle, `yc` the capitals' */
+    b(0,yb,D+0.02,bw,lh*tal+0.13,0.06,board,{cb:shadeHex(board,-0.2)});[-1,1].forEach(k=>{b(0,yb+k*(lh*tal/2+0.05),D+0.03,bw+0.04,0.035,0.07,pale);b(k*bw/2,yb,D+0.03,0.035,lh*tal+0.13,0.07,pale);});
+    let x=-tw/2+st/2;nm.forEach(ch=>{ch.S.forEach(([S,th])=>{const sk=st*th,Q=S.map(([p,q])=>[x+p*g,yc-lh/2+q*g]);Q.forEach(([X,Y],i)=>{F.push(t3Lit({s:"cyl",r:sk/2,h:0.05,x:X,y:Y,z:zb+0.025,rx:Math.PI/2,c:ink,sign:1}));if(!i)return;const [P,q]=Q[i-1],l=Math.hypot(X-P,Y-q),a=Math.atan2(Y-q,X-P);F.push(t3Lit({s:"box",w:l,h:sk,d:0.05,x:(X+P)/2,y:(Y+q)/2,z:zb+0.025,rz:a,c:ink,sign:1}));
+      b((X+P)/2+g*0.24,(Y+q)/2-g*0.3,zb+0.002,l+sk*0.8,sk,0.004,shadeHex(board,-0.55),{rz:a});});});x+=(ch.w+1.9)*g;});
     /* its lamps, on bent arms over the board, where there is room for them */
-    const yt=yc+lh*0.63+0.09;if(H-yt>0.3){const n=bw>3?3:2;for(let i=0;i<n;i++){const lx=-bw/2+bw*(i+0.5)/n;b(lx,yt+0.13,D+0.13,0.022,0.022,0.26,iron);b(lx,yt+0.13,D+0.01,0.06,0.1,0.03,iron);F.push({s:"cone",r:0.085,h:0.09,x:lx,y:yt+0.1,z:D+0.27,c:iron},t3Lit({s:"sph",r:0.036,x:lx,y:yt+0.055,z:D+0.27,c:"#FFE3A8"}));}}
+    const yt=yb+lh*tal/2+0.09;if(H-yt>0.3){const n=bw>3?3:2;for(let i=0;i<n;i++){const lx=-bw/2+bw*(i+0.5)/n;b(lx,yt+0.13,D+0.13,0.022,0.022,0.26,iron);b(lx,yt+0.13,D+0.01,0.06,0.1,0.03,iron);F.push({s:"cone",r:0.085,h:0.09,x:lx,y:yt+0.1,z:D+0.27,c:iron},t3Lit({s:"sph",r:0.036,x:lx,y:yt+0.055,z:D+0.27,c:"#FFE3A8"}));}}
     /* a tall wall has three small openings under its eave, with their slats */
     if(H-yt>1.1)[-1,0,1].forEach(k=>{const x=k*W*0.27,y=H-0.62;b(x,y,D+0.012,0.5,0.5,0.04,pale);b(x,y,D+0.03,0.36,0.36,0.012,shadeHex(wood,-0.35));for(let i=0;i<5;i++)b(x,y-0.14+i*0.07,D+0.042,0.36,0.03,0.014,wood,{rx:0.5});b(x,y-0.27,D+0.03,0.58,0.04,0.09,shadeHex(pale,0.1));});}
   /* a lamp by the door, where no awning is in its way: over a person's head */
