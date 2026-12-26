@@ -30,7 +30,7 @@
      G  every rule refuses: a file with one fault of each kind is refused, its fault named, and nothing is built
      H  far: every leaf is its card of four triangles whose front faces its normal; the crown reaches about as far as near;
         a cloud lays fewer leaves, except a small one; the leaves on a crown's innermost shell are left out; and every leaf
-        that stays is exactly where it is near
+        that stays is exactly where it is near; and light (PLANTVIEW.light), a bunch of flowers is one triangle a petal, of the same surface and shade
      I  copies: one plant at many spots is three meshes however many copies; each copy's leaves are near or far by the
         camera's distance; each stands at its spot; nothing is culled for standing away from the shape's middle; and spots
         that are not real numbers inside the ceilings build nothing and say why
@@ -249,7 +249,15 @@ function check(src) {
     let j = 0; O.forEach(c => { while (j < A.length && A[j] !== c) j++; j++; });
     if (j > A.length) say('H', 'a leaf that stays when the innermost shell is left out is not where it is near: leaving a leaf out moves the others');
     const small = { s: 'leaf_fill', leaf: 'ruffled_floret_1', mode: 'mound', r: 0.2, lsc: 0.1, count: 12, seed: 2 };
-    if (W.leafCloud(small, V.far).idx.length / 3 !== 12 * 4) say('H', 'far, a cloud of 12 flowers does not keep all 12 as cards, so a bed\'s few flowers thin out with distance'); }
+    if (W.leafCloud(small, V.far).idx.length / 3 !== 12 * 4) say('H', 'far, a cloud of 12 flowers does not keep all 12 as cards, so a bed\'s few flowers thin out with distance');
+    /* light: a shape of many parts is a triangle a part, of the same surface, the same shade and the same middle, its front facing its normal */
+    Object.keys(W.LEAFSHAPES).forEach(name => { const L = W.LEAFSHAPES[name], at = s => W.leafCloud(Object.assign({}, small, { leaf: name, count: 1, preserveRelY: true }), s), T = V.light && at(V.light), F = at(V.near);
+      if (!T) { if (name === 'lobed_leaf_1') say('H', 'the plant builder has no light view'); return; }
+      const sum = c => { let A = 0, k = 0, back = 0; const m = [0, 0, 0]; for (let i = 0; i < c.idx.length; i += 3) { const [a, b, d] = [0, 1, 2].map(j => c.pos.slice(3 * c.idx[i + j], 3 * c.idx[i + j] + 3)), u = b.map((v, j) => v - a[j]), w = d.map((v, j) => v - a[j]), x = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], s = Math.hypot(...x) / 2, n = c.nor.slice(3 * c.idx[i], 3 * c.idx[i] + 3);
+          A += s; k += s * (c.k[c.idx[i]] + c.k[c.idx[i + 1]] + c.k[c.idx[i + 2]]) / 3; for (let j = 0; j < 3; j++) m[j] += s * (a[j] + b[j] + d[j]) / 3; if (x[0] * n[0] + x[1] * n[1] + x[2] * n[2] < 0) back++; } return { A, k: k / A, m: m.map(v => v / A), back, n: c.idx.length / 3 }; };
+      const l = sum(T), f = sum(F); if (l.back) say('H', 'light, ' + l.back + ' triangles of ' + name + ' face away from their own normal'); if (name !== 'blossom_cluster_1') { if (l.n * 4 > f.n) say('H', 'light, ' + name + ' is ' + l.n + ' triangles against ' + f.n); return; }
+      if (l.n !== 25) say('H', 'light, ' + name + ' is ' + l.n + ' triangles, and it is one for each of its 25 petals'); else if (!(l.A > 0.8 * f.A && l.A < 1.2 * f.A)) say('H', 'light, ' + name + ' has ' + (l.A / f.A).toFixed(2) + ' times as much surface'); else if (Math.abs(l.k - f.k) > 0.03) say('H', 'light, ' + name + ' is shaded ' + l.k.toFixed(3) + ' against ' + f.k.toFixed(3));
+      else if (Math.hypot(...l.m.map((v, j) => v - f.m[j])) > 0.02 * small.lsc * 5) say('H', 'light, the middle of ' + name + ' is not where it is'); }); }
 
   /* I: copies */
   { const W = fresh(), spots = [{ x: 0, z: 0 }, { x: 3, z: 1, ry: 1 }, { x: 30, z: 0 }, { x: 40, z: 5 }, { x: 50, z: -5, ry: 2 }];
@@ -635,7 +643,10 @@ function selftest() {
     ['the plant builder reading the page\'s window', () => plant('const PLANTHEX=', 'const PLANTW=window.innerWidth;const PLANTHEX='), /may only read THREE, T3, tc, t3Note, PARTKEYS, t3MeshOf, t3CornerMix and PLANTDIALS/],
     ['the innermost shell never left out', () => plant('if(o.inner||radF>=PLANTVIEW.innerBelow)put(', 'put('), /the innermost shell is not left out|lays as many leaves as with it/],
     ['a leaf left out moving the others', () => plant('uz*az*radF],fwd,[0,1,0],roll,ls,hr)', 'uz*az*radF],fwd,[0,1,0],(rnd()-0.5)*0.85,ls,hr)'), /leaving a leaf out moves the others/],
-    ['far leaves drawn as the full leaf', () => plant('const L=o.card?leafCard(p.leaf):LEAFSHAPES[p.leaf]', 'const L=LEAFSHAPES[p.leaf]'), /every far leaf should be its card of four triangles/],
+    ['far leaves drawn as the full leaf', () => plant('const L=o.card?leafCard(p.leaf,o.card):LEAFSHAPES[p.leaf]', 'const L=LEAFSHAPES[p.leaf]'), /every far leaf should be its card of four triangles/],
+    ['a light bunch of flowers drawn as one sheet', () => plant('if(by==="parts")return leafParts(name);', ''), /blossom_cluster_1 is 4 triangles/],
+    ['a light petal shaded without the dark hearts left out', () => plant('off=mean(P)-mean(big)', 'off=0.1'), /shaded [\d.]+ against/],
+    ['a light petal too large', () => plant('r=Math.sqrt(p.A/', 'r=1.5*Math.sqrt(p.A/'), /times as much surface/],
     ['the far card wound backwards', () => plant('i:[0,5,1,1,5,2,2,5,4,2,4,3]', 'i:[0,1,5,1,2,5,2,4,5,2,3,4]'), /face away from their own normal/],
     ['far leaves grown too big', () => plant('far:Object.freeze({keep:0.6,grow:1.15,', 'far:Object.freeze({keep:0.6,grow:2.5,'), /more than a fifth apart/],
     ['a bed\'s few flowers thinned far', () => plant('if(p.count<=PLANTVIEW.few)o=', 'if(false)o='), /a cloud of 12 flowers does not keep all 12/],

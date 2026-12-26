@@ -4720,6 +4720,18 @@ function findChromium() {
     fails.push(...S3.map(m => 'structures in 3D: ' + m));
   }
 
+  /* ---- TREES STOOD IN A WORLD (mq-v402, engine/engine.js grep "TREES STOOD IN A WORLD") ----
+     On a page of its own that stands one (never any pack's content), its plant files made up by the check: its square closed and
+     the squares round it open, on foot and on the motorbike; its look by the days and by the season picked; whole near, light
+     afar, seen past where it hides him; something simple in the flat cameras and on the map; a bad file refused in words and the
+     world left whole. The check is test/lib/trees.js, a file of its own so a fault can be planted against it alone; its
+     plain-node half (no browser) holds every rule to a plant, and a pack with none to the base engine. */
+  {
+    const trees = require('./lib/trees.js');
+    const TR = await trees({ browser, file, boot });
+    fails.push(...TR.map(m => 'a tree stood: ' + m));
+  }
+
   }
   if (runs('street')) {   /* ---- the part `street`: the motorbike, the diagonal steps, a neighbour's talk, lines to learn, a crew's builds, the turn button ---- */
   /* ---- THE MOTORBIKE AT BOOT, CLOSED BY DEFAULT (mq-v361, engine/engine.js grep "THE MOTORBIKE AT BOOT") ----
