@@ -2410,6 +2410,28 @@ const PEOPLEON=new Set(BODYON&&typeof PEOPLETAKE!=="undefined"&&Array.isArray(PE
    body (BODYON); a name it does not know is nothing, and a world that says nothing has their cards stand in, as before */
 const LIGHTKINDS=Object.freeze(["person"]);
 const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGHTTAKE)?LIGHTTAKE.filter(k=>LIGHTKINDS.includes(k)):[]);
+/* ---- visit-seam:begin ---- */
+/* WHICH WORLDS GIVE THEIR VISITORS BODIES (mq-v403, 2026-12-26). A visitor is somebody a world adds while it runs (addChill, syncChill): nobody
+   on its map, so no name of theirs can be in PEOPLETAKE, and they were a flat card in every world. VISITTAKE is a pack's own list of its worlds,
+   by id, whose visitors stand in the 3D camera as bodies in their own look (engine/engine3d.js, grep "THE VISITORS' BODIES"): a light one, a
+   single piece, while he is far or in another room, and the full one near him in theirs. A world that says nothing has every visitor as a card.
+   The rules (visitFaults), asked once at boot and refused in words, all or nothing: a list, 1 to VISITWORLDS long, of worlds this pack lays, none
+   twice, in a pack that takes the person's body. Held by test/lib/visitors.js */
+const VISITWORLDS=40;
+function visitFaults(decl,defs,takesBody){const F=[];if(decl===undefined)return F;
+  const show=v=>typeof v==="string"?JSON.stringify(v.slice(0,20)):Array.isArray(v)?"a list":v&&typeof v==="object"?"an object":typeof v==="number"||typeof v==="boolean"||v===null||v===undefined?String(v):"a "+typeof v;
+  if(!Array.isArray(decl)||!decl.length||decl.length>VISITWORLDS)return ["VISITTAKE is "+(Array.isArray(decl)?decl.length+" long":show(decl))+", and it is a list of 1 to "+VISITWORLDS+" worlds"];
+  if(!takesBody)F.push("VISITTAKE gives visitors a body, and BODYTAKE does not take the person's");
+  for(let i=0;i<decl.length;i++){const id=decl[i],at="VISITTAKE["+i+"] ";
+    if(typeof id!=="string"||!Object.prototype.hasOwnProperty.call(defs||{},id))F.push(at+"is "+show(id)+", and it is no world this pack lays");
+    else if(decl.indexOf(id)!==i)F.push(at+"names "+show(id)+" again");}
+  return F;}
+/* ---- visit-seam:end ---- */
+const VISITON=new Set(),VISITBAD=[];
+if(typeof VISITTAKE!=="undefined"){try{VISITBAD.push(...visitFaults(VISITTAKE,WORLD_DEFS,BODYON));if(!VISITBAD.length)VISITTAKE.forEach(id=>VISITON.add(id));}catch(e){VISITBAD.push("VISITTAKE could not be read");VISITON.clear();}
+  VISITBAD.slice(0,12).forEach(m=>mqwarn("visitors",m,true));}
+/* whether `n`, who stands in the world `id`, is a visitor that world gives a body */
+const visitorOf=(id,n)=>VISITON.has(id)&&!!n&&Object.prototype.hasOwnProperty.call(CHILLN,n.key)&&!PEOPLEON.has(n.npc);
 /* WHERE HIS NECK STARTS (mq-v398, 2026-12-25): the one line that says what neck a person has whose sliders nobody moved. `neckl` is
    how long it is and `neckf` how much it thickens toward his head; each is where its slider starts, a stop of that slider (0.1 apart).
    CHOOSE IT BEFORE THIS VERSION GOES OUT, NEVER AFTER: a look is saved with every row written out, so a look this version saves keeps

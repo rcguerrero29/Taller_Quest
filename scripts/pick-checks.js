@@ -122,6 +122,9 @@ const CHECKS = [
   /* a tree stood in a world, grown from a plant file: its rules in plain node, then pages of its own in a browser, and a pack that
      stands none held to the same code at {base} (test/engine.smoke.js also calls the browser half) */
   { self: 'test/lib/trees.js', run: 'node test/lib/trees.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/garden/'] },
+  /* a world's visitors as bodies: the rules in plain node, then pages of its own in a browser, and a world that asks for none held
+     to the same page at {base} (test/engine.smoke.js also calls the browser half) */
+  { self: 'test/lib/visitors.js', run: 'node test/lib/visitors.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/walkin.js'] },
   /* the walkway's structures in plain node: the shape library's pieces bigger than a tile, each through the engine's builder,
      each measured by its own file in test/structures/ */
   { self: 'test/structures.js', run: 'node test/structures.js', quick: true, reads: ['engine/shapes.js', 'engine/engine3d.js', 'test/structures/', 'vendor/'] },
