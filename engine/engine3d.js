@@ -265,6 +265,7 @@ function t3Reuse(key){
   T3.group=e.grp;T3.tintables=e.tintables;T3.glows=e.glows;T3.pinatas=e.pinatas;
   if(!e.grp.parent)T3.scene.add(e.grp);
   T3.builtKey=key;T3CACHE.delete(key);T3CACHE.set(key,e);   /* re-inserting is the LRU touch: a Map keeps insertion order */
+  for(const[id,k]of T3KEPT)if(k.grp===e.grp){T3KEPT.delete(id);T3KEPT.set(id,k);break;}   /* and the same for its buildings' kept shapes: it is the last he stood in */
   return true;}
 /* ---- A MESH FROM PARTS: the `mesh` view (2026-09-21: the owner still saw squares rather than
    polygon shapes, and asked to try it properly at last). A pack answers "what shape is this tile"
@@ -1497,7 +1498,7 @@ function t3Skin(L,bare){const out={pos:[],nor:[],col:[]};L.forEach(q=>{const B=t
      HOW LONG. While a scene wears them they cost nothing: they are the scene's own. Once the last scene that wore a world's is gone:
        - they go after T3KEEP.away thousandths of a second (ten minutes), or as soon as the theme is another;
        - of several worlds' all that is worn by no scene comes to T3KEEP.most bytes at most, and past it the world left longest ago goes
-         first; one world's alone may be larger. So however many worlds he rides between, never more than that is held beside the scenes.
+         first (scenes let go in one moment go in the order he last stood in them); one world's alone may be larger. So however many worlds he rides between, never more than that is held beside the scenes.
      THE GRAPHICS CARD holds none of it while no scene does: t3Park frees it there as it always did, and the library sends it up again
        when it is next drawn; the same after a card that lost everything, for the points are here and not only there.
    A world with no building keeps nothing and asks nothing. */
@@ -1521,7 +1522,7 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
     if(K.glass){const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false});T3.tintables.push(gm);
       kid(K.glass,gm,{glass:true,a:T3DSP.ga});}
     if(K.lit)kid(K.lit,new THREE.MeshBasicMaterial({vertexColors:true}),{lit:true});});   /* not a tintable: the night does not dim it */
-  T3KEPT.set(world,{tint,by,bytes,grp,at:0});}   /* only what stands here now: a building that is gone or changed takes its old shape with it */
+  T3KEPT.delete(world);T3KEPT.set(world,{tint,by,bytes,grp,at:0});}   /* only what stands here now: a building that is gone or changed takes its old shape with it */
 /* the shape of the outline `o`, worked out from nothing: {geo, glass, lit}, the last two null where it has none */
 function t3OutlineShape(o){const P=o.pts,n=P.length,h=o.h,pos=[],nor=[],col=[];
     const cw=new THREE.Color(tc(o.wall)),cf=new THREE.Color(tc(shadeHex(o.wall,-0.25))),cc=new THREE.Color(tc(o.cap));
