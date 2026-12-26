@@ -1447,8 +1447,13 @@ function bikeStraight(a){const P=bikeAt(),H=BIKEHEAD;if(!bikeFace(P)||!H.at)retu
    NOTHING"), it answers "back": he and the motorbike roll back first, seated, and he gets off where they stop; with nowhere to
    roll to it answers "noroom" and he stays on. Since mq-v395, pressed facing a diagonal, it answers "turn": it turns
    straight first (bikeStraight) and is asked again; with no room it does not turn. All that is asked only on a press: with go false
-   it is "off" there as before, which is what the button says either way, so the label costs no search. */
+   it is "off" there as before, which is what the button says either way, so the label costs no search.
+   bikeSwap("leave") (mq-v405) is for whoever sets him down somewhere else at once, a lesson started in its own room: a movement
+   under way ends, he is off it, and it stands where it is, or, where it would shut something, on the square it would have rolled
+   back to; "noroom", and nothing changed, with no such square. The caller moves him: he is left on its square. */
 function bikeSwap(go){const P=bikeAt();
+  if(go==="leave"){bikeMount(1e9);const R=bikeRidden();if(!R)return "off";   /* taken somewhere else (a lesson started in its own room): no movement, off at once */
+    const w=bikeShuts(R.x,R.y)?bikeBackTo():[];if(!w)return "noroom";if(w.length)bikeAt({x:w.reduce((n,v)=>n+v[0],R.x),y:w.reduce((n,v)=>n+v[1],R.y),dir:BIKETURN[R.turn]});BIKERIDE=false;held=null;return "off";}
   if(go==="seated"){if(!P||P.world!==world||px!==P.x||py!==P.y||BIKERIDE||bikeMount())return null;BIKERIDE=true;return "seated";}
   if(!P||P.world!==world||moving||bikeMount()||bikeStraight()||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
   const nm=(dx,dy)=>Object.keys(DIRS).find(k=>DIRS[k][0]===dx&&DIRS[k][1]===dy),way=BIKETURN[P.turn],f=DIRS[way];
@@ -8406,7 +8411,7 @@ function loop(ts){
        keeps the focus under it, so without this Enter beside a person pressed the gear a second time
        and opened Settings again instead of talking. Only when the street itself is back: a card or a
        chair may be taking the keys now. */
-    if(!covered&&!$("world").hidden){const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();}
+    if(!covered&&!$("world").hidden){const a=document.activeElement;if(a&&a!==document.body&&a.id!=="learnBtn"&&a.blur)a.blur();}   /* but for the Learn button, which has it back from its own card until he walks (engine/learn.js) */
   }
   if(kitEmptyAt&&(world!==kitEmptyAt.id||px!==kitEmptyAt.x||py!==kitEmptyAt.y))kitEmptyOff();   /* the hero stepped away from an empty place: its doors shut (grep "AN EMPTY PLACE") */
   if(!$("world").hidden&&(!covered||kitBeside()))draw();   /* behind a page, not drawn; but beside a kitchen place's page, or one that asked to stand beside the world, the room is in view, and drawn (sprint 6; mq-v396) */

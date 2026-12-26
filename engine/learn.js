@@ -174,8 +174,90 @@ function lrAgain(){if($("reader").hidden||!docCur)return;if(kitNow){kitRepage();
 function learnSet(on){on=on===true&&LR.list.length>0;if(on===LR.on)return;if(!on)lrLeave();LR.on=on;
   if(on)mqStore(SK("learn"),"1");else try{localStorage.removeItem(SK("learn"));}catch(e){}
   lrAgain();
+  lrButton();
   setWorldTag();if(!$("world").hidden){checkTalk();checkRead();}}
 /* a new game: whoever starts it starts with learning off */
 function learnNew(){LR.trails.clear();LR.pages.clear();learnSet(false);}
-const LRSCHOOL={},LRPLACES={};
+
+/* ---- WHAT THE PLAYER READS, in his own language ---- */
+const LRSAY=Object.freeze({
+  en:{off:"Learn",on:"Learning",head:"Learning is on",lead:"Two ways, both always open. Pick either, any time.",school:"Go to school",schoolSub:"Step by step, from zero.",next:"First: ",min:" min",
+    places:"Practise at the places",any:"Any order.",stop:"Turn learning off",keep:"Nothing you have done is lost.",shut:"Close",bye:"Learning is off. Wander all you like; your place is kept.",
+    schoolLead:"Step by step, from zero. Take them in order, or skip about: nothing is locked.",walk:"Walk to any of these, in any order.",helps:"May be hard at first. What helps: ",start:"Start",map:"Show on the map"},
+  es:{off:"Aprender",on:"Aprendiendo",head:"Ya estás en modo aprender",lead:"Hay dos caminos, siempre abiertos. Elige el que quieras.",school:"Ir a la escuela",schoolSub:"Paso a paso, desde cero.",next:"Primero: ",min:" min",
+    places:"Practicar en los lugares",any:"En cualquier orden.",stop:"Apagar el modo aprender",keep:"No se pierde nada de lo que hiciste.",shut:"Cerrar",bye:"Modo aprender apagado. Pasea a gusto; tu lugar se guarda.",
+    schoolLead:"Paso a paso, desde cero. Sigue el orden o salta: nada está cerrado.",walk:"Ve a cualquiera de estos lugares, en el orden que quieras.",helps:"Al principio puede costar un poco. Lo que ayuda: ",start:"Empezar",map:"Ver en el mapa"}});
+const lrTongue=()=>lang==="es"?"es":"en",lrS=()=>LRSAY[lrTongue()],lrT=o=>o[lrTongue()];
+const LRINK="#26376B",LRCREAM="#F6EFDC",LREDGE="#5B70BA",LRFACE="'IBM Plex Sans',sans-serif";
+const lrEl=(tag,css,txt)=>{const e=document.createElement(tag);Object.assign(e.style,css||{});if(txt!==undefined)e.textContent=txt;return e;};
+const lrKey=(css,run,txt)=>{const b=lrEl("button",Object.assign({fontFamily:LRFACE,cursor:"pointer",boxSizing:"border-box"},css),txt);b.type="button";b.addEventListener("click",run);return b;};
+/* the open book, drawn here with the pen the other buttons at the top are drawn with */
+function lrBook(size,ink){const N="http://www.w3.org/2000/svg",s=document.createElementNS(N,"svg"),p=document.createElementNS(N,"path");
+  Object.entries({viewBox:"0 0 24 24",width:size,height:size,fill:"none",stroke:ink||"currentColor","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round","aria-hidden":"true"}).forEach(([k,v])=>s.setAttribute(k,v));
+  Object.assign(s.style,{display:"block",flex:"0 0 auto",pointerEvents:"none"});p.setAttribute("d","M12 6.5C10 4.8 7 4.2 3 4.4v13.2c4-.2 7 .4 9 2.1 2-1.7 5-2.3 9-2.1V4.4c-4-.2-7 .4-9 2.1zM12 6.5v13");s.append(p);return s;}
+const lrSchool=()=>LR.order.map(id=>LR.by[id]);
+const lrAreas=()=>Object.keys(LR.areas).filter(k=>LR.list.some(l=>l.area===k));   /* only those that have a lesson */
+const lrPlacesName=()=>LR.places?lrT(LR.places):lrS().places;
+
+/* ---- THE BUTTON ---- left of the others at the top of the view, wherever a shell stands them. The word stands between them and
+   what the view says at its left, a little smaller where that is tight; where even that does not fit the open book stands alone, and a
+   screen reader still hears the word */
+const lrSeen=e=>{const r=e&&!e.hidden?e.getBoundingClientRect():null;return r&&r.width?r:null;};
+function lrButton(){if(!LR.list.length)return;const S=lrS(),vp=$("vp");let b=$("learnBtn");
+  if(!b){b=lrKey({position:"absolute",zIndex:"4",display:"flex",alignItems:"center",gap:"8px",height:"38px",border:"none",borderRadius:"10px",color:"#EDE9F5",fontSize:"14px",fontWeight:"600",lineHeight:"1",whiteSpace:"nowrap"},()=>{if(!LR.on)learnSet(true);lrCard();});
+    b.id="learnBtn";b.setAttribute("aria-haspopup","dialog");b.append(lrBook(20),lrEl("span"));b.addEventListener("keydown",e=>{if(keyDir(e))b.blur();});   /* it has the keyboard after its card, until he walks on: then Enter talks again */
+    ($("mapbtn")||$("gear")).after(b);}
+  const w=b.lastChild;w.textContent=LR.on?S.on:S.off;b.setAttribute("aria-label",w.textContent);b.title=w.textContent;b.dataset.on=LR.on?"1":"";
+  Object.assign(b.style,{background:LR.on?LRINK:"rgba(20,16,30,.55)",boxShadow:LR.on?"inset 0 0 0 2px "+LRCREAM:"none",padding:"0 13px 0 10px",gap:"8px",fontSize:"14px"});w.style.display="";
+  const V=vp.getBoundingClientRect(),T0=["mapbtn","fsbtn","gear"].map(i=>lrSeen($(i))).filter(Boolean),left=T0.length?Math.min(...T0.map(r=>r.left)):V.right-4,top=T0.length?Math.min(...T0.map(r=>r.top))-V.top:10;
+  if(!V.width)return;   /* the view is not on the screen: measured when it comes (the observer below) */
+  b.style.right=Math.round(V.right-left+6)+"px";b.style.top=Math.round(top)+"px";
+  const st=$("status"),s=st&&st.textContent.trim()?lrSeen(st):null;over=()=>b.getBoundingClientRect().left<(s?s.right:V.left)+6;
+  if(over())Object.assign(b.style,{padding:"0 9px 0 8px",gap:"5px",fontSize:"13px"});if(over()){w.style.display="none";b.style.padding="0 9px";}}
+
+/* ---- THE CARD ---- under the button on a wide window, in the middle of a phone. It is one of the game's own panels, so the world waits
+   behind it, Escape and a tap beside it press its cross, and nothing is said over it */
+function lrCardShut(back){const p=$("learnP");if(p)p.hidden=true;if(back)$("learnBtn").focus({preventScroll:true});if(!$("world").hidden)checkTalk();}
+function lrWay(name,sub,run,first){const b=lrKey({display:"block",width:"100%",minHeight:"44px",textAlign:"left",margin:"0 0 10px",padding:"12px 14px",borderRadius:"12px",border:"2px solid "+(first?LRINK:LREDGE),background:first?LRINK:"transparent",color:first?LRCREAM:"inherit"},run);
+  b.append(lrEl("b",{display:"block",fontSize:"16px",lineHeight:"1.25"},name),lrEl("span",{display:"block",fontSize:"13px",lineHeight:"1.35",marginTop:"2px"},sub));return b;}
+/* ", then the next": a name in the middle of a sentence begins small, unless it is written in capitals */
+const lrThen=t=>/^\p{Lu}\p{Ll}/u.test(t)?t[0].toLowerCase()+t.slice(1):t;
+function lrCard(){if(!LR.on)return;const S=lrS();let p=$("learnP");if(!p){p=lrEl("div");p.className="settings";p.id="learnP";p.hidden=true;$("vp").append(p);
+    p.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const B=[...p.querySelectorAll("button")],i=B.indexOf(document.activeElement),to=e.shiftKey?(i<=0?B.length-1:-1):(i===B.length-1?0:-1);if(to>=0){e.preventDefault();B[to].focus();}});}
+  const box=lrEl("div",{position:"relative",width:"92%",maxWidth:"360px",padding:"18px 18px 14px",fontFamily:LRFACE});box.className="box";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-labelledby","learnHead");
+  const head=lrEl("div",{display:"flex",gap:"10px",alignItems:"center",margin:"0 40px 6px 0"}),chip=lrEl("span",{background:LRINK,borderRadius:"8px",padding:"6px",flex:"0 0 auto"}),h=lrEl("b",{fontSize:"17px",lineHeight:"1.25"},S.head);h.id="learnHead";chip.append(lrBook(20,LRCREAM));head.append(chip,h);
+  const x=lrKey({position:"absolute",right:"6px",top:"8px",width:"44px",height:"44px",border:"none",background:"transparent",color:"inherit",fontSize:"20px",lineHeight:"1"},()=>lrCardShut(true),"\u2715");x.id="closeLearn";x.setAttribute("aria-label",S.shut);
+  const ways=[];
+  const sc=lrSchool();
+  if(sc.length)ways.push(lrWay(S.school,S.schoolSub+" "+S.next+lrT(sc[0].name)+", "+sc[0].minutes+S.min+".",()=>{lrCardShut();docOpen(LRSCHOOL);},true));
+  ways.push(lrWay(lrPlacesName(),lrAreas().map((k,i)=>i?lrThen(lrT(LR.areas[k])):lrT(LR.areas[k])).join(", ")+". "+S.any,()=>{lrCardShut();docOpen(LRPLACES);},!sc.length));
+  const off=lrKey({display:"block",width:"100%",minHeight:"44px",border:"none",background:"transparent",color:"inherit",fontSize:"14px",textDecoration:"underline",textUnderlineOffset:"3px"},()=>{lrCardShut(true);learnSet(false);toast(lrS().bye,3600);},S.stop);off.id="learnOff";
+  box.append(head,x,lrEl("p",{margin:"0 0 12px",fontSize:"14px",lineHeight:"1.4"},S.lead),...ways,off,lrEl("p",{margin:"0",textAlign:"center",fontSize:"12.5px",color:"var(--muted)"},S.keep));
+  p.replaceChildren(box);p.hidden=false;held=null;lrCardPlace();(ways[0]||x).focus({preventScroll:true});}
+function lrCardPlace(){const p=$("learnP"),box=p&&!p.hidden?p.firstChild:null;if(!box)return;const P=p.getBoundingClientRect(),B=lrSeen($("learnBtn"));
+  const wide=innerWidth>=760&&!!B;p.style.background=wide?"rgba(15,12,22,.28)":"";Object.assign(box.style,{position:wide?"absolute":"relative",top:"",right:"",maxHeight:""});if(!wide)return;
+  box.style.maxHeight=Math.round(P.height-16)+"px";const h=box.offsetHeight,top=Math.max(8,Math.min(B.bottom+8-P.top,P.height-8-h));
+  box.style.top=Math.round(top)+"px";box.style.right=Math.round(Math.max(8,P.right-B.right))+"px";}
+
+/* ---- THE TWO PAGES ---- the reader's own page beside the world, filled with rows. They are no pages of DOCS, so no pack's can have
+   their name and none can be opened by one */
+const lrLead=(box,t)=>box.append(lrEl("p",{margin:"0 0 6px",fontFamily:LRFACE,fontSize:"14.5px",lineHeight:"1.45"},t));
+/* Copy and Download write a page's words, and these are not written there */
+const lrBar=off=>["docCopy","docDl"].forEach(i=>{if($(i))$(i).hidden=off;});
+const lrPageDoc=(title,fill)=>Object.freeze({get title(){return title();},beside:true,build:()=>[{node:box=>{LR.box=box;lrBar(true);fill(box);const b=box.querySelector("button");if(b)setTimeout(()=>{if(b.isConnected&&!$("reader").hidden)b.focus({preventScroll:true});},0);}}]});
+const LRSCHOOL=lrPageDoc(()=>({en:LRSAY.en.school,es:LRSAY.es.school}),box=>{const S=lrS();lrLead(box,S.schoolLead);
+});
+const LRPLACES=lrPageDoc(()=>LR.places||{en:LRSAY.en.places,es:LRSAY.es.places},box=>{const S=lrS();lrLead(box,S.walk);
+});
+
+/* ---- THE LANGUAGE CHANGED (applyLang) ---- the button, and the card or the page if one is open, in the other one */
+function learnTongue(){lrButton();const p=$("learnP");if(p&&!p.hidden)lrCard();
+  if(!$("reader").hidden&&(docCur===LRSCHOOL||docCur===LRPLACES)){$("docTitle").textContent=docTitle(docCur);const b=$("docBody");b.replaceChildren();docRender(b,docSections(docCur));}
+}
+(()=>{lrButton();const see=()=>{lrButton();lrCardPlace();};window.addEventListener("resize",see);
+  if(typeof ResizeObserver==="function"){const o=new ResizeObserver(see);o.observe($("vp"));if($("status"))o.observe($("status"));}
+  /* put away or written over: Copy and Download are back, but for a scene, which has them hidden too */
+  const o=new MutationObserver(()=>{if(LR.box&&($("reader").hidden||!LR.box.isConnected)){LR.box=null;if(!(typeof MO!=="undefined"&&MO.now))lrBar(false);}});
+  o.observe($("reader"),{attributes:true,attributeFilter:["hidden"]});o.observe($("docBody"),{childList:true});
+})();
 if(!$("hud").hidden){setWorldTag();if(!$("world").hidden)checkTalk();}   /* the world was up before this file came: said again, now that it can be answered */
