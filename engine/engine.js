@@ -11,6 +11,18 @@
    Default "mq": Meridian's keys are unchanged, byte for byte. Guarded by the smoke suite:
    no literal key may remain in engine/. */
 const SK=k=>((typeof STOREPFX==="string"&&STOREPFX)||"mq")+k;
+/* ---------- ONE GATE FOR EVERY LESSON (mq-v405) ----------
+   A pack may keep a table of its lessons (LEARN, read by engine/learn.js), and a lesson shows only while the player has learning
+   on. Whatever could open a page, name one or say somebody has one asks here first: is this page a lesson's, and shut? With no table
+   the answer is no, and nothing else is asked, so such a pack is exactly as it was. While engine/learn.js has not come, or cannot
+   come, every page the table names stays shut. `learnRows`: a page's sections, or somebody's lines, without those of a shut lesson. */
+const LEARNS=(()=>{try{return typeof LEARN!=="undefined";}catch(e){return false;}})();   /* false too where the table's own file failed as it was read: the browser says so, and there is nothing to read */
+let learnNames=null;
+function lessonShut(id){if(!LEARNS||id==null)return false;try{if(typeof learnShut==="function")return learnShut(id);}catch(e){}
+  if(!learnNames){learnNames=new Set();const val=(o,k)=>{const d=o&&typeof o==="object"?Object.getOwnPropertyDescriptor(o,k):null;return d?d.value:undefined;};
+    try{const L=val(LEARN,"list");for(let i=0;i<Math.min(L.length,600);i++){const l=val(L,i),P=val(l,"pages");[val(l,"id"),val(l,"opens")].concat(Array.isArray(P)?P.slice(0,600):P).forEach(k=>{if(typeof k==="string")learnNames.add(k);});}}catch(e){}}
+  const d=docDef(id);return (typeof id!=="object"&&learnNames.has(String(id)))||(!!d&&[...learnNames].some(k=>DC()[k]===d));}   /* by its name, or by being the same page under another */
+function learnRows(L){if(!LEARNS||!Array.isArray(L))return L;return L.filter(s=>{if(!s||typeof s!=="object"||s.learn===undefined)return true;try{return typeof learnHides==="function"&&!learnHides(s.learn);}catch(e){return false;}});}
 /* ---------- THE LOG (#8, IDEAS §15.5 — asked for: lean, and small on storage) ----------
    What went wrong, kept small: thirty entries under the pack's prefix, one per kind|message
    with a count and a last-seen instead of N copies, a 16 KB ceiling (halved once if crossed),
@@ -340,9 +352,14 @@ const OLFRONT=Object.freeze({
   wall:Object.freeze({w:Object.freeze([0.5,12]),num:Object.freeze({}),col:Object.freeze([]),flag:Object.freeze([])})});
 /* a whole shop (grep "A SHOP OF ITS OWN" in engine3d.js): the building under it is `h` tiles tall or more, for its arches, its
    name and its eave; its room goes `back` tiles into that building; and its name is in capitals the sign has a shape for (`abc`,
-   the letters T3ABC draws), `wide` of a tile each and `side` to spare. Its eave stands `eave` over the building's `h` and `out`
+   the letters T3ABC draws; `marked`, mq-v403, the ones Spanish writes with a mark over them, each the capital under it and the mark's name,
+   T3MARKS), `wide` of a tile each and `side` to spare. A shop walked into writes a longer name smaller (olNameRoom): `small` of a tile
+   each and `spare` to spare, and no name of more than `most` letters, which is as many as the widest sign ever had. Its eave stands `eave` over the building's `h` and `out`
    from the side; its roof runs `roof` back from the side, up to its `rise` over the eave, and its ridge tiles `ridge` over that */
-const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",wide:0.6,side:0.6,eave:0.1,out:0.88,roof:1.1,ridge:0.15,low:0.08,climb:0.39});
+const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",wide:0.6,side:0.6,eave:0.1,out:0.88,roof:1.1,ridge:0.15,low:0.08,climb:0.39,
+  small:0.32,spare:0.35,most:19,marked:Object.freeze(Object.fromEntries(Object.entries({"Á":["A","acute"],"É":["E","acute"],"Í":["I","acute"],"Ó":["O","acute"],"Ú":["U","acute"],"Ü":["U","dots"],"Ñ":["N","tilde"]}).map(([k,v])=>[k,Object.freeze(v)])))});
+/* every letter a sign may be written in, and how many of them a shop walked into has room for on `w` tiles of its front */
+const olSignAbc=()=>[...SHOPFRONT.abc,...Object.keys(SHOPFRONT.marked)],olNameRoom=(w,k)=>Math.max(0,Math.min(SHOPFRONT.most,Math.floor((w-(k||SHOPFRONT).spare)/(k||SHOPFRONT).small+1e-9)));   /* `k` WALKPORT: how much a letter needs beside a painted doorway */
 const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,PORTALMINH=2,FRONTFIT=1e-6;
 /* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height */
 function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],r3=v=>Math.round(v*1000)/1000;
@@ -371,9 +388,9 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
       K.col.forEach(key=>{if(p[key]!==undefined&&!hex(p[key]))say("front",at,pa+" "+key+" is "+olSay(p[key])+", not #rrggbb");});
       K.flag.forEach(key=>{if(p[key]!==undefined&&typeof p[key]!=="boolean")say("front",at,pa+" "+key+" is "+olSay(p[key])+", and it is true or false");});
       Object.keys(pick).forEach(key=>{if(p[key]!==undefined&&pick[key].indexOf(p[key])<0)say("front",at,pa+" "+key+" is "+olSay(p[key])+", and "+an+"'s "+key+" is one of "+pick[key].map(v=>JSON.stringify(v)).join(", "));});
-      word.forEach(key=>{const v=p[key],odd=typeof v==="string"?[...v].find(q=>SHOPFRONT.abc.indexOf(q)<0):undefined,max=Math.floor((p.w-SHOPFRONT.side)/SHOPFRONT.wide+1e-9);
+      word.forEach(key=>{const v=p[key],odd=typeof v==="string"?[...v].find(q=>olSignAbc().indexOf(q)<0):undefined,max=p.walk!==undefined?olNameRoom(p.w):Math.floor((p.w-SHOPFRONT.side)/SHOPFRONT.wide+1e-9);
         if(typeof v!=="string"||!v.length)say("front",at,pa+" "+key+" is "+olSay(v)+", and "+an+"'s "+key+" is a word in capitals");
-        else if(odd!==undefined)say("front",at,pa+" "+key+" holds "+JSON.stringify(odd)+", and the sign has a shape for "+[...SHOPFRONT.abc].join(", ")+" and no other");
+        else if(odd!==undefined)say("front",at,pa+" "+key+" holds "+JSON.stringify(odd)+", and the sign has a shape for "+olSignAbc().join(", ")+" and no other");
         else if(v.length>max)say("front",at,pa+" "+key+" is "+v.length+" letters long, and "+an+" "+p.w+" tiles wide has room for "+max);});
       if(p.awn!==undefined&&p.canopy!==undefined)say("front",at,pa+" says both an awning and a canopy, and a bay has one or the other");
       const mh=p.kind==="portal"?PORTALMINH:FRONTMINH;
@@ -397,7 +414,7 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
     if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}
 /* A SHOP WALKED INTO (mq-v400): a `shop` piece that also says `walk` is entered straight from the street: its inside is a part
    of the same world, with no change of place, and its floor is squares like any other. What it says, an object:
-     {deep, door:[x,y], keeper:[x,y], things:[{kind, at:[x,y], w?, d?, goods?}, …], h?, top?, windows?, awn?, floor?, inner?, wood?}
+     {deep, door:[x,y], keeper:[x,y], things:[{kind, at:[x,y], w?, d?, goods?}, …], h?, top?, windows?, awn?, floor?, inner?, wood?, doorway?}
    `deep` tiles from the building's side to the room's back wall, on a half tile (WALKIN.deep). Every square is one of the WORLD's,
    as its people and doors are said. `door` the square its doorway stands on: the side must run through the middle of that row of
    squares, so whoever goes in stands exactly in the doorway, and the pair of doors is that one square wide, centred on it by
@@ -405,6 +422,10 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
    whole squares (left out, 1); `goods` what is on it (WALKGOODS; WALKHOLDS for a thing that not all of them can be laid on). One of them, and one only, is the counter, and `keeper` is the
    square whoever keeps the shop stands on, beside it. Its look: `h` how tall this shop is (left out, its building's h), `top` and
    `windows` (WALKLOOK), `awn` a cloth awning, `floor`, `inner` (its walls inside) and `wood` colours (#rrggbb).
+   `doorway` {c, mark}, mq-v403: A PAINTED DOORWAY round its doors, in the colour `c`, with one of the pictures of WALKPORT.marks on it. It is a look
+   and no more: it reaches WALKPORT.side either way from the middle of the doors and WALKPORT.out from the side, which is on the building's own
+   squares, so the way in is as wide as it was and the two squares before it as clear. The name goes on the longer stretch of the front beside it
+   (olNameSpan), written smaller still (WALKPORT.small of a tile a letter), and one too long for that is refused.
    WALKING. The open squares stay the plain floor they were; the furniture's are stamped with a solid letter of their own (SHOPG,
    plain floor on the map, for now, and in the flat cameras floor with the thing drawn on it); every other square stays the building's. So walking,
    bumping, the diagonals and the paths ask SOLID as they always have. The room's squares are those a person fits on: WALKIN.body
@@ -417,13 +438,17 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
    A shop that says no `walk` is checked, stamped and built exactly as before. The 3D camera stands it apart from its building, so
    it alone opens when somebody is in it (engine3d.js, grep "A SHOP WALKED INTO, IN 3D"). Held by test/lib/walkin.js. */
 const WALKIN=Object.freeze({deep:Object.freeze([3,8]),h:Object.freeze([SHOPFRONT.h,6]),side:0.2,wall:0.15,body:0.2,jamb:0.6,size:Object.freeze([1,6]),most:12,out:0.75,over:0.42});   /* `body` is BODYR, a person's half width; `out` how far its eave stands out and `over` how far its roofline stands over its height and its rise, at the most (structTop) */
-const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood"]),WALKTHING=Object.freeze(["counter","shelf","table","rail","form","hooks","mirror","frame","stand"]),
+const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood","doorway"]),WALKTHING=Object.freeze(["counter","shelf","table","rail","form","hooks","mirror","frame","stand"]),
   WALKGOODS=Object.freeze(["bread","cakes","shirts","trousers","dresses","handbags","backpacks","marketbags","lamps","candles","notebooks","paper","pens","cards"]);
 /* what a thing made for some goods takes (2026-12-25): a `rail` is what goods hang from, a row of pegs for bags; a `form` is the dressmaker's,
    in clothes; `hooks` are a post of them, for bags; a `mirror` holds nothing; a `frame` has lamps hung from it and a `stand` that turns holds
    cards. Every other thing takes any */
 const WALKHOLDS=Object.freeze({rail:Object.freeze(["shirts","trousers","dresses","handbags","backpacks","marketbags"]),form:Object.freeze(["shirts","trousers","dresses"]),hooks:Object.freeze(["handbags","backpacks","marketbags"]),mirror:Object.freeze([]),frame:Object.freeze(["lamps"]),stand:Object.freeze(["cards"])});
 const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps"]),windows:Object.freeze(["arches","square"])});
+const WALKPORT=Object.freeze({side:0.852,out:0.48,small:0.275,spare:0.3,marks:Object.freeze(["key","stamp","brush","book","hammer","wrench","gate"])});
+/* where along its front the name of a shop walked into goes, from one end to the other, counted from the front's middle: all of it; or, with a painted
+   doorway, whose doors have their middle at `x`, the longer of the two stretches beside it */
+function olNameSpan(k,w,x){if(!k||!k.doorway)return [-w/2,w/2];const m=WALKPORT.side+0.03,a=x-m+w/2,b=w/2-x-m;return a>=b?[-w/2,x-m]:[x+m,w/2];}
 const olWalkDeep=v=>typeof v==="number"&&isFinite(v)&&v*2===Math.round(v*2)&&v>=WALKIN.deep[0]&&v<=WALKIN.deep[1];
 const olList=v=>Array.isArray(v)&&String(Object.keys(v))===String([...v.keys()]);   /* a plain list: no gap in it, and no name of its own */
 const olSquare=v=>olList(v)&&v.length===2&&v.every(q=>Number.isInteger(q)&&Math.abs(q)<1e6);   /* a number so large that one more is the same number is no square: counting on from it never ends (2026-12-25) */
@@ -450,6 +475,12 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   if(k.h!==undefined&&!(typeof k.h==="number"&&isFinite(k.h)&&k.h>=WALKIN.h[0]&&k.h<=WALKIN.h[1]))no("h is "+olSay(k.h)+": a number of tiles from "+WALKIN.h[0]+" to "+WALKIN.h[1]);
   Object.keys(WALKLOOK).forEach(q=>{if(k[q]!==undefined&&WALKLOOK[q].indexOf(k[q])<0)no(q+" is "+olSay(k[q])+": one of "+WALKLOOK[q].map(v=>JSON.stringify(v)).join(", "));});
   ["awn","floor","inner","wood"].forEach(q=>{if(k[q]!==undefined&&!hex(k[q]))no(q+" is "+olSay(k[q])+", not #rrggbb");});
+  if(k.doorway!==undefined){const q=k.doorway,of=["c","mark"],o=q&&typeof q==="object"&&!Array.isArray(q);
+    if(!o)no("doorway is "+olSay(q)+": an object {c, mark}");
+    else{const v=lent(q,of);if(v)no("its doorway only inherits its "+v+": each field is its own");
+      Object.keys(q).forEach(v=>{if(of.indexOf(v)<0)no("doorway says "+JSON.stringify(v)+", which a doorway does not have");});
+      if(!hex(q.c))no("doorway c is "+olSay(q.c)+", not #rrggbb");
+      if(WALKPORT.marks.indexOf(q.mark)<0)no("doorway mark is "+olSay(q.mark)+": one of "+WALKPORT.marks.map(v=>JSON.stringify(v)).join(", "));}}
   ["door","keeper"].forEach(q=>{if(!olSquare(k[q]))bad(q+" is "+olSay(k[q])+": a square of the world, [x,y] in whole numbers");});
   if(!Array.isArray(k.things)||!k.things.length||k.things.length>WALKIN.most||!olList(k.things))bad("things is "+(Array.isArray(k.things)?k.things.length+" long":olSay(k.things))+": a list of 1 to "+WALKIN.most+", with no gap in it");
   else k.things.forEach((q,i)=>{const qa="thing "+i;
@@ -469,6 +500,7 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   if(!L.block.every((q,i)=>olSegIn(P,q,L.block[(i+1)%4])))no("its walls stand out of the building");
   if(Math.abs(d)>1e-9){no("its doorway ("+k.door+") is not a square whose middle side "+e+" runs through");return;}
   if(t-0.5<WALKIN.jamb-1e-9||t+0.5>p.w-WALKIN.jamb+1e-9){no("its doorway ("+k.door+") stands nearer than "+WALKIN.jamb+" to the end of its front");return;}
+  if(k.doorway&&typeof p.name==="string"&&p.name.length<=olNameRoom(p.w)){const [m,n]=olNameSpan(k,p.w,t-p.w/2),max=olNameRoom(n-m,WALKPORT);if(p.name.length>max)no("its name is "+p.name.length+" letters long, and beside its painted doorway a front "+p.w+" tiles wide has room for "+max);}
   const taken={},boxes=k.things.map(q=>[q.at[0],q.at[1],q.at[0]+(q.w||1)-1,q.at[1]+(q.d||1)-1]);
   k.things.forEach((q,i)=>{const out=olThingSquares(q).find(s=>!R.has(key(s)));if(out)no("thing "+i+", a "+q.kind+", stands on ("+out+"), which is not in the room");
     olThingSquares(q).forEach(s=>{taken[key(s)]=i;});
@@ -483,7 +515,7 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   const seen=new Set([key(inn)]),Q=clear(inn)?[inn]:[];while(Q.length){const [u,v]=Q.pop();[[1,0],[-1,0],[0,1],[0,-1]].forEach(([m,n])=>{const s=[u+m,v+n];if(clear(s)&&!seen.has(key(s))){seen.add(key(s));Q.push(s);}});}
   const far=L.room.find(s=>clear(s)&&!seen.has(key(s)));if(far&&clear(inn))no("the square ("+far+") cannot be walked to from its doors");}
 /* a copy of what it says that nothing changes after the edge */
-const olWalkCopy=k=>Object.freeze(Object.assign({},k,{door:Object.freeze(k.door.slice()),keeper:Object.freeze(k.keeper.slice()),things:Object.freeze(k.things.map(q=>Object.freeze(Object.assign({},q,{at:Object.freeze(q.at.slice())}))))}));
+const olWalkCopy=k=>Object.freeze(Object.assign({},k,{door:Object.freeze(k.door.slice()),keeper:Object.freeze(k.keeper.slice()),things:Object.freeze(k.things.map(q=>Object.freeze(Object.assign({},q,{at:Object.freeze(q.at.slice())}))))},k.doorway?{doorway:Object.freeze(Object.assign({},k.doorway))}:{}));
 /* the shops walked into of an outline that is known good, each as every camera and the walking read it: which front and piece it is,
    the piece's own `w`, `name`, `c`, `roof`, `rise`, its `walk`, where it lies (olWalkPlace), its `open` squares, the doorway first, the
    `shut` ones under its furniture, and `has(x,y)`, whether a square is one of either */
@@ -1415,8 +1447,13 @@ function bikeStraight(a){const P=bikeAt(),H=BIKEHEAD;if(!bikeFace(P)||!H.at)retu
    NOTHING"), it answers "back": he and the motorbike roll back first, seated, and he gets off where they stop; with nowhere to
    roll to it answers "noroom" and he stays on. Since mq-v395, pressed facing a diagonal, it answers "turn": it turns
    straight first (bikeStraight) and is asked again; with no room it does not turn. All that is asked only on a press: with go false
-   it is "off" there as before, which is what the button says either way, so the label costs no search. */
+   it is "off" there as before, which is what the button says either way, so the label costs no search.
+   bikeSwap("leave") (mq-v405) is for whoever sets him down somewhere else at once, a lesson started in its own room: a movement
+   under way ends, he is off it, and it stands where it is, or, where it would shut something, on the square it would have rolled
+   back to; "noroom", and nothing changed, with no such square. The caller moves him: he is left on its square. */
 function bikeSwap(go){const P=bikeAt();
+  if(go==="leave"){bikeMount(1e9);const R=bikeRidden();if(!R)return "off";   /* taken somewhere else (a lesson started in its own room): no movement, off at once */
+    const w=bikeShuts(R.x,R.y)?bikeBackTo():[];if(!w)return "noroom";if(w.length)bikeAt({x:w.reduce((n,v)=>n+v[0],R.x),y:w.reduce((n,v)=>n+v[1],R.y),dir:BIKETURN[R.turn]});BIKERIDE=false;held=null;return "off";}
   if(go==="seated"){if(!P||P.world!==world||px!==P.x||py!==P.y||BIKERIDE||bikeMount())return null;BIKERIDE=true;return "seated";}
   if(!P||P.world!==world||moving||bikeMount()||bikeStraight()||RIDE.on||DRONE.on||warpPend||performance.now()<warpT||$("world").hidden||worldCovered())return null;
   const nm=(dx,dy)=>Object.keys(DIRS).find(k=>DIRS[k][0]===dx&&DIRS[k][1]===dy),way=BIKETURN[P.turn],f=DIRS[way];
@@ -2390,6 +2427,28 @@ const PEOPLEON=new Set(BODYON&&typeof PEOPLETAKE!=="undefined"&&Array.isArray(PE
    body (BODYON); a name it does not know is nothing, and a world that says nothing has their cards stand in, as before */
 const LIGHTKINDS=Object.freeze(["person"]);
 const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGHTTAKE)?LIGHTTAKE.filter(k=>LIGHTKINDS.includes(k)):[]);
+/* ---- visit-seam:begin ---- */
+/* WHICH WORLDS GIVE THEIR VISITORS BODIES (mq-v403, 2026-12-26). A visitor is somebody a world adds while it runs (addChill, syncChill): nobody
+   on its map, so no name of theirs can be in PEOPLETAKE, and they were a flat card in every world. VISITTAKE is a pack's own list of its worlds,
+   by id, whose visitors stand in the 3D camera as bodies in their own look (engine/engine3d.js, grep "THE VISITORS' BODIES"): a light one, a
+   single piece, while he is far or in another room, and the full one near him in theirs. A world that says nothing has every visitor as a card.
+   The rules (visitFaults), asked once at boot and refused in words, all or nothing: a list, 1 to VISITWORLDS long, of worlds this pack lays, none
+   twice, in a pack that takes the person's body. Held by test/lib/visitors.js */
+const VISITWORLDS=40;
+function visitFaults(decl,defs,takesBody){const F=[];if(decl===undefined)return F;
+  const show=v=>typeof v==="string"?JSON.stringify(v.slice(0,20)):Array.isArray(v)?"a list":v&&typeof v==="object"?"an object":typeof v==="number"||typeof v==="boolean"||v===null||v===undefined?String(v):"a "+typeof v;
+  if(!Array.isArray(decl)||!decl.length||decl.length>VISITWORLDS)return ["VISITTAKE is "+(Array.isArray(decl)?decl.length+" long":show(decl))+", and it is a list of 1 to "+VISITWORLDS+" worlds"];
+  if(!takesBody)F.push("VISITTAKE gives visitors a body, and BODYTAKE does not take the person's");
+  for(let i=0;i<decl.length;i++){const id=decl[i],at="VISITTAKE["+i+"] ";
+    if(typeof id!=="string"||!Object.prototype.hasOwnProperty.call(defs||{},id))F.push(at+"is "+show(id)+", and it is no world this pack lays");
+    else if(decl.indexOf(id)!==i)F.push(at+"names "+show(id)+" again");}
+  return F;}
+/* ---- visit-seam:end ---- */
+const VISITON=new Set(),VISITBAD=[];
+if(typeof VISITTAKE!=="undefined"){try{VISITBAD.push(...visitFaults(VISITTAKE,WORLD_DEFS,BODYON));if(!VISITBAD.length)VISITTAKE.forEach(id=>VISITON.add(id));}catch(e){VISITBAD.push("VISITTAKE could not be read");VISITON.clear();}
+  VISITBAD.slice(0,12).forEach(m=>mqwarn("visitors",m,true));}
+/* whether `n`, who stands in the world `id`, is a visitor that world gives a body */
+const visitorOf=(id,n)=>VISITON.has(id)&&!!n&&Object.prototype.hasOwnProperty.call(CHILLN,n.key)&&!PEOPLEON.has(n.npc);
 /* WHERE HIS NECK STARTS (mq-v398, 2026-12-25): the one line that says what neck a person has whose sliders nobody moved. `neckl` is
    how long it is and `neckf` how much it thickens toward his head; each is where its slider starts, a stop of that slider (0.1 apart).
    CHOOSE IT BEFORE THIS VERSION GOES OUT, NEVER AFTER: a look is saved with every row written out, so a look this version saves keeps
@@ -2680,7 +2739,7 @@ let lastBump=0;
 const pendingAt=n=>n.q.find(qi=>!done.has(qi)&&qOpen(qi));
 /* "this neighbour has something to say" — the ❗ means one thing forever (STORY.md), and
    a host with an unanswered question has something to say too */
-const hasSay=n=>pendingAt(n)!==undefined||roomPending(n)||!!(n&&n.doc); /* a document to hand you counts as something to say */
+const hasSay=n=>pendingAt(n)!==undefined||roomPending(n)||!!(n&&n.doc&&!lessonShut(n.doc)); /* a document to hand you counts as something to say, and a lesson only while learning is on */
 /* ---------- canvas ---------- */
 const cv=$("cv");let ctx=cv.getContext("2d"); /* let: the 3D baker borrows ctx to render tile art into textures */
 const VW=10*TS,VH=8*TS;
@@ -8352,7 +8411,7 @@ function loop(ts){
        keeps the focus under it, so without this Enter beside a person pressed the gear a second time
        and opened Settings again instead of talking. Only when the street itself is back: a card or a
        chair may be taking the keys now. */
-    if(!covered&&!$("world").hidden){const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();}
+    if(!covered&&!$("world").hidden){const a=document.activeElement;if(a&&a!==document.body&&a.blur&&!(typeof learnLent==="function"&&learnLent(a)))a.blur();}   /* but for the Learn button, which has it back from its own card where Enter has nobody to talk to and nothing to read (engine/learn.js) */
   }
   if(kitEmptyAt&&(world!==kitEmptyAt.id||px!==kitEmptyAt.x||py!==kitEmptyAt.y))kitEmptyOff();   /* the hero stepped away from an empty place: its doors shut (grep "AN EMPTY PLACE") */
   if(!$("world").hidden&&(!covered||kitBeside()))draw();   /* behind a page, not drawn; but beside a kitchen place's page, or one that asked to stand beside the world, the room is in view, and drawn (sprint 6; mq-v396) */
@@ -8382,8 +8441,8 @@ function docCtx(){
    character hands over and nobody else ever sees). Everything downstream goes through here, so
    neither kind is a special case. */
 function docDef(id){return id&&typeof id==="object"?id:(DC()[id]||null);}
-function docSections(id){const d=docDef(id);if(!d||typeof d.build!=="function")return null;
-  try{return d.build(docCtx())||[];}catch(e){console.warn("DOC: "+id+" failed to build",e);return [];}}
+function docSections(id){const d=docDef(id);if(!d||typeof d.build!=="function"||lessonShut(id))return null;
+  try{const S=d.build(docCtx())||[];return typeof learnParts==="function"?learnParts(d,S):learnRows(S);}catch(e){console.warn("DOC: "+id+" failed to build",e);return [];}}
 function docTitle(id){const d=docDef(id)||{};return (d.title&&(d.title[lang]||d.title.en))||(typeof id==="string"?id:"");}
 function docMarkdown(id){
   const secs=docSections(id);if(!secs)return "";
@@ -8403,7 +8462,7 @@ function docMarkdown(id){
       out.push("**"+q.ask+"**","",
         "> "+q.pick+(q.tries>1?"  _("+q.tries+" tries)_":""),"",
         (q.concept?"*"+q.concept+"* — ":"")+(q.why||""),"");}
-    else if(s2.docs)out.push(...s2.docs.map(k=>"- "+docTitle(k)),"");
+    else if(s2.docs)out.push(...s2.docs.filter(k=>!lessonShut(k)).map(k=>"- "+docTitle(k)),"");
     else if(Array.isArray(s2.grid))out.push(...s2.grid.filter(c=>c&&typeof c==="object").map(c=>"- "+String(c.label==null?"":c.label)+(c.sub?" "+String(c.sub):"")),"");
   });
   return out.join("\n");
@@ -8556,7 +8615,7 @@ function docRender(body,secs){
        The first use: a kitchen place's count and date controls (grep "THE KITCHEN'S TOOLS"). A page with none is exactly as before. */
       const box=el("div","dnode");try{s2.node(box);}catch(err){console.warn("DOC: a block failed",err);}}
     else if(s2.docs){const row=el("div","ddocs");
-      s2.docs.forEach(k=>{if(!DC()[k])return;const b=document.createElement("button");
+      s2.docs.forEach(k=>{if(!DC()[k]||lessonShut(k))return;const b=document.createElement("button");
         b.className="opt";b.textContent=docTitle(k);
         b.addEventListener("click",()=>docOpen(k,docBack));row.appendChild(b);});}
   });
@@ -8703,6 +8762,8 @@ function paperSkin(){
 }
 const PAPER_APPLIED=paperSkin();
 function docOpen(id,from){
+  if(lessonShut(id))return;
+  if(typeof learnPage==="function")id=learnPage(id);   /* a lesson of several pages, left in the middle when learning was turned off: the page he was on, once */
   if(kitNow&&docDef(id)!==kitNow.doc)kitShut();   /* another page over a kitchen place's shuts it first */
   const secs=docSections(id);if(!secs)return;
   const d=docDef(id)||{},body=$("docBody");
@@ -8739,7 +8800,7 @@ let docCur=null,docBack=null;   /* "card" while a document is being read inside 
    sections; it never knows what a bakery is. A pack that declares neither gets no marker,
    no button and no panel — tested. The owner asked for a way to interact with
    things, and a marker to show what is interactive. */
-const RD=()=>((typeof READS!=="undefined"&&Array.isArray(READS))?READS:[]).concat(bldReads||[]);
+const RD=()=>((typeof READS!=="undefined"&&Array.isArray(READS))?READS:[]).concat(bldReads||[]).filter(r=>!LEARNS||!lessonShut(r&&r.doc));   /* a paper that is a lesson lies there only while learning is on */
 const DC=()=>(typeof DOCS!=="undefined"&&DOCS)?DOCS:{};
 const DCU=()=>((typeof DOCUI!=="undefined"&&DOCUI[lang])||(typeof DOCUI!=="undefined"&&DOCUI.en)||{});
 const readAt=(x,y)=>RD().find(r=>r.world===world&&r.x===x&&r.y===y&&DC()[r.doc]);
@@ -8899,7 +8960,7 @@ function portalNudge(){
    own index.html) simply keeps today's behaviour — every use of it is guarded. */
 function svcKind(who,n){
   const dn=n||(CW().npcs||[]).find(m=>m.npc===who);
-  if(dn&&dn.doc)return "doc";                                  /* a person the record placed hands you a document */
+  if(dn&&dn.doc&&!lessonShut(dn.doc))return "doc";                                  /* a person the record placed hands you a document */
   if(roomHosts[who])return "room";
   if(who===GRW().wardrobeNpc)return "wardrobe";                /* content nominates who runs the fitting room */
   if(who===GRW().barberNpc)return "chair";                     /* ...and who runs the chair */
@@ -8967,7 +9028,7 @@ function checkTalk(){
   if(n){const qi=pendingAt(n),tb=$("talk"),rh=roomHosts[n.npc];
     if(qi!==undefined){tb.textContent=`${T().talkPre}${npcName(n.npc).split(" ·")[0]} — “${AQ()[qi].title}”`;
       tb.dataset.qi=qi;delete tb.dataset.chatn;}
-    else if(n.doc){ /* a person the record placed names the document they carry */
+    else if(n.doc&&!lessonShut(n.doc)){ /* a person the record placed names the document they carry */
       tb.textContent=`${T().talkPre}${npcName(n.npc).split(" ·")[0]} — “${docTitle(n.doc)}”`;
       tb.dataset.chatn=n.npc;delete tb.dataset.qi;}
     else if(rh){ /* a host says what the talk is about, like a quest does */
@@ -9147,7 +9208,7 @@ $("talk").addEventListener("click",()=>{
        second copy of that chain and the two could drift. A person with nothing to run falls through
        to their chat lines exactly as before. */
     if(svcRun(tb.dataset.chatn))return;
-    const L=chillLines(tb.dataset.chatn)||(T().chat||{})[tb.dataset.chatn]||[];
+    const L=learnRows(chillLines(tb.dataset.chatn)||(T().chat||{})[tb.dataset.chatn]||[]);
     /* A line with nobody's name on it is a line you cannot place: half the barrio sounds
        alike on a phone screen (the owner found people hard to tell
        apart and asked for a name on what they say). Tile flavour stays unsigned on purpose —
@@ -9801,7 +9862,7 @@ let chairHow=null,chairFs=false;
 function openChair(who,how){const t=T();chairOpen=true;chairHow=how||null;BODYPV.hold=false;
   chairFs=$("vp").classList.contains("fs");if(chairFs)document.body.classList.remove("noscroll");
   $("crTitle").textContent=(how&&how.title)||t.chairTitle||t.crTitle;$("lbName").hidden=true;$("heroname").hidden=true;
-  const note=$("crNote");if(note){const L=how?[]:(t.chat||{})[who]||[];let ln=L.length?L[Math.floor(DICE.roll("people")*L.length)]:"";if(typeof ln==="function")ln=ln();ln=(ln&&ln.t!==undefined)?ln.t:ln;note.textContent=ln?sayAs(who,ln):"";note.hidden=!ln;}
+  const note=$("crNote");if(note){const L=how?[]:learnRows((t.chat||{})[who]||[]);let ln=L.length?L[Math.floor(DICE.roll("people")*L.length)]:"";if(typeof ln==="function")ln=ln();ln=(ln&&ln.t!==undefined)?ln.t:ln;note.textContent=ln?sayAs(who,ln):"";note.hidden=!ln;}
   buildSwatches();buildOpts("rowStyle",t.styles,"style");buildOpts("rowOutfit",t.outfits,"outfit");if(t.patterns)buildOpts("rowPattern",t.patterns,"pattern");buildPaintRow();buildBodyRows();pvDraw();
   $("begin").textContent=(how&&how.done)||t.chairDone||t.begin;$("world").hidden=true;$("creator").hidden=false;held=null;
   /* #126: the chair opens over the world, and the page was left scrolled wherever the world had it — so the panel
@@ -9821,6 +9882,7 @@ $("begin").addEventListener("click",()=>{
   heroName=($("heroname").value.trim()||"Rookie").slice(0,14);
   xp=0;hearts=startHearts();done=new Set();qa={};marks={};world=PL.home;px=fx=PL.spawn[0];py=fy=PL.spawn[1];dir="down";
   if(typeof crewRestore==="function")crewRestore();   /* a new game starts with every lot empty */
+  if(typeof learnNew==="function")learnNew();   /* and with learning off */
   save();enterWorld(true);
   const eg=eggFor(heroName); /* a legendary name gets a nod once the tutorial clears */
   if(eg)setTimeout(()=>toast(eggLines(eg,heroName)[0],3600),7400);
@@ -9888,6 +9950,7 @@ $("replay").addEventListener("click",()=>{
   clearTimeout(replayTimer);replayTimer=null;$("replay").textContent=T().replay;
   xp=0;hearts=startHearts();done=new Set();qa={};marks={};chSeen=0;world=PL.home;px=fx=PL.spawn[0];py=fy=PL.spawn[1];dir="down";
   if(typeof crewRestore==="function")crewRestore();   /* and so does one played again */
+  if(typeof learnNew==="function")learnNew();   /* and with learning off */
   applyGrowth();save();
   seenOpen=new Set();handedDocs=new Set();
   $("settings").hidden=true;$("end").hidden=true;$("card").hidden=true;showWorld();
@@ -10425,6 +10488,7 @@ function applyLang(){
   if($("lbPattern")){$("lbPattern").textContent=t.lbPattern||"Pattern";$("lbPattern").hidden=!t.patterns;$("rowPattern").hidden=!t.patterns;}
   if(!$("hud").hidden)hud();
   if(typeof momentTongue==="function")momentTongue();   /* a moment to decide, open on its page: the same step in the new language, its clock untouched (engine/moments.js; only a pack that declares one) */
+  if(typeof learnTongue==="function")learnTongue();   /* the Learn button, and its card or page if one is open (engine/learn.js; only a pack that declares LEARN) */
   mqStore(SK("lang"),lang);
 }
 $("optEn").addEventListener("click",()=>{lang="en";applyLang();});
@@ -10701,7 +10765,7 @@ const PLANTOP=0;
 const markKinds=()=>((typeof MAPMARK!=="undefined"&&Array.isArray(MAPMARK))?MAPMARK:[]).filter(k=>MARKS[k]);
 function markOf(n){ /* one person, one kind, in the order the pack declared */
   const K=markKinds();if(!K.length||!n)return null;
-  const has={work:pendingAt(n)!==undefined,host:roomPending(n),read:!!n.doc};
+  const has={work:pendingAt(n)!==undefined,host:roomPending(n),read:!!n.doc&&!lessonShut(n.doc)};
   return K.find(k=>has[k])||null;}
 /* Every mark the plan can carry: the people standing on the world it draws, and the anchor of
    every other world somebody is waiting in. Several worlds share an anchor — pa, li and ex all

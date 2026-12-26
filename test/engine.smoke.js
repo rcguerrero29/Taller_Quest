@@ -4732,8 +4732,19 @@ function findChromium() {
     fails.push(...TR.map(m => 'a tree stood: ' + m));
   }
 
+  /* ---- A BUILDING'S SHAPE, KEPT (mq-v404, engine/engine3d.js grep "A BUILDING'S SHAPE, KEPT") ----
+     On a page of its own that lays three small worlds with buildings: a scene built again is pixel for pixel the one built from nothing,
+     in every theme, season and hour, before a building, behind it and inside it; a ride back works out no building again; what is kept
+     is let go; and a graphics card that loses everything gets the same picture back. The check is test/lib/kept-fronts.js, a file of its
+     own so a fault can be planted against it alone. */
+  {
+    const kept = require('./lib/kept-fronts.js');
+    const KF = await kept({ browser, file, boot });
+    fails.push(...KF.map(m => 'a building\'s shape kept: ' + m));
   }
-  if (runs('street')) {   /* ---- the part `street`: the motorbike, the diagonal steps, a neighbour's talk, lines to learn, a crew's builds, the turn button ---- */
+
+  }
+  if (runs('street')) {   /* ---- the part `street`: the motorbike, the diagonal steps, a neighbour's talk, lines to learn, a crew's builds, visitors' bodies, the turn button ---- */
   /* ---- THE MOTORBIKE AT BOOT, CLOSED BY DEFAULT (mq-v361, engine/engine.js grep "THE MOTORBIKE AT BOOT") ----
      The pack as it ships parks nothing, says nothing, and builds and draws every world in every camera as the base engine
      does; a test street of its own, on pages of its own (never any pack's content), parks a good declaration and nothing
@@ -4801,6 +4812,15 @@ function findChromium() {
     fails.push(...MM.map(m => 'a moment to decide: ' + m));
   }
 
+  /* ---- LEARNING, TURNED ON BY THE PLAYER (mq-v405) ----
+     On pages that lay a small village, and an island, of the check's own and keep a table of lessons: with learning off nothing of a
+     lesson shows or opens anywhere, and a pack that keeps no table loads nothing of it. The check is test/lib/learn.js. */
+  {
+    const learn = require('./lib/learn.js');
+    const LM = await learn({ browser, file, boot });
+    fails.push(...LM.map(m => 'learning: ' + m));
+  }
+
   /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v392) ----
      On a street of the check's own: choosing, changing and clearing a build, somebody in the way, the save, the page he shows,
      and a pack that keeps no lots loading and saving as before. The check is test/lib/crew-builds.js, a file of its own so a
@@ -4809,6 +4829,17 @@ function findChromium() {
     const crewBuilds = require('./lib/crew-builds.js');
     const CB = await crewBuilds({ browser, file, boot });
     fails.push(...CB.map(m => 'what a crew builds: ' + m));
+  }
+
+  /* ---- A WORLD'S VISITORS AS BODIES (mq-v403, engine/engine3d.js grep "THE VISITORS' BODIES") ----
+     On a page of its own with one shop walked into: six visitors light, one piece each, seen from the street; the full bodies
+     near him inside; one of the two and never both nor neither in every frame between; the same person in both; and where no
+     world asks, the scene and the picture as before. The check is test/lib/visitors.js, a file of its own so a fault can be
+     planted against it alone; its rules are asked there in plain node too. */
+  {
+    const visitors = require('./lib/visitors.js');
+    const VB = await visitors({ browser, file, boot });
+    fails.push(...VB.map(m => 'a visitor\'s body: ' + m));
   }
 
   /* ---- AFTER THE 3D CAMERA'S BUTTONS, ENTER TALKS (mq-v367) ----

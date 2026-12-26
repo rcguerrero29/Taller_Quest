@@ -1,6 +1,6 @@
 'use strict';
 /* A SHOP WALKED INTO — the check (engine/engine.js, grep "A SHOP WALKED INTO"; engine/engine3d.js, grep "A SHOP WALKED INTO, IN 3D").
-   Run alone: `node test/lib/walkin.js [--node] [--index <shell>] [--base <ref>] [--only skeleton,front,doors,inside,near,wear,lamps-paper | --ready]`; also from
+   Run alone: `node test/lib/walkin.js [--node] [--index <shell>] [--base <ref>] [--only skeleton,front,doors,inside,near,wear,lamps-paper,doorway | --ready]`; also from
    test/engine.smoke.js. Sentences 1 to 4 are plain node (--node asks them and the lanes' node halves alone); the rest stand on a
    page of this check's own, where a small world ("wk") is laid before the engine loads and OUTLINES is declared as a pack does.
 
@@ -27,7 +27,7 @@
    of each lane whose file says `ready: true`, naming aloud the ones that do not; `--only` asks some of them. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const parts = require('./parts.js'), ROOT = parts.ROOT, { unread } = require('./unread.js');
-const LANES = ['front', 'doors', 'inside', 'near', 'wear', 'lamps-paper'];
+const LANES = ['front', 'doors', 'inside', 'near', 'wear', 'lamps-paper', 'doorway'];
 
 /* ── the check's own world and shop: 24 squares each way, plain floor in a wall; a building 14 wide and 9.5 deep whose south side runs
    through the middle of row 14; the shop 8 wide in the middle of it, its doorway at (12,14), its room 8 squares wide and 5 deep ── */
@@ -58,8 +58,8 @@ function loadEngine(read, label) {
   const e = read('engine/engine.js'), e3 = read('engine/engine3d.js'), ctx = vm.createContext({ console });
   vm.runInContext(parts.threeText(), ctx, { filename: 'vendor/three.min.js' });
   const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s)).join('\n');
-  const names = ['outlineFaults', 'outlineIn', 'olWalks', 'olWalkPlace', 'olWalkCopy', 'WALKIN', 'WALKKEYS', 'WALKTHING', 'WALKGOODS', 'WALKHOLDS', 'WALKLOOK', 'SHOPG', 'OUTLINEG', 'SHOPFRONT', 't3Outlines', 't3WalkIns', 't3WalkAt', 't3WalkCut', 't3WalkRuns', 't3WalkFront', 't3WalkRoom', 't3WalkThings', 'T3WALKGOODS', 'T3WALKWARES', 'T3WALKWEAR', 'T3WALKWEAROF', 'T3WALKOF', 'T3WALKLAID', 't3WalkThingSee', 't3WalkHull', 't3WalkTop', 't3WalkDoors', 't3WalkDoorTick', 't3WalkDoorX', 't3WalkSee', 't3BakeParts', 'T3ABC', 'shadeHex', 'structTop'];
-  const code = '(function(tc,T3){let world="t",AT=[0,0];const OUTL={};const T3GHOST=0.68;const t3Note=()=>{};const focusTile=()=>AT;const walkDoorWant=()=>false;\n' + helpers + '\n' + parts.cutBuilder(e3, label + "'s engine3d.js").code + '\n' + cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' +
+  const names = ['outlineFaults', 'outlineIn', 'olWalks', 'olWalkPlace', 'olWalkCopy', 'WALKIN', 'WALKKEYS', 'WALKTHING', 'WALKGOODS', 'WALKHOLDS', 'WALKLOOK', 'WALKPORT', 'SHOPG', 'OUTLINEG', 'SHOPFRONT', 't3Outlines', 't3WalkIns', 't3WalkAt', 't3WalkCut', 't3WalkRuns', 't3WalkFront', 't3WalkRoom', 't3WalkThings', 'T3WALKGOODS', 'T3WALKWARES', 'T3WALKWEAR', 'T3WALKWEAROF', 'T3WALKOF', 'T3WALKLAID', 't3WalkThingSee', 't3WalkHull', 't3WalkTop', 't3WalkDoors', 't3WalkDoorTick', 't3WalkDoorX', 't3WalkSee', 't3BakeParts', 'T3ABC', 'shadeHex', 'structTop'];
+  const code = '(function(tc,T3){const tintCol=null,tintDark=false;let world="t",AT=[0,0];const OUTL={};const T3GHOST=0.68;const t3Note=()=>{};const focusTile=()=>AT;const walkDoorWant=()=>false;\n' + helpers + '\n' + parts.cutBuilder(e3, label + "'s engine3d.js").code + '\n' + cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' +
     cut(e, 'const STRUCTCREST=', '/* whether any of a straight line on the ground') + '\n' +
     cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(') + '\n;return {OUTL,stand:p=>{AT=p;},' + names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
   const T3 = { tintables: [], yaw: 0 };
@@ -199,7 +199,7 @@ async function openPage({ browser, file, boot, outl, more, engine, clock = true,
   await pp.route('**', r => { const u = r.request().url().split('?')[0], js = body => r.fulfill({ status: 200, contentType: 'text/javascript', body }); if (!u.startsWith('file://')) return r.abort();
     if (u.endsWith('/engine/boot.js')) return js(prefix + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8'));
     { const k = engine && /\/engine\/(engine|engine3d)\.js$/.exec(u); if (k) return js(engine[k[1] + '.js']); }
-    if (/\/content\/[^?]*\.js$/.test(u)) { const s = fs.readFileSync(decodeURIComponent(u.slice(7)), 'utf8'), d = (packOwnOut(u, hit) || s).replace(/^([ \t]*)(?:const|let|var)[ \t]+(DIAGTAKE|OUTLINES|STRUCTURES|TREES)[ \t]*=/gm, '$1const $2_OF_THE_PACK='); if (d !== s) return js(d); }
+    if (/\/content\/[^?]*\.js$/.test(u)) { const s = fs.readFileSync(decodeURIComponent(u.slice(7)), 'utf8'), d = (packOwnOut(u, hit) || s).replace(/^([ \t]*)(?:const|let|var)[ \t]+(DIAGTAKE|OUTLINES|STRUCTURES|TREES|VISITTAKE)[ \t]*=/gm, '$1const $2_OF_THE_PACK='); if (d !== s) return js(d); }
     return r.continue(); });
   await pp.goto('file://' + file); await boot(pp); await pp.evaluate(inPage);
   const ev = (f, a) => pp.evaluate(f, a), g = { pp, err, told, ev, k: pp.keyboard, put: (x, y, d) => ev(a => __put(...a), [x, y, d]), run: (ms, f) => ev(a => __run(...a), [ms, f || 8]), at: () => ev(() => [world, px, py]),
