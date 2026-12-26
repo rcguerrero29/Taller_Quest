@@ -10516,8 +10516,8 @@ function findChromium() {
          never by the camera's arithmetic — and nine in ten of the petals' pixels must lie on it; in 3D, which bakes
          its floor once a world, their middle must lie inside the outline of the person standing there (#267's test);
        · UNDER HIM: where his body and his petals meet, he is what shows (his body: his shadow is half the ground);
-       · ON ONE CLOCK: late in their life their strength, as a share of the strength they fell with, is within a fifth
-         of the top camera's at the same instant; and a moment after their life is up they are drawn by nobody.
+       · ON ONE CLOCK: late in their life their strength, as a share of the strength they fell with, is within a tenth
+         of the top camera's at the same instant, and at least half of it, in the 3D camera as in the flat ones; and a moment after their life is up they are drawn by nobody.
      THE CLOCK IS HELD STILL — petals fade by Date.now(), and so do a neighbour's sway and a door's glow — and a control
      pair of frames must differ by nothing first, or the probe measures nothing (§13r). The season is switched off so
      no deck strews the ground; the people of that world are taken out of the picture and off the grid, its critters
@@ -10679,16 +10679,17 @@ function findChromium() {
             seen.push(vn + ' ' + full.n + ' px, ' + line.slice(0, 2).join(', '));
             if (!v.clock) return;
             /* ON THE SAME CLOCK: the strength late in their life, as a share of it when they fell, against the reference
-               camera's. Asked of the flat cameras, which paint petals with one painter on one clock. The 3D camera's is
-               PRINTED and not asked: its petals are cut away early, below a third of their strength — a fault of its own,
-               found by this check and reported apart from #284 — so a red here would be about something else */
+               camera's: within a tenth of it, and never under half of it, so a camera whose petals go out whole while the
+               others still show them faintly is red as late as 95%. Asked of every camera (2026-12-26): until then the 3D
+               camera's was printed and not asked, because its petals were cut away below a third of their strength and were
+               gone near their 75th second of 90 (62%, 5% and 0% where the flat cameras showed 77%, 40% and 12%) */
             const isRef = vi === 0, sh = [];
             if (!isRef && !Object.keys(ref).length) return;
             for (const age of [0.5, 0.8, 0.95]) {
               NOW = drop.t + age * PETAL_MS; heroOn = false; show(true); const F = frame(v); show(false); const G = frame(v);
               const share = cmp(F, G).s / full.s; sh.push(Math.round(share * 100) + '%');
               if (isRef) ref[age] = share;
-              else if (v.cam !== '3d' && Math.abs(share - ref[age]) > 0.2) { P.push('petals (#284): in ' + v.nm + ' the petals do not fade with the others: at ' + Math.round(age * 100) + '% of their life they show at ' + Math.round(share * 100) + '% of the strength they fell with, and ' + views[0].nm + ' shows them at ' + Math.round(ref[age] * 100) + '%'); break; }
+              else if (Math.abs(share - ref[age]) > 0.1 || share < ref[age] / 2) { P.push('petals (#284): in ' + v.nm + ' the petals do not fade with the others: at ' + Math.round(age * 100) + '% of their life they show at ' + Math.round(share * 100) + '% of the strength they fell with, and ' + views[0].nm + ' shows them at ' + Math.round(ref[age] * 100) + '%'); break; }
             }
             fades.push(vn + ' ' + sh.join('/'));
             NOW = drop.last + PETAL_MS + 1; show(true); const E = frame(v); show(false); const E2 = frame(v); const left = cmp(E, E2, 0).n;   /* drawn by nobody: ANY change, not a visible one — at a fifth of their strength petals stay under 30 shades on a pale floor (planted) */

@@ -3631,6 +3631,12 @@ function t3Petals(){
       if(!p){p=new THREE.Mesh(new THREE.PlaneGeometry(0.13,0.16),new THREE.MeshBasicMaterial({color:0xffffff,map:t3PetalTex(),transparent:true,alphaTest:0.3,side:THREE.DoubleSide,depthWrite:false}));
         p.rotation.x=-Math.PI/2;p.userData={petal:true};T3.petals[i]=p;T3.scene.add(p);}
       p.material.color.set(bands[1+((k+pt.s)%(bands.length-1))]);p.material.opacity=1-age*age;
+      /* THE CUT FOLLOWS THE FADE. The petal is cut out of its square by leaving out every pixel fainter than the cut, and a
+         pixel's strength is its own times the fade: with the cut held at 0.3 a petal faded a little and then went out whole
+         near its 75th second, a sixth of its life early, while the flat cameras showed it still. Now the cut is the same share
+         of the fade, so the outline stays and it fades to nothing at PETAL_MS, on the flat cameras' curve (petalTrail,
+         engine/engine.js). Above 0 always: at 0 the cut is switched off and the shader built again. */
+      p.material.alphaTest=Math.max(0.001,0.3*p.material.opacity);
       p.position.set(pt.x+0.18+rnd()*0.64,0.012+lift,pt.y+0.18+rnd()*0.64);p.rotation.z=rnd()*Math.PI;
       p.visible=true;i++;}});
   for(;i<T3.petals.length;i++)T3.petals[i].visible=false;
