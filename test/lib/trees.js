@@ -176,6 +176,11 @@ async function askFiles(ctx, F, say) { const one = (x, y, f) => ({ x, y, always:
     const r = await g.ev(n => ({ row: WORLDS.wk.rows[5], row0: WORLDS.wk.rows0[5], grid: WORLDS.wk.grid[5].join(''), good: WORLDS.wk.grid[12][12] === TREEG, up: TREE.wk.filter(t => t.plants).length, walk: (() => { world = 'wk'; return isSolid(3, 5); })() }), 0);
     if ([r.row, r.row0, r.grid].some(s => s !== ROWS[5]) || r.walk) F.push('8 · a file that is not there: its square stays shut: ' + r.row); if (!r.good || r.up !== 1) F.push('8 · a file that is not there: ' + r.up + ' trees stand, and it is the one whose file is good');
     K.forEach((k, i) => { const t = g.told.filter(m => m.includes('wk[' + i + ']')); if (t.length !== 1 || !/^CRIT /.test(t[0]) || !why[k].test(t[0])) F.push('8 · a file that is not there: ' + k + ' is told as ' + sh(t)); });
+    /* whoever calls it, with whatever: an address that is no plant file's is never asked for */
+    { const r = await g.ev(async () => { const was = window.fetch, asked = []; window.fetch = u => { asked.push(String(u)); return Promise.reject(new Error('asked')); }; let n = 0;
+        const slip = { toString: () => n++ ? 'https://example.invalid/?x' : 'content/plants/a.json' }, bad = ['https://example.invalid/plants/a.json', '//example.invalid/plants/a.json', '../plants/a.json', '/plants/a.json', 'content/plants/a.json?x=1', 'data:application/json,{}', 'content/plants/a.json\n', '', undefined, null, slip], out = [];
+        for (const f of bad) { let a; try { a = await treeFetch(f); } catch (e) { a = { threw: 1 }; } out.push(!!(a && a.why && !a.a)); } window.fetch = was; return { asked, out }; });
+      if (r.asked.length || r.out.some(v => !v)) F.push('8 · a file that is not there: handed an address that is no plant file\'s, the engine asked for ' + r.asked.length + ' (' + r.asked.slice(0, 2).join(', ').slice(0, 90) + ') and refused ' + r.out.filter(v => v).length + ' of ' + r.out.length); }
     { const sent = await g.ev(() => window.__sent); if (!(sent >= 10 && sent <= 20)) F.push('8 · a file that is not there: of one that is 4,000,000 characters long and sent 20,000 at a time it took ' + sent + ' pieces, and it is over the limit with the eleventh'); }
     const see = await g.ev(() => { camSet('3d'); __put(12, 15); __see(3, 0); return [__trees().length, T3.fail]; }); if (see[0] !== 1 || see[1]) F.push('8 · a file that is not there: in 3D ' + see[0] + ' trees stand' + (see[1] ? ', and the camera gave up' : '')); if (g.err.length) F.push('8 · a file that is not there: the page threw: ' + g.err[0].slice(0, 160)); say.push(K.length + ' bad files refused');
   } finally { await g.close(); }
@@ -214,4 +219,4 @@ if (require.main === module) (async () => {
    while the files are on their way (8) · 21 an address sent on is followed (8).
    2026-12-26: 22 the light leaves see-through for good once he has been behind it (6) · 23 its glass leaves left out of the hour (5) · 24 no square kept past the line, so it
    changes at every step (5) · 25 a turned tree asked as if it were not, or as turned the other way (6) · 26 cells too coarse for a twig (6) · 27 no end to the marks a huge
-   plant takes (8) · 28 the length asked after the whole file is read (8). */
+   plant takes (8) · 28 the length asked after the whole file is read (8) · 29 any address asked for, whoever hands it (8). */

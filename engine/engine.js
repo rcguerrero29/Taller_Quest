@@ -1122,7 +1122,8 @@ function treeOut(id,t,why,crit){TREE[id]=TREE[id].filter(q=>q!==t);const w=WORLD
 function treeFace(a){const wood=a.parts.find(p=>p.s==="cyl"||p.s==="cone"),L=a.parts.filter(p=>p.s==="leaf_fill"&&typeof p.c==="string"),n=L.reduce((v,p)=>v+p.count,0),c=[0,0,0];
   L.forEach(p=>hex2rgb(p.c).forEach((v,i)=>{c[i]+=v*p.count/n;}));return {wood:(wood&&wood.c)||"#6B4A34",leaf:n?rgb2hex(c):null};}
 /* a file, fetched and read: {a} the plant, or {why} not. 15 seconds for all of it */
-async function treeFetch(file){const c=new AbortController(),T=setTimeout(()=>c.abort(),15000),f=file.slice(-50);
+async function treeFetch(file){if(typeof file!=="string"||!TREEADDR.test(file))return {why:"its address is no plant file's"};   /* asked here again, so whoever calls it can reach nothing else */
+  const c=new AbortController(),T=setTimeout(()=>c.abort(),15000),f=file.slice(-50);
   try{const r=await fetch(file,{signal:c.signal,credentials:"same-origin",redirect:"error"});if(!r.ok)return {why:f+" is not there ("+r.status+")"};
     const R=r.body.getReader(),D=new TextDecoder();let s="",q;
     do{q=await R.read();s+=q.done?D.decode():D.decode(q.value,{stream:true});if(s.length>TREEFILE){c.abort();return {why:f+" is too long, over "+TREEFILE+" characters"};}}while(!q.done);
