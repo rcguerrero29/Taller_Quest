@@ -181,10 +181,10 @@ function learnNew(){LR.trails.clear();LR.pages.clear();learnSet(false);}
 
 /* ---- WHAT THE PLAYER READS, in his own language ---- */
 const LRSAY=Object.freeze({
-  en:{off:"Learn",on:"Learning",head:"Learning is on",lead:"Two ways, both always open. Pick either, any time.",school:"Go to school",schoolSub:"Step by step, from zero.",next:"First: ",min:" min",
+  en:{off:"Learn",on:"Learning",head:"Learning is on",lead:"Two ways, both always open. Pick either, any time.",school:"Go to school",schoolSub:"Step by step, from zero.",next:"First: ",min:"\u00a0min",
     places:"Practise at the places",any:"Any order.",stop:"Turn learning off",keep:"Nothing you have done is lost.",shut:"Close",bye:"Learning is off. Wander all you like; your place is kept.",
     schoolLead:"Step by step, from zero. Take them in order, or skip about: nothing is locked.",walk:"Walk to any of these, in any order.",helps:"May be hard at first. What helps: ",start:"Start",map:"Show on the map"},
-  es:{off:"Aprender",on:"Aprendiendo",head:"Ya estás en modo aprender",lead:"Hay dos caminos, siempre abiertos. Elige el que quieras.",school:"Ir a la escuela",schoolSub:"Paso a paso, desde cero.",next:"Primero: ",min:" min",
+  es:{off:"Aprender",on:"Aprendiendo",head:"Ya estás en modo aprender",lead:"Hay dos caminos, siempre abiertos. Elige el que quieras.",school:"Ir a la escuela",schoolSub:"Paso a paso, desde cero.",next:"Primero: ",min:"\u00a0min",
     places:"Practicar en los lugares",any:"En cualquier orden.",stop:"Apagar el modo aprender",keep:"No se pierde nada de lo que hiciste.",shut:"Cerrar",bye:"Modo aprender apagado. Pasea a gusto; tu lugar se guarda.",
     schoolLead:"Paso a paso, desde cero. Sigue el orden o salta: nada está cerrado.",walk:"Ve a cualquiera de estos lugares, en el orden que quieras.",helps:"Al principio puede costar un poco. Lo que ayuda: ",start:"Empezar",map:"Ver en el mapa"}});
 const lrTongue=()=>lang==="es"?"es":"en",lrS=()=>LRSAY[lrTongue()],lrT=o=>o[lrTongue()];
@@ -258,7 +258,7 @@ const LRSCHOOL=lrPageDoc(()=>({en:LRSAY.en.school,es:LRSAY.es.school}),box=>{con
 const LRPLACES=lrPageDoc(()=>LR.places||{en:LRSAY.en.places,es:LRSAY.es.places},box=>{const S=lrS();lrLead(box,S.walk);
   lrAreas().forEach(k=>{box.append(lrEl("h3",{margin:"16px 0 0",fontSize:"14px"},lrT(LR.areas[k])));
     LR.list.filter(l=>l.area===k).forEach(l=>{const F=(l.first||[]).map(id=>lrT(LR.by[id].name));
-      lrRow(box,lrT(l.place),lrDot(lrT(l.name)+": "+lrT(l.teaches))+" "+lrMin(l)+".",F.length?[S.helps+F.join(", ")+"."]:[],S.map,
+      lrRow(box,lrT(l.place),lrDot(lrT(l.name)+(/[?!]$/.test(lrT(l.name))?" ":": ")+lrT(l.teaches))+" "+lrMin(l)+".",F.length?[S.helps+F.join(", ")+"."]:[],S.map,
         lrMapAt(l)?()=>lrToMap(l):null
         ).dataset.lesson=l.id;});});
 });
