@@ -388,7 +388,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES TREES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES TREES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE VISITTAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -640,7 +640,7 @@ floor between two pilasters, with a keystone, its crown at the eave of a front w
 say `c`, the colour of its surround; the look only, the outline stays solid and nobody walks through it); `shop` (6 to 12
 wide, mq-v386: a whole shop in a wall and under a roofline of its own: rough stucco on a stone foot, three wide openings under
 low arches, the last one its door standing open, a room of goods seen through the glass, a hanging sign, a lantern and a clay
-tile roof; it says `name`, a word in capitals from the letters A L N O P S U, no longer than its width has room for, and
+tile roof; it says `name`, a word in capitals, A to Z and `Á É Í Ó Ú Ü Ñ`, no longer than its width has room for, and
 `rise` (0.3 to 1.5), how high its roof climbs over the building's own, and may say `c`, its stucco, and `roof`, its tiles; the
 room is inside the building, and nobody walks into it: the building must be 3.3 tiles tall and two deep behind the whole of
 the shop, clear of any other shop's room; a flat roof says no ledge there, and a low wall no higher than the shop's tiles clear
@@ -672,7 +672,8 @@ off the street with no change of place. Every square is a square of the WORLD, a
   h:4.6,               // this shop's own height, 3.3 to 6 (left out, its building's)
   top:"tiles",         // or "ledge", or "steps"
   windows:"arches",    // or "square"
-  awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45" }}   // colours, each may be left out
+  awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45",    // colours, each may be left out
+  doorway:{c:"#B0302A", mark:"key"} }}   // a painted doorway round its doors (mq-v403), may be left out
 ```
 
 Refused at boot, `CRIT outline: front: …`, and nothing stands: a side along neither x nor y, or not through the middle of a row; a block
@@ -686,9 +687,21 @@ go in by it. A world that says no `walk` has the squares, the steps and the buil
 whatever its building's. `top:"tiles"` is a sloped roof between two end walls, `"ledge"` a flat one behind a low wall that rises in a curve
 over the middle, `"steps"` the same rising in steps. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
 frames and the furniture; `floor` and `inner` the boards and the plaster. Its `name` is written in raised letters lit from within: every
-capital from A to Z has a shape, and a letter that has none, an accented one too, is refused. With no `goods` a shelf, a table or a counter
+capital from A to Z has a shape, and from mq-v403 so have the ones Spanish marks, `Á É Í Ó Ú Ü Ñ`, each typed as the one letter it is and
+not as a letter with a mark after it. Any other letter, a small one, a digit, a space or an `À` is refused. A long name is written smaller, so it
+fits its front: 17 letters on 6 tiles, 19 on 7 or more, and one more is refused in words. (A `shop` that is not walked into takes the marked letters too, in
+its one size: 9 on 6 tiles, 12 on 8, 19 on 12.) With no `goods` a shelf, a table or a counter
 stands empty; `goods` on the counter gives it a case of glass. By night its lamps light it. In the flat cameras
 what stands in it is plain blocks, and the wall nearest whoever looks is let down while the person played is in the shop. A shelf stands with its back to the wall it runs along: of two, the longer.
+
+*A painted doorway* (mq-v403). `doorway:{c, mark}` stands a thick doorway round the doors, in the colour `c`, so a shop is known from far
+off: two legs a third of a tile wide and half a tile deep, a block over the doors, and on it a picture, `mark`, one of `key`, `stamp`, `brush`,
+`book`, `hammer`, `wrench`, `gate`. Nothing else is taken: no drawing, no address of a picture. The mark is pale on a deep colour and dark on a
+pale one, and lit, so it is read at night. It is a look and no more: the way in is as wide as it was, nobody's square changes, the two
+squares before the doors stay clear, and it goes with the front when the front goes, so he is seen as much as without it. The `name`
+goes on the longer stretch of the front beside it, smaller where it must be: 12 letters on 6 tiles with the door one square in from the end,
+and one more is refused in words. An awning is parted by it. It stands in the 3D camera alone, as the front and its name do. Left out,
+the shop is as it was. `test/lib/walkin-doorway.js` holds it (`--only doorway`).
 
 *Clothes and bags.* `shirts`, `trousers` and `dresses`, `handbags`, `backpacks` and `marketbags` go on a counter, a shelf or a table as bread
 does, folded or stood up; and four things are made for them. A `rail` is what goods hang from: clothes on hangers, side on and some facing
@@ -1160,6 +1173,23 @@ their look). A body is made while the page is idle, one at a time, and their car
 where it walks; standing, it faces the camera, as a card does. Their marks (something to say, an emote) stay above them. A world
 that names nobody, or takes no person's body, draws every person as a card, exactly as before. `engine/engine3d.js`, grep
 `THE OTHER PEOPLE'S BODIES`; asked by `test/engine.smoke.js`, part `body`, at a phone's and a laptop's size.
+
+**And one line gives a world's visitors bodies** (mq-v403): `const VISITTAKE=["yard"];` beside `BODYTAKE=["person"]`, a list of your
+worlds by id. A visitor is somebody added while the game runs (`addChill`, `syncChill`), so no name of theirs can stand in
+`PEOPLETAKE`. In a world on the list each is a body in the look they were added with, one of two:
+- *far off, or in another room:* a light body, at most 2,900 triangles in **one** piece, and one piece more for the shadows of them all;
+  six cost under 18,000 triangles and 7 pieces. It is their own full body thinned, so its clothes, pattern, hair and skin are theirs, and it walks as the full one does;
+- *near you in your own room:* the full body, by the same lines as the people `PEOPLETAKE` names (8 squares, 12 bodies in all, the
+  named first). A room is a shop walked into, or all that is not one.
+
+One of the two is drawn in every frame, never both and never neither, on one spot and facing one way. Until a visitor's bodies are made
+(one at a time, while the page is idle) their card stands. The mark of one with something to say hangs over the head, a picture of its own
+as it always was; what they are busy with is shown over the full body alone. At most 60 stand light, the nearest; the rest are cards. The
+other cameras and small screens (`BODYSCREEN`) show cards. Somebody added with no look, or one that cannot be read, gets no body; the
+others and the camera go on.
+The list is read once at boot, all of it or nothing: 1 to 40 worlds your pack lays, none twice, in a pack that takes the person's body. A
+fault turns nothing on and is told in words, `CRIT visitors: …`. Saying nothing, every visitor is a card, exactly as before.
+`engine/engine3d.js`, grep `THE VISITORS' BODIES`; asked by `test/lib/visitors.js`.
 
 **One number keeps the bodies off small screens** (mq-v277): `const BODYSCREEN=600;` beside `BODYTAKE`. On a screen whose shorter side
 is under that many CSS pixels (a phone), every body (the person you steer, the people `PEOPLETAKE` names, a dog) stays its card and

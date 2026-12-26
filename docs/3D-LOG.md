@@ -2523,3 +2523,70 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Checked.** `test/lib/trees.js`, new, nine sentences, eleven seconds in a browser; the light bunch of flowers in `test/plants.js` too. The faults planted, each in a copy, are at its foot.
 - **Still to be seen.** The flat cameras draw one small tree shape for every kind, in its file's own colours. No tree was
   timed on a laptop or a phone here.
+
+### 2026-12-26 · a sign in Spanish, and a longer name on its front (mq-v403)
+
+- **What was missing.** A shop's sign had a shape for A to Z and refused every letter with a mark, so a name in Spanish was refused or spelt wrong. And a name was held to a count
+  of letters, 9 on a front 6 tiles wide, though the board already wrote its letters smaller where they would not fit.
+- **The marks.** `Á É Í Ó Ú Ü Ñ` are their capitals, unchanged, with a mark over them (`T3MARKS`, `t3Glyph`): the acute a stroke that climbs to the right, the two dots, the wave.
+  Each stands clear of its letter by more than a third of a stroke, or from the street the two run together. On a shop walked into the board grows upward by the room a mark
+  needs, and only where a letter has one. On a shop of the old kind, whose letters are of one size and have no board, a marked name stands a little lower where the eave would cover the mark.
+- **A longer name.** The count on a shop walked into is now about a third of a tile a letter (`olNameRoom`): 17 on 6 tiles, 19 on 7 or more. The smallest letter that comes of it, seventeen of the
+  widest on 6 tiles, is 0.32 tall. The old kind keeps its count: a longer name there would cost more triangles than one shop is allowed, and its size was never the board's.
+- **Refused as before, in words**: a letter with no shape (a small one, a digit, a space, `À`, a mark written apart from its letter) and one letter too many.
+- **Nothing else moved.** With plain letters every shop, walked into or not, is the one before to the last bit.
+- **Checked.** `test/lib/walkin-front.js`, sentence F4, reads each marked letter back off the sign as a person would, letter and mark apart, on both kinds of shop, and asks the counts from both
+  sides; `test/lib/outlines.js` holds the longest name in the dearest letter, `Ó` nineteen times, to its triangles (54,446 of 55,000). The faults planted are at the foot of the first.
+
+### 2026-12-26 · a painted doorway, with a picture on it (mq-v403)
+
+- **What was missing.** Shops walked into differ by wall, roof and name, and from across a street none of those is read. Now a shop may ask for a doorway of its own colour with one of seven marks on it
+  (`doorway` on `walk`; grep `A PAINTED DOORWAY` in both engine files).
+- **Where it stands.** The building's side runs through the middle of a row of squares, so there is half a square of its own ground before the wall, and the doorway takes 0.48 of it. The two squares before the doors begin
+  after that. Its legs stand on the squares beside the doors, which nobody walks on. No square, step or bump was touched.
+- **The doors open less.** They used to swing a little past a quarter turn, which is into the legs. A shop with a doorway opens them a quarter turn and no more; the way between them is as wide.
+- **It is part of the front.** Its parts go into the front's own list, so it costs no draw of its own, and it lifts and goes to glass with the front. Asked frame by frame, in and out, from each turn of the camera,
+  he is hidden by it no longer than by the shop without it.
+- **How it is made.** Two legs, a block across them, a stone shoe under each leg, a thin cap; one colour, a little deeper by the ground. A mark is a plate cut out and pinned on: laid once as its own shade and once
+  as itself, lit. The pages of the book are cut through to the paint, or it was two white cards.
+- **Its name stands beside it**, on the longer stretch. Twelve letters in 3.6 tiles come to about 0.27 tall, over the 0.24 that is the least read from the street.
+- **Nothing else moved.** 216 shops that ask for no doorway, every roofline, window, height and awning, are the ones before to the last bit.
+- **Checked.** `test/lib/walkin-doorway.js`, new, five sentences. Four in plain node, about five seconds: the rules, the way in, each mark read against a picture drawn by hand, the name. One on the game's page.
+  The faults planted, each in a copy, are at its foot.
+- **Still to be seen.** The flat cameras draw no front of any shop, so no doorway. On a middling colour, an amber, the pale mark stands out 2.4 to 1: read, and less sharp than on red or green.
+
+### 2026-12-26 · a world's visitors stand as bodies (mq-v403)
+
+- **What was missing.** The people a world names stand as bodies near you. Somebody added while the game runs had no name to be listed by, so a room full of visitors was flat cards beside a round person.
+  Now a pack lists the worlds whose visitors have bodies (`VISITTAKE`).
+- **Why two bodies.** Measured on sixteen looks, a full body is 14,244 to 38,452 triangles in 33 to 69 pieces. Six behind a window would cost more than the shop. So a visitor has a light body, one piece, wherever they stand, and
+  the full one only near you in your own room.
+- **The light one is not drawn, it is thinned.** The stand-in we had (`LIGHTTAKE`) has no face and 16 pieces, and is another shape. Here the visitor's own full body is made once and its near points are drawn together until
+  2,900 triangles are left, each part keeping its joint and its colour, the pattern of a shirt kept as a small picture. So a new garment or a new hair style is in it the day the full body wears it, with nothing to
+  draw twice. It costs about 40 ms beside the 35 of making the body, in an idle moment, once a visitor.
+- **What went wrong on the way.** A cap's brim and thin hair came out black: two faces of a thin sheet were drawn into one point and their light cancelled. Such a point takes its upper face's light. A hat sank into the hair
+  under it: a round thing thinned is a little smaller, so what lies over hair stands out by a hundredth of a square. The face was a smudge until its parts were cut finer than the rest.
+- **The shadows are one piece for them all.** At first each light body had its shadow in its own piece. A piece counts as ground wherever it is drawn, its shadow too, so when the shop was seen through, its floor, laid later, was
+  left out under each shadow: a pale disc at their feet, on every side. A fresh reader found it. The shadows are now one piece beside the bodies, however many stand, that is seen through and counts as nothing.
+- **One bad entry costs one person.** Somebody added with no look stopped the camera for the page, because their look was read before anything stood round it. It is now read once a frame in one place, and whoever has none gets no body.
+- **No flicker.** The light one goes in the frame the full one stands and not before, on one spot, facing one way; near is half a square further for one who is full already.
+- **Measured.** Six in a shop, seen from the street: 17,269 triangles in 7 pieces, one of them their shadows. Forty in one yard: about a millisecond a frame of deciding. The mark over somebody with something to say is a picture beside the six, as it was over a card.
+- **Checked.** `test/lib/visitors.js`, new, six sentences: the rules in plain node, the rest on a page of its own, the frames of walking in and out asked one by one, nine looks painted light and full and compared patch by
+  patch, one of them through the shop from behind. The average over a patch passed a face with no eyes, so the eyes are asked by themselves, against the full one with them taken off. The faults planted, each in a copy, are at its foot.
+- **Still to be seen.** A light one shows no sign of what they are busy with. Behind the glass a shop shows them in the glass's own light. No laptop or phone was timed.
+
+### 2026-12-26 · a building's shape is kept, so riding back does not stop the picture (mq-v404)
+
+- **What was missing.** The 3D view builds a scene again from nothing whenever something in it may have changed: he rides in on the motorbike, a season is picked, a tree changes its look. In a street of 26
+  buildings laid from outlines that took over a second of the processor's time, and the picture stood still for it. Nine tenths went into the building fronts, which had not changed.
+- **What is kept.** A building's three lists of points: walls and front, window glass, lights (grep `A BUILDING'S SHAPE, KEPT` in `engine/engine3d.js`). Its meshes, materials and tags are still new each time, so glass
+  while he is behind it and bare while he is in its shop end with the scene, as before. A shop walked into, its doors, doorway and sign, is made each time as it was.
+- **What decides that a kept shape still serves.** Everything one is worked out from: all the outline says, letter for letter (corners, height, colours, roof, each piece with its name, awning and display, each shop cut out of it), and the
+  theme's own colour with dark or light. The season, the hour, the camera and where he stands reach no shape.
+- **How long.** Worn by a scene, the shapes cost nothing more. Once no scene wears them they go after ten minutes, or at once in another theme; and those of all worlds together are held to 128 MB, the world left longest ago going first. One
+  world's alone may be larger. The 26 buildings come to 101.5 MB. The graphics card holds none while he is away.
+- **Measured** in the processor's time of the frame that builds, on a machine with no graphics card. Riding in: 1,221 and 1,130 ms before, 133 and 105 after. A season picked: 1,374 and 1,248, then 96 and 100. A tree's change: 1,245 and
+  1,644, then 96 and 96. **The first ride in after the page opens is not helped** (1,422 and 1,483), nor the first in another theme.
+- **Nothing else moved.** In that street, beside the engine before it, fourteen states (four places, in and before two shops, two themes, dark, no season, summer, a winter night) are the same picture and the same pieces to the last bit.
+- **Checked.** `test/lib/kept-fronts.js`, new, seven sentences: two in plain node, five on a page, a lost graphics context among them. The 33 faults planted, each in a copy, are at its foot.
+- **Still to be seen.** No laptop or phone was timed here.
