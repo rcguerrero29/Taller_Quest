@@ -194,7 +194,7 @@ async function openPage({ browser, file, boot, outl, more, engine, clock = true,
   await pp.route('**', r => { const u = r.request().url().split('?')[0], js = body => r.fulfill({ status: 200, contentType: 'text/javascript', body }); if (!u.startsWith('file://')) return r.abort();
     if (u.endsWith('/engine/boot.js')) return js(prefix + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8'));
     { const k = engine && /\/engine\/(engine|engine3d)\.js$/.exec(u); if (k) return js(engine[k[1] + '.js']); }
-    if (/\/content\/[^?]*\.js$/.test(u)) { const s = fs.readFileSync(decodeURIComponent(u.slice(7)), 'utf8'), d = (packOwnOut(u, hit) || s).replace(/^([ \t]*)(?:const|let|var)[ \t]+(DIAGTAKE|OUTLINES|STRUCTURES)[ \t]*=/gm, '$1const $2_OF_THE_PACK='); if (d !== s) return js(d); }
+    if (/\/content\/[^?]*\.js$/.test(u)) { const s = fs.readFileSync(decodeURIComponent(u.slice(7)), 'utf8'), d = (packOwnOut(u, hit) || s).replace(/^([ \t]*)(?:const|let|var)[ \t]+(DIAGTAKE|OUTLINES|STRUCTURES|TREES)[ \t]*=/gm, '$1const $2_OF_THE_PACK='); if (d !== s) return js(d); }
     return r.continue(); });
   await pp.goto('file://' + file); await boot(pp); await pp.evaluate(inPage);
   const ev = (f, a) => pp.evaluate(f, a), g = { pp, err, told, ev, k: pp.keyboard, put: (x, y, d) => ev(a => __put(...a), [x, y, d]), run: (ms, f) => ev(a => __run(...a), [ms, f || 8]), at: () => ev(() => [world, px, py]),
