@@ -205,6 +205,11 @@ jobs:
       # through and whether they fit, runs with the engine's checks.
       - name: A moment to decide is refused for each fault on its own plant, alone and said once, and nothing written in one is ever run
         run: node test/lib/moments.js
+      # Learning, turned on by the player (test/lib/learn.js, grep `function nodeHalf`): a sound table of lessons passes whole, then
+      # each of the twelve rules on its own plants, and nothing in a table ever run. The browser half, the button, the card, the two
+      # pages and what stays shut while learning is off, runs with the engine's checks.
+      - name: A lesson is refused for each fault on its own plant, alone and said once, its page stays shut, and nothing written in a table is ever run
+        run: node test/lib/learn.js
       # What a crew may build on a pack's empty lot (test/lib/crew-builds.js, grep `function nodeHalf`): each of the twelve rules on
       # its own plants, one for each thing it asks, nothing in a build ever run, and how far a part reaches held to the shape builder. The browser half runs
       # with the engine's checks.
