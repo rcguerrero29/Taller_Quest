@@ -507,7 +507,7 @@ Say nothing and `engine/moments.js` is not even loaded; declare `MOMENTS` and no
 stands at the top beside the map's, *Learn* while learning is off, which is how everybody starts, and *Learning* while it is on. Off, no
 lesson shows anywhere: nobody offers one, no paper or row leads to one, and its page does not open. On, the button opens a card with two
 ways: the school's page, step by step, whose Start puts the player in the lesson's own room beside its person; and the places' page, in any
-order, where *Show on the map* sets the map's flag and he walks there himself. Turning it off loses nothing:
+order, where *Show on the map* sets the map's flag and he walks there himself: each row names the place and who is there, as the map does. Turning it off loses nothing:
 `const LEARN={v:1,areas:{living:{en:"Everyday living",es:"Vida diaria"}},places:{en:"Practise in the village",es:"Practicar en la aldea"},school:{order:["first-loaf"]},list:[`
 `{id:"first-loaf",area:"living",at:{world:"bakery",who:"ana"},minutes:4,name:{en:"The first loaf",es:"El primer pan"},place:{en:"The bakery",es:"La panadería"},`
 `teaches:{en:"ask for bread, please",es:"pedir pan, por favor"},marks:[{world:"street",x:10,y:1}],first:[]}]};`

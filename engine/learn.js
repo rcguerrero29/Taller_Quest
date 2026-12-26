@@ -247,7 +247,7 @@ function lrWay(name,sub,run,first){const b=lrKey({display:"block",width:"100%",m
 const lrThen=t=>/^\p{Lu}\p{Ll}/u.test(t)?t[0].toLowerCase()+t.slice(1):t;
 function lrCard(){if(!LR.on)return;const S=lrS();let p=$("learnP");if(!p){p=lrEl("div");p.className="settings";p.id="learnP";p.hidden=true;$("vp").append(p);
     p.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const B=[...p.querySelectorAll("button")],i=B.indexOf(document.activeElement),to=e.shiftKey?(i<=0?B.length-1:-1):(i===B.length-1?0:-1);if(to>=0){e.preventDefault();B[to].focus();}});}
-  const box=lrEl("div",{position:"relative",width:"92%",maxWidth:"360px",padding:"18px 18px 14px",fontFamily:LRFACE});box.className="box";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-labelledby","learnHead");
+  const box=lrEl("div",{position:"relative",width:"92%",maxWidth:"360px",padding:"18px 18px 14px",fontFamily:LRFACE,overflowWrap:"anywhere"});box.className="box";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-labelledby","learnHead");
   const head=lrEl("div",{display:"flex",gap:"10px",alignItems:"center",margin:"0 40px 6px 0"}),chip=lrEl("span",{background:LRINK,borderRadius:"8px",padding:"6px",flex:"0 0 auto"}),h=lrEl("b",{fontSize:"17px",lineHeight:"1.25"},S.head);h.id="learnHead";chip.append(lrBook(20,LRCREAM));head.append(chip,h);
   const x=lrKey({position:"absolute",right:"6px",top:"8px",width:"44px",height:"44px",border:"none",background:"transparent",color:"inherit",fontSize:"20px",lineHeight:"1"},()=>lrCardShut(true),"\u2715");x.id="closeLearn";x.setAttribute("aria-label",S.shut);
   const ways=[];
@@ -264,7 +264,7 @@ function lrCardPlace(){const p=$("learnP"),box=p&&!p.hidden?p.firstChild:null;if
 
 /* ---- THE TWO PAGES ---- the reader's own page beside the world, filled with rows. They are no pages of DOCS, so no pack's can have
    their name and none can be opened by one */
-function lrRow(box,top,mid,low,label,run,lit){const r=lrEl("div",{display:"flex",flexWrap:"wrap",gap:"6px 12px",alignItems:"center",padding:"10px 0",borderBottom:"1px solid rgba(127,127,127,.35)",fontFamily:LRFACE}),t=lrEl("div",{flex:"1 1 170px",minWidth:"0"});
+function lrRow(box,top,mid,low,label,run,lit){const r=lrEl("div",{display:"flex",flexWrap:"wrap",gap:"6px 12px",alignItems:"center",padding:"10px 0",borderBottom:"1px solid rgba(127,127,127,.35)",fontFamily:LRFACE,overflowWrap:"anywhere"}),t=lrEl("div",{flex:"1 1 170px",minWidth:"0"});
   t.append(lrEl("b",{display:"block",fontSize:"15.5px",lineHeight:"1.3"},top),lrEl("span",{display:"block",fontSize:"14px",lineHeight:"1.4"},mid));low.forEach(q=>t.append(lrEl("span",{display:"block",fontSize:"13px",lineHeight:"1.4",opacity:".85",marginTop:"2px"},q)));r.append(t);
   if(run){const b=lrKey({flex:"0 0 auto",width:"auto",margin:"0",minHeight:"44px",padding:"6px 14px",borderRadius:"10px",fontSize:"14px",fontWeight:"600",border:"2px solid "+(lit?LRCREAM:LREDGE),background:lit?LRINK:"transparent",color:lit?LRCREAM:"inherit"},run,label);b.setAttribute("aria-label",label+": "+top);r.append(b);}
   box.append(r);return r;}
@@ -279,9 +279,9 @@ const LRSCHOOL=lrPageDoc(()=>({en:LRSAY.en.school,es:LRSAY.es.school}),box=>{con
     ,!i).dataset.lesson=l.id;});
 });
 const LRPLACES=lrPageDoc(()=>LR.places||{en:LRSAY.en.places,es:LRSAY.es.places},box=>{const S=lrS();lrLead(box,S.walk);
-  lrAreas().forEach(k=>{box.append(lrEl("h3",{margin:"16px 0 0",fontSize:"14px"},lrT(LR.areas[k])));
+  lrAreas().forEach(k=>{box.append(lrEl("h3",{margin:"16px 0 0",fontSize:"14px",overflowWrap:"anywhere"},lrT(LR.areas[k])));
     LR.list.filter(l=>l.area===k).forEach(l=>{const F=(l.first||[]).map(id=>lrT(LR.by[id].name));
-      lrRow(box,lrT(l.place),lrDot(lrT(l.name)+(/[?!]$/.test(lrT(l.name))?" ":": ")+lrT(l.teaches))+" "+lrMin(l)+".",F.length?[S.helps+F.join(", ")+"."]:[],S.map,
+      lrRow(box,lrT(l.place)+" \u00b7 "+shortName(l.at.who),lrDot(lrT(l.name)+(/[?!]$/.test(lrT(l.name))?" ":": ")+lrT(l.teaches))+" "+lrMin(l)+".",F.length?[S.helps+F.join(", ")+"."]:[],S.map,
         lrMapAt(l)?()=>lrToMap(l):null
         ).dataset.lesson=l.id;});});
 });
@@ -309,7 +309,7 @@ function lrStart(l){const s=lrSpot(l);if(!LR.on)return;
   docOpen(lrPages(l)[0]);}
 
 /* ---- SHOWN ON THE MAP ---- the map opens with its flag where the lesson is, as if he had chosen it there, and he walks. A place the map
-   cannot show, or a game with no map button, has no such button on its row */
+   cannot show, or a game with no map button, has no such button on its row. The map names whom he walks to, so the row names them too */
 function lrMapAt(l){const w=l.at.world,n=WORLDS[w].npcs.find(q=>q.npc===l.at.who),b=$("mapbtn");if(!n||!b||b.hidden||getComputedStyle(b).display==="none")return null;
   const pn=planPanelOf(w),at=pn?null:planPlace(w);return pn?{w,x:n.x,y:n.y,gx:n.x+pn.ox,gy:n.y+pn.oy,who:n.npc}:at?{w,x:n.x,y:n.y,gx:at.gx,gy:at.gy,who:n.npc}:null;}
 function lrToMap(l){$("docClose").click();openMap();const d=lrMapAt(l);if(!d)return;mapDest=destPut(d);drawTown();setWorldTag();mapNoteSet();}
