@@ -8411,7 +8411,7 @@ function loop(ts){
        keeps the focus under it, so without this Enter beside a person pressed the gear a second time
        and opened Settings again instead of talking. Only when the street itself is back: a card or a
        chair may be taking the keys now. */
-    if(!covered&&!$("world").hidden){const a=document.activeElement;if(a&&a!==document.body&&a.id!=="learnBtn"&&a.blur)a.blur();}   /* but for the Learn button, which has it back from its own card until he walks (engine/learn.js) */
+    if(!covered&&!$("world").hidden){const a=document.activeElement;if(a&&a!==document.body&&a.blur&&!(typeof learnLent==="function"&&learnLent(a)))a.blur();}   /* but for the Learn button, which has it back from its own card where Enter has nobody to talk to and nothing to read (engine/learn.js) */
   }
   if(kitEmptyAt&&(world!==kitEmptyAt.id||px!==kitEmptyAt.x||py!==kitEmptyAt.y))kitEmptyOff();   /* the hero stepped away from an empty place: its doors shut (grep "AN EMPTY PLACE") */
   if(!$("world").hidden&&(!covered||kitBeside()))draw();   /* behind a page, not drawn; but beside a kitchen place's page, or one that asked to stand beside the world, the room is in view, and drawn (sprint 6; mq-v396) */

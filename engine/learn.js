@@ -148,7 +148,7 @@ const LRLAND={worlds:WORLDS,page:id=>lrHas(DC(),id)&&!!DC()[id]&&typeof DC()[id]
    where somebody was when learning was turned off, until the page is reloaded; `left`, where he was on the page he closed last; `parted`, the pages with a part that goes with a lesson */
 const LR=(()=>{const r=lrFaults(LEARN,LRLAND),by=Object.create(null),own=new Map();r.list.forEach(l=>{by[l.id]=l;lrPages(l).forEach(p=>own.set(p,l));});
   r.said.forEach(s=>mqwarn("learn",s.rule+": "+s.msg,true));let on=false;try{on=r.list.length>0&&localStorage.getItem(SK("learn"))==="1";}catch(e){}
-  return {list:r.list,areas:r.areas,places:r.places,order:r.order,said:r.said,by,own,shut:new Set(r.shut),on,trails:new Map(),pages:new Map(),left:{},parted:new WeakSet(),box:null};})();
+  return {list:r.list,areas:r.areas,places:r.places,order:r.order,said:r.said,by,own,shut:new Set(r.shut),on,trails:new Map(),pages:new Map(),left:{},lent:false,parted:new WeakSet(),box:null};})();
 /* ---- THE GATE, as engine.js asks it (grep "ONE GATE FOR EVERY LESSON") ---- a page is named by its id, or handed over whole. A number is
    read as the word DOCS keeps it under, and the same page kept under a second name is still the lesson's */
 const lrPageOf=id=>{if(id==null)return null;if(typeof id!=="object"){id=String(id);if(LR.own.has(id)||LR.shut.has(id))return id;}
@@ -164,10 +164,10 @@ function learnParts(d,S){const R=learnRows(S);if(Array.isArray(S)&&S.some(s=>!!s
 /* ---- WHERE HE WAS ---- a scene (engine/moments.js) opens again at the step it was left at, once, and a lesson of several pages at the
    page. Nothing of it is kept on the device. An ordinary Close and the next time starts from the beginning, as ever. But on a phone the
    page lies over the button, so Close is the only way to it, and the card says that nothing is lost: so where he was on the page he closed
-   last is held (`left`) until another opens, and if learning is turned off before that, it is kept as if the page were still there. The
+   last is held (`left`) until he puts down another, and if learning is turned off before that, it is kept as if the page were still there. The
    last step of a scene is a step like the others: his way back and the scene's start are on it */
 function learnTrail(id){const t=LR.trails.get(id);LR.trails.delete(id);return t||null;}
-function learnPage(id){LR.left={};const p=lrPageOf(id),l=p&&LR.own.get(p),k=l&&LR.pages.get(l.id);if(!k)return id;LR.pages.delete(l.id);return p===lrPages(l)[0]?k:id;}
+function learnPage(id){const p=lrPageOf(id),l=p&&LR.own.get(p),k=l&&LR.pages.get(l.id);if(!k)return id;LR.pages.delete(l.id);return p===lrPages(l)[0]?k:id;}
 const lrLesson=()=>{const p=lrPageOf(docCur);return p===null?null:LR.own.get(p)||null;};
 function lrWhere(){const l=lrLesson(),p=lrPageOf(docCur),N=typeof MO!=="undefined"?MO.now:null,w={};
   if(N&&(l||LR.parted.has(docDef(docCur))))w.scene=[N.m.id,N.trail.slice()];if(l&&p!==lrPages(l)[0])w.page=[l.id,p];return w;}
@@ -182,10 +182,14 @@ function lrAgain(){if($("reader").hidden||!docCur)return;if(kitNow){kitRepage();
 
 /* ---- ON AND OFF ---- the one place it changes */
 function learnSet(on){on=on===true&&LR.list.length>0;if(on===LR.on)return;if(!on)lrLeave();LR.on=on;
-  if(on)mqStore(SK("learn"),"1");else try{localStorage.removeItem(SK("learn"));}catch(e){}
+  if(on){mqStore(SK("learn"),"1");lrUnsay();}else try{localStorage.removeItem(SK("learn"));}catch(e){}
   lrAgain();
   lrButton();
   setWorldTag();if(!$("world").hidden){checkTalk();checkRead();}}
+/* "Learning is off" is shown and not written in the list of what was said last, where it would stay after learning is on again; and turned
+   on while it is still up, or waiting its turn, it is taken down */
+function lrUnsay(){const is=t=>t===LRSAY.en.bye||t===LRSAY.es.bye,el=$("toast");toastQ=toastQ.filter(q=>!is(q[0]));toastHeld=toastHeld.filter(q=>!is(q[0]));
+  if(!el.classList.contains("on")||!is(el.textContent))return;clearTimeout(toastT);el.classList.remove("on");if(toastQ.length){const [m,d]=toastQ.shift();toastShow(m,d);}}
 /* a new game: whoever starts it starts with learning off, and with nobody's place. Turned off first, for that keeps the place of a page still open */
 function learnNew(){learnSet(false);LR.trails.clear();LR.pages.clear();LR.left={};}
 
@@ -215,7 +219,8 @@ const lrPlacesName=()=>LR.places?lrT(LR.places):lrS().places;
 const lrSeen=e=>{const r=e&&!e.hidden?e.getBoundingClientRect():null;return r&&r.width?r:null;};
 function lrButton(){if(!LR.list.length)return;const S=lrS(),vp=$("vp");let b=$("learnBtn");
   if(!b){b=lrKey({position:"absolute",zIndex:"4",display:"flex",alignItems:"center",gap:"8px",height:"38px",border:"none",borderRadius:"10px",color:"#EDE9F5",fontSize:"14px",fontWeight:"600",lineHeight:"1",whiteSpace:"nowrap"},()=>{if(!LR.on)learnSet(true);lrCard();});
-    b.id="learnBtn";b.setAttribute("aria-haspopup","dialog");b.append(lrBook(20),lrEl("span"));b.addEventListener("keydown",e=>{if(keyDir(e))b.blur();});   /* it has the keyboard after its card, until he walks on: then Enter talks again */
+    b.id="learnBtn";b.setAttribute("aria-haspopup","dialog");b.append(lrBook(20),lrEl("span"));b.addEventListener("blur",()=>{LR.lent=false;});
+    b.addEventListener("keydown",e=>{if(keyDir(e)){b.blur();return;}const t=LR.lent?lrNear(e.key):null;if(t){e.preventDefault();e.stopPropagation();b.blur();t.click();}});
     ($("mapbtn")||$("gear")).after(b);}
   const w=b.lastChild;w.textContent=LR.on?S.on:S.off;b.setAttribute("aria-label",w.textContent);b.title=w.textContent;b.dataset.on=LR.on?"1":"";
   Object.assign(b.style,{background:LR.on?LRINK:"rgba(20,16,30,.55)",boxShadow:LR.on?"inset 0 0 0 2px "+LRCREAM:"none",padding:"0 13px 0 10px",gap:"8px",fontSize:"14px"});w.style.display="";
@@ -227,7 +232,15 @@ function lrButton(){if(!LR.list.length)return;const S=lrS(),vp=$("vp");let b=$("
 
 /* ---- THE CARD ---- under the button on a wide window, in the middle of a phone. It is one of the game's own panels, so the world waits
    behind it, Escape and a tap beside it press its cross, and nothing is said over it */
-function lrCardShut(back){const p=$("learnP");if(p)p.hidden=true;if(back)$("learnBtn").focus({preventScroll:true});if(!$("world").hidden)checkTalk();}
+/* WHOSE ENTER IT IS, once the card is away. Its cross gives the keyboard back to the button it was opened with, but only where Enter has
+   nothing to do in the world: beside somebody, or something to read, it is theirs, as it is after any other panel. So it is lent
+   (`lent`): he walks and it is gone, and somebody who walks up to him has it too. A button he went to himself, with Tab, is his to press.
+   Turning learning off lends it to nobody, or the next Enter would turn it on again */
+function lrNear(key){if($("world").hidden||worldCovered())return null;const t=$("talk"),r=$("read");
+  return key==="Enter"&&t&&!t.hidden?t:(key==="Enter"||key===" ")&&r&&!r.hidden?r:null;}
+const learnLent=e=>LR.lent&&e===$("learnBtn")&&!lrNear("Enter");
+function lrCardShut(back){const p=$("learnP"),a=document.activeElement;if(p)p.hidden=true;if(!$("world").hidden){checkTalk();checkRead();}
+  if(back&&!lrNear("Enter")){$("learnBtn").focus({preventScroll:true});LR.lent=true;}else if(a&&a!==document.body)a.blur();}
 function lrWay(name,sub,run,first){const b=lrKey({display:"block",width:"100%",minHeight:"44px",textAlign:"left",margin:"0 0 10px",padding:"12px 14px",borderRadius:"12px",border:"2px solid "+(first?LRINK:LREDGE),background:first?LRINK:"transparent",color:first?LRCREAM:"inherit"},run);
   b.append(lrEl("b",{display:"block",fontSize:"16px",lineHeight:"1.25"},name),lrEl("span",{display:"block",fontSize:"13px",lineHeight:"1.35",marginTop:"2px"},sub));return b;}
 /* ", then the next": a name in the middle of a sentence begins small, unless it is written in capitals */
@@ -241,7 +254,7 @@ function lrCard(){if(!LR.on)return;const S=lrS();let p=$("learnP");if(!p){p=lrEl
   const sc=lrSchool();
   if(sc.length)ways.push(lrWay(S.school,S.schoolSub+" "+S.next+lrT(sc[0].name)+", "+sc[0].minutes+S.min+".",()=>{lrCardShut();docOpen(LRSCHOOL);},true));
   ways.push(lrWay(lrPlacesName(),lrAreas().map((k,i)=>i?lrThen(lrT(LR.areas[k])):lrT(LR.areas[k])).join(", ")+". "+S.any,()=>{lrCardShut();docOpen(LRPLACES);},!sc.length));
-  const off=lrKey({display:"block",width:"100%",minHeight:"44px",border:"none",background:"transparent",color:"inherit",fontSize:"14px",textDecoration:"underline",textUnderlineOffset:"3px"},()=>{lrCardShut(true);learnSet(false);toast(lrS().bye,3600);},S.stop);off.id="learnOff";
+  const off=lrKey({display:"block",width:"100%",minHeight:"44px",border:"none",background:"transparent",color:"inherit",fontSize:"14px",textDecoration:"underline",textUnderlineOffset:"3px"},()=>{lrCardShut();learnSet(false);toastShow(lrS().bye,3600);},S.stop);off.id="learnOff";
   box.append(head,x,lrEl("p",{margin:"0 0 12px",fontSize:"14px",lineHeight:"1.4"},S.lead),...ways,off,lrEl("p",{margin:"0",textAlign:"center",fontSize:"12.5px",color:"var(--muted)"},S.keep));
   p.replaceChildren(box);p.hidden=false;held=null;lrCardPlace();(ways[0]||x).focus({preventScroll:true});}
 function lrCardPlace(){const p=$("learnP"),box=p&&!p.hidden?p.firstChild:null;if(!box)return;const P=p.getBoundingClientRect(),B=lrSeen($("learnBtn"));
