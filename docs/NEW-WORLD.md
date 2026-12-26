@@ -1197,15 +1197,16 @@ that names nobody, or takes no person's body, draws every person as a card, exac
 **And one line gives a world's visitors bodies** (mq-v403): `const VISITTAKE=["yard"];` beside `BODYTAKE=["person"]`, a list of your
 worlds by id. A visitor is somebody added while the game runs (`addChill`, `syncChill`), so no name of theirs can stand in
 `PEOPLETAKE`. In a world on the list each is a body in the look they were added with, one of two:
-- *far off, or in another room:* a light body, at most 2,900 triangles in **one** piece, shadow and all; six cost under 18,000 and 6
-  pieces. It is their own full body thinned, so its clothes, pattern, hair and skin are theirs, and it walks as the full one does;
+- *far off, or in another room:* a light body, at most 2,900 triangles in **one** piece, and one piece more for the shadows of them all;
+  six cost under 18,000 triangles and 7 pieces. It is their own full body thinned, so its clothes, pattern, hair and skin are theirs, and it walks as the full one does;
 - *near you in your own room:* the full body, by the same lines as the people `PEOPLETAKE` names (8 squares, 12 bodies in all, the
   named first). A room is a shop walked into, or all that is not one.
 
 One of the two is drawn in every frame, never both and never neither, on one spot and facing one way. Until a visitor's bodies are made
 (one at a time, while the page is idle) their card stands. The mark of one with something to say hangs over the head, a picture of its own
 as it always was; what they are busy with is shown over the full body alone. At most 60 stand light, the nearest; the rest are cards. The
-other cameras and small screens (`BODYSCREEN`) show cards.
+other cameras and small screens (`BODYSCREEN`) show cards. Somebody added with no look, or one that cannot be read, gets no body; the
+others and the camera go on.
 The list is read once at boot, all of it or nothing: 1 to 40 worlds your pack lays, none twice, in a pack that takes the person's body. A
 fault turns nothing on and is told in words, `CRIT visitors: …`. Saying nothing, every visitor is a card, exactly as before.
 `engine/engine3d.js`, grep `THE VISITORS' BODIES`; asked by `test/lib/visitors.js`.

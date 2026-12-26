@@ -134,6 +134,11 @@ jobs:
           else
             node test/lib/trees.js --node --base HEAD
           fi
+      # A building's shape kept from one build of its scene to the next, in plain node (test/lib/kept-fronts.js): every single thing a
+      # building says, and the colour theme, changed alone, and what stands is byte for byte what is worked out from nothing. The
+      # browser half, the picture, the work saved and when it is let go, runs with the engine's checks.
+      - name: A building's kept shape is never a stale one, whatever about the building or the colours is changed
+        run: node test/lib/kept-fronts.js --node
       # Which worlds give their visitors bodies, in plain node (test/lib/visitors.js): every rule of the pack's list on its plant.
       - name: A world whose visitors stand as bodies says so by the rules
         run: node test/lib/visitors.js --node

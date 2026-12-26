@@ -723,7 +723,7 @@ function nodeCheck(argv) {
     /* the shape builder too (its sentinels, parts.cutBuilder), for a front is baked by its bake; an engine whose outlines read
        nothing of it builds every building exactly as it would without it */
     const sb = parts.cutBuilder(e3, label + "'s engine3d.js").code;
-    const code = '(function(tc,T3){let world="t";const OUTL={};const t3Note=()=>{};\n' + helpers + '\n' + sb + '\n' + ol + '\n' + t3 + '\n;return {OUTL,' +
+    const code = '(function(tc,T3){const tintCol=null,tintDark=false;let world="t";const OUTL={};const t3Note=()=>{};\n' + helpers + '\n' + sb + '\n' + ol + '\n' + t3 + '\n;return {OUTL,' +
       names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
     const T3 = { tintables: [] };
     return Object.assign(vm.runInContext(code, ctx, { filename: label + ' (outlines)' })(parts.THEME_TC, T3), { T3, label });

@@ -2566,13 +2566,30 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   draw twice. It costs about 40 ms beside the 35 of making the body, in an idle moment, once a visitor.
 - **What went wrong on the way.** A cap's brim and thin hair came out black: two faces of a thin sheet were drawn into one point and their light cancelled. Such a point takes its upper face's light. A hat sank into the hair
   under it: a round thing thinned is a little smaller, so what lies over hair stands out by a hundredth of a square. The face was a smudge until its parts were cut finer than the rest.
-- **One piece with its shadow.** The shadow is a see-through ring, so the piece is mixed over the floor by its corners' own clearness, which is whole everywhere but there. It is still laid with the solid things, before the
-  panes of a window.
+- **The shadows are one piece for them all.** At first each light body had its shadow in its own piece. A piece counts as ground wherever it is drawn, its shadow too, so when the shop was seen through, its floor, laid later, was
+  left out under each shadow: a pale disc at their feet, on every side. A fresh reader found it. The shadows are now one piece beside the bodies, however many stand, that is seen through and counts as nothing.
+- **One bad entry costs one person.** Somebody added with no look stopped the camera for the page, because their look was read before anything stood round it. It is now read once a frame in one place, and whoever has none gets no body.
 - **No flicker.** The light one goes in the frame the full one stands and not before, on one spot, facing one way; near is half a square further for one who is full already.
-- **Measured.** Six in a shop, seen from the street: 17,197 triangles in 6 pieces. Forty in one yard: about a millisecond a frame of deciding. The mark over somebody with something to say is a picture beside the six, as it was over a card.
-- **Checked.** `test/lib/visitors.js`, new, six sentences: the rules in plain node, the rest on a page of its own, the frames of walking in and out asked one by one, eight looks painted light and full and compared patch by
-  patch. The faults planted, each in a copy, are at its foot.
+- **Measured.** Six in a shop, seen from the street: 17,269 triangles in 7 pieces, one of them their shadows. Forty in one yard: about a millisecond a frame of deciding. The mark over somebody with something to say is a picture beside the six, as it was over a card.
+- **Checked.** `test/lib/visitors.js`, new, six sentences: the rules in plain node, the rest on a page of its own, the frames of walking in and out asked one by one, nine looks painted light and full and compared patch by
+  patch, one of them through the shop from behind. The average over a patch passed a face with no eyes, so the eyes are asked by themselves, against the full one with them taken off. The faults planted, each in a copy, are at its foot.
 - **Still to be seen.** A light one shows no sign of what they are busy with. Behind the glass a shop shows them in the glass's own light. No laptop or phone was timed.
+
+### 2026-12-26 · a building's shape is kept, so riding back does not stop the picture (mq-v404)
+
+- **What was missing.** The 3D view builds a scene again from nothing whenever something in it may have changed: he rides in on the motorbike, a season is picked, a tree changes its look. In a street of 26
+  buildings laid from outlines that took over a second of the processor's time, and the picture stood still for it. Nine tenths went into the building fronts, which had not changed.
+- **What is kept.** A building's three lists of points: walls and front, window glass, lights (grep `A BUILDING'S SHAPE, KEPT` in `engine/engine3d.js`). Its meshes, materials and tags are still new each time, so glass
+  while he is behind it and bare while he is in its shop end with the scene, as before. A shop walked into, its doors, doorway and sign, is made each time as it was.
+- **What decides that a kept shape still serves.** Everything one is worked out from: all the outline says, letter for letter (corners, height, colours, roof, each piece with its name, awning and display, each shop cut out of it), and the
+  theme's own colour with dark or light. The season, the hour, the camera and where he stands reach no shape.
+- **How long.** Worn by a scene, the shapes cost nothing more. Once no scene wears them they go after ten minutes, or at once in another theme; and those of all worlds together are held to 128 MB, the world left longest ago going first. One
+  world's alone may be larger. The 26 buildings come to 101.5 MB. The graphics card holds none while he is away.
+- **Measured** in the processor's time of the frame that builds, on a machine with no graphics card. Riding in: 1,221 and 1,130 ms before, 133 and 105 after. A season picked: 1,374 and 1,248, then 96 and 100. A tree's change: 1,245 and
+  1,644, then 96 and 96. **The first ride in after the page opens is not helped** (1,422 and 1,483), nor the first in another theme.
+- **Nothing else moved.** In that street, beside the engine before it, fourteen states (four places, in and before two shops, two themes, dark, no season, summer, a winter night) are the same picture and the same pieces to the last bit.
+- **Checked.** `test/lib/kept-fronts.js`, new, seven sentences: two in plain node, five on a page, a lost graphics context among them. The 33 faults planted, each in a copy, are at its foot.
+- **Still to be seen.** No laptop or phone was timed here.
 
 ### 2026-12-26 · learning, turned on by the player (mq-v405)
 
