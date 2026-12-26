@@ -78,7 +78,7 @@ const CHECKS = [
   { self: 'test/lib/outlines.js', run: 'node test/lib/outlines.js --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/'] },
   /* a shop walked into: its rules, its squares and its block cut from the building, in plain node, against the same code at {base}
      (test/engine.smoke.js also calls its browser half) */
-  { self: 'test/lib/walkin.js', run: 'node test/lib/walkin.js --node --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/', 'test/lib/walkin-front.js', 'test/lib/walkin-doors.js', 'test/lib/walkin-inside.js', 'test/lib/walkin-near.js', 'test/lib/walkin-wear.js', 'test/lib/walkin-lamps-paper.js'] },
+  { self: 'test/lib/walkin.js', run: 'node test/lib/walkin.js --node --base {base}', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/', 'test/lib/walkin-front.js', 'test/lib/walkin-doors.js', 'test/lib/walkin-inside.js', 'test/lib/walkin-near.js', 'test/lib/walkin-wear.js', 'test/lib/walkin-lamps-paper.js', 'test/lib/walkin-doorway.js'] },
   /* his head on his shoulders, in plain node: it cuts his body's maker out of the engine's two files, runs it on the vendored 3D
      library and measures his skull, his neck, his ear and his jaw as they are drawn (test/engine.smoke.js also calls it, `--part body`) */
   { self: 'test/lib/heads.js', run: 'node test/lib/heads.js', selftest: 'node test/lib/heads.js --selftest', quick: true, reads: ['engine/engine.js', 'engine/engine3d.js', 'vendor/'] },
@@ -122,6 +122,9 @@ const CHECKS = [
   /* a tree stood in a world, grown from a plant file: its rules in plain node, then pages of its own in a browser, and a pack that
      stands none held to the same code at {base} (test/engine.smoke.js also calls the browser half) */
   { self: 'test/lib/trees.js', run: 'node test/lib/trees.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/garden/'] },
+  /* a world's visitors as bodies: the rules in plain node, then pages of its own in a browser, and a world that asks for none held
+     to the same page at {base} (test/engine.smoke.js also calls the browser half) */
+  { self: 'test/lib/visitors.js', run: 'node test/lib/visitors.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/walkin.js'] },
   /* the walkway's structures in plain node: the shape library's pieces bigger than a tile, each through the engine's builder,
      each measured by its own file in test/structures/ */
   { self: 'test/structures.js', run: 'node test/structures.js', quick: true, reads: ['engine/shapes.js', 'engine/engine3d.js', 'test/structures/', 'vendor/'] },
