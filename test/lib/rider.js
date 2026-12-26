@@ -44,6 +44,7 @@
    it; test/lib/bike-3d.js holds that to no worse than at the base), and a model with a much higher cover needs getting-off keys of its own (`.pose.off`). */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
+const { unlearned } = require('./unread.js');   /* what a person is made of that the base's engine never learned */
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
 
 /* the builds: [name, measures, the rest of the look] */
@@ -75,7 +76,7 @@ const NONSENSE = [[{ lean: 'low' }, 'a word'], [{ elbow: NaN }, 'no number'], [{
 const NAMES = 'BIKETURN DIRS GARMENTS garmentsOf SHIRT_PATTERNS HAIRSTYLES hairStyleOf beardOf rgb2hex hex2rgb mixHex shadeHex trousersOf bodyChoicesOf BODYCHOICE bodyRows'.split(' ');
 function engine(read, label) {
   const eng = read('engine/engine.js'), more = [];
-  const cut = n => { const i = eng.search(new RegExp('^(function ' + n + '\\(|const ' + n + ' *=)', 'm')); if (i < 0) return null; let k = eng.indexOf('\n', i);
+  const cut = n => { const i = eng.search(new RegExp('^(function ' + n + '\\(|const (?:[^\\n;]*,)?' + n + ' *=)', 'm')); if (i < 0) return null; let k = eng.indexOf('\n', i);
     for (;;) { const t = eng.slice(i, k); try { new vm.Script(t); return t; } catch (e) { k = eng.indexOf('\n', k + 1); if (k < 0 || k > i + 40000) return null; } } };
   const src = [read('vendor/three.min.js'), read('engine/shapes.js'), read('engine/engine3d.js')];
   const load = () => { const notes = [], g = { console: { log() {}, warn(...a) { notes.push(a.join(' ')); }, error(...a) { notes.push(a.join(' ')); } }, Math, setTimeout: () => 0, performance: { now: () => 0 } };
@@ -84,7 +85,7 @@ function engine(read, label) {
     g.window = g; g.self = g; g.document = { createElement: () => ({ getContext: pen, style: {} }), getElementById: () => null, addEventListener() {}, querySelector: () => null };
     g.addEventListener = () => {}; g.localStorage = { getItem: () => null }; g.navigator = { userAgent: '' }; g.location = { search: '' };
     const c = vm.createContext(g); vm.runInContext(src[0], c);
-    const lost = []; const own = more.concat(NAMES).map(n => { const t = cut(n); if (t === null) lost.push(n); return t || 'var ' + n + ';'; });
+    const lost = []; const own = [...new Set(more.concat(NAMES).map(n => { const t = cut(n); if (t === null) lost.push(n); return t || 'var ' + n + ';'; }))];   /* two names of one line are one line */
     if (lost.length) throw new Error(label + ': engine/engine.js no longer has ' + lost.join(', ') + ' at the start of a line, and the bodies are made from it');
     vm.runInContext('const tc=h=>h;let world="yard",px=10,py=6,fx=10,fy=6,moving=false,__R={world:"yard",x:10,y:6,turn:0},__M=null;const bikeRidden=()=>__R,bikeMount=()=>__M;\n' + own.join('\n') + '\n' + src[1] + '\n' + src[2] +
       '\n;globalThis.__get=n=>eval(n);globalThis.__ride=(r,m)=>{__R=r;__M=m;};', c, { filename: label });
@@ -191,14 +192,15 @@ const SENTENCES = {
         Object.keys(d).forEach(k => { const w = k + (ph === null ? ' standing' : ' walking'); if (d[k] - Math.max(a[k], 0) > worst[0] - Math.max(worst[2], 0)) worst = [d[k], w, a[k]]; }); }
       say(name + ' on foot: ' + worst[1] + ' ' + f4(worst[0]) + ', ' + f4(worst[2]) + ' at the base'); if (worst[0] > Math.max(worst[2], 0) + LEGIN) bad('on foot, the ' + name + ' person\'s ' + worst[1] + ' goes ' + f4(worst[0]) + ' into it, and ' + f4(Math.max(worst[2], 0)) + ' at the base: ' + LEGIN + ' further is the most'); }
   },
-  3(K, B0, bad, say) {
+  3(K, B0, bad, say, C) {
     const shapes = new Set(); let t = 0; const twelve = []; for (let i = 0; i < 12; i++) twelve.push({ height: 0.75 + 0.5 * i / 11, width: 0.6 + 0.75 * ((i * 5) % 12) / 11, limbs: 0.7 + 0.8 * ((i * 7) % 12) / 11 });
     twelve.forEach(b => { const B = K.body(b); SIDES.forEach(([s]) => K.worn(B, 'wrist_' + s, 'skin').forEach(m => { shapes.add(m.geometry); t = Math.max(t, (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3); })); });
     say(twelve.length + ' people of twelve builds: ' + shapes.size + ' shapes of hand, ' + t + ' triangles in one'); if (shapes.size > HANDSHAPES) bad('twelve people of twelve builds have ' + shapes.size + ' shapes of hand between them, each sent to the graphics card on its own, and ' + HANDSHAPES + ' is the most: a build is the shape\'s scale');
     if (t > HANDTRIS) bad('one hand is ' + t + ' triangles, and ' + HANDTRIS + ' is the most');
     /* a closed hand is made while the rider is getting on, eight or ten of them, so one that lies slantwise on the bar is no more work than one that does not: counted in sines, since a clock on a busy machine says nothing */
     { const make = K.X.get('handSkin'), work = slant => { const was = Math.sin; let n = 0; Math.sin = x => { n++; return was(x); }; try { make('grip', 0.36, slant); } finally { Math.sin = was; } return n; }, a = work(0), b = work(0.4); say('to make a closed hand asks ' + a + ' sines, and ' + b + ' when it lies slantwise on the bar'); if (!(a > 0)) bad('making a closed hand asked no sines, so what it costs was not measured'); if (b > SLANTWORK * a) bad('a closed hand that lies slantwise on the bar asks ' + b + ' sines to make and a straight one ' + a + ', and it is made while somebody gets on: ' + SLANTWORK + ' times is the most'); }
-    const count = B => { let n = 0; B.traverse(o => { if (o.isMesh) n++; }); return n; }, a = count(K.body({})), b = count(B0.body({})); if (a !== b) bad('a body is drawn in ' + a + ' pieces, and ' + b + ' at the base: a hand is no more than one');
+    const skip = C.news.filter(r => r.joints), J = [].concat(...skip.map(r => r.joints)), count = B => { let n = 0; B.traverse(o => { if (o.isMesh && !J.includes(o.parent && o.parent.name)) n++; }); return n; }, a = count(K.body({})), b = count(B0.body({})); if (a !== b) bad('a body is drawn in ' + a + ' pieces, and ' + b + ' at the base: a hand is no more than one'); if (!(a > 15)) bad('only ' + a + ' pieces of a body were counted, too few to be one');
+    skip.forEach(r => say('NOT ASKED, the engine at ' + C.ref + ' not knowing ' + r.what + ': in how many pieces the ' + r.joints.join(' and the ') + ' are drawn; the other ' + a + ' pieces of a body are'));
     const lt = Q => { const o = []; SIDES.forEach(([s]) => Q.light({}).userData.joints['wrist_' + s].children.forEach(m => o.push((m.geometry.index.count / 3) + ' ' + m.scale.toArray().map(f4) + ' ' + m.position.toArray().map(f4)))); return o.join('; '); };
     say('the light stand-in\'s hands: ' + lt(K)); if (lt(K) !== lt(B0)) bad('the light stand-in\'s hands are ' + lt(K) + ', and ' + lt(B0) + ' at the base');
   },
@@ -300,12 +302,13 @@ function nodeCheck(opt) {
   const here = n => fs.readFileSync(path.join(root, n), 'utf8'), there = n => cp.execFileSync('git', ['-C', path.resolve(__dirname, '..', '..'), 'show', ref + ':' + n], { encoding: 'utf8', maxBuffer: 1 << 27, stdio: ['ignore', 'pipe', 'pipe'] });
   let K, B0; try { K = engine(here, 'this engine'); } catch (e) { return { bad: ['the engine\'s bodies cannot be made in plain node: ' + (e && e.stack || e)], said }; }
   try { B0 = engine(there, ref + '\'s engine'); } catch (e) { return { bad: ['the engine at ' + ref + ' cannot be read or run, and three sentences are held to it (git fetch origin main, or name one with --base): ' + String(e && e.message || e).split('\n')[0]], said }; }
+  const C = { ref, news: unlearned(...[there, here].map(f => f('engine/engine.js') + '\n' + f('engine/engine3d.js'))) };
   for (const n of ['1', '2', '3', '4', '5', '6', '7']) { if (opt.only && !opt.only.includes(n)) continue; const b = [];
-    try { SENTENCES[n](K, B0, s => b.push(s), s => said.push(n + ' · ' + s)); } catch (e) { b.push('it could not be asked: ' + (e && e.stack || e)); } out.push(...b.map(s => n + ' · ' + s)); }
+    try { SENTENCES[n](K, B0, s => b.push(s), s => said.push(n + ' · ' + s), C); } catch (e) { b.push('it could not be asked: ' + (e && e.stack || e)); } out.push(...b.map(s => n + ' · ' + s)); }
   return { bad: out, said };
 }
 module.exports = { nodeCheck, engine, kit };
 if (require.main === module) { const only = arg('--only'), t = Date.now(), r = nodeCheck({ base: arg('--base'), tree: arg('--tree'), only: only && only.split(',') });
-  if (argv.includes('--say')) r.said.forEach(s => console.log('  ' + s)); r.bad.forEach(s => console.log('FAIL: ' + s));
+  r.said.forEach(s => { if (argv.includes('--say') || /NOT ASKED/.test(s)) console.log('  ' + s); }); r.bad.forEach(s => console.log('FAIL: ' + s));
   console.log((r.bad.length ? r.bad.length + ' FAIL lines' : 'OK — everybody has hands of four fingers and a thumb that hold what they are given, and a rider is posed from what the motorbike says about itself') + ' (' + r.said.length + ' things measured, ' + Math.round((Date.now() - t) / 1000) + ' s)');
   process.exit(r.bad.length ? 1 : 0); }

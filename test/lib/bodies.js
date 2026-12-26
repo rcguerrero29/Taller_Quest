@@ -46,11 +46,12 @@
      6  a jacket made inside his shirt; an apron made behind it    6  what he wears not lifted by a leg as he walks, nor laid on his thighs, nor bent as he crouches
      6  his arms not set out from wide hips                        7  his chest not drawn in behind the mirrors
      7  his clothes lifted, as he walks, from where the step before left them
-   A CHANGE THAT MEANS TO ALTER TODAY'S BODY names the version it was made from in MEANT; then 1 is not asked against that version, and says so. */
+   AN ENGINE FROM BEFORE A CHANGE THAT MEANT TO ALTER TODAY'S BODY (the skull, the hands, the riding pose: LEARNED in test/lib/unread.js) never learned what
+   he is made of now: of 1 the parts that change made anew are let off and named (NOT ASKED), and all the rest of him is held as ever. Beside one from before everybody's
+   shorter neck (NECKSTART) he is made here with the neck of then (asBefore, test/lib/resized.js). */
 'use strict';
-const fs = require('fs'), path = require('path'), cp = require('child_process'), rider = require('./rider.js');
+const fs = require('fs'), path = require('path'), cp = require('child_process'), rider = require('./rider.js'), { unlearned, letOff } = require('./unread.js'), { asBefore } = require('./resized.js');
 const HOME = path.resolve(__dirname, '..', '..'), argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
-const MEANT = ['mq-v395', 'mq-v396'];   /* mq-v398 gave everybody a shorter neck that thickens; from that version on, today's body is asked point by point again */
 
 /* ── WHO IS ASKED ── [name, measures and options of the body, the rest of the look, how the person stands] */
 const HAIR = ['cap', 'long', 'curly', 'buzz', 'spiky', 'pony', 'afro', 'mohawk', 'braids', 'flat', 'buns', 'edgar', 'fade', 'mullet', 'broccoli', 'bald'];
@@ -78,7 +79,7 @@ function person(K, b, look, start) { const X = K.X, Ch = X.get('bodyChoicesOf')(
 function stand(K, B, how) { const X = K.X;
   if (how === 'standing') K.pose(B); else if (how === 'walking') K.pose(B, 0.4, true); else if (how === 'walking on') K.pose(B, 1.9, true); else if (how === 'riding') K.seat(B); else if (how === 'getting on') K.mount(B, 'on', 0.72, 1);
   else if (how === 'crouching') X.get('bodyPetal')(B, 740, () => K.pose(B)); else if (how === 'pulling the hood') { K.pose(B); X.get('hoodPull')(B, 0.6 * B.userData.hoodPiece.pull); } else throw new Error('nobody stands ' + how); B.updateMatrixWorld(true); return B; }
-const free = (K, B) => K.X.get('t3Dispose')(B), gamev = read => { const m = /const GAMEV="([^"]+)"/.exec(read('content/meridian/config.js')); return m ? m[1] : '?'; };
+const free = (K, B) => K.X.get('t3Dispose')(B);
 const others = K => { const L = K.fn('BODYSTART'); return L ? Object.keys(L).filter(n => n !== 'today') : []; };
 
 /* every end of him together: his height, his width, his limbs and the length of his shirt */
@@ -112,11 +113,14 @@ const FRAME = 'globalThis.OUTFITON=new Set();globalThis.BODYON=true;globalThis.b
 
 /* ── THE SENTENCES ── each hands what is wrong to `bad` and what it measured to `say` */
 const SENTENCES = {
-  1(K, B0, bad, say, C) { if (!B0) { say('not asked: no base was named'); return; } if (MEANT.includes(C.was)) { say('not asked: today\'s body was changed on purpose from ' + C.was); return; }
+  1(K, B0, bad, say, C) { if (!B0) { say('not asked: no base was named'); return; }
+    const news = unlearned(C.old, C.now), stands = [].concat(...news.map(r => r.stands || [])), kept = (B, how) => parts(B).filter(p => !letOff(news, p.name, how));
+    news.forEach(r => say('NOT ASKED, the engine at ' + C.base + ' not knowing ' + r.what + ': ' + (r.stands ? 'a person ' + r.stands.join(' or ') : 'those parts of a person; the rest of him is')));
+    if (!C.old.includes('NECKSTART')) { K = rider.engine(n => n === 'engine/engine.js' ? asBefore(C.here(n), C.old) : C.here(n), 'this engine with the neck of then'); say('the engine at ' + C.base + ' is from before everybody\'s shorter neck, so this one\'s people are made with the neck of then'); }
     others(K).forEach(n => ['standing', 'walking', 'riding'].forEach(how => free(K, stand(K, person(K, HEAVY, { wear: ['jacket'], style: 'long' }, n), how)))); let n = 0, points = 0, off = 0;
-    const same = (at, a, b) => { const p = parts(a), d = differ(p, parts(b)); n++; p.forEach(q => { points += q.S[0][1].length / 3; }); if (d) { off++; if (off <= 6) bad(at + ' ' + d + ': today\'s body stays exactly as it is'); } };
-    for (const [name, b, look, how] of PEOPLE) for (const h of how) { let a, c; try { a = stand(K, person(K, b, look), h); } catch (e) { bad(name + ', ' + h + ', cannot be made: ' + String(e && e.message || e).split('\n')[0]); continue; }
-      c = stand(B0, person(B0, b, look), h); same('the person ' + name + ', ' + h + ',', a, c); if (!a.getObjectByName('hips') || parts(a).length < 20) bad('the person ' + name + ' is ' + parts(a).length + ' parts, too few to be a body'); free(K, a); free(B0, c); }
+    const same = (at, a, b, how) => { const p = kept(a, how), d = differ(p, kept(b, how)); n++; p.forEach(q => { points += q.S[0][1].length / 3; }); if (d) { off++; if (off <= 6) bad(at + ' ' + d + ': today\'s body stays exactly as it is'); } };
+    for (const [name, b, look, how] of PEOPLE) for (const h of how) { if (stands.includes(h)) continue; let a, c; try { a = stand(K, person(K, b, look), h); } catch (e) { bad(name + ', ' + h + ', cannot be made: ' + String(e && e.message || e).split('\n')[0]); continue; }
+      c = stand(B0, person(B0, b, look), h); same('the person ' + name + ', ' + h + ',', a, c, h); if (!a.getObjectByName('hips') || parts(a).length < 20 || kept(a, h).length < 12) bad('the person ' + name + ' is ' + parts(a).length + ' parts, too few to be a body'); free(K, a); free(B0, c); }
     [{}, HEAVY, SHORT].forEach(b => { const u = K.light(b, { wear: ['jacket'] }), v = B0.light(b, { wear: ['jacket'] }); K.pose(u, 0.4, true); B0.pose(v, 0.4, true); same('a light stand-in', u, v); });
     if (off > 6) bad('and ' + (off - 6) + ' more people are not what they were'); say(n + ' people compared with the base, ' + points + ' points'); },
   2(K, B0, bad, say, C) { const L = K.fn('BODYSTART'), now = K.fn('bodyStart'), set = K.fn('bodyStartSet'), key = K.fn('peopleKey'), own = K.fn('bodyKey');
@@ -125,8 +129,8 @@ const SENTENCES = {
     const deep = (o, at) => { if (o && typeof o === 'object') { if (!Object.isFrozen(o)) bad('the list can be written to at ' + at); Object.keys(o).forEach(k => deep(o[k], at + '.' + k)); } }; deep(L, 'BODYSTART');
     if (now() !== 'today') bad('everybody is drawn from ' + now() + ' before anything was said, and it is today\'s body');
     const lk = Object.assign({}, K.LOOK, { pattern: 'plain' }), keys = {}, kinds = [['a person\'s', key], ['the steered person\'s', own]]; if (typeof own !== 'function') { bad('the steered person\'s body has no key of its own to ask (bodyKey)'); kinds.pop(); }
-    /* against a version today's body was changed from on purpose (MEANT), the neck's two words are left out of both keys, and nothing else is */
-    const meant = k => MEANT.includes(C.was) ? k.replace(/"neck[lf]":[^,}]*,/g, '') : k;
+    /* beside an engine from before everybody's shorter neck (NECKSTART) the neck's two words are left out of both keys, and nothing else is */
+    const meant = k => B0 && !C.old.includes('NECKSTART') ? k.replace(/"neck[lf]":[^,}]*,/g, '') : k;
     if (B0 && meant(kinds[0][1](lk)) !== meant(B0.fn('peopleKey')(lk))) bad('a person\'s key is ' + key(lk) + ' and it was ' + B0.fn('peopleKey')(lk) + ': a body drawn from today\'s keeps its key');
     try { for (const n of names) { if (set(n) !== n || now() !== n) bad('asked for ' + n + ', the engine draws everybody from ' + now()); kinds.forEach(([w, f]) => { const k = f(lk); (keys[w] = keys[w] || []).push(k); }); }
       kinds.forEach(([w]) => { if (new Set(keys[w]).size !== names.length) bad(w + ' key is the same for two bodies of the list, so a body stays when the answer changes'); });
@@ -200,13 +204,13 @@ const SENTENCES = {
 
 function nodeCheck(opt) { opt = opt || {}; const root = opt.tree ? path.resolve(opt.tree) : HOME, out = [], said = [], here = n => fs.readFileSync(path.join(root, n), 'utf8'), there = n => cp.execFileSync('git', ['-C', HOME, 'show', opt.base + ':' + n], { encoding: 'utf8', maxBuffer: 1 << 27, stdio: ['ignore', 'pipe', 'pipe'] });
   let K, B0 = null; try { K = rider.engine(here, 'this engine'); } catch (e) { return { bad: ['the engine\'s bodies cannot be made in plain node: ' + (e && e.stack || e)], said }; }
-  const C = { root, here, was: null }; if (opt.base) try { B0 = rider.engine(there, opt.base + '\'s engine'); C.was = gamev(there); } catch (e) { return { bad: ['the engine at ' + opt.base + ' cannot be read or run, and today\'s body is held to it (git fetch origin main, or name one with --base): ' + String(e && e.message || e).split('\n')[0]], said }; }
+  const C = { root, here, base: opt.base, now: here('engine/engine.js') + '\n' + here('engine/engine3d.js'), old: '' }; if (opt.base) try { B0 = rider.engine(there, opt.base + '\'s engine'); C.old = there('engine/engine.js') + '\n' + there('engine/engine3d.js'); } catch (e) { return { bad: ['the engine at ' + opt.base + ' cannot be read or run, and today\'s body is held to it (git fetch origin main, or name one with --base): ' + String(e && e.message || e).split('\n')[0]], said }; }
   for (const n of Object.keys(SENTENCES)) { if (opt.only && !opt.only.includes(n)) continue; const b = []; try { SENTENCES[n](K, B0, s => b.push(s), s => said.push(n + ' · ' + s), C); } catch (e) { b.push('it could not be asked: ' + (e && e.stack || e)); } out.push(...b.map(s => n + ' · ' + s)); }
   return { bad: out, said }; }
 /* what test/engine.smoke.js asks: everything but the base */
 const ask = (dir, say) => { const r = nodeCheck({ tree: dir || null }); if (say) r.said.forEach(say); return r.bad; };
 module.exports = { nodeCheck, ask };
 if (require.main === module) { const only = arg('--only'), t = Date.now(), r = nodeCheck({ base: arg('--base') || 'origin/main', tree: arg('--tree'), only: only && only.split(',') });
-  if (argv.includes('--say')) r.said.forEach(s => console.log('  ' + s)); r.bad.forEach(s => console.log('FAIL: ' + s));
+  r.said.forEach(s => { if (argv.includes('--say') || /NOT ASKED|the neck of then/.test(s)) console.log('  ' + s); }); r.bad.forEach(s => console.log('FAIL: ' + s));
   console.log((r.bad.length ? r.bad.length + ' FAIL lines' : 'OK — today\'s body is to the last point what it was, and another one is drawn only where the one place says so') + ' (' + r.said.length + ' things measured, ' + Math.round((Date.now() - t) / 1000) + ' s)');
   process.exit(r.bad.length ? 1 : 0); }

@@ -316,6 +316,7 @@
    refuse that tile (a wanderer's start becomes a place, and this near miss a refusal) or move the wanderer off it at boot,
    and plant whichever it chooses. */
 'use strict';
+const { unlearned } = require('./unread.js');   /* what a person is made of that the base's engine never learned */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -474,7 +475,9 @@ function rowsOf() {
   return { W, solid: [...SOLID].sort().join(''), defs: JSON.stringify(WORLD_DEFS) };
 }
 /* a frame of each world in every camera, the clock and the dice held, drawn twice; each a hash and how many colours it holds */
-function framesOf(ids) {
+/* noBody: the people who stand as bodies in 3D (his own, theirs and the light stand-ins) and the marks over their heads taken out of the frame, where the base's engine never
+   learned to make a person as this one does; where each of them stands and which way they face is kept, and held with the frame */
+function framesOf([ids, noBody]) {
   const out = {}, D0 = Date, T0 = 1767225600000, pn = performance.now;
   try { enterWorld(false); } catch (e) { return { err: 'enterWorld threw: ' + e.message }; }
   document.querySelectorAll('.settings').forEach(e => { e.hidden = true; }); const rd = document.getElementById('reader'); if (rd) rd.hidden = true;
@@ -488,15 +491,17 @@ function framesOf(ids) {
       for (const id of ids) { const w = WORLDS[id]; if (!w) { out[cam][id] = { err: 'no world' }; continue; } let s = null;
         for (let y = 0; y < w.H && !s; y++) for (let x = 0; x < w.W && !s; x++) if (!SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N' && !(typeof shutToPeople === 'function' && shutToPeople(w.grid[y][x]))) s = [x, y];
         if (!s) { out[cam][id] = { err: 'no tile to stand on' }; continue; }
-        const shot = () => { world = id; px = fx = s[0]; py = fy = s[1]; moving = false; held = null; DICE.reseed(12345); camSet(cam);
+        let at = ''; const shot = () => { world = id; px = fx = s[0]; py = fy = s[1]; moving = false; held = null; DICE.reseed(12345); camSet(cam);
           if (cam === '3d') { T3.yaw = 0; T3.turn = null; t3Invalidate(); if (!draw3d() || T3.fail) return null;
             const P3 = typeof BIKEPARK === 'object' && BIKEPARK && BIKEPARK.at, hid = P3 && P3.world === id ? T3.group.children.filter(o => o.visible && o.userData && o.userData.bike === true) : [];   /* the parked motorbike's own mesh, which step 3 stands in its world (test/lib/bike-3d.js holds it) */
-            hid.forEach(o => { o.visible = false; }); T3.renderer.render(T3.scene, T3.cam); hid.forEach(o => { o.visible = true; });
+            at = ''; if (noBody) { const P = [T3.body, ...(T3.peopleOn ? T3.peopleOn.values() : []), ...(T3.lightOn ? T3.lightOn.values() : [])].filter(o => o && o.visible && o.parent); at = P.map(o => [...o.position.toArray(), o.rotation.y].map(v => v.toFixed(6)).join()).join(' ');
+              hid.push(...P, ...T3.scene.children.filter(o => o.isSprite && o.visible && P.some(q => Math.hypot(o.position.x - q.position.x, o.position.z - q.position.z) < 0.5))); }
+             hid.forEach(o => { o.visible = false; }); T3.renderer.render(T3.scene, T3.cam); hid.forEach(o => { o.visible = true; });
             const c3 = T3.renderer.domElement, c = document.createElement('canvas'); c.width = c3.width; c.height = c3.height; if (!c.width) return null;
             const g = c.getContext('2d'); g.drawImage(c3, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }
           draw(); const cv = document.getElementById('cv'); return ctx.getImageData(0, 0, cv.width, cv.height).data; };
         const a = shot(), b = shot();
-        out[cam][id] = a && b ? { h: hash(a), again: hash(b), colours: colours(a) } : { err: 'drew nothing' }; } }
+        out[cam][id] = a && b ? { h: hash(a) + at, again: hash(b) + at, colours: colours(a) } : { err: 'drew nothing' }; } }
   } catch (e) { out.err = e.message; }
   finally { Date = D0; performance.now = pn; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; camSet(keep.cam); }
   return out;
@@ -613,12 +618,12 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
   const pageErrs = (name, r) => { if (r.p.err.length) F.push(name + ': the page threw: ' + r.p.err[0].split('\n')[0].slice(0, 200)); };
   /* rows, solid letters and people of two pages, and frames of the worlds `ids` in every camera: the first page held to
      itself first (two frames of the same thing, clocks and dice held, or the comparison measures nothing) */
-  const compare = async (what, A, B, ids, tag) => {
+  const compare = async (what, A, B, ids, tag, noBody) => {
     const [ra, rb] = [await A.pp.evaluate(rowsOf), await B.pp.evaluate(rowsOf)];
     if (json(Object.keys(ra.W)) !== json(Object.keys(rb.W))) F.push(what + ': the worlds are ' + Object.keys(ra.W).join(',') + ', and ' + Object.keys(rb.W).join(',') + ' ' + tag);
     Object.keys(ra.W).forEach(id => { if (rb.W[id] !== undefined && ra.W[id] !== rb.W[id]) F.push(what + ': ' + id + '\'s rows, grid or people differ from ' + tag); });
     if (ra.solid !== rb.solid) F.push(what + ': the solid letters are ' + json(ra.solid) + ', and ' + json(rb.solid) + ' ' + tag);
-    const [fa, fb] = [await A.pp.evaluate(framesOf, ids), await B.pp.evaluate(framesOf, ids)];
+    const [fa, fb] = [await A.pp.evaluate(framesOf, [ids, noBody]), await B.pp.evaluate(framesOf, [ids, noBody])];
     if (fa.err || fb.err) { F.push(what + ': the frames could not be drawn: ' + (fa.err || fb.err)); return 0; }
     let n = 0;
     Object.keys(fa).forEach(cam => ids.forEach(id => { const a = fa[cam][id], b = (fb[cam] || {})[id];
@@ -646,7 +651,8 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
         if (!B.hit.includes('engine') || !B.hit.includes('engine3d')) F.push('the base\'s page never asked for engine/engine.js and engine/engine3d.js, so this engine was not held to ' + B0.ref + '\'s');
         else { const own = Object.fromEntries(['engine.js', 'engine3d.js'].map(f => [f, fs.readFileSync(path.join(ROOT, 'engine', f), 'utf8')])), then = require('./resized.js').asBefore(own['engine.js'], B0.src['engine.js']);
           /* against an engine from before everybody's neck was changed on purpose, this one is drawn with the neck of then, on a page of its own; the page as it ships otherwise */
-          const A = then === own['engine.js'] ? A1.p : await open({ engine: Object.assign(own, { 'engine.js': then }) }), n = await compare('the pack as it ships', A, B, s.worlds, 'on ' + B0.ref + '\'s engine');
+          const A = then === own['engine.js'] ? A1.p : await open({ engine: Object.assign(own, { 'engine.js': then }) }), news = unlearned(...[B0.src, own].map(q => q['engine.js'] + '\n' + q['engine3d.js'])).filter(r => r.parts), n = await compare('the pack as it ships', A, B, s.worlds, 'on ' + B0.ref + '\'s engine', news.length > 0);
+          if (news.length) said.push('NOT ASKED, the engine at ' + B0.ref + ' not knowing ' + news.map(r => r.what).join(', nor ') + ': how a person looks in the 3D camera\'s frames, so the people who stand there as bodies are taken out of them on both, and all the rest of each, and where they stand, is held');
           if (A !== A1.p) { if (A.err.length) F.push('the pack on this engine with the neck of then threw: ' + A.err[0].split('\n')[0]); await A.pp.close(); }
           if (B.err.length) F.push('the pack on ' + B0.ref + '\'s engine threw: ' + B.err[0].split('\n')[0]);
           said.push('the pack declares no BIKEAT: nothing parked, nothing said, and every world\'s rows and its ' + n + ' frames (' + s.cams.length + ' cameras by ' + s.worlds.length + ' worlds, ' + n0 + ' held to a second page first) the same as on ' + B0.ref + '\'s engine'); }
