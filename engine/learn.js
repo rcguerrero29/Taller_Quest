@@ -241,13 +241,26 @@ function lrCardPlace(){const p=$("learnP"),box=p&&!p.hidden?p.firstChild:null;if
 
 /* ---- THE TWO PAGES ---- the reader's own page beside the world, filled with rows. They are no pages of DOCS, so no pack's can have
    their name and none can be opened by one */
+function lrRow(box,top,mid,low,label,run,lit){const r=lrEl("div",{display:"flex",flexWrap:"wrap",gap:"6px 12px",alignItems:"center",padding:"10px 0",borderBottom:"1px solid rgba(127,127,127,.35)",fontFamily:LRFACE}),t=lrEl("div",{flex:"1 1 170px",minWidth:"0"});
+  t.append(lrEl("b",{display:"block",fontSize:"15.5px",lineHeight:"1.3"},top),lrEl("span",{display:"block",fontSize:"14px",lineHeight:"1.4"},mid));low.forEach(q=>t.append(lrEl("span",{display:"block",fontSize:"13px",lineHeight:"1.4",opacity:".85",marginTop:"2px"},q)));r.append(t);
+  if(run){const b=lrKey({flex:"0 0 auto",width:"auto",margin:"0",minHeight:"44px",padding:"6px 14px",borderRadius:"10px",fontSize:"14px",fontWeight:"600",border:"2px solid "+(lit?LRCREAM:LREDGE),background:lit?LRINK:"transparent",color:lit?LRCREAM:"inherit"},run,label);b.setAttribute("aria-label",label+": "+top);r.append(b);}
+  box.append(r);return r;}
 const lrLead=(box,t)=>box.append(lrEl("p",{margin:"0 0 6px",fontFamily:LRFACE,fontSize:"14.5px",lineHeight:"1.45"},t));
+const lrMin=l=>l.minutes+lrS().min,lrDot=t=>/[.!?…]$/.test(t)?t:t+".",lrBig=t=>t[0].toUpperCase()+t.slice(1);
 /* Copy and Download write a page's words, and these are not written there */
 const lrBar=off=>["docCopy","docDl"].forEach(i=>{if($(i))$(i).hidden=off;});
 const lrPageDoc=(title,fill)=>Object.freeze({get title(){return title();},beside:true,build:()=>[{node:box=>{LR.box=box;lrBar(true);fill(box);const b=box.querySelector("button");if(b)setTimeout(()=>{if(b.isConnected&&!$("reader").hidden)b.focus({preventScroll:true});},0);}}]});
 const LRSCHOOL=lrPageDoc(()=>({en:LRSAY.en.school,es:LRSAY.es.school}),box=>{const S=lrS();lrLead(box,S.schoolLead);
+  lrSchool().forEach((l,i)=>{lrRow(box,(i+1)+". "+lrT(l.name),lrDot(lrBig(lrT(l.teaches))),[lrT(l.place)+" \u00b7 "+lrMin(l)],S.start,
+    ()=>docOpen(lrPages(l)[0])
+    ,!i).dataset.lesson=l.id;});
 });
 const LRPLACES=lrPageDoc(()=>LR.places||{en:LRSAY.en.places,es:LRSAY.es.places},box=>{const S=lrS();lrLead(box,S.walk);
+  lrAreas().forEach(k=>{box.append(lrEl("h3",{margin:"16px 0 0",fontSize:"14px"},lrT(LR.areas[k])));
+    LR.list.filter(l=>l.area===k).forEach(l=>{const F=(l.first||[]).map(id=>lrT(LR.by[id].name));
+      lrRow(box,lrT(l.place),lrDot(lrT(l.name)+": "+lrT(l.teaches))+" "+lrMin(l)+".",F.length?[S.helps+F.join(", ")+"."]:[],S.map,
+        null
+        ).dataset.lesson=l.id;});});
 });
 
 /* ---- THE LANGUAGE CHANGED (applyLang) ---- the button, and the card or the page if one is open, in the other one */
