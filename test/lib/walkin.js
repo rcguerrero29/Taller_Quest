@@ -1,6 +1,6 @@
 'use strict';
 /* A SHOP WALKED INTO — the check (engine/engine.js, grep "A SHOP WALKED INTO"; engine/engine3d.js, grep "A SHOP WALKED INTO, IN 3D").
-   Run alone: `node test/lib/walkin.js [--node] [--index <shell>] [--base <ref>] [--only skeleton,front,doors,inside | --ready]`; also from
+   Run alone: `node test/lib/walkin.js [--node] [--index <shell>] [--base <ref>] [--only skeleton,front,doors,inside,near,wear,lamps-paper | --ready]`; also from
    test/engine.smoke.js. Sentences 1 to 4 are plain node (--node asks them and the lanes' node halves alone); the rest stand on a
    page of this check's own, where a small world ("wk") is laid before the engine loads and OUTLINES is declared as a pack does.
 
@@ -20,13 +20,14 @@
       solid between the camera and him; back on the street every one of them is there again.
    7. OFF, IN A PAGE. The same world with a shop of the old kind lays the base's rows, solid letters and buildings, stands the base's
       scene, and every step from every square is the base's.
-   And each lane's own, in a file of its own, so the three are filled side by side: walkin-front.js (the front and how it opens),
-   walkin-doors.js (the two leaves), walkin-inside.js (the room, the furniture, the goods). A sentence nobody has written yet is told,
+   And each lane's own, in a file of its own: walkin-front.js (the front and how it opens), walkin-doors.js (the two leaves),
+   walkin-inside.js (the room, the furniture, the goods), walkin-near.js (a street of six, 2026-12-25); and each pair of trades' own,
+   walkin-wear.js (clothes and bags) and walkin-lamps-paper.js, the same day. A sentence nobody has written yet is told,
    NOT YET, and is a fault of a whole run. While the three are being filled the build check asks --ready: the skeleton's own and those
    of each lane whose file says `ready: true`, naming aloud the ones that do not; `--only` asks some of them. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const parts = require('./parts.js'), ROOT = parts.ROOT;
-const LANES = ['front', 'doors', 'inside'];
+const LANES = ['front', 'doors', 'inside', 'near', 'wear', 'lamps-paper'];
 
 /* ── the check's own world and shop: 24 squares each way, plain floor in a wall; a building 14 wide and 9.5 deep whose south side runs
    through the middle of row 14; the shop 8 wide in the middle of it, its doorway at (12,14), its room 8 squares wide and 5 deep ── */
@@ -53,7 +54,7 @@ function loadEngine(read, label) {
   const e = read('engine/engine.js'), e3 = read('engine/engine3d.js'), ctx = vm.createContext({ console });
   vm.runInContext(parts.threeText(), ctx, { filename: 'vendor/three.min.js' });
   const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s)).join('\n');
-  const names = ['outlineFaults', 'outlineIn', 'olWalks', 'olWalkPlace', 'olWalkCopy', 'WALKIN', 'WALKKEYS', 'WALKTHING', 'WALKGOODS', 'WALKLOOK', 'SHOPG', 'OUTLINEG', 'SHOPFRONT', 't3Outlines', 't3WalkIns', 't3WalkAt', 't3WalkCut', 't3WalkRuns', 't3WalkFront', 't3WalkRoom', 't3WalkThings', 't3WalkThingSee', 't3WalkDoors', 't3WalkDoorTick', 't3WalkDoorX', 't3WalkSee', 't3BakeParts', 'T3ABC', 'shadeHex', 'structTop'];
+  const names = ['outlineFaults', 'outlineIn', 'olWalks', 'olWalkPlace', 'olWalkCopy', 'WALKIN', 'WALKKEYS', 'WALKTHING', 'WALKGOODS', 'WALKHOLDS', 'WALKLOOK', 'SHOPG', 'OUTLINEG', 'SHOPFRONT', 't3Outlines', 't3WalkIns', 't3WalkAt', 't3WalkCut', 't3WalkRuns', 't3WalkFront', 't3WalkRoom', 't3WalkThings', 'T3WALKGOODS', 'T3WALKWARES', 'T3WALKWEAR', 'T3WALKWEAROF', 'T3WALKOF', 'T3WALKLAID', 't3WalkThingSee', 't3WalkHull', 't3WalkTop', 't3WalkDoors', 't3WalkDoorTick', 't3WalkDoorX', 't3WalkSee', 't3BakeParts', 'T3ABC', 'shadeHex', 'structTop'];
   const code = '(function(tc,T3){let world="t",AT=[0,0];const OUTL={};const T3GHOST=0.68;const t3Note=()=>{};const focusTile=()=>AT;const walkDoorWant=()=>false;\n' + helpers + '\n' + parts.cutBuilder(e3, label + "'s engine3d.js").code + '\n' + cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' +
     cut(e, 'const STRUCTCREST=', '/* whether any of a straight line on the ground') + '\n' +
     cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(') + '\n;return {OUTL,stand:p=>{AT=p;},' + names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
@@ -94,6 +95,8 @@ const REDS = [
   ['no keeper', W_(w => { delete w.keeper; }), 'keeper is undefined'], ['a doorway that is null', W_(w => { w.door = null; }), 'door is null'], ['a thing with no place', W_(w => { delete w.things[1].at; }), 'thing 1 at is undefined'],
   ['a gap in the list of things', W_(w => { delete w.things[1]; }), 'things is '], ['a list of things that carries a name of its own', W_(w => { w.things.constructor = 'x'; }), 'things is '], ['a keeper that carries a name of its own', W_(w => { w.keeper = Object.assign([10, 9], { constructor: 'x' }); }), 'keeper is '],
   ['a side by a name every object has', W_((w, p, b) => { b.fronts[0].edge = '__proto__'; }), 'edge is "__proto__"'], ['a piece that is null beside it', W_((w, p, b) => { b.fronts[0].pieces[0] = null; }), 'piece 0 is null'],
+  /* what it inherits is not in the copy the game keeps, and the rules went on and threw (2026-12-25) */
+  ['a walk that inherits every field', W_((w, p) => { p.walk = Object.create(w); }), 'walk only inherits its deep'], ['a walk that inherits its colour alone', W_((w, p) => { const c = Object.assign(Object.create({ floor: '#AA7744' }), w); p.walk = c; }), 'walk only inherits its floor'], ['a thing that inherits its size', W_(w => { w.things[3] = Object.assign(Object.create({ d: 2 }), { kind: 'table', at: [13, 11] }); }), 'thing 3 only inherits its d'], ['a thing that inherits every field', W_(w => { w.things[1] = Object.create(w.things[1]); }), 'thing 1 only inherits its kind'],
   ['a building under a hip roof', W_((w, p, b) => { b.roof = { kind: 'hip', rise: 1 }; }), 'is not a flat one with a low wall'],
   ['a door that opens over a planter', W_(() => {}), null, null, 'its doors open over (12,15)', rows => rows.map((r, y) => y === 15 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
   ['a door with a planter two squares off', W_(() => {}), null, null, 'its doors open over (12,16)', rows => rows.map((r, y) => y === 16 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
@@ -121,6 +124,9 @@ function askRules(E, F, say) {
   if (floor(ask(building(WALK), lay(10, 9), P))) F.push('1 · the rules: the keeper laid as a person on his own square is refused');
   if (!floor(ask(building(WALK), lay(12, 12), P))) F.push('1 · the rules: a person laid on another square of the shop is let through');
   if (!floor(ask(building(WALK), lay(10, 9), { t: { k: { npc: 'x' } } })) || !floor(ask(building(WALK), lay(10, 9)))) F.push('1 · the rules: a letter that is nobody on plain floor is let through on the keeper\'s square');
+  /* the list of what a world may write (docs/TAGS.md) says of each thing made for some goods the very goods it takes */
+  const tags = fromTree('docs/TAGS.md'); if (/the archive copy, not the live register/.test(tags)) say.push('NOT ASKED here, where docs/TAGS.md is an archive: what it says of each thing\'s goods');
+  else { const row = tags.split('\n').find(l => l.startsWith('| Shop walked into |')) || '', list = (/\(`WALKHOLDS`\): (.*?); `top`/.exec(row) || [])[1]; if (!list) F.push('1 · the rules: docs/TAGS.md does not say what each thing holds'); else { const told = list.split('; ').map(t => t.replace(/[`:]/g, '')).sort().join('; '), so = Object.keys(E.WALKHOLDS).map(k => k + ' ' + (E.WALKHOLDS[k].join(' ') || 'nothing')).sort().join('; '); if (told !== so) F.push('1 · the rules: docs/TAGS.md says "' + told + '", and the engine lets through "' + so + '"'); } }
   askHuge(F);
   say.push((n + HUGE.length) + ' plants each named their rule, and the good shop named nothing on four sides and two ways round');
 }
@@ -163,12 +169,17 @@ function askBeside(E, B, F, say) { const row = walk => { const o = building(walk
   say.push('a whole shop on either side of one, ' + n + ' triangles the base\'s'); }
 
 /* ── a page of the check's own: `outl` the world's OUTLINES (a list), `more` lines laid before the engine, `engine` another engine's two files ── */
-const CLOCK = `(()=>{let now=1000,q=[];performance.now=()=>now;window.requestAnimationFrame=f=>q.push(f);window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};})();`;
+/* the page's own clock, moved on by hand; and it is noon in it, unless a sentence says another hour: the slanted camera lays an evening over its picture from 18 to 8, and there
+   I8 and N8 were red by the hour they were run at (2026-12-25) */
+const CLOCK = `(()=>{const D=Date;window.Date=class extends D{constructor(...a){if(a.length)super(...a);else{super();this.setHours(12,0,0,0);}}};let now=1000,q=[];performance.now=()=>now;window.requestAnimationFrame=f=>q.push(f);window.__tick=ms=>{now+=ms;const c=q;q=[];c.forEach(f=>f(now));};})();`;
 function inPage() {
   enterWorld(false); document.querySelectorAll('.settings').forEach(e => { e.hidden = true; });
   window.__draw = draw;   /* a flat camera's picture, for whoever asks one */
   ['draw', 'troTick', 'dogUpdate', 'catUpdate', 'pigUpdate', 'loroTick', 'critUpdate', 'ballUpdate', 'dogThingsUpdate', 'wanderUpdate', 'fredCheck', 'petalMomentTick', 'save'].forEach(f => { if (typeof window[f] === 'function') window[f] = () => {}; });
   window.__put = (x, y, d) => { world = 'wk'; moving = false; held = null; mt = 0; px = fx = x; py = fy = y; dir = d || 'up'; portalHold = ''; portalT = warpT = 0; };
+  /* `n` frames of `ms` lived through and not painted: all of a frame but the drawing, for what is read off the scene and not off the picture (2026-12-25: a check that
+     drew every one of them took 20 minutes on a slow machine). `last`: the last of them is painted, for whoever reads the picture after */
+  window.__pass = (n, ms, last) => { const R = T3.renderer, was = R && R.render; if (R) R.render = () => {}; try { for (let i = 0; i < n; i++) { if (R && last && i === n - 1) R.render = was; __tick(ms); draw3d(); } } finally { if (R) R.render = was; } };
   window.__run = (ms, f) => { const o = []; let a = px + ',' + py; for (let n = Math.round(ms / (f || 8)); n-- > 0;) { __tick(f || 8); const b = px + ',' + py; if (b !== a) { o.push([px, py]); a = b; } } return o; };
   /* how he is seen from the camera, turned q quarters: the solid things of the scene the line from the camera to him goes through, each by name */
   window.__hid = q => { T3.yaw = q * Math.PI / 2; T3.turn = null; draw3d(); T3.scene.updateMatrixWorld(true); const to = new THREE.Vector3(px + 0.5, 0.5, py + 0.5), fr = T3.cam.position.clone(), v = to.clone().sub(fr), R = new THREE.Raycaster(fr, v.clone().normalize(), 0, v.length() - 0.25);

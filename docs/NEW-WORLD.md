@@ -649,9 +649,11 @@ off the street with no change of place. Every square is a square of the WORLD, a
   door:[12,14],        // the doorway's square; the building's side runs through the middle of this row of squares
   keeper:[10,9],       // where whoever keeps it stands: beside the counter
   things:[{kind:"counter",at:[9,10],w:3},{kind:"shelf",at:[15,9],d:4,goods:"bread"},{kind:"table",at:[13,11],d:2,goods:"bread"}],
-                       // counter | shelf | table; `at` the square nearest (0,0), w across x, d down y, 1 to 6; goods bread | cakes
+                       // counter | shelf | table | rail | form | hooks | mirror | frame | stand; `at` the square nearest (0,0), w across x, d down y, 1 to 6
+                       // goods bread | cakes | shirts | trousers | dresses | handbags | backpacks | marketbags
+                       //       lamps | candles | notebooks | paper | pens | cards
   h:4.6,               // this shop's own height, 3.3 to 6 (left out, its building's)
-  top:"tiles",         // or "ledge"
+  top:"tiles",         // or "ledge", or "steps"
   windows:"arches",    // or "square"
   awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45" }}   // colours, each may be left out
 ```
@@ -665,11 +667,24 @@ go in by it. A world that says no `walk` has the squares, the steps and the buil
 
 *How it looks.* `c` its wall, bleached by the sun toward the top; `roof` the clay; `rise` how far its roofline climbs; `h` its own height,
 whatever its building's. `top:"tiles"` is a sloped roof between two end walls, `"ledge"` a flat one behind a low wall that rises in a curve
-over the middle. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
+over the middle, `"steps"` the same rising in steps. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
 frames and the furniture; `floor` and `inner` the boards and the plaster. Its `name` is written in raised letters lit from within: every
 capital from A to Z has a shape, and a letter that has none, an accented one too, is refused. With no `goods` a shelf, a table or a counter
 stands empty; `goods` on the counter gives it a case of glass. By night its lamps light it. In the flat cameras
 what stands in it is plain blocks, and the wall nearest whoever looks is let down while the person played is in the shop. A shelf stands with its back to the wall it runs along: of two, the longer.
+
+*Clothes and bags.* `shirts`, `trousers` and `dresses`, `handbags`, `backpacks` and `marketbags` go on a counter, a shelf or a table as bread
+does, folded or stood up; and four things are made for them. A `rail` is what goods hang from: clothes on hangers, side on and some facing
+him, and bags on pegs over a bench of them. Its long side at a wall, it stands against that wall; out on the floor it is hung on both sides.
+A `form` is a dressmaker's, two to a square, in shirts, trousers or dresses. `hooks` are a post of them, for the three kinds of bag. A
+`mirror` holds nothing: a glass, and a stool to try things on. Anything else on one of the four is refused at boot. The first goods in
+`things` say what trade the shop is, and so what stands on the two shelves behind its counter. `test/lib/walkin-wear.js` holds
+them (`node test/lib/walkin.js --only wear`).
+
+*Lamps and candles, paper and pens.* `lamps`, `candles`, `notebooks`, `paper`, `pens` and `cards` go on a counter, a shelf or a table too; and
+two things are made for them. A `frame`, four posts and two beams on a low plinth, has lamps hung from it and standing under it. A `stand`
+is a turning rack of cards, one to a square. Anything else on either is refused at boot. A lamp that is on stays bright at night and lights
+nothing round it. `test/lib/walkin-lamps-paper.js` holds them (`--only lamps-paper`).
 
 *How it opens.* Two glass doors on hinges fill the doorway's square and swing out to the street. They open by themselves for a person, a dog
 or a cat within 2.7 squares of the doorway and shut 0.6 of a second after nobody is within 3.75; somebody who never moves (its keeper) holds
@@ -679,9 +694,15 @@ camera looks through goes, in 220 ms; whatever furniture still hides him goes to
 he stands before its front with the camera toward it, the building across the street goes nearly clear, so the shop is seen from its own street.
 The drone flies over its roof and the shop stays shut. A canopy that crosses it is asked to clear its own height (`structTop`).
 
+*A street of them.* Lay as many as the street needs: a place is stood up with none of them made. A shop the frame holds is made in that very
+frame, whole, so nothing is ever seen arriving; one within 42 squares of what the camera looks at is made a little in each frame, before he
+gets to it; the rest wait. One out of the frame is not drawn. One left 54
+squares behind, and every one of a place that is left, gives back what it held on the graphics card. Its squares, its walls, its keeper, its
+place on the map and its doors ask none of this, and work the same from the first moment (`T3WALKWAKE`, `test/lib/walkin-near.js`).
+
 *Who keeps it.* A person laid on `keeper` (`floor:true, still:true`) faces the counter and is offered by Talk from every square along its
 other side. Leave a way round him: a keeper who shuts off a square behind the counter is told at boot, `CRIT map`, as in any room.
-`node test/lib/walkin.js` holds all of it: its rules on their plants, then the front, the doors and the inside, each in a file beside it.
+`node test/lib/walkin.js` holds all of it: its rules on their plants, then the front, the doors, the inside, a street of them, and each two trades, each in a file beside it.
 
 **Window displays on a bay** (`display`, mq-v331) — a `bay` may say `display`, one of `clothes`, `shoes`, `sport`, `bags`,
 `jewellery` or `cafe`. Its lower window becomes a shallow glass case standing out from the wall, wider than the plain window
