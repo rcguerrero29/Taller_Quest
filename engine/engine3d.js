@@ -2787,11 +2787,11 @@ function t3StructHiders(hx,hz,ux,uz){const L=typeof STRUCT==="object"&&STRUCT[wo
                frame carries them all, and the light ones stay on until they are whole. It keeps them T3TREES.keep tiles past, so a step to and fro
                does not flicker, and they are let go when another tree is the nearest.
    SEEN PAST. A tree that covers him from the camera goes to glass, at T3CROWNGLASS (t3Near, t3Reveal), and one he is only beside does not: it is asked
-   of the tree's own shape (t3TreeHiders). A crown is hundreds of leaves deep, and glass that deep is solid, so while it is glass a skin that writes
+   of the tree's own shape (t3TreeHiders), in cells small enough that a bare branch hides no more than it is. A crown is hundreds of leaves deep, and glass that deep is solid, so while it is glass a skin that writes
    depth and no colour is drawn before it and only its nearest leaves show, as a shop's things do (grep "HE IS SEEN PAST IT"); and glass is always the
    light leaves, since two skins of the full ones were a quarter of a million triangles.
    A look that changes, by the day, by the seasons' switch or because its files have come, is seen by t3TreesStep, and the scene is made again. */
-const T3TREES=Object.freeze({early:3,keep:1,cell:0.16,near:4,body:Object.freeze([0.12,0.38,0.64,0.9,1.12]),side:0.2,most:8});
+const T3TREES=Object.freeze({early:3,keep:1,cell:0.06,cells:300000,near:4,body:Object.freeze([0.12,0.38,0.64,0.9,1.12]),side:0.2,most:8});
 function t3Trees(grp){const L=TREE[world];if(!L||!L.length)return;const all=grp.userData.trees=[];
   L.forEach(t=>{const n=treeNow(t);let m=null;try{m=t3PlantMesh(n.a,{},{world,x:t.x,y:t.y},PLANTVIEW.light);}catch(e){t3Note("tree "+t.at,e);}if(!m)return;
     m.position.set(t.x+0.5,0,t.y+0.5);m.rotation.y=-t.turn*Math.PI/2;Object.assign(m.userData,{tree:t.i,x:t.x,y:t.y});
@@ -2812,16 +2812,18 @@ function t3TreesStep(){const L=T3.group&&T3.group.userData.trees;if(!L)return;
     if(mine&&!q.near&&d1<PLANTVIEW.farFrom+T3TREES.early){q.job=q.job||t3TreeLeaves(q);const s=q.job.next();if(s.done){q.near=s.value;q.job=null;q.m.add(q.near);}}
     if(!mine){q.job=null;if(q.near){q.m.remove(q.near);q.near.geometry.dispose();q.near=null;}}
     q.on=mine&&!!q.near&&d1<PLANTVIEW.farFrom+(q.on?T3TREES.keep:0);t3TreeWear(q);});}
-/* where a tree is, as the small cells its trunk and its light leaves pass through, turned as it stands: worked out the first time he is near it */
-const t3TreeCell=(x,y,z)=>{const c=T3TREES.cell;return Math.floor(x/c)+","+Math.floor(y/c)+","+Math.floor(z/c);};
-function t3TreeFill(q){if(q.fill)return q.fill;const S=q.fill=new Set(),c=Math.cos(q.m.rotation.y),s=Math.sin(q.m.rotation.y);
-  [q.m,q.far].forEach(k=>{if(!k)return;const p=k.geometry.attributes.position,I=k.geometry.index,n=I?I.count:p.count,at=i=>{const j=I?I.getX(i):i;return [p.getX(j),p.getY(j),p.getZ(j)];};
-    for(let i=0;i<n;i+=3){const A=at(i),B=at(i+1),D=at(i+2),far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),w=Math.max(1,Math.ceil(Math.max(far(A,B),far(B,D),far(D,A))/T3TREES.cell));
-      for(let u=0;u<=w;u++)for(let v=0;u+v<=w;v++){const e=u/w,f=v/w,g=[0,1,2].map(o=>A[o]+(B[o]-A[o])*e+(D[o]-A[o])*f);S.add(t3TreeCell(g[0]*c+g[2]*s,g[1],g[2]*c-g[0]*s));}}});
+/* where a tree is, as the small cells its trunk and its light leaves pass through, turned as it stands: worked out the first time he is near it. It takes no more
+   than about T3TREES.cells marks: a plant whose pieces are so large that it would take more is marked in larger cells, or the page stood still for half a minute */
+const t3TreeCell=(c,x,y,z)=>((Math.floor(x/c)+32768)*65536+Math.floor(y/c)+32768)*65536+Math.floor(z/c)+32768;
+function t3TreeFill(q){if(q.fill)return q.fill;const S=q.fill=new Set(),c=Math.cos(q.m.rotation.y),s=Math.sin(q.m.rotation.y),far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),L=[];
+  const each=f=>[q.m,q.far].forEach(k=>{if(!k)return;const p=k.geometry.attributes.position,I=k.geometry.index,n=I?I.count:p.count,at=i=>{const j=I?I.getX(i):i;return [p.getX(j),p.getY(j),p.getZ(j)];};for(let i=0;i<n;i+=3)f(at(i),at(i+1),at(i+2));});
+  each((A,B,D)=>L.push(Math.max(far(A,B),far(B,D),far(D,A))));const ws=l=>Math.max(1,Math.ceil(l/q.cell)),most=()=>L.reduce((n,l)=>n+(ws(l)+1)*(ws(l)+2)/2,0);
+  q.cell=T3TREES.cell;while(q.cell<T3TREES.near&&most()>T3TREES.cells)q.cell*=2;let i=0;
+  each((A,B,D)=>{const w=ws(L[i++]);for(let u=0;u<=w;u++)for(let v=0;u+v<=w;v++){const e=u/w,f=v/w,g=[0,1,2].map(o=>A[o]+(B[o]-A[o])*e+(D[o]-A[o])*f);S.add(t3TreeCell(q.cell,g[0]*c+g[2]*s,g[1],g[2]*c-g[0]*s));}});
   return S;}
 /* how many of the marks on him, five heights by three across, a tree covers from the camera, he being at (hx,hz) and the camera along (ux,uz) */
 function t3TreeCovers(q,hx,hz,ux,uz){const dx=hx-q.m.position.x,dz=hz-q.m.position.z;if(Math.hypot(dx,dz)>T3TREES.near)return 0;const S=t3TreeFill(q);let n=0;
-  for(const y of T3TREES.body)for(const a of [-1,0,1])for(let t=0.1;t<T3TREES.near;t+=T3TREES.cell/2){const f=t/T3CAMD,s=a*T3TREES.side*(1-f);if(S.has(t3TreeCell(dx+ux*t+uz*s,y+(T3CAMH-y)*f,dz+uz*t-ux*s))){n++;break;}}
+  for(const y of T3TREES.body)for(const a of [-1,0,1])for(let t=0.1;t<T3TREES.near;t+=q.cell/2){const f=t/T3CAMD,s=a*T3TREES.side*(1-f);if(S.has(t3TreeCell(q.cell,dx+ux*t+uz*s,y+(T3CAMH-y)*f,dz+uz*t-ux*s))){n++;break;}}
   return n;}
 /* the trees that hide you from the camera (t3Near's frame), listed as t3StructHiders lists a structure: more than half of the fifteen marks, so leaves over one edge of him hide nobody */
 function t3TreeHiders(hx,hz,ux,uz){const L=T3.group&&T3.group.userData.trees;if(!L)return [];

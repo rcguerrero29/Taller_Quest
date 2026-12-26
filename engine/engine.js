@@ -1024,14 +1024,14 @@ function structureAudit(){const out=[];if(!Object.keys(STRUCT).length)return out
 /* ═══════════ TREES STOOD IN A WORLD (mq-v402, 2026-12-25) ═══════════
    A plant grown from a file (engine3d.js, grep "PLANTS MADE OF LEAVES") stood on a square of a world by choice. A pack says, in its
    maps.js:
-     const TREES={<world id>:[{x:<int>,y:<int>,turn?:<0..3>,always:"<look>",looks:{<look>:{file:"content/plants/<kind>.json",from:[<month>,<day>],to:[<month>,<day>]},…}}]};
+     const TREES={<world id>:[{x:<int>,y:<int>,turn?:<0..3>,always:"<look>",looks:{<look>:{file:"<folder>/plants/<kind>.json",from:[<month>,<day>],to:[<month>,<day>]},…}}]};
    `x`,`y` its square; `turn` quarter turns, clockwise seen from above; `looks` what it looks like through the year, each a plant file and the
    days it is worn, first and last, by the pack's own names; `always` the look it wears where the player has switched the seasons off.
    A tree that looks the same all year has one look, from [1,1] to [12,31].
    WHICH LOOK (treeNow): with the seasons "auto", today's; "off", `always`; a season picked by name in Settings, the look of the day that
    season begins, or today's for a season with no days. The engine names no season and no tree.
    THE FILE IS DATA. Its address is relative to the page and always ends in plants/<kind>.json, so it can name no other site and no folder above;
-   it is fetched, never run, is at most TREEFILE characters, is read as JSON, and stands only when the plant builder finds no fault in it
+   it is fetched, never run, is at most TREEFILE characters (a longer one is given up while it is read), is read as JSON, and stands only when the plant builder finds no fault in it
    (plantFaults). It is asked for only by a world that declares it, all of a tree's looks together as the page opens, so a bad one is told that
    day and not in the season it is for. A page whose world stands a tree says connect-src 'self' in its policy; where the page works offline,
    its files are in the service worker's list (test/lib/trees.js, sentence 2).
@@ -1124,7 +1124,8 @@ function treeFace(a){const wood=a.parts.find(p=>p.s==="cyl"||p.s==="cone"),L=a.p
 /* a file, fetched and read: {a} the plant, or {why} not. 15 seconds for all of it */
 async function treeFetch(file){const c=new AbortController(),T=setTimeout(()=>c.abort(),15000),f=file.slice(-50);
   try{const r=await fetch(file,{signal:c.signal,credentials:"same-origin",redirect:"error"});if(!r.ok)return {why:f+" is not there ("+r.status+")"};
-    const s=await r.text();if(s.length>TREEFILE)return {why:f+" is too long, "+s.length+" characters"};
+    const R=r.body.getReader(),D=new TextDecoder();let s="",q;
+    do{q=await R.read();s+=q.done?D.decode():D.decode(q.value,{stream:true});if(s.length>TREEFILE){c.abort();return {why:f+" is too long, over "+TREEFILE+" characters"};}}while(!q.done);
     let a;try{a=JSON.parse(s);}catch(e){return {why:f+" is not JSON"};}
     const F=plantFaults(a);return F.length?{why:f+": "+F[0].msg}:{a};}
   catch(e){return {why:c.signal.aborted?f+" did not come in time":f+" could not be fetched"};}finally{clearTimeout(T);}}
