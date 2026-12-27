@@ -81,70 +81,70 @@ shadow drawn as a part.
 |---|---|---|---|---|---|
 | bakery tray (p, v, c) | panL #5E5853 front lip (196); the back lip in pan #3E3A37 (197) | a lit front lip, a back lip in shadow | colour chosen as shade or shine | certain | `content/horno/art.js:196` |
 | brick oven (h) | ember #E08A3C strip under the door | firelight under the door | shine drawn as a part | certain | `content/horno/art.js:254` |
-| marigold head (meshMarigold): bed, petal mound, tree garland, altar arch, cart lid | COLLAR #1B3521, a flattened sphere r*1.24 at sy 0.16 under the florets | the dark round and between heads that the light cannot make | shadow drawn as a part | certain | `content/meridian/art.js:680` |
-| marigold bed (b) | foliage masses: LEAF3 #2E5A38 above 0.3, LEAF2 #3E7C4F low on the outside, LEAF #27492F inside; plus the top layer of LEAF3/LEAF between rows (735) | dark on top between the heads, sunlit low on the outside | colour chosen as shade or shine | certain | `content/meridian/art.js:733` |
-| loose petal mound (✿) | 'damp' discs #3A1C0A at y 0.005 under the banks | the shadow of the heap on the ground | shadow drawn as a part | likely | `content/meridian/art.js:765` |
-| loose petal mound (✿) | petal colour P[1+...] stepped by distance from the crown, and the strays at the foot in P[1..3] (782) | dark at the foot, lit at the crown | colour chosen as shade or shine | likely | `content/meridian/art.js:777` |
-| bookcase (S), Meridian's, and the cleaning company's shelf (1966) | BACK #3F2E1E | the dark inside the case | colour chosen as shade or shine | likely | `content/meridian/art.js:804` |
-| bookcase (S), Meridian's, and the cleaning company's shelf (1968) | the three lower boards DARK #5A4530; the top board WOOD #8A6F4D | boards in the shade of the board above | colour chosen as shade or shine | likely | `content/meridian/art.js:806` |
-| bolillo on the bakery rack | crustD box behind the split | shade behind the split | colour chosen as shade or shine | likely | `content/meridian/art.js:869` |
-| bakery rack pans | panL #5A5552 front lip | a lit lip | colour chosen as shade or shine | likely | `content/meridian/art.js:909` |
-| grass tuft (g), Meridian's | blades facing the light in #A6DB8C, the rest #5E9E66 | blades lit by the sun | colour chosen as shade or shine | certain | `content/meridian/art.js:1000` |
-| doghouse (9), Meridian's | DOOR #3E2F1E arched door | the dark inside | colour chosen as shade or shine | likely | `content/meridian/art.js:1023` |
-| jacaranda (J) | skirt ring in G3 #33663F | shade under the canopy | colour chosen as shade or shine | certain | `content/meridian/art.js:1126` |
-| jacaranda (J) | crown rings alternating G1/G2 (1127-1128) | the middle steps of the canopy's painted depth | colour chosen as shade or shine | likely | `content/meridian/art.js:1127` |
-| jacaranda (J) | crest in G2 #86C48E | sun on the top of the canopy | colour chosen as shade or shine | certain | `content/meridian/art.js:1129` |
-| altar table (mesa de altar) | PLEAT #DCCBB0 on every other pleat (1297) | shade in the folds | colour chosen as shade or shine | certain | `content/meridian/art.js:1301` |
-| desk (D), Meridian's | UNDER #3A2E26 underside slab | shade under the top | colour chosen as shade or shine | certain | `content/meridian/art.js:1433` |
-| desk (D), Meridian's | EDGE #C4A878 front edge strip | a lit edge | shine drawn as a part | certain | `content/meridian/art.js:1434` |
-| desk (D), Meridian's | UNDER strip over each drawer face | shadow in the seam | shadow drawn as a part | likely | `content/meridian/art.js:1436` |
-| rolling tool chest (8) | SEAM #5E1810 under each drawer face | shadow under each drawer | shadow drawn as a part | likely | `content/meridian/art.js:1517` |
-| tire stack (0) | top tire TOPT #3A3A41 over two TYRE #26262B | the top tire lit, the lower two in its shade | colour chosen as shade or shine | certain | `content/meridian/art.js:1535` |
-| the Caprice (6) | SKIRT #4A1A1A below the waist (1564) and UNDER #1A1D22 under-body (1563) | shade toward the foot and under the car | colour chosen as shade or shine | certain | `content/meridian/art.js:1564` |
-| the Caprice (6) | SHOULDER #A8524A strip along the top of the flank (1566) and the hood slab in SHOULDER (1570) | light along the shoulder and on the bonnet | shine drawn as a part | certain | `content/meridian/art.js:1566` |
-| the Caprice (6) | SHUT #3A1414 line under the roof | a dark line under the roof's edge | shadow drawn as a part | likely | `content/meridian/art.js:1568` |
-| the Caprice (6) | ROOF #C0705E | a lit roof | colour chosen as shade or shine | certain | `content/meridian/art.js:1569` |
-| car on the lift (7) | SKIRT #24406A (1602) and UNDER #1A1D22 under-body (1601) | shade toward the foot and under the car | colour chosen as shade or shine | certain | `content/meridian/art.js:1602` |
-| car on the lift (7) | SHOULDER #6E92C4 strip | a lit shoulder | shine drawn as a part | certain | `content/meridian/art.js:1604` |
-| car on the lift (7) | SHUT #1B2F4E line under the roof | a dark line under the roof's edge | shadow drawn as a part | likely | `content/meridian/art.js:1606` |
-| car on the lift (7) | ROOF #8FB0DC | a lit roof | colour chosen as shade or shine | certain | `content/meridian/art.js:1607` |
-| the street's shapes: picket fence F, glass rail ◺, crate H, grocer's counter I, bridge, trolley | every colour in that section, a step paler than its picture | colour chosen for today's light | colour chosen as shade or shine | likely | `content/meridian/art.js:1616` |
-| petal crest at the fence's foot and on the bridge (meshPetalCrest) | #5A2E12 flat box under the petals | the shadow under the drift | shadow drawn as a part | likely | `content/meridian/art.js:1627` |
-| picket fence (F), Meridian's | POST #6B4F2E, the post body (constant at 1646), in the rails' own hex | depth: the post in the same behind-value as the rails, darker than the pickets in front of it | colour chosen as shade or shine | likely | `content/meridian/art.js:1656` |
-| picket fence (F), Meridian's | CAPC #B08E5E slab on each post | a lit cut top | shine drawn as a part | certain | `content/meridian/art.js:1657` |
-| picket fence (F), Meridian's | RAIL #6B4F2E behind the pickets (colour at 1646) | depth: the rails in the pickets' shade | colour chosen as shade or shine | likely | `content/meridian/art.js:1660` |
-| glass rail round the well (◺), Meridian's | CAPL #8E98A3 strip on the dark cap rail | where the key light lands | shine drawn as a part | certain | `content/meridian/art.js:1691` |
-| produce crate (H), Meridian's | SLATL #8A6A42 rim | a lit rim | colour chosen as shade or shine | certain | `content/meridian/art.js:1716` |
-| produce crate (H), Meridian's | MOUTH #3A2A18, with the slats darkened (SLAT #7A5B36, 1712) | the dark inside the crate | colour chosen as shade or shine | likely | `content/meridian/art.js:1717` |
-| chiles in the crate | a darker cone (GRND #2F6B27 or REDD #7A1E18) 0.016 under each chile | shade on the underside | colour chosen as shade or shine | certain | `content/meridian/art.js:1732` |
-| bananas in the crate | YELD #B8962A cylinder 0.015 under each lit YEL length (1747), and the same pair on the loose fingers (1752-1753) | shade on the underside | colour chosen as shade or shine | certain | `content/meridian/art.js:1748` |
-| grocer's counter (I) | TOPL #C9A46E thin slab on the top | a lit top face | shine drawn as a part | certain | `content/meridian/art.js:1771` |
-| bridge (prop:bridge) | stringer #5A4330 under each open side | the dark under the deck's edge | colour chosen as shade or shine | likely | `content/meridian/art.js:1793` |
-| palm chair (⊔) | value ladder: LEG #54321B legs and stretchers (1857-1858, 1864-1865), FRAME #6E5334 (1859), RAIL #7E5F38 (1862), YOKE #8A6B3F (1863) | dark at the foot, rising to a lit top | colour chosen as shade or shine | likely | `content/meridian/art.js:1855` |
-| filing cabinet (▯) | PLINTH #23272C | shade at the floor | colour chosen as shade or shine | likely | `content/meridian/art.js:1879` |
-| filing cabinet (▯) | REVEAL #2E3339 over each drawer | shadow in the reveal | shadow drawn as a part | likely | `content/meridian/art.js:1886` |
-| deck oven (▣) | MOUTH #17181C behind the open door | the dark inside the oven | colour chosen as shade or shine | likely | `content/meridian/art.js:1913` |
-| deck oven (▣) | EMBER #C8601E at the back of the open mouth; GLOW #E8A24A slit on each shut door (1918) | light from inside the oven | shine drawn as a part | likely | `content/meridian/art.js:1914` |
-| tram stop shelter (Y) | ROOFT #4A4F57 slab on the roof | a lit top | shine drawn as a part | likely | `content/meridian/art.js:2006` |
-| tram stop shelter (Y) | REDD #8E2A20 strip under each name-board | shade on the board's lower edge | colour chosen as shade or shine | likely | `content/meridian/art.js:2012` |
-| tram stop shelter (Y) | SEATL #A5865A strip on the bench's front edge | a lit edge | shine drawn as a part | certain | `content/meridian/art.js:2014` |
-| tram stop shelter (Y) | SEATD #4A3520 slab under the seat | shade under the seat | shadow drawn as a part | certain | `content/meridian/art.js:2015` |
-| drafting table (A), Meridian's | UNDER #6B5230 under the board | shade under the board | colour chosen as shade or shine | certain | `content/meridian/art.js:2060` |
-| drafting table (A), Meridian's | RAIL #C4A06A pencil rail | a lit edge | colour chosen as shade or shine | certain | `content/meridian/art.js:2061` |
-| range (V), Meridian's | NOSE #6E7A86 strips on the deck's front edge (2110) and the riser's top (2128) | lit edges | shine drawn as a part | certain | `content/meridian/art.js:2110` |
-| range (V), Meridian's | drip bowl #6A727C | the bowl catching the light | colour chosen as shade or shine | certain | `content/meridian/art.js:2120` |
-| range (V), Meridian's | well DARK #23272C in each bowl | shade in the hollow | colour chosen as shade or shine | likely | `content/meridian/art.js:2121` |
-| barricade (G) | LIT #F08A4B strip on the board's top edge | where the key light lands | shine drawn as a part | certain | `content/meridian/art.js:2161` |
-| dog bed (○) | DARK #4E3A5C torus at the seam of cushion and bolster | shadow in the inside corner | shadow drawn as a part | certain | `content/meridian/art.js:2182` |
-| dog bed (○) | BOLSTL #8E6E9E torus on the bolster's top | where the light lands | shine drawn as a part | certain | `content/meridian/art.js:2184` |
-| moving carton (□) | FLAP #D8B589 outer flaps on CARD #C8A277 walls | a lit top | colour chosen as shade or shine | likely | `content/meridian/art.js:2209` |
-| tamale cart (ʘ) | BODY #8A6F4D front board and deck (2253-2254) over BODYD #6E5638 body (2252) | a lit front and deck over a shaded body | colour chosen as shade or shine | certain | `content/meridian/art.js:2253` |
-| tamale cart (ʘ) | POTL #B0B4BC band round the pot | where the light lands | shine drawn as a part | certain | `content/meridian/art.js:2257` |
-| casita roof (casaShell, every casa face) | CASA_TEJAD #71382A sheathing under the barrel tiles | the dark of the gaps between barrels | colour chosen as shade or shine | likely | `content/meridian/art.js:2668` |
-| casita window (▩) | #4A3220 opening relief | the recess in shadow | colour chosen as shade or shine | certain | `content/meridian/art.js:2698` |
-| casita window (▩) | #C8DCEE patch on each pane | sky reflected in the glass | shine drawn as a part | certain | `content/meridian/art.js:2702` |
-| casita window (▩) and barbería shopfront (◫, 2754) | #4A3220 slab under the sill | the sill's shadow on the wall | shadow drawn as a part | certain | `content/meridian/art.js:2715` |
-| barbería shopfront (◫) | #4A3220 opening | the recess in shadow | colour chosen as shade or shine | likely | `content/meridian/art.js:2743` |
+| marigold head (meshMarigold): tree garland, altar arch, cart lid (the bed and the petal mound until 2026-12-26) | COLLAR #1B3521, a flattened sphere r*1.24 at sy 0.16 under the florets | the dark round and between heads that the light cannot make | shadow drawn as a part | certain | `content/meridian/art.js:681` |
+| marigold bed (b) | the low masses under the leaves, #22412A over a `cb` #182E1E; and every feathery leaf's foot, `cb` LD #1F4027 under LF #3F7F42 and LF2 #5E9E50 (763) | the dark under and between the heads, and at the foot of a leaf | colour chosen as shade or shine | certain | `content/meridian/art.js:764` |
+| loose petal mound (✿) | 'damp' discs #3A1C0A at y 0.005 under the banks | the shadow of the heap on the ground | shadow drawn as a part | likely | `content/meridian/art.js:796` |
+| loose petal mound (✿) | petal colour P[1+...] stepped by distance from the crown (809), and the strays at the foot in P[1..3] (810) | dark at the foot, lit at the crown | colour chosen as shade or shine | likely | `content/meridian/art.js:801` |
+| bookcase (S), Meridian's, and the cleaning company's shelf (1997) | BACK #3F2E1E | the dark inside the case | colour chosen as shade or shine | likely | `content/meridian/art.js:835` |
+| bookcase (S), Meridian's, and the cleaning company's shelf (1999) | the three lower boards DARK #5A4530; the top board WOOD #8A6F4D | boards in the shade of the board above | colour chosen as shade or shine | likely | `content/meridian/art.js:837` |
+| bolillo on the bakery rack | crustD box behind the split | shade behind the split | colour chosen as shade or shine | likely | `content/meridian/art.js:900` |
+| bakery rack pans | panL #5A5552 front lip | a lit lip | colour chosen as shade or shine | likely | `content/meridian/art.js:940` |
+| grass tuft (g), Meridian's | blades facing the light in #A6DB8C, the rest #5E9E66 | blades lit by the sun | colour chosen as shade or shine | certain | `content/meridian/art.js:1031` |
+| doghouse (9), Meridian's | DOOR #3E2F1E arched door | the dark inside | colour chosen as shade or shine | likely | `content/meridian/art.js:1054` |
+| jacaranda (J) | skirt ring in G3 #33663F | shade under the canopy | colour chosen as shade or shine | certain | `content/meridian/art.js:1157` |
+| jacaranda (J) | crown rings alternating G1/G2 (1158-1159) | the middle steps of the canopy's painted depth | colour chosen as shade or shine | likely | `content/meridian/art.js:1158` |
+| jacaranda (J) | crest in G2 #86C48E | sun on the top of the canopy | colour chosen as shade or shine | certain | `content/meridian/art.js:1160` |
+| altar table (mesa de altar) | PLEAT #DCCBB0 on every other pleat (1328) | shade in the folds | colour chosen as shade or shine | certain | `content/meridian/art.js:1332` |
+| desk (D), Meridian's | UNDER #3A2E26 underside slab | shade under the top | colour chosen as shade or shine | certain | `content/meridian/art.js:1464` |
+| desk (D), Meridian's | EDGE #C4A878 front edge strip | a lit edge | shine drawn as a part | certain | `content/meridian/art.js:1465` |
+| desk (D), Meridian's | UNDER strip over each drawer face | shadow in the seam | shadow drawn as a part | likely | `content/meridian/art.js:1467` |
+| rolling tool chest (8) | SEAM #5E1810 under each drawer face | shadow under each drawer | shadow drawn as a part | likely | `content/meridian/art.js:1548` |
+| tire stack (0) | top tire TOPT #3A3A41 over two TYRE #26262B | the top tire lit, the lower two in its shade | colour chosen as shade or shine | certain | `content/meridian/art.js:1566` |
+| the Caprice (6) | SKIRT #4A1A1A below the waist (1595) and UNDER #1A1D22 under-body (1594) | shade toward the foot and under the car | colour chosen as shade or shine | certain | `content/meridian/art.js:1595` |
+| the Caprice (6) | SHOULDER #A8524A strip along the top of the flank (1597) and the hood slab in SHOULDER (1601) | light along the shoulder and on the bonnet | shine drawn as a part | certain | `content/meridian/art.js:1597` |
+| the Caprice (6) | SHUT #3A1414 line under the roof | a dark line under the roof's edge | shadow drawn as a part | likely | `content/meridian/art.js:1599` |
+| the Caprice (6) | ROOF #C0705E | a lit roof | colour chosen as shade or shine | certain | `content/meridian/art.js:1600` |
+| car on the lift (7) | SKIRT #24406A (1633) and UNDER #1A1D22 under-body (1632) | shade toward the foot and under the car | colour chosen as shade or shine | certain | `content/meridian/art.js:1633` |
+| car on the lift (7) | SHOULDER #6E92C4 strip | a lit shoulder | shine drawn as a part | certain | `content/meridian/art.js:1635` |
+| car on the lift (7) | SHUT #1B2F4E line under the roof | a dark line under the roof's edge | shadow drawn as a part | likely | `content/meridian/art.js:1637` |
+| car on the lift (7) | ROOF #8FB0DC | a lit roof | colour chosen as shade or shine | certain | `content/meridian/art.js:1638` |
+| the street's shapes: picket fence F, glass rail ◺, crate H, grocer's counter I, bridge, trolley | every colour in that section, a step paler than its picture | colour chosen for today's light | colour chosen as shade or shine | likely | `content/meridian/art.js:1647` |
+| petal crest at the fence's foot and on the bridge (meshPetalCrest) | #5A2E12 flat box under the petals | the shadow under the drift | shadow drawn as a part | likely | `content/meridian/art.js:1658` |
+| picket fence (F), Meridian's | POST #6B4F2E, the post body (constant at 1677), in the rails' own hex | depth: the post in the same behind-value as the rails, darker than the pickets in front of it | colour chosen as shade or shine | likely | `content/meridian/art.js:1687` |
+| picket fence (F), Meridian's | CAPC #B08E5E slab on each post | a lit cut top | shine drawn as a part | certain | `content/meridian/art.js:1688` |
+| picket fence (F), Meridian's | RAIL #6B4F2E behind the pickets (colour at 1677) | depth: the rails in the pickets' shade | colour chosen as shade or shine | likely | `content/meridian/art.js:1691` |
+| glass rail round the well (◺), Meridian's | CAPL #8E98A3 strip on the dark cap rail | where the key light lands | shine drawn as a part | certain | `content/meridian/art.js:1722` |
+| produce crate (H), Meridian's | SLATL #8A6A42 rim | a lit rim | colour chosen as shade or shine | certain | `content/meridian/art.js:1747` |
+| produce crate (H), Meridian's | MOUTH #3A2A18, with the slats darkened (SLAT #7A5B36, 1743) | the dark inside the crate | colour chosen as shade or shine | likely | `content/meridian/art.js:1748` |
+| chiles in the crate | a darker cone (GRND #2F6B27 or REDD #7A1E18) 0.016 under each chile | shade on the underside | colour chosen as shade or shine | certain | `content/meridian/art.js:1763` |
+| bananas in the crate | YELD #B8962A cylinder 0.015 under each lit YEL length (1778), and the same pair on the loose fingers (1783-1784) | shade on the underside | colour chosen as shade or shine | certain | `content/meridian/art.js:1779` |
+| grocer's counter (I) | TOPL #C9A46E thin slab on the top | a lit top face | shine drawn as a part | certain | `content/meridian/art.js:1802` |
+| bridge (prop:bridge) | stringer #5A4330 under each open side | the dark under the deck's edge | colour chosen as shade or shine | likely | `content/meridian/art.js:1824` |
+| palm chair (⊔) | value ladder: LEG #54321B legs and stretchers (1888-1889, 1895-1896), FRAME #6E5334 (1890), RAIL #7E5F38 (1893), YOKE #8A6B3F (1894) | dark at the foot, rising to a lit top | colour chosen as shade or shine | likely | `content/meridian/art.js:1886` |
+| filing cabinet (▯) | PLINTH #23272C | shade at the floor | colour chosen as shade or shine | likely | `content/meridian/art.js:1910` |
+| filing cabinet (▯) | REVEAL #2E3339 over each drawer | shadow in the reveal | shadow drawn as a part | likely | `content/meridian/art.js:1917` |
+| deck oven (▣) | MOUTH #17181C behind the open door | the dark inside the oven | colour chosen as shade or shine | likely | `content/meridian/art.js:1944` |
+| deck oven (▣) | EMBER #C8601E at the back of the open mouth; GLOW #E8A24A slit on each shut door (1949) | light from inside the oven | shine drawn as a part | likely | `content/meridian/art.js:1945` |
+| tram stop shelter (Y) | ROOFT #4A4F57 slab on the roof | a lit top | shine drawn as a part | likely | `content/meridian/art.js:2037` |
+| tram stop shelter (Y) | REDD #8E2A20 strip under each name-board | shade on the board's lower edge | colour chosen as shade or shine | likely | `content/meridian/art.js:2043` |
+| tram stop shelter (Y) | SEATL #A5865A strip on the bench's front edge | a lit edge | shine drawn as a part | certain | `content/meridian/art.js:2045` |
+| tram stop shelter (Y) | SEATD #4A3520 slab under the seat | shade under the seat | shadow drawn as a part | certain | `content/meridian/art.js:2046` |
+| drafting table (A), Meridian's | UNDER #6B5230 under the board | shade under the board | colour chosen as shade or shine | certain | `content/meridian/art.js:2091` |
+| drafting table (A), Meridian's | RAIL #C4A06A pencil rail | a lit edge | colour chosen as shade or shine | certain | `content/meridian/art.js:2092` |
+| range (V), Meridian's | NOSE #6E7A86 strips on the deck's front edge (2141) and the riser's top (2159) | lit edges | shine drawn as a part | certain | `content/meridian/art.js:2141` |
+| range (V), Meridian's | drip bowl #6A727C | the bowl catching the light | colour chosen as shade or shine | certain | `content/meridian/art.js:2151` |
+| range (V), Meridian's | well DARK #23272C in each bowl | shade in the hollow | colour chosen as shade or shine | likely | `content/meridian/art.js:2152` |
+| barricade (G) | LIT #F08A4B strip on the board's top edge | where the key light lands | shine drawn as a part | certain | `content/meridian/art.js:2192` |
+| dog bed (○) | DARK #4E3A5C torus at the seam of cushion and bolster | shadow in the inside corner | shadow drawn as a part | certain | `content/meridian/art.js:2213` |
+| dog bed (○) | BOLSTL #8E6E9E torus on the bolster's top | where the light lands | shine drawn as a part | certain | `content/meridian/art.js:2215` |
+| moving carton (□) | FLAP #D8B589 outer flaps on CARD #C8A277 walls | a lit top | colour chosen as shade or shine | likely | `content/meridian/art.js:2240` |
+| tamale cart (ʘ) | BODY #8A6F4D front board and deck (2284-2285) over BODYD #6E5638 body (2283) | a lit front and deck over a shaded body | colour chosen as shade or shine | certain | `content/meridian/art.js:2284` |
+| tamale cart (ʘ) | POTL #B0B4BC band round the pot | where the light lands | shine drawn as a part | certain | `content/meridian/art.js:2288` |
+| casita roof (casaShell, every casa face) | CASA_TEJAD #71382A sheathing under the barrel tiles | the dark of the gaps between barrels | colour chosen as shade or shine | likely | `content/meridian/art.js:2699` |
+| casita window (▩) | #4A3220 opening relief | the recess in shadow | colour chosen as shade or shine | certain | `content/meridian/art.js:2729` |
+| casita window (▩) | #C8DCEE patch on each pane | sky reflected in the glass | shine drawn as a part | certain | `content/meridian/art.js:2733` |
+| casita window (▩) and barbería shopfront (◫, 2785) | #4A3220 slab under the sill | the sill's shadow on the wall | shadow drawn as a part | certain | `content/meridian/art.js:2746` |
+| barbería shopfront (◫) | #4A3220 opening | the recess in shadow | colour chosen as shade or shine | likely | `content/meridian/art.js:2774` |
 | kitchen finishes | `flat` colour of each finish (121-124) | colour chosen for today's light | colour chosen as shade or shine | likely | `engine/kitchen.js:42` |
 | kitchen pieces painted white, violet or grey: the carcass sides and top, the door frames and sunk panels, the drawer fronts, the open shelf, and the fridge's and freezer's enamel | FINISHES: the body, front and goods colours of white, violet and grey (122-124) | colour chosen for today's light | colour chosen as shade or shine | likely | `engine/kitchen.js:122` |
 | tree (J), the engine's | crown masses in L3 #3E7448: [0,0.90,0,0.33] and [-0.08,0.99,0.28,0.26] (160) | shade under the crown | colour chosen as shade or shine | certain | `engine/shapes.js:161` |
@@ -183,46 +183,46 @@ shadow drawn as a part.
 | brick oven (h) | brickL #B45F42 capping course | possibly a lit top | colour chosen as shade or shine | possible | `content/horno/art.js:250` |
 | brick oven (h) | the door frame (251) and the handle (255) in ironL #564C46, round a door in iron #3A3330 (252) | possibly a lit frame and handle | colour chosen as shade or shine | possible | `content/horno/art.js:251` |
 | flour bin (f) and dough on the bench (m) | sackD #B9A57C roll of the folded top (279); doughD seam on the lump (316) | possibly shade in a fold | colour chosen as shade or shine | possible | `content/horno/art.js:279` |
-| marigold bed (b) | LIP #CFC7B9 on a #B9B0A2 curb | possibly a lit top edge | colour chosen as shade or shine | possible | `content/meridian/art.js:728` |
-| marigold bed (b) | SOIL #2F2216 | the dark between heads | colour chosen as shade or shine | possible | `content/meridian/art.js:730` |
-| marigold bed (b) | HUES, the packet's mix: four hue steps between neighbouring heads | colour chosen for today's light | colour chosen as shade or shine | possible | `content/meridian/art.js:737` |
-| potted plant (P), Meridian's, and the pot on a casita window's sill | RIM #C97A52 (constant at 789) over POT #B4633F; the sill pot's rim #C9754A (2727) over its clay (PC, 2724) | possibly a lit top edge | colour chosen as shade or shine | possible | `content/meridian/art.js:790` |
-| bakery rack frame | frameL #7C5A3A top side rails and runners (903, 907) | possibly lit tops | colour chosen as shade or shine | possible | `content/meridian/art.js:903` |
-| ofrenda (prop:ofrenda) | a thin paler slab on each tier's top: #7B4BA8 on #5A2E7A (1158), #F2870F on #E2620F (1159), #7BD3F7 on #2FA5A0 (1160) | possibly lit tops | colour chosen as shade or shine | possible | `content/meridian/art.js:1158` |
-| ofrenda (prop:ofrenda) | veladoras: #FFF3C0 disc and #FFC300 flame cone on each (1166-1167); copal 'lit' #E2620F (1176) | candle and ember light | shine drawn as a part | possible | `content/meridian/art.js:1166` |
-| round table (T), Meridian's | RIM #C9CDD2, a disc of radius 0.055 laid in the middle of each #FFFFFF plate (constant at 1186) | possibly the shade in the plate's dip | colour chosen as shade or shine | possible | `content/meridian/art.js:1191` |
-| altar table (mesa de altar) | LEG #4A2E19 legs and rails (1285-1289, constant at 1278), under a PLANK #5E3B20 | possibly the shade under the plank | colour chosen as shade or shine | possible | `content/meridian/art.js:1285` |
-| desk (D), Meridian's, and the engine's copy (shapes.js:187) | SCREEN #7FB3D5 | a lit screen | shine drawn as a part | possible | `content/meridian/art.js:1441` |
-| café counter (K), Meridian's | NOSE #C9CFD6 nosing over a #AAB4C0 top | possibly a lit edge | colour chosen as shade or shine | possible | `content/meridian/art.js:1469` |
-| café counter (K), Meridian's | LIGHT #E0662B on the espresso machine | a lamp, on | shine drawn as a part | possible | `content/meridian/art.js:1481` |
-| fridge (W), Meridian's | PLINTH #2F343A (1495); DOOR #BCC4CC on a #AEB6BE carcass (1497-1498) | shade at the floor; a value step chosen for today's light | colour chosen as shade or shine | possible | `content/meridian/art.js:1495` |
-| fridge (W), Meridian's | SEAM #5A6068 | shadow in a set-back seam | shadow drawn as a part | possible | `content/meridian/art.js:1499` |
-| the Caprice (6) and the car on the lift (7, 1605) | GLASS #BFD3E0 band | the sky's shine on glass | colour chosen as shade or shine | possible | `content/meridian/art.js:1567` |
-| picket fence (F), Meridian's | TIP #B99464 picket points over PICK | possibly lit points | colour chosen as shade or shine | possible | `content/meridian/art.js:1664` |
-| grocer's counter (I) | KICK #7A5B38 plinth, set back | possibly shade at the floor | colour chosen as shade or shine | possible | `content/meridian/art.js:1768` |
-| grocer's counter (I) | JOIN #5E4527 plank joins | possibly shadow in the joins | shadow drawn as a part | possible | `content/meridian/art.js:1772` |
-| grocer's scale | #E8EBEE lip over a #D3D7DC pan | possibly a lit lip | colour chosen as shade or shine | possible | `content/meridian/art.js:1777` |
-| bridge (prop:bridge) | nosing #B08E5E along the top edge | possibly a lit edge | shine drawn as a part | possible | `content/meridian/art.js:1794` |
-| trolley (prop:tram) | drip lip in SKIRT under the roof's overhang | possibly shade under the roof edge | colour chosen as shade or shine | possible | `content/meridian/art.js:1814` |
-| trolley (prop:tram) | GLASS #D8E6F0: six lights a side (1819) and a windscreen at each end (1820), constant at 1808 | the sky's shine on glass | colour chosen as shade or shine | possible | `content/meridian/art.js:1819` |
-| trolley (prop:tram) | LAMP #FFE9A8 headlamps | a lamp's light | shine drawn as a part | possible | `content/meridian/art.js:1821` |
-| filing cabinet (▯) | TRAY #5A626C, the open drawer's box (constant at 1877), on a #6E7883 body | possibly the inside of the open drawer in shade | colour chosen as shade or shine | possible | `content/meridian/art.js:1882` |
-| filing cabinet (▯) | FRONT #98A3AE drawer fronts on a #6E7883 body | a value step chosen for today's light | colour chosen as shade or shine | possible | `content/meridian/art.js:1885` |
-| deck oven (▣) | PILOT #D0402F (1911); PLINTH #1E2126 (1904) | a lamp, on; possibly shade at the floor | colour chosen as shade or shine | possible | `content/meridian/art.js:1911` |
-| bucket on the cleaning shelf | BUCKETD #B8902E rim on a #E0B45C bucket | possibly shade | colour chosen as shade or shine | possible | `content/meridian/art.js:1978` |
-| tram stop (Y), its bench | LEG #6E5334 leg frames and back uprights (2016-2017, constant at 2001), under a SEAT #8A6B3F | the darker step of a painted value ladder: legs below, seat above | colour chosen as shade or shine | possible | `content/meridian/art.js:2016` |
-| drafting table (A), Meridian's | FOOT #5E4830, darker than LEG #7A6040 | possibly shade at the foot | colour chosen as shade or shine | possible | `content/meridian/art.js:2055` |
-| range (V), Meridian's | DOOR #5E6874 on STEEL #4A5058 (2102); opaque GLASS #1B1E22 window (2103); fascia DARK under the lip (2105); #1B1E22 burner-cap centres (2125) | a value step for today's light; the dark inside the oven; shade under the overhang; shade in a hole | colour chosen as shade or shine | possible | `content/meridian/art.js:2102` |
-| range (V), Meridian's | EMBER behind the window (2104), #2E86C8 flame rings (2126), ORANGE pilot (2129) | light given off | shine drawn as a part | possible | `content/meridian/art.js:2104` |
-| stock pot on the range | POTL #CCD2D8 lid over a #B9BEC4 pot | possibly a lit top | colour chosen as shade or shine | possible | `content/meridian/art.js:2131` |
-| barricade (G) | LEGC #C25A1E legs and BRACE #A8481A (2159), darker than the board | possibly shade low down | colour chosen as shade or shine | possible | `content/meridian/art.js:2157` |
-| dog bed (○) | DARK base disc (2180); CRUSH #6B4E7C crushed front (2185) | possibly shade at the foot and in the dip | colour chosen as shade or shine | possible | `content/meridian/art.js:2180` |
-| moving carton (□) | SEAM #8A6A45 inner flaps | possibly shade in the gap between the flaps | colour chosen as shade or shine | possible | `content/meridian/art.js:2207` |
-| tamale cart (ʘ) | POTL domed lid | possibly a lit top | colour chosen as shade or shine | possible | `content/meridian/art.js:2259` |
-| casita window (▩) | #A9C6E0 panes, 'the two lights' | the sky reflected in the glass, across the whole pane | colour chosen as shade or shine | possible | `content/meridian/art.js:2701` |
-| barbería shopfront (◫) | #7FA3C4 pane | the dim room seen through the glass | colour chosen as shade or shine | possible | `content/meridian/art.js:2745` |
-| barbería shopfront (◫) | #E6EEF4 mirror | possibly a reflection | colour chosen as shade or shine | possible | `content/meridian/art.js:2747` |
-| casita blank wall (▨) | #F2E0AE lamp globe | a lamp's light | shine drawn as a part | possible | `content/meridian/art.js:2787` |
+| marigold bed (b) | each brick, clay over a `cb` #9B4F30, and the coping CLAYC #C9744C paler than the wall under it | possibly shade at a brick's foot and a lit top edge | colour chosen as shade or shine | possible | `content/meridian/art.js:754` |
+| marigold bed (b) | SOIL #33231A | the dark between heads | colour chosen as shade or shine | possible | `content/meridian/art.js:749` |
+| marigold bed (b) and mound (✿) | a petal's deep foot and pale edge (729), and MARI_CROWN, the crown brighter than its own edge so it is not dull in the shade | the flower's own colours, their range chosen for today's light | colour chosen as shade or shine | possible | `content/meridian/art.js:716` |
+| potted plant (P), Meridian's, and the pot on a casita window's sill | RIM #C97A52 (constant at 820) over POT #B4633F; the sill pot's rim #C9754A (2758) over its clay (PC, 2755) | possibly a lit top edge | colour chosen as shade or shine | possible | `content/meridian/art.js:821` |
+| bakery rack frame | frameL #7C5A3A top side rails and runners (934, 938) | possibly lit tops | colour chosen as shade or shine | possible | `content/meridian/art.js:934` |
+| ofrenda (prop:ofrenda) | a thin paler slab on each tier's top: #7B4BA8 on #5A2E7A (1189), #F2870F on #E2620F (1190), #7BD3F7 on #2FA5A0 (1191) | possibly lit tops | colour chosen as shade or shine | possible | `content/meridian/art.js:1189` |
+| ofrenda (prop:ofrenda) | veladoras: #FFF3C0 disc and #FFC300 flame cone on each (1197-1198); copal 'lit' #E2620F (1207) | candle and ember light | shine drawn as a part | possible | `content/meridian/art.js:1197` |
+| round table (T), Meridian's | RIM #C9CDD2, a disc of radius 0.055 laid in the middle of each #FFFFFF plate (constant at 1217) | possibly the shade in the plate's dip | colour chosen as shade or shine | possible | `content/meridian/art.js:1222` |
+| altar table (mesa de altar) | LEG #4A2E19 legs and rails (1316-1320, constant at 1309), under a PLANK #5E3B20 | possibly the shade under the plank | colour chosen as shade or shine | possible | `content/meridian/art.js:1316` |
+| desk (D), Meridian's, and the engine's copy (shapes.js:187) | SCREEN #7FB3D5 | a lit screen | shine drawn as a part | possible | `content/meridian/art.js:1472` |
+| café counter (K), Meridian's | NOSE #C9CFD6 nosing over a #AAB4C0 top | possibly a lit edge | colour chosen as shade or shine | possible | `content/meridian/art.js:1500` |
+| café counter (K), Meridian's | LIGHT #E0662B on the espresso machine | a lamp, on | shine drawn as a part | possible | `content/meridian/art.js:1512` |
+| fridge (W), Meridian's | PLINTH #2F343A (1526); DOOR #BCC4CC on a #AEB6BE carcass (1528-1529) | shade at the floor; a value step chosen for today's light | colour chosen as shade or shine | possible | `content/meridian/art.js:1526` |
+| fridge (W), Meridian's | SEAM #5A6068 | shadow in a set-back seam | shadow drawn as a part | possible | `content/meridian/art.js:1530` |
+| the Caprice (6) and the car on the lift (7, 1636) | GLASS #BFD3E0 band | the sky's shine on glass | colour chosen as shade or shine | possible | `content/meridian/art.js:1598` |
+| picket fence (F), Meridian's | TIP #B99464 picket points over PICK | possibly lit points | colour chosen as shade or shine | possible | `content/meridian/art.js:1695` |
+| grocer's counter (I) | KICK #7A5B38 plinth, set back | possibly shade at the floor | colour chosen as shade or shine | possible | `content/meridian/art.js:1799` |
+| grocer's counter (I) | JOIN #5E4527 plank joins | possibly shadow in the joins | shadow drawn as a part | possible | `content/meridian/art.js:1803` |
+| grocer's scale | #E8EBEE lip over a #D3D7DC pan | possibly a lit lip | colour chosen as shade or shine | possible | `content/meridian/art.js:1808` |
+| bridge (prop:bridge) | nosing #B08E5E along the top edge | possibly a lit edge | shine drawn as a part | possible | `content/meridian/art.js:1825` |
+| trolley (prop:tram) | drip lip in SKIRT under the roof's overhang | possibly shade under the roof edge | colour chosen as shade or shine | possible | `content/meridian/art.js:1845` |
+| trolley (prop:tram) | GLASS #D8E6F0: six lights a side (1850) and a windscreen at each end (1851), constant at 1808 | the sky's shine on glass | colour chosen as shade or shine | possible | `content/meridian/art.js:1850` |
+| trolley (prop:tram) | LAMP #FFE9A8 headlamps | a lamp's light | shine drawn as a part | possible | `content/meridian/art.js:1852` |
+| filing cabinet (▯) | TRAY #5A626C, the open drawer's box (constant at 1908), on a #6E7883 body | possibly the inside of the open drawer in shade | colour chosen as shade or shine | possible | `content/meridian/art.js:1913` |
+| filing cabinet (▯) | FRONT #98A3AE drawer fronts on a #6E7883 body | a value step chosen for today's light | colour chosen as shade or shine | possible | `content/meridian/art.js:1916` |
+| deck oven (▣) | PILOT #D0402F (1942); PLINTH #1E2126 (1935) | a lamp, on; possibly shade at the floor | colour chosen as shade or shine | possible | `content/meridian/art.js:1942` |
+| bucket on the cleaning shelf | BUCKETD #B8902E rim on a #E0B45C bucket | possibly shade | colour chosen as shade or shine | possible | `content/meridian/art.js:2009` |
+| tram stop (Y), its bench | LEG #6E5334 leg frames and back uprights (2047-2048, constant at 2032), under a SEAT #8A6B3F | the darker step of a painted value ladder: legs below, seat above | colour chosen as shade or shine | possible | `content/meridian/art.js:2047` |
+| drafting table (A), Meridian's | FOOT #5E4830, darker than LEG #7A6040 | possibly shade at the foot | colour chosen as shade or shine | possible | `content/meridian/art.js:2086` |
+| range (V), Meridian's | DOOR #5E6874 on STEEL #4A5058 (2133); opaque GLASS #1B1E22 window (2134); fascia DARK under the lip (2136); #1B1E22 burner-cap centres (2156) | a value step for today's light; the dark inside the oven; shade under the overhang; shade in a hole | colour chosen as shade or shine | possible | `content/meridian/art.js:2133` |
+| range (V), Meridian's | EMBER behind the window (2135), #2E86C8 flame rings (2157), ORANGE pilot (2160) | light given off | shine drawn as a part | possible | `content/meridian/art.js:2135` |
+| stock pot on the range | POTL #CCD2D8 lid over a #B9BEC4 pot | possibly a lit top | colour chosen as shade or shine | possible | `content/meridian/art.js:2162` |
+| barricade (G) | LEGC #C25A1E legs and BRACE #A8481A (2190), darker than the board | possibly shade low down | colour chosen as shade or shine | possible | `content/meridian/art.js:2188` |
+| dog bed (○) | DARK base disc (2211); CRUSH #6B4E7C crushed front (2216) | possibly shade at the foot and in the dip | colour chosen as shade or shine | possible | `content/meridian/art.js:2211` |
+| moving carton (□) | SEAM #8A6A45 inner flaps | possibly shade in the gap between the flaps | colour chosen as shade or shine | possible | `content/meridian/art.js:2238` |
+| tamale cart (ʘ) | POTL domed lid | possibly a lit top | colour chosen as shade or shine | possible | `content/meridian/art.js:2290` |
+| casita window (▩) | #A9C6E0 panes, 'the two lights' | the sky reflected in the glass, across the whole pane | colour chosen as shade or shine | possible | `content/meridian/art.js:2732` |
+| barbería shopfront (◫) | #7FA3C4 pane | the dim room seen through the glass | colour chosen as shade or shine | possible | `content/meridian/art.js:2776` |
+| barbería shopfront (◫) | #E6EEF4 mirror | possibly a reflection | colour chosen as shade or shine | possible | `content/meridian/art.js:2778` |
+| casita blank wall (▨) | #F2E0AE lamp globe | a lamp's light | shine drawn as a part | possible | `content/meridian/art.js:2818` |
 | potted plant (P), the engine's | RIM #C97A52 ring (constant at 132) over a C.pot #B06A3C pot | possibly a lit top edge | colour chosen as shade or shine | possible | `engine/shapes.js:134` |
 | round table (T), the engine's | WELL #C9CDD2, a disc of radius 0.05 in each #FFFFFF plate (constant at 209) | possibly the shade in the plate's dip | colour chosen as shade or shine | possible | `engine/shapes.js:225` |
 | bookcase (S), the engine's | the leaning book in dim(fam,0.92) | possibly the tilted book in shade | colour chosen as shade or shine | possible | `engine/shapes.js:290` |
@@ -2523,3 +2523,23 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Checked.** `test/lib/trees.js`, new, nine sentences, eleven seconds in a browser; the light bunch of flowers in `test/plants.js` too. The faults planted, each in a copy, are at its foot.
 - **Still to be seen.** The flat cameras draw one small tree shape for every kind, in its file's own colours. No tree was
   timed on a laptop or a phone here.
+### 2026-12-26 · marigolds made of petals, in a brick bed (mq-v406)
+
+- **What was wrong.** The flowers of the beds and the heaps beside them were built of squashed balls on dark discs: right for a small head on a garland, lumps on a flower at the
+  walker's knee. A dark stripe came and went along the bed's edge. And the petals a walker leaves behind faded a little and then all went out at once near the 75th second, where in the flat cameras they
+  fade to nothing at 90.
+- **A petal is a part.** A tile's shape may hold one of the engine's own leaf shapes (`s:"leaf"`, and `leaf` for which; `docs/NEW-WORLD.md`), baked into the tile's one mesh by the code that bakes a plant's
+  leaves. A shape with none is built byte for byte as before, held by `test/prims.js`. One leaf shape is new, `feathered_leaf_3`: nine leaflets, 20 triangles, a fifth of `feathered_leaf_2`.
+- **The flower.** Thirty-four thin ruffled petals on a green cup, each a golden angle on from the last, long and nearly flat at the rim, short and steep at the crown, deep at the foot and paler at the
+  edge. Ten to a bed, of three colours and no two of a height, with buds still shut, feathery leaves, and a few petals fallen flat on the ground round it that shut no way. The heaps are the same petals.
+- **The stripe** was two faces in one plane: the soil ran out under the curb to the curb's own outer face. The bed is of brick now, on its one square, and the soil stops at the wall's inner face.
+- **The fade.** Every pixel fainter than a fixed cut was left out, and the fade carried the whole petal under it. The cut follows the fade now.
+- **Cost.** A bed was 30,780 triangles and is 16,188 to 16,828; a heap was 11,560 and 11,800 and is 9,760 and 9,952. The park is 115,486 where it was 175,742, and the draw calls are the same (100
+  from the usual camera, before and after).
+- **Two things the first drawing had wrong.** A bed hemmed in by a fence and a heap had only three fallen petals, so it goes on laying until it has a few. And a heap drifts toward what stopped it while its
+  two whole flowers stayed where they were, one over bare ground: they go with it now.
+- **Checked.** `test/smoke.js`: the check for a dark disc under every head asks the heads hung as decor, and two new ones ask the beds and heaps for their petals, colours, heights, buds, leaves and fallen
+  petals, and the bed's faces, on every bed laid and beside every mix of beds, for two in one plane. `test/engine.smoke.js` holds the fade in 3D to the flat cameras' curve. Each was seen red on its
+  planted fault, outside the repository.
+- **Looked at** before and after from the same spots, in full day, in the evening and at night, at a phone's size and in the Day of the Dead dress.
+- **Not done.** The small heads on the tree's garland, the altar's arch and the cart's lid are the old ones. The flat cameras draw the bed as they did, grey curb and all. No phone was timed.

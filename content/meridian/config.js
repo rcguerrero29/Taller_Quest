@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v402";
+const GAMEV="mq-v406";
+/* mq-v406 (2026-12-26): in the 3D view the marigold beds and the heaps of petals are made of thin ruffled petals, the bed is of brick with no dark stripe on its edge, a few petals lie flat round it, and the petals a walker leaves fade slowly to nothing at 90 seconds; the flat cameras draw the bed as they did */
 /* mq-v402 (2026-12-25): a world may stand a tree on one of its squares, grown from a plant file and changing its look through the year; no world here asks for one, so nothing here changes */
 /* mq-v401 (2026-12-25): a shop walked into may sell clothes, bags, lamps and candles, or paper and pens, with furniture made for each and a roofline that rises in steps, and a street of such shops starts as light as one; no world here asks for one, so nothing here changes */
 /* mq-v400 (2026-12-25): a building's front may hold a shop that is walked straight into (`walk` on a shop piece): its rules, its squares and the way it opens; no world here asks for one, so nothing here changes */
