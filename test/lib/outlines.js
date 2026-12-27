@@ -282,9 +282,9 @@ const REDS = [
       ['a shop with its tiles one digit short', { roof: '#B5583' }, 'front 0 piece 0 roof is "#B5583", not #rrggbb'],
       ['a shop with no name', { name: undefined }, 'front 0 piece 0 name is undefined, and a shop\'s name is a word in capitals'],
       ['a shop with an empty name', { name: '' }, 'front 0 piece 0 name is "", and a shop\'s name is a word in capitals'],
-      ['a shop named in small letters', { name: 'PASOluna' }, 'front 0 piece 0 name holds "l", and the sign has a shape for A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z and no other'],
-      ['a shop named with a letter the sign has no shape for', { name: 'PEÑA' }, 'front 0 piece 0 name holds "Ñ"'],   /* every plain capital has one since mq-v400; an accent has none */
-      ['a shop named with an accent', { name: 'LÚZ' }, 'front 0 piece 0 name holds "Ú"'],
+      ['a shop named in small letters', { name: 'PASOluna' }, 'front 0 piece 0 name holds "l", and the sign has a shape for A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, Á, É, Í, Ó, Ú, Ü, Ñ and no other'],
+      ['a shop named with a letter the sign has no shape for', { name: 'GARÇON' }, 'front 0 piece 0 name holds "Ç"'],   /* every plain capital has one since mq-v400, and the letters Spanish marks since mq-v403 */
+      ['a shop named with a mark written apart from its letter', { name: 'LU\u0301Z' }, 'front 0 piece 0 name holds "\u0301"'],
       ['a shop named with markup', { name: '<LUNA' }, 'front 0 piece 0 name holds "<"'],
       ['a shop with a name too long for it', { name: 'PASOLUNAPASOL' }, 'front 0 piece 0 name is 13 letters long, and a shop 8 tiles wide has room for 12'],
       ['a shop that says a window display', { display: 'shoes' }, 'front 0 piece 0 says "display", which a shop does not have'],
@@ -1116,7 +1116,7 @@ function nodeCheck(argv) {
     ['a shop filling the south side, the building just deep enough', rect([0, 0, 8, 2]), 4.2, { kind: 'flat', wall: 0.2 }, [{ edge: 2, pieces: [{ kind: 'shop', w: 8, rise: 0.65, name: 'PASOLUNA', c: '#F2E4D9', roof: '#B5583A' }] }]],
     ['a shop at its narrowest beside an arch under tiles, on a building just tall enough, its ring written the other way round', rect([0, 0, 8, 3]).reverse(), 3.3, undefined,
       [{ edge: 0, tiles: '#A5452B', upper: '#112233', pieces: [{ kind: 'arch', w: 2 }, { kind: 'shop', w: 6, rise: 1.5, name: 'SOL' }] }]],
-    ['a shop at its widest, with the longest name it has room for, all in the letter that costs the most', rect([0, 0, 12, 3]), 4.2, undefined, [{ edge: 2, pieces: [{ kind: 'shop', w: 12, rise: 0.65, name: 'O'.repeat(19) }] }]],
+    ['a shop at its widest, with the longest name it has room for, all in the letter that costs the most', rect([0, 0, 12, 3]), 4.2, undefined, [{ edge: 2, pieces: [{ kind: 'shop', w: 12, rise: 0.65, name: 'Ó'.repeat(19) }] }]],
   ];
   const SHOP = fs => fs.some(f => f.pieces.some(q => q.kind === 'shop'));
   if (typeof T.t3FrontParts !== 'function') F.push(T.label + ' has no t3FrontParts, so no front can be built');
@@ -1303,8 +1303,9 @@ function nodeCheck(argv) {
           if (t.w[2] < 0.9) return; for (let X = Math.ceil(Math.min(...xs) / cell); X <= Math.max(...xs) / cell; X++) for (let Y = Math.ceil(Math.min(...ys) / cell); Y <= Math.max(...ys) / cell; Y++) if (inTri(t, 0, 1, X * cell, Y * cell)) ink.add(X + ',' + Y); });
         const letter = r => { const far = (m, n) => [...m].filter((q, k) => q !== n[k]).length, all = [].concat(...Object.keys(LETTERS).map(k => [[k, far(r, LETTERS[k])], ['?', far(r, LETTERS[k].split('/').map(q => [...q].reverse().join('')).join('/')) + 0.5]])).sort((m, n) => m[1] - n[1]); return all[0][1] <= 7 ? all[0][0] : '?'; };   /* the letter it is nearest, unless it is nearer one written backwards */
         const cols = [...new Set([...ink].map(k => +k.split(',')[0]))].sort((m, n) => m - n), runs = []; cols.forEach(X => { const r = runs[runs.length - 1]; if (r && X - r[1] <= 2) r[1] = X; else runs.push([X, X]); });
-        const rows = [...ink].map(k => +k.split(',')[1]), lo = Math.min(...rows), hi = Math.max(...rows), read = runs.map(([m, n]) => [6, 5, 4, 3, 2, 1, 0].map(r => [0, 1, 2, 3, 4].map(c => ink.has(Math.round(m + (n - m) * (c + 0.5) / 5) + ',' + Math.round(lo + (hi - lo) * (r + 0.5) / 7)) ? '#' : '.').join('')).join('/'));
-        const word = read.map(r => letter(r)).join(''); if (word !== p.name) bad('its sign reads "' + word + '", and its name is ' + p.name + (process.env.SHOW ? ' ' + read.join(' ') : ''));
+        const all = new Set([...ink].map(k => +k.split(',')[1])), rows = []; for (let Y = Math.min(...all); all.has(Y) || all.has(Y + 1); Y++) rows.push(Y);   /* the letters, from their feet up to the first gap: a mark over one is read by test/lib/walkin-front.js */
+        const lo = rows[0], hi = rows[rows.length - 1], plain = p.name.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), read = runs.map(([m, n]) => [6, 5, 4, 3, 2, 1, 0].map(r => [0, 1, 2, 3, 4].map(c => ink.has(Math.round(m + (n - m) * (c + 0.5) / 5) + ',' + Math.round(lo + (hi - lo) * (r + 0.5) / 7)) ? '#' : '.').join('')).join('/'));
+        const word = read.map(r => letter(r)).join(''); if (word !== plain) bad('its sign reads "' + word + '", and its name is ' + p.name + (process.env.SHOW ? ' ' + read.join(' ') : ''));
         /* the marks on its stucco, drawn on the face that looks out and not on the others; the tiles lying on its roof, closed at the eave, and not drawn underneath */
         const parts = T.t3FrontParts({ pts, wall: '#D8B98A', cap: '#C9A877', h, tiles: [], roof, fronts }), marks = parts.filter(q => q.skin === 'out').length, near = body.slice(end).filter(t => t.v.every(q => q[2] > SH.deep + 0.0025 && q[2] < SH.deep + 0.0142 && q[1] > 0.4)), out = near.filter(t => t.w[2] > 0.9).length;
         if (marks < 300 || out < 2 * marks) bad(out + ' triangles of its ' + marks + ' marks face the street, and each mark has two'); if (near.length > out) bad((near.length - out) + ' triangles of its marks face where nobody can see');
