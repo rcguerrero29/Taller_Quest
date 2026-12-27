@@ -41,9 +41,11 @@ const building = (walk, more) => Object.assign({ pts: clone(RING), wall: '#D9925
    building whole and stands none, so beside such a one (test/lib/unread.js says when, by its own words) all the rest of it is asked with the wall, and the shop is named as not asked */
 const walled = o => { const b = clone(o); (b.fronts || []).forEach(f => { f.pieces = f.pieces.map(p => p.kind === 'shop' ? { kind: 'wall', w: p.w } : p); }); return b; };
 const notKnown = (E, B, o) => { const [now, was] = [E, B].map(q => q.outlineFaults({ t: [o] }, { t: ROWS }, [])); return unread(was, now); };
+/* the other square of a doorway two squares wide, beside `door` along the building's side, before anything is turned; and the good shop with one */
+const second = (o, w) => [w.door[0] + 1, w.door[1]], WIDE = Object.assign({}, WALK, { wide: 2 });
 /* a quarter turn of the whole world, k times: a point (x,y) to (N-y,x), a square to the square it lies on */
 const pt = ([x, y], k) => k ? pt([N - y, x], k - 1) : [x, y], sq = ([x, y], k) => k ? sq([N - 1 - y, x], k - 1) : [x, y];
-function turned(o, k) { const b = clone(o); b.pts = b.pts.map(p => pt(p, k)); b.fronts.forEach(f => f.pieces.forEach(p => { const w = p.walk; if (!w) return; w.door = sq(w.door, k); w.keeper = sq(w.keeper, k);
+function turned(o, k) { const b = clone(o); b.pts = b.pts.map(p => pt(p, k)); b.fronts.forEach(f => f.pieces.forEach(p => { const w = p.walk; if (!w) return; w.door = (w.wide === 2 ? [w.door, second(o, w)] : [w.door]).map(q => sq(q, k)).sort((a, b) => a[0] + a[1] - b[0] - b[1])[0]; w.keeper = sq(w.keeper, k);
   w.things.forEach(q => { for (let j = 0; j < k; j++) { const W = q.w || 1, D = q.d || 1; q.at = [N - 1 - (q.at[1] + D - 1), q.at[0]]; q.w = D; q.d = W; } }); })); return b; }
 /* the same building, its ring written the other way round */
 function backward(o) { const b = clone(o), n = b.pts.length; b.pts.reverse(); b.fronts.forEach(f => { f.edge = (2 * n - 2 - f.edge) % n; f.pieces.reverse(); }); return b; }
@@ -101,6 +103,11 @@ const REDS = [
   ['a side by a name every object has', W_((w, p, b) => { b.fronts[0].edge = '__proto__'; }), 'edge is "__proto__"'], ['a piece that is null beside it', W_((w, p, b) => { b.fronts[0].pieces[0] = null; }), 'piece 0 is null'],
   /* what it inherits is not in the copy the game keeps, and the rules went on and threw (2026-12-25) */
   ['a walk that inherits every field', W_((w, p) => { p.walk = Object.create(w); }), 'walk only inherits its deep'], ['a walk that inherits its colour alone', W_((w, p) => { const c = Object.assign(Object.create({ floor: '#AA7744' }), w); p.walk = c; }), 'walk only inherits its floor'], ['a thing that inherits its size', W_(w => { w.things[3] = Object.assign(Object.create({ d: 2 }), { kind: 'table', at: [13, 11] }); }), 'thing 3 only inherits its d'], ['a thing that inherits every field', W_(w => { w.things[1] = Object.create(w.things[1]); }), 'thing 1 only inherits its kind'],
+  /* a doorway two squares wide (mq-v407): whatever is asked of a doorway's square is asked of both, and its leaves sweep over the squares beside the two in front as well */
+  ...[3, 0, 1.5, '2', 'two', null, true, [2], {}, Infinity].map(v => ['a doorway ' + JSON.stringify(v) + ' wide', W_(w => { w.wide = v; }), ': its doorway is 1 square wide, or 2']),
+  ['a second square at the end of the front', W_(w => { w.wide = 2; w.door = [14, 14]; }), 'its doorway (15,14) stands nearer than 0.6 to the end'], ['a second square past the end of the front', W_(w => { w.wide = 2; w.door = [15, 14]; }), 'its doorway ('],
+  ['a thing inside the second door', W_(w => { w.wide = 2; w.things[3] = { kind: 'table', at: [13, 13] }; }), 'the square inside its doors (13,13) is not clear'],
+  ...[[11, 15], [12, 15], [13, 15], [14, 15], [12, 16], [13, 16]].map(([x, y]) => ['a wide doorway with a planter at ' + x + ',' + y, W_(w => { w.wide = 2; }), null, null, 'its doors open over (' + x + ',' + y + ')', rows => rows.map((r, j) => j === y ? r.slice(0, x) + 'P' + r.slice(x + 1) : r)]),
   ['a building under a hip roof', W_((w, p, b) => { b.roof = { kind: 'hip', rise: 1 }; }), 'is not a flat one with a low wall'],
   ['a door that opens over a planter', W_(() => {}), null, null, 'its doors open over (12,15)', rows => rows.map((r, y) => y === 15 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
   ['a door with a planter two squares off', W_(() => {}), null, null, 'its doors open over (12,16)', rows => rows.map((r, y) => y === 16 ? r.slice(0, 12) + 'P' + r.slice(13) : r)],
@@ -122,7 +129,11 @@ function askRules(E, F, say) {
   /* another building in front of the doors */
   const twin = [building(WALK), { pts: [[11, 16], [14, 16], [14, 18], [11, 18]], wall: '#AA8866', cap: '#664433', h: 2 }]; n++;
   if (!ask(twin).some(f => /stands in front of its doors/.test(f.msg))) F.push('1 · the rules: a building right in front of the doors is not refused');
-  for (let k = 0; k < 4; k++) for (const o of [turned(building(WALK), k), backward(turned(building(WALK), k))]) ask(o).forEach(f => F.push('1 · the rules: the good shop on side ' + k + ' is refused: ' + f.msg));
+  /* and in front of the second square of a wide doorway, or beside it, where a leaf sweeps */
+  for (const [x, y] of [[13, 16], [14, 15]]) { n++; const L = [building(WIDE), { pts: [[x, y], [x + 2, y], [x + 2, y + 2], [x, y + 2]], wall: '#AA8866', cap: '#664433', h: 2 }]; if (!ask(L).some(f => /stands in front of its doors/.test(f.msg))) F.push('1 · the rules: a building at (' + x + ',' + y + '), where a wide doorway opens, is not refused'); }
+  /* what stands one square further is none of its doors' */
+  for (const [x, y] of [[10, 15], [15, 15], [11, 16], [14, 16], [12, 17]]) ask(building(WIDE), ROWS.map((r, j) => j === y ? r.slice(0, x) + 'P' + r.slice(x + 1) : r)).forEach(f => F.push('1 · the rules: a planter at (' + x + ',' + y + '), clear of a wide doorway, is refused: ' + f.msg));
+  for (let k = 0; k < 4; k++) for (const w of [WALK, WIDE, Object.assign({}, WALK, { wide: 1 })]) for (const o of [turned(building(w), k), backward(turned(building(w), k))]) ask(o).forEach(f => F.push('1 · the rules: the good shop on side ' + k + ' is refused: ' + f.msg));
   /* the keeper's letter: a person laid on plain floor, on that square and no other */
   const lay = (x, y) => ROWS.map((r, j) => j === y ? r.slice(0, x) + 'k' + r.slice(x + 1) : r), P = { t: { k: { npc: 'x', floor: true } } }, floor = g => g.filter(f => f.rule === 'floor').length;
   if (floor(ask(building(WALK), lay(10, 9), P))) F.push('1 · the rules: the keeper laid as a person on his own square is refused');
@@ -143,6 +154,13 @@ function askSquares(E, F) { const S = L => L.map(String).sort().join(' ');
     if (String(s.open[0]) !== String(sq([12, 14], k)) || !s.has(...sq([12, 14], k)) || !s.has(...sq([9, 10], k)) || s.has(...sq([12, 15], k)) || s.has(...sq([11, 14], k))) F.push(at + 'the doorway, a thing, the street or a window is taken for the wrong side of the shop');
     const was = JSON.stringify(s); 'use strict'; for (const f of [() => { s.door[0] = 99; }, () => { s.open.push([1, 1]); }, () => { s.things[0].kind = 'x'; }, () => { s.walk.deep = 1; }, () => { s.w = 1; }, () => { s.things.push(1); }]) try { f(); } catch (e) {}
     if (JSON.stringify(s) !== was) F.push(at + 'what was read of it can be changed afterward'); } }
+/* a doorway two squares wide, on each side and either way round: its two squares, the four its leaves sweep over and the open ones, worked out here by hand and turned */
+function askSquaresWide(E, F) { const S = L => L.map(String).sort().join(' '), pair = [[12, 14], [13, 14]];
+  for (let k = 0; k < 4; k++) for (const [nm, o] of [['', turned(building(WIDE), k)], [' (its ring backward)', backward(turned(building(WIDE), k))]]) { const s = E.olWalks(o)[0], at = '2 · the squares of a wide doorway, side ' + k + nm + ': ', T = L => S(L.map(t => sq(t, k)));
+    if (S(s.doors) !== T(pair)) F.push(at + 'its doorway is ' + S(s.doors)); if (S(s.open.slice(0, 2)) !== T(pair) || S(s.open) !== T(HANDOPEN.concat([[13, 14]]))) F.push(at + 'the open squares are ' + S(s.open)); if (S(s.shut) !== T(HANDSHUT)) F.push(at + 'the furniture\'s squares are ' + S(s.shut));
+    if (S(s.swing) !== T([[11, 15], [12, 15], [13, 15], [14, 15]])) F.push(at + 'its doors sweep over ' + S(s.swing)); if (pair.some(t => !s.has(...sq(t, k)))) F.push(at + 'a square of the doorway is taken for the street');
+    const was = JSON.stringify(s); 'use strict'; for (const f of [() => { s.doors.push([1, 1]); }, () => { s.doors[1][0] = 99; }, () => { s.swing[0][0] = 99; }, () => { s.swing.pop(); }]) try { f(); } catch (e) {} if (JSON.stringify(s) !== was) F.push(at + 'what was read of it can be changed afterward'); }
+  const one = E.olWalks(building(WALK))[0], said = E.olWalks(building(Object.assign({}, WALK, { wide: 1 })))[0]; if (S(one.doors) !== '12,14' || S(one.swing) !== '12,15' || S(said.doors) !== '12,14' || S(said.swing) !== '12,15' || S(said.open) !== S(one.open)) F.push('2 · the squares: a doorway one square wide, said or not, is ' + S(one.doors) + ' and ' + S(said.doors) + ', its doors over ' + S(one.swing) + ' and ' + S(said.swing)); }
 function askCut(E, F) {
   for (let k = 0; k < 4; k++) for (const o of [turned(building(WALK), k), backward(turned(building(WALK), k))]) { const at = '3 · cut from its building, side ' + k + ': ', { s, mesh, groups } = stand(E, o), p = mesh.geometry.attributes.position.array, sh = s.shops[0];
     let inside = 0; const edge = [0, 0, 0]; for (let i = 0; i < p.length; i += 9) { const c = [(p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3], [t, d] = sh.of(...c); if (t > 0.01 && t < sh.w - 0.01 && d > -0.6 && d < sh.deep + E.WALKIN.wall - 0.01) inside++; }
@@ -255,7 +273,7 @@ async function walkinCheck({ browser, file, boot, node, only, ready, base = 'ori
   const game = node || !file || path.resolve(file) === path.join(ROOT, 'index.html');
   let E, B; try { E = loadEngine(fromTree, 'this tree'); } catch (e) { return ['the engine could not be read: ' + e.message]; }
   if (own) { try { B = loadEngine(fromGit(base), base); } catch (e) { F.push('4 · off where nothing asks: today\'s engine (' + base + ') could not be read: ' + String(e.message).split('\n')[0]); }
-    if (game) { askRules(E, F, say); askSquares(E, F); askCut(E, F); if (B) { askOff(E, B, F, say); askBeside(E, B, F, say); } } }
+    if (game) { askRules(E, F, say); askSquares(E, F); askSquaresWide(E, F); askCut(E, F); if (B) { askOff(E, B, F, say); askBeside(E, B, F, say); } } }
   if (!game) say.push('NOT ASKED again, being the same whatever page is open: the rules and the shapes, and the pictures of the engine\'s own things');
   if (game) for (const m of lanes) for (const s of m.sentences) { if (!s.node && !s.page) F.push('NOT YET (' + m.lane + '): ' + s.says); else if (s.node) await s.node({ E, F, say, building, WALK, turned, stand }); }
   if (!node && browser) { const ctx = { browser, file, boot, base, lanes, game }; if (own || lanes.some(m => m.sentences.some(s => s.page))) try { await askPage(ctx, F, say); } catch (e) { F.push('the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); }
@@ -263,7 +281,7 @@ async function walkinCheck({ browser, file, boot, node, only, ready, base = 'ori
   if (say.length) console.log('  COUNT-ONLY: a shop walked into: ' + say.join('; '));
   return F;
 }
-module.exports = Object.assign(walkinCheck, { building, WALK, turned, backward, stand, loadEngine, openPage, HANDOPEN, HANDSHUT, ROWS });
+module.exports = Object.assign(walkinCheck, { building, WALK, WIDE, turned, backward, stand, loadEngine, openPage, HANDOPEN, HANDSHUT, ROWS });
 
 if (require.main === module && process.argv[2] === '--huge') hugeKid(loadEngine(fromTree, 'this tree'), +process.argv[3] || 0);
 else if (require.main === module) (async () => {

@@ -673,7 +673,8 @@ off the street with no change of place. Every square is a square of the WORLD, a
   top:"tiles",         // or "ledge", or "steps"
   windows:"arches",    // or "square"
   awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45",    // colours, each may be left out
-  doorway:{c:"#B0302A", mark:"key"} }}   // a painted doorway round its doors (mq-v403), may be left out
+  doorway:{c:"#B0302A", mark:"key"},   // a painted doorway round its doors (mq-v403), may be left out
+  wide:2 }}            // a doorway two squares wide (mq-v407), may be left out: `door` and the square beside it, further from (0,0)
 ```
 
 Refused at boot, `CRIT outline: front: …`, and nothing stands: a side along neither x nor y, or not through the middle of a row; a block
@@ -703,6 +704,13 @@ goes on the longer stretch of the front beside it, smaller where it must be: 12 
 and one more is refused in words. An awning is parted by it. It stands in the 3D camera alone, as the front and its name do. Left out,
 the shop is as it was. `test/lib/walkin-doorway.js` holds it (`--only doorway`).
 
+*A doorway two squares wide* (mq-v407). `wide:2` gives the shop two doorway squares side by side along its front, `door` the one nearest (0,0),
+and one leaf of glass to each, so two people go in or out together. What is asked of a doorway's square is asked of both, and since a leaf is a square long and
+folds right back against the front, sweeping as it goes, the squares kept clear before the doors are six: the two in front, one more on either side of those, and
+the second square out from each door. The doors open a square and a half sooner, for they take longer; a motorbike is stopped at both squares and left on none of the four the
+leaves sweep over. With a `doorway`, the painted one is a square wider too, so the `name` has less room: 8 letters on 6 tiles with a door one square in from the end.
+Left out, or `wide:1`, the shop is as it was. `test/lib/walkin-doors.js`, D9 to D11, holds it.
+
 *Clothes and bags.* `shirts`, `trousers` and `dresses`, `handbags`, `backpacks` and `marketbags` go on a counter, a shelf or a table as bread
 does, folded or stood up; and four things are made for them. A `rail` is what goods hang from: clothes on hangers, side on and some facing
 him, and bags on pegs over a bench of them. Its long side at a wall, it stands against that wall; out on the floor it is hung on both sides.
@@ -716,7 +724,7 @@ two things are made for them. A `frame`, four posts and two beams on a low plint
 is a turning rack of cards, one to a square. Anything else on either is refused at boot. A lamp that is on stays bright at night and lights
 nothing round it. `test/lib/walkin-lamps-paper.js` holds them (`--only lamps-paper`).
 
-*How it opens.* Two glass doors on hinges fill the doorway's square and swing out to the street. They open by themselves for a person, a dog
+*How it opens.* Two glass doors on hinges fill the doorway's square (or its two) and swing out to the street. They open by themselves for a person, a dog
 or a cat within 2.7 squares of the doorway and shut 0.6 of a second after nobody is within 3.75; somebody who never moves (its keeper) holds
 them only by standing in the doorway, and nobody is ever passed through: a leaf waits. A motorbike is not ridden in: it stops at the doorway,
 its rider is told to get off, and it is not left there nor on the two squares in front. While he is inside, the roof lifts and the wall the
