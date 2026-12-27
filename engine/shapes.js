@@ -1348,8 +1348,12 @@ const SHAPES=(function(){
      Number or String wrapped as an object, or a depth the settings only inherit) builds it as by default. Everything that runs front to back follows it: the plinth, the piers, the soffit under each arch (its
      ring, as deep as the wall), the voussoirs and imposts on both faces, the keystones, the wall over the arches and the cap;
      the trim stands as far proud of each face at every depth. `spanOf(settings)` is its footprint at that depth.
-     The walking rule reads where each pier stands, so an arcade reshaped with its arches each one tile wide, stood with its
-     piers where the lines between tiles cross, would open every arch with no change to the rule. */
+     ITS WIDTH IS A SETTING (mq-v407): `wide`, 4 tiles as it always was, or 6, each of its three arches then two tiles, so two go
+     through each side by side. Its piers stand 0.34 wide on the lines between tiles, the end ones half of that against the blocks' walls:
+     stood with its middle on a whole tile, across and deep, and no deeper than half a tile, every one of the six tiles is open, by the
+     walking rule as it is; and a six stood where one of them is not is refused at boot (`whole`; engine/engine.js, rule "shut"). (At 4 the arches are
+     0.9 of a tile and only the middle one is open.) Its arches are wider, so they spring a little higher and it is taller, 6 m to the
+     top of the cap, and still under the one-storey shops. Any other width is said by `refused` and built as 4. */
   /* THE JOINS (mq-v382): an arcade or a canopy that stands between two buildings may be carried on until it meets them, with
      nothing to walk through there. `join:[a,b]`, a at its -x end and b at its +x end (seen with its front toward you, left and
      right), each null for no join or {out, back?} for an arcade, {out, rest?} for a canopy: `out` how far past the span it runs, in
@@ -1377,7 +1381,8 @@ const SHAPES=(function(){
   const ARCADE_DEPTH=[0.25,1.5];
   const arcadeDepth=o=>{const v=o!==null&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,"depth")?o.depth:undefined;
     return typeof v==="number"&&isFinite(v)&&v>=ARCADE_DEPTH[0]&&v<=ARCADE_DEPTH[1]?v:0.5;};
-  const arcade=o=>{const p=[],W=4,DP=arcadeDepth(o),EP=0.3,IP=0.34,YS=1.76,YT=2.68,n=3,op=(W-2*EP-2*IP)/n;
+  const ARCADE_WIDE=[4,6],arcadeWide=o=>ownSet(o,"wide")===ARCADE_WIDE[1]?6:4;
+  const arcade=o=>{const p=[],W=arcadeWide(o),two=W===6,DP=arcadeDepth(o),IP=0.34,EP=two?IP/2:0.3,YS=two?1.9:1.76,YT=two?3.13:2.68,n=3,op=(W-2*EP-2*IP)/n;
     const xs=[-W/2+EP/2,-W/2+EP+op+IP/2,W/2-EP-op-IP/2,W/2-EP/2],ws=[EP,IP,IP,EP];
     /* the plinth course and the piers on it */
     xs.forEach((x,i)=>p.push({s:"box",x:x+(i===0?0.01:i===3?-0.01:0),y:0.14,z:0,w:ws[i]+(i%3?0.06:0.04)-0.02,h:0.28,d:DP+0.06,c:SOCLE,cb:"#8E4522",part:"plinth"}));
@@ -1400,11 +1405,12 @@ const SHAPES=(function(){
       run(sd*(W/2+q.out/2),0,q.out,DP,0,1);
       if(q.back){const w=Math.min(q.out,JOINW);run(sd*(W/2+q.out-w/2),-(DP/2+q.back/2),w,q.back,1,0);}});
     return p;};
-  arcade.refused=o=>joinSet(o,"back").R.slice();
-  arcade.joinEnds=o=>joinSet(o,"back").J.map((q,i)=>{if(!q)return null;const sd=i?1:-1,D=arcadeDepth(o)/2,b=q.back||0,w=Math.min(q.out,JOINW),
+  arcade.refused=o=>{const v=ownSet(o,"wide"),R=joinSet(o,"back").R.slice();
+    return v===undefined||ARCADE_WIDE.includes(v)?R:R.concat("wide is "+(typeof v==="number"||typeof v==="string"?JSON.stringify(v).slice(0,20):"a "+typeof v)+": it is 4 tiles, or 6, each arch then two tiles");};
+  arcade.joinEnds=o=>joinSet(o,"back").J.map((q,i)=>{if(!q)return null;const sd=i?1:-1,D=arcadeDepth(o)/2,S=arcadeWide(o)/2,b=q.back||0,w=Math.min(q.out,JOINW),
     X=(a,c,z0,z1)=>[Math.min(sd*a,sd*c),z0,Math.max(sd*a,sd*c),z1];
-    return {end:[[sd*(2+q.out-0.05),-(D+b-0.05)],[sd*(2+q.out-0.05),D-0.05]],boxes:[X(2,2+q.out,-D-0.1,D+0.1)].concat(b?[X(2+q.out-w-0.1,2+q.out+0.1,-D-b,-D)]:[])};});
-  arcade.span=[4,0.7];arcade.at="walkway";arcade.spanOf=o=>[4,arcadeDepth(o)+0.2];arcade.settings=Object.freeze(["depth","join"]);
+    return {end:[[sd*(S+q.out-0.05),-(D+b-0.05)],[sd*(S+q.out-0.05),D-0.05]],boxes:[X(S,S+q.out,-D-0.1,D+0.1)].concat(b?[X(S+q.out-w-0.1,S+q.out+0.1,-D-b,-D)]:[])};});
+  arcade.span=[4,0.7];arcade.at="walkway";arcade.spanOf=o=>[arcadeWide(o),arcadeDepth(o)+0.2];arcade.settings=Object.freeze(["depth","join","wide"]);arcade.whole=o=>arcadeWide(o)===6;
   /* THE CANOPY (2026-12-10; mq-v384, one wide gable): the timber roof over a walkway's mouth, as a carpenter raises one. Its two
      slopes run down to either side from a ridge that runs along the walk, so whoever walks up meets the open gable. Pairs of pale
      timber beams, four at its least depth, from the ridge down, purlins across them, a ribbed metal roof on those; under the ridge, near the

@@ -1021,7 +1021,8 @@ function structFaults(decl,defs,places,outl,lib){const F=[],say=(rule,at,msg)=>F
         if(pl)say("shut",at,"would shut "+pl.why+" at ("+x+","+y+")");
         if(floorOk&&ch!==".")say("floor",at,"would shut ("+x+","+y+"), which is "+JSON.stringify(ch)+", not plain floor");});
       if(fn.at!=="ground"){const wy=structWays(e,foot,rows,shut);
-        if(wy.had&&!wy.open)say("shut",at,"shuts every way through it: "+wy.had+" line(s) of tiles crossed it from its front to its back, and it leaves none of them open");}
+        if(wy.had&&!wy.open)say("shut",at,"shuts every way through it: "+wy.had+" line(s) of tiles crossed it from its front to its back, and it leaves none of them open");
+        else if(wy.open<wy.had&&typeof fn.whole==="function"&&fn.whole(e.set))say("shut",at,"leaves "+wy.open+" of the "+wy.had+" lines of tiles through it open, and one of this width leaves every one: it stands with its middle on a whole tile, across and deep, and is no more than half a tile deep");}   /* mq-v407: a shape may say that every way through it stays open (`whole`) */
       good.push({i,e,fn,foot,shut,joined,piers:joined?structShut(parts.filter(p=>p.part!=="join"),W,H,structStand(rows)):shut,over:[foot].concat(...ends.map(q=>q?q.boxes:[])),open:[].concat(...ends.map(q=>q&&!q.end?q.boxes:[]))});});
     const cross=(A,B)=>Math.min(A[2],B[2])-Math.max(A[0],B[0])>1e-9&&Math.min(A[3],B[3])-Math.max(A[1],B[1])>1e-9;
     for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a],B=good[b],at=id+"["+A.i+"] and "+id+"["+B.i+"]";

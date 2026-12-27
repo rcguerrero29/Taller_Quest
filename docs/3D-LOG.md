@@ -2603,4 +2603,6 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   A scene built again while somebody stands where they sweep used to find them shut and half open them into him; now, where somebody is by the doorway already, they are built standing open.
 - **What read one square reads both.** The rules on a front (each square on its side, clear of its ends, clear inside), the squares kept clear before the doors, how near somebody is, the motorbike's stop and where it may be left, the way out of the room for whoever is seen in it, the
   painted doorway and the room left for the name. `olDoorsOf` and `olDoorSwing` say the squares, once. The sweep takes in the squares on either side of the two in front, so those are kept clear as well, and the doors open 1.4 squares sooner: a dog comes at 160 ms a square, and they take 340 ms.
-- **As it was, everywhere else.** With no `wide` a shop's front, leaves and squares are the base's byte for byte. No world here asks for one.
+- **The arches.** `wide:6` on the arcade: three arches of two tiles, the piers on the lines between tiles, all six tiles open. The rule that shuts tiles did not change; it already read where each pier stands. A six stood on a half tile, or too deep, would shut some of them without a word,
+  so the shape may now say that every way through it stays open (`whole`), and it is refused.
+- **As it was, everywhere else.** With no `wide` a shop's front, leaves and squares, and an arcade's parts, are the base's byte for byte. No world here asks for either.

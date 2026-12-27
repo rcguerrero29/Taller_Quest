@@ -124,7 +124,9 @@
    · What a review of those rules found (2026-12-23), this check run on them as they first were, 6 lines red: two beds before a
      canopy joined at both ends, with open ground past them; a bed before one half and a bed behind the other; a tall roof section
      far from the beams; a pier on the line two buildings share; an arcade flat against a wall; and a neighbour's ledge through
-     the canopy's roof, which was let stand. */
+     the canopy's roof, which was let stand.
+   · The arcade six tiles wide (2026-12-27), red: the shape no longer saying that every way through it stays open (shut); its joins starting
+     where the narrow one's would (join). */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const parts = require('./parts.js');
@@ -229,12 +231,16 @@ function reds(lib) {
     ['set', 'a porch whose walled side is a word it does not know (it would quietly build a plain wall)', { t: [g1(P, 'set', { wall: 'tower' })] }],
     ['set', 'a planter bed planted with a tree, too tall for a bed (it would quietly keep its own planting)', { t: [{ shape: 'planterBed', x: 15, y: 12, turn: 0, set: { plant: 'tree' } }] }],
     ['set', 'a setting the porch does not list', { t: [g1(P, 'set', { colour: '#FFFFFF' })] }],
-    ['set', 'a setting the arcade does not list (it lists its depth only)', { t: [g1(A, 'set', { name: 'Arcos' })] }],
+    ['set', 'a setting the arcade does not list (it lists its depth, its joins and its width)', { t: [g1(A, 'set', { name: 'Arcos' })] }],
     ['set', 'a setting on the pergola, which lists none', { t: [{ shape: 'pergola', x: 6, y: 5, turn: 0, set: { name: 'Arcos' } }] }],
     ['set', 'a setting the shape refuses (it throws)', { t: [g1(P, 'set', { side: 2 })] }, { lib: fussy }],
     ['bounds', 'a canopy over the west edge', { t: [g1(Cn, 'x', 1)] }],
     ['bounds', 'a canopy over the south edge', { t: [g1(Cn, 'y', 18.5)] }],
     ['bounds', 'an arcade turned across the east edge', { t: [{ shape: 'arcade', x: 29.5, y: 10, turn: 2 }] }],
+    ['set', 'an arcade five tiles wide', { t: [g1(A, 'set', { wide: 5 })] }, { says: /wide is 5: it is 4 tiles, or 6/ }], ['set', 'an arcade whose width is a word', { t: [g1(A, 'set', { wide: 'wide' })] }, { says: /wide is "wide"/ }],
+    ['bounds', 'an arcade six tiles wide over the east edge, which only its width takes over', { t: [{ shape: 'arcade', x: 28, y: 10, turn: 0, set: { wide: 6 } }] }],
+    ['overlap', 'an arcade six tiles wide beside a planter bed, which only its width reaches', { t: [{ shape: 'arcade', x: 10, y: 12, turn: 0, set: { wide: 6 } }, { shape: 'planterBed', x: 13.5, y: 12, turn: 0 }] }],
+    ['join', 'an arcade six tiles wide joined to where a narrow one would meet the building', { t: [{ shape: 'arcade', x: 14, y: 12, turn: 0, set: { wide: 6, join: [{ out: 3 }, null] } }] }, { outl: { t: [BOX(8.5, 11, 9.5, 14)] } }],
     ['bounds', 'an arcade a tile and a half deep over the south edge, which only its depth takes over', { t: [{ shape: 'arcade', x: 10.5, y: 19.5, turn: 0, set: { depth: 1.5 } }] }],
     ['bounds', 'a canopy six tiles deep over the south edge, which only its depth takes over', { t: [{ shape: 'canopy', x: 15, y: 17.5, turn: 0, set: { depth: 6 } }] }],
     ['set', 'a canopy deeper than it may be', { t: [g1(Cn, 'set', { depth: 9 })] }],
@@ -287,6 +293,8 @@ function reds(lib) {
     ['letter', 'a world that lays the letter itself', { t: [Cn] }, { defs: 'letter' }],
     ['shut', 'a post at the edge shuts the place a person is stood, which is not under it', { t: [{ shape: 'edgePost', x: 5.5, y: 10, turn: 0 }] }, { lib: edgePost, places: [PLACE(5, 10)] }],
     ['shut', 'the arcade on a whole tile across and a half tile deep: its four piers shut all four ways through', { t: [{ shape: 'arcade', x: 10, y: 7.5, turn: 0 }] }],
+    ['shut', 'the arcade six tiles wide with its middle on a half tile, a pier in the middle of four of its lines', { t: [{ shape: 'arcade', x: 10.5, y: 12, turn: 0, set: { wide: 6 } }] }, { says: /leaves 3 of the 5 lines of tiles through it open/ }],
+    ['shut', 'the arcade six tiles wide and three quarters of a tile deep, nobody able to step past its piers', { t: [{ shape: 'arcade', x: 10, y: 12, turn: 0, set: { wide: 6, depth: 0.75 } }] }],
     ['shut', 'a planted arcade, its piers three times as wide, on the half tile', { t: [A] }, { lib: fat }],
   ];
 }
@@ -514,6 +522,12 @@ function nodeCheck(argv) {
         if (refused && wy.open) F.push('the arcade on ' + how + (turn ? ' turned a quarter' : '') + ' is refused with rule "shut", and it leaves ' + wy.open + ' way(s) through');
         if (!refused && wy.had && !wy.open) F.push('the arcade on ' + how + (turn ? ' turned a quarter' : '') + ' leaves no way through it, and stands: the rule "shut" let it'); }));
     said.push('the arcade at "walkway", ways through it left open: ' + C.join('; '));
+    /* and the arcade six tiles wide (`wide:6`, mq-v407), its middle on a whole tile across, and deep, whichever way it is turned:
+       all six lines of tiles through it are open, no tile is shut, and nothing is said against it; and joined to a building on either side, the same */
+    { const Q = []; for (let turn = 0; turn < 4; turn++) for (const [across, deep, set] of [[13, 10, {}], [13, 9, { depth: 0.25 }], [13, 10, { join: [{ out: 1 }, { out: 0.65, back: 0.75 }] }]]) { const odd = turn % 2 === 1, x = odd ? deep + 3 : across, y = odd ? 10 : deep, e = { shape: 'arcade', x, y, turn, set: Object.assign({ wide: 6 }, set) }, joined = !!set.join, ps = E.structParts(e, lib), sh = E.structShut(ps.filter(p => p.part !== 'join'), W2, H2), wy = ways(e, sh);
+      const b = turn ? [BOX(9.2, 8, 9.4, 12), BOX(16.9, 8, 17.4, 12)] : [BOX(8.6, 8, 9.1, 12), BOX(16.6, 8, 17.2, 12)], bad = E.structFaults({ t: [e] }, { t: rows2 }, [], joined && !odd ? { t: b } : {}, lib).filter(f => !(joined && odd && f.rule === 'join')), how = 'the arcade six tiles wide' + (set.depth ? ', ' + set.depth + ' deep' : '') + (joined ? ', joined' : '') + ' at (' + x + ',' + y + '), turned ' + turn;
+      if (wy.had !== 6 || wy.open !== 6 || sh.length) F.push(how + ': ' + wy.open + ' of ' + wy.had + ' lines of tiles through it are open and ' + sh.length + ' tiles shut, and all six are open'); bad.forEach(f => F.push(how + ' is refused: ' + f.rule + ': ' + f.msg)); Q.push(wy.open); }
+      said.push('the arcade six tiles wide, ' + Q.length + ' ways to stand it: ' + [...new Set(Q)].join(',') + ' of 6 open'); }
     /* and room to reshape it: an arcade-like shape planted HERE, never in the library, four arches each one tile wide, its
        piers (a half pier at each end) stood where the lines between tiles cross, its middle on a whole tile across and deep.
        The walking rule reads where each pier stands, so every arch is open, with no change to the rule; it stands, and is
