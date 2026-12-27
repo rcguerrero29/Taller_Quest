@@ -17,6 +17,8 @@
       asked in a narrow window and in a wide one; where he stands in it as a body, the frame is held with a plain figure of set sizes in
       his place on both engines, and with him as he is but for his hands and forearms wherever both engines make him the same. With
       the motorbike parked in bk, the second world bm builds no motorbike, and its 3D frames are the same as with no BIKEAT.
+      A tile whose shape says a part the base's engine never learned (setAside, test/lib/unread.js) is set aside on both, hidden in the
+      frames and left out of the group's list, and said aloud with how many and of which letters; the rest of its world is held as ever.
    2. ONE MESH, THE LIBRARY'S. The bk scene holds exactly one object tagged {bike:true}, and it is the library's motorbike in the
       colourway named: the same vertices, normals and colours, in the same order, as SHAPES.motorbike(<that colourway>) built by
       t3MeshOf on the same page at the same hour. Asked in all four colourways, and with none named (the first).
@@ -106,6 +108,19 @@
        FAIL: the street with no BIKEAT, in a wide window: bk at noon: he stands as a body on one engine and not on the other, so the frame was not compared with the one on HEAD's engine
      And for what the base never learned (anewSince, sentence 25): a head made wider is red against an engine that builds a head as a skull is and has the neck of now, and let off
      against an older one; a shirt made wider is red against both; nothing planted, the engine is green against one two versions back.
+   · 1, planted 2026-12-27, when a tile drawn with a part the base never learned was set aside (the pack's flower beds, of petals), each alone in a copy outside the
+     repository, here and in test/lib/bike-boot.js, both exit 1 on each:
+     every other shape of the two worlds that hold a bed stood 0.05 to one side by the engine:
+       FAIL: the pack as it ships: the 3d camera draws st at noon differently from on <base>'s engine
+     the bed written with parts the base knows (green so, nothing set aside), and then stood 0.05 to one side by the engine: the same sentence;
+     the bed's first part, a box, baked higher by the engine:
+       FAIL: the pack as it ships: st: the tile set aside, b at 8,4, draws the parts both engines know differently from on <base>'s engine
+     a table set aside though the base knows every part of it:
+       FAIL: the pack as it ships: lo: 1 tile(s) set aside, the first T at 11,5, and <base>'s engine knows every part of it, so it is held as any other is
+     a petal added to every shape:
+       FAIL: the pack as it ships: st: every one of its 90 tiles with a shape was set aside, so nothing of its shapes was held to <base>'s engine
+     the base's list kept under another name:
+       FAIL: the pack as it ships, beside <base>'s engine: the list of what a part may say (PARTKEYS) could not be read on the engine before, so whether it knows every part of this pack was not asked, and that is not a pass
    · 1: a material made where nothing is parked:
        FAIL: the pack as it ships: the hour washes 5 materials in lamp, and 4 on origin/main's engine
    · 1: built with no BIKEAT, at a parking of its own:
@@ -548,7 +563,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
-const { unlearned } = require('./unread.js');   /* what a person is made of that the base's engine never learned */
+const { unlearned, partsPage, setAside, asideFaults, asideSaid } = require('./unread.js');   /* what a person is made of that the base's engine never learned */
 const { STREET, PREFIX, packOwnOut } = require('./bike-boot.js');   /* the test street and the boot's first lines that stand it, never copied */
 
 /* ── WHERE IT STANDS ON THE STREET, written here by hand ── */
@@ -725,8 +740,9 @@ function B3() {
   /* the world built in the 3D camera with him at (x,y), the camera at stop `yaw`, the clock at `hour` */
   H.build3 = (id, x, y, yaw, hour) => H.hold(hour, () => { H.stand(id, x, y); DICE.reseed(12345); camSet('3d'); T3.yaw = yaw; T3.turn = null; return !!draw3d() && !T3.fail; });
   /* a 3D frame read back, the motorbike hidden for it when `hide`, and the draw calls it made */
-  H.shot3 = (id, x, y, yaw, hour, hide) => H.hold(hour, () => { if (!H.build3(id, x, y, yaw, hour)) return null;
-    const B = hide ? H.tagged(T3.group) : []; B.forEach(b => { b.visible = false; });
+  /* `out`: what else is hidden for it, asked once the world is built (the tiles set aside, sentence 1) */
+  H.shot3 = (id, x, y, yaw, hour, hide, out) => H.hold(hour, () => { if (!H.build3(id, x, y, yaw, hour)) return null;
+    const B = (hide ? H.tagged(T3.group) : []).concat(out ? out() : []); B.forEach(b => { b.visible = false; });
     try { T3.renderer.render(T3.scene, T3.cam); const calls = T3.renderer.info.render.calls, px = H.read3(); return px ? { px, calls } : null; }
     finally { B.forEach(b => { b.visible = true; }); } });
   H.without = (list, fn) => { const was = list.map(o => o.visible); list.forEach(o => { o.visible = false; }); try { return fn(); } finally { list.forEach((o, i) => { o.visible = was[i]; }); } };
@@ -1498,17 +1514,19 @@ function poseMove([d, S]) {
 }
 
 /* in a page: every world of the pack as it ships, built in 3D with him on its first tile a person may stand on, at noon and at
-   22:00, each frame drawn twice; and what the group holds */
-function packOf() {
+   22:00, each frame drawn twice; and what the group holds. With `aside`, the tiles whose shape says a part the base's engine never
+   learned (setAside, test/lib/unread.js) are hidden in the frames and left out of what the group holds, and `ids` the worlds asked */
+function packOf([aside, ids]) {
   const H = window.__B3; H.prep(); const W = {}, keep = { world, px, py, fx, fy, cam: camMode, moving, held, yaw: T3.yaw };
   try {
-    for (const id of Object.keys(WORLDS)) { let s = null; const w = WORLDS[id];
+    for (const id of ids || Object.keys(WORLDS)) { let s = null; const w = WORLDS[id];
       for (let y = 0; y < w.H && !s; y++) for (let x = 0; x < w.W && !s; x++) if (H.free(id, x, y) && !(typeof shutToPeople === 'function' && shutToPeople(w.grid[y][x]))) s = [x, y];
       if (!s) { W[id] = { err: 'no tile to stand on' }; continue; }
-      const one = hour => { const a = H.shot3(id, s[0], s[1], 0, hour, false), b = H.shot3(id, s[0], s[1], 0, hour, false);
+      const out = aside && aside.out[id] ? () => window.__NEWPARTS.of(id, aside) : null;
+      const one = hour => { const a = H.shot3(id, s[0], s[1], 0, hour, false, out), b = H.shot3(id, s[0], s[1], 0, hour, false, out);
         return a && b ? { h: H.hash(a.px), again: H.hash(b.px), colours: H.colours(a.px), calls: a.calls } : { err: 'drew nothing' }; };
-      const noon = one(12), night = one(22), G = []; T3.group.traverse(o => { if (o !== T3.group) G.push(H.sig(o)); });
-      W[id] = { noon, night, G, tint: T3.tintables.length, bikes: H.tagged(T3.scene).length }; }
+      const noon = one(12), night = one(22), G = [], gone = new Set(); if (out) out().forEach(m => m.traverse(o => gone.add(o))); T3.group.traverse(o => { if (o !== T3.group && !gone.has(o)) G.push(H.sig(o)); });
+      W[id] = { noon, night, G, told: out ? window.__NEWPARTS.told(id, aside) : null, tint: T3.tintables.length, bikes: H.tagged(T3.scene).length }; }
     return { W, declared: typeof BIKEAT !== 'undefined', at: typeof BIKEPARK === 'object' ? BIKEPARK.at : 'none' };
   } finally { world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; T3.yaw = keep.yaw; camSet(keep.cam); }
 }
@@ -1731,7 +1749,7 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
     else if (!A.s.has3d) said.push('this shell has no 3D camera, so the pack as it ships was NOT asked in 3D (the street pages below turn it on)');
     else if (A.s.declared) said.push('this pack declares a BIKEAT of its own, so sentence 1 (off where nothing is parked) was NOT asked of it');
     else { errs('the pack as it ships', A);
-      const a = await A.pp.evaluate(packOf), ids = Object.keys(a.W);
+      const a = await A.pp.evaluate(packOf, [null, null]), ids = Object.keys(a.W);
       ids.forEach(id => { const w = a.W[id];
         if (w.err) { F.push('the pack as it ships: ' + id + ': ' + w.err); return; }
         [['noon', w.noon], ['22:00', w.night]].forEach(([k, s]) => { if (s.err) F.push('the pack as it ships: ' + id + ' at ' + k + ': ' + s.err);
@@ -1740,14 +1758,20 @@ async function bike3dCheck({ browser, file, boot, alone, records = true }) {   /
         if (w.bikes) F.push('the pack as it ships parks nothing, and ' + id + '\'s 3D scene holds ' + w.bikes + ' motorbike(s)'); });
       if (B0.src) { const P = await open({ base: B0.src });
         if (!P.hit.includes('engine/engine.js') || !P.hit.includes('engine/engine3d.js')) F.push('the base\'s page never asked for engine/engine.js and engine/engine3d.js, so this engine was not held to ' + B0.ref + '\'s');
-        else { errs('the pack on ' + B0.ref + '\'s engine', P); const b = await P.pp.evaluate(packOf); let n = 0;
-          ids.forEach(id => { const w = a.W[id], v = b.W[id]; if (w.err) return; if (!v || v.err) { F.push('the pack on ' + B0.ref + '\'s engine drew no ' + id); return; }
+        else { errs('the pack on ' + B0.ref + '\'s engine', P); let n = 0;
+          /* a tile whose shape says a part the base's engine never learned is set aside on both, and named; a list that cannot be read is a red (test/lib/unread.js) */
+          const time = new Date(2026, 0, 15, 12, 0, 0, 0).getTime(), say = async p => { await p.pp.evaluate(partsPage); return p.pp.evaluate(([w, t]) => window.__NEWPARTS.asked(w, t), [ids, time]); }, S = setAside(await say(P), await say(A));
+          let aside = null, mine = a.W; if (S.red) F.push('the pack as it ships, beside ' + B0.ref + '\'s engine: ' + S.red);
+          else if (S.n) { aside = Object.assign(S, { time }); console.log('  COUNT-ONLY: the motorbike parked in 3D: ' + asideSaid(S, B0.ref)); mine = Object.assign({}, a.W, (await A.pp.evaluate(packOf, [aside, Object.keys(S.out)])).W); }
+          const b = await P.pp.evaluate(packOf, [aside, null]);
+          ids.forEach(id => { const w = mine[id], v = b.W[id]; if (w.err) return; if (!v || v.err) { F.push('the pack on ' + B0.ref + '\'s engine drew no ' + id); return; }
+            if (w.told || v.told) { if (w.told && v.told) asideFaults(id, aside, w.told, v.told, B0.ref).forEach(m => F.push('the pack as it ships: ' + m)); else F.push('the pack as it ships: tiles of ' + id + ' were set aside on one engine and not on the other'); }
             if (json(w.G) !== json(v.G)) { const j = w.G.findIndex((s, k) => s !== v.G[k]); F.push('the pack as it ships: ' + id + '\'s 3D group holds ' + w.G.length + ' things, and ' + v.G.length + ' on ' + B0.ref + '\'s engine; the first that differs: ' + String(w.G[j] || v.G[j]).slice(0, 120)); }
             if (w.tint !== v.tint) F.push('the pack as it ships: the hour washes ' + w.tint + ' materials in ' + id + ', and ' + v.tint + ' on ' + B0.ref + '\'s engine');
             [['noon', 'noon'], ['night', '22:00']].forEach(([k, t]) => { if (w[k].err || v[k].err) return; n++;
               if (w[k].h !== v[k].h) F.push('the pack as it ships: the 3d camera draws ' + id + ' at ' + t + ' differently from on ' + B0.ref + '\'s engine');
               if (w[k].calls !== v[k].calls) F.push('the pack as it ships: a frame of ' + id + ' at ' + t + ' makes ' + w[k].calls + ' draw calls, and ' + v[k].calls + ' on ' + B0.ref + '\'s engine'); }); });
-          said.push('the pack as it ships parks nothing: ' + ids.length + ' worlds, their 3D groups and ' + n + ' frames (noon and 22:00) the same as on ' + B0.ref + '\'s engine'); }
+          said.push('the pack as it ships parks nothing: ' + ids.length + ' worlds, their 3D groups and ' + n + ' frames (noon and 22:00) the same as on ' + B0.ref + '\'s engine' + (aside ? ', but for the ' + aside.n + ' tile(s) set aside' : '')); }
         await P.pp.close(); } }
     await A.pp.close(); }
 
