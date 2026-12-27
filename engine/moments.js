@@ -169,8 +169,9 @@ function moDraw(focus){const N=MO.now,m=N.m,L=lnTongue(),S=MOSAY[L],s=moStep(N.t
 /* a choice, or back: the voice stops, the step is shown from its top, and the keyboard is on its time */
 function moTurn(){lnStop();moDraw(true);const sc=$("paperScroll");if(sc)sc.scrollTop=0;}
 const moBar=off=>["docCopy","docDl"].forEach(i=>{if($(i))$(i).hidden=off;});   /* Copy and Download write a page's words, and these are not written there */
+/* it opens at its start; one left in the middle because learning was turned off opens where it was left, once (engine/learn.js, learnTrail) */
 function moOpen(box,m){if(MO.now)moShut();const w=WORLDS[m.world],ids=new Set([].concat(...m.steps.map(s=>(s.at||[]).map(a=>a[0]))));
-  MO.now={m,trail:[m.start],box,show:[],at:null,kept:w.npcs.filter(n=>ids.has(n.npc)).map(n=>({n,fx:n.fx,fy:n.fy}))};moBar(true);moDraw(true);}
+  MO.now={m,trail:(typeof learnTrail==="function"&&learnTrail(m.id))||[m.start],box,show:[],at:null,kept:w.npcs.filter(n=>ids.has(n.npc)).map(n=>({n,fx:n.fx,fy:n.fy}))};moBar(true);moDraw(true);}
 /* the page is away, whichever way it went: everybody and everything as it was */
 function moShut(){if(!MO.now)return;moBack();moShow([]);MO.now=null;moBar(false);}
 /* the page a pack hands the reader. Built here and not shown yet, so asking for it moves nobody */
