@@ -64,4 +64,6 @@
   if(typeof LINES!=="undefined"&&typeof MOMENTS!=="undefined")w("engine/moments.js");   /* a moment to decide, spoken in those lines: only a pack that declares both; one that forgets the lines is told so by engine.js (grep "MOMENTS AND NO LINES") */
   /* what a crew builds on a pack's empty lots (mq-v392), only for a pack that keeps lots: it reads both files above */
   if(typeof CREWLOTS!=="undefined")w("engine/crew-builds.js");
+  /* learning, turned on by the player (mq-v405), only for a pack that declares LEARN: last, for it reads the others' names */
+  if(typeof LEARN!=="undefined")w("engine/learn.js");
 })();
