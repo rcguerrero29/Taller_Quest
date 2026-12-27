@@ -2652,12 +2652,17 @@ function sanitizeSave(s){
     Object.keys(v).slice(0,32).forEach(pk=>{if(typeof v[pk]==="string")o[String(pk).slice(0,32)]=v[pk].slice(0,32);});
     if(String(k).length<=IDLEN)bl[String(k)]=o;});   /* #269: whole or not at all — a cut id is some other lot's */
   const cb=crewKeep(s.cb);
+  /* #269: the place you stood in, whole or not at all (IDLEN) — and never a name every object already
+     answers to: WORLDS["constructor"] is Object's own, and Continue stopped the game at the title on it.
+     Cut to twelve letters, the longer such names were defused by accident; kept whole, they are refused. */
+  const w=(typeof s.w==="string"&&s.w&&s.w.length<=IDLEN&&!(s.w in Object.prototype))?s.w:PL.home;
+  /* THE SQUARE YOU STOOD ON is held to the place it is in (mq-v407): both numbers were cut at 63, so in a place
+     wider or deeper than 64 squares you woke somewhere else, or at home when that was a wall. Now they go as far as
+     that place's own last square, and to 63 where it is smaller, as they always did; a place this game does not have
+     is measured as home, where Continue then puts you. A number past the last square is still brought back to it. */
+  const far=k=>{const W0=WORLDS[w]||WORLDS[PL.home],v=W0&&W0[k];return Number.isInteger(v)&&v>64?v-1:63;};
   return{n,c:str2(s.c,24,""),lk,xp:num(s.xp,0,999,0),he:num(s.he,0,3,3),d,
-    px:num(s.px,0,63,10),py:num(s.py,0,63,11),tr:num(s.tr,0,9999,0),fq:num(s.fq,0,3,0),
-    /* #269: the place you stood in, whole or not at all (IDLEN) — and never a name every object already
-       answers to: WORLDS["constructor"] is Object's own, and Continue stopped the game at the title on it.
-       Cut to twelve letters, the longer such names were defused by accident; kept whole, they are refused. */
-    w:(typeof s.w==="string"&&s.w&&s.w.length<=IDLEN&&!(s.w in Object.prototype))?s.w:PL.home,
+    px:num(s.px,0,far("W"),10),py:num(s.py,0,far("H"),11),tr:num(s.tr,0,9999,0),fq:num(s.fq,0,3,0),w,
     wr:wearIn("wr"),wc:wearIn("wc"),qa,cs:num(s.cs,0,32,0),mk,so,hd,bl,
     v:s.v===undefined?undefined:num(s.v,0,99,0),
     /* hairV must survive the wash. It is the field that records what "long" MEANS (#132), and

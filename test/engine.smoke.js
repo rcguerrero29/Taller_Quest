@@ -4812,6 +4812,16 @@ function findChromium() {
     fails.push(...MM.map(m => 'a moment to decide: ' + m));
   }
 
+  /* ---- THE SQUARE HE STOOD ON, AFTER A RELOAD (mq-v407) ----
+     On a page of the check's own with a world wider and deeper than 64 squares: saved, reloaded and Continue pressed, he is on the
+     square he stood on; what a save may say is held to that world's own last square; and in every smaller world it is as it was.
+     The check is test/lib/save-place.js, a file of its own so a fault can be planted against it alone. */
+  {
+    const savePlace = require('./lib/save-place.js');
+    const SP = await savePlace({ browser, file, boot });
+    fails.push(...SP.map(m => 'the square he stood on: ' + m));
+  }
+
   /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v392) ----
      On a street of the check's own: choosing, changing and clearing a build, somebody in the way, the save, the page he shows,
      and a pack that keeps no lots loading and saving as before. The check is test/lib/crew-builds.js, a file of its own so a

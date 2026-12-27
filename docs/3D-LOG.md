@@ -2590,3 +2590,10 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Nothing else moved.** In that street, beside the engine before it, fourteen states (four places, in and before two shops, two themes, dark, no season, summer, a winter night) are the same picture and the same pieces to the last bit.
 - **Checked.** `test/lib/kept-fronts.js`, new, seven sentences: two in plain node, five on a page, a lost graphics context among them. The 33 faults planted, each in a copy, are at its foot.
 - **Still to be seen.** No laptop or phone was timed here.
+
+### 2026-12-27 · where you stood in a large world, a doorway two squares wide, and a row of arches with every arch open (mq-v407)
+
+- **Why.** A place meant for more people needs room for two side by side wherever one goes through today: a way in, a shop's doors, a row of arches. Three small things stood in the way, and each is off unless a world asks.
+- **The square you stood on.** A save cut both of its numbers at 63. In a world wider or deeper than 64 squares you woke somewhere else, or at home when that square was a wall. They are now held to the last square of the world
+  the save names, and to 63 where it is smaller, so nothing changes in any world of the usual size (1,826 saves compared). A number past the last square is still brought back to it, by a link too.
+  `test/lib/save-place.js`, new: a real reload and a real press of Continue.
