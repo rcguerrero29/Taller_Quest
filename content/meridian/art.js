@@ -635,8 +635,9 @@ const SHAPETAKE="345X";
    heads is PAINTED. `lod` 0 drops the middle whorl, but ONLY on a bed-sized head — below r 0.10 the
    six-lobe branch never consults it and 0 does nothing (measured; see the count below). `lean` is [x,z]: the
    head sheared off its stem that much per unit of height — the outer stems of a bush splay toward
-   the light. The first seven parameters are what the bed, the tree's garland and the altar's arch
-   already pass.
+   the light. The first seven parameters are what the tree's garland and the altar's arch pass.
+   SINCE 2026-12-26 THE BED AND THE HEAPS GROW A FLOWER OF THEIR OWN (mariHead, below), and this one is the
+   small head hung as DECOR: the garland, the arch, the pot's lid. Its bed-sized branch is asked by nobody now.
 
    DEFINITION, THE FOURTH REPORT — 2026-09-22, la jardinera (the owner found the marigold decor
    poorly defined too). The head was not the fault; it reads at a 4× crop. TWO things were, and both
@@ -699,87 +700,117 @@ const meshPapel=(parts,x0,y0,z0,x1,y1,z1,pal,n,seed)=>{
 const MESH_FAM=[["#8C3B2E","#A54A3A","#6E2E24"],["#3E5C86","#4F6E9A","#2F4868"],["#7C8F5A","#93A56A","#5E6E44"],
                 ["#C9B68C","#D9C9A3","#A99570"],["#5C4A6E","#6E5A84","#463756"],["#B8763A","#C98A4C","#8E5A2C"]];
 
-/* THE RAISED BED. A painted-concrete curb with a rounded lip (a cylinder along each top edge — the
-   mason ran a trowel round it), soil behind it, and a bush of cempasúchil in it. A run of beds shares
-   one curb: the walls stand only where the run ends. Colours from petalPal, so a season recolours these too.
-   THE MARIGOLDS, FOURTH TRY (la botánica, crew run 11, from the owner's photographs of one head, a bunch
-   and a bush). Twelve heads from meshMarigold on a staggered grid, jittered, so they TOUCH — a bunch
-   has no gaps — the middle of the bed standing higher and the edge heads leaning out, as a bush mounds
-   and splays; every head from the same rule, and what differs is what differed in the field: the size
-   (age), the turn (the seed), and the hue (the packet's mix, photo 2: six orange, three gold, two
-   rust, one deep red-brown, laid so no two in a row share a step and turned per tile — two touching
-   heads in one family merge under this light, so the difference between heads is painted, Pili's
-   read). Under them the foliage as photo 3 has it: a near-black green mass UNDER the heads, never
-   beside — fifty small masses on a jittered grid from the soil to knee height, darkest on top where
-   they show between heads, a step greener low on the mound's outside where the sun reaches — and the
-   soil darker than any petal's underside, so what shows between heads is the dark that makes the
-   orange sing; stems only above the foliage, where they show; buds between the heads, the same plant
-   younger. The seed is x AND y: the old (x*7+y*13)%7 was constant along a row, so three beds in a row
-   were one bed three times. */
+/* THE MARIGOLD THE BED AND THE HEAPS GROW (2026-12-26). Petals, and nothing standing in for petals: the head above is built
+   of squashed balls, which is all a small one on a garland can show and is lumps on a flower at the walker's knee. Here every
+   floret is a thin ruffled sheet of its own (the engine's leaf shape frilled_petal_1, `s:"leaf"`), its foot deep and its edge
+   pale, so each is cut out against the next by VALUE, which is the only thing this light can do between two orange things. A
+   head is thirty-four of them on a green cup, laid from the rim to the middle, each a golden angle on from the last: the rim's
+   the longest and nearly flat, each further in shorter and steeper, and the last few standing up as the crown.
+   Marked for test/smoke.js, and read by nothing the engine draws: `petal` and `head` a floret and which head it is on, `bud` a
+   shut one's, `loose` a fallen one, `foliage` the green under them. */
+const mariHash=s=>(i,j)=>{const v=Math.sin((s+1)*12.9898+i*78.233+j*37.719)*43758.5453;return v-Math.floor(v);}; /* a hash, not Math.random: the same tile grows the same flowers every time it is built */
+const mariMix=(a,b,t)=>(t=Math.max(0,Math.min(1,t)),"#"+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,"0")).join(""));
+const MARI_PETAL="frilled_petal_1",MARI_FROND="feathered_leaf_3",MARI_CUP="#4E8A58",MARI_STEM="#5A9A62";
+/* the crown is brighter than the edge of its own petals and never paler than its own colour, or it goes dull in the shade. A colour
+   a season brings that is not one of these three crowns in its own edge */
+const MARI_CROWN={"#FBB024":"#FFBC2B","#F2870F":"#FFA526","#E2620F":"#F5821F"};
+/* one petal, or one leaf: its foot at (x,y,z), pointing `a` round the compass and `t` up from flat, `len` long, `wide` and `cup` its
+   width and its hollow against the shape's own; `c` its edge and `cb` its foot */
+const mariLeaf=(parts,leaf,x,y,z,a,t,len,wide,cup,c,cb,mark)=>parts.push(Object.assign({s:"leaf",leaf,x:x+Math.cos(a)*Math.cos(t)*len/2,
+  y:y+Math.sin(t)*len/2,z:z+Math.sin(a)*Math.cos(t)*len/2,ry:-a,rz:t,sx:len,sy:len*cup,sz:len*wide,c,cb},mark));
+/* one head of radius R at (hx,hy,hz). `k` is the plant's own colour: 0 rust, 1 orange, 2 gold; it runs from P[k] at the foot of a
+   petal to P[k+2] at its edge, so a season that recolours petals recolours these. `lean` is how far it leans off its stem */
+const mariHead=(parts,hx,hy,hz,R,P,seed,k,lean)=>{const r=mariHash(seed),n=34,L=lean||[0,0],deep=P[k],mid=P[k+1],edge=P[k+2],crown=MARI_CROWN[edge]||edge;
+  const at=dy=>[hx+dy*L[0],hz+dy*L[1]],off=r(0,1)*6.2832,cup=at(-R*0.55);
+  parts.push({s:"cone",x:cup[0],y:hy-R*0.5,z:cup[1],r:R*0.36,h:R*0.8,rx:Math.PI,c:MARI_CUP},{s:"sph",x:hx,y:hy+R*0.06,z:hz,r:R*0.36,sy:1.1,c:deep}); /* the cup, and the dark the petals stand in */
+  for(let i=0;i<n;i++){const u=i/(n-1),a=off+i*2.39996+(r(i,2)-0.5)*0.35,t=(u>0.86?0.95:-0.22+0.80*u)+(r(i,3)-0.5)*0.24, /* the rim droops a little, the crown stands */
+      len=R*(0.98-0.52*u)*(0.92+r(i,4)*0.16),rb=R*(0.20-0.15*u),y=hy+R*(0.02+0.60*u),q=at(y-hy);
+    mariLeaf(parts,MARI_PETAL,q[0]+Math.cos(a)*rb,y,q[1]+Math.sin(a)*rb,a,t,len,1.35+0.25*r(i,5),1.2,
+      mariMix(edge,crown,Math.min(1,u*1.15)+(r(i,6)-0.5)*0.2),mariMix(deep,mid,u),{petal:true,head:seed});}};
+
+/* THE FLOWER BED, IN BRICK (2026-12-26; one square, as it always was). Built in the order a mason and then a gardener would:
+   1. THE WALL. Two courses of clay block, the upper laid half a block along from the lower, mortar a little back from their
+      face, a coping over them and scallops of the same clay set along it. Beds side by side are one bed: a wall stands only where
+      the run ends, and reaches the tile line where it goes on.
+   2. THE SOIL STOPS AT THE INNER FACE OF THE WALL. The bed before this ran its soil under the curb as far as the curb's own outer
+      face, so the two shared one plane and took turns to be seen: that was the dark stripe that came and went along the edge. No
+      two faces of this bed share a plane and a side, and test/smoke.js holds it to that.
+   3. THE LEAVES. A low near-black mass, so no soil shows between the heads and every orange thing has a dark behind it, then
+      feathery leaves out of it: three to a head and a skirt of them over the foot of the plants up to the rim.
+   4. TEN HEADS, in three rows that do not line up, each its own plant: its colour (the packet's mix), its size, its height (the
+      middle of the bed standing higher), and the edge ones leaning out to the light. And a few buds, still shut.
+   5. A FEW FALLEN PETALS, flat on the ground round the bed. They are drawn by the bed and belong to nobody's square, so they shut
+      no way; none lies where something stands, under a heap, or off the map.
+   The seed reads x AND y with multipliers that move on both, so a row of beds is not one bed pressed three times. */
 TILEART_MESH["b"]=({x,y})=>{
-  const P=petalPal();
-  const h=(((x*5+y*3)%7)+7)%7;
-  const rnd=(i,j)=>{const v=Math.sin(x*12.9898+y*78.233+i*39.425+j*17.719)*43758.5453;return v-Math.floor(v);};
-  const w=CW(),bed=(gx,gy)=>{const r=w&&w.rows&&w.rows[gy];return !!r&&r[gx]==="b";};
-  const N=!bed(x,y-1),S=!bed(x,y+1),E=!bed(x+1,y),Wt=!bed(x-1,y);
-  const CURB="#B9B0A2",LIP="#CFC7B9",SOIL="#2F2216",LEAF="#27492F",LEAF2="#3E7C4F",LEAF3="#2E5A38",STEM="#5A9A62",CUP="#4E8A58";
-  const parts=[];
-  const wall=(px,pz,ww,dd)=>{parts.push({s:"box",x:px,y:0.11,z:pz,w:ww,h:0.22,d:dd,c:CURB});
-    parts.push({s:"cyl",x:px,y:0.22,z:pz,r:0.045,h:Math.max(ww,dd),c:LIP,rz:ww>dd?Math.PI/2:0,rx:ww>dd?0:Math.PI/2});}; /* the lip */
-  if(N)wall(0,-0.42,0.92,0.08);if(S)wall(0,0.42,0.92,0.08);if(Wt)wall(-0.42,0,0.08,0.92);if(E)wall(0.42,0,0.08,0.92);
-  parts.push({s:"box",x:0,y:0.16,z:0,w:0.92,h:0.08,d:0.92,c:SOIL});                       /* the soil, a hand below the lip */
-  const clamp=v=>Math.max(-0.37,Math.min(0.37,v));                                                  /* the foliage stays inside the curb */
-  for(let i=0;i<40;i++){const gx=clamp(-0.36+(i%5)*0.18+(rnd(i,11)-0.5)*0.14),gz=clamp(-0.36+((i/5|0)%5)*0.18+(rnd(i,12)-0.5)*0.14+(i>=25?0.09:0)),gy=0.2+rnd(i,13)*0.14,lr=0.055+rnd(i,14)*0.04; /* the foliage mound, on a jittered grid so it has no holes */
-    parts.push({s:"sph",x:gx,y:gy,z:gz,r:lr,sx:1.4,sy:0.45,sz:0.7,ry:rnd(i,15)*3.14,c:gy>0.3?LEAF3:(Math.abs(gx)>0.28||Math.abs(gz)>0.28?LEAF2:LEAF)});} /* dark on top; the sunlit green only low on the outside */
-  for(let i=0;i<10;i++){const gx=-0.32+(i%5)*0.16+(rnd(i,16)-0.5)*0.08,gz=(i<5?-0.16:0.16)+(rnd(i,17)-0.5)*0.06;  /* and a top layer between the rows of heads, where the soil showed: the darkest green, under, never beside */
-    parts.push({s:"sph",x:gx,y:0.35,z:gz,r:0.08,sx:1.4,sy:0.4,sz:0.8,ry:rnd(i,18)*3.14,c:i%2?LEAF3:LEAF});}
-  const heads=[[-0.34,-0.3],[-0.11,-0.31],[0.11,-0.3],[0.34,-0.31],[-0.3,0],[-0.08,0.01],[0.14,-0.01],[0.36,0],[-0.34,0.3],[-0.11,0.31],[0.11,0.3],[0.34,0.31]];
-  const HUES=[1,2,1,0, 2,1,-1,1, 1,0,1,2];                                                          /* the packet's mix, row by row: no two beside each other in one family */
-  heads.forEach(([hx,hz],i)=>{const j=(h+i)%12,hue=HUES[j],r=0.12+rnd(i,21)*0.035+(hue===0?0.015:0),
-    px=hx+(rnd(i,23)-0.5)*0.07,pz=hz+(rnd(i,24)-0.5)*0.07,d=Math.hypot(px,pz),
-    hy=0.40+(1-Math.min(1,d/0.5))*0.12+rnd(i,22)*0.05;                                                /* the middle mounds higher */
-    parts.push({s:"cyl",x:px,y:(0.3+hy)/2,z:pz,r:0.012,h:hy-0.3,c:STEM});                          /* the stem, from inside the foliage */
-    meshMarigold(parts,px,hy,pz,r,P,h*3+i,hue,1,[px/0.5*0.22,pz/0.5*0.22]);});                        /* the edge heads lean out toward the light */
-  [[-0.22,-0.15],[0.23,0.15],[-0.2,0.16],[0.22,-0.16]].forEach(([bx,bz],i)=>{const by=0.42+rnd(i,31)*0.05; /* buds: a green egg on a stem, the colour just showing */
-    parts.push({s:"cyl",x:bx,y:(0.3+by)/2,z:bz,r:0.01,h:by-0.3,c:STEM});
-    parts.push({s:"cyl",x:bx,y:by,z:bz,rt:0.03,rb:0.02,h:0.07,c:CUP});
-    parts.push({s:"sph",x:bx,y:by+0.045,z:bz,r:0.028,sy:1.2,c:P[2+i%2]});});
+  const P=petalPal(),w=CW(),h=x*5+y*3,rnd=mariHash(x*7.13+y*3.71),parts=[];
+  const cell=(gx,gy)=>{const r=w&&w.rows&&w.rows[gy];return r?r[gx]:undefined;},bed=(gx,gy)=>cell(gx,gy)==="b";
+  const N=!bed(x,y-1),S=!bed(x,y+1),E=!bed(x+1,y),Wt=!bed(x-1,y);                                       /* which sides are an end */
+  const CLAY="#B9643F",CLAY2="#9B4F30",CLAYC="#C9744C",MORTAR="#8C5A45",SOIL="#33231A",BH=0.11,J=0.012,TH=0.09,O=0.485,YC=2*BH;
+  /* one wall. `ax` the way it runs, `s` which side it is on, from `lo` to `hi`; `cl` and `ch` are how far its coping goes past each end */
+  const side=(ax,s,lo,hi,cl,ch)=>{const off=O-TH/2,put=(a,b,yy,hh,dd,o)=>parts.push(Object.assign(ax==="x"?{x:(a+b)/2,z:s*off,w:b-a,d:dd}:{z:(a+b)/2,x:s*off,w:dd,d:b-a},{s:"box",y:yy,h:hh},o));
+    put(lo+0.01,hi-0.01,BH-0.006,YC-0.02,TH-0.03,{c:MORTAR});                                            /* back from the blocks' face, and under their top */
+    for(let c=0;c<2;c++)for(let u=lo-(c%2?0.13:0);u<hi-0.04;u+=0.26){const a=Math.max(lo,u),b=Math.min(hi,u+0.26);
+      if(b-a>0.04)put(a+J/2,b-J/2,c*BH+(BH-J)/2,BH-J,TH,{c:mariMix(CLAY,CLAYC,rnd(c*9+u*7,s+3)*0.5),cb:CLAY2});}
+    put(lo-cl,hi+ch,YC+0.012,0.034,TH+0.03,{c:CLAYC});
+    const n=Math.round((hi-lo)/0.195);for(let i=0;i<n;i++){const u=lo+(i+0.5)*(hi-lo)/n;
+      parts.push({s:"cyl",x:ax==="x"?u:s*off,y:YC+0.03,z:ax==="x"?s*off:u,r:0.082,h:0.055,c:CLAYC,cb:CLAY,rx:ax==="x"?Math.PI/2:0,rz:ax==="x"?0:Math.PI/2});}};
+  const x0=Wt?-O:-0.5,x1=E?O:0.5,z0=N?-O+TH:-0.5,z1=S?O-TH:0.5;                                             /* the north and south walls run past the other two at a corner */
+  if(N)side("x",-1,x0,x1,Wt?0.01:0,E?0.01:0);if(S)side("x",1,x0,x1,Wt?0.01:0,E?0.01:0);
+  if(Wt)side("z",-1,z0,z1,N?-0.015:0,S?-0.015:0);if(E)side("z",1,z0,z1,N?-0.015:0,S?-0.015:0);          /* and these copings stop where those begin */
+  const sx0=Wt?-O+TH:-0.5,sx1=E?O-TH:0.5,G=YC-0.01;
+  parts.push({s:"box",x:(sx0+sx1)/2,y:G-0.03,z:(z0+z1)/2,w:sx1-sx0,h:0.06,d:z1-z0,c:SOIL});              /* the soil, between the walls and not under them */
+  const LF="#3F7F42",LF2="#5E9E50",LD="#1F4027";                                                         /* a leaf, one the sun is on, and the foot of both */
+  [[-0.2,-0.2],[0.19,-0.21],[-0.02,-0.02],[-0.2,0.18],[0.2,0.19],[-0.29,0],[0.29,0.02],[0,-0.26],[0,0.24]].forEach(([a,b],i)=>parts.push({s:"sph",x:a,y:G+0.05,z:b,r:0.155,sy:0.30,sx:0.95,c:"#22412A",cb:"#182E1E",ry:i,foliage:true}));
+  const SPOTS=[[-0.27,-0.26],[-0.02,-0.29],[0.25,-0.25],[-0.31,0.0],[-0.10,-0.04],[0.13,0.0],[0.33,0.03],[-0.24,0.26],[0.0,0.24],[0.24,0.28]];
+  const HUES=[1,2,1, 2,0,1,2, 1,2,0];                                                                     /* the packet's mix, turned a step a tile: four orange and four gold to two rust */
+  SPOTS.forEach(([a,b],i)=>{const k=HUES[(i+h)%10],px=a+(rnd(i,1)-0.5)*0.05,pz=b+(rnd(i,2)-0.5)*0.05,d=Math.hypot(px,pz),R=0.128+rnd(i,3)*0.034,
+      hy=G+0.2+(1-Math.min(1,d/0.45))*0.09+rnd(i,4)*0.06;
+    parts.push({s:"cyl",x:px*0.93,y:(G+hy)/2,z:pz*0.93,rt:0.011,rb:0.013,h:hy-G,c:MARI_STEM});
+    mariHead(parts,px,hy,pz,R,P,h*3+i,k,[px*0.5,pz*0.5]);
+    for(let q=0;q<3;q++){const an=Math.atan2(pz,px)+(q-1)*1.7+(rnd(i,q+7)-0.5)*0.8;                       /* its own leaves, under it, reaching out */
+      mariLeaf(parts,MARI_FROND,px*0.9,hy-0.15,pz*0.9,an,0.25+rnd(i,q+13)*0.35,0.24+rnd(i,q+10)*0.06,1,1,q%2?LF2:LF,LD,{foliage:true});}});
+  for(let i=0;i<22;i++){const u=(i+0.5)/22*6.2832+(rnd(i,31)-0.5)*0.25,q=0.25/Math.max(Math.abs(Math.cos(u)),Math.abs(Math.sin(u))); /* the skirt, all round */
+    mariLeaf(parts,MARI_FROND,Math.cos(u)*q,G+0.03,Math.sin(u)*q,u+(rnd(i,32)-0.5)*0.9,0.25+rnd(i,33)*0.75,0.19+rnd(i,34)*0.08,1,1,i%3?LF:LF2,LD,{foliage:true});}
+  [[-0.17,0.12],[0.1,-0.17],[0.36,-0.12],[-0.38,-0.14],[0.12,0.37]].forEach(([a,b],i)=>{if(rnd(i,41)<0.15)return; /* the buds: a green cup on a stem, five petals still shut in it */
+    const by=G+0.25+rnd(i,42)*0.08,r=0.03+rnd(i,43)*0.012,k=HUES[(i*3+h)%10];
+    parts.push({s:"cyl",x:a,y:(G+by)/2,z:b,r:0.009,h:by-G,c:MARI_STEM},{s:"cone",x:a,y:by,z:b,r:r,h:r*2.2,rx:Math.PI,c:MARI_CUP});
+    for(let q=0;q<5;q++)mariLeaf(parts,MARI_PETAL,a+Math.cos(q*1.257)*r*0.55,by+r*0.7,b+Math.sin(q*1.257)*r*0.55,q*1.257,1.32,r*2,1.3,1,mariMix(P[k+1],P[k+2],0.45),P[k],{bud:i});});
+  for(let i=0,laid=0;i<13||(laid<7&&i<90);i++){const a=rnd(i,51)*6.2832,q=(0.56+Math.pow(rnd(i,52),1.6)*0.42)/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))),px=Math.cos(a)*q,pz=Math.sin(a)*q, /* the fallen ones, thinner the further out */
+      g=cell(x+Math.round(px),y+Math.round(pz)),k=HUES[i%10];if(g===undefined||SOLID.has(g)||g==="✿")continue;
+    mariLeaf(parts,MARI_PETAL,px,0.012,pz,rnd(i,53)*6.2832,0.03+rnd(i,55)*0.05,0.085+rnd(i,54)*0.03,1.35,0.6,P[k+2],P[k+1],{loose:true});laid++;}   /* a bed hemmed in by a fence and a heap goes on until it has a few too */
   return parts;};
 
-/* THE MOUND OF LOOSE PETALS, IN 3D. The bed above is a planted thing and is built from the ground
-   up — curb, soil, foliage, heads on stems. NOTHING HERE IS ON A STEM. Everything in this heap has
-   fallen and then been pushed, so it is built in that order and in no other: the damp dark it lies
-   on, the broken pieces heaped at the shallow angle loose light stuff actually stands at, the two
-   or three heads that never broke up sitting on top because they landed last, and the few that got
-   away past the foot. A petal is a flattened ellipsoid — that is a petal seen from any side — and
-   the colours are petalPal's six, the same six on the bridge's spill and in the bed, because it is
-   the same flower. Crown at 0.19 of a tile: the cast now stands 0.92, so this is mid-shin, which is
-   what a mound of swept flowers looks like and is well under the bed's knee-high curb. */
+/* THE MOUND OF LOOSE PETALS, IN 3D. The bed above is a planted thing and is built from the ground up. NOTHING HERE IS ON A
+   STEM: everything in this heap has fallen and then been pushed, so it is built in that order and in no other: the damp dark it
+   lies on, the petals heaped at the shallow angle loose light stuff stands at, a scatter over the middle, the two heads that
+   never broke up sitting on top because they landed last, and the few petals that got away past the foot. They are the bed's own
+   petals (mariLeaf) in the bed's own six colours, because it is the same flower (2026-12-26; they were little flat balls). Its
+   crown is at a fifth of a tile: mid-shin, well under the bed. It is walked through, and worn thin where people walk. */
 TILEART_MESH["✿"]=({x,y})=>{
-  const P=petalPal(),w=CW(),lane=PETAL_LANE(w,x,y),bk=PETAL_BANK(w,x,y);
-  const rnd=(i,j)=>{const v=Math.sin(x*12.9898+y*78.233+i*39.425+j*17.719)*43758.5453;return v-Math.floor(v);};
+  const P=petalPal(),w=CW(),lane=PETAL_LANE(w,x,y),bk=PETAL_BANK(w,x,y),parts=[];
+  const rnd=(i,j)=>{const v=Math.sin(x*12.9898+y*78.233+i*39.425+j*17.719)*43758.5453;return v-Math.floor(v);},turn=mariHash(x*5.1+y*2.3);
   const ox=bk[0]*0.09,oz=bk[1]*0.09,H=0.175;                                    /* it piles against whatever stopped it */
   /* the damp, under the BANKS. One disc the width of the tile read as a brown dish with petals
      sitting in it at 4× — the shadow was wider than what casts it. Same correction as the top art. */
-  const parts=[];
   const lobe=(lx,lz,r)=>parts.push({s:"cyl",x:ox+lx,y:0.005,z:oz+lz,r:r,h:0.01,c:"#3A1C0A"});
-  if(lane==="x"){lobe(0,-0.16,0.25);lobe(0,0.16,0.25);}
-  else if(lane==="z"){lobe(-0.16,0,0.25);lobe(0.16,0,0.25);}
-  else lobe(0,0,0.34);
+  if(lane==="x"){lobe(0,-0.16,0.215);lobe(0,0.16,0.215);}
+  else if(lane==="z"){lobe(-0.16,0,0.215);lobe(0.16,0,0.215);}
+  else lobe(0,0,0.29);
+  /* two petals fallen near one spot, of one colour, each lying its own way: paler at the edge than its own colour and deeper at the foot */
+  let n=parts.length;const pair=(px,py,pz,r,k)=>{const i=n++;for(let q=0;q<2;q++){const a=turn(i,1+q*5)*6.2832,len=r*1.75,dx=(turn(i,3+q*5)-0.5)*0.07,dz=(turn(i,4+q*5)-0.5)*0.07;
+    mariLeaf(parts,MARI_PETAL,px+dx-Math.cos(a)*len/2,py+q*0.012,pz+dz-Math.sin(a)*len/2,a,(turn(i,2+q*5)-0.5)*0.7,len,1.35,1.1,P[Math.min(5,k+1)],P[Math.max(0,k-1)],{heaped:true});}};
   for(let i=0;i<112;i++){
     const a=rnd(i,1)*6.2832,t=Math.sqrt(rnd(i,2));let px=Math.cos(a)*t*0.42,pz=Math.sin(a)*t*0.42;
     if(lane){const across=lane==="x"?pz:px;
       if(Math.abs(across)<0.13&&rnd(i,3)<0.5)continue;                          /* worn thin down the lane */
       if(lane==="x")pz*=1.1;else px*=1.1;}                                      /* banked either side of it */
     const r=Math.min(1,Math.hypot(px,pz)/0.42);
-    parts.push({s:"sph",x:ox+px,y:0.014+H*(1-r*r)*(0.55+rnd(i,4)*0.45),z:oz+pz,
-      r:0.058+rnd(i,5)*0.03,sx:1.25,sy:0.26,sz:0.8,ry:rnd(i,6)*3.1416,rx:(rnd(i,7)-0.5)*0.5,
-      c:P[1+Math.min(4,Math.floor((1-r)*4.2+rnd(i,8)*1.3))]});}
-  for(let i=0;i<3;i++){const a=rnd(i,11)*6.2832,t=rnd(i,12)*0.5;                /* the heads that never broke up */
-    meshMarigold(parts,ox+Math.cos(a)*t*0.34,0.03+H*0.72+rnd(i,13)*0.03,oz+Math.sin(a)*t*0.34,
-      0.055+rnd(i,14)*0.012,P,(x*3+y*7+i)|0,1+(i%2),0);}
-  for(let i=0;i<7;i++){const a=rnd(i,21)*6.2832,rr=0.44+rnd(i,22)*0.055;        /* and the ones that got away */
-    parts.push({s:"sph",x:Math.cos(a)*rr,y:0.012,z:Math.sin(a)*rr,r:0.048,sx:1.25,sy:0.2,sz:0.8,ry:rnd(i,23)*3.1416,c:P[1+(i%3)]});}
+    pair(ox+px,0.014+H*(1-r*r)*(0.55+rnd(i,4)*0.45),oz+pz,0.058+rnd(i,5)*0.03,1+Math.min(4,Math.floor((1-r)*4.2+rnd(i,8)*1.3)));}
+  for(let i=0;i<7;i++){const a=rnd(i,21)*6.2832,rr=0.44+rnd(i,22)*0.055;pair(Math.cos(a)*rr,0.012,Math.sin(a)*rr,0.048,1+(i%3));}      /* the ones that got away */
+  for(let i=0;i<34;i++){const a=turn(i,71)*6.2832,q=Math.sqrt(turn(i,72))*0.33,k=2+Math.floor(turn(i,73)*2.6);                         /* over the middle, where the damp would show */
+    mariLeaf(parts,MARI_PETAL,ox+Math.cos(a)*q,0.03+0.12*(1-q/0.36),oz+Math.sin(a)*q,turn(i,74)*6.2832,(turn(i,75)-0.5)*0.5,0.105,1.35,1.1,P[Math.min(5,k+1)],P[k-1],{heaped:true});}
+  [[-0.06,0.05],[0.12,-0.04]].forEach(([a,b],i)=>mariHead(parts,ox+a+(turn(i,61)-0.5)*0.08,0.185,oz+b+(turn(i,62)-0.5)*0.08,0.085,P,x*3+y*7+i,1+i%2)); /* the heads that never broke up */
   return parts;};
 
 /* THE POTTED PLANT. Twenty of them, every one the same picture until tonight (docs/BEAUTIFY.md,
