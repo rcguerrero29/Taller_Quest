@@ -2,7 +2,7 @@
 /* LEARNING, TURNED ON BY THE PLAYER — the check (engine/learn.js, and the one gate engine/engine.js asks; mq-v405).
 
    Run alone: `node test/lib/learn.js` asks the rules, in plain node; `--index <shell>` asks the browser half too (`--only gate`, or plain, card, pages, start, asks one part of it). The browser half
-   is also called from test/engine.smoke.js, in the part `rest`. Every lesson, room and person here is this check's own.
+   is also called from test/engine.smoke.js, in the part `street`. Every lesson, room and person here is this check's own.
 
    IN PLAIN NODE. The rules are cut out of engine/learn.js between its two marks:
    a. A SOUND TABLE PASSES, whole, before anything bad is asked, and comes back as it was written, frozen all the way down.
@@ -35,7 +35,7 @@
       a row, for no map shows it.
    13. START puts him in the lesson's own room, on open floor beside its person and facing them, the page open and the room in view: from another
       place, from across the room, from the middle of a step, from a shutting door, and from the motorbike, which is left where it shuts nothing.
-      Beside them already, he does not move. Full screen stays.
+      Beside them already, he does not move. Full screen stays. A game with no 3D camera has no motorbike, and a line says it was not asked.
    14. SHOW ON THE MAP puts the page away and opens the map with its flag where the lesson is; nobody is moved, and the flag goes when he is there.
 
    PLANTED: see the foot of this file. */
@@ -329,11 +329,17 @@ async function startHalf(H, F) { const say = m => F.push(m);
   { const m = await put(() => { document.getElementById('mapbtn').hidden = true; document.getElementById('mapov').hidden = true; learnTongue(); docOpen(LRPLACES); const n = document.querySelectorAll('#docBody [data-lesson] button').length; document.getElementById('docClose').click(); const a = document.getElementById('learnBtn').getBoundingClientRect(), b = document.getElementById('fsbtn').getBoundingClientRect(); return [n, Math.round(b.left - a.right)]; }); if (m[0] || m[1] < 0 || m[1] > 12) say('with no map button, ' + m[0] + ' rows offer the map, and the Learn button is ' + m[1] + ' from the next'); }
   clean(F, 'starting,', p); await pp.close();
   /* from the motorbike: left standing where it shuts nothing, and he is off it */
-  { const g = VILLAGE(); g.bike = { world: 'lelane', x: 7, y: 2, turn: 0 }; g.learn.school.order.push('good-morning'); const q = await open(H, { world: g, at: ['lelane', 7, 3] }); await q.pp.evaluate(() => camSet('3d')); await q.pp.waitForFunction(() => typeof T3 !== 'undefined' && T3 && !T3.fail && window.THREE && T3.group, null, { timeout: 90000 }).catch(() => {});
+  { const g = VILLAGE(); g.bike = { world: 'lelane', x: 7, y: 2, turn: 0 }; g.learn.school.order.push('good-morning'); const q = await open(H, { world: g, at: ['lelane', 7, 3] });
+    /* A GAME WITH NO 3D CAMERA PARKS NO MOTORBIKE: the engine refuses it by name (BIKEPARK.bad, the rule "camera", engine/engine.js
+       grep "THE MOTORBIKE AT BOOT"), so there is none to start from; that is said aloud. It is taken for that only where the pack's
+       own CAMERAS leaves "3d" out: refused under any other rule, or in a game that has the camera, it is asked for below, and is red */
+    const none = await q.pp.evaluate(() => { const cams = typeof CAMERAS !== 'undefined' && Array.isArray(CAMERAS) ? CAMERAS : null; return BIKEPARK.bad.map(f => f.rule).join() === 'camera' && !bikeAt() && !!cams && !cams.includes('3d') ? cams.join(' and ') : ''; });
+    if (none) console.log('  COUNT-ONLY: learning: starting from the motorbike was not asked here: this game\'s cameras are ' + none + ', and the engine parks no motorbike in a game with no 3D camera');
+    else { await q.pp.evaluate(() => camSet('3d')); await q.pp.waitForFunction(() => typeof T3 !== 'undefined' && T3 && !T3.fail && window.THREE && T3.group, null, { timeout: 90000 }).catch(() => {});
     const on = await q.pp.evaluate(() => { const r = bikeSwap(true); bikeMount(1e9); return r + ' ' + !!bikeRidden(); }); if (on !== 'on true') say('he could not get on the motorbike here, and nothing was asked of starting from it: ' + on);
     else { /* in the lesson's own street: off it, beside its person, the motorbike where it was */
       const s = await q.pp.evaluate(() => { learnSet(true); docOpen(LRSCHOOL); document.querySelectorAll('#docBody [data-lesson] button')[2].click(); const P = bikeAt(), r = [world, px, py, dir, !!bikeRidden(), P.x, P.y].join(); document.getElementById('docClose').click(); px = fx = 7; py = fy = 3; moving = false; warpT = 0; bikeSwap(true); bikeMount(1e9); return r + ' ' + !!bikeRidden(); }); if (s !== 'lelane,4,2,left,false,7,2 true') say('started from the motorbike in the lesson\'s own street: ' + s);
-      const r = await q.pp.evaluate(() => { const b = {}; bikeAt({ x: 4, y: 1, dir: 'up' }); px = fx = 4; py = fy = 1; b.shuts = bikeShuts(4, 1) && !!bikeRidden(); learnSet(true); docOpen(LRSCHOOL); document.querySelectorAll('#docBody [data-lesson] button')[1].click(); const P = bikeAt(); b.ridden = !!bikeRidden(); b.at = [world, px, py].join(); b.bike = [P.world, P.x, P.y].join(); world = 'lelane'; b.still = bikeShuts(P.x, P.y); b.again = !!bikeRidden(); world = 'leclinic'; return b; }); if (!r.shuts) say('the motorbike shut nothing here, so nothing was asked of leaving it'); if (r.ridden || r.again || r.at !== 'leclinic,3,1' || r.still || !/^lelane,/.test(r.bike) || r.bike === 'lelane,4,1') say('started from the motorbike in front of a door: ' + J(r)); }
+      const r = await q.pp.evaluate(() => { const b = {}; bikeAt({ x: 4, y: 1, dir: 'up' }); px = fx = 4; py = fy = 1; b.shuts = bikeShuts(4, 1) && !!bikeRidden(); learnSet(true); docOpen(LRSCHOOL); document.querySelectorAll('#docBody [data-lesson] button')[1].click(); const P = bikeAt(); b.ridden = !!bikeRidden(); b.at = [world, px, py].join(); b.bike = [P.world, P.x, P.y].join(); world = 'lelane'; b.still = bikeShuts(P.x, P.y); b.again = !!bikeRidden(); world = 'leclinic'; return b; }); if (!r.shuts) say('the motorbike shut nothing here, so nothing was asked of leaving it'); if (r.ridden || r.again || r.at !== 'leclinic,3,1' || r.still || !/^lelane,/.test(r.bike) || r.bike === 'lelane,4,1') say('started from the motorbike in front of a door: ' + J(r)); } }
     clean(F, 'from the motorbike,', q); await q.pp.close(); }
 }
 
@@ -377,4 +383,6 @@ if (require.main === module) (async () => { const F = nodeHalf(), args = process
    · every lesson on the school's page; Copy never back; the page left in the old language; a lesson's words written as markup.
    · the motorbike left before the door; he is still on the motorbike, GREEN until a lesson was started in the street he rode in; put on the
      first square found; a shutting door not let go of; moved though he is beside her; a button for the map with no map button; the flag
-     beside the person and not on them. */
+     beside the person and not on them.
+   · where the motorbike is not asked for (the plain gauge, two flat cameras): the engine refusing it for want of a 3D camera in the gauge in
+     3D, and in Meridian, which lists no cameras; and, in the plain gauge, refusing it under another rule. Each is red, not passed over. */
