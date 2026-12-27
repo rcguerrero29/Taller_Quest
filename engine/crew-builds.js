@@ -83,6 +83,7 @@ function crewPart(p,at){crewIs(p,at);
   if(CREWSHAPES.indexOf(p.s)<0)crewNo("shape",at+" is "+crewShow(p.s)+", not one of "+CREWSHAPES.join(", "));
   ["c","cb"].forEach(k=>{if((k==="c"||p[k]!==undefined)&&!(typeof p[k]==="string"&&/^#[0-9A-Fa-f]{6}$/.test(p[k])))crewNo("colour",at+" has "+k+" "+crewShow(p[k])+", not #rrggbb");});
   Object.keys(p).forEach(k=>{const kind=PARTKEYS[k],v=p[k];if(kind==="shape"||kind==="colour")return;
+    if(kind==="leaf")crewNo("key",at+" says "+k+", which leaf shape it is, and a crew builds with none");
     if(typeof v!=="number")crewNo("kind",at+" has "+k+" "+crewShow(v)+", not a number");
     if((kind==="size"||kind==="stretch")&&!(v>0&&v<=CREWMAX.size))crewNo("size",at+" has "+k+" "+v+", and a size is above 0 and at most "+CREWMAX.size);
     if(kind==="angle"&&!(Math.abs(v)<=CREWMAX.turn))crewNo("size",at+" has "+k+" "+v+", and an angle is within "+CREWMAX.turn+" either way");
