@@ -170,7 +170,7 @@ function learnTrail(id){const t=LR.trails.get(id);LR.trails.delete(id);return t|
 function learnPage(id){const p=lrPageOf(id),l=p&&LR.own.get(p),k=l&&LR.pages.get(l.id);if(!k)return id;LR.pages.delete(l.id);return p===lrPages(l)[0]?k:id;}
 const lrLesson=()=>{const p=lrPageOf(docCur);return p===null?null:LR.own.get(p)||null;};
 function lrWhere(){const l=lrLesson(),p=lrPageOf(docCur),N=typeof MO!=="undefined"?MO.now:null,w={};
-  if(N&&(l||LR.parted.has(docDef(docCur))))w.scene=[N.m.id,N.trail.slice()];if(l&&p!==lrPages(l)[0])w.page=[l.id,p];return w;}
+  if(N&&(l||LR.parted.has(docDef(docCur))))w.scene=[N.m.id,{trail:N.trail.slice(),took:N.took.slice()}];if(l&&p!==lrPages(l)[0])w.page=[l.id,p];return w;}
 function lrKeep(w){if(w.scene)LR.trails.set(w.scene[0],w.scene[1]);if(w.page)LR.pages.set(w.page[0],w.page[1]);}
 function lrLeave(){const open=!$("reader").hidden;lrKeep(open?lrWhere():LR.left);
   if(open&&(lrLesson()||docCur===LRSCHOOL||docCur===LRPLACES))$("docClose").click();LR.left={};}

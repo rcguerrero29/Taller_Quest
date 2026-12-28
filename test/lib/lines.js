@@ -200,6 +200,8 @@ function nodeHalf() {
   rules.filter(r => !P.some(p => p[0] === r)).forEach(r => F.push('no plant asks the rule ' + r));
   P.forEach(([rule, what, plant, goes]) => { let r; try { r = ask(g => { plant(g); }); } catch (e) { F.push(what + ': the rules threw, ' + e.message); return; }
     if (r.said.length !== 1 || r.said[0].rule !== rule) F.push(what + ' was to be refused once, under ' + rule + ', and was said: ' + (said(r) || 'nothing'));
+    /* one that throws as it is read can be told no more than that; any other is told what is wrong */
+    if (r.said.some(s => / could not be read$/.test(s.msg)) && !/ (thrown|throws|proxy)/.test(what)) F.push(what + ' is refused, and whoever wrote it is told only that it could not be read');
     if (r.said.some(s => (s.rule + ': ' + s.msg).length > 160)) F.push(what + ' is said in more letters than a warning keeps');
     const got = r.lines.map(l => l.id).join(), page = id => { const s = r.sets.find(q => q.id === id); return s ? s.lines.join() : 'no page'; }, less = all.filter(i => i !== 'bread');
     if (goes === 'line' && (got !== less.join() || page('first') !== first.filter(i => i !== 'bread').join() || page('odd') !== odd)) F.push(what + ': that line was to go alone, and what is left is ' + got + ' with the pages ' + page('first') + ' and ' + page('odd'));
@@ -534,9 +536,9 @@ if (require.main === module) (async () => {
    for …" in a pack that reads a record of its own as it opens, and nothing planted there is green; where the policy lets it reach
    none, it is red as refused by the page's content rules.
    PLANTED AGAIN (2026-12-28, a line taken apart, mq-v411, 20 faults in the rules, each alone in a copy outside the repository). Red first on the engine as it was, which has no
-   such key: every sentence of this half. Then each refusal taken out, a limit one more or one less, the letters compared with their full stops, the writing alone compared, or the sound alone: each red but one. A piece
+   such key: every sentence of this half. Then each refusal taken out, a limit one more or one less, the letters compared with their full stops, the writing alone compared, or the sound alone: each red. A piece
    that is a full stop alone, a sound with a mark in it and a sound too long were FIRST GREEN, refused by the comparison with the line, until each was written so that the comparison holds.
-   · GREEN and rightly: pieces that are one word and no list. The next line cannot read them, and they are refused under the same rule.
+   Pieces that are one word and no list were FIRST GREEN too, refused under the same rule and told only that they could not be read, until every refusal but of what throws was asked to say what is wrong.
    PLANTED AGAIN (2026-12-28, 7b, mq-v409, 33 faults in engine/lines.js, each alone in a copy outside the repository, every one red in
    its own sentence). Red first with the engine as it was, 56 lines. Then: said at 6 seconds, and at 2; never given up, and at 8; no least
    time, one of 60 ms a letter, one longer for the slower pace, one always counted from the press; an end with no start taken for heard;

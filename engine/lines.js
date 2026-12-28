@@ -185,8 +185,10 @@ const lnLearning=()=>typeof LR!=="undefined"&&LR.on===true;
 function lnOpener(l,who,css){if(!l.pieces||typeof piecesOpen!=="function")return null;lnOpens();const t=PCSAY[lnTongue()].open,b=lnEl("button",Object.assign({},css,{background:"transparent",color:"inherit",display:lnLearning()?"":"none"}),t);
   b.type="button";b.className="dbtn";b.dataset.pieces=l.id;b.setAttribute("aria-label",t+": "+l.mean[lnTongue()]);b.addEventListener("click",()=>piecesOpen(l,b));LN.opens.set(b,who||"");return b;}
 const lnOpens=()=>LN.opens.forEach((who,b)=>{if(!b.isConnected)LN.opens.delete(b);});
-/* Learning was turned on or off (learnSet, engine/learn.js, which has put a page of pieces away before this). Turned off, the voice stops, whatever page it speaks from */
-function lnLearn(on){if(!on)lnStop();lnOpens();LN.opens.forEach((who,b)=>{b.style.display=on?"":"none";});}
+/* Learning was turned on or off (learnSet, engine/learn.js, which has put a page of pieces away before this). Turned off, the voice stops, whatever page it speaks from.
+   A scene's open step is written again where it stands, for the line he chose is on it only while learning is on (moChosen, engine/moments.js), and a voice it was speaking with goes too */
+function lnLearn(on){const N=typeof MO!=="undefined"&&MO.now,scene=N&&N.box.isConnected&&!$("reader").hidden;if(!on||scene)lnStop();
+  lnOpens();LN.opens.forEach((who,b)=>{b.style.display=on?"":"none";});if(scene)moDraw(false,"as they are");}
 
 /* ---- ONE LINE, on any page the reader opens ---- */
 const lnEl=(tag,css,txt)=>{const e=document.createElement(tag);Object.assign(e.style,css||{});if(txt!==undefined)e.textContent=txt;return e;};
@@ -238,12 +240,13 @@ function lnSmall(box,l,o){o=o||{};const S=lnS(),me=lnTongue();box.dataset.line=l
   const row=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"4px 10px",alignItems:"flex-start"}),said=lnPieces(l,"2.5 1 0px","3px 9px","16px","1.3","12.5px","1.3");
   const side=lnEl("div",{flex:"1 1 0px",maxWidth:"100%",boxSizing:"border-box",overflowWrap:"break-word",borderLeft:"3px solid #C2A15A",paddingLeft:"8px",fontSize:"14px",lineHeight:"1.3",fontFamily:"'IBM Plex Sans',sans-serif"}),mean=lnEl("div",{},l.mean[me]+(o.more?": "+o.more:""));
   mean.dataset.mean="";side.append(mean);row.append(said,side);const tell=lnEl("div",{fontSize:"13px",lineHeight:"1.4",fontFamily:"'IBM Plex Sans',sans-serif"});tell.setAttribute("role","status");
-  /* with an action the buttons have a row of their own; with none, Listen stands at the end of the line's */
-  const keys=o.act?lnEl("div",{display:"flex",gap:"8px",alignItems:"stretch",marginTop:"6px"}):row;
+  /* with an action the buttons have a row of their own; with none, Listen stands at the end of the line's, and the button to its pieces under it, in a pile that takes no
+     room while it is empty */
+  const keys=o.act?lnEl("div",{display:"flex",gap:"8px",alignItems:"stretch",marginTop:"6px"}):row,pile=!o.act&&!o.whole&&!!l.pieces,css=pile?Object.assign({},LNASIDE,{flex:"none",margin:"0 0 0 10px"}):LNASIDE;
   if(o.act){const b=lnEl("button",Object.assign({},LNKEY,{flex:"1 1 auto",padding:"5px 12px",textAlign:"left"}),o.act);b.type="button";b.className="dbtn";b.dataset.act="";b.addEventListener("click",()=>o.run());keys.append(b);}
-  const open=o.whole?null:lnOpener(l,o.who,LNASIDE);if(open)keys.append(open);let hear=null,note=null;
+  const open=o.whole?null:lnOpener(l,o.who,css),at=pile?lnEl("div",{display:"flex",flexDirection:"column",gap:"6px",marginLeft:"-10px"}):keys;if(pile)keys.append(at);if(open)at.append(open);let hear=null,note=null;
   if(!o.word||l.tone!=="polite")box.append(tone);box.append(row);if(o.act)box.append(keys);box.append(tell);
-  lnPut({box,learn:l.learn,show:(voice,alone)=>{lnTell(tell,"");if(hear)hear.remove();hear=voice?lnHear(l,l.mean[me],tell,LNASIDE):null;if(hear)keys.append(hear);
+  lnPut({box,learn:l.learn,show:(voice,alone)=>{lnTell(tell,"");if(hear)hear.remove();hear=voice?lnHear(l,l.mean[me],tell,css):null;if(hear)at[pile?"prepend":"append"](hear);
     if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});}
 /* a line or a page asked for by a name nobody wrote: said once, and the player reads a sentence and not a hole */
 const lnLost=(what,id)=>{mqwarn("lines","id: a page asks for the "+what+" "+lnShow(id)+", which is not there",true);return {note:lnS().lost};};
