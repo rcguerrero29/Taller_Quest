@@ -296,11 +296,17 @@ function findChromium() {
     /* a page that is a lesson's stays shut while learning is off, which is how everybody starts: those are asked with learning on, and so is every other page again, for it may have a part that is a lesson's */
     { const builds = (id, how) => { let s = null; try { s = docSections(id); } catch (e) { P.push("document '" + id + "' throws" + how + ': ' + e.message); return; }
         if (!Array.isArray(s)) P.push("document '" + id + "' does not build" + how); };
-      const all = Object.keys(DC()), shut = all.filter(id => typeof lessonShut === 'function' && lessonShut(id));
+      /* which pages are a lesson's is read off the pack's own table here, never taken from the gate: its id, the page it opens and its other pages, and the same page kept under a second name too. A page
+         shut that no lesson names is a red. A pack with no table, or one whose table cannot be read, names no page, so there any page shut is one; a lesson that cannot be read is passed over, and the rest are read */
+      const mine = new Set(), at = (o, k) => { try { const d = Object.getOwnPropertyDescriptor(o, k); return d && d.value; } catch (e) { return undefined; } };
+      let table = null; try { table = LEARN; } catch (e) {}
+      const list = at(table, 'list'); (Array.isArray(list) ? list : []).forEach((_, i) => { const l = at(list, i); [at(l, 'id'), at(l, 'opens')].concat(at(l, 'pages')).forEach(k => { const d = typeof k === 'string' && at(DC(), k); if (d) mine.add(d); }); });
+      const all = Object.keys(DC()), shut = all.filter(id => typeof lessonShut === 'function' && lessonShut(id)), lessons = shut.filter(id => mine.has(DC()[id]));
+      shut.filter(id => !lessons.includes(id)).forEach(id => P.push("document '" + id + "' is no lesson's, and it is shut while learning is off"));
       all.filter(id => !shut.includes(id)).forEach(id => builds(id, ''));
-      if (shut.length && typeof learnSet !== 'function') P.push('the pages of lessons (' + shut.join(', ') + ') could not be asked to build: learning cannot be turned on here');
-      else if (shut.length) { learnSet(true); try { all.forEach(id => builds(id, ' with learning on')); } finally { learnSet(false); }
-        P.push('COUNT-ONLY: ' + (all.length - shut.length) + ' pages built with learning off; ' + shut.length + ' are lessons\' and stay shut then, and with learning on all ' + all.length + ' were asked'); } }
+      if (lessons.length && typeof learnSet !== 'function') P.push('the pages of lessons (' + lessons.join(', ') + ') could not be asked to build: learning cannot be turned on here');
+      else if (lessons.length) { learnSet(true); try { all.forEach(id => builds(id, ' with learning on')); } finally { learnSet(false); }
+        P.push('COUNT-ONLY: ' + (all.length - shut.length) + ' pages built with learning off; ' + lessons.length + ' are lessons\' and stay shut then, and with learning on all ' + all.length + ' were asked'); } }
     (typeof READS !== 'undefined' ? READS : []).forEach(rd => {
       if (!WORLDS[rd.world]) { P.push('READ in a missing world ' + rd.world); return; }
       if (!docDef(rd.doc)) P.push("READ at " + rd.world + ' (' + rd.x + ',' + rd.y + ") names a missing document '" + rd.doc + "'"); });
