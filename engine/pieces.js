@@ -81,7 +81,9 @@ function pcRow(box,l,i){const p=l.pieces[i],me=lnTongue(),alone={learn:l.learn,s
   let hear=null;return voice=>{lnTell(tell,"");if(hear)hear.remove();hear=voice?lnHear(alone,p.mean[me],tell,LNASIDE):null;if(hear){hear.dataset.hear="";tell.before(hear);}};}
 
 /* Closed with the reader, or written over by another page: it is forgotten. And ONE PRESS, ONE PAGE: the second click of a double click that opened this page, or put it
-   away, lands on whatever is there now, a piece, a Listen or another line's button, and is no press of his (a scene asks the same of its own; engine/moments.js) */
+   away, lands on whatever is there now, a piece, a Listen or another line's button, and is no press of his (a scene asks the same of its own; engine/moments.js). Nor is a key still held
+   down: Enter would press the button the keyboard is on by then, and Escape close the page he went back to (engine/engine.js) */
 (()=>{const R=$("reader"),see=new MutationObserver(()=>{if(PC.now&&(R.hidden||!PC.now.box.isConnected))pcAway();});
   see.observe(R,{attributes:true,attributeFilter:["hidden"]});see.observe($("docBody"),{childList:true});
-  R.addEventListener("click",e=>{if(e.detail>1&&PC.turned){e.preventDefault();e.stopPropagation();}else PC.turned=false;},true);})();
+  R.addEventListener("click",e=>{if(e.detail>1&&PC.turned){e.preventDefault();e.stopPropagation();}else PC.turned=false;},true);
+  R.addEventListener("keydown",e=>{if(e.repeat&&PC.turned&&e.key==="Enter")e.preventDefault();},true);})();

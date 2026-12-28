@@ -179,6 +179,7 @@ function nodeHalf() {
     ['text', 'a piece that is a full stop alone', g => { L(g).pieces.push(piece('。', '.', 'x', 'x', 'x', 'x')); }, 'line'],
     ['text', 'a piece of 17 letters', g => { L(g).pieces[0].writing = 'パ'.repeat(17); }, 'line'],
     ['text', 'a piece with no sound', g => { delete L(g).pieces[0].sound; }, 'line'],
+    ['text', 'a piece whose sound is three full stops, its letters with the next one', g => { L(g).pieces[0].sound = '...'; L(g).pieces[1].sound = 'pan o hitotsu'; }, 'line'],
     ['text', 'a piece whose sound is not in Latin letters', g => { L(g).pieces[0].sound = 'ぱんを'; }, 'line'],
     ['text', 'a piece whose sound has a mark no sound is written with', g => { L(g).pieces[0].sound = 'pan (o)'; }, 'line'],
     ['text', 'a piece whose sound has 42 letters, two parts in one', g => { L(g).parts = [['パンを', 'p'.repeat(21)], ['ください。', 'q'.repeat(21)]]; L(g).pieces = [piece('パンをください', 'p'.repeat(21) + 'q'.repeat(21), 'x', 'x', 'x', 'x')]; }, 'line'],

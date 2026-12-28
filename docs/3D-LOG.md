@@ -2620,7 +2620,9 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **What is heard.** The whole line keeps its Listen, each piece has one, and all of them are one button in the code (`lnHear`) and one way to speak (`lnSpeak`), with its sentence for a press that brings no sound. The Sound switch is kept as the learning switch is: the letter `1` under the
   pack's prefix and `pieces`, nothing while it is off. With the switch left on and no voice on the device, a press on a piece does nothing.
 - **The line he chose.** While learning is on, the page after a choice shows it before what anybody says next, and says neither right nor wrong. Two choices may lead to one step, so a scene now keeps which was pressed beside the steps walked to, and so does the place kept when learning is turned off.
-- **Checked.** `test/lib/lines.js`: 27 bad lines taken apart, each red on the engine before. `test/lib/pieces.js`, new: a sentence for each thing asked, in a browser, all but two red on the engine with the empty functions.
+- **After an independent reading (the same day).** On a device with no voice, the language changed with the pieces open lost the scene its sentence about that: each page now asks only itself whether it has said it. Escape held down went back and then closed the page too, and
+  Enter held on the button opened and closed the pieces: a key held is one press. A piece's sound needs a letter, as its writing does. And the check now opens the pieces, and turns learning on and off, in the middle of a walk.
+- **Checked.** `test/lib/lines.js`: 28 bad lines taken apart, each red on the engine before. `test/lib/pieces.js`, new: a sentence for each thing asked, in a browser, all but two red on the engine with the empty functions.
 
 ### 2026-12-28 · in a scene of choices, people walk to their places (mq-v410)
 

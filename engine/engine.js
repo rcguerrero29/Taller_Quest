@@ -9151,7 +9151,7 @@ window.addEventListener("keydown",e=>{
      from under it and left the panel (mq-v396). A page that covers the view is over the panel, and goes first as it always did */
   if(e.key==="Escape"&&kitBeside()){const w=panelWayOut(topPanel());if(w){e.preventDefault();w.click();return;}}
   /* Escape puts the paper down, wherever you have scrolled to */
-  if(e.key==="Escape"&&!$("reader").hidden){e.preventDefault();if(typeof piecesBack==="function"&&piecesBack())return;$("docClose").click();return;}   /* but a line open in pieces goes back to the page it was opened from (engine/pieces.js) */
+  if(e.key==="Escape"&&!$("reader").hidden){e.preventDefault();if(typeof piecesBack==="function"&&(e.repeat&&PC.turned||piecesBack()))return;$("docClose").click();return;}   /* but a line open in pieces goes back to the page it was opened from, and the same press held down goes no further (engine/pieces.js) */
   /* Rosa 4: and it leaves a panel, the way it does in every other program. Only a panel that
      ALREADY has a way out — a chooser you are meant to answer (the language at first boot) has
      none on purpose, and keeps you in it. */

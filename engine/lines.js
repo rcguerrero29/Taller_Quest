@@ -82,7 +82,7 @@ const lnLatin=(t,at)=>{if(!/^[\p{Script=Latin}\p{M}0-9 '’.,;:!?¡¿…-]+$/u.t
 function lnPiecesOK(l,at){const P=lnIsList(l.pieces,at+"'s pieces");if(P.length<1||P.length>LNMAX.pieces)lnNo("count",at+" is taken apart in "+P.length+", and it is 1 to "+LNMAX.pieces);
   P.forEach((p,i)=>{const a=at+", taken apart, "+(i+1);lnIs(p,a);lnOnly(p,LNKEYS.piece,a);
     lnText(p.writing,LNMAX.writing,a+"'s writing");if(!lnLetters(p.writing))lnNo("text",a+"'s writing has no letter in it");
-    lnText(p.sound,LNMAX.sound,a+"'s sound");lnLatin(p.sound,a);if(p.say!==undefined)lnText(p.say,LNMAX.say,a+"'s say");
+    lnText(p.sound,LNMAX.sound,a+"'s sound");lnLatin(p.sound,a);if(!lnLetters(p.sound))lnNo("text",a+"'s sound has no letter in it");if(p.say!==undefined)lnText(p.say,LNMAX.say,a+"'s say");
     lnWords(p.mean,LNMAX.means,a+"'s meaning");lnWords(p.does,LNMAX.does,a+"'s does");});
   [["writing",0],["sound",1]].forEach(([k,n])=>{const got=lnLetters(P.map(p=>p[k]).join("")),want=lnLetters(l.parts.map(p=>p[n]).join(""));
     if(got!==want)lnNo("text",at+", taken apart, has the "+k+" "+lnShow(got)+", and the line's own is "+lnShow(want));});}
@@ -194,9 +194,11 @@ function lnLearn(on){const N=typeof MO!=="undefined"&&MO.now,scene=N&&N.box.isCo
 const lnEl=(tag,css,txt)=>{const e=document.createElement(tag);Object.assign(e.style,css||{});if(txt!==undefined)e.textContent=txt;return e;};
 const LNFACE={ja:'"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",IPAGothic,sans-serif',es:"'IBM Plex Sans',sans-serif",en:"'IBM Plex Sans',sans-serif"};
 /* A card is put on a page and asked again whenever the voices change, for the browser may hand over its list late. Only its
-   buttons and the one sentence come and go; the words stay as they are, and where the voice is as it was nothing is touched. */
+   buttons and the one sentence come and go; the words stay as they are, and where the voice is as it was nothing is touched.
+   Whether the page has said the sentence is asked of that page alone: a line open in pieces (engine/pieces.js) stands over a page that
+   is hidden and may be written again meanwhile, and what one of the two says is not read on the other. */
 function lnPut(card){LN.cards.forEach(c=>{if(!c.box.isConnected)LN.cards.delete(c);});
-  const told=[...LN.cards].some(c=>c.learn===card.learn);LN.cards.add(card);card.voice=!!lnVoice(card.learn);card.show(card.voice,!card.voice&&!told);}
+  const page=c=>c.box.closest("[data-taken]"),told=[...LN.cards].some(c=>c.learn===card.learn&&page(c)===page(card));LN.cards.add(card);card.voice=!!lnVoice(card.learn);card.show(card.voice,!card.voice&&!told);}
 function lnAgain(){const told=new Set();LN.cards.forEach(c=>{if(!c.box.isConnected){LN.cards.delete(c);return;}
     const v=!!lnVoice(c.learn);if(v!==c.voice){c.voice=v;c.show(v,!v&&!told.has(c.learn));}told.add(c.learn);});
   if(LN.now&&!LN.now.btn.isConnected)lnStop();}
