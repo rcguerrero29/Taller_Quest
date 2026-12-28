@@ -26,21 +26,21 @@ const FNSAY=Object.freeze({
   en:{play:"Play with it",title:"Find the piece",again:"See the pieces again",yes:"Yes, this is the piece.",no:"This is not the one. You can try again.",how:"Any piece you press tells you what it means."},
   es:{play:"Jugar con ella",title:"Encuentra la parte",again:"Ver las partes otra vez",yes:"Sí, esta es la parte.",no:"No es esta. Puedes intentarlo otra vez.",how:"Al presionar cualquier parte se ve qué significa."}});
 
-/* TO BUILD. Each of these is empty, and what stands over it is what it must do. */
+/* The button to the game of line `l`, for pcDraw to put after the last piece, or null for a line with no `find`. It is filled, as the switch is while it is on, for it is the one thing to go on to */
+function findKey(l){if(!l.find)return null;const b=pcKey({display:"block",margin:"14px 0 4px",padding:"9px 22px",fontSize:"14.5px",background:"",color:""},findOpen);b.textContent=FNSAY[lnTongue()].play;b.dataset.play="";return b;}
+/* One page of the box turned to the other, from its top, with the keyboard on the way back: `game`, or null for the pieces. The voice stops, and what was pressed is forgotten both ways. Nothing under the
+   box is touched: not the scene, its clock, or anybody walking */
+function fnTurn(game){if(!PC.now)return;lnStop();PC.now.find=game;pcDraw(true);$("paperScroll").scrollTop=0;}
+function findOpen(){fnTurn({told:-1});}
+function findAgain(){fnTurn(null);}
 
-/* The button to the game of line `l`, for pcDraw to put after the last piece, or null for a line with no `find`. [data-play], in the look of pcKey but filled, for it is the one thing to go on to.
-   Its press is findOpen */
-function findKey(l){return null;}
-/* The game over the page of pieces now open: the voice stops, PC.now.find is new ({told:-1}, whatever was pressed before), the box is written again (pcDraw), from its top, and the keyboard is on the
-   way back, as there. PC.turned is set as piecesOpen sets it, so a second click, or Enter held, presses nothing on the page that comes. Nothing under the box is touched: not the scene, its clock, or anybody walking */
-function findOpen(){}
-/* The page of pieces again, as it was first opened: the voice stops, PC.now.find is gone, and with it what was pressed; the box from its top, and PC.turned, as in findOpen */
-function findAgain(){}
-/* THE PAGE, written into PC.now.box, which pcDraw has emptied. In order: the title, the way back and the line, which stay in view (as pcDraw does it, a low window included); the Sound switch and its
-   sentence; the question; the pieces in a row that wraps; what he is told; the sentence that any press tells; and [data-again]. PC.now.voice, the switch and the one sentence for a device with no voice come and
-   go as on the page of pieces (lnPut). Written again in another language it shows what it showed, `told` too, and says nothing aloud. `focus`, as pcDraw has it */
-function findDraw(focus){}
-/* One press on piece `i`, right or wrong, the first or the tenth: `told` is `i` and [data-told] is written: the piece's writing and sound, what it means and what it does, and FNSAY's `yes` where its writing is
-   `find.piece`, or `no`. It says no more of the answer than that, and changes no other button. While the switch is on and there is a voice the piece is said, by lnSpeak at LNRATE.listen as a
-   row of the page of pieces says it, its own `say` too. A key held down is one press, on a piece and on Listen: Enter's repeats inside [data-finding] are let go by */
+/* THE PAGE, written into PC.now.box, which pcDraw has emptied: what both pages begin with (pcHead), the question, the pieces in a row that wraps, what he is told, that any press tells, and the way to the pieces.
+   Each piece says here only its writing and its sound */
+function findDraw(focus){const N=PC.now,l=N.l,me=lnTongue(),W=FNSAY[me],box=lnEl("div"),add=e=>{box.append(e);return e;};box.dataset.finding=l.id;N.box.append(box);
+  const done=pcHead(box,W.title);add(lnEl("p",{margin:"10px 0",fontSize:"16px",lineHeight:"1.4",fontWeight:"600",fontFamily:PCFACE},l.find.ask[me])).dataset.ask="";
+  const tries=add(lnEl("div",{display:"flex",flexWrap:"wrap",gap:"8px"}));l.pieces.forEach((p,i)=>{const b=pcPiece(l,p,{padding:"6px 12px"},()=>findPress(i));b.dataset.try=i;tries.append(b);});
+  const told=add(lnEl("div",{fontFamily:PCFACE}));told.dataset.told="";told.setAttribute("role","status");
+  add(lnEl("p",{margin:"12px 0",fontSize:"13px",lineHeight:"1.4",opacity:".8",fontFamily:PCFACE},W.how));const again=add(pcKey({display:"block",margin:"0 0 10px"},findAgain));again.textContent=W.again;again.dataset.again="";
+  done(()=>{},focus);}
+/* One press on piece `i`. TO BUILD: `told` is `i` and [data-told] is written; and the piece is said while the switch is on */
 function findPress(i){}
