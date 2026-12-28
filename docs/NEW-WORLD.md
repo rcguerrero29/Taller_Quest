@@ -482,7 +482,9 @@ say it (it is read after "said in"), and `say`, what the voice is handed where i
 `lineBlock("bread")` among its sections. The writing stands on top, each sound under its piece, the meaning to the side
 (below it, only where a long Spanish or English word leaves no room on a narrow phone). Listen
 and Slower come only where the device has a voice of its own for the language (one that would send the words away is never
-used), and speak only on a tap; with no voice the page says so once and the written sound stays. The most: 200 lines, 24 pages,
+used), and speak only on a tap; with no voice the page says so once and the written sound stays. A tap that brings no sound says so
+under the line, and what to do about it (mq-v409): when the voice has not begun after 3 seconds, reports an error, or ends before it
+can have said the line (under 40 ms a letter). A voice that begins late takes those words away; after 10 seconds it is given up. The most: 200 lines, 24 pages,
 40 lines a page, 16 pieces a line, 16 letters a piece, 28 letters a word of a meaning. Letters nobody sees are refused, those that
 come along with text copied from a web page among them. Everything is refused by default: a bad line alone, a bad page alone, each
 said once at boot (`CRIT lines: …`, the first 20 and then how many more), and nothing written in a line is ever run or read as markup. Nothing is kept in the save. Copy
@@ -511,6 +513,7 @@ A step with no choices ends the event; one choice alone may have no line, and th
 Give a word of formal speech to whoever would use it: the page tells the player how formal each line is, and who says it to whom.
 Everything is refused by default: a bad moment alone, once at boot (`CRIT moments: <rule>: …`), and nothing written in one is ever run or read as markup.
 The most: 24 moments, 12 steps, 4 choices a step, 6 lines a step, 6 words on the board, 12 people moved, 6 in the cast; 240 letters told, 80 a question or a button.
+Each line's card has one button, Listen, which turns into Slower once the voice begins; a tap that brought no sound leaves it at Listen (mq-v409).
 People are moved only in how they are drawn, and with the page put away everybody is where he was. Nothing is kept in the save. One press is one step: a double click, or a second click in the same place, does not choose on the next page.
 Say nothing and `engine/moments.js` is not even loaded; declare `MOMENTS` and no `LINES` and it is not loaded either, with one warning (`CRIT moments: line: …`); a pack that declares both and lists its files anywhere must add that file.
 `node test/lib/moments.js` holds every rule to a red, and with `--index` plays one through in a browser.

@@ -19,8 +19,12 @@
    6. THE VOICE: only one on the device itself, in the language learned; Kyoko first, her better voice before the plain one; the
       novelty voices last, and used where there is nothing else. Listen, and a smaller and slower Slower.
    7. NOTHING IS SPOKEN BEFORE A TAP; closing the page, another page over it, hiding the game and leaving it each stop the voice,
-      also after the late end of a line cut short. A voice that has not started after 3 seconds is said on the page and not stopped;
-      one that failed is said at once.
+      also after the late end of a line cut short.
+   7b. NO SOUND IS SAID (mq-v409), in the player's own language and in these words exactly: when the voice has not begun 3 seconds
+      after the press, reports an error, throws, is not there any more, or ends before it can have said the line (40 ms a letter,
+      from its start or, where it told of none, from the press), at both paces. A voice that begins after that takes the words away;
+      one that has not begun after 10 seconds is given up. One sentence at a time on a page; nothing speaks again by itself; no
+      word of it in the game's log or on the device. The clock is this check's own (STAND), so none of it is waited for.
    8. NO VOICE: no button, one sentence, and the written sound stays; voices that arrive late bring the buttons and take the
       sentence away.
    9. NOTHING IS KEPT AND NOTHING IS ASKED FOR: the save and the storage are what they are without lines, nothing is asked of another
@@ -210,10 +214,19 @@ NPCN.en.lnteacher=NPCN.es.lnteacher="Teacher";NPCN.en.lnother=NPCN.es.lnother="O
 `;
 /* the voices standing in for the device's: a speaker that writes down what it is told, starts and ends only when asked to.
    __mute: it says nothing of starting; __late: a line cut short says it ended, a moment later, as browsers do; __fails and
-   __throws: it cannot speak; __quick: a wait of a second or more takes a tenth of it. `old`: a browser that tells of its voices
-   only through onvoiceschanged. */
+   __throws: it cannot speak. `old`: a browser that tells of its voices only through onvoiceschanged.
+   THE CLOCK (2026-12-28): performance.now and every wait of a second or more are this check's. __pass(ms) lets that much time go by at
+   once, each wait that comes due run in its turn; __hold(true) stops the clock in between, so a slow machine adds nothing, and
+   __hold(false) lets it run on. __ends(ms) ends the line after that long, or after as long as a voice takes, a tenth of a second a letter. */
 const STAND = ({ vs, old }) => { const heard = [], evs = {}; let list = vs, now = null; window.__heard = heard; window.__asks = 0;
-  const later = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => later(f, window.__quick && ms >= 1000 ? ms / 10 : ms, ...a);
+  const later = window.setTimeout.bind(window), drop = window.clearTimeout.bind(window), real = performance.now.bind(performance), waits = new Map(); let held = null, skew = 0;
+  const at = () => held === null ? real() + skew : held, run = (id, t) => { waits.delete(id); drop(t.real); t.f(...t.a); }, arm = (id, t) => { t.real = later(() => { if (held === null) run(id, t); }, Math.max(0, t.at - at())); return t.real; };
+  Object.defineProperty(performance, 'now', { value: at, configurable: true });
+  window.setTimeout = (f, ms, ...a) => { if (!(ms >= 1000) || typeof f !== 'function') return later(f, ms, ...a); const t = { f, a, at: at() + ms }, id = arm(0, t); drop(id); waits.set(id, t); arm(id, t); return id; };
+  window.clearTimeout = id => { const t = waits.get(id); if (t) { waits.delete(id); drop(t.real); } else drop(id); };
+  window.__hold = on => { if (on) held = at(); else if (held !== null) { skew = held - real(); held = null; waits.forEach((t, id) => { drop(t.real); arm(id, t); }); } };
+  window.__pass = ms => { const end = at() + ms, to = x => { if (held === null) skew += Math.max(0, x - at()); else held = Math.max(held, x); };
+    for (;;) { const n = [...waits].filter(q => q[1].at <= end).sort((p, q) => p[1].at - q[1].at)[0]; if (!n) break; to(n[1].at); run(...n); } to(end); };
   const V = v => v.map(([name, lang, localService, uri]) => ({ name, lang, localService, voiceURI: uri || name }));
   const S = { getVoices: () => { window.__asks++; return V(list); }, get speaking() { return !!now; },
     speak(u) { if (window.__throws) throw new Error('cannot'); heard.push({ say: u.text, voice: u.voice && u.voice.name, uri: u.voice && u.voice.voiceURI, rate: u.rate, lang: u.lang });
@@ -222,8 +235,14 @@ const STAND = ({ vs, old }) => { const heard = [], evs = {}; let list = vs, now 
   if (old) S.onvoiceschanged = null; else { S.addEventListener = (k, f) => { (evs[k] = evs[k] || []).push(f); }; S.removeEventListener = () => {}; }
   window.__voices = v => { list = v; (evs.voiceschanged || []).forEach(f => f({})); if (S.onvoiceschanged) S.onvoiceschanged({}); };
   window.__starts = () => { if (now && now.onstart) now.onstart({}); };
-  window.__ends = () => { const u = now; now = null; if (u && u.onend) u.onend({}); };
+  window.__ends = ms => { const u = now; if (!u) return; window.__pass(ms === undefined ? [...u.text].length * 100 / u.rate : ms); if (now === u) now = null; if (u.onend) u.onend({}); };
+  window.__breaks = () => { const u = now; now = null; if (u && u.onerror) u.onerror({ error: 'synthesis-failed' }); };
+  window.__stray = () => { if (now && now.onend) now.onend({}); };   /* the line is told it ended, and it goes on */
+  let hushed = null; window.__hush = on => { if (on) { hushed = list; list = []; } else list = hushed; };   /* the list is empty for a moment, and nobody is told */
   Object.defineProperty(window, 'speechSynthesis', { value: S, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; };
+/* what the page says when no sound came, word for word (7b) */
+const SILENT = { en: 'No sound came. Check the volume, and on a phone that it is not on silent, then press Listen again. If it stays silent, quit the browser completely and open it again.',
+  es: 'No se oyó nada. Revisa el volumen y, en un teléfono, que no esté en silencio; luego presiona Escuchar otra vez. Si sigue sin oírse, cierra el navegador por completo y vuelve a abrirlo.' };
 const VOICES = [['Google 日本語', 'ja-JP', false], ['Kyoko (Net)', 'ja-JP', 'true'], ['Kyoko', 'ja-JP'], ['Eddy (Japanese (Japan))', 'ja-JP', true], ['O-Ren', 'ja-JP', true], ['Kyoko', 'ja_JP', true, 'plain.Kyoko'], ['Kyoko (Enhanced)', 'ja-JP', true, 'better.Kyoko'], ['Paulina', 'es-MX', true], ['Java', 'jav-ID', true]];
 const NETONLY = [['Google 日本語', 'ja-JP', false], ['Paulina', 'es-MX', true]];
 const declared = () => { const g = GOOD(), bad = JSON.parse(JSON.stringify(g.lines[1])), getter = JSON.parse(JSON.stringify(g.lines[1])); bad.id = 'markup'; bad.mean.en = '<img src=x onerror=alert(1)>'; getter.id = 'getter'; g.lines.push(bad, getter); g.sets[0].lines.push('markup', 'getter'); return g; };
@@ -302,7 +321,7 @@ function look([L, page, wide, voice]) { const R = [], say = m => R.push(m), J = 
   return R; }
 
 /* 6 to 8 · the voice, in one page; each line of R is a thing wrong */
-async function voice([VS, NET]) { const R = [], say = m => R.push(m), J = JSON.stringify, H = window.__heard, body = document.getElementById('docBody'), tick = () => new Promise(r => setTimeout(r, 30));
+async function voice([VS, NET, SAID]) { const R = [], say = m => R.push(m), J = JSON.stringify, H = window.__heard, body = document.getElementById('docBody'), tick = () => new Promise(r => setTimeout(r, 30));
   if (typeof linesDoc !== 'function') return ['the engine has no linesDoc, so nothing can be heard'];
   const card = id => body.querySelector('[data-line="' + id + '"]'), bt = (id, i) => card(id) && card(id).querySelectorAll('button')[i], spoken = () => H.filter(h => h !== 'stop'), now = () => window.speechSynthesis.speaking;
   const warns = mqLog.filter(e => e.kind === 'lines'); if (window.__ran) say('a getter in a line was run'); if (warns.length !== 2 || warns.some(e => !e.crit || e.n !== 1) || !/^text: line markup/.test(warns[0].msg) || !/^kind: line getter/.test(warns[1].msg)) say('the two bad lines were to be said once each, critical, and the log has ' + J(warns.map(e => [e.n, e.msg])));
@@ -343,20 +362,40 @@ async function voice([VS, NET]) { const R = [], say = m => R.push(m), J = JSON.s
     const f = bt('morning', 0); if (f) { f.focus(); window.__voices(VS.slice()); if (document.activeElement !== f) say('the voices\' list read again took the keyboard\'s place away'); } }
   /* a page or a line nobody wrote */
   docOpen('lnlost'); if (!body.textContent.trim() || /undefined|null/.test(body.textContent)) say('a page of lines that are not there shows ' + J(body.textContent)); if (mqLog.filter(e => e.kind === 'lines').length !== 4) say('a page and a line nobody wrote are not each said');
-  /* 7 · a voice that never starts */
-  docOpen('lnfirst'); window.__mute = true; const t0 = body.textContent; bt('bread', 0).click(); await new Promise(r => setTimeout(r, 3400)); if (body.textContent === t0 || !/sound/i.test(card('bread').querySelector('[role=status]').textContent)) say('a voice that never started is not said on the page');
-  if (!now()) say('a voice slow to start was stopped before it could speak');
-  window.__starts(); if (body.textContent !== t0) say('a slow voice started and the page still says no sound came'); window.__ends(); if (bt('bread', 0).hasAttribute('aria-busy')) say('a slow voice ended and its line still shows as being spoken');
-  const status = () => card('bread').querySelector('[role=status]').textContent, wait = () => new Promise(r => setTimeout(r, 420)); window.__quick = true;
-  bt('bread', 0).click(); window.__ends(); await wait(); if (status()) say('a line that ended without a word of its start is said to have made no sound');
-    bt('bread', 0).click(); bt('rain', 0).click(); await wait(); if (status()) say('a line cut short before it began says no sound came, though another took its place'); window.__ends();
-  window.__mute = false; bt('bread', 0).click(); await wait(); if (!now() || status()) say('a line longer than the wait was cut off, or said to have made no sound: ' + J(status())); window.__ends();
-  /* a voice that cannot speak, and one that says so by throwing; then the voices change and the sentence goes */
-  window.__fails = true; bt('bread', 0).click(); if (!/sound/i.test(status()) || bt('bread', 0).hasAttribute('aria-busy')) say('a voice that failed is not said on the page'); window.__fails = false;
-  bt('bread', 0).click(); if (status()) say('the voice spoke and the page still says no sound came'); window.__ends();
-  window.__throws = true; let threw = ''; const onerr = e => { threw = e.message; e.preventDefault(); }; window.addEventListener('error', onerr); bt('bread', 0).click(); window.removeEventListener('error', onerr); window.__throws = false; if (threw || !/sound/i.test(status())) say('a voice that throws is not said on the page' + (threw ? ', and it broke the tap: ' + threw : ''));
-  window.__voices(NET); if (status()) say('the voices went, and the page still says to check the volume and tap again'); window.__voices(VS); window.__quick = false;
-  bt('bread', 0).click(); if (body.textContent !== t0) say('the voice started and the page still says no sound came'); window.__ends(); document.getElementById('docClose').click();
+  /* 7b · no sound, and the page says so. The line bread is 11 letters for the voice: 440 ms is the least it can take */
+  window.__hold(true); const pass = window.__pass, starts = window.__starts, ends = window.__ends, st = (id = 'bread') => card(id).querySelector('[role=status]').textContent, busy = (id, i) => bt(id, i).hasAttribute('aria-busy'), kept = () => J([mqLog, Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])]), kept0 = kept();
+  const FLOOR = [...'パンをひとつください。'].length * 40, fresh = () => { document.getElementById('docClose').click(); docOpen('lnfirst'); window.__mute = window.__fails = window.__throws = false; };
+  for (const l2 of ['en', 'es']) { lang = l2; const no = SAID[l2], at = 'in ' + l2 + ', ', is = (want, what) => { if (st() !== want) say(at + what + (want ? ' is to be said on the page as ' + J(want) + ', and the page says ' + J(st()) : ' and the page still says ' + J(st()))); };
+    for (const i of [0, 1]) { const how = i ? 'the slower line ' : 'the line '; fresh();
+      /* never begins: told at 3 seconds from the press, let be until 10, then given up */
+      window.__mute = true; bt('bread', i).click(); if (!busy('bread', i)) say(at + how + 'does not show that it is being waited for'); pass(2999); if (st()) say(at + how + 'is said to have made no sound before 3 seconds are up'); pass(1); is(no, how + 'that has not begun after 3 seconds');
+      if (busy('bread', i)) say(at + how + 'still shows as being spoken beside the words that no sound came'); if (!now()) say(at + how + 'was stopped at 3 seconds, and a voice slow to load could still begin');
+      /* begins late: the words go, and it shows as spoken again until it ends */
+      pass(4000); starts(); is('', how + 'began late,'); if (!busy('bread', i)) say(at + how + 'began late and does not show as being spoken'); pass(5000); if (!now()) say(at + how + 'began late and was cut off'); ends(); is('', how + 'began late and ended,'); if (busy('bread', i)) say(at + how + 'began late, ended, and still shows as being spoken');
+      { const n = spoken().length; bt('bread', i).click(); pass(9999); if (!now()) say(at + how + 'was given up before 10 seconds'); pass(1); if (now()) say(at + how + 'that has not begun after 10 seconds is not given up, and may start long after the player has moved on'); is(no, how + 'given up after 10 seconds'); starts(); pass(60000); if (spoken().length !== n + 1) say(at + 'after no sound came, something spoke with no press'); }
+      /* begins and ends too soon, and just not too soon */
+      fresh(); bt('bread', i).click(); ends(FLOOR - 1); is(no, how + 'that ended ' + (FLOOR - 1) + ' ms after it began'); if (busy('bread', i)) say(at + how + 'ended too soon and still shows as being spoken'); pass(60000); is(no, how + 'that ended too soon, a minute later,');
+      fresh(); bt('bread', i).click(); ends(FLOOR); is('', how + 'took ' + FLOOR + ' ms, which is time enough,');
+      /* told of an end that is not its own, it is said and not stopped, and closing the page still stops it */
+      fresh(); await tick(); bt('bread', i).click(); window.__stray(); is(no, how + 'told at once that it ended'); if (!now()) say(at + how + 'was stopped because it was told of an end too soon to be its own'); document.getElementById('docClose').click(); await tick(); if (now()) say(at + how + 'told of an end too soon went on speaking after the page was closed'); fresh(); await tick();
+      /* from its own start: a voice that takes 2 seconds to begin and then ends at once has said nothing */
+      window.__mute = true; bt('bread', i).click(); pass(2000); starts(); ends(5); is(no, how + 'that began after 2 seconds and ended at once');
+      /* no word of its start: counted from the press */
+      fresh(); window.__mute = true; bt('bread', i).click(); ends(0); is(no, how + 'that ended at once with no word of its start'); fresh(); window.__mute = true; bt('bread', i).click(); ends(FLOOR); is('', how + 'told nothing of its start and ended after ' + FLOOR + ' ms,'); pass(3000); is('', how + 'told nothing of its start and ended in good time, and 3 seconds passed,');
+      /* an error, at once and after it began; and one that throws */
+      fresh(); window.__fails = true; bt('bread', i).click(); is(no, how + 'that reported an error'); if (busy('bread', i)) say(at + how + 'reported an error and still shows as being spoken'); window.__fails = false; bt('bread', i).click(); is('', how + 'was spoken after all,'); pass(1500); window.__breaks(); is(no, how + 'that reported an error after it began');
+      fresh(); window.__throws = true; let threw = ''; const onerr = e => { threw = e.message; e.preventDefault(); }; window.addEventListener('error', onerr); bt('bread', i).click(); window.removeEventListener('error', onerr); window.__throws = false; is(no, how + 'whose voice throws'); if (threw) say(at + how + 'broke the tap: ' + threw);
+      /* the button is there and the voice is not, and no word came of its going */
+      fresh(); window.__hush(true); bt('bread', i).click(); window.__hush(false); is(no, how + 'whose voice is not there any more'); }
+    /* one page, one sentence: another line pressed takes it away; the same line pressed again starts its 3 seconds again */
+    fresh(); window.__mute = true; bt('bread', 0).click(); pass(3000); window.__mute = false; bt('rain', 0).click(); is('', 'another line was pressed'); pass(5000); if (!now() || st('rain')) say(at + 'a line longer than the wait was cut off, or said to have made no sound: ' + J(st('rain'))); ends();
+    window.__mute = true; bt('bread', 0).click(); pass(2000); bt('rain', 0).click(); pass(2000); is('', 'it was cut short before it began, another took its place,'); if (st('rain')) say(at + 'a line pressed 2 seconds ago is said to have made no sound'); pass(1000); if (st('rain') !== no) say(at + 'the second line of two pressed did not begin, and the page says ' + J(st('rain')));
+    fresh(); window.__mute = true; bt('bread', 0).click(); pass(2000); bt('bread', 0).click(); pass(2999); is('', 'it was pressed again, and 3 seconds from that press are not up,'); pass(1); is(no, 'the line pressed twice that never began'); pass(6999); if (!now()) say(at + 'the wait of a first press gave up the second'); pass(1); if (now()) say(at + 'a line pressed twice is never given up');
+    /* put down while it is waited for: the voice is let go, before the words and after */
+    for (const ms of [1000, 4000]) { fresh(); await tick(); window.__mute = true; bt('bread', 0).click(); pass(ms); document.getElementById('docClose').click(); await tick(); if (now()) say(at + 'the page closed ' + ms / 1000 + ' seconds after a press that had brought no sound left the voice waiting to speak'); }
+    fresh(); }
+  if (kept() !== kept0) say('a press that brought no sound was written down by the game: ' + kept().slice(-160)); window.__fails = true; lang = 'en'; docOpen('lnfirst'); bt('bread', 0).click(); window.__voices(NET); if (st()) say('the voices went, and the page still says to check the volume and press again'); window.__voices(VS); window.__fails = false;
+  document.getElementById('docClose').click(); window.__hold(false);
   window.__lnsaid = spoken().length; return R; }
 
 function floor() { const R = [], say = m => R.push(m), w = WORLDS.lnstreet, who = n => w && w.npcs.find(q => q.npc === n), him = who('lnteacher'), oth = who('lnother');
@@ -379,7 +418,7 @@ async function browserHalf(H) { const p0 = await plainPage(H), F = p0.F, g = GOO
       F.push(...await pp.evaluate(([l2, v]) => { lang = l2; window.__voices(v); }, [l, vs]).then(() => pp.evaluate(look, [g, page, w, voice])).catch(e => ['the page of lines threw: ' + e.message.split('\n')[0]])); }
     if (err.length) F.push('the page of lines threw: ' + err[0]); await pp.close(); }
   { const { pp, err, asked, refused } = await open(H, { lines: true, voices: VOICES });
-    F.push(...await pp.evaluate(voice, [VOICES, NETONLY]).catch(e => ['the page that speaks threw: ' + e.message.split('\n')[0]])); told.push(await pp.evaluate(() => window.__lnsaid).catch(() => 0));
+    F.push(...await pp.evaluate(voice, [VOICES, NETONLY, SILENT]).catch(e => ['the page that speaks threw: ' + e.message.split('\n')[0]])); told.push(await pp.evaluate(() => window.__lnsaid).catch(() => 0));
     /* 9 */
     const kept = await pp.evaluate(KEPT).catch(e => ({ err: e.message })); ['keys', 'save', 'back', 'more'].forEach(k => { if (kept[k] !== p0.kept[k]) F.push('with lines declared, heard and closed, what is kept differs (' + k + '): ' + String(kept[k]).slice(-90) + ', and without it is ' + String(p0.kept[k]).slice(-90)); });
     const names = asked.map(u => u.replace(/^.*\/(?=(engine|content|vendor)\/)/, '')), more = names.filter(u => !p0.asked.includes(u) && u !== 'engine/lines.js'); const out = asked.filter(u => outside(u) && !p0.out.includes(u));   /* a pack may read a record of its own as it opens, lines or none: what its own page asked for is not the lines' asking */
@@ -396,7 +435,7 @@ async function browserHalf(H) { const p0 = await plainPage(H), F = p0.F, g = GOO
   if (!F.length) console.log('  COUNT-ONLY: lines to learn, on pages of this check\'s own: ' + looks + ' looks measured (320, 390 and 1280, in Japanese, Spanish and English, read in English and Spanish, with a voice and without), ' + told[0] + ' lines spoken by a tap');
   return F; }
 module.exports = browserHalf;
-Object.assign(module.exports, { nodeHalf, open, VOICES, NETONLY, STAND });
+Object.assign(module.exports, { nodeHalf, open, VOICES, NETONLY, STAND, SILENT });
 
 if (require.main === module) (async () => {
   const args = process.argv.slice(2), i = args.indexOf('--index'), F = nodeHalf();
@@ -451,4 +490,12 @@ if (require.main === module) (async () => {
    under a person who stands on plain floor is "j""), then a rewind that leaves the letter, everybody losing his letter, a rewind that
    loses the person's place. A page of lines that reads another site its own policy lets it reach is red as "a page with lines asked
    for …" in a pack that reads a record of its own as it opens, and nothing planted there is green; where the policy lets it reach
-   none, it is red as refused by the page's content rules. */
+   none, it is red as refused by the page's content rules.
+   PLANTED AGAIN (2026-12-28, 7b, mq-v409, 33 faults in engine/lines.js, each alone in a copy outside the repository, every one red in
+   its own sentence). Red first with the engine as it was, 56 lines. Then: said at 6 seconds, and at 2; never given up, and at 8; no least
+   time, one of 60 ms a letter, one longer for the slower pace, one always counted from the press; an end with no start taken for heard;
+   an error not listened to, or leaving the line shown as spoken; a throw swallowed, and let out; nothing said where the voice is gone;
+   always in English; shown as spoken beside the words, or never while it is waited for; stopped at 3 seconds; a late start that leaves
+   the words, is not shown, or is cut off at 10; the words left under another line, or as the voices go; the 3 and the 10 seconds not
+   asking whose turn it is, nor whether the line ended; written in the log; tried again by itself; an end too soon that stops the line,
+   or lets go of it; let go of once said; not stopped as the page is closed, or only while it is shown as spoken. */
