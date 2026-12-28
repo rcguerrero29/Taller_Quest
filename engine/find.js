@@ -13,7 +13,7 @@
    What the check asks for by name (test/lib/pieces.js, part `find`), so these are part of the contract:
      [data-play]               on the page of pieces, once, after its last piece: the button to the game
      [data-finding=<line id>]  the game's page, inside [data-taken], alone there
-     [data-line]               in it, once: the line, by lnSmall as on the page of pieces: who says it to whom, [data-tone], [data-mean], its Listen. It stays in view
+     [data-line]               in it, once: the line, by lnSmall as on the page of pieces: who says it to whom, [data-tone], [data-mean], its Listen. It stays in view, or where it is too tall for that its translation does (fnKeep)
      [data-ask]                the question
      [data-try=<0, 1, …>]      a piece, in order: a button whose two children are its writing and its sound. All look alike, and nothing in one tells the answer
      [data-told]               what he is told of the piece pressed last (role=status), empty before the first press. A second role=status, under it, is lnSpeak's, for a press that brings no sound
@@ -42,7 +42,12 @@ function findDraw(focus){const N=PC.now,l=N.l,me=lnTongue(),W=FNSAY[me],box=lnEl
   const told=add(lnEl("div",{fontFamily:PCFACE}));told.dataset.told="";told.setAttribute("role","status");
   const tell=add(lnEl("div",{fontSize:"13px",lineHeight:"1.4",fontFamily:PCFACE}));tell.setAttribute("role","status");
   add(lnEl("p",{margin:"12px 0",fontSize:"13px",lineHeight:"1.4",opacity:".8",fontFamily:PCFACE},W.how));const again=add(pcKey({display:"block",margin:"0 0 10px"},findAgain));again.textContent=W.again;again.dataset.again="";
-  box.addEventListener("keydown",e=>{if(e.repeat&&e.key==="Enter")e.preventDefault();});fnTell();done(()=>lnTell(tell,""),focus);}
+  box.addEventListener("keydown",e=>{if(e.repeat&&e.key==="Enter")e.preventDefault();});fnTell();done(()=>lnTell(tell,""),focus);fnKeep(box.firstElementChild);}
+/* THE TRANSLATION STAYS IN VIEW, however long the line and however low the window. `top`, the head pcHead wrote, stays whole where it leaves the pieces room. Where it does not, the page of pieces lets it go by
+   (engine/pieces.js); here the translation has a row of its own then, at the foot of the head, and the head goes by only as far as that. Asked again as the window takes another size */
+function fnKeep(top){const sc=$("paperScroll"),mean=top.querySelector("[data-mean]"),put=(up,flex,order)=>{Object.assign(top.style,{position:"sticky",top:-up+"px"});Object.assign(mean.parentNode.style,{flex,order});},
+    fit=()=>{put(0,"1 1 0px","");if(top.offsetHeight<=sc.clientHeight/2)return;put(0,"1 0 100%","1");put(mean.getBoundingClientRect().top-top.getBoundingClientRect().top-6,"1 0 100%","1");};
+  fit();const see=new ResizeObserver(()=>{if(top.isConnected)fit();else see.disconnect();});see.observe(sc);}
 /* One press on piece `i`, right or wrong, the first or the tenth. It changes no button and says no more of the answer than whether this is it. While the switch is on the piece is said, as a row of the page of
    pieces says it (pcSay). The sentence for a press that brought no sound is about the piece pressed last alone, so another press takes it away, and the piece he pressed before is not spoken or waited for any more */
 function findPress(i){const N=PC.now,at=q=>N.box.querySelector(q),tell=at("[data-told]+[role=status]");N.find.told=i;fnTell();if(LN.now&&LN.now.btn.dataset.try)lnStop();lnTell(tell,"");pcSay(N.l,N.l.pieces[i],at('[data-try="'+i+'"]'),tell);}
