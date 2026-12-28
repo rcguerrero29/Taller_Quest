@@ -54,8 +54,11 @@ function unreadFaults() {
      · each engine's own list of what a part may say (PARTKEYS) is read off its page; one that cannot be read lets nothing off and is a red;
      · some part of the tile says a key this engine's list has and the engine before's has not. A key neither has is a pack's own marker, which nothing draws by: it lets nothing off;
      · the engine before, asked again on its own page, agrees that it does not know the tile's parts (`knows`), or it is a red;
-     · the same tiles, of the same letters, stand as shapes on both pages, each in the same place and with parts that say the same, and its parts without a new key are baked
-       by both engines to the same bytes, so a bed's kerb is still held where only its petals are not;
+     · the same tiles, of the same letters, stand as shapes on both pages, each in the same place, drawn in the same material (but that it may
+       show both its faces: a petal is a thin sheet, seen from both) and with parts that say the same, and its parts without a new key are baked by both engines to the same bytes;
+     · and the mesh this engine drew there holds every triangle of those bytes, by place, normal and colour, as many times over (a see-through part's in the see-through mesh of its own
+       `a`), so a bed's kerb is still held as it is drawn, where only its petals are not. A bake of the short list alone cannot say that: the engine's way with a new part never runs in
+       it. A part's second colour shades over that part's own height, so what stands beside it changes none of its bytes. The engine before is not asked, drawing the new part as another;
      · and a world with every shape in it set aside was asked nothing of its shapes, and is a red.
    Nothing here names a letter or a kind of part, and it ends by itself once the engine before has the key.
      partsPage()           evaluated in a page: stands window.__NEWPARTS there
@@ -76,11 +79,24 @@ function partsPage() {
   /* the shapes set aside in the world just built: hidden while draw() runs, and handed to it */
   const shapes = () => T3.group.children.filter(o => o.userData && o.userData.mesh === true && o.userData.g !== undefined);
   N.of = (id, S) => { const out = S && S.out[id]; return out ? shapes().filter(o => out[o.userData.x + ',' + o.userData.y] === o.userData.g) : []; };
-  /* and what is said of them: nowKeys, this engine's own keys; news, the ones the engine before has not */
+  /* how many of the triangles that `kept`, a tile's parts without a new key, bake to are not in the mesh `o` drawn for it, and of how many: what is solid asked of its own mesh, what is
+     see-through of the child of that `a`. A list with a new part puts these first, but the order is not asked */
+  const lacks = (o, kept, at) => { let n = 0, of = 0;
+    const key = (P, i) => { let s = ''; for (const A of P) for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) s += A[i[c] * 3 + k] + ' '; return s; }, by = {};
+    kept.forEach(p => { const a = p.a < 1 ? String(+p.a) : ''; (by[a] = by[a] || []).push(p); });
+    Object.keys(by).forEach(a => { const b = t3BakeParts(by[a], tc, at), P = [b.pos, b.nor, b.col].map(q => new Float32Array(q)), bag = new Map();
+      for (let i = 0; i < P[0].length / 3; i += 3) { const s = key(P, [i, i + 1, i + 2]); bag.set(s, (bag.get(s) || 0) + 1); n++; of++; }
+      (a === '' ? [o] : o.children.filter(c => c.isMesh && c.userData.glass === true && String(+c.userData.a) === a)).forEach(m => { const g = m.geometry, ix = g.index, D = ['position', 'normal', 'color'].map(q => g.attributes[q].array), end = Math.min(ix ? ix.count : g.attributes.position.count, g.drawRange.start + g.drawRange.count);
+        for (let i = g.drawRange.start; i + 2 < end; i += 3) { const s = key(D, [i, i + 1, i + 2].map(j => ix ? ix.getX(j) : j)), k = bag.get(s); if (k) { bag.set(s, k - 1); n--; } } }); });
+    return { n, of }; };
+  /* the material, the place and the turn of a tile's mesh and of each see-through one in it, but that it may show both its faces (one that shows only its backs is another material) */
+  const look = o => JSON.stringify([o, ...o.children].map(m => { const t = m.material.toJSON(); ['uuid', 'metadata'].forEach(k => { delete t[k]; }); if (t.side === THREE.DoubleSide) delete t.side; return [m.visible, m.layers.mask, m.renderOrder, hash(m.matrixWorld.elements), t]; }));
+  /* and what is said of them, asked while the clock is held as it was for the drawing: nowKeys, this engine's own keys; news, the ones the engine before has not */
   N.told = (id, S) => { const L = list() || {}, has = k => Object.prototype.hasOwnProperty.call(L, k), all = shapes();
-    return { shapes: all.length, tiles: N.of(id, S).map(o => { const u = o.userData, p = partsAt(id, u.x, u.y, u.g, S.time) || []; o.updateMatrixWorld(true);
-      const kept = p.filter(q => !S.news.some(k => q[k] !== undefined)), b = kept.length ? t3BakeParts(kept, tc, { world: id, x: u.x, y: u.y }) : null;
-      return { at: u.x + ',' + u.y, g: u.g, knows: p.every(q => Object.keys(q).every(k => has(k) || !S.nowKeys.includes(k))), stands: hash(o.matrixWorld.elements), parts: JSON.stringify(p), kept: b ? [b.pos, b.nor, b.col, [b.top], b.span].map(hash).join() : 'none' }; }) }; };
+    return { shapes: all.length, tiles: N.of(id, S).map(o => { const u = o.userData, p = partsAt(id, u.x, u.y, u.g, Date.now()) || [], at = { world: id, x: u.x, y: u.y }; o.updateMatrixWorld(true);
+      const kept = p.filter(q => !S.news.some(k => q[k] !== undefined)), b = kept.length ? t3BakeParts(kept, tc, at) : null;
+      return { at: u.x + ',' + u.y, g: u.g, knows: p.every(q => Object.keys(q).every(k => has(k) || !S.nowKeys.includes(k))), stands: hash(o.matrixWorld.elements), parts: JSON.stringify(p), kept: b ? [b.pos, b.nor, b.col, [b.top], b.span].map(hash).join() : 'none',
+        look: look(o), lacks: p.length && S.news.every(has) ? lacks(o, kept, at) : null }; }) }; };
 }
 function setAside(before, now) {
   const ok = L => !!L && typeof L === 'object' && L.s === 'shape' && Object.keys(L).every(k => typeof L[k] === 'string');
@@ -99,21 +115,24 @@ function asideFaults(id, S, a, b, ref) {
   a.tiles.forEach(t => { const o = b.tiles.find(q => q.at === t.at); if (!o) return; const at = id + ': the tile set aside, ' + t.g + ' at ' + t.at + ', ';
     if (t.parts !== o.parts) F.push(at + 'is handed other parts than on ' + ref + '\'s engine');
     else if (t.kept !== o.kept) F.push(at + 'draws the parts both engines know differently from on ' + ref + '\'s engine');
+    if (!t.lacks) F.push(at + 'could not be asked for the parts both engines know as this engine draws them, and that is not a pass');
+    else if (t.lacks.n) F.push(at + 'is drawn on this engine without ' + t.lacks.n + ' of the ' + t.lacks.of + ' triangles of the parts both engines know: they are gone, moved or of another colour');
+    if (t.look !== o.look) F.push(at + 'is drawn in another material, or its see-through parts elsewhere, than on ' + ref + '\'s engine');
     if (t.stands !== o.stands) F.push(at + 'stands elsewhere than on ' + ref + '\'s engine'); });
   return F;
 }
 /* the line that names it, or null when nothing was set aside */
 const asideSaid = (S, ref) => S.n ? S.n + ' tile(s) in ' + Object.keys(S.out).map(id => id + ' (' + Object.keys(S.out[id]).length + ')').join(', ') + ', of the letter(s) ' + S.letters.join(' ') + ', set aside in the 3D camera on both engines: their shapes say ' + S.news.join(', ')
-  + ', which the engine at ' + ref + ' has not in its list of what a part may say; where each stands and its other parts are held, and so is everything else in those worlds' : null;
+  + ', which the engine at ' + ref + ' has not in its list of what a part may say; where each stands and its other parts, as this engine draws them, are held, and so is everything else in those worlds; how the parts that say it look is not' : null;
 function asideRuleFaults() {
   const old = { s: 'shape', c: 'colour' }, now = { s: 'shape', c: 'colour', leaf: 'leaf' }, W = { w: [{ at: '1,1', g: 'x', keys: ['c', 's'] }, { at: '2,1', g: 'y', keys: ['c', 'leaf', 's'] }, { at: '3,1', g: 'z', keys: ['c', 'mark', 's'] }] }, F = [];
   const say = m => F.push('a tile drawn with a part the engine before never learned: ' + m + ' (test/lib/unread.js)'), S = setAside({ list: old }, { list: now, W });
   if (S.red || S.n !== 1 || JSON.stringify(S.out) !== '{"w":{"2,1":"y"}}') say('the tile that says the new key, and it alone, is not what is set aside');
   if (setAside({ list: now }, { list: now, W }).n !== 0 || setAside({ list: now }, { list: old, W }).n !== 0) say('a tile is set aside beside an engine that knows its parts');
   [null, {}, { s: 1 }].forEach(l => { if (!setAside({ list: l }, { list: now, W }).red || !setAside({ list: old }, { list: l, W }).red) say('a list that cannot be read is no red'); });
-  const t = { at: '2,1', g: 'y', knows: false, stands: '1', parts: 'p', kept: 'k' }, r = (more, n) => ({ shapes: n || 3, tiles: [Object.assign({}, t, more)] }), f = (a, b) => asideFaults('w', S, a, b, 'the older').length;
-  if (f(r(), r())) say('a tile set aside as it should be is a red');
-  if (!f(r(), r({ knows: true })) || !f(r({}, 1), r({}, 1)) || !f(r(), r({ kept: 'j' })) || !f(r(), r({ parts: 'q' })) || !f(r(), r({ stands: '2' })) || !f({ shapes: 3, tiles: [] }, r()) || !f(r(), { shapes: 3, tiles: [] })) say('one of the faults it must say is not said');
+  const t = { at: '2,1', g: 'y', knows: false, stands: '1', parts: 'p', kept: 'k', look: 'l', lacks: { n: 0, of: 9 } }, r = (more, n) => ({ shapes: n || 3, tiles: [Object.assign({}, t, more)] }), f = (a, b) => asideFaults('w', S, a, b, 'the older').length;
+  if (f(r(), r()) || f(r(), r({ lacks: null }))) say('a tile set aside as it should be is a red');
+  if (!f(r(), r({ knows: true })) || !f(r({}, 1), r({}, 1)) || !f(r(), r({ kept: 'j' })) || !f(r(), r({ parts: 'q' })) || !f(r(), r({ stands: '2' })) || !f(r({ lacks: { n: 1, of: 9 } }), r()) || !f(r({ lacks: null }), r()) || !f(r(), r({ look: 'm' })) || !f({ shapes: 3, tiles: [] }, r()) || !f(r(), { shapes: 3, tiles: [] })) say('one of the faults it must say is not said');
   return F;
 }
 module.exports = { unread, unreadFaults, unlearned, letOff, partsPage, setAside, asideFaults, asideSaid };

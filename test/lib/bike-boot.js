@@ -660,7 +660,7 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
           /* a tile whose shape says a part the base's engine never learned is set aside in 3D on both, and named; a list that cannot be read is a red (test/lib/unread.js) */
           let aside = null;
           if (s.cams.indexOf('3d') >= 0) { const T0 = 1767225600000, say = async p => { await p.pp.evaluate(partsPage); return p.pp.evaluate(([ids, t]) => window.__NEWPARTS.asked(ids, t), [s.worlds, T0]); }, S = setAside(await say(B), await say(A));
-            if (S.red) F.push('the pack as it ships, beside ' + B0.ref + '\'s engine: ' + S.red); else if (S.n) { aside = Object.assign(S, { time: T0, ref: B0.ref }); console.log('  COUNT-ONLY: the motorbike at boot: ' + asideSaid(S, B0.ref)); } }
+            if (S.red) F.push('the pack as it ships, beside ' + B0.ref + '\'s engine: ' + S.red); else if (S.n) { aside = Object.assign(S, { ref: B0.ref }); console.log('  COUNT-ONLY: the motorbike at boot: ' + asideSaid(S, B0.ref)); } }
           const n = await compare('the pack as it ships', A, B, s.worlds, 'on ' + B0.ref + '\'s engine', news.length > 0, aside);
           if (news.length) said.push('NOT ASKED, the engine at ' + B0.ref + ' not knowing ' + news.map(r => r.what).join(', nor ') + ': how a person looks in the 3D camera\'s frames, so the people who stand there as bodies, and the marks over their heads, are taken out of them on both; the rest of each frame is held, and where the people stand and which way they face');
           if (A !== A1.p) { if (A.err.length) F.push('the pack on this engine with the neck of then threw: ' + A.err[0].split('\n')[0]); await A.pp.close(); }
