@@ -5809,7 +5809,7 @@ function taskFree(cr,x,y){const w=WORLDS[cr.world]; /* the home leash comes off 
 /* real pathfinding for a dog with a job — greedy stepping wedged on walls
    (a playtest: sometimes the dog could not get to the ball). BFS floods from the target;
    the first tile to touch the dog is his next step. null = no path exists.
-   A person sent somewhere asks it too (engine/moments.js, mq-v408): `shut(x,y)` then says which squares are not walked, in
+   A person sent somewhere asks it too (engine/moments.js, mq-v410): `shut(x,y)` then says which squares are not walked, in
    place of what shuts one to a dog. */
 function bfsStep(cr,tx,ty,shut){
   const w=WORLDS[cr.world];

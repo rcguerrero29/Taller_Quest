@@ -3818,8 +3818,12 @@ const CANDIDATES = [
        written; fewer than that, or the subject missing entirely, is a failure that names it. This
        list is Meridian's, and test/smoke.js is Meridian's suite — a pack that legitimately stops
        laying one of these edits the floor, and the edit is the point. The coverage is printed on a
-       GREEN run too, so nobody has to fail the build to find out what was measured. */
-    const MARI_FLOOR = { 'b': 12, 'J': 6, 'ʘ': 1, 'prop:ofrenda': 9 };
+       GREEN run too, so nobody has to fail the build to find out what was measured.
+
+       SINCE 2026-12-26 THE BED AND THE HEAPS GROW ANOTHER FLOWER, of single petals, with no collar: the dark is in the petal
+       itself, whose foot is deep and whose edge is pale, and in the leaves under the heads. So they are asked by the check after
+       this one (grep "A MARIGOLD IS MADE OF PETALS"), and this one stands for the small heads hung as decor. */
+    const MARI_FLOOR = { 'J': 6, 'ʘ': 1, 'prop:ofrenda': 9 };
     const mari = await page.evaluate((FLOOR) => {
       if (typeof tileView !== 'function' || typeof WORLDS === 'undefined') return { seam: true };
       const keep = seasonPick, out = { heads: 0, petals: 0, bad: [], seen: [], found: {} };
@@ -3836,7 +3840,7 @@ const CANDIDATES = [
         subjects.forEach(({ g, x, y }) => {
           const mv = tileView(g, 'mesh'); if (!mv) return;
           let parts; try { parts = typeof mv === 'function' ? mv({ x, y }) : mv; } catch (e) { return; }
-          if (!Array.isArray(parts)) return;
+          if (!Array.isArray(parts) || g === 'b' || g === '✿') return;   /* asked by the next check, every one that is laid */
           const collars = parts.filter(p => p && p.collar), petals = parts.filter(p => p && p.petal);
           if (!collars.length && !petals.length) return;
           out.seen.push(g + ':' + collars.length + 'c/' + petals.length + 'p');
@@ -3862,7 +3866,7 @@ const CANDIDATES = [
            green number somebody else's flower bed paid for. */
         Object.keys(FLOOR).forEach(g => {
           const got = out.found[g];
-          if (got === undefined) out.bad.unshift('the marigold guard never reached "' + g + '" at all — it is one of the ' + Object.keys(FLOOR).length + ' places this pack puts marigolds and it measured NONE of them there, so this guard was passing on the flower bed alone');
+          if (got === undefined) out.bad.unshift('the marigold guard never reached "' + g + '" at all — it is one of the ' + Object.keys(FLOOR).length + ' places this pack hangs marigolds and it measured NONE of them there, so this guard was passing on the others alone');
           else if (got < FLOOR[g]) out.bad.unshift('"' + g + '" grows ' + got + ' marigold heads and it grew ' + FLOOR[g] + ' when this guard was written — either a flower was dropped or the floor in MARI_FLOOR needs moving, and somebody has to look at which');
         });
       } finally { if (typeof seasonSet === 'function') seasonSet(keep); }
@@ -3872,7 +3876,107 @@ const CANDIDATES = [
     if (mari.seam) fails.push('the marigold guard could not reach tileView or WORLDS at all — it measured nothing');
     else if (!mari.petals) fails.push('the marigold guard found no marigold petals anywhere in this pack — nothing was measured, which is a red and not a pass');
     else if (mari.bad.length) fails.push(mari.bad[0] + ' [' + mari.bad.length + ' like it; ' + mari.heads + ' collars over ' + mari.petals + ' petals; seen: ' + mariSeen + ']');
-    else console.log('  MARIGOLDS: ' + mari.heads + ' heads, each with a dark collar wider than its own petals — ' + mariSeen);
+    else console.log('  MARIGOLDS, HUNG: ' + mari.heads + ' heads, each with a dark collar wider than its own petals — ' + mariSeen);
+
+    /* ---- A MARIGOLD IS MADE OF PETALS, AND A BED OF THEM IS NOT ONE FLOWER TEN TIMES ----
+       What a person would notice, every bed and every heap that is laid, each named by where it stands:
+       1. a flower that is a lump again: fewer or more than 34 petals, or one that is not a thin petal sheet of its own;
+       2. petals that run together into one orange smear: a petal whose foot is not clearly deeper than its edge (by 28 of 255), or
+          two petals of one head laid one on the other;
+       3. heads with nothing dark under them: no near-black leaves under a head in a bed, no damp under a heap;
+       4. a bed that is one plant pressed ten times: fewer than ten heads, fewer than three colours, all of one height, no bud, no
+          feathery leaves, or two beds in a row the same;
+       5. fallen petals that stand up, hang in the air, lie under a heap or on a square something stands on, or are not there; and a
+          heap that nobody can walk through, or that has grown past the shin.
+       It reads the list of parts and not the screen, as the check above does; the pictures are looked at. */
+    const FLOWERS = await page.evaluate(() => {
+      const out = { bad: [], beds: 0, heaps: 0, heads: 0, petals: 0, loose: 0, least: 255 }, keep = world, was = {};
+      if (typeof tileView !== 'function' || typeof WORLDS === 'undefined' || typeof SOLID === 'undefined') return { bad: ['the check of the beds\' petals could not reach the map or the shapes at all, so it measured nothing'] };
+      const L = h => { const n = parseInt(String(h).slice(1), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
+      const no = (at, m) => out.bad.push(at + ' ' + m);
+      try { Object.keys(WORLDS).forEach(wid => { const w = WORLDS[wid]; world = wid; w.rows.forEach((row, y) => [...row].forEach((g, x) => {
+        if (g !== 'b' && g !== '✿') return;
+        const at = (g === 'b' ? 'the marigold bed at ' : 'the heap of petals at ') + wid + ' ' + x + ',' + y, bed = g === 'b', mv = tileView(g, 'mesh');
+        let ps = null; try { ps = typeof mv === 'function' ? mv({ x, y }) : mv; } catch (e) { no(at, 'throws as it is drawn: ' + e.message); return; }
+        if (!Array.isArray(ps) || !ps.length) { no(at, 'has no shape in 3D at all'); return; }
+        out[bed ? 'beds' : 'heaps']++;
+        const by = {}; ps.filter(p => p.petal).forEach(p => { (by[p.head] = by[p.head] || []).push(p); });
+        const heads = Object.values(by), want = bed ? 10 : 2, sheet = p => p.s === 'leaf' && /petal/.test(p.leaf || '');
+        if (heads.length !== want) no(at, 'has ' + heads.length + ' flowers and not ' + want);
+        /* the near-black under them: the low mass and the leaves in a bed, the damp in a heap; every bit of it darker than any petal's foot */
+        const dark = ps.filter(p => (bed ? p.foliage && p.s !== 'leaf' : p.s === 'cyl') && L(p.c) < 60 && L(p.cb || p.c) < 60);
+        heads.forEach((h, i) => { const it = 'has a flower (its head ' + (i + 1) + ')';
+          out.heads++; out.petals += h.length;
+          if (h.length !== 34) no(at, it + ' of ' + h.length + ' petals, where a marigold here has 34');
+          if (!h.every(sheet)) no(at, it + ' built of something other than thin petals, so it is a lump again');
+          const step = Math.min(...h.map(p => L(p.c) - L(p.cb || p.c))); out.least = Math.min(out.least, step);
+          if (!(step >= 28)) no(at, it + ' with a petal whose foot is no deeper than its edge (by ' + Math.round(step) + ' of 255), so its petals run together');
+          if (new Set(h.map(p => [p.x, p.y, p.z, p.ry, p.rz].map(v => (+v).toFixed(4)).join())).size !== h.length) no(at, it + ' with two petals laid one on the other');
+          const cx = h.reduce((a, p) => a + p.x, 0) / h.length, cz = h.reduce((a, p) => a + p.z, 0) / h.length, low = Math.min(...h.map(p => p.y));
+          if (!dark.some(q => Math.hypot(q.x - cx, q.z - cz) < q.r * (bed ? 1.25 : 1) && q.y < low)) no(at, it + ' with nothing dark under it'); });
+        const loose = ps.filter(p => p.loose);
+        if (!bed) { if (SOLID.has(g)) no(at, 'shuts the way, and a heap of petals is walked through');
+          const heaped = ps.filter(p => p.heaped), top = Math.max(...ps.map(p => p.y));
+          if (heaped.length < 150 || !heaped.every(sheet)) no(at, 'is ' + heaped.length + ' fallen petals, ' + (heaped.every(sheet) ? 'too few to be a heap' : 'and not every one a thin petal'));
+          if (!(top < 0.3)) no(at, 'stands ' + top.toFixed(2) + ' of a square high, past the shin'); return; }
+        const hues = new Set(heads.map(h => h[0].c === undefined ? '' : h.reduce((a, p) => (L(p.cb) < L(a.cb) ? p : a)).cb)), tall = heads.map(h => Math.min(...h.map(p => p.y)));
+        if (hues.size < 3) no(at, 'has flowers of ' + hues.size + ' colours, where they are of three');
+        if (Math.max(...tall) - Math.min(...tall) < 0.05 || new Set(tall.map(v => v.toFixed(3))).size < heads.length - 1) no(at, 'has flowers all of one height');
+        const buds = {}; ps.filter(p => p.bud !== undefined && sheet(p)).forEach(p => { buds[p.bud] = (buds[p.bud] || 0) + 1; });
+        if (!Object.keys(buds).length || Object.values(buds).some(n => n !== 5)) no(at, 'has no bud with its five petals shut');
+        if (ps.filter(p => p.s === 'leaf' && /^feathered_leaf/.test(p.leaf)).length < heads.length * 3) no(at, 'has fewer than three feathery leaves to a flower');
+        out.loose += loose.length;
+        if (loose.length < 5 || !loose.every(sheet)) no(at, 'has ' + loose.length + ' fallen petals round it, where there are a few');
+        loose.forEach(p => { const gx = x + Math.round(p.x), gy = y + Math.round(p.z), q = (w.rows[gy] || '')[gx];
+          if (Math.max(Math.abs(p.x), Math.abs(p.z)) <= 0.5 || p.y > 0.03 || Math.abs(p.rz) > 0.12 || p.rx) no(at, 'has a fallen petal that does not lie flat on the ground outside it');
+          if (q === undefined || SOLID.has(q) || q === '✿') no(at, 'has a fallen petal at ' + gx + ',' + gy + ', where ' + (q === undefined ? 'there is no map' : q === '✿' ? 'a heap lies' : 'something stands')); });
+        const me = JSON.stringify(ps); if (was[me]) no(at, 'is the same bed, petal for petal, as ' + was[me]); was[me] = at;
+      })); }); } finally { world = keep; }
+      return out; });
+    if (!FLOWERS.bad.length && (FLOWERS.beds < 3 || FLOWERS.heaps < 2)) FLOWERS.bad.push('the check of the beds\' petals found ' + FLOWERS.beds + ' beds and ' + FLOWERS.heaps + ' heaps, where three and two are laid: what it does not find it does not check');
+    if (FLOWERS.bad.length) fails.push(FLOWERS.bad[0] + ' [' + FLOWERS.bad.length + ' like it]');
+    else console.log('  MARIGOLDS, GROWN: ' + FLOWERS.beds + ' beds and ' + FLOWERS.heaps + ' heaps, ' + FLOWERS.heads + ' heads of 34 petals, each petal at least ' + Math.round(FLOWERS.least) + ' of 255 deeper at its foot than at its edge; ' + FLOWERS.loose + ' fallen petals, every one flat and on a square that is walked');
+
+    /* ---- NO TWO FACES OF THE BED SHARE A PLANE, SO NO STRIPE COMES AND GOES ON IT ----
+       Until 2026-12-26 a dark stripe showed on the bed's edge and took turns with the curb as the camera moved: the soil ran out under
+       the wall to the very plane of the wall's own outer face, and a screen cannot say which of two faces in one plane is in front.
+       So every face of every hard part of the bed, as the engine builds it, is asked against every other part's: two that look the
+       same way, lie within two thousandths of a square of one plane and lie over each other are a red. Asked of every bed that is
+       laid, and of a bed with every mix of beds beside it (sixteen). Leaves and petals are thin sheets laid by a seed and are not
+       asked. */
+    const PLANES = await page.evaluate(() => {
+      const mv = typeof tileView === 'function' && tileView('b', 'mesh'), out = { bad: [], beds: 0, faces: 0 };
+      if (typeof mv !== 'function' || typeof t3BakeParts !== 'function') return { bad: ['the check of the bed\'s faces could not reach the bed\'s shape or the shape builder, so it measured nothing'] };
+      const tris = p => { const b = t3BakeParts([p], h => h, null).pos, t = [];
+        for (let i = 0; i + 8 < b.length; i += 9) { const A = [b[i], b[i + 1], b[i + 2]], u = [0, 1, 2].map(k => b[i + 3 + k] - A[k]), v = [0, 1, 2].map(k => b[i + 6 + k] - A[k]);
+          const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < 1e-9) continue;
+          t.push({ n: n.map(q => q / l), v: [A, [b[i + 3], b[i + 4], b[i + 5]], [b[i + 6], b[i + 7], b[i + 8]]] }); }
+        return t; };
+      const over = (s, t) => { const a = [0, 1, 2].reduce((m, k) => Math.abs(s.n[k]) > Math.abs(s.n[m]) ? k : m, 0), flat = q => q.v.map(p => p.filter((_, k) => k !== a));   /* the two, laid flat along the plane's own long axis: how much of one lies on the other */
+        let poly = flat(s); const c = flat(t), turn = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]), way = Math.sign(turn(c[0], c[1], c[2]));
+        for (let i = 0; i < 3 && poly.length; i++) { const p = c[i], q = c[(i + 1) % 3], next = [];
+          poly.forEach((r, j) => { const o = poly[(j + 1) % poly.length], d0 = turn(p, q, r) * way, d1 = turn(p, q, o) * way;
+            if (d0 >= 0) next.push(r); if ((d0 > 0 && d1 < 0) || (d0 < 0 && d1 > 0)) { const f = d0 / (d0 - d1); next.push([r[0] + (o[0] - r[0]) * f, r[1] + (o[1] - r[1]) * f]); } });
+          poly = next; }
+        return Math.abs(poly.reduce((m, p, i) => { const q = poly[(i + 1) % poly.length]; return m + p[0] * q[1] - q[0] * p[1]; }, 0) / 2); };
+      const ask = (at, x, y) => { const parts = mv({ x, y }).filter(p => p.s !== 'leaf'), all = []; parts.forEach((p, i) => tris(p).forEach(t => all.push(Object.assign(t, { i }))));
+        out.beds++; out.faces += all.length;
+        const name = p => 'a ' + (p.s || 'box') + ' of ' + p.c;
+        for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) { const s = all[a], t = all[b];
+          if (s.i === t.i || s.n[0] * t.n[0] + s.n[1] * t.n[1] + s.n[2] * t.n[2] < 0.9995) continue;
+          if (t.v.some(p => Math.abs((p[0] - s.v[0][0]) * s.n[0] + (p[1] - s.v[0][1]) * s.n[1] + (p[2] - s.v[0][2]) * s.n[2]) > 0.002) || over(s, t) < 1e-5) continue;
+          out.bad.push('two faces of the marigold bed ' + at + ' lie in one plane, one on the other (' + name(parts[s.i]) + ' and ' + name(parts[t.i]) + ', near ' + s.v[0].map(v => v.toFixed(2)).join(', ') + '), so a stripe comes and goes there as the camera moves'); return; } };
+      const keep = world, mine = '__beds';
+      try {
+        Object.keys(WORLDS).forEach(wid => { world = wid; WORLDS[wid].rows.forEach((r, y) => [...r].forEach((g, x) => { if (g === 'b') ask('at ' + wid + ' ' + x + ',' + y, x, y); })); });
+        out.laid = out.beds; world = mine;
+        for (let m = 0; m < 16; m++) { const at = (dx, dy, k) => m & k ? 'b' : '.'; WORLDS[mine] = Object.assign({}, WORLDS[keep], { rows: ['.' + at(0, -1, 1) + '.', at(-1, 0, 8) + 'b' + at(1, 0, 2), '.' + at(0, 1, 4) + '.'] });
+          ask('with a bed ' + (['north', 'east', 'south', 'west'].filter((_, i) => m >> i & 1).join(' and ') || 'on no side') + ' of it', 1, 1); }
+      } catch (e) { out.bad.push('the check of the bed\'s faces threw, so it measured nothing after: ' + e.message); } finally { world = keep; delete WORLDS[mine]; }
+      return out; });
+    if (!PLANES.bad.length && (PLANES.laid < 3 || PLANES.beds !== PLANES.laid + 16 || PLANES.faces < 500 * PLANES.beds)) PLANES.bad.push('the check of the bed\'s faces asked ' + PLANES.beds + ' beds and ' + PLANES.faces + ' faces, too few to have asked them all');
+    if (PLANES.bad.length) fails.push(PLANES.bad[0] + ' [' + PLANES.bad.length + ' like it]');
+    else console.log('  THE BED\'S FACES: ' + PLANES.laid + ' beds laid and 16 beside others, ' + PLANES.faces + ' faces, no two in one plane one on the other');
     await page.evaluate(() => { world = 'hq'; px = fx = 10; py = fy = 11; camSet('3d'); });
 
     // Continue with a last visit due: it plays once, the street is not blank, the counter persists

@@ -129,6 +129,7 @@ glyph that has one is never a box and never a picture. **Five primitives, and th
       c:"#RRGGBB",
       cb:"#RRGGBB",     // a second colour: c at the part's highest point, cb at its lowest
       a: 0.55 }         // ANY `a` under 1 is GLASS — a second, transparent mesh under the tile's
+    { s:"leaf", leaf:"round_petal_1", x,y,z, rx,ry,rz, sx,sy,sz, c, cb }   // a leaf or a petal (below)
 
 `torus` is easy to miss and it is the one that stops things looking printed: a ring on a stove, an
 arch over a door, the bones on a pan de muerto, the handle of a cup. The engine's own comment said
@@ -146,7 +147,18 @@ imitates light (a second colour standing for shade, a colour chosen as shade or 
 shine drawn as a part) is added to the list in `docs/3D-LOG.md` (grep `## Parts that imitate light`),
 so a later upgrade of the engine's light knows what to revisit.
 
-**Every key a part may say is in one list** in the engine, with what kind of thing each is (shape,
+**A leaf or a petal is a part too** (2026-12-26). `s:"leaf"` is not a primitive but one of the engine's
+leaf shapes, the ones its plants are grown from, and `leaf` says which by its name (`LEAFSHAPES`, in
+`engine/engine3d.js`: `round_petal_1`, `frilled_petal_1`, `feathered_leaf_3` and the rest). It is a thin
+sheet that grows up from where it is put, one unit long, so `sx`/`sy`/`sz` give it its length and width;
+`c` is its tip and `cb` its foot. It is baked into the tile's one mesh with everything else, so a flower of
+thirty petals is still one draw call; a shape that holds a leaf is drawn on both faces, and one that holds
+none is built as it always was. A leaf counts for how tall the thing is and not for how far it reaches, so a
+petal past the edge of a bed is no roof over the next tile. A name the engine does not hold is refused in a
+sentence. What a kitchen keeps and what a crew builds take no leaf. `node scripts/leaf-uses.js --shape
+<name>` says which plants use a shape and which world's drawings name it.
+
+**Every key a part may say is in one list** in the engine, with what kind of thing each is (shape, leaf,
 place, size, angle, stretch, colour, glass): `PARTKEYS`, in `engine/engine3d.js` (grep `THE ONE LIST
 OF WHAT A PART MAY SAY`). Anything that reads parts takes its keys from there and keeps no list of its
 own: in this repository, the kitchen's check of a thing's parts (each key held by its kind's bound),
@@ -470,7 +482,9 @@ say it (it is read after "said in"), and `say`, what the voice is handed where i
 `lineBlock("bread")` among its sections. The writing stands on top, each sound under its piece, the meaning to the side
 (below it, only where a long Spanish or English word leaves no room on a narrow phone). Listen
 and Slower come only where the device has a voice of its own for the language (one that would send the words away is never
-used), and speak only on a tap; with no voice the page says so once and the written sound stays. The most: 200 lines, 24 pages,
+used), and speak only on a tap; with no voice the page says so once and the written sound stays. A tap that brings no sound says so
+under the line, and what to do about it (mq-v409): when the voice has not begun after 3 seconds, reports an error, or ends before it
+can have said the line (under 40 ms a letter). A voice that begins late takes those words away; after 10 seconds it is given up. The most: 200 lines, 24 pages,
 40 lines a page, 16 pieces a line, 16 letters a piece, 28 letters a word of a meaning. Letters nobody sees are refused, those that
 come along with text copied from a web page among them. Everything is refused by default: a bad line alone, a bad page alone, each
 said once at boot (`CRIT lines: …`, the first 20 and then how many more), and nothing written in a line is ever run or read as markup. Nothing is kept in the save. Copy
@@ -499,8 +513,9 @@ A step with no choices ends the event; one choice alone may have no line, and th
 Give a word of formal speech to whoever would use it: the page tells the player how formal each line is, and who says it to whom.
 Everything is refused by default: a bad moment alone, once at boot (`CRIT moments: <rule>: …`), and nothing written in one is ever run or read as markup.
 The most: 24 moments, 48 steps (and 4000 words, lists and numbers in one moment, some 80 a full step), 4 choices a step, 6 lines a step, 6 words on the board, 12 people moved, 6 in the cast; 240 letters told, 80 a question or a button.
-After a choice, whoever has another square walks there at a neighbour's pace, round the player and round the others, where the room is in view beside the page; the page does not wait, and another choice sends them on (mq-v408).
+After a choice, whoever has another square walks there at a neighbour's pace, round the player and round the others, where the room is in view beside the page; the page does not wait, and another choice sends them on (mq-v410).
 Going back, a page over the whole view, a player who asks for less movement, a square with no way to it, or two in each other's way in a lane too narrow to step aside: they are in place at once.
+Each line's card has one button, Listen, which turns into Slower once the voice begins; a tap that brought no sound leaves it at Listen (mq-v409).
 People are moved only in how they are drawn, and with the page put away everybody is where he was. Nothing is kept in the save. One press is one step: a double click, or a second click in the same place, does not choose on the next page.
 Say nothing and `engine/moments.js` is not even loaded; declare `MOMENTS` and no `LINES` and it is not loaded either, with one warning (`CRIT moments: line: …`); a pack that declares both and lists its files anywhere must add that file.
 `node test/lib/moments.js` holds every rule to a red, and with `--index` plays one through in a browser.

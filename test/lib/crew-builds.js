@@ -122,6 +122,7 @@ function nodeHalf() {
     ['size', 'a size of nothing', g => { p0(g).w = 0; }, 'build'],
     ['size', 'a size of 4.1', g => { p0(g).w = 4.1; }, 'build'],
     ['size', 'a glass of 1.5', g => { p0(g).a = 1.5; }, 'build'],
+    ['key', 'a part that names a leaf shape', g => { p0(g).leaf = 'frilled_petal_1'; }, 'build'], ['shape', 'a part that is a leaf', g => { p0(g).s = 'leaf'; }, 'build'],
     ['size', 'an angle of 8', g => { p0(g).ry = 8; }, 'build'],
     ['place', 'a counter out of the lot', g => { p0(g).x = 0.4; }, 'build'],
     ['place', 'a counter turned out of the lot', g => { p0(g).ry = Math.PI / 2; }, 'build'],

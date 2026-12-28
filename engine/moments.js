@@ -23,7 +23,7 @@
 
    People are moved in how they are DRAWN and in nothing else (their fx, fy): the squares they shut, who can be talked to and what is
    walked are as they were, and with the page put away, however it went, everybody is where he was. After a choice they WALK to where the
-   step has them (mq-v408; below, grep "THEY WALK THERE"), and the page never waits for them; Back puts everybody in place at once.
+   step has them (mq-v410; below, grep "THEY WALK THERE"), and the page never waits for them; Back puts everybody in place at once.
 
    CLOSED BY DEFAULT. Everything is read once, copied into plain frozen data and held to the rules below; a bad moment is refused
    alone, with one warning (CRIT moments: …), the first LNSAID of them and then how many more. The rules, by name:
@@ -149,7 +149,7 @@ function moPlace(s,walk){const N=MO.now,id=N.m.world,w=WORLDS[id],at=s.at||[],wa
     if(to){k.n.fx=to[0];k.n.fy=to[1];}});
   moSend(from);moShow(s.show||[]);}
 
-/* ---- THEY WALK THERE (mq-v408) ---- moPlace has put everybody where the step has him, as it always did, and that is where he ends: these
+/* ---- THEY WALK THERE (mq-v410) ---- moPlace has put everybody where the step has him, as it always did, and that is where he ends: these
    take whoever stood elsewhere back to where he was seen, and he goes there on foot, square by square, by the engine's one way-finder
    (bfsStep) and at a neighbour's pace (WANDER_MS), over open floor, round the player and round whoever stands or steps there. He looks
    again at every square, so a choice pressed meanwhile only gives him another end, from the square he is stepping on to. Only where he is
