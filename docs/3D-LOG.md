@@ -2608,6 +2608,15 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** The mark on the ground before a door, the card a hard place opens with, and somebody who keeps the school's page: the table holds what they need, and nothing shows it yet. On a phone the word on
   the button gives way to the book alone where the place's own chip is long. Nothing here declares a lesson.
 
+### 2026-12-28 · a line to learn, taken apart (mq-v411): its shape and its checks, before its page
+
+- **Asked.** While learning is on, a small button beside a line opens it in pieces: each with its writing, its sound, what it means and what it does there. One press goes back to the same page, a scene's clock and people untouched. A Sound switch,
+  off at first; a small Listen for each piece. After a choice, the line he chose stands on the page that says what came of it.
+- **What is here.** `pieces` on a line (`engine/lines.js`, grep `TAKEN APART`), read once and held to the rules a line has, and to one of its own: all the pieces together are the line. `engine/pieces.js`, loaded only for a pack with such a line and a table of
+  lessons: the words, and the empty functions with what each must do written over it. The places that will call them, in the lines, the scene, the learning switch, Escape and the change of language. Nothing a player sees is another.
+- **One box more, and not another page.** Opening a page empties the one before it, and a scene whose page is emptied puts everybody back and starts again. So the pieces are to stand in the same page, over what was there, which is hidden and not taken off.
+- **Checked.** `test/lib/lines.js`: 27 bad lines taken apart, each red on the engine before. `test/lib/pieces.js`, new: 40 sentences in a browser, 38 of them red now, which is what is left to build.
+
 ### 2026-12-28 · in a scene of choices, people walk to their places (mq-v410)
 
 - **Asked.** A longer scene, some 40 steps of it, where whoever has a new place after a choice walks there, the player never waits for them, and going back puts everybody in place at once.

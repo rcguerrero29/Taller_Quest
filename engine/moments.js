@@ -196,12 +196,20 @@ function moWalk(dt){const N=MO.now,on=N?N.kept.filter(k=>k.go):[];if(!on.length)
 /* ---- THE PAGE ---- one step at a time, built again at each: its time and question, who says what, how the room stands, what came of
    it, the choices, and the way back. Where the choices are, the way back stands beside the time, so all of them fit in view */
 const moKey=(txt,css,run)=>{const b=lnEl("button",Object.assign({width:"auto",margin:"0",minHeight:"44px",fontSize:"13.5px",lineHeight:"1.25",padding:"5px 12px"},css),txt);b.type="button";b.className="dbtn";b.addEventListener("click",run);return b;};
+/* TO BUILD (mq-v411). THE LINE HE CHOSE, on the page that says what came of it. Called by moDraw once the step's time stands, with `add`, which puts a
+   box on the page in its order. It must do nothing while learning is off (lnLearning, engine/lines.js), on the first page, or after a choice with
+   no line: that page is then exactly what it was. Otherwise it puts the chosen line there, before what anybody says next: a box marked `data-chosen`,
+   and in it lnSmall with who says it to whom (moWho), which stands the button to its pieces beside it by itself. It says neither right nor wrong.
+   Two choices of a step may lead to the same step, so the steps walked to (`MO.now.trail`) do not say which was pressed: keep the presses beside them, one
+   for each step but the first (`MO.now.took`, a choice's place in its step's list), taken off with the step by Back and by the start; and where learning turned
+   off keeps a scene's place (lrWhere, lrKeep and learnTrail, engine/learn.js), keep them with it. `trail` stays a plain list of steps' names. */
+function moChosen(add){}
 /* `how` the people come to stand as the step says: walking there (a choice), at once (it opens, or back), or as they are (the same step written again) */
 function moDraw(focus,how){const N=MO.now,m=N.m,L=lnTongue(),S=MOSAY[L],s=moStep(N.trail[N.trail.length-1]),box=N.box,face="'IBM Plex Sans',sans-serif";if(how!=="as they are")moPlace(s,how==="walking");
   /* the sentence for a device with no voice is asked for first, so that it is the page's and no card's, and stands last */
   const quiet=lnEl("div",{fontSize:"12.5px",lineHeight:"1.35"});box.replaceChildren(quiet);lnPut({box:quiet,learn:m.learn,show:(voice,alone)=>{const n=alone?lnNote(m.learn):null;if(n)Object.assign(n.style,{margin:"4px 0 0",padding:"4px 8px",fontSize:"12px",lineHeight:"1.35"});quiet.replaceChildren(...(n?[n]:[]));}});
   const add=e=>{box.insertBefore(e,quiet);return e;},cards=s.choices.some(c=>c.say),row=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"6px",alignItems:"center",marginBottom:"6px"});
-  const head=lnEl("h3",{flex:"1 1 200px",margin:"0",padding:"0 4px",borderRadius:"6px",fontSize:"15px",lineHeight:"1.35",fontWeight:"600",fontFamily:face},s.clock+(s.ask?" \u00b7 "+s.ask[L]:""));head.tabIndex=-1;head.dataset.clock=s.clock;row.append(head);add(row);
+  const head=lnEl("h3",{flex:"1 1 200px",margin:"0",padding:"0 4px",borderRadius:"6px",fontSize:"15px",lineHeight:"1.35",fontWeight:"600",fontFamily:face},s.clock+(s.ask?" \u00b7 "+s.ask[L]:""));head.tabIndex=-1;head.dataset.clock=s.clock;row.append(head);add(row);moChosen(add);
   (s.say||[]).forEach(q=>lnSmall(add(lnEl("div",{margin:"0 0 8px"})),LN.by[q[2]],{who:moWho(m,q)}));
   if(s.board&&s.board.length){const b=add(lnEl("div",{margin:"0 0 8px",borderTop:"1px solid rgba(127,127,127,.35)"}));s.board.forEach(q=>{const c=lnEl("div",{padding:"4px 0",borderBottom:"1px solid rgba(127,127,127,.35)"});b.append(c);lnSmall(c,LN.by[q[0]],{word:true,more:q[1][L]});});}
   if(s.tell){const p=add(lnEl("p",{margin:"0 0 10px",fontSize:"14.5px",lineHeight:"1.45",fontFamily:face},s.tell[L]));p.dataset.tell="";}

@@ -4838,6 +4838,15 @@ function findChromium() {
     fails.push(...LM.map(m => 'learning: ' + m));
   }
 
+  /* ---- A LINE, PIECE BY PIECE (mq-v411) ----
+     In the same small village: a line opened in pieces from a page of lines and from a scene, the way back to the very step, what is heard and
+     when, and the line he chose on the page after a choice. The check is test/lib/pieces.js, one sentence for each thing asked. */
+  {
+    const inPieces = require('./lib/pieces.js');
+    const LP = await inPieces({ browser, file, boot });
+    fails.push(...LP.map(m => 'a line in pieces: ' + m));
+  }
+
   /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v392) ----
      On a street of the check's own: choosing, changing and clearing a build, somebody in the way, the save, the page he shows,
      and a pack that keeps no lots loading and saving as before. The check is test/lib/crew-builds.js, a file of its own so a

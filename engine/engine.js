@@ -9151,7 +9151,7 @@ window.addEventListener("keydown",e=>{
      from under it and left the panel (mq-v396). A page that covers the view is over the panel, and goes first as it always did */
   if(e.key==="Escape"&&kitBeside()){const w=panelWayOut(topPanel());if(w){e.preventDefault();w.click();return;}}
   /* Escape puts the paper down, wherever you have scrolled to */
-  if(e.key==="Escape"&&!$("reader").hidden){e.preventDefault();$("docClose").click();return;}
+  if(e.key==="Escape"&&!$("reader").hidden){e.preventDefault();if(typeof piecesBack==="function"&&piecesBack())return;$("docClose").click();return;}   /* but a line open in pieces goes back to the page it was opened from (engine/pieces.js) */
   /* Rosa 4: and it leaves a panel, the way it does in every other program. Only a panel that
      ALREADY has a way out — a chooser you are meant to answer (the language at first boot) has
      none on purpose, and keeps you in it. */
@@ -10490,6 +10490,7 @@ function applyLang(){
   if($("lbPattern")){$("lbPattern").textContent=t.lbPattern||"Pattern";$("lbPattern").hidden=!t.patterns;$("rowPattern").hidden=!t.patterns;}
   if(!$("hud").hidden)hud();
   if(typeof momentTongue==="function")momentTongue();   /* a moment to decide, open on its page: the same step in the new language, its clock untouched (engine/moments.js; only a pack that declares one) */
+  if(typeof piecesTongue==="function")piecesTongue();   /* a line open in pieces, in the new language (engine/pieces.js; only a pack that takes a line apart) */
   if(typeof learnTongue==="function")learnTongue();   /* the Learn button, and its card or page if one is open (engine/learn.js; only a pack that declares LEARN) */
   mqStore(SK("lang"),lang);
 }

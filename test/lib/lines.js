@@ -8,9 +8,12 @@
    1. A GOOD DECLARATION IS SAID NOTHING ABOUT, and is handed back frozen all the way down.
    2. EVERY RULE, ON ITS OWN PLANT: each bad declaration is refused under its own rule, said once, and nothing else is said; a bad
       line is refused alone and its page keeps the rest; a bad page is refused alone and every line stays.
+   2b. A LINE TAKEN APART (`pieces`, mq-v411) is held to the same rules piece by piece, and all its pieces together are the line, its writing and
+      its sound: one left out, out of order or spelt another way and the line goes whole. The page of pieces is test/lib/pieces.js's.
    3. NOTHING IN THE DATA IS EVER RUN: a function, a getter, a class's object, each refused unrun.
    IN A BROWSER, with lines of this check's own (the pack's own set aside on that page) and voices of its own standing in for the
    device's (a machine that runs checks has none):
+   4a. Two of these lines are taken apart, and with no table of lessons there is no button to their pieces and no engine/pieces.js asked for (5 and 9).
    4. A PACK THAT DECLARES NO LINES loads no engine/lines.js, asks for nothing more, and saves as it did.
    5. THE LOOK, at 320, 390 and 1280 wide, in both languages, of lines in Japanese, Spanish and English: the writing, each piece's
       sound right under it and under nothing else, the meaning in the player's language to the side (or, where a long word in Latin
@@ -39,6 +42,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 /* ── A FEW LINES OF THIS CHECK'S OWN; the same data for both halves ── */
 const words = (en, es) => ({ en, es });
+const piece = (writing, sound, en, es, den, des, more) => Object.assign({ writing, sound, mean: words(en, es), does: words(den, des) }, more || {});
 const GOOD = () => ({ v: 1,
   sets: [{ id: 'first', learn: 'ja', name: words('At the bakery', 'En la panadería'), lines: ['morning', 'bread', 'rain', 'tasty', 'certainly'] },
     { id: 'odd', learn: 'ja', name: words('Odd ones', 'Las raras'), lines: ['salt', 'long'] },
@@ -46,9 +50,15 @@ const GOOD = () => ({ v: 1,
     { id: 'english', learn: 'en', name: words('On the phone', 'Por teléfono'), lines: ['sadly', 'wide'] }],
   lines: [
     { id: 'morning', learn: 'ja', parts: [['おはよう', 'ohayou'], ['ございます。', 'gozaimasu.']], mean: words('Good morning.', 'Buenos días.'), tone: 'polite' },
-    { id: 'bread', learn: 'ja', parts: [['パンを', 'pan o'], ['ひとつ', 'hitotsu'], ['ください。', 'kudasai.']], mean: words('One bread roll, please.', 'Un pan, por favor.'), tone: 'polite' },
+    { id: 'bread', learn: 'ja', parts: [['パンを', 'pan o'], ['ひとつ', 'hitotsu'], ['ください。', 'kudasai.']], mean: words('One bread roll, please.', 'Un pan, por favor.'), tone: 'polite',
+      /* taken apart, its little word joined to its neighbour */
+      pieces: [piece('パンを', 'pan o', 'bread', 'pan', 'What you ask for. を (o) marks it.', 'Lo que pides. を (o) lo marca.'), piece('ひとつ', 'hitotsu', 'one', 'uno', 'How many.', 'Cuántos.'), piece('ください', 'kudasai', 'please', 'por favor', 'Makes it a polite request. It comes last.', 'Lo vuelve una petición cortés. Va al final.')] },
     { id: 'rain', learn: 'ja', parts: [['雨が', 'ame ga'], ['降ったら、', 'futtara,'], ['駅まで', 'eki made'], ['いっしょに', 'issho ni'], ['歩いて', 'aruite'], ['行きたいと', 'ikitai to'], ['思っています。', 'omotte imasu.']],
-      mean: words('If it rains, I would like to walk to the station with you.', 'Si llueve, me gustaría caminar contigo hasta la estación.'), tone: 'polite' },
+      mean: words('If it rains, I would like to walk to the station with you.', 'Si llueve, me gustaría caminar contigo hasta la estación.'), tone: 'polite',
+      /* cut finer than it is laid out, its little words on their own; one is read another way when it stands alone */
+      pieces: [piece('雨', 'ame', 'rain', 'lluvia', 'What falls.', 'Lo que cae.'), piece('が', 'ga', 'a little word', 'una palabrita', 'Marks who or what does it.', 'Marca quién o qué lo hace.', { say: 'があ' }), piece('降ったら', 'futtara', 'if it falls', 'si cae', 'Sets the condition.', 'Pone la condición.'),
+        piece('駅', 'eki', 'station', 'estación', 'The place.', 'El lugar.'), piece('まで', 'made', 'as far as', 'hasta', 'Says where it ends.', 'Dice dónde termina.'), piece('いっしょに', 'issho ni', 'together', 'juntos', 'With you.', 'Contigo.'), piece('歩いて', 'aruite', 'walking', 'caminando', 'How you go.', 'Cómo van.'),
+        piece('行きたいと', 'ikitai to', 'want to go', 'querer ir', 'What is wanted.', 'Lo que se quiere.'), piece('思っています。', 'omotte imasu.', 'I am thinking', 'estoy pensando', 'Makes the wish softer.', 'Suaviza el deseo.')] },
     { id: 'tasty', learn: 'ja', parts: [['めっちゃ', 'meccha'], ['うまい！', 'umai!']], mean: words('So tasty!', '¡Qué rico!'), tone: 'casual', area: words('the hill villages', 'los pueblos del cerro') },
     { id: 'certainly', learn: 'ja', parts: [['承りました。', 'uketamawarimashita.']], mean: words('Certainly, consider it done.', 'Con mucho gusto, inmediatamente.'), tone: 'formal' },
     { id: 'salt', learn: 'ja', parts: [['塩', 'shio'], ['パン', 'pan']], say: 'しおパン', mean: words('Bread &amp; &lt;b&gt;salt&lt;/b&gt;', 'Pan &amp; &lt;b&gt;sal&lt;/b&gt;'), tone: 'casual' },
@@ -156,6 +166,34 @@ function nodeHalf() {
     ['text', 'a piece of 17 letters', g => { L(g).parts[0][0] = 'パ'.repeat(17); }, 'line'],
     ['text', 'a sound of 41 letters', g => { L(g).parts[0][1] = 'pan '.repeat(11).slice(0, 41); }, 'line'],
     ['text', 'an area in one language', g => { L(g).area = { en: 'the hills' }; }, 'line'],
+    /* a line taken apart: whichever piece is bad, the line goes whole, and nobody is shown the rest of it */
+    ['kind', 'pieces taken apart that are not a list', g => { L(g).pieces = 'パンを'; }, 'line'],
+    ['kind', 'a piece taken apart that is a list, as a part is', g => { L(g).pieces[1] = ['ひとつ', 'hitotsu']; }, 'line'],
+    ['kind', 'a getter for what a piece does', g => getter(L(g).pieces[1], 'does'), 'line'],
+    ['kind', 'a getter for all the pieces', g => getter(L(g), 'pieces'), 'line'],
+    ['key', 'a piece with a key of its own', g => { L(g).pieces[0].score = 'x'; }, 'line'],
+    ['key', 'a piece that means something in a third language', g => { L(g).pieces[0].mean.fr = 'pain'; }, 'line'],
+    ['count', 'a line taken apart in none', g => { L(g).pieces = []; }, 'line'],
+    ['count', 'a line taken apart in 17', g => { L(g).parts = many(16, () => ['パン', 'pan']); L(g).pieces = many(17, () => L(g).pieces[0]); }, 'line'],
+    ['text', 'a piece with no writing', g => { delete L(g).pieces[0].writing; }, 'line'],
+    ['text', 'a piece that is a full stop alone', g => { L(g).pieces.push(piece('。', '.', 'x', 'x', 'x', 'x')); }, 'line'],
+    ['text', 'a piece of 17 letters', g => { L(g).pieces[0].writing = 'パ'.repeat(17); }, 'line'],
+    ['text', 'a piece with no sound', g => { delete L(g).pieces[0].sound; }, 'line'],
+    ['text', 'a piece whose sound is not in Latin letters', g => { L(g).pieces[0].sound = 'ぱんを'; }, 'line'],
+    ['text', 'a piece whose sound has a mark no sound is written with', g => { L(g).pieces[0].sound = 'pan (o)'; }, 'line'],
+    ['text', 'a piece whose sound has 42 letters, two parts in one', g => { L(g).parts = [['パンを', 'p'.repeat(21)], ['ください。', 'q'.repeat(21)]]; L(g).pieces = [piece('パンをください', 'p'.repeat(21) + 'q'.repeat(21), 'x', 'x', 'x', 'x')]; }, 'line'],
+    ['text', 'markup in what the voice reads of a piece', g => { L(g).pieces[0].say = '<speak>'; }, 'line'],
+    ['text', 'a piece with no meaning in Spanish', g => { delete L(g).pieces[0].mean.es; }, 'line'],
+    ['text', 'a piece that means 61 letters', g => { L(g).pieces[0].mean.en = 'bread '.repeat(11).slice(0, 61); }, 'line'],
+    ['text', 'markup in what a piece means', g => { L(g).pieces[0].mean.en = '<b>bread</b>'; }, 'line'],
+    ['text', 'a piece that says in one language alone what it does', g => { delete L(g).pieces[2].does.en; }, 'line'],
+    ['kind', 'a piece that says nothing of what it does', g => { delete L(g).pieces[2].does; }, 'line'],
+    ['text', 'a piece that says in 121 letters what it does', g => { L(g).pieces[2].does.es = 'pan y '.repeat(21).slice(0, 121); }, 'line'],
+    ['text', 'an unseen letter in what a piece does', g => { L(g).pieces[2].does.en = 'Pol\u200bite'; }, 'line'],
+    ['text', 'a piece left out', g => { L(g).pieces.splice(1, 1); }, 'line'],
+    ['text', 'two pieces in the wrong order', g => { L(g).pieces.reverse(); }, 'line'],
+    ['text', 'a piece written as the line is not', g => { L(g).pieces[1].writing = 'ふたつ'; }, 'line'],
+    ['text', 'a piece that sounds as the line does not', g => { L(g).pieces[1].sound = 'futatsu'; }, 'line'],
     ['text', 'a page with a name in one language', g => { S(g).name.es = ''; }, 'set'],
   ];
   const rules = ['kind', 'key', 'id', 'learn', 'tone', 'count', 'text'];
@@ -172,6 +210,10 @@ function nodeHalf() {
     if (goes === '24 pages' && (r.sets.length !== 24 || got !== all.join() || page('first') !== first.join())) F.push(what + ': 24 pages were to be left, and ' + r.sets.length + ' are');
     if (goes === 'all' && (r.lines.length || r.sets.length)) F.push(what + ': nothing was to be taken, and something was');
     if (typeof goes === 'number' && (r.lines.length !== goes || page('first') !== first.join())) F.push(what + ': ' + goes + ' lines were to be left, and ' + r.lines.length + ' are'); });
+  /* what is let through at the very edge of a line taken apart */
+  [['16 pieces, each as full as it may be', g => { L(g).parts = many(16, () => ['パ'.repeat(16), 'p'.repeat(40)]); L(g).pieces = many(16, () => piece('パ'.repeat(16), 'p'.repeat(40), 'bread '.repeat(10).slice(0, 59) + 'x', 'pan', 'bread '.repeat(20).slice(0, 119) + 'x', 'pan', { say: 'パ'.repeat(160) })); L(g).area = words('x', 'x'); L(g).say = 'x'; }],
+    ['one piece alone', g => { L(g).parts = [['パン。', 'Pan.']]; L(g).pieces = [piece('パン', 'pan', 'bread', 'pan', 'All of it.', 'Todo.')]; }],
+    ['a piece with its capital, its comma and its space elsewhere', g => { L(g).pieces[0].sound = 'Pan-o,'; }]].forEach(([what, f]) => { const r = ask(f); if (r.said.length || r.lines.length !== all.length) F.push(what + ' is to be let through, and was said: ' + said(r)); });
   /* what is no fault of one thing alone */
   const both = (what, plant) => { try { return ask(plant); } catch (e) { F.push(what + ': the rules threw, ' + e.message); return { lines: [], sets: [], said: [] }; } };
   { const r = both('a page whose only line was refused', g => { L(g).tone = 'rude'; g.sets.push({ id: 'one', learn: 'ja', name: words('One', 'Una'), lines: ['bread'] }); });
@@ -491,6 +533,10 @@ if (require.main === module) (async () => {
    loses the person's place. A page of lines that reads another site its own policy lets it reach is red as "a page with lines asked
    for …" in a pack that reads a record of its own as it opens, and nothing planted there is green; where the policy lets it reach
    none, it is red as refused by the page's content rules.
+   PLANTED AGAIN (2026-12-28, a line taken apart, mq-v411, 20 faults in the rules, each alone in a copy outside the repository). Red first on the engine as it was, which has no
+   such key: every sentence of this half. Then each refusal taken out, a limit one more or one less, the letters compared with their full stops, the writing alone compared, or the sound alone: each red but one. A piece
+   that is a full stop alone, a sound with a mark in it and a sound too long were FIRST GREEN, refused by the comparison with the line, until each was written so that the comparison holds.
+   · GREEN and rightly: pieces that are one word and no list. The next line cannot read them, and they are refused under the same rule.
    PLANTED AGAIN (2026-12-28, 7b, mq-v409, 33 faults in engine/lines.js, each alone in a copy outside the repository, every one red in
    its own sentence). Red first with the engine as it was, 56 lines. Then: said at 6 seconds, and at 2; never given up, and at 8; no least
    time, one of 60 ms a letter, one longer for the slower pace, one always counted from the press; an end with no start taken for heard;

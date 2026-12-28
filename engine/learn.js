@@ -184,6 +184,7 @@ function lrAgain(){if($("reader").hidden||!docCur)return;if(kitNow){kitRepage();
 function learnSet(on){on=on===true&&LR.list.length>0;if(on===LR.on)return;if(!on)lrLeave();LR.on=on;
   if(on){mqStore(SK("learn"),"1");lrUnsay();}else try{localStorage.removeItem(SK("learn"));}catch(e){}
   lrAgain();
+  if(typeof lnLearn==="function")lnLearn(on);   /* the lines to learn: the voice, and the button to a line's pieces (engine/lines.js; only a pack that declares them) */
   lrButton();
   setWorldTag();if(!$("world").hidden){checkTalk();checkRead();}}
 /* "Learning is off" is shown and not written in the list of what was said last, where it would stay after learning is on again; and turned

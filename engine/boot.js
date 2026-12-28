@@ -62,6 +62,11 @@
   /* lines to learn in another language (mq-v391), only for a pack that declares them: it reads engine.js's names */
   if(typeof LINES!=="undefined")w("engine/lines.js");
   if(typeof LINES!=="undefined"&&typeof MOMENTS!=="undefined")w("engine/moments.js");   /* a moment to decide, spoken in those lines: only a pack that declares both; one that forgets the lines is told so by engine.js (grep "MOMENTS AND NO LINES") */
+  /* a line taken apart, piece by piece (mq-v411), only for a pack that says so of a line (`pieces`) and keeps a table of lessons, for it
+     shows only while learning is on. What the lines say is looked at and not run: a line hidden behind a getter is refused later */
+  function apart(){try{var v=function(o,k){var d=Object.getOwnPropertyDescriptor(o,k);return d?d.value:undefined;},L=v(LINES,"lines"),i,l;
+    for(i=0;i<Math.min(L.length,200);i++){l=v(L,i);if(l&&typeof l==="object"&&v(l,"pieces")!==undefined)return true;}}catch(e){}return false;}
+  if(typeof LINES!=="undefined"&&typeof LEARN!=="undefined"&&apart())w("engine/pieces.js");
   /* what a crew builds on a pack's empty lots (mq-v392), only for a pack that keeps lots: it reads both files above */
   if(typeof CREWLOTS!=="undefined")w("engine/crew-builds.js");
   /* learning, turned on by the player (mq-v405), only for a pack that declares LEARN: last, for it reads the others' names */

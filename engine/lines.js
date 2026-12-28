@@ -15,6 +15,14 @@
 
    A line may also say `area`, {en,es}, where people say it so, and `say`, what the voice is handed when it reads the writing wrong.
 
+   TAKEN APART (mq-v411). A line may also say `pieces`, the same line cut as somebody learning it would want it explained, in order:
+     pieces:[{writing:"パンを",sound:"pan o",mean:{en:"bread",es:"pan"},does:{en:"What you ask for. を (o) marks it.",es:"Lo que pides. を (o) lo marca."}},
+             {writing:"ください",sound:"kudasai",mean:{en:"please",es:"por favor"},does:{en:"Makes it a polite request. It comes last.",es:"Lo vuelve una petición cortés. Va al final."}}]
+   `parts` is how the line is laid out, and `pieces` how it is explained: a little word may be a piece of its own, or stand joined to its neighbour
+   in one piece, as を does here, and whoever writes the line decides. A piece may say `say`, for the voice, as a line may (は alone is read ha, and
+   wa in a line). Together they are the line's own writing and its own sound, letter by letter; full stops, commas and spaces may be left out. A line
+   with a bad piece is refused whole. They are shown by engine/pieces.js, which only a pack with a line taken apart and a table of lessons (LEARN) loads.
+
    CLOSED BY DEFAULT. Everything is read once, copied into plain frozen data and held to the rules below; a bad line is refused
    alone, a bad page alone, and each refusal is one warning (CRIT lines: …), the first LNSAID of them and then how many more. The
    rules, by name:
@@ -24,12 +32,12 @@
      learn   not a language named in LNLEARN, or a page in another language than its line
      tone    not one of LNTONES                                   count   too many or too few lines, pages or pieces
      text    words missing in a language, too long, with a word too long for a phone's row, or holding a letter that is not writing
-             (< > and the unseen ones); a sound that is not in Latin letters
+             (< > and the unseen ones); a sound that is not in Latin letters; pieces that together are not the line
    Words go on the page as text, never as markup. THE VOICE is only ever one on the device itself (localService===true, so a line
    is never sent anywhere to be spoken), in the language learned, and only after a tap. Held by test/lib/lines.js. */
 /* ---- lines-rules:begin ---- (from here to lines-rules:end nothing is read but what the functions are handed) */
-const LNKEYS=Object.freeze({all:["v","sets","lines"],set:["id","learn","name","lines"],line:["id","learn","parts","say","mean","tone","area"],words:["en","es"]});
-const LNMAX=Object.freeze({lines:200,sets:24,page:40,parts:16,id:40,writing:16,sound:40,say:160,mean:160,name:60,area:60,word:28});
+const LNKEYS=Object.freeze({all:["v","sets","lines"],set:["id","learn","name","lines"],line:["id","learn","parts","say","mean","tone","area","pieces"],piece:["writing","sound","say","mean","does"],words:["en","es"]});
+const LNMAX=Object.freeze({lines:200,sets:24,page:40,parts:16,id:40,writing:16,sound:40,say:160,mean:160,name:60,area:60,word:28,pieces:16,means:60,does:120});
 const LNLEARN=Object.freeze(["ja","es","en"]),LNTONES=Object.freeze(["formal","polite","casual"]);
 const LNSAID=20;   /* the refusals said: the device's log holds 30 warnings of every kind, and these are not to push the rest out */
 /* A refusal is known by being the very thing lnNo threw last, so whatever else was thrown is never read: reading it could throw too */
@@ -67,16 +75,26 @@ function lnWords(o,most,at){lnIs(o,at);lnOnly(o,LNKEYS.words,at);
   LNKEYS.words.forEach(l=>{lnText(o[l],most,at+" in "+l);
     /* a word ends at a plain space only: the others may be ones no browser breaks a row at */
     if(o[l].split(" ").some(w=>w.length>LNMAX.word))lnNo("text",at+" in "+l+" has a word of more than "+LNMAX.word+" letters, too long for a phone");});}
+/* the letters of some words, and nothing between them: small and capital alike, no full stop, comma, mark or space */
+const lnLetters=t=>t.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu,"");
+const lnLatin=(t,at)=>{if(!/^[\p{Script=Latin}\p{M}0-9 '’.,;:!?¡¿…-]+$/u.test(t))lnNo("text",at+"'s sound is "+lnShow(t)+", not in Latin letters");};
+/* a line taken apart: each piece sound, and all of them together the line, in its own order */
+function lnPiecesOK(l,at){const P=lnIsList(l.pieces,at+"'s pieces");if(P.length<1||P.length>LNMAX.pieces)lnNo("count",at+" is taken apart in "+P.length+", and it is 1 to "+LNMAX.pieces);
+  P.forEach((p,i)=>{const a=at+", taken apart, "+(i+1);lnIs(p,a);lnOnly(p,LNKEYS.piece,a);
+    lnText(p.writing,LNMAX.writing,a+"'s writing");if(!lnLetters(p.writing))lnNo("text",a+"'s writing has no letter in it");
+    lnText(p.sound,LNMAX.sound,a+"'s sound");lnLatin(p.sound,a);if(p.say!==undefined)lnText(p.say,LNMAX.say,a+"'s say");
+    lnWords(p.mean,LNMAX.means,a+"'s meaning");lnWords(p.does,LNMAX.does,a+"'s does");});
+  [["writing",0],["sound",1]].forEach(([k,n])=>{const got=lnLetters(P.map(p=>p[k]).join("")),want=lnLetters(l.parts.map(p=>p[n]).join(""));
+    if(got!==want)lnNo("text",at+", taken apart, has the "+k+" "+lnShow(got)+", and the line's own is "+lnShow(want));});}
 function lnLineOK(l,at){lnIs(l,at);lnOnly(l,LNKEYS.line,at);
   if(!lnIdOK(l.id))lnNo("id",at+" has the id "+lnShow(l.id)+", not a short plain name");
   if(LNLEARN.indexOf(l.learn)<0)lnNo("learn",at+" is in "+lnShow(l.learn)+", not one of "+LNLEARN.join(", "));
   if(LNTONES.indexOf(l.tone)<0)lnNo("tone",at+" has the tone "+lnShow(l.tone)+", not one of "+LNTONES.join(", "));
   const P=lnIsList(l.parts,at+"'s parts");if(P.length<1||P.length>LNMAX.parts)lnNo("count",at+" has "+P.length+" pieces, and a line has 1 to "+LNMAX.parts);
   P.forEach((p,i)=>{const a=at+" piece "+(i+1);if(lnIsList(p,a).length!==2)lnNo("count",a+" says "+p.length+" things, and a piece is its writing and its sound");
-    lnText(p[0],LNMAX.writing,a+"'s writing");lnText(p[1],LNMAX.sound,a+"'s sound");
-    if(!/^[\p{Script=Latin}\p{M}0-9 '’.,;:!?¡¿…-]+$/u.test(p[1]))lnNo("text",a+"'s sound is "+lnShow(p[1])+", not in Latin letters");});
+    lnText(p[0],LNMAX.writing,a+"'s writing");lnText(p[1],LNMAX.sound,a+"'s sound");lnLatin(p[1],a);});
   if(l.say!==undefined)lnText(l.say,LNMAX.say,at+"'s say");
-  lnWords(l.mean,LNMAX.mean,at+"'s meaning");if(l.area!==undefined)lnWords(l.area,LNMAX.area,at+"'s area");}
+  lnWords(l.mean,LNMAX.mean,at+"'s meaning");if(l.area!==undefined)lnWords(l.area,LNMAX.area,at+"'s area");if(l.pieces!==undefined)lnPiecesOK(l,at);}
 /* THE WHOLE DECLARATION: what is sound, frozen, and what was refused, each said once */
 function lnFaults(D){const out={lines:[],sets:[],said:[]},by=new Map(),gone=new Set(),pages=new Set();
   const ask=(f,at)=>{try{return f();}catch(e){out.said.push(e===lnWhy?e:{rule:"kind",msg:at+" could not be read"});return null;}};
@@ -158,6 +176,24 @@ function lnSpeak(l,rate,btn,tell,moved){lnStop();if(LN.told)lnTell(LN.told,"");L
      it cannot start long after he has moved on */
   setTimeout(()=>{if(began===null&&!ended&&mine())quiet();},LNWAIT);setTimeout(()=>{if(began===null&&LN.now&&mine())lnStop();},LNGONE);}
 
+/* ---- WHILE LEARNING IS ON ---- (engine/learn.js; a game with no table of lessons is never learning) */
+const lnLearning=()=>typeof LR!=="undefined"&&LR.on===true;
+/* TO BUILD (mq-v411). The small button that opens a line in pieces. Called at the end of lnCard and of lnSmall, with the line's box, the line
+   and lnSmall's `o`. It must:
+   · do nothing at all where the line has no `pieces`, where engine/pieces.js is not there (typeof piecesOpen), or where `o.whole` is true, which
+     is how the page of pieces asks for the line's card without a button that leads to itself;
+   · otherwise stand ONE button beside the line: `data-pieces` the line's id, class dbtn, the words PCSAY's `open`, told to a screen reader as those
+     words, ": " and the line's meaning; 44 high at least; in its place whether or not the device has a voice, so not in what lnPut takes away;
+   · show it only while lnLearning(), and have it come and go in place as learning is turned on and off (lnLearn below), the words of the
+     card never built again; a box no longer on the page is forgotten, as lnPut does;
+   · pressed, call piecesOpen(l,button,o.who). It speaks nothing, and moves nothing. */
+function lnOpener(box,l,o){}
+/* TO BUILD (mq-v411). Learning was turned on or off: called by learnSet (engine/learn.js) when `lnLearning()` answers anew and the page has been
+   seen to. It must, turned OFF, stop the voice (lnStop), whatever page it speaks from; put away the page of pieces (piecesBack), if one is open, so that
+   the page he came from stands there without the button; and then show or hide every lnOpener button in place, and write a scene's open step again
+   where it stands (moDraw(false,"as they are"), engine/moments.js), for the line he chose is on it only while learning is on. */
+function lnLearn(on){}
+
 /* ---- ONE LINE, on any page the reader opens ---- */
 const lnEl=(tag,css,txt)=>{const e=document.createElement(tag);Object.assign(e.style,css||{});if(txt!==undefined)e.textContent=txt;return e;};
 const LNFACE={ja:'"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",IPAGothic,sans-serif',es:"'IBM Plex Sans',sans-serif",en:"'IBM Plex Sans',sans-serif"};
@@ -190,7 +226,7 @@ function lnCard(box,l,first){const S=lnS(),me=lnTongue();box.dataset.line=l.id;O
   let note=null;box.append(row,keys,tell);
   lnPut({box,learn:l.learn,show:(voice,alone)=>{keys.style.display=voice?"flex":"none";
     keys.replaceChildren(...(voice?[key(S.listen,LNRATE.listen,{padding:"9px 18px",fontSize:"14.5px"}),key(S.slow,LNRATE.slow,{padding:"9px 12px",fontSize:"12.5px",background:"transparent",color:"inherit"})]:[]));
-    lnTell(tell,"");if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});}
+    lnTell(tell,"");if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});lnOpener(box,l,{});}
 /* ---- THE SMALL CARD (mq-v396) ---- a line somebody says in the middle of something, where three have to stand in view at once.
    `o.who` says who says it to whom, in the player's words; `o.act` and `o.run`, one action the card carries, which stays whatever
    the voices do; `o.more`, words after the meaning; `o.word`, a word on its own, which has a tone only where it is not polite.
@@ -210,7 +246,7 @@ function lnSmall(box,l,o){o=o||{};const S=lnS(),me=lnTongue();box.dataset.line=l
   lnPut({box,learn:l.learn,show:(voice,alone)=>{lnTell(tell,"");if(hear)hear.remove();hear=null;slow=false;
     if(voice){hear=lnEl("button",Object.assign({},small,{flex:"0 0 84px",width:"84px",padding:"4px 6px",fontSize:"13px",background:"transparent",color:"inherit"}));hear.type="button";hear.className="dbtn";read();
       const b=hear;b.addEventListener("click",()=>{const was=slow;lnSpeak(l,was?LNRATE.slow:LNRATE.listen,b,tell,ok=>{slow=ok&&!was;read();});});keys.append(b);}
-    if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});}
+    if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});lnOpener(box,l,o);}
 /* a line or a page asked for by a name nobody wrote: said once, and the player reads a sentence and not a hole */
 const lnLost=(what,id)=>{mqwarn("lines","id: a page asks for the "+what+" "+lnShow(id)+", which is not there",true);return {note:lnS().lost};};
 function lineBlock(id){const l=typeof id==="string"&&LN.by[id];return l?{node:box=>lnCard(box,l)}:lnLost("line",id);}

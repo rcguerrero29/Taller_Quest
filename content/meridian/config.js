@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v410";
+const GAMEV="mq-v411";
+/* mq-v411 (2026-12-28): a line to learn may be taken apart in pieces, each held to the rules, and a world with one and a table of lessons loads engine/pieces.js, where the page of pieces comes; no world here has lines, so nothing here changes */
 /* mq-v410 (2026-12-28): in a scene of choices, whoever has another place after a choice walks there, where the room stands beside the page, and a scene holds 48 steps; no world here keeps a scene, so nothing here changes */
 /* mq-v409 (2026-12-28): where a world has lines to listen to, a press that brings no sound says so and what to do, on a laptop as on a phone, a voice that never begins is given up, and the one button of a scene's card stays at Listen; no world here has lines, so nothing here changes */
 /* mq-v406 (2026-12-26): in the 3D view the marigold beds and the heaps of petals are made of thin ruffled petals, the bed is of brick with no dark stripe on its edge, a few petals lie flat round it, and the petals a walker leaves fade slowly to nothing at 90 seconds; the flat cameras draw the bed as they did */
