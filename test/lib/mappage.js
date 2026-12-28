@@ -128,7 +128,8 @@ function stand() {
   put(st, 'pga', person[0], person[1]); put('pgw', 'pgb', 160, 30); put('pgr', 'pgc', 5, 2);
   Object.keys(UI).forEach(L => { if (UI[L].locs) Object.assign(UI[L].locs, { pgw: 'Planted place', pgr: 'Planted room' }); });
   if (typeof TOWNLBL !== 'undefined' && Array.isArray(TOWNLBL)) TOWNLBL.push({ world: 'pgw', x: 100, y: 34, s: 10, c: '#3A2F17', en: 'PLANTED LABEL', es: 'PLANTED LABEL' }, { x: 2, y: 2, s: 10, en: 'NO WORLD NAMED', es: 'NO WORLD NAMED' });
-  window.__pg = { st, door, person, calls: [], labels: typeof TOWNLBL !== 'undefined' && Array.isArray(TOWNLBL) };
+  const o = planPanels()[0], onSheet = q => [q[0] + o.ox, q[1] + o.oy];   /* a panel need not begin at the sheet's corner */
+  window.__pg = { st, door, person, doorAt: onSheet(door), personAt: onSheet(person), calls: [], labels: typeof TOWNLBL !== 'undefined' && Array.isArray(TOWNLBL) };
   window.__go = (id, x, y) => { world = id; px = fx = x; py = fy = y; openMap(); };
   return window.__pg;
 }
@@ -236,7 +237,7 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
       /* (the street's canvas is a px a px, so the flag's point and each round edge there are read up to a px short) */
       const like = (what, a, b) => [['w', 'wide'], ['h', 'high']].forEach(([k, n]) => { if (!(b[k] > 0) || !(Math.abs(a[k] - b[k]) <= b[k] * 0.15)) F.push('at ' + at + ', ' + what + ' is ' + a[k].toFixed(1) + ' px of an ordinary plan ' + n + ' on a page 200 tiles wide, and on the street ' + b[k].toFixed(1)); });
       const go = async (id, x, y, px, py) => { await see(id, px, py); await p.evaluate(([x, y]) => { mapDest = null; mapPick(x + 0.5, y + 0.5); }, [x, y]); const L = await p.evaluate(look); await none(); return L; };
-      const from = [mid[0], mid[1]], gS = await go(S.st, S.person[0], S.person[1], ...from), gP = await go('pgw', 160, 30, 100, 30);
+      const from = [mid[0], mid[1]], gS = await go(S.st, S.personAt[0], S.personAt[1], ...from), gP = await go('pgw', 160, 30, 100, 30);
       like('where he is going, its disc and flag,', gP.going, gS.going);
       like('the ring he is on a marked door,', (await see('pgw', 160, 30)).you, (await see(S.st, S.person[0], S.person[1])).you);
       const L0 = pg.texts.find(t => /◉/.test(t.t)); if (L0 && !(Math.abs(L0.mid - 0.5) < 0.002)) F.push('at ' + at + ', the line under pgw\'s page is not written in its middle (' + (L0.mid === null ? 'it runs on from there' : 'it stands at ' + L0.mid.toFixed(2)) + ')');
@@ -250,7 +251,7 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
       if (!pg.btn[0] || !pg.btn[1]) F.push('pgw\'s page says zoom 4 and shows no zoom buttons');
       const room = await see('pgr', 4, 3);
       if (room.panels.some(q => q.world === 'pgw') || !room.panels.some(q => q.world === S.st)) F.push('in the room inside pgw the map draws ' + JSON.stringify(room.panels) + ', and it is the ordinary plan');
-      if (JSON.stringify(room.dot) !== JSON.stringify(S.door)) F.push('in the room inside pgw the ◉ stands at ' + room.dot + ' on the street\'s map, and pgw\'s door is at ' + S.door);
+      if (JSON.stringify(room.dot) !== JSON.stringify(S.doorAt)) F.push('in the room inside pgw the ◉ stands at ' + room.dot + ' on the street\'s map, and pgw\'s door is at ' + S.doorAt);
       if (room.btn[0] || room.btn[1]) F.push('once pgw\'s page is left the zoom buttons are still there');
       /* ---- 4 · zoom on the page only ---- */
       if (pg.btn[0] && pg.btn[1]) {
@@ -283,15 +284,15 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
         if (L.shown) await p.mouse.click(L.dest.x, L.dest.y);
         else { onPaper++; await p.evaluate(([x, y]) => mapPick(x + 0.5, y + 0.5), spot); }   /* the shell shows this plan in a window of its own: the finger is put on the paper instead */
         const still = await p.evaluate(() => mapDest && [mapDest.w, mapDest.who, mapDest.gx, mapDest.gy]); if (still) F.push('a tap on ' + what + ' left ' + still.join(' ') + ' chosen, and it clears it'); };
-      await see(S.st, mid[0], mid[1]); let d = await choose(...S.person);
+      await see(S.st, mid[0], mid[1]); let d = await choose(...S.personAt);
       if (!d || d.who !== 'pga') F.push('the planted person of the street could not be chosen on the street (' + JSON.stringify(d) + ')');
       else { await at('a person of the street, seen from pgw\'s page,', await see('pgw', 60, 30), [100, 58]);
-        await see(S.st, mid[0], mid[1]); await choose(...S.person); await see('pgw', 60, 30); await at('a person of the street, back on the street,', await see(S.st, mid[0], mid[1]), S.person); }
+        await see(S.st, mid[0], mid[1]); await choose(...S.personAt); await see('pgw', 60, 30); await at('a person of the street, back on the street,', await see(S.st, mid[0], mid[1]), S.personAt); }
       await see('pgw', 60, 30); d = await choose(160, 30);
       if (!d || d.who !== 'pgb') F.push('the planted person of pgw could not be chosen on its page (' + JSON.stringify(d) + ')');
-      else { await at('a person of pgw, seen from the street,', await see(S.st, mid[0], mid[1]), S.door);
+      else { await at('a person of pgw, seen from the street,', await see(S.st, mid[0], mid[1]), S.doorAt);
         await see('pgw', 60, 30); await choose(160, 30); await see(S.st, mid[0], mid[1]); await at('a person of pgw, back on its page,', await see('pgw', 60, 30), [160, 30]); }
-      await see(S.st, mid[0], mid[1]); d = await choose(...S.door);
+      await see(S.st, mid[0], mid[1]); d = await choose(...S.doorAt);
       if (!d || d.w !== 'pgw' || d.who) F.push('pgw\'s door on the street chose ' + JSON.stringify(d) + ', and it is the place itself');
       else { const L = await see('pgw', 100, 30); if (!L.aim || L.aim.mode !== 'go' || L.aim.tx !== 160 || L.aim.ty !== 30) F.push('inside pgw, chosen as a place, the bearing says ' + JSON.stringify(L.aim) + ', and it is toward the person waiting there at 160,30');
         await at('pgw, chosen as a place on the street, seen on its own page,', L, [160, 30]); }
@@ -350,7 +351,7 @@ module.exports = async function mapPageCheck({ browser, file, root, boot, rafs, 
         await p.evaluate(k => { PORTALSAT.pgw = k; WORLDS.pgw.npcs = __pg.keep; mapDest = null; }, ports); await see('pgw', 100, 30); await zoomTo(0);
       }
       /* a place no door leads out of: nothing of the street is on its map, and nothing breaks */
-      await see(S.st, mid[0], mid[1]); await choose(...S.person);
+      await see(S.st, mid[0], mid[1]); await choose(...S.personAt);
       const shut = await p.evaluate(() => { const keep = PORTALSAT.pgw; PORTALSAT.pgw = {}; try { __go('pgw', 60, 30); return { to: typeof destXY === 'function' ? destXY() : 'where it was chosen', took: mapPick(5, 50), dest: !!mapDest }; } finally { PORTALSAT.pgw = keep; } });
       if (shut.to || shut.took || !shut.dest) F.push('from a page with no way out, a person of the street is ' + JSON.stringify(shut) + ', and he is not drawn, and stays chosen');
       await none();

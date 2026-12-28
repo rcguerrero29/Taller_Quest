@@ -15,7 +15,9 @@
                                   and leaves t3Prim, t3MeshOf, t3BakeParts, meshGeo and PARTKEYS on window
      loadBuilder(src, label, three)
                                 → a factory; each call to .fresh() is a builder with its OWN shape cache:
-                                  { t3Prim, t3MeshOf, t3BakeParts, t3CornerMix, meshGeo, PARTKEYS, notes, T3, tc }.
+                                  { t3Prim, t3MeshOf, t3BakeParts, t3CornerMix, meshGeo, PARTKEYS, notes, T3, tc, leafShapes }.
+                                  leafShapes() is the names of the leaf shapes a part may name (none in an engine whose
+                                  builder draws no leaf).
                                   PARTKEYS is the builder's one list of what a part may say, and t3CornerMix
                                   the one place a corner's two colours are mixed (each undefined in an engine
                                   from before it). `three` is the text of the three.js to build on, the
@@ -32,7 +34,9 @@
                                   T3.tintables holds it, its tag), the same for each pane of glass on it
 
    The builder is evaluated against a three.js in a node vm context. It may read THREE, T3.tintables, tc
-   and t3Note from outside its boundary and nothing else; anything more and loading it says so in a
+   and t3Note from outside its boundary, and, only when it is asked for a leaf, t3BakeLeaves, which is the
+   same engine's own (its plant builder, between its own two marks, run the first time a leaf is asked for
+   and handed this builder's PARTKEYS, t3MeshOf and t3CornerMix); and nothing else: anything more and loading it says so in a
    sentence. tc is the player's colour theme (engine/engine.js, grep `const tc=`), and here it is THEME_TC:
    a fixed, ONE-TO-ONE stand-in, the same on both sides, so a change that drops the theme from a mesh
    changes its colours and is seen (the default theme's tc is the identity, and an identity here would
@@ -102,12 +106,21 @@ function threeContext(text, label) {
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
 const THEME_TC = h => HEX6.test(h) ? '#' + (parseInt(h.slice(1), 16) ^ 0x5a5a5a).toString(16).padStart(6, '0') : h;
 
+/* the engine's plant builder, where its leaf shapes and the bake of a leaf are kept, between its own two marks; null in an
+   engine from before it, or one whose marks are not once each (test/plants.js says that one in its own words) */
+const LBEGIN = 'plant-builder:begin', LEND = 'plant-builder:end';
+function cutLeaves(src) {
+  if (count(src, LBEGIN) !== 1 || count(src, LEND) !== 1) return null;
+  const open = src.indexOf('*/', src.indexOf(LBEGIN)), close = src.lastIndexOf('/*', src.indexOf(LEND));
+  return open >= 0 && open < close ? src.slice(open + 2, close) : null;
+}
+
 /* ---- the load ---- */
 function loadBuilder(src, label, three, threeLabel) {
   label = label || 'the engine';
   const { code, how } = cutBuilder(src, label);
   const ctx = threeContext(three, threeLabel);
-  const wrap = '(function(T3,tc,t3Note){\n' + code + '\n;return {' +
+  const wrap = '(function(T3,tc,t3Note,t3BakeLeaves){\n' + code + '\n;return {' +
     'PARTKEYS:typeof PARTKEYS!=="undefined"?PARTKEYS:undefined,' +
     't3CornerMix:typeof t3CornerMix==="function"?t3CornerMix:undefined,' +
     'meshGeo:typeof meshGeo!=="undefined"?meshGeo:undefined,' +
@@ -117,13 +130,18 @@ function loadBuilder(src, label, three, threeLabel) {
   let factory;
   try { factory = vm.runInContext(wrap, ctx, { filename: label + ' (shape builder)' }); }
   catch (e) { throw new Error('the shape builder cut from ' + label + ' is not code that runs: ' + String(e.message || e).slice(0, 160)); }
+  let leafRun = null;   /* the plant builder's own function, made once, the first time any builder of this source is asked for a leaf */
   const fresh = () => {
-    const notes = [], T3 = { tintables: [] };
-    let b;
-    try { b = factory(T3, THEME_TC, (where, e) => notes.push(where + ': ' + String((e && e.message) || e))); }
+    const notes = [], T3 = { tintables: [] }, note = (where, e) => notes.push(where + ': ' + String((e && e.message) || e));
+    let b, X = null;
+    const leaves = () => { if (X) return X;
+      if (!leafRun) { const lc = cutLeaves(src); if (!lc) throw new Error(label + ' has no plant builder between its two marks, so a part that is a leaf cannot be built');
+        leafRun = vm.runInContext('(function(T3,tc,t3Note,PARTKEYS,t3MeshOf,t3CornerMix,PLANTDIALS){\n' + lc + '\n;return {t3BakeLeaves,LEAFSHAPES};})', ctx, { filename: label + ' (plant builder)' }); }
+      return X = leafRun(T3, THEME_TC, note, b.PARTKEYS, b.t3MeshOf, b.t3CornerMix, undefined); };
+    try { b = factory(T3, THEME_TC, note, (...a) => leaves().t3BakeLeaves(...a)); }
     catch (e) { throw new Error('the shape builder from ' + label + ' failed as it loaded: ' + String(e.message || e).slice(0, 160) + ' — it may only read THREE, T3, tc and t3Note from outside its boundary.'); }
     if (!b.t3MeshOf) throw new Error('the shape builder from ' + label + ' has no t3MeshOf, so nothing can ask it for a shape.');
-    return Object.assign(b, { notes, T3, tc: THEME_TC });
+    return Object.assign(b, { notes, T3, tc: THEME_TC, leafShapes: () => kindsOf(code).includes('leaf') ? Object.keys(leaves().LEAFSHAPES) : [] });
   };
   return { how, code, fresh };
 }
@@ -179,14 +197,14 @@ function partsOf(m, T3) {
    A part is an object literal whose keys are all part keys and which says what it is: an `s:` naming a
    primitive, or a box's size. A value the file computes (a variable, a call, `i*0.2`) is not literal.
    Which keys a part may say, and which of them are written as text, the harvest is told by the builder's own
-   one list of what a part may say (PARTKEYS: a key of kind shape or colour is text, every other a number); it
+   one list of what a part may say (PARTKEYS: a key of kind shape, colour or leaf is text, every other a number); it
    keeps no list of its own, so a key the list gains is read as written the day it is added. The keys the shape is
    built from (what t3Prim reads, shapeKeysOf) must be literal or the part escapes the harvest and is counted as
    escaped; any other computed key, where it stands, how it turns, a colour, is left at the builder's default,
    because the shape is still the shape. */
 const kindsOf = code => [...new Set(['box', ...[...String(code).matchAll(/\bs\s*===\s*"(\w+)"/g)].map(m => m[1])])];
-/* the kinds of key whose value is written as text: a primitive's name and a colour */
-const TEXT_KINDS = ['shape', 'colour'];
+/* the kinds of key whose value is written as text: a primitive's name, a colour and a leaf's name */
+const TEXT_KINDS = ['shape', 'colour', 'leaf'];
 /* the keys a part's shape is built from, read out of the builder: every p.<key> in t3Prim's own body (null when there is none) */
 function shapeKeysOf(code) {
   code = String(code);
@@ -317,7 +335,7 @@ function harvest(src, file, list, kinds, shape) {
       if (c.ok && (text(k) ? typeof c.v === 'string' : typeof c.v === 'number')) part[k] = c.v;
       else computed.push(k);
     }
-    const sizeComputed = computed.filter(k => shape.includes(k));
+    const sizeComputed = computed.filter(k => shape.includes(k) || (part.s === 'leaf' && list[k] === 'leaf'));   /* which leaf it is, is a leaf's shape */
     if (sizeComputed.length) { escaped.push({ ...where, why: 'its ' + sizeComputed.join(', ') + ' ' + (sizeComputed.length > 1 ? 'are' : 'is') + ' computed' }); continue; }
     parts.push({ ...where, part, computed });
   }

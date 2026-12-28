@@ -492,10 +492,11 @@ const KITTHINGS=24,KITPARTS=24,KITMANY=999,KITCOPIES=3,KITTHINGNAME=40,KITREACH=
 const KITPRIM=["box","sph","cyl","cone","torus"],KITHEX=/^#[0-9a-fA-F]{6}$/;
 /* WHAT A THING'S PART MAY SAY, AND WHAT IS MADE SMALLER SO IT FITS: both read off the shape builder's one list (engine/engine3d.js,
    grep "THE ONE LIST OF WHAT A PART MAY SAY"), in its order, on the first part checked, since this file loads before that one. A
-   thing's part may say every key of it but how see-through it is (`a`: nothing a place keeps is glass); what is made smaller to
+   thing's part may say every key of it but how see-through it is (`a`: nothing a place keeps is glass) and which leaf it is
+   (`leaf`: nothing a place keeps is a leaf shape); what is made smaller to
    fit where it stands is its sizes, while where it stands is worked out again and its turns and stretches are kept */
 let KITKEYS=null;
-const kitKeys=()=>KITKEYS||(KITKEYS=Object.freeze({say:Object.freeze(Object.keys(PARTKEYS).filter(k=>PARTKEYS[k]!=="glass")),
+const kitKeys=()=>KITKEYS||(KITKEYS=Object.freeze({say:Object.freeze(Object.keys(PARTKEYS).filter(k=>PARTKEYS[k]!=="glass"&&PARTKEYS[k]!=="leaf")),
   sizes:Object.freeze(Object.keys(PARTKEYS).filter(k=>PARTKEYS[k]==="size"))}));
 /* HOW FAR A THING'S PART MAY GO, one bound for each kind of key on the one list, the key handed in for the three that differ
    within a kind: a place within the thing (x and z within KITREACH of its middle, y from just under what it stands on to a tile
@@ -532,7 +533,7 @@ function kitPartBad(p){const plain=!!p&&typeof p==="object"&&!Array.isArray(p)&&
   if(!plain)return "a part is not a part";
   const KEYS=kitKeys().say;
   const ex=Object.keys(p).find(k=>!KEYS.includes(k));
-  if(ex!==undefined)return Object.prototype.hasOwnProperty.call(PARTKEYS,ex)&&PARTKEYS[ex]==="glass"?"a part says "+JSON.stringify(ex)+", which makes the part glass, and nothing a place keeps is glass":"a part says "+JSON.stringify(ex.slice(0,20))+", which a part has not";
+  if(ex!==undefined)return Object.prototype.hasOwnProperty.call(PARTKEYS,ex)&&PARTKEYS[ex]==="glass"?"a part says "+JSON.stringify(ex)+", which makes the part glass, and nothing a place keeps is glass":ex==="leaf"?"a part says \"leaf\", which leaf shape it is, and nothing a place keeps is a leaf":"a part says "+JSON.stringify(ex.slice(0,20))+", which a part has not";
   if(!KITPRIM.includes(p.s))return "a part is a "+JSON.stringify(String(p.s).slice(0,20))+", and the engine draws "+KITPRIM.join(", ");
   if(typeof p.c!=="string"||!KITHEX.test(p.c))return "a part's colour is "+JSON.stringify(String(p.c).slice(0,20))+", not #rrggbb";
   for(const k of KEYS){if(k==="s"||k==="c"||p[k]===undefined)continue;const v=p[k],kind=PARTKEYS[k];

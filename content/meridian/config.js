@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v405";
+const GAMEV="mq-v406";
+/* mq-v406 (2026-12-26): in the 3D view the marigold beds and the heaps of petals are made of thin ruffled petals, the bed is of brick with no dark stripe on its edge, a few petals lie flat round it, and the petals a walker leaves fade slowly to nothing at 90 seconds; the flat cameras draw the bed as they did */
 /* mq-v405 (2026-12-26): a world may keep a table of its lessons, and then a small button at the top turns learning on and off, with a card, a page of lessons in order and a page of the places to practise at; off is how everybody starts; no world here keeps one, so nothing here changes */
 /* mq-v404 (2026-12-26): a scene built again in the 3D view stands the buildings laid from outlines from the shapes it already has, where nothing about them changed, so riding back into a street of them no longer stops the picture; no world here lays such a building, so nothing here changes */
 /* mq-v403 (2026-12-26): the name over a shop may carry the letters Spanish marks, and a longer name is written smaller to fit its front; and a shop walked into may stand a painted doorway round its doors, with a picture mark on it; no world here asks for either, so nothing here changes */
