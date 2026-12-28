@@ -2608,6 +2608,15 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Not done.** The mark on the ground before a door, the card a hard place opens with, and somebody who keeps the school's page: the table holds what they need, and nothing shows it yet. On a phone the word on
   the button gives way to the book alone where the place's own chip is long. Nothing here declares a lesson.
 
+### 2026-12-28 · find the piece: a question for a line taken apart (mq-v412), its shape and its checks
+
+- **Asked.** From the page of pieces, and only from there, a small game: the line's translation, one question of the pack's, and the pieces as buttons. Only what a piece means waits until it is pressed. Any press tells it, right or wrong; nothing is scored, counted, timed, locked or kept.
+- **What is here.** `find` on a line, `{ask,piece}` (`engine/lines.js`, grep `A QUESTION FOR IT`), held to its rules as the pack is read. `engine/find.js`, loaded after `engine/pieces.js` and only for a pack with such a line and a table of lessons: its words and its empty functions, each with what it
+  must do written over it. A pack with pieces and no question loads nothing more. Nothing a player sees is another yet.
+- **The game is a state of the page of pieces,** and no page over it. The box is the same one, and what is written in it is the game while `PC.now.find` is there, so the way back, Escape, learning turned off, Close, a change of language and the scene under it are asked once, for both.
+- **The smallest shape.** One question to a line: with two, the game would need a way on from one to the next, and an end. No words about the answer: each piece already says what it means and does. The answer is a writing and not a number, so a line cut again cannot point at the wrong piece in silence.
+- **Checked.** `test/lib/lines.js`: 19 bad questions, each red on the engine before. `test/lib/pieces.js`, a part of its own, `find`: a sentence for each thing asked, in a browser, all red until the game is built, and two more on what is loaded and on a page with no question, which hold.
+
 ### 2026-12-28 · a line to learn, taken apart (mq-v411): its button, its page and what is heard there
 
 - **Asked.** While learning is on, a small button beside a line opens it in pieces: each with its writing, its sound, what it means and what it does there. One press goes back to the same page, a scene's clock and people untouched. A Sound switch,
