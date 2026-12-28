@@ -2616,7 +2616,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   the ones before it, four window sizes, both languages, with a voice and with none: the same to the letter and to the tenth of a pixel.
 - **The game is a state of the page of pieces,** and no page over it. The box is the same one, and what is written in it is the game while `PC.now.find` is there, so the way back, Escape, learning turned off, Close, a change of language and the scene under it are asked once, for both.
 - **The smallest shape.** One question to a line: with two, the game would need a way on from one to the next, and an end. No words about the answer: each piece already says what it means and does. The answer is a writing and not a number, so a line cut again cannot point at the wrong piece in silence.
-- **Checked.** `test/lib/lines.js`: 19 bad questions, each red on the engine before. `test/lib/pieces.js`, a part of its own, `find`: a sentence for each thing asked, in a browser, each red before the slice that built it, and two more on what is loaded and on a page with no question, which hold.
+- **Checked.** `test/lib/lines.js`: 19 bad questions, each red on the engine before. `test/lib/pieces.js`, a part of its own, `find`: a sentence for each thing asked, in a browser, each red before the slice that built it, and two more on what is loaded and on a page with no question, which hold. 54 faults planted in the game, each alone, each red, after two sentences that let one through were mended.
 
 ### 2026-12-28 · a line to learn, taken apart (mq-v411): its button, its page and what is heard there
 
