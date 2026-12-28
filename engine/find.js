@@ -29,19 +29,19 @@ const FNSAY=Object.freeze({
 /* The button to the game of line `l`, for pcDraw to put after the last piece, or null for a line with no `find`. It is filled, as the switch is while it is on, for it is the one thing to go on to */
 function findKey(l){if(!l.find)return null;const b=pcKey({display:"block",margin:"14px 0 4px",padding:"9px 22px",fontSize:"14.5px",background:"",color:""},findOpen);b.textContent=FNSAY[lnTongue()].play;b.dataset.play="";return b;}
 /* One page of the box turned to the other, from its top, with the keyboard on the way back: `game`, or null for the pieces. The voice stops, and what was pressed is forgotten both ways. Nothing under the
-   box is touched: not the scene, its clock, or anybody walking */
-function fnTurn(game){if(!PC.now)return;lnStop();PC.now.find=game;pcDraw(true);$("paperScroll").scrollTop=0;}
+   box is touched: not the scene, its clock, or anybody walking. The press that turned it presses nothing on the page that comes, be it a second click or Enter held (engine/pieces.js, ONE PRESS, ONE PAGE) */
+function fnTurn(game){if(!PC.now)return;lnStop();PC.now.find=game;PC.turned=true;pcDraw(true);$("paperScroll").scrollTop=0;}
 function findOpen(){fnTurn({told:-1});}
 function findAgain(){fnTurn(null);}
 
 /* THE PAGE, written into PC.now.box, which pcDraw has emptied: what both pages begin with (pcHead), the question, the pieces in a row that wraps, what he is told, that any press tells, and the way to the pieces.
-   Each piece says here only its writing and its sound */
+   Each piece says here only its writing and its sound. Written again in another language, it tells again what it told. A key held down is one press on whatever is in it */
 function findDraw(focus){const N=PC.now,l=N.l,me=lnTongue(),W=FNSAY[me],box=lnEl("div"),add=e=>{box.append(e);return e;};box.dataset.finding=l.id;N.box.append(box);
   const done=pcHead(box,W.title);add(lnEl("p",{margin:"10px 0",fontSize:"16px",lineHeight:"1.4",fontWeight:"600",fontFamily:PCFACE},l.find.ask[me])).dataset.ask="";
   const tries=add(lnEl("div",{display:"flex",flexWrap:"wrap",gap:"8px"}));l.pieces.forEach((p,i)=>{const b=pcPiece(l,p,{padding:"6px 12px"},()=>findPress(i));b.dataset.try=i;tries.append(b);});
   const told=add(lnEl("div",{fontFamily:PCFACE}));told.dataset.told="";told.setAttribute("role","status");
   add(lnEl("p",{margin:"12px 0",fontSize:"13px",lineHeight:"1.4",opacity:".8",fontFamily:PCFACE},W.how));const again=add(pcKey({display:"block",margin:"0 0 10px"},findAgain));again.textContent=W.again;again.dataset.again="";
-  done(()=>{},focus);}
+  box.addEventListener("keydown",e=>{if(e.repeat&&e.key==="Enter")e.preventDefault();});fnTell();done(()=>{},focus);}
 /* One press on piece `i`, right or wrong, the first or the tenth. It changes no button and says no more of the answer than whether this is it. TO BUILD: the piece is said while the switch is on */
 function findPress(i){PC.now.find.told=i;fnTell();}
 /* What he is told of the piece pressed last: whether it is the one, and the piece's own words, as the page of pieces has them. Nothing, before the first press */
