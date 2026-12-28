@@ -500,7 +500,7 @@ Give a word of formal speech to whoever would use it: the page tells the player 
 Everything is refused by default: a bad moment alone, once at boot (`CRIT moments: <rule>: …`), and nothing written in one is ever run or read as markup.
 The most: 24 moments, 48 steps (and 4000 words, lists and numbers in one moment, some 80 a full step), 4 choices a step, 6 lines a step, 6 words on the board, 12 people moved, 6 in the cast; 240 letters told, 80 a question or a button.
 After a choice, whoever has another square walks there at a neighbour's pace, round the player and round the others, where the room is in view beside the page; the page does not wait, and another choice sends them on (mq-v408).
-Going back, a page over the whole view, a player who asks for less movement, or a square with no way to it: they are in place at once.
+Going back, a page over the whole view, a player who asks for less movement, a square with no way to it, or two in each other's way in a lane too narrow to step aside: they are in place at once.
 People are moved only in how they are drawn, and with the page put away everybody is where he was. Nothing is kept in the save. One press is one step: a double click, or a second click in the same place, does not choose on the next page.
 Say nothing and `engine/moments.js` is not even loaded; declare `MOMENTS` and no `LINES` and it is not loaded either, with one warning (`CRIT moments: line: …`); a pack that declares both and lists its files anywhere must add that file.
 `node test/lib/moments.js` holds every rule to a red, and with `--index` plays one through in a browser.

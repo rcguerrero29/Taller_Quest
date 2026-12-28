@@ -46,7 +46,8 @@
       round each other, and stands exactly where a scene with no walk would stand him; one who is not moved any more walks home. The page
       is the same page meanwhile, and a choice pressed while they walk sends them on from where they are. Back and the start put everybody
       in place at once. One with no way, two in each other's way (six steps' time), somebody who asks for less movement, a page that covers the room (or
-      comes to cover it): in place at once. Closed in the middle, everybody is where he was. The language changed in the middle moves
+      comes to cover it), less movement asked for while they walk: in place at once. Neighbours who change squares, and
+      four who each take the next one's, do it on foot where there is open floor beside them. The open map stops them, as it stops the world. Closed in the middle, everybody is where he was. The language changed in the middle moves
       nobody. Nothing of it is kept. And once with nobody handing them time: the game's own frames walk them there.
    And the engine as it boots asks the REAL ROOM who may be moved and where to: bad ones for each, beside sound ones. A pack that
    declares moments and forgets its lines is told so once, and loads nothing.
@@ -122,7 +123,9 @@ const WFOLK = { a: ['mowa', 'Ada', 'Ada'], c: ['mowc', 'Cata', 'Cata'], d: ['mow
 const WALKS = () => { const to = (id, l) => ({ to: id, say: ['you', 'mowf', l], act: words('Go to ' + id, 'Ir a ' + id) }), st = (id, clock, at, ...choices) => Object.assign({ id, clock, say: [['mowf', 'you', 'thank-you']], choices }, at ? { at } : {});
   return { id: 'toaster', world: 'moroom', learn: 'ja', start: 's0', steps: [ st('s0', '9:00', null, to('far', 'its-done'), to('swap', 'one-moment'), to('shut', 'thank-you'), to('row', 'sumimasen')),
     st('far', '9:01', [['mowa', 11, 1], ['mowe', 1, 1]], to('on', 'its-done'), to('row', 'sumimasen')), st('on', '9:02', [['mowa', 11, 7]]),
-    st('swap', '9:01', [['mowd', 8, 3], ['mowg', 8, 4]], to('turns', 'its-done')), st('turns', '9:02', [['mowa', 11, 1], ['mowc', 1, 1]]), st('shut', '9:01', [['mowc', 11, 3]]), st('row', '9:03', [['mowe', 7, 6]]) ] }; };
+    st('swap', '9:01', [['mowd', 8, 3], ['mowg', 8, 4]], to('turns', 'its-done')), st('turns', '9:02', [['mowa', 11, 1], ['mowc', 1, 1]]), st('shut', '9:01', [['mowc', 11, 3]]), st('row', '9:03', [['mowe', 7, 6]], to('four', 'its-done')),
+    st('four', '9:04', [['mowa', 10, 3], ['mowe', 11, 3], ['mowh', 11, 4], ['mowf', 10, 4]], to('trade', 'its-done')), st('trade', '9:05', [['mowa', 11, 3], ['mowe', 10, 3], ['mowh', 11, 4], ['mowf', 10, 4]], to('round', 'its-done')),
+    st('round', '9:06', [['mowa', 11, 4], ['mowe', 11, 3], ['mowh', 10, 4], ['mowf', 10, 3]]) ] }; };
 
 /* ── a to d, in plain node ── */
 const LAND = () => { const people = []; ROOM.forEach((r, y) => r.split('').forEach((c, x) => { if (FOLK[c]) people.push({ world: 'moroom', x, y, who: FOLK[c][0], still: true, named: true }); }));
@@ -418,6 +421,10 @@ const WALKING = async rooms => { const R = [], say = m => R.push(m), J = JSON.st
     open(); go('shut'); if (!is('mowc', 11, 3) || going().length) say('one who has no way to his place is to be there at once, and is at ' + at('mowc')); press('[data-back=one]'); go('swap'); { let t = 0, on = false; for (; t < 20000 && going().length; t += 40) { own(40); on = on || Math.hypot(at('mowd')[0] - at('mowg')[0], at('mowd')[1] - at('mowg')[1]) < 0.6; } if (on) say('two who cannot pass each other walk over each other'); if (t < 5 * HURRY || t > 7 * HURRY) say('two who cannot pass each other wait ' + t + ' ms before they are put in place, and six steps\' time is ' + 6 * HURRY); const n = going().length; if (n || !is('mowd', 8, 3) || !is('mowg', 8, 4)) say('two who cannot pass each other never come to their places: ' + pos()); }
     /* one with no way, to the square of one who is only now leaving it: not before he has left */
     go('turns'); { let near = 9; for (let i = 0; i < 500 && going().length; i++) { near = Math.min(near, Math.hypot(at('mowa')[0] - at('mowc')[0], at('mowa')[1] - at('mowc')[1])); own(40); } if (near < 0.6) say('one with no way is put on a square somebody is still leaving'); if (!is('mowc', 1, 1) || !is('mowa', 11, 1) || going().length) say('one with no way never comes to the square somebody has left: ' + pos()); } await shut();
+    /* neighbours who change squares, and four who each take the next one's, with open floor beside them: on foot too, one of them stepping aside */
+    open(); go('row'); go('four'); walk(40000, 'on the way to stand by four'); if (!is('mowa', 10, 3) || !is('mowe', 11, 3) || !is('mowh', 11, 4) || !is('mowf', 10, 4)) say('they do not come to stand by four, and nothing was asked of changing squares: ' + pos());
+    go('trade'); { const t = walk(20000, 'where two neighbours change squares,'); if (!is('mowa', 11, 3) || !is('mowe', 10, 3) || going().length) say('two neighbours who change squares never come to their places: ' + pos()); if (t < 2 * HURRY || t > 5 * HURRY) say('two neighbours change squares in ' + t + ' ms, and with open floor beside them it is a walk of two to five steps, ' + HURRY + ' ms each'); }
+    go('round'); { const t = walk(20000, 'where four each take the next one\'s square,'); if (!is('mowa', 11, 4) || !is('mowe', 11, 3) || !is('mowh', 10, 4) || !is('mowf', 10, 3) || going().length) say('four who each take the next one\'s square never come to their places: ' + pos()); if (t > 8 * HURRY) say('four who each take the next one\'s square need ' + t + ' ms, and eight steps\' time is ' + 8 * HURRY); } await shut();
     /* one who has walked round and round for longer than any room is wide is put there */
     open(); go('far'); { const k = MO.now.kept.find(q => q.n === N.mowa); if (k.go) k.go.far = 1000; own(HURRY); if (!is('mowa', 11, 1)) say('nothing ends the walk of one who has gone 1000 squares: ' + pos()); } await shut();
     /* another room, or another world: nobody sees them */
@@ -435,6 +442,11 @@ async function walkHalf(H) { const F = [], say = m => F.push(m), { pp, err } = a
   const seen = await pp.evaluate(() => new Promise(done => { docOpen('toaster'); document.querySelector('#docBody [data-go=row]').click(); const n = WORLDS.moroom.npcs.find(q => q.npc === 'mowe'), S = new Set(), t0 = performance.now(), f = () => { S.add([n.fx, n.fy].join()); if (!('go' in n) || performance.now() - t0 > 60000) done([S.size, n.fx, n.fy, 'go' in n]); else requestAnimationFrame(f); }; f(); }));
   if (seen.slice(1).join() !== '7,6,false' || seen[0] < 12) say('left to the game\'s own frames they do not walk to their places: ' + JSON.stringify(seen)); await shut();
   await far(); await pp.waitForFunction(() => { const n = WORLDS.moroom.npcs.find(q => q.npc === 'mowa'); return n.fx % 1 || n.fy % 1; }, null, { timeout: 30000 }).catch(() => say('nobody set out in 30 seconds')); await pp.setViewportSize({ width: 1000, height: 900 }); await pp.waitForFunction(() => !('go' in WORLDS.moroom.npcs.find(q => q.npc === 'mowa')), null, { timeout: 3000 }).catch(() => {}); if (await now() !== THEREAT) say('a page that comes to cover the room while they walk leaves somebody on the way: ' + await now()); await shut(); await pp.setViewportSize({ width: 1440, height: 900 });
+  /* less movement asked for in the middle; and the map open over the room, which stops the world, stops them, and shut again they go on */
+  const onWay = async () => { await far(); await pp.waitForFunction(() => { const n = WORLDS.moroom.npcs.find(q => q.npc === 'mowa'); return n.fx % 1 || n.fy % 1; }, null, { timeout: 30000 }).catch(() => say('nobody set out in 30 seconds')); }, frames = () => pp.evaluate(() => new Promise(r => { const t0 = performance.now(); let k = 0; const f = () => { k++; if (k >= 12 && performance.now() - t0 >= 500) r(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+  await onWay(); await pp.emulateMedia({ reducedMotion: 'reduce' }); await pp.waitForFunction(() => !('go' in WORLDS.moroom.npcs.find(q => q.npc === 'mowa')), null, { timeout: 3000 }).catch(() => {}); if (await now() !== THEREAT) say('less movement asked for while they walk leaves somebody on the way: ' + await now()); await shut(); await pp.emulateMedia({ reducedMotion: 'no-preference' });
+  await onWay(); await pp.evaluate(() => openMap()); if (!await pp.evaluate(() => mapStill())) say('the map did not open while they walk, and nothing was asked of it'); else { await pp.waitForTimeout(60); const m = await now(); await frames(); if (await now() !== m) say('with the map open the world stands still, and they walk on under it, from ' + m + ' to ' + await now());
+    await pp.keyboard.press('Escape'); await frames(); if (await pp.evaluate(() => mapStill())) say('the map did not shut'); else if (await now() === m) say('the map shut again, they do not go on: ' + m); } await shut();
   /* their body in the 3D camera turns the way they go and steps, where a world gives them one */
   const body = await pp.evaluate(async () => { if (typeof t3PeopleBodies !== 'function' || typeof T3 === 'undefined' || !T3.scene || typeof PEOPLEON === 'undefined') return null; const n = WORLDS.moroom.npcs.find(q => q.npc === 'mowe'), B = () => T3.peopleOn && T3.peopleOn.get(n), had = PEOPLEON.has('mowe'); PEOPLEON.add('mowe');
     const until = async (f, ms) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await new Promise(r => setTimeout(r, 30)); return f(); }; docOpen('toaster'); if (!await until(() => B() && B().visible, 20000)) { PEOPLEON.delete('mowe'); document.getElementById('docClose').click(); return null; }
@@ -493,4 +505,9 @@ if (require.main === module) (async () => {
    · no way and he waits; two in a lane wait for ever; one put on a square somebody is leaving; no end to a walk that goes on and on; the mark of a
      walk left on who arrived; a walk that touches the save.
    · less movement not asked, the page over the room not asked, nor while they walk, nor whether the player is in the room; the game's frames give
-     them no time; a body that faces the camera as it walks; a body whose legs are still. */
+     them no time; a body that faces the camera as it walks; a body whose legs are still.
+   Planted after a second reading of the walk, eight, each alone; the first is the engine as that reading found it, and the first of the map's and
+   the one of less movement were GREEN until they were asked for in the middle of a walk:
+   · neighbours who change squares are put there; only two of them step aside, and not four; he who stepped aside goes straight back; he never goes
+     on; he steps aside on to somebody.
+   · the open map does not stop them; shut again it still does; less movement asked for while they walk goes unheard. */

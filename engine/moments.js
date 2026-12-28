@@ -153,10 +153,12 @@ function moPlace(s,walk){const N=MO.now,id=N.m.world,w=WORLDS[id],at=s.at||[],wa
    take whoever stood elsewhere back to where he was seen, and he goes there on foot, square by square, by the engine's one way-finder
    (bfsStep) and at a neighbour's pace (WANDER_MS), over open floor, round the player and round whoever stands or steps there. He looks
    again at every square, so a choice pressed meanwhile only gives him another end, from the square he is stepping on to. Only where he is
-   seen: in the room the player is in, beside the page, and not for somebody who asks for less movement. One with no way, or in whose
-   way somebody stays (two in a lane, face to face), or who has walked further than twice the room's width and depth, is put there as he was before there was a walk.
+   seen: in the room the player is in, beside the page, and not for somebody who asks for less movement. Where each stands on
+   the square the other is going to (two neighbours who change places, or more in a ring), one steps aside, lets the next by and goes on
+   (moAside). One with no way, or in whose way somebody stays (two in a lane, face to face, with nowhere to step aside), or who has walked
+   further than twice the room's width and depth, is put there as he was before there was a walk.
      k.go    {end: where he ends (his fx and fy as moPlace left them, and the square), sq: the square he is on, to: the one he is stepping on to,
-             or null, t: how much of that step, wait: how long he has stood, far: squares walked}
+             or null, t: how much of that step, wait: how long he has stood, far: squares walked, by: the square he stepped aside from, till somebody takes it}
      n.go    the way he faces while he steps, [dx,dy], for the camera (engine/engine3d.js, t3StepOf). Nobody has one who is not walking */
 const MOWAIT=6*WANDER_MS;
 const moSeen=()=>MO.now.m.world===world&&kitBeside()&&!bodyStill();
@@ -168,15 +170,24 @@ function moEnd(k){const n=k.n,e=k.go.end;k.go=null;delete n.go;if(e.fx===undefin
 /* somebody else on this square, or stepping on to it or off it? `past` are not asked */
 const moTaken=(k,x,y,past)=>WORLDS[MO.now.m.world].npcs.some(n=>{if(n===k.n)return false;const o=MO.now.kept.find(q=>q.n===n),g=o&&o.go;if(o&&past&&past.has(o))return false;
   return (g?[g.sq,...(g.to?[g.to]:[])]:[moAt(n)]).some(q=>q[0]===x&&q[1]===y);});
-function moNext(k,past){const g=k.go,id=MO.now.m.world,shut=(x,y)=>!MOLAND.open(id,x,y)||px===x&&py===y||Math.round(fx)===x&&Math.round(fy)===y||moTaken(k,x,y,past),d=bfsStep({world:id,x:g.sq[0],y:g.sq[1]},g.end.sq[0],g.end.sq[1],shut);
+const moClosed=(k,x,y,past)=>!MOLAND.open(MO.now.m.world,x,y)||px===x&&py===y||Math.round(fx)===x&&Math.round(fy)===y||moTaken(k,x,y,past);
+const moWay=(k,[x,y],shut)=>bfsStep({world:MO.now.m.world,x,y},k.go.end.sq[0],k.go.end.sq[1],shut);
+function moNext(k,past){const g=k.go,shut=(x,y)=>moClosed(k,x,y,past),d=moWay(k,g.sq,shut);
   if(!d)return null;const to=[g.sq[0]+d[0],g.sq[1]+d[1]];return shut(...to)?null:to;}
+/* he cannot step because somebody stands where he ends, who cannot because of the next, and so round to himself: the free square beside him
+   with the shortest way to his end round all their squares. Null where they do not stand so, or there is no such square */
+function moAside(k,walkers){const ring=[k];for(;;){const e=ring[ring.length-1].go.end.sq.join(),o=MO.now.kept.find(q=>q.go&&!q.go.to&&q.go.sq.join()===e);if(!o||o!==k&&(ring.includes(o)||moNext(o)))return null;if(o===k)break;ring.push(o);}
+  const [x,y]=k.go.sq,theirs=new Set(ring.map(q=>q.go.sq.join())),shut=(a,b)=>theirs.has(a+","+b)||moClosed(k,a,b,walkers),end=k.go.end.sq.join();
+  const long=q=>{let n=0;for(;q.join()!==end;n++){const d=moWay(k,q,shut);if(!d)return Infinity;q=[q[0]+d[0],q[1]+d[1]];}return n;};
+  let to=null,least=Infinity;[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].forEach(q=>{const n=moClosed(k,...q)?Infinity:long(q);if(n<least){least=n;to=q;}});return to;}
 /* the game's own frames hand it their time (engine/engine.js, loop), so whatever stops the world stops them too */
 function momentWalk(dt){moWalk(dt);}
 function moWalk(dt){const N=MO.now,on=N?N.kept.filter(k=>k.go):[];if(!on.length)return;if(!moSeen()){on.forEach(moEnd);return;}
   const w=WORLDS[N.m.world],most=2*(w.W+w.H),walkers=new Set(on);
   on.forEach(k=>{const g=k.go;if(g.to){g.t+=dt/WANDER_MS;if(g.t>=1){g.sq=g.to;g.to=null;g.t-=1;g.far++;}}
     if(!g.to){if(g.sq.join()===g.end.sq.join()){moEnd(k);return;}
-      g.to=g.far>most?null:moNext(k);if(g.to)g.wait=0;else{g.t=0;g.wait=g.far>most||!moNext(k,walkers)?MOWAIT:g.wait+dt;}}
+      if(g.by&&moTaken(k,...g.by))g.by=null;
+      g.to=g.far>most||g.by?null:moNext(k);if(!g.to&&!g.by&&g.far<=most&&(g.to=moAside(k,walkers)))g.by=g.sq;if(g.to)g.wait=0;else{g.t=0;g.wait=g.far>most||!moNext(k,walkers)?MOWAIT:g.wait+dt;}}
     const n=k.n,d=g.to&&[g.to[0]-g.sq[0],g.to[1]-g.sq[1]];n.go=d;n.fx=g.sq[0]+(d?d[0]*g.t:0);n.fy=g.sq[1]+(d?d[1]*g.t:0);});
   /* those who have waited long enough are put there together, but for one whose square somebody else is still on */
   const put=new Set(on.filter(k=>k.go&&k.go.wait>=MOWAIT));for(let n=-1;n!==put.size;){n=put.size;put.forEach(k=>{if(moTaken(k,...k.go.end.sq,put))put.delete(k);});}
