@@ -8,7 +8,8 @@
      node scripts/leaf-uses.js                 write each world's record from its plant files
      node scripts/leaf-uses.js --check         red when a world's record and its plant files disagree, when a plant names a
                                                leaf shape the engine does not hold, or when a file cannot be read
-     node scripts/leaf-uses.js --shape <name>  every plant in this repository that uses that shape: run it before editing one
+     node scripts/leaf-uses.js --shape <name>  every plant in this repository that uses that shape, and every world whose own
+                                               drawings (its art.js) name it in quotes: run it before editing one
      node scripts/leaf-uses.js --selftest      its own red cases, in worlds it writes outside the repository
 
    A world with no plants folder grows no plants and keeps no record; today that is every world. */
@@ -72,7 +73,10 @@ function run(root, mode) {
    the plant files the test page grows, which belong to no world: an edit to a shape changes them too) */
 function usesOf(name, root = ROOT) {
   const out = [], bad = [];
-  worldsOf(root).forEach(w => { const ps = plantsOf(root, w, bad); (ps || []).forEach(p => { if (p.leaves.includes(name)) out.push(w + '/' + p.kind); }); });
+  worldsOf(root).forEach(w => { const ps = plantsOf(root, w, bad); (ps || []).forEach(p => { if (p.leaves.includes(name)) out.push(w + '/' + p.kind); });
+    /* a world's drawings lay leaves too (a part of a tile's shape may be one), and an edit to a shape changes them as well */
+    let art = ''; try { art = fs.readFileSync(path.join(root, 'content', w, 'art.js'), 'utf8'); } catch (e) {}
+    if (new RegExp('["\'`]' + name + '["\'`]').test(art)) out.push(w + '/art.js'); });
   const g = path.join(root, 'test', 'garden');
   if (fs.existsSync(g)) fs.readdirSync(g).filter(f => f.endsWith('.json') && KIND.test(f.slice(0, -5))).sort().forEach(f => {
     let a = null; try { a = JSON.parse(fs.readFileSync(path.join(g, f), 'utf8')); } catch (e) { return; }   /* a garden file that cannot be read is the plant check's red */
@@ -113,6 +117,9 @@ function selftest() {
     if (bad.length) { fails++; console.log('FAIL a world whose record agrees with its plants is red: ' + bad[0]); }
     const u = usesOf('lobed_leaf_1', r), v = usesOf('feathered_leaf_1', r);
     if (u.join() !== 'green/bush,green/tree' || v.join() !== 'green/tree') { fails++; console.log('FAIL --shape does not list exactly the plants that use a shape: ' + u.join() + ' | ' + v.join()); }
+    fs.writeFileSync(path.join(r, 'content', 'green', 'art.js'), 'const BED=[{s:"leaf",leaf:"round_petal_1"}]; /* and lobed_leaf_1, only spoken of */');
+    const d = usesOf('round_petal_1', r), e = usesOf('lobed_leaf_1', r);
+    if (d.join() !== 'green/art.js' || e.join() !== 'green/bush,green/tree') { fails++; console.log('FAIL --shape does not list a world whose drawings lay the shape, or lists one that only speaks of it: ' + d.join() + ' | ' + e.join()); }
     const w = world(good); run(w, 'write'); if (run(w, 'check').bad.length) { fails++; console.log('FAIL a record the script wrote does not then pass its own check'); } }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(fails ? '\nTHE LEAF-USES SELF-TEST: ' + fails + ' red.' : '\nTHE LEAF-USES SELF-TEST: all ' + n + ' faults red, each in its own sentence; a world that agrees is green, a written record passes its own check, and --shape lists exactly the plants that use a shape.');
@@ -127,7 +134,7 @@ function main() {
     const name = a[si + 1] || '', shapes = engineShapes(ROOT);
     if (!shapes.has(name)) { console.log(JSON.stringify(name.slice(0, 40)) + ' is not a leaf shape the engine holds. It holds: ' + [...shapes].join(', ')); return 1; }
     const u = usesOf(name);
-    console.log(u.length ? 'the leaf shape ' + name + ' is used by ' + u.length + ' plant(s) here: ' + u.join(', ') + '\nan edit to its numbers changes every one of them: look at each before and after.' : 'the leaf shape ' + name + ' is used by no plant in this repository.');
+    console.log(u.length ? 'the leaf shape ' + name + ' is used by ' + u.length + ' plant(s) or drawings here: ' + u.join(', ') + '\nan edit to its numbers changes every one of them: look at each before and after.' : 'the leaf shape ' + name + ' is used by no plant in this repository.');
     return 0;
   }
   const { bad, wrote } = run(ROOT, a.includes('--check') ? 'check' : 'write');

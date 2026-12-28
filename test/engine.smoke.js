@@ -3521,7 +3521,7 @@ function findChromium() {
       if (!await until(op, () => typeof kitchenLay === 'function' && typeof KITCHEN === 'object' && document.readyState === 'complete', null, 15000)) throw 'the page never had a kitchen to lay, so nothing was asked';
       /* a good value for each kind of key, inside every range the kitchen holds a part to; one past each end of every range of
          its kind; and one far out but inside them, for the reach */
-      const GOOD = { shape: 'box', place: 0.1, size: 0.04, angle: 0.3, stretch: 1.2, colour: '#3060A0', glass: 0.5 };
+      const GOOD = { shape: 'box', place: 0.1, size: 0.04, angle: 0.3, stretch: 1.2, colour: '#3060A0', glass: 0.5, leaf: 'frilled_petal_1' };
       const PAST = { place: [5, -5], size: [5, -1], angle: [10, -10], stretch: [10, -1] }, FAR = { place: 0.3, size: 0.5, angle: 1.2, stretch: 2.5 };
       const L = await op.evaluate(() => typeof PARTKEYS === 'object' && PARTKEYS ? { list: Object.assign({}, PARTKEYS), frozen: Object.isFrozen(PARTKEYS) } : null);
       if (!L) say('the engine keeps no one list of what a part may say, so the kitchen keeps a list of its own, and a key the engine learns to draw is refused there');
@@ -3529,7 +3529,7 @@ function findChromium() {
         const keys = Object.keys(L.list), unknown = keys.filter(k => !Object.prototype.hasOwnProperty.call(GOOD, L.list[k]));
         if (!L.frozen) say('the one list of what a part may say is not frozen, so any script can change it for every reader of parts at once');
         if (unknown.length) say('the one list calls ' + unknown.map(k => k + ' a ' + JSON.stringify(String(L.list[k]))).join(', ') + ', which is no kind of key a reader of parts knows');
-        /* 1 · THE KITCHEN TAKES every key of the list but glass, and nothing that is not on it */
+        /* 1 · THE KITCHEN TAKES every key of the list but glass and a leaf's name, and nothing that is not on it */
         const K = await op.evaluate(([GOOD, PAST]) => {
           const ID = '__kit_partkeys', R = ['##########', '#' + KITCOL.repeat(4) + '#####', '#........#', '#........#', '##########'];
           WORLDS[ID] = { rows: R.slice(), rows0: R.slice(), grid: R.map(r => r.split('')), npcs: [], W: 10, H: 5 };
@@ -3548,7 +3548,8 @@ function findChromium() {
         }, [GOOD, PAST]);
         if (K.laid) throw 'the made-up kitchen was refused: ' + K.laid;
         K.got.forEach(([k, kind, got]) => {
-          if (kind === 'glass') { if (got !== 'refused') say('the kitchen ' + (got === 'taken' ? 'takes' : 'neither takes nor refuses') + ' a thing whose part says ' + k + ', which makes the part glass, and nothing a place keeps is glass'); }
+          if (kind === 'leaf') { if (got !== 'refused') say('the kitchen ' + (got === 'taken' ? 'takes' : 'neither takes nor refuses') + ' a thing whose part says ' + k + ', which leaf shape it is, and nothing a place keeps is a leaf'); }
+          else if (kind === 'glass') { if (got !== 'refused') say('the kitchen ' + (got === 'taken' ? 'takes' : 'neither takes nor refuses') + ' a thing whose part says ' + k + ', which makes the part glass, and nothing a place keeps is glass'); }
           else if (got !== 'taken') say('the kitchen ' + (got === 'refused' ? 'refuses' : 'neither takes nor refuses') + ' a thing whose part says ' + k + ' (a ' + kind + ' on the one list of what a part may say), so the engine draws that part everywhere but in a kitchen');
         });
         if (K.stranger !== 'refused') say('the kitchen ' + (K.stranger === 'taken' ? 'takes' : 'neither takes nor refuses') + ' a thing whose part says zz, which is on no list of what a part may say');
@@ -3561,7 +3562,7 @@ function findChromium() {
         const S = await op.evaluate(([ID, GOOD]) => {
           if (typeof SHAPES !== 'object' || !SHAPES || typeof SHAPES.kitchenColumn !== 'function') return { none: true };
           const part = { s: 'box', x: 0.02, y: 0, z: 0.01, w: 0.4, h: 0.6, d: 0.2, r: 0.2, rt: 0.2, rb: 0.1, t: 0.03, arc: 1, rx: 0.2, ry: 0.3, rz: 0.1, sx: 1.1, sy: 0.9, sz: 1.2, c: '#C04020' };
-          Object.keys(PARTKEYS).forEach(k => { if (part[k] === undefined && PARTKEYS[k] !== 'glass') part[k] = GOOD[PARTKEYS[k]]; });
+          Object.keys(PARTKEYS).forEach(k => { if (part[k] === undefined && PARTKEYS[k] !== 'glass' && PARTKEYS[k] !== 'leaf') part[k] = GOOD[PARTKEYS[k]]; });
           window.__pk.p3 = [{ id: 'big', n: 1, name: 'Big', parts: [part] }];
           const w0 = world; let got;
           try { world = ID; const K = KITWALL[ID], c = K.cols[K.places[2].col]; got = kitColumnParts({ x: c.x, y: c.y }).filter(q => q.thing && q.place === 2); }
@@ -10547,8 +10548,8 @@ function findChromium() {
          never by the camera's arithmetic — and nine in ten of the petals' pixels must lie on it; in 3D, which bakes
          its floor once a world, their middle must lie inside the outline of the person standing there (#267's test);
        · UNDER HIM: where his body and his petals meet, he is what shows (his body: his shadow is half the ground);
-       · ON ONE CLOCK: late in their life their strength, as a share of the strength they fell with, is within a fifth
-         of the top camera's at the same instant; and a moment after their life is up they are drawn by nobody.
+       · ON ONE CLOCK: late in their life their strength, as a share of the strength they fell with, is within a tenth
+         of the top camera's at the same instant, and at least half of it, in the 3D camera as in the flat ones; and a moment after their life is up they are drawn by nobody.
      THE CLOCK IS HELD STILL — petals fade by Date.now(), and so do a neighbour's sway and a door's glow — and a control
      pair of frames must differ by nothing first, or the probe measures nothing (§13r). The season is switched off so
      no deck strews the ground; the people of that world are taken out of the picture and off the grid, its critters
@@ -10710,16 +10711,17 @@ function findChromium() {
             seen.push(vn + ' ' + full.n + ' px, ' + line.slice(0, 2).join(', '));
             if (!v.clock) return;
             /* ON THE SAME CLOCK: the strength late in their life, as a share of it when they fell, against the reference
-               camera's. Asked of the flat cameras, which paint petals with one painter on one clock. The 3D camera's is
-               PRINTED and not asked: its petals are cut away early, below a third of their strength — a fault of its own,
-               found by this check and reported apart from #284 — so a red here would be about something else */
+               camera's: within a tenth of it, and never under half of it, so a camera whose petals go out whole while the
+               others still show them faintly is red as late as 95%. Asked of every camera (2026-12-26): until then the 3D
+               camera's was printed and not asked, because its petals were cut away below a third of their strength and were
+               gone near their 75th second of 90 (62%, 5% and 0% where the flat cameras showed 77%, 40% and 12%) */
             const isRef = vi === 0, sh = [];
             if (!isRef && !Object.keys(ref).length) return;
             for (const age of [0.5, 0.8, 0.95]) {
               NOW = drop.t + age * PETAL_MS; heroOn = false; show(true); const F = frame(v); show(false); const G = frame(v);
               const share = cmp(F, G).s / full.s; sh.push(Math.round(share * 100) + '%');
               if (isRef) ref[age] = share;
-              else if (v.cam !== '3d' && Math.abs(share - ref[age]) > 0.2) { P.push('petals (#284): in ' + v.nm + ' the petals do not fade with the others: at ' + Math.round(age * 100) + '% of their life they show at ' + Math.round(share * 100) + '% of the strength they fell with, and ' + views[0].nm + ' shows them at ' + Math.round(ref[age] * 100) + '%'); break; }
+              else if (Math.abs(share - ref[age]) > 0.1 || share < ref[age] / 2) { P.push('petals (#284): in ' + v.nm + ' the petals do not fade with the others: at ' + Math.round(age * 100) + '% of their life they show at ' + Math.round(share * 100) + '% of the strength they fell with, and ' + views[0].nm + ' shows them at ' + Math.round(ref[age] * 100) + '%'); break; }
             }
             fades.push(vn + ' ' + sh.join('/'));
             NOW = drop.last + PETAL_MS + 1; show(true); const E = frame(v); show(false); const E2 = frame(v); const left = cmp(E, E2, 0).n;   /* drawn by nobody: ANY change, not a visible one — at a fifth of their strength petals stay under 30 shades on a pale floor (planted) */

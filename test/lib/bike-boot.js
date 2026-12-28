@@ -7,7 +7,9 @@
 
    1 · OFF WHERE NOTHING IS DECLARED: Meridian, the gauge and the oven world declare no BIKEAT, and in each: BIKEPARK.at is
        null, BIKEPARK.bad is empty, no warning of kind "bike" is said, every world's rows are exactly as before, and in every
-       camera Meridian's frames are byte for byte the base engine's. Nothing in play.
+       camera Meridian's frames are byte for byte the base engine's. Nothing in play. A tile whose shape says a part the base's
+       engine never learned (setAside, test/lib/unread.js) is hidden in the 3D frame on both and said aloud, with how many and of
+       which letters; all else in its world is held as ever (its plants are written in test/lib/bike-3d.js, 2026-12-27).
    2 · CALLED ONCE, FROM THE BOOT: the rules (bikeFaults) are called exactly once, by bikeBoot, and bikeBoot exactly once, from
        the boot; test/lib/bike-seam.js sentence 8 ("nothing in the engine calls the new code yet") becomes this sentence, and
        its grep is red on a second call anywhere.
@@ -316,7 +318,7 @@
    refuse that tile (a wanderer's start becomes a place, and this near miss a refusal) or move the wanderer off it at boot,
    and plant whichever it chooses. */
 'use strict';
-const { unlearned } = require('./unread.js');   /* what a person is made of that the base's engine never learned */
+const { unlearned, partsPage, setAside, asideFaults, asideSaid } = require('./unread.js');   /* what a person is made of that the base's engine never learned */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -476,8 +478,9 @@ function rowsOf() {
 }
 /* a frame of each world in every camera, the clock and the dice held, drawn twice; each a hash and how many colours it holds */
 /* noBody: the people who stand as bodies in 3D (his own, theirs and the light stand-ins) and the marks over their heads taken out of the frame, where the base's engine never
-   learned to make a person as this one does; where each of them stands and which way they face is kept, and held with the frame */
-function framesOf([ids, noBody]) {
+   learned to make a person as this one does; where each of them stands and which way they face is kept, and held with the frame.
+   aside: the tiles whose shape says a part the base's engine never learned (setAside, test/lib/unread.js), hidden in the 3D frame, and what the page says of them */
+function framesOf([ids, noBody, aside]) {
   const out = {}, D0 = Date, T0 = 1767225600000, pn = performance.now;
   try { enterWorld(false); } catch (e) { return { err: 'enterWorld threw: ' + e.message }; }
   document.querySelectorAll('.settings').forEach(e => { e.hidden = true; }); const rd = document.getElementById('reader'); if (rd) rd.hidden = true;
@@ -491,17 +494,18 @@ function framesOf([ids, noBody]) {
       for (const id of ids) { const w = WORLDS[id]; if (!w) { out[cam][id] = { err: 'no world' }; continue; } let s = null;
         for (let y = 0; y < w.H && !s; y++) for (let x = 0; x < w.W && !s; x++) if (!SOLID.has(w.grid[y][x]) && w.grid[y][x] !== 'N' && !(typeof shutToPeople === 'function' && shutToPeople(w.grid[y][x]))) s = [x, y];
         if (!s) { out[cam][id] = { err: 'no tile to stand on' }; continue; }
-        let at = ''; const shot = () => { world = id; px = fx = s[0]; py = fy = s[1]; moving = false; held = null; DICE.reseed(12345); camSet(cam);
+        let at = '', told = null; const shot = () => { world = id; px = fx = s[0]; py = fy = s[1]; moving = false; held = null; DICE.reseed(12345); camSet(cam);
           if (cam === '3d') { T3.yaw = 0; T3.turn = null; t3Invalidate(); if (!draw3d() || T3.fail) return null;
             const P3 = typeof BIKEPARK === 'object' && BIKEPARK && BIKEPARK.at, hid = P3 && P3.world === id ? T3.group.children.filter(o => o.visible && o.userData && o.userData.bike === true) : [];   /* the parked motorbike's own mesh, which step 3 stands in its world (test/lib/bike-3d.js holds it) */
             at = ''; if (noBody) { const P = [T3.body, ...(T3.peopleOn ? T3.peopleOn.values() : []), ...(T3.lightOn ? T3.lightOn.values() : [])].filter(o => o && o.visible && o.parent); at = P.map(o => [...o.position.toArray(), o.rotation.y].map(v => v.toFixed(6)).join()).join(' ');
               hid.push(...P, ...T3.scene.children.filter(o => o.isSprite && o.visible && P.some(q => Math.hypot(o.position.x - q.position.x, o.position.z - q.position.z) < 0.5))); }
+            if (aside && aside.out[id]) { const N = window.__NEWPARTS; told = told || N.told(id, aside); hid.push(...N.of(id, aside)); }
              hid.forEach(o => { o.visible = false; }); T3.renderer.render(T3.scene, T3.cam); hid.forEach(o => { o.visible = true; });
             const c3 = T3.renderer.domElement, c = document.createElement('canvas'); c.width = c3.width; c.height = c3.height; if (!c.width) return null;
             const g = c.getContext('2d'); g.drawImage(c3, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }
           draw(); const cv = document.getElementById('cv'); return ctx.getImageData(0, 0, cv.width, cv.height).data; };
         const a = shot(), b = shot();
-        out[cam][id] = a && b ? { h: hash(a) + at, again: hash(b) + at, colours: colours(a) } : { err: 'drew nothing' }; } }
+        out[cam][id] = a && b ? { h: hash(a) + at, again: hash(b) + at, colours: colours(a), told } : { err: 'drew nothing' }; } }
   } catch (e) { out.err = e.message; }
   finally { Date = D0; performance.now = pn; world = keep.world; px = keep.px; py = keep.py; fx = keep.fx; fy = keep.fy; moving = keep.moving; held = keep.held; camSet(keep.cam); }
   return out;
@@ -618,12 +622,12 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
   const pageErrs = (name, r) => { if (r.p.err.length) F.push(name + ': the page threw: ' + r.p.err[0].split('\n')[0].slice(0, 200)); };
   /* rows, solid letters and people of two pages, and frames of the worlds `ids` in every camera: the first page held to
      itself first (two frames of the same thing, clocks and dice held, or the comparison measures nothing) */
-  const compare = async (what, A, B, ids, tag, noBody) => {
+  const compare = async (what, A, B, ids, tag, noBody, aside) => {
     const [ra, rb] = [await A.pp.evaluate(rowsOf), await B.pp.evaluate(rowsOf)];
     if (json(Object.keys(ra.W)) !== json(Object.keys(rb.W))) F.push(what + ': the worlds are ' + Object.keys(ra.W).join(',') + ', and ' + Object.keys(rb.W).join(',') + ' ' + tag);
     Object.keys(ra.W).forEach(id => { if (rb.W[id] !== undefined && ra.W[id] !== rb.W[id]) F.push(what + ': ' + id + '\'s rows, grid or people differ from ' + tag); });
     if (ra.solid !== rb.solid) F.push(what + ': the solid letters are ' + json(ra.solid) + ', and ' + json(rb.solid) + ' ' + tag);
-    const [fa, fb] = [await A.pp.evaluate(framesOf, [ids, noBody]), await B.pp.evaluate(framesOf, [ids, noBody])];
+    const [fa, fb] = [await A.pp.evaluate(framesOf, [ids, noBody, aside]), await B.pp.evaluate(framesOf, [ids, noBody, aside])];
     if (fa.err || fb.err) { F.push(what + ': the frames could not be drawn: ' + (fa.err || fb.err)); return 0; }
     let n = 0;
     Object.keys(fa).forEach(cam => ids.forEach(id => { const a = fa[cam][id], b = (fb[cam] || {})[id];
@@ -631,6 +635,7 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
       if (a.h !== a.again) { F.push(what + ': the ' + cam + ' camera draws ' + id + ' two ways with nothing changed, so its frames measure nothing'); return; }
       if (a.colours < 2) { F.push(what + ': the ' + cam + ' camera\'s frame of ' + id + ' is one colour, so it measures nothing'); return; }
       if (!b || b.err) { F.push(what + ': the ' + cam + ' camera drew no frame of ' + id + ' ' + tag); return; }
+      if (a.told || b.told) { if (a.told && b.told) asideFaults(id, aside, a.told, b.told, aside.ref).forEach(m => F.push(what + ': ' + m)); else F.push(what + ': tiles of ' + id + ' were set aside on one engine and not on the other'); }
       n++; if (a.h !== b.h) F.push(what + ': the ' + cam + ' camera draws ' + id + ' differently from ' + tag); }));
     if (json(Object.keys(fa)) !== json(Object.keys(fb))) F.push(what + ': the cameras are ' + Object.keys(fa).join(',') + ', and ' + Object.keys(fb).join(',') + ' ' + tag);
     return n; };
@@ -651,11 +656,16 @@ async function bikeBootCheck({ browser, file, boot, alone, records = true }) {  
         if (!B.hit.includes('engine') || !B.hit.includes('engine3d')) F.push('the base\'s page never asked for engine/engine.js and engine/engine3d.js, so this engine was not held to ' + B0.ref + '\'s');
         else { const own = Object.fromEntries(['engine.js', 'engine3d.js'].map(f => [f, fs.readFileSync(path.join(ROOT, 'engine', f), 'utf8')])), then = require('./resized.js').asBefore(own['engine.js'], B0.src['engine.js']);
           /* against an engine from before everybody's neck was changed on purpose, this one is drawn with the neck of then, on a page of its own; the page as it ships otherwise */
-          const A = then === own['engine.js'] ? A1.p : await open({ engine: Object.assign(own, { 'engine.js': then }) }), news = unlearned(...[B0.src, own].map(q => q['engine.js'] + '\n' + q['engine3d.js'])).filter(r => r.parts), n = await compare('the pack as it ships', A, B, s.worlds, 'on ' + B0.ref + '\'s engine', news.length > 0);
+          const A = then === own['engine.js'] ? A1.p : await open({ engine: Object.assign(own, { 'engine.js': then }) }), news = unlearned(...[B0.src, own].map(q => q['engine.js'] + '\n' + q['engine3d.js'])).filter(r => r.parts);
+          /* a tile whose shape says a part the base's engine never learned is set aside in 3D on both, and named; a list that cannot be read is a red (test/lib/unread.js) */
+          let aside = null;
+          if (s.cams.indexOf('3d') >= 0) { const T0 = 1767225600000, say = async p => { await p.pp.evaluate(partsPage); return p.pp.evaluate(([ids, t]) => window.__NEWPARTS.asked(ids, t), [s.worlds, T0]); }, S = setAside(await say(B), await say(A));
+            if (S.red) F.push('the pack as it ships, beside ' + B0.ref + '\'s engine: ' + S.red); else if (S.n) { aside = Object.assign(S, { ref: B0.ref }); console.log('  COUNT-ONLY: the motorbike at boot: ' + asideSaid(S, B0.ref)); } }
+          const n = await compare('the pack as it ships', A, B, s.worlds, 'on ' + B0.ref + '\'s engine', news.length > 0, aside);
           if (news.length) said.push('NOT ASKED, the engine at ' + B0.ref + ' not knowing ' + news.map(r => r.what).join(', nor ') + ': how a person looks in the 3D camera\'s frames, so the people who stand there as bodies, and the marks over their heads, are taken out of them on both; the rest of each frame is held, and where the people stand and which way they face');
           if (A !== A1.p) { if (A.err.length) F.push('the pack on this engine with the neck of then threw: ' + A.err[0].split('\n')[0]); await A.pp.close(); }
           if (B.err.length) F.push('the pack on ' + B0.ref + '\'s engine threw: ' + B.err[0].split('\n')[0]);
-          said.push('the pack declares no BIKEAT: nothing parked, nothing said, and every world\'s rows and its ' + n + ' frames (' + s.cams.length + ' cameras by ' + s.worlds.length + ' worlds, ' + n0 + ' held to a second page first) the same as on ' + B0.ref + '\'s engine'); }
+          said.push('the pack declares no BIKEAT: nothing parked, nothing said, and every world\'s rows and its ' + n + ' frames (' + s.cams.length + ' cameras by ' + s.worlds.length + ' worlds, ' + n0 + ' held to a second page first) the same as on ' + B0.ref + '\'s engine' + (aside ? ', but for the ' + aside.n + ' tile(s) set aside' : '')); }
         await B.pp.close(); }
       else F.push('the base\'s engine (' + B0.ref + ') could not be read (' + B0.why + '), so the pack\'s rows and frames were not held to it, and that is not a pass: ' + fetchHow(B0.ref));
     }
