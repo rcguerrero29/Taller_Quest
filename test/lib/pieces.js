@@ -2,7 +2,7 @@
 /* A LINE, PIECE BY PIECE — the check (engine/pieces.js, and what engine/lines.js, engine/moments.js and engine/learn.js do for it; mq-v411).
 
    Run alone: `node test/lib/pieces.js` asks the files, in plain node; `--index <shell>` asks the browser too, and `--only <part>` one part of it (load, page, scene,
-   hear, chosen). The browser half is also called from test/engine.smoke.js, in the part `street`. The rules a pack's pieces are held to are asked in
+   hear, chosen). The browser half is also called from test/engine.smoke.js, in the part `rest`. The rules a pack's pieces are held to are asked in
    test/lib/lines.js, with every other rule of a line.
 
    EACH THING ASKED IS ONE SENTENCE, with its letter, and is asked on its own: one that is red says so in its own words and stops none of the others.

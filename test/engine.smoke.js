@@ -58,7 +58,10 @@ function findChromium() {
      once past its 480 s stop. The checks from the motorbike to the turn button (each a file of its own in test/lib, on streets
      and pages of its own) were 47 % of the rest there and about half of it in the game itself, so they are the part `street`. A
      new check goes inside one stretch, `if (runs('<part>')) {` to its closing brace: test/gate.js is red for one that stands in
-     no part or in two */
+     no part or in two.
+     A LINE IN PIECES STANDS IN THE REST (2026-12-28). Its check (test/lib/pieces.js) is of the street's kind, on pages of its
+     own, but the street was already the longest part in every world (up to 392 s of its 480 s stop on GitHub's machine), and
+     with it the furniture world's street was stopped there with nothing wrong in it. The rest took 106 to 238 s in the same runs */
   const part = args.includes('--part') ? args[args.indexOf('--part') + 1] : null;
   if (part !== null && !['map', 'body', 'street', 'rest'].includes(part)) { console.error('FAIL — this file was asked for the part ' + JSON.stringify(part === undefined ? '' : part) + ', which is not one of map, body, street, rest, so nothing was asked'); process.exit(2); }
   const runs = w => part === null || part === w;
@@ -4838,15 +4841,6 @@ function findChromium() {
     fails.push(...LM.map(m => 'learning: ' + m));
   }
 
-  /* ---- A LINE, PIECE BY PIECE (mq-v411) ----
-     In the same small village: a line opened in pieces from a page of lines and from a scene, the way back to the very step, what is heard and
-     when, and the line he chose on the page after a choice. The check is test/lib/pieces.js, one sentence for each thing asked. */
-  {
-    const inPieces = require('./lib/pieces.js');
-    const LP = await inPieces({ browser, file, boot });
-    fails.push(...LP.map(m => 'a line in pieces: ' + m));
-  }
-
   /* ---- WHAT A CREW BUILDS ON AN EMPTY LOT (mq-v392) ----
      On a street of the check's own: choosing, changing and clearing a build, somebody in the way, the save, the page he shows,
      and a pack that keeps no lots loading and saving as before. The check is test/lib/crew-builds.js, a file of its own so a
@@ -4878,7 +4872,16 @@ function findChromium() {
   }
 
   }
-  if (runs('rest')) {   /* ---- the part `rest`, second stretch ---- */
+  if (runs('rest')) {   /* ---- the part `rest`, second stretch, which opens with a line in pieces ---- */
+  /* ---- A LINE, PIECE BY PIECE (mq-v411) ----
+     In the small village of the learning check (test/lib/learn.js): a line opened in pieces from a page of lines and from a scene, the way back to the very step, what is heard and
+     when, and the line he chose on the page after a choice. The check is test/lib/pieces.js, one sentence for each thing asked. */
+  {
+    const inPieces = require('./lib/pieces.js');
+    const LP = await inPieces({ browser, file, boot });
+    fails.push(...LP.map(m => 'a line in pieces: ' + m));
+  }
+
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.
