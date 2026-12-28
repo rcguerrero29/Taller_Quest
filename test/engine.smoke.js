@@ -293,8 +293,14 @@ function findChromium() {
     }
 
     // ---- every document builds; every readable thing points at one ----
-    Object.keys(DC()).forEach(id => { let s = null; try { s = docSections(id); } catch (e) { P.push("document '" + id + "' throws: " + e.message); return; }
-      if (!Array.isArray(s)) P.push("document '" + id + "' does not build"); });
+    /* a page that is a lesson's stays shut while learning is off, which is how everybody starts: those are asked with learning on, and so is every other page again, for it may have a part that is a lesson's */
+    { const builds = (id, how) => { let s = null; try { s = docSections(id); } catch (e) { P.push("document '" + id + "' throws" + how + ': ' + e.message); return; }
+        if (!Array.isArray(s)) P.push("document '" + id + "' does not build" + how); };
+      const all = Object.keys(DC()), shut = all.filter(id => typeof lessonShut === 'function' && lessonShut(id));
+      all.filter(id => !shut.includes(id)).forEach(id => builds(id, ''));
+      if (shut.length && typeof learnSet !== 'function') P.push('the pages of lessons (' + shut.join(', ') + ') could not be asked to build: learning cannot be turned on here');
+      else if (shut.length) { learnSet(true); try { all.forEach(id => builds(id, ' with learning on')); } finally { learnSet(false); }
+        P.push('COUNT-ONLY: ' + (all.length - shut.length) + ' pages built with learning off; ' + shut.length + ' are lessons\' and stay shut then, and with learning on all ' + all.length + ' were asked'); } }
     (typeof READS !== 'undefined' ? READS : []).forEach(rd => {
       if (!WORLDS[rd.world]) { P.push('READ in a missing world ' + rd.world); return; }
       if (!docDef(rd.doc)) P.push("READ at " + rd.world + ' (' + rd.x + ',' + rd.y + ") names a missing document '" + rd.doc + "'"); });
@@ -10437,6 +10443,7 @@ function findChromium() {
         DECALS.length = n0; if (typeof DOGTHINGS !== 'undefined') DOGTHINGS.length = keep.things;
         got.forEach(dc => { if (!marks.some(m => m.kind === dc.kind)) marks.push(dc); });
       }
+      window.setTimeout = keep.ST;   /* the whims are over: from here the page has its own timers, for the 3D scene sets one that asks itself again */
       Object.assign(PARK, JSON.parse(keep.park));
       if (!marks.some(m => m.kind === 'hole')) P.push('swept through every roll of his whim at ' + spot.wid + ' (' + spot.x + ',' + spot.y + '), the dog never dug a hole, so there was nothing to look for in any camera');
       if (marks.length < 2) P.push('swept through every roll of his whim, the dog never left the other thing on the ground either, so there was nothing to look for in any camera');
@@ -16019,7 +16026,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         for (const wid of Object.keys(WORLDS)) { if (talker) break;
           for (const n of WORLDS[wid].npcs) { if (talker) break;
             if (!n.chat || pendingAt(n) !== undefined || svcKind(n.npc, n)) continue;
-            const L = chillLines(n.npc) || (T().chat || {})[n.npc] || [];
+            const L0 = chillLines(n.npc) || (T().chat || {})[n.npc] || [], L = typeof learnRows === 'function' ? learnRows(L0) : L0;   /* the list Talk picks from: a lesson's line is not in it while learning is off */
             const a = txt(L[0]), j = L.findIndex(l => txt(l) !== null && txt(l) !== a);
             if (a === null || j < 0) continue;
             for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const x = n.x + dx, y = n.y + dy;

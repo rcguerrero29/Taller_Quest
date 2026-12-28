@@ -43,6 +43,8 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const { STAND, VOICES } = require('./lines.js'), { LINESOF, TOASTER, ROOM: MROOM, FOLK } = require('./moments.js');
+/* HOME: where this copy lies on the disk, taken out of what the browser says, for a folder may have `learn` in its own name. FAR: what was asked of anywhere but this device, without its query */
+const HOME = require('url').pathToFileURL(ROOT).href, FAR = q => [...new Set(q.filter(u => !/^(file|data|blob):/.test(u)).map(u => u.split(/[?#]/)[0]))];
 const J = JSON.stringify, words = (en, es) => ({ en, es });
 
 /* ── A VILLAGE THAT TEACHES: three lessons in two of its three areas, one of them with a second page and two that help before it ── */
@@ -141,20 +143,20 @@ if(S.learn)window.LEARN=S.learn;
 })(window.__LRST);
 `;
 async function open(H, o) { const { browser, file, boot } = H, pp = await browser.newPage({ viewport: { width: o.w || 1280, height: o.h || 720 }, hasTouch: !!o.touch }), err = [], asked = [], said = [];
-  pp.on('pageerror', e => err.push(e.message.split('\n')[0])); pp.on('console', m => said.push(m.text().slice(0, 200)));
+  pp.on('pageerror', e => err.push(e.message.split('\n')[0])); pp.on('console', m => said.push(m.text().split(HOME).join('').slice(0, 200)));
   if (o.voices) await pp.addInitScript(STAND, { vs: o.voices, old: false });
   await pp.addInitScript(([d, kept, lg]) => { window.__LRST = d; try { if (kept !== null && !sessionStorage.getItem('lrseen')) { sessionStorage.setItem('lrseen', '1'); window.__kept = kept; } } catch (e) {} window.__lg = lg; }, [o.world || null, o.kept === undefined ? null : o.kept, o.lang || null]);
   await pp.route('**', r => { const u = r.request().url(); asked.push(u); if (!u.startsWith('file://')) return r.abort(); if (o.lose && u.indexOf(o.lose) >= 0) return r.abort();
     if (o.world && /engine\/boot\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: PREFIX + (o.run || '') + 'if(window.__kept!==undefined)localStorage.setItem(((typeof STOREPFX==="string"&&STOREPFX)||"mq")+"learn",window.__kept);\n' + read('engine/boot.js') });
-    if (o.world && /\/content\/(?:[\w-]+\/)?[\w.-]+\.js$/.test(u.split(/[?#]/)[0])) { let b = null; try { b = fs.readFileSync(decodeURIComponent(new URL(u).pathname), 'utf8'); } catch (e) { return r.continue(); }
-      const c = b.replace(/^const (MOMENTS|LEARN|BIKEAT)=/m, 'const PACK$1='); if (c !== b) return r.fulfill({ status: 200, contentType: 'text/javascript', body: c }); }
+    if ((o.world || o.bare) && /\/content\/(?:[\w-]+\/)?[\w.-]+\.js$/.test(u.split(/[?#]/)[0])) { let b = null; try { b = fs.readFileSync(decodeURIComponent(new URL(u).pathname), 'utf8'); } catch (e) { return r.continue(); }
+      const c = b.replace(/^const (MOMENTS|LEARN|BIKEAT)=/gm, 'const PACK$1='); if (c !== b) return r.fulfill({ status: 200, contentType: 'text/javascript', body: c }); }
     return r.continue(); });
   await pp.goto('file://' + file); await boot(pp); if (!await pp.evaluate(() => typeof sizeCanvas === 'function')) throw new Error('the page did not come up: ' + err.join(' | '));
   const at = o.at || (o.world ? { village: ['lelane', 7, 4], island: ['lehut', 3, 2] }[o.world.plan ? 'village' : 'island'] : null);
   await pp.evaluate(([at, lg]) => { ['intro', 'creator', 'card'].forEach(i => { document.getElementById(i).hidden = true; }); document.getElementById('hud').hidden = false; document.getElementById('world').hidden = false; document.querySelectorAll('.settings').forEach(p => { p.hidden = true; }); if (at) { world = at[0]; px = fx = at[1]; py = fy = at[2]; }
     if (lg) { lang = lg; applyLang(); } sizeCanvas(); hud(); setWorldTag(); checkTalk(); }, [at, o.lang || null]);
-  return { pp, err, asked, said }; }
-const clean = (F, what, { err, asked, said }, warns) => { err.forEach(e => F.push(what + ' the page threw: ' + e)); const out = asked.filter(u => !/^(file|data|blob):/.test(u)); if (out.length) F.push(what + ' something was asked of ' + out[0]);
+  return { pp, err, asked, said, own: o.world && H.own || [] }; }
+const clean = (F, what, { err, asked, said, own }, warns) => { err.forEach(e => F.push(what + ' the page threw: ' + e)); const out = FAR(asked).filter(u => !own.includes(u)); if (out.length) F.push(what + ' something was asked of ' + out[0]);
   const W = said.filter(s => /learn/i.test(s) && !/^\[/.test(s)); if (W.length !== (warns || 0)) F.push(what + ' the log says of learning ' + W.length + ' thing(s) and not ' + (warns || 0) + ': ' + W.join(' | ')); if (said.some(s => /Content Security|Refused to/i.test(s))) F.push(what + ' the page\'s own rules refused something'); };
 /* learning on, by the button, and the card put down; and off, by the card's own last button */
 const TURN = on => { document.getElementById('learnBtn').click(); document.getElementById(on ? 'closeLearn' : 'learnOff').click(); };
@@ -343,7 +345,10 @@ async function startHalf(H, F) { const say = m => F.push(m);
     clean(F, 'from the motorbike,', q); await q.pp.close(); }
 }
 
-async function browserHalf(H) { const F = [], only = H.only;   /* one half alone, by the start of its name, while a fault is looked for */
+async function browserHalf(H0) { const F = [], only = H0.only, H = Object.assign({}, H0);   /* one half alone, by the start of its name, while a fault is looked for */
+  /* what this pack's own page asks of the network with its table set aside: most ask nothing, and then a lesson may ask nothing. Read off a page of its own, never listed; a pack with no table is allowed none */
+  try { const q = await open(H, { bare: true }); await q.pp.waitForTimeout(400); await q.pp.close(); H.own = FAR(q.asked); } catch (e) { F.push('the pack\'s own page, with its table set aside, did not come up: ' + String(e && e.message || e).split('\n')[0]); }
+  if ((H.own || []).length) console.log('  COUNT-ONLY: this pack asks for ' + H.own.length + ' address(es) of its own with no table of lessons in it, and a lesson may add none: ' + H.own.join(', '));
   for (const f of [plainHalf, gateHalf,
     cardHalf,
     pagesHalf,

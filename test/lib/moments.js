@@ -189,9 +189,10 @@ async function open(H, o) { const { browser, file, boot } = H, pp = await browse
   if (!o.plain) await pp.addInitScript(d => { window.__MOST = d; }, o.nolines ? { nolines: true, none: !!o.none } : o.bare ? { lines: LINESOF() } : { yard: o.yard && YARD, yardfolk: YARDFOLK, lines: LINESOF(), room: ROOM, folk: FOLK, moments: o.moments || [TOASTER()] });
   await pp.route('**', r => { const u = r.request().url(); asked.push(u); if (!u.startsWith('file://')) return r.abort();
     if (!o.plain && /engine\/boot\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: PREFIX + read('engine/boot.js') });
-    /* the pack's own moments, and for a page with no lines its lines too, are set aside by their name, so what this page declares is all there is (2026-12-25: a pack has both) */
+    /* the pack's own moments and its table of lessons, and for a page with no lines its lines too, are set aside by their name, so what this page declares is all there is (2026-12-25: a pack has both;
+       2026-12-28: a pack's lesson had the name of this check's own page, and with learning off the engine rightly kept it shut. What the switch does to a moment is asked in learn.js) */
     if (!o.plain && /\/content\/(?:[\w-]+\/)?[\w.-]+\.js$/.test(u.split(/[?#]/)[0])) { let b = null; try { b = fs.readFileSync(decodeURIComponent(new URL(u).pathname), 'utf8'); } catch (e) { return r.continue(); }
-      const c = o.nolines ? b.replace(/^const MOMENTS=/m, 'const PACKMOMENTS=').replace(/^const LINES=/m, 'const PACKLINES=') : b.replace(/^const MOMENTS=/m, 'const PACKMOMENTS='); if (c !== b) return r.fulfill({ status: 200, contentType: 'text/javascript', body: c }); }
+      const c = b.replace(o.nolines ? /^const (MOMENTS|LEARN|LINES)=/gm : /^const (MOMENTS|LEARN)=/gm, 'const PACK$1='); if (c !== b) return r.fulfill({ status: 200, contentType: 'text/javascript', body: c }); }
     return r.continue(); });
   await pp.goto('file://' + file); await boot(pp);
   /* past the first screen, into the world, as a player is when a page opens */
