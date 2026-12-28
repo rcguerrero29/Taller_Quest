@@ -82,13 +82,15 @@ function pcDraw(focus){const N=PC.now,l=N.l,box=N.box,add=e=>{box.append(e);retu
   done(voice=>rows.forEach(f=>f(voice)),focus);}
 /* a piece as a button, its writing over its sound: the same on both pages */
 function pcPiece(l,p,css,run){const b=pcKey(Object.assign({},css,{minWidth:"44px",overflowWrap:"anywhere"}),run),w=lnEl("div",{fontSize:"17px",lineHeight:"1.3",fontWeight:"600",fontFamily:LNFACE[l.learn]},p.writing);w.lang=l.learn;b.append(w,lnEl("div",{fontSize:"12.5px",lineHeight:"1.3"},p.sound));return b;}
-/* one piece: its writing over its sound, what it means and what it does there, and its small Listen, which speaks whether the switch is on or off. Pressed itself, a piece is
-   said only while the switch is on. Both speak through lnSpeak, with all it does for a press that brings no sound, so a piece is handed to it as a line is. Hands back
-   what to call as the device's voice comes or goes */
-function pcRow(box,l,i){const p=l.pieces[i],me=lnTongue(),alone={learn:l.learn,say:p.say,parts:[[p.writing,p.sound]]},tell=lnEl("div",{flex:"1 0 100%",fontSize:"13px",lineHeight:"1.4",fontFamily:PCFACE});box.dataset.row=i;tell.setAttribute("role","status");
-  const press=pcPiece(l,p,{flex:"0 1 110px",padding:"5px 8px"},()=>{if(PC.sound&&PC.now.voice)lnSpeak(alone,LNRATE.listen,press,tell);});press.dataset.press="";
+/* a piece is said by lnSpeak, with all it does for a press that brings no sound, so it is handed to it as a line is. PRESSED ITSELF, here or in the game, it is said only while the switch is on */
+const pcAlone=(l,p)=>({learn:l.learn,say:p.say,parts:[[p.writing,p.sound]]});
+function pcSay(l,p,btn,tell){if(PC.sound&&PC.now.voice)lnSpeak(pcAlone(l,p),LNRATE.listen,btn,tell);}
+/* one piece: its writing over its sound, what it means and what it does there, and its small Listen, which speaks whether the switch is on or off. Hands back what to call as the
+   device's voice comes or goes */
+function pcRow(box,l,i){const p=l.pieces[i],me=lnTongue(),tell=lnEl("div",{flex:"1 0 100%",fontSize:"13px",lineHeight:"1.4",fontFamily:PCFACE});box.dataset.row=i;tell.setAttribute("role","status");
+  const press=pcPiece(l,p,{flex:"0 1 110px",padding:"5px 8px"},()=>pcSay(l,p,press,tell));press.dataset.press="";
   const text=lnEl("div",{flex:"1 1 90px",minWidth:"0",overflowWrap:"anywhere",fontFamily:PCFACE}),means=lnEl("div",{fontSize:"14.5px",lineHeight:"1.35",fontWeight:"600"},p.mean[me]),does=lnEl("div",{fontSize:"13.5px",lineHeight:"1.4"},p.does[me]);means.dataset.means="";does.dataset.does="";text.append(means,does);box.append(press,text,tell);
-  let hear=null;return voice=>{lnTell(tell,"");if(hear)hear.remove();hear=voice?lnHear(alone,p.mean[me],tell,LNASIDE):null;if(hear){hear.dataset.hear="";tell.before(hear);}};}
+  let hear=null;return voice=>{lnTell(tell,"");if(hear)hear.remove();hear=voice?lnHear(pcAlone(l,p),p.mean[me],tell,LNASIDE):null;if(hear){hear.dataset.hear="";tell.before(hear);}};}
 
 /* Closed with the reader, or written over by another page: it is forgotten. And ONE PRESS, ONE PAGE: the second click of a double click that opened this page, or put it
    away, lands on whatever is there now, a piece, a Listen or another line's button, and is no press of his (a scene asks the same of its own; engine/moments.js). Nor is a key still held
