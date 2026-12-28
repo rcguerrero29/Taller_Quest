@@ -21,6 +21,9 @@
    · FIRST GREEN, and the check mended: a button that shows on a page opened with learning off (A3 only turned it off after); one that is not there where no voice was from the start (A2); and Copy and Download
      lost after a scene closed in pieces, which the next scene put right before it was asked (C9).
    · GREEN and rightly: the way back that does not stop the voice itself. engine/lines.js stops one whose button has gone, and with that taken out too it is red (D7).
+   PLANTED AGAIN (2026-12-28, C11 to C13, after an independent reading, 6 faults, each alone in a copy outside the repository, each red in its own sentence and in no other of the part `scene`). C11 and C12 were red first on the
+   engine as it was; C13 holds what it already did. The sentence for no voice counted as said by any page, seen or not (C11); Escape held that goes on, Escape that never closes once he has gone back, Enter held that is not
+   asked (C12); everybody at his place as learning turns, and the walk ended as the pieces open (C13).
    NOT ASKED HERE: how the page looks beyond what is cut, covered or too small; a real voice; and whether a line's pieces are good Japanese. */
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
