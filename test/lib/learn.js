@@ -42,7 +42,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const { STAND, VOICES } = require('./lines.js'), { LINESOF, TOASTER, ROOM: MROOM, FOLK, FAR, asksOver } = require('./moments.js');
+const { STAND, VOICES } = require('./lines.js'), { LINESOF, TOASTER, ROOM: MROOM, FOLK, FAR, THERE, asksOver } = require('./moments.js');
 /* HOME: where this copy lies on the disk, taken out of what the browser says, for a folder may have `learn` in its own name */
 const HOME = require('url').pathToFileURL(ROOT).href;
 const J = JSON.stringify, words = (en, es) => ({ en, es });
@@ -188,7 +188,7 @@ async function gateHalf(H, F) { const say = m => F.push(m), world = VILLAGE();
   /* 6 · in the middle of a scene */
   const STAND0 = () => { world = 'lebakery'; px = fx = 5; py = fy = 6; setWorldTag(); checkTalk(); }, ROOMNOW = () => WORLDS.lebakery.npcs.map(n => [n.npc, n.x, n.y, n.fx, n.fy].join()).join(' ') + ' ' + momentShows('burned') + ' ' + [world, px, py].join();
   await put(TURN, true); await put(STAND0); const was = await put(ROOMNOW), CLOCK = () => MO.now ? MO.now.trail.join('>') + ' ' + moStep(MO.now.trail[MO.now.trail.length - 1]).clock : 'no scene', GO = to => { MO.now.trail.push(to); moTurn(); };
-  await put(() => docOpen('first-loaf')); await put(GO, 'choose'); await put(GO, 'burned'); const mid = await put(CLOCK); if (!/burned 8:11$/.test(mid)) say('the scene did not reach its third step here, and nothing was asked of leaving it: ' + mid); const acted = await put(ROOMNOW); if (acted === was) say('the scene moved nobody, and nothing was asked of putting them back');
+  await put(() => docOpen('first-loaf')); await put(GO, 'choose'); await put(GO, 'burned'); const mid = await put(CLOCK); if (!/burned 8:11$/.test(mid)) say('the scene did not reach its third step here, and nothing was asked of leaving it: ' + mid); await put(THERE); const acted = await put(ROOMNOW); if (acted === was) say('the scene moved nobody, and nothing was asked of putting them back');
   await put(() => { document.getElementById('learnBtn').click(); }); await put(() => { document.getElementById('learnOff').click(); });
   await pp.waitForTimeout(60);
   if (await put(shown)) say('learning turned off in a scene leaves its page open'); if (await put(ROOMNOW) !== was) say('learning turned off in a scene does not put everybody back: ' + await put(ROOMNOW)); if (await put(() => JSON.stringify(localStorage).includes('burned'))) say('where he was in the scene is written on the device');
