@@ -738,7 +738,7 @@ function olDoorPlaces(){const o=[];Object.keys(OUTL).forEach(id=>OUTL[id].forEac
                          or in its doorway; and, from outside, anywhere in the shop, so it is never rolled back in through them */
 const WALKDOOR=Object.freeze({near:2.7,stay:3.75,post:0.9,wait:600}),WALKDOORAT=new WeakMap();
 function walkFolk(){const o=[{x:fx,y:fy}],at=q=>({x:q.fx===undefined?q.x:q.fx,y:q.fy===undefined?q.y:q.fy});
-  (CW().npcs||[]).forEach(n=>{const p=at(n);p.fixed=!n.mv&&!wanders(n);o.push(p);});PEERS.forEach(p=>{if(p.w===world)o.push({x:p.x,y:p.y});});
+  (CW().npcs||[]).forEach(n=>{const p=at(n);p.fixed=!n.mv&&!n.go&&!wanders(n);o.push(p);});PEERS.forEach(p=>{if(p.w===world)o.push({x:p.x,y:p.y});});
   if(world===AW("dog"))o.push(at(DOG));if(world===AW("cat"))o.push(at(CAT));CRIT.forEach(c=>{if(c.world===world&&(isDog(c)||isCat(c)))o.push(at(c));});return o;}
 function walkDoorWant(s){const A=WALKDOORAT.get(s)||{open:false,t:0},now=performance.now(),far=A.open?WALKDOOR.stay:WALKDOOR.near,out=bikeRidden()&&!s.has(px,py);
   if(walkFolk().some((p,i)=>!(out&&!i)&&Math.hypot(p.x-s.door[0],p.y-s.door[1])<=(p.fixed?WALKDOOR.post:far))){A.open=true;A.t=now;}
@@ -5808,8 +5808,10 @@ function taskFree(cr,x,y){const w=WORLDS[cr.world]; /* the home leash comes off 
   return !(x<0||y<0||x>=w.W||y>=w.H||SOLID.has(w.grid[y][x])||w.grid[y][x]==="N")&&!troDanger(cr.world,x,y)&&gearStep(cr.world,cr.x,cr.y,x,y,gearWho(cr));}
 /* real pathfinding for a dog with a job — greedy stepping wedged on walls
    (a playtest: sometimes the dog could not get to the ball). BFS floods from the target;
-   the first tile to touch the dog is his next step. null = no path exists. */
-function bfsStep(cr,tx,ty){
+   the first tile to touch the dog is his next step. null = no path exists.
+   A person sent somewhere asks it too (engine/moments.js, mq-v408): `shut(x,y)` then says which squares are not walked, in
+   place of what shuts one to a dog. */
+function bfsStep(cr,tx,ty,shut){
   const w=WORLDS[cr.world];
   if(cr.x===tx&&cr.y===ty)return[0,0];
   const seen=new Uint8Array(w.W*w.H),q=[[tx,ty]];
@@ -5826,7 +5828,7 @@ function bfsStep(cr,tx,ty){
       if(nx<0||ny<0||nx>=w.W||ny>=w.H||seen[ny*w.W+nx])continue;
       if(gear&&!(open&&cx===tx&&cy===ty)&&!gearStep(cr.world,nx,ny,cx,cy,who))continue;
       if(nx===cr.x&&ny===cr.y)return[cx-nx,cy-ny];
-      if(SOLID.has(w.grid[ny][nx])||w.grid[ny][nx]==="N")continue;
+      if(shut?shut(nx,ny):SOLID.has(w.grid[ny][nx])||w.grid[ny][nx]==="N")continue;
       seen[ny*w.W+nx]=1;q.push([nx,ny]);
     }
   }
@@ -8395,7 +8397,7 @@ function loop(ts){
   if(!still){
   petalMomentTick(dt);
   troTick(dt);
-  dogUpdate(dt,wts);catUpdate(dt,wts);pigUpdate(dt,wts);loroTick(wts);critUpdate(dt,wts);ballUpdate(dt,wts);dogThingsUpdate(dt,wts);wanderUpdate(dt);fredCheck();}
+  dogUpdate(dt,wts);catUpdate(dt,wts);pigUpdate(dt,wts);loroTick(wts);critUpdate(dt,wts);ballUpdate(dt,wts);dogThingsUpdate(dt,wts);wanderUpdate(dt);if(typeof momentWalk==="function")momentWalk(dt);fredCheck();}
   /* The world keeps thinking behind a panel — the dog walks, the trolley comes, petals fall — so
      nothing jumps when you put the paper down. It is not DRAWN, though: measured at 215 frames in
      six seconds with a document covering the screen, every one of them at full device resolution

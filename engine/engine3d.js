@@ -7536,6 +7536,8 @@ function peopleHood(B,n,dt){const g=B.userData.hoodRow||GARMENTS.jacket,P=g.pull
   if(t>0){hoodPull(B,Math.min(P,t));if(t>=P)n.hoodDown=true;}}
 /* which way whoever keeps a shop faces (engine.js, shopYaw), or null; null too beside an engine.js that knows no such shop, as the motorbike's check runs this file */
 const t3PostYaw=n=>typeof shopYaw==="function"?shopYaw(n):null;
+/* the way whoever is stepping goes, [dx,dy], or null: a neighbour from his square to the next (engine.js, wanderUpdate), or somebody a scene has sent (engine/moments.js, n.go) */
+const t3StepOf=n=>n.mv?[n.mv[0]-n.x,n.mv[1]-n.y]:n.go||null;
 function t3PeopleBodies(dt){
   const on=T3.peopleOn||(T3.peopleOn=new Map()),shown=new Set();
   const drop=n=>{const B=on.get(n);if(B){B.parent&&B.parent.remove(B);t3Dispose(B);}on.delete(n);};
@@ -7564,14 +7566,14 @@ function t3PeopleBodies(dt){
   if(lit&&T3.lightOn)[...T3.lightOn.keys()].forEach(k=>{if(k!=="me"&&!keep.has(k))lightDrop(k);});   /* out of reach: no light body kept */
   want.forEach(({n,x,y})=>{const lk=npcWhimsy(n),key=peopleKey(lk);let B=on.get(n);
     if(B&&(B.userData.key!==key||B.parent!==T3.scene)){drop(n);B=null;}
-    const lift=stairLift(w,Math.round(x),Math.round(y)),walking=!!n.mv,win=!walking&&winAt(w,n.x,n.y),
+    const lift=stairLift(w,Math.round(x),Math.round(y)),step=t3StepOf(n),walking=!!step,win=!walking&&winAt(w,n.x,n.y),
       open=win&&([[0,1],[0,-1],[1,0],[-1,0]].find(([dx,dy])=>!isSolidAt(world,n.x+dx,n.y+dy))||[0,1]);   /* the street side, as the counter is built */
     if(!B){wait.push({n,key});   /* their card stands in until the body is made; where the world asks, a light body (THE LIGHT STAND-IN) */
       if(lit){const ox=open?open[0]*PEOPLEWIN:0,oy=open?open[1]*PEOPLEWIN:0;
-        light.set(n,lightStand(n,lk,x+ox,y+oy,lift,!walking&&t3PostYaw(n)!==null?t3PostYaw(n):lightYaw(x+ox,y+oy,n.mv,n.x,n.y),walking,dt,(a,b)=>stairLift(w,Math.floor(a),Math.floor(b))));shown.add(n);}
+        light.set(n,lightStand(n,lk,x+ox,y+oy,lift,!walking&&t3PostYaw(n)!==null?t3PostYaw(n):lightYaw(x+ox,y+oy,step,0,0),walking,dt,(a,b)=>stairLift(w,Math.floor(a),Math.floor(b))));shown.add(n);}
       return;}
     if(lit){const from=lightDrop(n);if(from!==null)B.userData.turn={from,t:0};}   /* ready: the light body goes, and the person turns round */
-    if(walking){const hx=n.mv[0]-n.x,hy=n.mv[1]-n.y;if(hx||hy)B.userData.yaw=Math.atan2(hx,hy);}
+    if(walking){const[hx,hy]=step;if(hx||hy)B.userData.yaw=Math.atan2(hx,hy);}
     else if(open)B.userData.yaw=Math.atan2(open[0],open[1]);
     else if(t3PostYaw(n)!==null)B.userData.yaw=t3PostYaw(n);   /* who keeps a shop walked into faces the counter, whichever way the camera is turned (engine.js, grep "ACROSS THE COUNTER") */
     else B.userData.yaw=Math.atan2(cam.x-(x+0.5),cam.z-(y+0.5));

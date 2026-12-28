@@ -2607,3 +2607,15 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Checked.** `test/lib/learn.js`, new: twelve rules in plain node on 80 plants, then a village and an island in a browser. The gate was asked of the engine before it, and was red on 24 lines. Its faults, planted each in a copy, are at its foot.
 - **Not done.** The mark on the ground before a door, the card a hard place opens with, and somebody who keeps the school's page: the table holds what they need, and nothing shows it yet. On a phone the word on
   the button gives way to the book alone where the place's own chip is long. Nothing here declares a lesson.
+
+### 2026-12-28 · in a scene of choices, people walk to their places (mq-v408)
+
+- **Asked.** A longer scene, some 40 steps of it, where whoever has a new place after a choice walks there, the player never waits for them, and going back puts everybody in place at once.
+- **Built.** Where a step has everybody is worked out as it was (`moPlace`, `engine/moments.js`), and that is where a walk ends, so a scene stands the same with a walk and without one. The way is the
+  engine's one way-finder, `bfsStep`, which may now be told which squares are not walked; the pace is a neighbour's, `WANDER_MS`. One square is asked for at a time, so another choice only changes the
+  end. The game's loop hands the walk its time, so the open map, which stops the world, stops it too. Only `fx`, `fy` and the way a step goes (`go`) are on a person, and none of it outlives the page.
+- **In place at once,** as before: no way there; two who stand in each other's way for six steps' time; a page over the room, from the first or while they walk; less movement asked for; the player elsewhere.
+- **The limits.** 48 steps where there were 12, and 4000 words, lists and numbers in one scene where there were 1500: a full step of three lines and three choices is some 80, so 40 of them are 3179. The other limits are each of one step, or
+  of a pack, and stand as they were. A pack still holds 200 lines, which is five for each of 40 steps.
+- **Checked.** `test/lib/moments.js`, sentence 14, red first; its plants are at its foot.
+- **Not done.** The flat cameras draw a person walking as they draw a neighbour: he slides, facing the front. Nothing here declares a scene.
