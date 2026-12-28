@@ -109,16 +109,16 @@ function lnFaults(D){const out={lines:[],sets:[],said:[]},by=new Map(),gone=new 
 /* ---- lines-rules:end ---- */
 const LN=(()=>{const r=lnFaults(LINES),by=Object.create(null),page=Object.create(null);r.lines.forEach(l=>{by[l.id]=l;});r.sets.forEach(s=>{page[s.id]=s;});
   r.said.forEach(s=>mqwarn("lines",s.rule+": "+s.msg,true));
-  return {lines:r.lines,said:r.said,by,page,cards:new Set(),turn:0,now:null};})();
+  return {lines:r.lines,said:r.said,by,page,cards:new Set(),turn:0,now:null,told:null};})();
 
 /* ---- what the player reads, in his own language ---- */
 const LNSAY=Object.freeze({
   en:{listen:"Listen",slow:"Slower",tone:{formal:"Formal",polite:"Polite",casual:"Casual"},area:"said in ",tongue:{ja:"Japanese",es:"Spanish",en:"English"},
     none:t=>"This device has no "+t+" voice of its own, so there is no Listen button; read the sound written under each piece.",
-    quiet:"No sound came. Check the volume and the silent switch, then tap again.",lost:"There are no lines here right now."},
+    quiet:"No sound came. Check the volume, and on a phone that it is not on silent, then press Listen again. If it stays silent, quit the browser completely and open it again.",lost:"There are no lines here right now."},
   es:{listen:"Escuchar",slow:"Más despacio",tone:{formal:"Formal",polite:"Cortés",casual:"Informal"},area:"se dice en ",tongue:{ja:"japonés",es:"español",en:"inglés"},
     none:t=>"Este aparato no tiene una voz propia en "+t+", así que no hay botón de escuchar; lee el sonido escrito debajo de cada parte.",
-    quiet:"No se oyó nada. Revisa el volumen y el botón de silencio, y toca otra vez.",lost:"Por ahora no hay frases aquí."}});
+    quiet:"No se oyó nada. Revisa el volumen y, en un teléfono, que no esté en silencio; luego presiona Escuchar otra vez. Si sigue sin oírse, cierra el navegador por completo y vuelve a abrirlo.",lost:"Por ahora no hay frases aquí."}});
 const lnTongue=()=>lang==="es"?"es":"en",lnS=()=>LNSAY[lnTongue()];
 
 /* ---- THE DEVICE'S OWN VOICE ----
@@ -130,19 +130,33 @@ const lnTag=v=>String(v.lang||"").replace(/_/g,"-");
 const lnRank=v=>{const n=String(v.name||"");return (/^Kyoko\b/i.test(n)?0:LNTOYS.test(n)?20:10)-(/premium|enhanced|プレミアム|拡張/i.test(n+" "+v.voiceURI)?1:0);};
 function lnVoice(learn){const S=lnVox();let all=[];try{all=S?Array.from(S.getVoices()||[]):[];}catch(e){}
   return all.filter(v=>v&&v.localService===true&&lnTag(v).toLowerCase().split("-")[0]===learn).sort((a,b)=>lnRank(a)-lnRank(b))[0]||null;}
-const LNRATE=Object.freeze({listen:1,slow:0.7}),LNWAIT=3000;
+/* NO SOUND (mq-v409). A browser whose speech is stuck cannot be freed by a page, so the page says what the player can do. In ms from
+   the press: said at LNWAIT, given up at LNGONE; and LNLEAST is the least a letter of a line can take to be spoken, at either pace:
+   the slower one only takes longer, so what is under it was not said */
+const LNRATE=Object.freeze({listen:1,slow:0.7}),LNWAIT=3000,LNGONE=10000,LNLEAST=40;
 const lnTell=(e,txt)=>{e.textContent=txt;e.style.marginTop=txt?"8px":"0";};
 /* the voice is stopped, and the button it was started from is let go */
 function lnStop(){const n=LN.now,S=lnVox();LN.turn++;LN.now=null;if(n)n.btn.removeAttribute("aria-busy");if(S)try{S.cancel();}catch(e){}}
-function lnSpeak(l,rate,btn,tell){const v=lnVoice(l.learn),S=lnVox();if(!v||!S)return;lnStop();lnTell(tell,"");
-  const turn=LN.turn,mine=()=>turn===LN.turn,u=new SpeechSynthesisUtterance(l.say||l.parts.map(p=>p[0]).join(l.learn==="ja"?"":" "));let began=false;
-  const failed=()=>{if(!mine())return;lnStop();lnTell(tell,lnS().quiet);},heard=()=>{began=true;if(mine())lnTell(tell,"");};
-  /* a line cut short says so late, when another may be speaking: only the line spoken now is ended by its end */
-  u.voice=v;u.lang=lnTag(v);u.rate=rate;u.onstart=heard;u.onend=()=>{heard();if(mine()){LN.now=null;btn.removeAttribute("aria-busy");}};u.onerror=failed;
+/* One press. `moved`, where there is one, is told true when the voice begins and false when no sound came. One such sentence at a time:
+   a press takes away the last one, under whatever line it stood */
+function lnSpeak(l,rate,btn,tell,moved){lnStop();if(LN.told)lnTell(LN.told,"");LN.told=null;lnTell(tell,"");
+  const v=lnVoice(l.learn),S=lnVox(),turn=LN.turn,mine=()=>turn===LN.turn,pressed=performance.now();let began=null,ended=false;
+  const quiet=()=>{btn.removeAttribute("aria-busy");LN.told=tell;lnTell(tell,lnS().quiet);if(moved)moved(false);};
+  const failed=()=>{if(mine()){lnStop();quiet();}},heard=()=>{lnTell(tell,"");if(moved)moved(true);};
+  if(!v||!S){failed();return;}   /* the voice went from the device and nobody said so */
+  const u=new SpeechSynthesisUtterance(l.say||l.parts.map(p=>p[0]).join(l.learn==="ja"?"":" "));u.voice=v;u.lang=lnTag(v);u.rate=rate;
+  u.onstart=()=>{if(mine()){began=performance.now();btn.setAttribute("aria-busy","true");heard();}};
+  /* a line cut short says so late, when another may be speaking: only the line spoken now is ended by its end. One that ended too soon is
+     said and not stopped, for the end may have been that of the line before it; it stays the line spoken now, so that what puts
+     the voice away still does. A browser that tells of no start is counted from the press */
+  u.onend=()=>{if(!mine())return;ended=true;if(performance.now()-(began===null?pressed:began)<LNLEAST*[...u.text].length){quiet();return;}
+    LN.now=null;btn.removeAttribute("aria-busy");heard();};
+  u.onerror=failed;
   LN.now={btn,u};btn.setAttribute("aria-busy","true");   /* the words are held here while they are spoken: a browser may drop ones nobody holds */
   try{S.speak(u);}catch(e){failed();}
-  /* nothing yet after LNWAIT: said, and not stopped, for a voice may still be loading; the sentence goes when it starts */
-  setTimeout(()=>{if(!began&&mine())lnTell(tell,lnS().quiet);},LNWAIT);}
+  /* nothing yet: said, and not stopped, for a voice may still be loading, and the sentence goes when it starts; then given up, so that
+     it cannot start long after he has moved on */
+  setTimeout(()=>{if(began===null&&!ended&&mine())quiet();},LNWAIT);setTimeout(()=>{if(began===null&&LN.now&&mine())lnStop();},LNGONE);}
 
 /* ---- ONE LINE, on any page the reader opens ---- */
 const lnEl=(tag,css,txt)=>{const e=document.createElement(tag);Object.assign(e.style,css||{});if(txt!==undefined)e.textContent=txt;return e;};
@@ -180,7 +194,8 @@ function lnCard(box,l,first){const S=lnS(),me=lnTongue();box.dataset.line=l.id;O
 /* ---- THE SMALL CARD (mq-v396) ---- a line somebody says in the middle of something, where three have to stand in view at once.
    `o.who` says who says it to whom, in the player's words; `o.act` and `o.run`, one action the card carries, which stays whatever
    the voices do; `o.more`, words after the meaning; `o.word`, a word on its own, which has a tone only where it is not polite.
-   Listen is one button: tapped, it says the line, and turns into Slower for the next tap, then back. The box is put on the page
+   Listen is one button: tapped, it says the line, and turns into Slower for the next tap, then back. It turns when the voice begins,
+   and a tap that brought no sound leaves it at Listen, whichever it was, for that is what the sentence tells him to press. The box is put on the page
    BEFORE this is called, as a page's boxes are: a card whose box is not on it is forgotten when the next one comes (lnPut) */
 function lnSmall(box,l,o){o=o||{};const S=lnS(),me=lnTongue();box.dataset.line=l.id;
   const tone=lnEl("div",{fontSize:"12.5px",lineHeight:"1.3",opacity:".8",marginBottom:"2px",fontFamily:"'IBM Plex Sans',sans-serif"},(o.who?o.who+" \u00b7 ":"")+S.tone[l.tone]+(l.area?", "+S.area+l.area[me]:""));tone.dataset.tone="";
@@ -194,7 +209,7 @@ function lnSmall(box,l,o){o=o||{};const S=lnS(),me=lnTongue();box.dataset.line=l
   if(!o.word||l.tone!=="polite")box.append(tone);box.append(row);if(o.act)box.append(keys);box.append(tell);
   lnPut({box,learn:l.learn,show:(voice,alone)=>{lnTell(tell,"");if(hear)hear.remove();hear=null;slow=false;
     if(voice){hear=lnEl("button",Object.assign({},small,{flex:"0 0 84px",width:"84px",padding:"4px 6px",fontSize:"13px",background:"transparent",color:"inherit"}));hear.type="button";hear.className="dbtn";read();
-      const b=hear;b.addEventListener("click",()=>{lnSpeak(l,slow?LNRATE.slow:LNRATE.listen,b,tell);slow=!slow;read();});keys.append(b);}
+      const b=hear;b.addEventListener("click",()=>{const was=slow;lnSpeak(l,was?LNRATE.slow:LNRATE.listen,b,tell,ok=>{slow=ok&&!was;read();});});keys.append(b);}
     if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});}
 /* a line or a page asked for by a name nobody wrote: said once, and the player reads a sentence and not a hole */
 const lnLost=(what,id)=>{mqwarn("lines","id: a page asks for the "+what+" "+lnShow(id)+", which is not there",true);return {note:lnS().lost};};

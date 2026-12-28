@@ -20,6 +20,8 @@
    2. A PAGE THAT DOES NOT ASK is where it always was.
    3. THE SMALL CARD: who says it to whom and how formal it is, the writing with its sound under each piece, the meaning beside it
       where it fits, one action button at most; Listen, and on the second tap slower, which the button says before it is tapped.
+      It moves on to slower only when the voice begins (mq-v409): a press that brings no sound, at either pace, leaves it at Listen
+      and says so on the card, and so does one whose voice ends at once; a voice that begins late moves it on then.
       With no voice there is one sentence and the action stays; voices a second late bring Listen and leave the action
       button, and the keyboard on it, alone. Words are text, never markup.
    4. A PACK LOADS engine/moments.js only when it declares both LINES and MOMENTS; with one or neither nothing more is asked for,
@@ -48,7 +50,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const { STAND, VOICES, NETONLY } = require('./lines.js');
+const { STAND, VOICES, NETONLY, SILENT } = require('./lines.js');
 
 /* ── THE EVENT THIS WAS BUILT FOR: a neighbour brings a toaster to a bakery at 8:06. Its lines, its room, its people ── */
 const words = (en, es) => ({ en, es });
@@ -233,10 +235,10 @@ async function besideHalf(H) { const F = [], { pp, err } = await open(H, { voice
   await put(() => { document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(120); await put(() => { docOpen('mobeside'); document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(120); await good(await st(), 'with full screen entered while it is open,');
   await put(() => { document.getElementById('fsbtn').click(); }); await pp.waitForTimeout(120); s = await st(); if (s.fs || s.inVp || !s.beside) say('full screen left with the page open: it does not stand beside the world any more: ' + J([s.fs, s.inVp, s.beside])); await close();
   /* 3 · the small card */
-  F.push(...await pp.evaluate(cards, [VOICES, NETONLY, LINESOF()]).catch(e => ['the page of small cards threw: ' + e.message.split('\n')[0]]));
+  F.push(...await pp.evaluate(cards, [VOICES, NETONLY, LINESOF(), SILENT]).catch(e => ['the page of small cards threw: ' + e.message.split('\n')[0]]));
   if (err.length) F.push('the page beside the world threw: ' + err[0]); await pp.close(); return F; }
 
-async function cards([VS, NET, L]) { const R = [], say = m => R.push(m), J = JSON.stringify, body = document.getElementById('docBody'), H = window.__heard, tick = () => new Promise(r => setTimeout(r, 30)), spoken = () => H.filter(h => h !== 'stop'), NEAR = 1.5;
+async function cards([VS, NET, L, SAID]) { const R = [], say = m => R.push(m), J = JSON.stringify, body = document.getElementById('docBody'), H = window.__heard, tick = () => new Promise(r => setTimeout(r, 30)), spoken = () => H.filter(h => h !== 'stop'), NEAR = 1.5;
   if (typeof lnSmall !== 'function') return ['engine/lines.js has no small card'];
   const ink = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, card = id => body.querySelector('[data-line="' + id + '"]'), bt = c => [...c.querySelectorAll('button')], act = id => bt(card(id)).find(b => b.textContent === 'Do ' + id), hear = id => bt(card(id)).find(b => b !== act(id));
   const TW = { en: { formal: 'Formal', polite: 'Polite', casual: 'Casual' }, es: { formal: 'Formal', polite: 'Cortés', casual: 'Informal' } }, UW = { en: ['Listen', 'Slower'], es: ['Escuchar', 'Más despacio'] };
@@ -253,7 +255,15 @@ async function cards([VS, NET, L]) { const R = [], say = m => R.push(m), J = JSO
     const n = spoken().length, q = hear('one-moment'), wide = q.getBoundingClientRect().width; if (q.getAttribute('aria-label').indexOf(L.lines.find(z => z.id === 'one-moment').mean[l2]) < 0) say('Listen on a small card does not tell a screen reader which line it plays');
     q.click(); window.__ends(); if (q.textContent !== UW[l2][1] || q.getAttribute('aria-label').indexOf(UW[l2][1]) !== 0) say('after one tap the button does not say the next is slower: ' + J([q.textContent, q.getAttribute('aria-label')])); if (Math.abs(q.getBoundingClientRect().width - wide) > 1) say('the button changes its width as it changes its word');
     q.click(); window.__ends(); if (q.textContent !== UW[l2][0]) say('after the slower one the button does not say Listen again: ' + J(q.textContent)); q.click(); window.__ends();
-    const got = spoken().slice(n); if (got.length !== 3 || got[0].rate !== 1 || !(got[1].rate >= 0.5 && got[1].rate <= 0.8) || got[2].rate !== 1 || got.some(h => h.say !== 'しょうしょうおまちください。' || h.lang !== 'ja-JP')) say('three taps on a small card said ' + J(got)); }
+    const got = spoken().slice(n); if (got.length !== 3 || got[0].rate !== 1 || !(got[1].rate >= 0.5 && got[1].rate <= 0.8) || got[2].rate !== 1 || got.some(h => h.say !== 'しょうしょうおまちください。' || h.lang !== 'ja-JP')) say('three taps on a small card said ' + J(got));
+    /* a press that brings no sound. The clock is the stand-in's (STAND, test/lib/lines.js) */
+    window.__hold(true); const no = SAID[l2], word = () => hear('one-moment').textContent, st = () => card('one-moment').querySelector('[role=status]').textContent, pace = () => (spoken().pop() || {}).rate, off = () => { window.__mute = window.__fails = window.__throws = false; };
+    const failed = (what, slow) => { if (word() !== UW[l2][0] || hear('one-moment').getAttribute('aria-label').indexOf(UW[l2][0]) !== 0) say('in ' + l2 + ', ' + (slow ? 'at the slower pace, ' : '') + what + ' brought no sound, and the button says ' + J(word()) + ' and not Listen'); if (st() !== no) say('in ' + l2 + ', ' + what + ' brought no sound, and the small card says ' + J(st())); };
+    for (const slow of [false, true]) for (const [what, fail] of [['a voice that never begins', () => { window.__mute = true; hear('one-moment').click(); if (!slow && word() !== UW[l2][0]) say('in ' + l2 + ', the button moved on to ' + J(word()) + ' before any voice began'); window.__pass(3000); }], ['a voice that reports an error', () => { window.__fails = true; hear('one-moment').click(); }],
+      ['a voice that throws', () => { window.__throws = true; hear('one-moment').click(); }], ['a voice that ends at once', () => { hear('one-moment').click(); window.__ends(0); }], ['a voice that ends at once with no word of its start', () => { window.__mute = true; hear('one-moment').click(); window.__ends(0); }], ['a voice that is not there any more', () => { window.__hush(true); hear('one-moment').click(); window.__hush(false); }]]) {
+      off(); docOpen('mocards'); if (slow) { hear('one-moment').click(); window.__ends(); if (word() !== UW[l2][1]) say('the button did not reach the slower pace, so nothing was asked of it'); } fail(); failed(what, slow); off(); hear('one-moment').click(); if (pace() !== 1 || st()) say('in ' + l2 + ', after ' + what + ' the next press says the line at the pace ' + pace() + ' with the words ' + J(st())); window.__ends(); }
+    off(); docOpen('mocards'); window.__mute = true; hear('one-moment').click(); window.__pass(5000); window.__starts(); if (word() !== UW[l2][1] || st()) say('in ' + l2 + ', a voice began late, and the small card says ' + J([word(), st()])); window.__ends(); if (word() !== UW[l2][1] || st()) say('in ' + l2 + ', a voice began late and ended, and the small card says ' + J([word(), st()]));
+    docOpen('mocards'); hear('one-moment').click(); window.__pass(1000); hear('one-moment').click(); if (pace() !== 1) say('in ' + l2 + ', pressed again before any voice began, the line was said slower, and it had not been heard once'); window.__pass(10000); failed('a line pressed twice', false); if (window.speechSynthesis.speaking) say('in ' + l2 + ', on a small card a voice that has not begun after 10 seconds is not given up'); off(); window.__hold(false); }
   lang = 'en'; docOpen('mocards'); window.__ran = []; act('one-moment').click(); if (J(window.__ran) !== '["one-moment"]') say('the action of a small card ran ' + J(window.__ran)); if (spoken().length && window.speechSynthesis.speaking) say('the action of a small card spoke');
   /* no voice, then voices late */
   const notes = () => [...body.querySelectorAll('.dnote')].filter(e => e.getClientRects().length); window.__voices(NET); docOpen('mocards'); if (notes().length !== 1) say('with no voice for it the page of small cards says so ' + notes().length + ' times'); if (hear('one-moment')) say('with no voice a small card has a Listen button'); if (!act('one-moment')) say('with no voice a small card lost its action'); 
@@ -401,4 +411,7 @@ if (require.main === module) (async () => {
    · the quick second click heard; the slow one heard; a place that stays shut to every later press; one that stays shut after the mouse has
      moved away; Listen held to one tap too.
    · Escape puts down the page before the panel beside it; the panel first where the page covers the view; the page over the right of the view
-     in full screen; a panel under the page; moments with no lines and nothing said; something said to a pack that declares neither. */
+     in full screen; a panel under the page; moments with no lines and nothing said; something said to a pack that declares neither.
+   Planted for a press that brings no sound (mq-v409), seven, each red, and red on the engine as it was, 57 lines: the button moves on at the
+   press; moves on at the press and is put back only when nothing came; is not told of a failure; stays at slower after a failed slower
+   press; does not move on for a late start; keeps its old word; the line never given up. */
