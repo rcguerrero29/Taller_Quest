@@ -11,7 +11,7 @@
    2b. A LINE TAKEN APART (`pieces`, mq-v411) is held to the same rules piece by piece, and all its pieces together are the line, its writing and
       its sound: one left out, out of order or spelt another way and the line goes whole. The page of pieces is test/lib/pieces.js's.
    2c. A QUESTION FOR IT (`find`, mq-v412): in both languages, of a line taken apart in 2 or more, and its answer is the writing of one of its pieces and of
-      one alone. The game is test/lib/pieces.js's too.
+      one alone, a full stop or a comma being no difference between two. The game is test/lib/pieces.js's too.
    3. NOTHING IN THE DATA IS EVER RUN: a function, a getter, a class's object, each refused unrun.
    IN A BROWSER, with lines of this check's own (the pack's own set aside on that page) and voices of its own standing in for the
    device's (a machine that runs checks has none):
@@ -220,6 +220,8 @@ function nodeHalf() {
     ['id', 'an answer that is none of the pieces', g => { ASKS(g).piece = 'ふたつ'; }, 'line'],
     ['id', 'an answer that is a part of the line and no piece of it', g => { ASKS(g).piece = 'ください。'; }, 'line'],
     ['id', 'an answer that two pieces are written as', g => { L(g).parts[1] = ['パンを', 'pan o']; L(g).pieces[1] = piece('パンを', 'pan o', 'bread again', 'pan otra vez', 'The same.', 'Lo mismo.'); ASKS(g); }, 'line'],
+    ['id', 'an answer that two pieces are written as, but for a full stop', g => { L(g).parts[1] = ['パンを。', 'pan o.']; L(g).pieces[1] = piece('パンを。', 'pan o', 'bread again', 'pan otra vez', 'The same.', 'Lo mismo.'); ASKS(g); }, 'line'],
+    ['id', 'an answer with a comma that its piece has not', g => { ASKS(g).piece = 'パンを、'; }, 'line'],
     ['text', 'a page with a name in one language', g => { S(g).name.es = ''; }, 'set'],
   ];
   const rules = ['kind', 'key', 'id', 'learn', 'tone', 'count', 'text'];

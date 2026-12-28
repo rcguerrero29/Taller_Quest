@@ -26,7 +26,7 @@
    A QUESTION FOR IT (mq-v412). A line taken apart in two or more may also say `find`, one question that one of its pieces answers:
      find:{ask:{en:"Which piece says what you want?",es:"¿Qué parte dice lo que quieres?"},piece:"パンを"}
    `ask` is the question, as a step of a scene has one, and `piece` the answer: the writing of that piece, letter for letter, which no other piece of the
-   line may have too. What the player is told of a piece is the piece's own `mean` and `does`, so nothing more is written for the game. One question to a
+   line may have too, a full stop, a comma or a capital being no difference between two. What the player is told of a piece is the piece's own `mean` and `does`, so nothing more is written for the game. One question to a
    line; a line with a bad one is refused whole. It is played in engine/find.js, which only a pack with such a line and a table of lessons loads.
 
    CLOSED BY DEFAULT. Everything is read once, copied into plain frozen data and held to the rules below; a bad line is refused
@@ -92,11 +92,13 @@ function lnPiecesOK(l,at){const P=lnIsList(l.pieces,at+"'s pieces");if(P.length<
     lnWords(p.mean,LNMAX.means,a+"'s meaning");lnWords(p.does,LNMAX.does,a+"'s does");});
   [["writing",0],["sound",1]].forEach(([k,n])=>{const got=lnLetters(P.map(p=>p[k]).join("")),want=lnLetters(l.parts.map(p=>p[n]).join(""));
     if(got!==want)lnNo("text",at+", taken apart, has the "+k+" "+lnShow(got)+", and the line's own is "+lnShow(want));});}
-/* the question of a line taken apart: words in both languages, and an answer that is one of its pieces and one alone. Asked after the pieces, which are sound by then */
+/* the question of a line taken apart: words in both languages, and an answer that is one of its pieces and one alone: two that only a full stop, a comma or a capital tells apart are one
+   and the same to whoever has to choose. Asked after the pieces, which are sound by then */
 function lnFindOK(l,at){const f=lnIs(l.find,at+"'s find"),P=l.pieces||[];lnOnly(f,LNKEYS.find,at+"'s find");
   if(P.length<2)lnNo("count",at+" asks which piece, and is taken apart in "+P.length+": a question needs 2 or more");
   lnWords(f.ask,LNMAX.ask,at+"'s question");lnText(f.piece,LNMAX.writing,at+"'s answer");
-  const n=P.filter(p=>p.writing===f.piece).length;if(n!==1)lnNo("id",at+" has the answer "+lnShow(f.piece)+", and "+(n?n+" of its pieces are written so: it is to be one alone":"none of its pieces is written so"));}
+  const no=t=>lnNo("id",at+" has the answer "+lnShow(f.piece)+", and "+t),n=P.filter(p=>lnLetters(p.writing)===lnLetters(f.piece)).length;
+  if(!P.some(p=>p.writing===f.piece))no("none of its pieces is written so");if(n>1)no(n+" of its pieces have those same letters: it is to be one alone");}
 function lnLineOK(l,at){lnIs(l,at);lnOnly(l,LNKEYS.line,at);
   if(!lnIdOK(l.id))lnNo("id",at+" has the id "+lnShow(l.id)+", not a short plain name");
   if(LNLEARN.indexOf(l.learn)<0)lnNo("learn",at+" is in "+lnShow(l.learn)+", not one of "+LNLEARN.join(", "));
