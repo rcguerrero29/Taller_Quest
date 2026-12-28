@@ -294,8 +294,12 @@ function findChromium() {
 
     // ---- every document builds; every readable thing points at one ----
     /* a page that is a lesson's stays shut while learning is off, which is how everybody starts: those are asked with learning on, and so is every other page again, for it may have a part that is a lesson's */
-    { const builds = (id, how) => { let s = null; try { s = docSections(id); } catch (e) { P.push("document '" + id + "' throws" + how + ': ' + e.message); return; }
-        if (!Array.isArray(s)) P.push("document '" + id + "' does not build" + how); };
+    { let failed = null;   /* a page whose build throws comes back empty, and the engine says so only in the browser's log ("DOC: ... failed to build"), so that is read while each page is asked */
+      const sections = id => { const warn = console.warn; failed = null; console.warn = (...a) => { if (/^DOC: .* failed to build$/.test(String(a[0]))) failed = String(a[1] && a[1].message || a[1]); warn.apply(console, a); }; try { return docSections(id); } finally { console.warn = warn; } };
+      const builds = (id, how) => { let s = null; try { s = sections(id); } catch (e) { P.push("document '" + id + "' throws" + how + ': ' + e.message); return; }
+        if (!Array.isArray(s)) P.push("document '" + id + "' does not build" + how);
+        else if (failed !== null) P.push("document '" + id + "' fails as it is built" + how + ', and opens empty: ' + failed); };
+      sections({ build: () => { throw new Error('a page of this check, made to fail'); } }); if (failed === null) P.push('the engine no longer says when a page fails to build, so no page here was asked whether it does');
       /* which pages are a lesson's is read off the pack's own table here, never taken from the gate: its id, the page it opens and its other pages, and the same page kept under a second name too. A page
          shut that no lesson names is a red. A pack with no table, or one whose table cannot be read, names no page, so there any page shut is one; a lesson that cannot be read is passed over, and the rest are read */
       const mine = new Set(), at = (o, k) => { try { const d = Object.getOwnPropertyDescriptor(o, k); return d && d.value; } catch (e) { return undefined; } };
