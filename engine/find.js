@@ -42,5 +42,9 @@ function findDraw(focus){const N=PC.now,l=N.l,me=lnTongue(),W=FNSAY[me],box=lnEl
   const told=add(lnEl("div",{fontFamily:PCFACE}));told.dataset.told="";told.setAttribute("role","status");
   add(lnEl("p",{margin:"12px 0",fontSize:"13px",lineHeight:"1.4",opacity:".8",fontFamily:PCFACE},W.how));const again=add(pcKey({display:"block",margin:"0 0 10px"},findAgain));again.textContent=W.again;again.dataset.again="";
   done(()=>{},focus);}
-/* One press on piece `i`. TO BUILD: `told` is `i` and [data-told] is written; and the piece is said while the switch is on */
-function findPress(i){}
+/* One press on piece `i`, right or wrong, the first or the tenth. It changes no button and says no more of the answer than whether this is it. TO BUILD: the piece is said while the switch is on */
+function findPress(i){PC.now.find.told=i;fnTell();}
+/* What he is told of the piece pressed last: whether it is the one, and the piece's own words, as the page of pieces has them. Nothing, before the first press */
+function fnTell(){const N=PC.now,l=N.l,p=l.pieces[N.find.told],me=lnTongue(),W=FNSAY[me],told=N.box.querySelector("[data-told]");if(!p){told.replaceChildren();return;}
+  const box=lnEl("div",{marginTop:"12px",padding:"8px 12px",borderLeft:"3px solid #7A3FE0",background:"rgba(127,127,127,.14)",overflowWrap:"anywhere"}),head=lnEl("div",{marginTop:"6px",fontSize:"13px",lineHeight:"1.35"}),w=lnEl("span",{fontSize:"17px",fontWeight:"600",fontFamily:LNFACE[l.learn]},p.writing);w.lang=l.learn;
+  head.append(w," "+p.sound);box.append(lnEl("div",{fontSize:"14.5px",lineHeight:"1.35",fontWeight:"600"},p.writing===l.find.piece?W.yes:W.no),head,lnEl("div",{fontSize:"14.5px",lineHeight:"1.4",fontWeight:"600"},p.mean[me]),lnEl("div",{fontSize:"13.5px",lineHeight:"1.4"},p.does[me]));told.replaceChildren(box);}
