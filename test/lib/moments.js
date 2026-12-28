@@ -182,6 +182,11 @@ DOCS.toaster={title:{en:"The toaster",es:"El tostador"},beside:true,build:functi
 DOCS.ghost={title:{en:"Ghost",es:"Fantasma"},beside:true,build:function(){return momentDoc("ghost");}};
 })(window.__MOST);
 `;
+/* FAR: what was asked of anywhere but this device, each once: the address and the names of the fields after its question mark, in order, so a new field on an address the pack asks already is told.
+   Not what the fields hold: a time or a page's number changes from one run to the next, so other words in a field the pack fills itself are not told here (test/lib/learn.js reads this too) */
+const FAR = q => [...new Set(q.filter(u => !/^(file|data|blob):/.test(u)).map(u => { const [at, f] = u.split('#')[0].split(/\?(.*)/s), n = [...new Set(new URLSearchParams(f || '').keys())].sort(); return at + (n.length ? '?' + n.map(encodeURIComponent).join('&') : ''); }))];
+/* what a pack's own page asks can come one after another, each when the last is answered or refused: its page is waited on until nothing new was asked for 800 ms, twenty looks at most */
+const asksOver = async ({ pp, asked }) => { for (let i = 0, n = -1, still = 0; i < 20 && still < 2; i++) { still = asked.length === n ? still + 1 : 0; n = asked.length; await pp.waitForTimeout(400); } };
 async function open(H, o) { const { browser, file, boot } = H, pp = await browser.newPage({ viewport: { width: o.w || 1280, height: o.h || 680 } }), err = [], asked = [], refused = [];
   pp.on('pageerror', e => err.push(e.message.split('\n')[0]));
   pp.on('console', m => { if (/Content Security|Refused to/i.test(m.text())) refused.push(m.text().slice(0, 160)); });
@@ -278,7 +283,7 @@ const FITS = q => { const R = [], sc = document.getElementById('paperScroll'), b
 async function momentHalf(H) { const F = [], J = JSON.stringify, T0 = TOASTER(), step = id => T0.steps.find(s => s.id === id);
   /* 4 · which packs load it, and what is kept */
   /* what this pack's own page asks the network for with neither a line nor a moment in it: most ask for nothing, and then a moment may ask for nothing. Read off a page of its own, never listed */
-  const FAR = q => [...new Set(q.filter(u => !/^(file|data|blob):/.test(u)).map(u => u.split(/[?#]/)[0]))], { pp: p0, asked: a0 } = await open(H, { nolines: true, none: true }); await p0.waitForTimeout(400); await p0.close(); const OWN = FAR(a0); if (OWN.length) console.log('  COUNT-ONLY: this pack asks for ' + OWN.length + ' address(es) of its own with no moment in it, and a moment may add none: ' + OWN.join(', '));
+  const q0 = await open(H, { nolines: true, none: true }); await asksOver(q0); await q0.pp.close(); const OWN = FAR(q0.asked); if (OWN.length) console.log('  COUNT-ONLY: this pack asks for ' + OWN.length + ' address(es) of its own with no moment in it, and a moment may add none: ' + OWN.join(', '));
   const kept = [], KEPT = () => { heroName = 'Ana'; world = PL.home; px = fx = PL.spawn[0]; py = fy = PL.spawn[1]; dir = 'down'; save(); return [Object.keys(localStorage).filter(k => k !== SK('log')).sort().join(), localStorage.getItem(SK('1')).replace(/"(t|ts|at|when|seen|last\w*)":[\d.]+/g, '')].join(' | '); };
   for (const [what, o] of [['a pack with lines and no moments', { bare: true }], ['a pack with both', {}]]) { const { pp, err, asked } = await open(H, o), hit = asked.filter(u => /engine\/moments\.js/.test(u)).length; if (hit !== (o.bare ? 0 : 1)) F.push(what + ' asked for engine/moments.js ' + hit + ' times'); if (o.bare && await pp.evaluate(() => typeof momentDoc !== 'undefined')) F.push(what + ' has moments all the same');
     if (!o.bare) await pp.evaluate(ENTER).then(() => pp.evaluate(() => { docOpen('toaster'); document.querySelector('[data-go]').click(); document.querySelector('[data-go=burned]').click(); save(); document.getElementById('docClose').click(); })).catch(e => F.push('a moment played through threw: ' + e.message.split('\n')[0]));
@@ -363,7 +368,7 @@ async function momentHalf(H) { const F = [], J = JSON.stringify, T0 = TOASTER(),
 
 async function browserHalf(H) { return [...await besideHalf(H), ...await momentHalf(H)]; }
 module.exports = browserHalf;
-Object.assign(module.exports, { LINESOF, TOASTER, ROOM, FOLK, nodeHalf, open });
+Object.assign(module.exports, { LINESOF, TOASTER, ROOM, FOLK, FAR, asksOver, nodeHalf, open });
 
 if (require.main === module) (async () => {
   const args = process.argv.slice(2), i = args.indexOf('--index'), F = nodeHalf();
@@ -384,12 +389,14 @@ if (require.main === module) (async () => {
    The rules: every one of the 47 refusals in engine/moments.js taken away, one at a time. 46 were missed, the last two of
    them (a cast name with a capital, a third thing on the board) only after a plant was added for each. The one that is not missed is the first of three
    that hold a function or a true, and the next one refuses them under the same rule.
-   In the browser, twenty-two, by what was broken:
+   In the browser, twenty-three, by what was broken:
    · a page handed over in a quest stands beside the world; the page stands beside it from 1150; closing leaves the shell moved over;
      full screen entered with the page open leaves it outside; the world is not drawn beside it.
    · the second tap at the same pace; the button never says slower; the pieces at 20; every card shown again each
      time the device says its voices changed, GREEN until the voices here arrived a second time with the keyboard on Listen.
    · the file loaded for lines alone; a choice that keeps something on the device.
+   · opening a page asks an address the pack asks already, with one field more after the question mark, GREEN until the fields' names were
+     compared (asked of a pack whose own page asks for something).
    · Back leaves the people of the step before; closing leaves them there; a person moved on the floor itself; the player's square not
      asked; the room's shapes never built again.
    · the page not drawn again when the language changes; Escape and Close not heard; the keyboard left behind when a page turns; a page

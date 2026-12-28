@@ -42,9 +42,9 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const { STAND, VOICES } = require('./lines.js'), { LINESOF, TOASTER, ROOM: MROOM, FOLK } = require('./moments.js');
-/* HOME: where this copy lies on the disk, taken out of what the browser says, for a folder may have `learn` in its own name. FAR: what was asked of anywhere but this device, without its query */
-const HOME = require('url').pathToFileURL(ROOT).href, FAR = q => [...new Set(q.filter(u => !/^(file|data|blob):/.test(u)).map(u => u.split(/[?#]/)[0]))];
+const { STAND, VOICES } = require('./lines.js'), { LINESOF, TOASTER, ROOM: MROOM, FOLK, FAR, asksOver } = require('./moments.js');
+/* HOME: where this copy lies on the disk, taken out of what the browser says, for a folder may have `learn` in its own name */
+const HOME = require('url').pathToFileURL(ROOT).href;
 const J = JSON.stringify, words = (en, es) => ({ en, es });
 
 /* ── A VILLAGE THAT TEACHES: three lessons in two of its three areas, one of them with a second page and two that help before it ── */
@@ -347,7 +347,7 @@ async function startHalf(H, F) { const say = m => F.push(m);
 
 async function browserHalf(H0) { const F = [], only = H0.only, H = Object.assign({}, H0);   /* one half alone, by the start of its name, while a fault is looked for */
   /* what this pack's own page asks of the network with its table set aside: most ask nothing, and then a lesson may ask nothing. Read off a page of its own, never listed; a pack with no table is allowed none */
-  try { const q = await open(H, { bare: true }); await q.pp.waitForTimeout(400); await q.pp.close(); H.own = FAR(q.asked); } catch (e) { F.push('the pack\'s own page, with its table set aside, did not come up: ' + String(e && e.message || e).split('\n')[0]); }
+  try { const q = await open(H, { bare: true }); await asksOver(q); await q.pp.close(); H.own = FAR(q.asked); } catch (e) { F.push('the pack\'s own page, with its table set aside, did not come up: ' + String(e && e.message || e).split('\n')[0]); }
   if ((H.own || []).length) console.log('  COUNT-ONLY: this pack asks for ' + H.own.length + ' address(es) of its own with no table of lessons in it, and a lesson may add none: ' + H.own.join(', '));
   for (const f of [plainHalf, gateHalf,
     cardHalf,
@@ -372,7 +372,7 @@ if (require.main === module) (async () => { const F = nodeHalf(), args = process
 })();
 /* PLANTED (mq-v405, each in a copy of the tree outside the repository, one at a time, and each RED here).
    On the engine as it was before the gate, with the table and its rules there: 24 lines. The rules: 80 bad tables, above.
-   In the browser, thirty-two, by what was broken:
+   In the browser, thirty-three, by what was broken:
    · one road to a lesson not asked, each alone: the mark over a head; the mark on the map, GREEN until these pages declared that mark; the
      reader with what builds a page (either alone holds the other); a paper; a row on another page; a copied row; what somebody does for you;
      the name on the Talk button; a line somebody says, GREEN until every line said was read and not the last one shown.
@@ -386,6 +386,8 @@ if (require.main === module) (async () => { const F = nodeHalf(), args = process
    · Tab leaves the card; the keyboard not given back to the button; an area with no lesson named; no smaller word on a phone; the button
      over the chip at its left.
    · every lesson on the school's page; Copy never back; the page left in the old language; a lesson's words written as markup.
+   · opening a page asks an address the pack asks already, with one field more after the question mark, GREEN until the fields' names were
+     compared (asked of a pack whose own page asks for something).
    · the motorbike left before the door; he is still on the motorbike, GREEN until a lesson was started in the street he rode in; put on the
      first square found; a shutting door not let go of; moved though he is beside her; a button for the map with no map button; the flag
      beside the person and not on them.
