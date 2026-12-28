@@ -29,44 +29,47 @@
 const PCSAY=Object.freeze({
   en:{open:"Break it down",scene:"Back to the scene",page:"Back to the lines",sound:"Sound",on:"on",off:"off",how:"While it is on, pressing a piece says it.",unheard:()=>"No native speaker has listened to these lines yet."},
   es:{open:"Por partes",scene:"Volver a la escena",page:"Volver a las frases",sound:"Sonido",on:"encendido",off:"apagado",how:"Mientras está encendido, al presionar una parte se oye.",unheard:t=>"Todavía no ha escuchado estas frases una persona que hable "+t+" de nacimiento."}});
-/* `now`, while a line is open in pieces: the line, who says it to whom, its box, what was hidden for it and where that was scrolled to, and which
-   button opened it (the line's id and which of that line's buttons on the page it was: a scene written again in another language has new ones).
-   `sound`, the switch */
-const PC={now:null,sound:false};
+/* `now`, while a line is open in pieces: the line, who says it to whom, its box, what was hidden for it and where that was scrolled to, and which button
+   opened it: `nth` of that line's on the page, for a scene written again in another language has new ones. `turned`: the last press opened this page or put it away */
+const PC={now:null,turned:false};
+const pcKeys=id=>[...$("docBody").querySelectorAll("[data-pieces]")].filter(b=>b.dataset.pieces===id);
 
-/* ═══ TO BUILD: every function below is empty, and what stands over it is what it must do ═══ */
+/* Opens line `l` in pieces over the page now in the reader; `key`, the button pressed. Nothing of a scene is touched but what is seen of its page: people still
+   walking to their places go on. Copy and Download write a page's words, and these are not among them, so they are away while it stands */
+function piecesOpen(l,key){if(!lnLearning()||$("reader").hidden)return;pcAway();lnStop();const B=$("docBody"),sc=$("paperScroll"),box=lnEl("div");box.dataset.taken=l.id;
+  PC.now={l,who:LN.opens.get(key)||"",nth:pcKeys(l.id).indexOf(key),box,y:sc.scrollTop,hid:[...B.children].map(e=>[e,e.style.display])};PC.turned=true;
+  PC.now.hid.forEach(([e])=>{e.style.display="none";});lrBar(true);B.append(box);pcDraw(true);sc.scrollTop=0;}
+/* The page of pieces is away, and what was under it is seen again. Hands back what it was, or null where there was none, or where it had gone already: the
+   reader shut, or its page written over. A scene, or a page of the lessons' own, has Copy and Download away for itself */
+function pcAway(){const N=PC.now;if(!N)return null;const live=N.box.isConnected&&!$("reader").hidden;PC.now=null;N.box.remove();N.hid.forEach(([e,was])=>{e.style.display=was;});
+  if(!(typeof MO!=="undefined"&&MO.now)&&!LR.box)lrBar(false);return live?N:null;}
+/* THE WAY BACK: true where a page of pieces was open and is now put away. Escape asks it first (engine/engine.js), and so does learning turned off (engine/learn.js).
+   Nothing on the page under it was built again; the keyboard is on the button it was opened with */
+function piecesBack(){const N=pcAway();if(!N)return false;lnStop();PC.turned=true;const b=pcKeys(N.l.id)[N.nth];if(b)b.focus({preventScroll:true});$("paperScroll").scrollTop=N.y;return true;}
+/* THE LANGUAGE CHANGED WHILE IT IS OPEN (applyLang, after a scene has written its step again): the same line in the new one, and who says it, as the page under it now has
+   it. The keyboard stays on a button of a panel, if that is where he changed it */
+function piecesTongue(){const N=PC.now;if(!N)return;lnStop();const a=document.activeElement,away=a&&a!==document.body&&!N.box.contains(a),b=pcKeys(N.l.id)[N.nth];if(b)N.who=LN.opens.get(b);pcDraw(!away);}
 
-/* The switch, as it was left on this device: on only where exactly "1" is kept, read once here as the file loads; a device that keeps nothing, or
-   throws, has it off. pcSound(on) is the one place it changes: mqStore(SK("pieces"),"1") for on, removeItem for off, and the switch on the page says so.
-   It speaks nothing. A new game leaves it as it is, for it is the device's and not the player's. */
-function pcSound(on){}
+/* ---- THE PAGE ---- the way back and the whole line, which stay in view while the pieces go by under them; the pieces, all of them, before anything else is asked of
+   him; and that nobody has listened yet. A game with the pieces will stand between the last of them and that sentence */
+const PCFACE="'IBM Plex Sans',sans-serif";
+function pcKey(css,run){const b=lnEl("button",Object.assign({width:"auto",margin:"0",minHeight:"44px",padding:"5px 12px",fontSize:"13.5px",lineHeight:"1.25",background:"transparent",color:"inherit"},css));b.type="button";b.className="dbtn";b.addEventListener("click",run);return b;}
+function pcDraw(focus){const N=PC.now,l=N.l,S=PCSAY[lnTongue()],box=N.box,add=e=>{box.append(e);return e;};box.replaceChildren();
+  const top=add(lnEl("div",{position:"sticky",top:"0",zIndex:"1",paddingBottom:"8px",background:getComputedStyle($("paperSheet")).backgroundColor})),row=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"6px 10px",alignItems:"center",marginBottom:"8px"});
+  const back=pcKey({},()=>piecesBack());back.textContent=typeof MO!=="undefined"&&MO.now?S.scene:S.page;back.dataset.back="pieces";
+  row.append(lnEl("h3",{flex:"1 1 120px",margin:"0",fontSize:"15px",lineHeight:"1.35",fontWeight:"600",fontFamily:PCFACE},S.open),back);
+  const card=lnEl("div",{padding:"6px 9px 7px",border:"1px solid rgba(127,127,127,.45)",borderRadius:"12px"});top.append(row,card);lnSmall(card,l,{who:N.who,whole:true});
+  l.pieces.forEach((p,i)=>pcRow(add(lnEl("div",{display:"flex",flexWrap:"wrap",gap:"6px 10px",alignItems:"flex-start",padding:"8px 0",borderBottom:"1px solid rgba(127,127,127,.35)"})),l,i));
+  add(lnEl("p",{margin:"10px 0 0",fontSize:"12.5px",lineHeight:"1.4",opacity:".8",fontFamily:PCFACE},S.unheard(lnS().tongue[l.learn]))).dataset.unheard="";
+  if(top.offsetHeight>$("paperScroll").clientHeight/2)top.style.position="static";   /* a low window, or a very long line on a phone: it would leave the pieces no room */
+  if(focus)back.focus({preventScroll:true});}
+/* one piece: its writing over its sound, what it means and what it does there */
+function pcRow(box,l,i){const p=l.pieces[i],me=lnTongue();box.dataset.row=i;
+  const press=pcKey({flex:"0 1 130px",minWidth:"44px",padding:"5px 8px",overflowWrap:"anywhere"},()=>{}),w=lnEl("div",{fontSize:"17px",lineHeight:"1.3",fontWeight:"600",fontFamily:LNFACE[l.learn]},p.writing);w.lang=l.learn;press.dataset.press="";press.append(w,lnEl("div",{fontSize:"12.5px",lineHeight:"1.3"},p.sound));
+  const text=lnEl("div",{flex:"1 1 90px",minWidth:"0",overflowWrap:"anywhere",fontFamily:PCFACE}),means=lnEl("div",{fontSize:"14.5px",lineHeight:"1.35",fontWeight:"600"},p.mean[me]),does=lnEl("div",{fontSize:"13.5px",lineHeight:"1.4"},p.does[me]);means.dataset.means="";does.dataset.does="";text.append(means,does);box.append(press,text);}
 
-/* Opens line `l` in pieces over the page now in the reader. `key`, the button pressed; `who`, who says it to whom, or nothing. It stops the voice (lnStop),
-   hides what is in #docBody without taking it off, stands the page there from its top, and gives the keyboard to its way back. Not while learning is off, nor where
-   the reader is shut. It never touches MO.now's step, its clock or its people: people still walking to their places go on. Copy and Download, which write the page
-   under it, are hidden while it stands, and are as they were before however it went: by the way back, by Close, or written over by another page. */
-function piecesOpen(l,key,who){}
-
-/* The way back: true where a page of pieces was open and is now put away, false where there was none (the reader shut, or its page written over, counts as
-   none, and is forgotten). Escape asks it first (engine/engine.js). It stops the voice, shows again what was hidden, scrolled to where it was, and gives the
-   keyboard to the button it was opened with. Nothing else on that page has changed, and nothing on it is built again. Close is still the reader's own, and closes it all. */
-function piecesBack(){return false;}
-
-/* The language changed (applyLang, after a scene has written its step again): the page of pieces is written again in the new one, the same line, the voice
-   stopped, the switch as it was; the page under it stays hidden. The keyboard stays on a button of a panel, if that is where he changed it. */
-function piecesTongue(){}
-
-/* Writes the page: the way back; the whole line by lnSmall(box,l,{who,whole:true}), in a box that stays in view while the pieces scroll under it, on a laptop; the
-   switch, with `how`; the pieces, all of them, before anything else is asked of him; and `unheard`. A game with the pieces will come under them: leave it a place,
-   and build none. No voice for the line's language (lnPut tells when that changes, while the page stands too): the switch and every small Listen are away, one
-   sentence says so (lnNote; the page hidden under this one may have said it already, and that one is not seen), and everything written stays. */
-function pcDraw(){}
-
-/* One piece, its row: its writing and its sound (the button [data-press]), what it means, what it does there, and its small Listen, which turns to Slower once
-   the voice begins and back after the next, as lnSmall's does. Listen speaks whether the switch is on or off. Pressed itself, the piece is said, at the
-   ordinary pace, only while PC.sound; else the press does nothing. Each of the two speaks only for his own press. */
-function pcRow(l,i){}
-
-/* A piece as lnSpeak (engine/lines.js) wants a line: {learn, say, parts}. Everything about a press that brings no sound (3 seconds, an error, too soon, given up at
-   10, one sentence at a time) is lnSpeak's already, and is to be used and not written again. */
-function pcLine(l,i){return null;}
+/* Closed with the reader, or written over by another page: it is forgotten. And ONE PRESS, ONE PAGE: the second click of a double click that opened this page, or put it
+   away, lands on whatever is there now, a piece, a Listen or another line's button, and is no press of his (a scene asks the same of its own; engine/moments.js) */
+(()=>{const R=$("reader"),see=new MutationObserver(()=>{if(PC.now&&(R.hidden||!PC.now.box.isConnected))pcAway();});
+  see.observe(R,{attributes:true,attributeFilter:["hidden"]});see.observe($("docBody"),{childList:true});
+  R.addEventListener("click",e=>{if(e.detail>1&&PC.turned){e.preventDefault();e.stopPropagation();}else PC.turned=false;},true);})();

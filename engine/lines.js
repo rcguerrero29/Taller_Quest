@@ -127,7 +127,7 @@ function lnFaults(D){const out={lines:[],sets:[],said:[]},by=new Map(),gone=new 
 /* ---- lines-rules:end ---- */
 const LN=(()=>{const r=lnFaults(LINES),by=Object.create(null),page=Object.create(null);r.lines.forEach(l=>{by[l.id]=l;});r.sets.forEach(s=>{page[s.id]=s;});
   r.said.forEach(s=>mqwarn("lines",s.rule+": "+s.msg,true));
-  return {lines:r.lines,said:r.said,by,page,cards:new Set(),turn:0,now:null,told:null};})();
+  return {lines:r.lines,said:r.said,by,page,cards:new Set(),opens:new Map(),turn:0,now:null,told:null};})();
 
 /* ---- what the player reads, in his own language ---- */
 const LNSAY=Object.freeze({
@@ -178,21 +178,15 @@ function lnSpeak(l,rate,btn,tell,moved){lnStop();if(LN.told)lnTell(LN.told,"");L
 
 /* ---- WHILE LEARNING IS ON ---- (engine/learn.js; a game with no table of lessons is never learning) */
 const lnLearning=()=>typeof LR!=="undefined"&&LR.on===true;
-/* TO BUILD (mq-v411). The small button that opens a line in pieces. Called at the end of lnCard and of lnSmall, with the line's box, the line
-   and lnSmall's `o`. It must:
-   · do nothing at all where the line has no `pieces`, where engine/pieces.js is not there (typeof piecesOpen), or where `o.whole` is true, which
-     is how the page of pieces asks for the line's card without a button that leads to itself;
-   · otherwise stand ONE button beside the line: `data-pieces` the line's id, class dbtn, the words PCSAY's `open`, told to a screen reader as those
-     words, ": " and the line's meaning; 44 high at least; in its place whether or not the device has a voice, so not in what lnPut takes away;
-   · show it only while lnLearning(), and have it come and go in place as learning is turned on and off (lnLearn below), the words of the
-     card never built again; a box no longer on the page is forgotten, as lnPut does;
-   · pressed, call piecesOpen(l,button,o.who). It speaks nothing, and moves nothing. */
-function lnOpener(box,l,o){}
-/* TO BUILD (mq-v411). Learning was turned on or off: called by learnSet (engine/learn.js) when `lnLearning()` answers anew and the page has been
-   seen to. It must, turned OFF, stop the voice (lnStop), whatever page it speaks from; put away the page of pieces (piecesBack), if one is open, so that
-   the page he came from stands there without the button; and then show or hide every lnOpener button in place, and write a scene's open step again
-   where it stands (moDraw(false,"as they are"), engine/moments.js), for the line he chose is on it only while learning is on. */
-function lnLearn(on){}
+/* THE BUTTON THAT TAKES A LINE APART (mq-v411). For the box of a line that has `pieces`, and null for one that has none or where engine/pieces.js is
+   not there. The card puts it among its buttons, apart from those that go with the voice, for it is there on a device with none. It is seen only
+   while learning is on, and comes and goes in place (lnLearn). LN.opens has every one on the page, each with who says the line to whom, in the player's
+   words; one no longer on the page is forgotten, as a card is */
+function lnOpener(l,who,css){if(!l.pieces||typeof piecesOpen!=="function")return null;lnOpens();const t=PCSAY[lnTongue()].open,b=lnEl("button",Object.assign({},css,{background:"transparent",color:"inherit",display:lnLearning()?"":"none"}),t);
+  b.type="button";b.className="dbtn";b.dataset.pieces=l.id;b.setAttribute("aria-label",t+": "+l.mean[lnTongue()]);b.addEventListener("click",()=>piecesOpen(l,b));LN.opens.set(b,who||"");return b;}
+const lnOpens=()=>LN.opens.forEach((who,b)=>{if(!b.isConnected)LN.opens.delete(b);});
+/* Learning was turned on or off (learnSet, engine/learn.js, which has put a page of pieces away before this). Turned off, the voice stops, whatever page it speaks from */
+function lnLearn(on){if(!on)lnStop();lnOpens();LN.opens.forEach((who,b)=>{b.style.display=on?"":"none";});}
 
 /* ---- ONE LINE, on any page the reader opens ---- */
 const lnEl=(tag,css,txt)=>{const e=document.createElement(tag);Object.assign(e.style,css||{});if(txt!==undefined)e.textContent=txt;return e;};
@@ -226,9 +220,11 @@ function lnCard(box,l,first){const S=lnS(),me=lnTongue();box.dataset.line=l.id;O
   let note=null;box.append(row,keys,tell);
   lnPut({box,learn:l.learn,show:(voice,alone)=>{keys.style.display=voice?"flex":"none";
     keys.replaceChildren(...(voice?[key(S.listen,LNRATE.listen,{padding:"9px 18px",fontSize:"14.5px"}),key(S.slow,LNRATE.slow,{padding:"9px 12px",fontSize:"12.5px",background:"transparent",color:"inherit"})]:[]));
-    lnTell(tell,"");if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});lnOpener(box,l,{});}
+    lnTell(tell,"");if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});
+  /* it shares the row of Listen and Slower, and has it to itself where the device has no voice */
+  const open=lnOpener(l,"",{width:"auto",margin:"10px 0 0",minHeight:"44px",padding:"9px 12px",fontSize:"12.5px"});if(open){const foot=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"0 8px"});keys.replaceWith(foot);foot.append(keys,open);}}
 /* ---- THE SMALL CARD (mq-v396) ---- a line somebody says in the middle of something, where three have to stand in view at once.
-   `o.who` says who says it to whom, in the player's words; `o.act` and `o.run`, one action the card carries, which stays whatever
+   `o.who` says who says it to whom, in the player's words; `o.whole`, that this is the line on its own page of pieces, with no button that leads there; `o.act` and `o.run`, one action the card carries, which stays whatever
    the voices do; `o.more`, words after the meaning; `o.word`, a word on its own, which has a tone only where it is not polite.
    Listen is one button: tapped, it says the line, and turns into Slower for the next tap, then back. It turns when the voice begins,
    and a tap that brought no sound leaves it at Listen, whichever it was, for that is what the sentence tells him to press. The box is put on the page
@@ -241,12 +237,13 @@ function lnSmall(box,l,o){o=o||{};const S=lnS(),me=lnTongue();box.dataset.line=l
   /* with an action the buttons have a row of their own; with none, Listen stands at the end of the line's */
   const keys=o.act?lnEl("div",{display:"flex",gap:"8px",alignItems:"stretch",marginTop:"6px"}):row,small={width:"auto",margin:"0",minHeight:"44px",fontSize:"13.5px",lineHeight:"1.25"};
   if(o.act){const b=lnEl("button",Object.assign({},small,{flex:"1 1 auto",padding:"5px 12px",textAlign:"left"}),o.act);b.type="button";b.className="dbtn";b.dataset.act="";b.addEventListener("click",()=>o.run());keys.append(b);}
+  const aside=Object.assign({},small,{flex:"0 0 84px",width:"84px",padding:"4px 6px",fontSize:"13px"}),open=o.whole?null:lnOpener(l,o.who,aside);if(open)keys.append(open);
   let slow=false,hear=null,note=null;const read=()=>{const t=slow?S.slow:S.listen;hear.textContent=t;hear.setAttribute("aria-label",t+": "+l.mean[me]);};
   if(!o.word||l.tone!=="polite")box.append(tone);box.append(row);if(o.act)box.append(keys);box.append(tell);
   lnPut({box,learn:l.learn,show:(voice,alone)=>{lnTell(tell,"");if(hear)hear.remove();hear=null;slow=false;
-    if(voice){hear=lnEl("button",Object.assign({},small,{flex:"0 0 84px",width:"84px",padding:"4px 6px",fontSize:"13px",background:"transparent",color:"inherit"}));hear.type="button";hear.className="dbtn";read();
+    if(voice){hear=lnEl("button",Object.assign({},aside,{background:"transparent",color:"inherit"}));hear.type="button";hear.className="dbtn";read();
       const b=hear;b.addEventListener("click",()=>{const was=slow;lnSpeak(l,was?LNRATE.slow:LNRATE.listen,b,tell,ok=>{slow=ok&&!was;read();});});keys.append(b);}
-    if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});lnOpener(box,l,o);}
+    if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});}
 /* a line or a page asked for by a name nobody wrote: said once, and the player reads a sentence and not a hole */
 const lnLost=(what,id)=>{mqwarn("lines","id: a page asks for the "+what+" "+lnShow(id)+", which is not there",true);return {note:lnS().lost};};
 function lineBlock(id){const l=typeof id==="string"&&LN.by[id];return l?{node:box=>lnCard(box,l)}:lnLost("line",id);}

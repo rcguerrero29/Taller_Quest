@@ -181,7 +181,9 @@ function lrAgain(){if($("reader").hidden||!docCur)return;if(kitNow){kitRepage();
   const b=$("docBody"),sc=$("paperScroll"),y=sc?sc.scrollTop:0;b.replaceChildren();docRender(b,docSections(docCur)||[]);if(sc)sc.scrollTop=y;}
 
 /* ---- ON AND OFF ---- the one place it changes */
-function learnSet(on){on=on===true&&LR.list.length>0;if(on===LR.on)return;if(!on)lrLeave();LR.on=on;
+function learnSet(on){on=on===true&&LR.list.length>0;if(on===LR.on)return;
+  if(!on){if(typeof piecesBack==="function")piecesBack();lrLeave();}LR.on=on;   /* a line open in pieces is put away first, so what is kept, closed or written again is the page it was opened from (engine/pieces.js) */
+
   if(on){mqStore(SK("learn"),"1");lrUnsay();}else try{localStorage.removeItem(SK("learn"));}catch(e){}
   lrAgain();
   if(typeof lnLearn==="function")lnLearn(on);   /* the lines to learn: the voice, and the button to a line's pieces (engine/lines.js; only a pack that declares them) */
