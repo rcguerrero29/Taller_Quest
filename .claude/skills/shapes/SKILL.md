@@ -31,7 +31,8 @@ tile's centre is (0,0). `cb` is a second colour: the part shades evenly from `c`
 to `cb` at its lowest, by height as it stands, worked out once as it is built (a foot in shade is one
 part, not two). Every key a part may say, and what kind of thing it is, is in one list (`PARTKEYS`,
 `engine/engine3d.js`, grep `THE ONE LIST OF WHAT A PART MAY SAY`); whatever reads parts takes its keys
-from there. The engine (`engine/engine3d.js`, `t3MeshOf`) merges the parts into ONE mesh
+from there. `s:"leaf"` with `leaf:"<a name from LEAFSHAPES>"` is a petal or a leaf, one thin sheet a unit long
+from its foot (`cb`) to its tip (`c`): it is what a flower is made of. The engine (`engine/engine3d.js`, `t3MeshOf`) merges the parts into ONE mesh
 per tile with vertex colours and one Lambert material, low-poly on purpose (sphere 8×6, cylinder 10,
 cone 8). Rotation order is YXZ: a part can lean (`rz`) and the whole thing can still be turned to face
 a door (`ry`). A part with `a:` under 1 is glass — a second, transparent mesh hung under the tile's.
