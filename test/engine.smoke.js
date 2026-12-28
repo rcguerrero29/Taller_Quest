@@ -293,8 +293,24 @@ function findChromium() {
     }
 
     // ---- every document builds; every readable thing points at one ----
-    Object.keys(DC()).forEach(id => { let s = null; try { s = docSections(id); } catch (e) { P.push("document '" + id + "' throws: " + e.message); return; }
-      if (!Array.isArray(s)) P.push("document '" + id + "' does not build"); });
+    /* a page that is a lesson's stays shut while learning is off, which is how everybody starts: those are asked with learning on, and so is every other page again, for it may have a part that is a lesson's */
+    { let failed = null;   /* a page whose build throws comes back empty, and the engine says so only in the browser's log ("DOC: ... failed to build"), so that is read while each page is asked */
+      const sections = id => { const warn = console.warn; failed = null; console.warn = (...a) => { if (/^DOC: .* failed to build$/.test(String(a[0]))) failed = String(a[1] && a[1].message || a[1]); warn.apply(console, a); }; try { return docSections(id); } finally { console.warn = warn; } };
+      const builds = (id, how) => { let s = null; try { s = sections(id); } catch (e) { P.push("document '" + id + "' throws" + how + ': ' + e.message); return; }
+        if (!Array.isArray(s)) P.push("document '" + id + "' does not build" + how);
+        else if (failed !== null) P.push("document '" + id + "' fails as it is built" + how + ', and opens empty: ' + failed); };
+      sections({ build: () => { throw new Error('a page of this check, made to fail'); } }); if (failed === null) P.push('the engine no longer says when a page fails to build, so no page here was asked whether it does');
+      /* which pages are a lesson's is read off the pack's own table here, never taken from the gate: its id, the page it opens and its other pages, and the same page kept under a second name too. A page
+         shut that no lesson names is a red. A pack with no table, or one whose table cannot be read, names no page, so there any page shut is one; a lesson that cannot be read is passed over, and the rest are read */
+      const mine = new Set(), at = (o, k) => { try { const d = Object.getOwnPropertyDescriptor(o, k); return d && d.value; } catch (e) { return undefined; } };
+      let table = null; try { table = LEARN; } catch (e) {}
+      const list = at(table, 'list'); (Array.isArray(list) ? list : []).forEach((_, i) => { const l = at(list, i); [at(l, 'id'), at(l, 'opens')].concat(at(l, 'pages')).forEach(k => { const d = typeof k === 'string' && at(DC(), k); if (d) mine.add(d); }); });
+      const all = Object.keys(DC()), shut = all.filter(id => typeof lessonShut === 'function' && lessonShut(id)), lessons = shut.filter(id => mine.has(DC()[id]));
+      shut.filter(id => !lessons.includes(id)).forEach(id => P.push("document '" + id + "' is no lesson's, and it is shut while learning is off"));
+      all.filter(id => !shut.includes(id)).forEach(id => builds(id, ''));
+      if (lessons.length && typeof learnSet !== 'function') P.push('the pages of lessons (' + lessons.join(', ') + ') could not be asked to build: learning cannot be turned on here');
+      else if (lessons.length) { learnSet(true); try { all.forEach(id => builds(id, ' with learning on')); } finally { learnSet(false); }
+        P.push('COUNT-ONLY: ' + (all.length - shut.length) + ' pages built with learning off; ' + lessons.length + ' are lessons\' and stay shut then, and with learning on all ' + all.length + ' were asked'); } }
     (typeof READS !== 'undefined' ? READS : []).forEach(rd => {
       if (!WORLDS[rd.world]) { P.push('READ in a missing world ' + rd.world); return; }
       if (!docDef(rd.doc)) P.push("READ at " + rd.world + ' (' + rd.x + ',' + rd.y + ") names a missing document '" + rd.doc + "'"); });
@@ -10438,6 +10454,7 @@ function findChromium() {
         DECALS.length = n0; if (typeof DOGTHINGS !== 'undefined') DOGTHINGS.length = keep.things;
         got.forEach(dc => { if (!marks.some(m => m.kind === dc.kind)) marks.push(dc); });
       }
+      window.setTimeout = keep.ST;   /* the whims are over: from here the page has its own timers, for the 3D scene sets one that asks itself again */
       Object.assign(PARK, JSON.parse(keep.park));
       if (!marks.some(m => m.kind === 'hole')) P.push('swept through every roll of his whim at ' + spot.wid + ' (' + spot.x + ',' + spot.y + '), the dog never dug a hole, so there was nothing to look for in any camera');
       if (marks.length < 2) P.push('swept through every roll of his whim, the dog never left the other thing on the ground either, so there was nothing to look for in any camera');
@@ -16021,7 +16038,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         for (const wid of Object.keys(WORLDS)) { if (talker) break;
           for (const n of WORLDS[wid].npcs) { if (talker) break;
             if (!n.chat || pendingAt(n) !== undefined || svcKind(n.npc, n)) continue;
-            const L = chillLines(n.npc) || (T().chat || {})[n.npc] || [];
+            const L0 = chillLines(n.npc) || (T().chat || {})[n.npc] || [], L = typeof learnRows === 'function' ? learnRows(L0) : L0;   /* the list Talk picks from: a lesson's line is not in it while learning is off */
             const a = txt(L[0]), j = L.findIndex(l => txt(l) !== null && txt(l) !== a);
             if (a === null || j < 0) continue;
             for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const x = n.x + dx, y = n.y + dy;
