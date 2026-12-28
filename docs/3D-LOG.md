@@ -2617,6 +2617,8 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **One box more, and not another page.** Opening a page empties the one before it, and a scene whose page is emptied puts everybody back and starts again. So the pieces are to stand in the same page, over what was there, which is hidden and not taken off.
 - **The button and the page.** The button stands in the row the line's own buttons have, so a scene's card is no taller for it and three choices still fit in view. A double click that opens the pieces, or goes back, presses nothing on the page that comes. The whole line stays in view while
   the pieces go by under it, but in a window so low that it would take half of it.
+- **What is heard.** The whole line keeps its Listen, each piece has one, and all of them are one button in the code (`lnHear`) and one way to speak (`lnSpeak`), with its sentence for a press that brings no sound. The Sound switch is kept as the learning switch is: the letter `1` under the
+  pack's prefix and `pieces`, nothing while it is off. With the switch left on and no voice on the device, a press on a piece does nothing.
 - **Checked.** `test/lib/lines.js`: 27 bad lines taken apart, each red on the engine before. `test/lib/pieces.js`, new: a sentence for each thing asked, in a browser, all but two red on the engine with the empty functions.
 
 ### 2026-12-28 · in a scene of choices, people walk to their places (mq-v410)

@@ -223,26 +223,27 @@ function lnCard(box,l,first){const S=lnS(),me=lnTongue();box.dataset.line=l.id;O
     lnTell(tell,"");if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});
   /* it shares the row of Listen and Slower, and has it to itself where the device has no voice */
   const open=lnOpener(l,"",{width:"auto",margin:"10px 0 0",minHeight:"44px",padding:"9px 12px",fontSize:"12.5px"});if(open){const foot=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"0 8px"});keys.replaceWith(foot);foot.append(keys,open);}}
+/* one button for both paces: it says `l`, turns into Slower for the next tap, then back. It turns when the voice begins, and a tap that brought no sound
+   leaves it at Listen, whichever it was, for that is what the sentence tells him to press */
+function lnHear(l,mean,tell,css){const S=lnS(),b=lnEl("button",Object.assign({},css,{background:"transparent",color:"inherit"}));let slow=false;const read=()=>{const t=slow?S.slow:S.listen;b.textContent=t;b.setAttribute("aria-label",t+": "+mean);};
+  b.type="button";b.className="dbtn";read();b.addEventListener("click",()=>{const was=slow;lnSpeak(l,was?LNRATE.slow:LNRATE.listen,b,tell,ok=>{slow=ok&&!was;read();});});return b;}
+/* the look of a card's small buttons, at the end of its row */
+const LNKEY=Object.freeze({width:"auto",margin:"0",minHeight:"44px",fontSize:"13.5px",lineHeight:"1.25"}),LNASIDE=Object.freeze(Object.assign({},LNKEY,{flex:"0 0 84px",width:"84px",padding:"4px 6px",fontSize:"13px"}));
 /* ---- THE SMALL CARD (mq-v396) ---- a line somebody says in the middle of something, where three have to stand in view at once.
    `o.who` says who says it to whom, in the player's words; `o.whole`, that this is the line on its own page of pieces, with no button that leads there; `o.act` and `o.run`, one action the card carries, which stays whatever
    the voices do; `o.more`, words after the meaning; `o.word`, a word on its own, which has a tone only where it is not polite.
-   Listen is one button: tapped, it says the line, and turns into Slower for the next tap, then back. It turns when the voice begins,
-   and a tap that brought no sound leaves it at Listen, whichever it was, for that is what the sentence tells him to press. The box is put on the page
-   BEFORE this is called, as a page's boxes are: a card whose box is not on it is forgotten when the next one comes (lnPut) */
+   Listen is one button (lnHear). The box is put on the page BEFORE this is called, as a page's boxes are: a card whose box is not on it is forgotten when the next one comes (lnPut) */
 function lnSmall(box,l,o){o=o||{};const S=lnS(),me=lnTongue();box.dataset.line=l.id;
   const tone=lnEl("div",{fontSize:"12.5px",lineHeight:"1.3",opacity:".8",marginBottom:"2px",fontFamily:"'IBM Plex Sans',sans-serif"},(o.who?o.who+" \u00b7 ":"")+S.tone[l.tone]+(l.area?", "+S.area+l.area[me]:""));tone.dataset.tone="";
   const row=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"4px 10px",alignItems:"flex-start"}),said=lnPieces(l,"2.5 1 0px","3px 9px","16px","1.3","12.5px","1.3");
   const side=lnEl("div",{flex:"1 1 0px",maxWidth:"100%",boxSizing:"border-box",overflowWrap:"break-word",borderLeft:"3px solid #C2A15A",paddingLeft:"8px",fontSize:"14px",lineHeight:"1.3",fontFamily:"'IBM Plex Sans',sans-serif"}),mean=lnEl("div",{},l.mean[me]+(o.more?": "+o.more:""));
   mean.dataset.mean="";side.append(mean);row.append(said,side);const tell=lnEl("div",{fontSize:"13px",lineHeight:"1.4",fontFamily:"'IBM Plex Sans',sans-serif"});tell.setAttribute("role","status");
   /* with an action the buttons have a row of their own; with none, Listen stands at the end of the line's */
-  const keys=o.act?lnEl("div",{display:"flex",gap:"8px",alignItems:"stretch",marginTop:"6px"}):row,small={width:"auto",margin:"0",minHeight:"44px",fontSize:"13.5px",lineHeight:"1.25"};
-  if(o.act){const b=lnEl("button",Object.assign({},small,{flex:"1 1 auto",padding:"5px 12px",textAlign:"left"}),o.act);b.type="button";b.className="dbtn";b.dataset.act="";b.addEventListener("click",()=>o.run());keys.append(b);}
-  const aside=Object.assign({},small,{flex:"0 0 84px",width:"84px",padding:"4px 6px",fontSize:"13px"}),open=o.whole?null:lnOpener(l,o.who,aside);if(open)keys.append(open);
-  let slow=false,hear=null,note=null;const read=()=>{const t=slow?S.slow:S.listen;hear.textContent=t;hear.setAttribute("aria-label",t+": "+l.mean[me]);};
+  const keys=o.act?lnEl("div",{display:"flex",gap:"8px",alignItems:"stretch",marginTop:"6px"}):row;
+  if(o.act){const b=lnEl("button",Object.assign({},LNKEY,{flex:"1 1 auto",padding:"5px 12px",textAlign:"left"}),o.act);b.type="button";b.className="dbtn";b.dataset.act="";b.addEventListener("click",()=>o.run());keys.append(b);}
+  const open=o.whole?null:lnOpener(l,o.who,LNASIDE);if(open)keys.append(open);let hear=null,note=null;
   if(!o.word||l.tone!=="polite")box.append(tone);box.append(row);if(o.act)box.append(keys);box.append(tell);
-  lnPut({box,learn:l.learn,show:(voice,alone)=>{lnTell(tell,"");if(hear)hear.remove();hear=null;slow=false;
-    if(voice){hear=lnEl("button",Object.assign({},aside,{background:"transparent",color:"inherit"}));hear.type="button";hear.className="dbtn";read();
-      const b=hear;b.addEventListener("click",()=>{const was=slow;lnSpeak(l,was?LNRATE.slow:LNRATE.listen,b,tell,ok=>{slow=ok&&!was;read();});});keys.append(b);}
+  lnPut({box,learn:l.learn,show:(voice,alone)=>{lnTell(tell,"");if(hear)hear.remove();hear=voice?lnHear(l,l.mean[me],tell,LNASIDE):null;if(hear)keys.append(hear);
     if(note)note.remove();note=alone?lnNote(l.learn):null;if(note)box.append(note);}});}
 /* a line or a page asked for by a name nobody wrote: said once, and the player reads a sentence and not a hole */
 const lnLost=(what,id)=>{mqwarn("lines","id: a page asks for the "+what+" "+lnShow(id)+", which is not there",true);return {note:lnS().lost};};
