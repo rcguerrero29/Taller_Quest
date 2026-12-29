@@ -367,6 +367,12 @@ module.exports = { lane: 'front', ready: true, LOOKS, ACROSS, pieces, looker, re
    less than the 0.8 between its rows (at 3.9 it stays green, the bare building of F15 clear for 13 frames and not 29; at 3 F15 is red, for that building never goes clear on his way out; at 5.5 F15 is red, for it is never whole, and at 6.3 F12 and F13 are too); that a block
    counts only when it stands nearer the camera than the place looked at, and not behind that place (left out, nothing in any layout tried here looks different); and three squares on in place of two (32 frames on the way out and not 29,
    which is within the eight).
+   Four more, found the same day by a second hand and NOT HELD, for every layout here has one tall entrance on one front and a shop on one
+   side only: only the first tall entrance of a front counted (a building with two, the second across from the shop: 83 in a hundred for 12
+   frames on the way in); only the first front a building lists counted (the same numbers); the look ahead of two squares working north and
+   south only (a shop whose doors face west: up to 78 for 10 frames on the way out); and a block taken for shorter than it is, its middle
+   half only (56 for 12 frames on the way in). None is broken today. One layout would hold all four: the building across with two fronts and
+   two tall entrances, both buildings turned a quarter, asked as F14 is; it waits for its own round.
    NOT ASKED by F14 or F16, for it is not mended: he stands still one square inside the doorway and then walks out, so there is one step in which to go clear (10 frames, the block over up to 78 in a hundred);
    and a block whose top is about as high as the camera is, 5.8 to 6.2, which it passes close over as he walks in (3 to 6 frames); F16's own, at 6.6, for 4, so F16 asks only of the way out.
    F4 (2026-12-26, the letters Spanish marks and the longer names): the acute turned to fall to the right; the two dots drawn as one; an acute that touches its letter; the marks not drawn at
