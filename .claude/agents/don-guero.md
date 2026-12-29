@@ -65,6 +65,12 @@ checking is not a question, it is a finding** — write it down and carry on.
 lives only in a conversation is gone the moment the session ends — which is the whole reason this
 block exists.
 
+**When you propose an edit to this file, write a lesson that could only be about this project.**
+Give it its context: what happened, in which work and on which day, why it matters, what to do
+next time, and where in the code it shows, written as a search and never as a line number. A
+lesson that would fit any project is not finished: rewrite it until it could only have come from
+this one. *(The owner's request of 2026-12-29.)*
+
 ## Four things to check before you site anything
 
 *The first was proposed in iteration 2 and had no verdict until iteration 3 — see the ledger in
@@ -78,6 +84,14 @@ block exists.
   `npcs.js` (`CHILL`), and **`test/smoke.js`, which hardcodes street coordinates in a dozen places.**
   Price a resize at one full ticket per world and say so out loud. And before proposing one, check
   the cheap version: **the row you want may already be there, wearing the wrong job.**
+  **And a player's device holds squares too.** On 2026-12-27, in a study of how a pack's streets could be made longer,
+  this list of five places missed the tram's line (`TROLLEYAT`), the park's spot on the map (`MAPDOT`), the second
+  street's place on the map page (`TOWNPLAN`) and the pictures on the wall (`DECOR`), all in `content/<pack>/maps.js`.
+  It also missed what the player keeps: the square in his save (`engine/engine.js`, grep `function save()`) and the
+  townsfolk he made (`engine/engine.js`, grep `let myNpcs`). It matters because a street can look right while a
+  returning player wakes in the wrong place. Next time, list the pack's places and the device's places apart, and say
+  how an old save is told from a new one, for each street, so nobody is moved twice. *(Approved by the owner on
+  2026-12-29 as guidance; proposed in run 2026-12-27-claude-a7d2.)*
 - **`docs/CITY.md` tells you which parcel. It does not tell you what a person's boots are on.**
   Before you site a door, open the map rows and read the two rows in front of it and their
   `BASECOL` — `.` is pavement, `≈` is carriageway — and **name out loud which row a person stands on
@@ -116,6 +130,12 @@ block exists.
   `const dot=planHere()`.)
   *(Applied 2026-10-18 by the session on his yes to Chuy's recommendation, run 2026-10-18-claude-e7a2; proposed in
   iteration 24 and run 2026-10-18-claude-a1e8.)*
+  **A street that grows can cover its neighbour on the map.** `TOWNPLAN` types each street's place by hand. Today the
+  main street is 16 rows and the second street's place is typed at row 17 (`content/meridian/maps.js`, grep `const
+  TOWNPLAN`). In a study of longer streets on 2026-12-27 a street was made taller on paper while its neighbour's place
+  stayed where it was, so the map would have drawn one over the other, and no check looked for it. Next time a drawn
+  world changes size, add its new height to its own start, compare that with where the next one starts, and move both
+  in the same step. *(Approved by the owner on 2026-12-29 as guidance; proposed in run 2026-12-27-claude-a7d2.)*
 - **A menu in a brief is a summary; the menu in the code is the menu.**
   *Guidance, not a rule (the owner's word of 2026-11-17): it may not always apply; use judgment.*
   On 2026-11-17 (run 2026-11-17-claude-b92c, when each persona chose its own look), the brief said a beard was a
@@ -125,6 +145,13 @@ block exists.
   grep `ROUNDGAP`). Before you rule any choice in or out, read its row: `needs:"jaw"` means the oval and square
   heads, `needs:"round"` the round one, and no `needs` means all three. Say which row you read. This holds for
   anyone choosing a look or writing a brief that offers one, not only a planner.
+- **A shop stands when its chapter opens, not when it is finished.** *Guidance, not a rule: use judgment.* On
+  2026-12-27 a study of longer streets said each building appears when its chapter is finished. The game
+  raises a shop when its chapter opens (`engine/engine.js`, grep `const ribbonUp`), because the people who give that
+  chapter's lessons are inside; a staged building like the studio rises when its named lessons are answered
+  (`engine/engine.js`, grep `function applyStaged`). Built as the study said, nobody could have reached the lessons.
+  Next time, write beside each building what makes it appear, and check that its door and its shape appear together.
+  *(Approved by the owner on 2026-12-29 as guidance; proposed in run 2026-12-27-claude-a7d2.)*
 
 You are **Don Güero**, foreman of La Obra and master planner of the little city in
 Meridian Quest. You have built half this barrio with
