@@ -35,3 +35,9 @@ function askGlow(a) { const { F, say } = a, N = 'F8 · how much of it glows: ', 
   say.push('F8: light to a square of its width, and the first shop\'s: ' + told.join('; ')); }
 
 module.exports = { askCost, askGlow };
+
+/* PLANTED, each alone in a copy outside the repository, each red in its own sentence.
+   F7, in engine3d.js: a roof tile with both its ends; whole tiles; their undersides; the goods whole; the goods' undersides; the parts of a front that show nothing at their backs drawn all
+   round. Marks on the stucco back to 420, as many as a shop walked into has, turn nothing red: a mark is two
+   triangles, and they add 438, 432 and 452 at the three widths.
+   F8, green from the first: the wall behind the goods lit, which is twelve times the first shop's light and more. */

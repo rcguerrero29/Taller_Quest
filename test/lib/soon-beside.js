@@ -130,5 +130,6 @@ module.exports = { askRow, askTops, SCENES };
    By a second reader, the same day: the building's own wall opened 0.2 past each end of a front; the ledge stopped 0.3 short of a front.
    F5, before an inside corner: the corner not asked at the start of a side, and not at its end; every corner taken for one; a strip of any width bare; one piece of wall counted and not
    the stretch; the band kept there; the tiles kept there.
+   F5, of its own leaves: the glass doors' foot rail as wide as the leaf, over its uprights, as it was built.
    Not asked by F5: two shops that both end at one inside corner, one of them opening soon, or a gate or the like there: rules refuse them now (R1 in soon.js asks it). And the first shop's feet and roof
    tiles, which reach up to 0.08 past its ends over a front that touches it, as they do over anything there. */

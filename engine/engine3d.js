@@ -3056,9 +3056,10 @@ const T3SOONGOODS=Object.freeze({
     const most=Math.max(1,Math.floor((w-0.04)/fw)),side=w-fw>0.38&&(q===2||w-most*fw>0.38*most),n=side?Math.max(1,Math.floor((w-0.4)/(fw+0.35))):most,tw=side?Math.min(1.1,w-0.1-n*fw):0,span=w-tw-(side?0.04:0),k=q===2?1:-1,x0=k>0?win.x0:win.x1-span;
     for(let j=0;j<n;j++)t3SoonForm(L,x0+span*(j+0.5)/n,y,z-0.02*(j%2),(i+j)%2?"coat":"dress",c(j),(i+j)%2?C[(i+j*3+8)%C.length]:0,e);
     if(side){const m=x+k*(w/2-0.04-tw/2);if(h>1.9)t3SoonShelves(L,m,y,z,tw,Math.min(1.5,h-0.4),i);else t3SoonDesk(L,m,y,z,tw,i);}}});
-/* the two leaves, shut: `x` their middle, `w` the way they close, `z` their middle's. Glass in metal, a deep foot rail, and the bar one pushes on a slant, high where they meet */
+/* the two leaves, shut: `x` their middle, `w` the way they close, `z` their middle's. Glass in metal, a deep foot rail, and the bar one pushes on a slant, high where they meet.
+   A leaf's head and foot rail end at its uprights: over them, their faces would lie in one plane, and show as stripes while the building is clear */
 function t3SoonLeaves(L,x,w,z,metal){const lw=w/2-0.008,H=2.0,st=0.05;[-1,1].forEach(k=>{const b=t3SoonInto(L,{leaf:k}),m=x+k*(lw/2+0.006);
-    [-1,1].forEach(j=>b(m+j*(lw/2-st/2),0.02+H/2,z,st,H,0.05,metal));b(m,0.02+H-0.04,z,lw,0.08,0.05,metal);b(m,0.12,z,lw,0.2,0.05,metal);b(m,H/2+0.1,z,lw-2*st,H-0.26,0.008,"#BFD6D8",{a:0.3});
+    [-1,1].forEach(j=>b(m+j*(lw/2-st/2),0.02+H/2,z,st,H,0.05,metal));b(m,0.02+H-0.04,z,lw-2*st,0.08,0.05,metal);b(m,0.12,z,lw-2*st,0.2,0.05,metal);b(m,H/2+0.1,z,lw-2*st,H-0.26,0.008,"#BFD6D8",{a:0.3});
     b(m,0.94,z+0.075,lw-0.07,0.032,0.03,"#C9CBCB",{rz:-k*0.28});[-1,1].forEach(j=>b(m+j*(lw/2-0.05),0.94-k*j*0.28*(lw/2-0.05),z+0.045,0.03,0.05,0.06,"#8E9294"));
     [0.35,1.7].forEach(y=>b(x+k*(w/2-0.013),y,z+0.03,0.02,0.1,0.02,"#8E9294"));});}
 /* the name in raised letters on a flat board, between `y0` and `y1`, as near over `x` as the front's ends `X0` and `X1` leave it */

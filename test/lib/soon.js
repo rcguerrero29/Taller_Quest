@@ -557,6 +557,7 @@ if (require.main === module) (async () => {
    out of that; the pack itself written on, and not a copy.
    ITS GROUND AND ITS SHUT DOORS (R1's two squares, G1, G2, B1, B2, B3, O1): at the foot of soon-door.js, which asks their plain-node halves.
    WHAT STANDS BESIDE IT AND OVER IT (F5, F6): at the foot of soon-beside.js. F9, asked since to 0.004 of an awning's front face and not to 0.04: a slit 0.04 wide in its end, beside that face.
-   SEEN FROM THE WALK (S1, S2): at the foot of soon-see.js.
+   SEEN FROM THE WALK (S1, S2), AND ON THE NARROWEST PHONE (S3): at the foot of soon-see.js.
+   WHAT IT COSTS AND HOW MUCH OF IT GLOWS (F7, F8): at the foot of soon-weight.js.
    And of the check: a sentence dropped from the list. A space moved in the engine's text turns nothing red.
    Not told by it: the leaves drawn in the other order, which is the same drawing. */

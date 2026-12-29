@@ -136,4 +136,6 @@ module.exports = { askAcross, askLabel, askNarrow };
    S2: t3WalkClear handling the label too; nobody seeing to it; the label at the glass of any building whatever its own is; a frame late; never whole again; writing no depth, so the wall is
    coloured under it; laid before the film, so it shows through another building that is clear; the light of another hour; t3Reveal with a hand on it too, which traps the see-through copy.
    Green from the first, for the engine did it: the first shop's walks, a camera along the street, and the front's own building come round. Only the plants turn them red.
-   Not asked: a turned building (the sides are F1's and L1's), the drone, and whoever asks for less motion, who go by the lines a shop walked into goes by. */
+   Not asked: a turned building (the sides are F1's and L1's), the drone, and whoever asks for less motion, who go by the lines a shop walked into goes by.
+   S3, green from the first, for the game's own message box did it: a name of 40 letters (the rules refuse it, and let by there it runs out of its box, and out of the record at the side);
+   the box kept on one line; a box that breaks a word anywhere; a box wider than the screen; no record. */
