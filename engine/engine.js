@@ -805,7 +805,8 @@ if(typeof OUTLINES!=="undefined"){const read=new Map(),bad=outlineFaults(OUTLINE
       const s={pts:o.pts.map(p=>p.slice()),wall:o.wall,cap:o.cap,h:o.h,tiles:T};if(o.roof!==undefined)s.roof=Object.assign({},o.roof);
       /* a roof in sections (mq-v359) keeps a copy of each section and its corners, as the fronts keep theirs */
       if(o.roof&&o.roof.kind==="sections")s.roof.sections=o.roof.sections.map(q=>Object.assign({},q,{pts:q.pts.map(p=>p.slice())}));
-      if(o.fronts!==undefined)s.fronts=o.fronts.map(f=>Object.assign({},f,{pieces:f.pieces.map(p=>Object.assign({},p,p.walk===undefined?{}:{walk:olWalkCopy(p.walk)},read.has(p)?{soon:olSoonCopy(read.get(p).v)}:{}))}));
+      /* a front that opens soon is kept as the rules read it; a piece they never saw, from a list that gave them another, keeps no `soon` */
+      if(o.fronts!==undefined)s.fronts=o.fronts.map(f=>Object.assign({},f,{pieces:f.pieces.map(p=>{const q=Object.assign({},p,p.walk===undefined?{}:{walk:olWalkCopy(p.walk)},read.has(p)?{soon:olSoonCopy(read.get(p).v)}:{});if(q.soon!==undefined&&!read.has(p))delete q.soon;return q;})}));
       if(shops.length)s.shops=shops;
       return s;});});}
 /* the outline standing on a tile of a world, or null */
