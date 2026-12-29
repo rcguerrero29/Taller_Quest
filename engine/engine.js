@@ -569,7 +569,8 @@ function olWalks(o){const out=[];(Array.isArray(o.fronts)?o.fronts:[]).forEach((
      olSoonOf(o,…)       one that is known good, as everything after the edge reads it: which front and piece it is, how far along its side (`u0`), its `w`, `h`,
                          `name`, `c`, `roof`, `rise`, `windows`, `top`, its `soon`, its `door`, `doors`, where it lies (olWalkPlace) and `fore`, the two
                          squares before its door. Its `block` goes as deep as its room and the wall behind it, or SHOPFRONT.back
-     olSoons(o)          those of a building; none where one of them has a fault. Never among its `shops`, which cut the building and open its floor
+     olSoons(o,read)     those of a building; none where one of them has a fault. Never among its `shops`, which cut the building and open its floor. `read`, which may be
+                         left out, a Map of what its pieces were read as (outlineFaults), so none is read again
      soonsOf(world)      those of a whole world that stands, worked out once */
 const olSoonPlain=v=>{const list=Array.isArray(v),o=list?[]:Object.create(null);for(const q of Reflect.ownKeys(v)){const d=Object.getOwnPropertyDescriptor(v,q),long=list&&q==="length";
     if(!d||!("value" in d)||!(d.enumerable||long))return null;if(typeof q==="string")o[q]=d.value;}return o;};   /* what an object or a list says itself, each value read once; null for one worked out when it is read, or left out of every copy */
@@ -613,8 +614,8 @@ function olSoonOf(o,front,piece,u0,r){const f=o.fronts[front],p=f.pieces[piece],
 /* half the width of the glass front's one wide bay, its doors in the middle: 1.85, or less where an end of the front is near, for the wall keeps 0.95 there */
 const olSoonBay=s=>{const t=s.of(s.door[0]+0.5,s.door[1]+0.5)[0];return Math.min(1.85,t-0.95,s.w-t-0.95);};
 const SOONNONE=Object.freeze([]),SOONSAT=new WeakMap();
-function olSoons(o){const out=[],W=OLFRONT.shop.w;let ok=true;(o&&Array.isArray(o.fronts)?o.fronts:[]).forEach((f,front)=>{let u=0;(f&&Array.isArray(f.pieces)?f.pieces:[]).forEach((p,piece)=>{const u0=u;u+=p&&typeof p.w==="number"?p.w:0;
-    const r=p&&p.kind==="shop"?olSoonRead(p):null;if(!r)return;
+function olSoons(o,read){const out=[],W=OLFRONT.shop.w;let ok=true;(o&&Array.isArray(o.fronts)?o.fronts:[]).forEach((f,front)=>{let u=0;(f&&Array.isArray(f.pieces)?f.pieces:[]).forEach((p,piece)=>{const u0=u;u+=p&&typeof p.w==="number"?p.w:0;
+    const r=p&&p.kind==="shop"?read&&read.has(p)?read.get(p):olSoonRead(p):null;if(!r)return;
     if(p.walk!==undefined||!(p.w>=W[0]&&p.w<=W[1])||!isFinite(u0)||!Array.isArray(o.pts)||!o.pts[f.edge]){ok=false;return;}
     olSoonFaults(o.pts,f.edge,u0,p,o.h,o.roof,"",()=>{ok=false;},"",r);if(ok)out.push(olSoonOf(o,front,piece,u0,r));});});return ok?out:[];}
 /* THE WORDS OF ALL OF THEM, said once by a game, in its own files: OPENSOON {label:[one line, another], say:{en, es, …}}. `label` is painted on the board across the shut
@@ -638,7 +639,7 @@ function olSoonWords(words,langs,say,first){let ok=true;const no=m=>{ok=false;sa
       Object.keys(says).forEach(l=>{if(langs.indexOf(l)<0)no("say says "+JSON.stringify(l)+", which is no language of this game");});}
     return ok?Object.freeze({label:Object.freeze([lines[0],lines[1]]),say:Object.freeze(Object.assign({},says))}):null;
   }catch(q){odd();return null;}}
-function soonsOf(id){const L=OUTL[id];if(!Array.isArray(L))return SOONNONE;let r=SOONSAT.get(L);if(!r){r=[].concat(...L.map(olSoons));r=r.length?Object.freeze(r):SOONNONE;SOONSAT.set(L,r);}return r;}
+function soonsOf(id){const L=OUTL[id];if(!Array.isArray(L))return SOONNONE;let r=SOONSAT.get(L);if(!r){r=[].concat(...L.map(o=>olSoons(o)));r=r.length?Object.freeze(r):SOONNONE;SOONSAT.set(L,r);}return r;}
 /* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
    olCap     the colour the flat cameras and the map show its top in: a sloped roof's own colour where it gives one, else the cap
    olRise    how far the roof stands above the walls at its tallest (a flat roof's low wall, a sloped roof's rise; none, nought;
@@ -757,9 +758,9 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
              two storeys, an arch or a niche on a building under FRONTMINH, a portal under PORTALMINH; a shop whose name is not
              a word its sign can write or is too long for it, on a building under SHOPFRONT.h or not SHOPFRONT.back deep behind
              the whole of it, whose room meets another shop's, under a ledge or a low wall its tiles do not clear, or beside urns; a shop that says walk and soon both, or any fault of what
-             either says (olWalkFaults, olSoonFaults); or pieces whose widths do not fill their side exactly */
+             either says (olWalkFaults, olSoonFaults); before the doors of either, a square that is not plain floor, or another building; or pieces whose widths do not fill their side exactly */
 function outlineFaults(decl,defs,places,people,more){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
-  const read=more&&(more.read||(more.langs?new Map():undefined));let first;   /* `first`, the first building with a front that opens soon */
+  const read=more&&more.read||new Map();let first;   /* `first`, the first building with a front that opens soon */
   const own=(o,k)=>!!o&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k);
   if(decl===undefined)return F;
   if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","OUTLINES","is not an object of worlds");return F;}
@@ -791,8 +792,9 @@ function outlineFaults(decl,defs,places,people,more){const F=[],say=(rule,at,msg
         else if(olTouch(e0,e1,f0,f1)){say("cross",at,"crosses itself (edges "+a+" and "+b+")");ok=false;}}
       if(!ok)return;
       if(kind)olRoofShape(kind,P,say,at,o.roof);
-      const named=F.length,soons=read?read.size:0;if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof,read);if(first===undefined&&read&&read.size>soons)first=at;
+      const named=F.length,soons=read.size;if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof,read);if(first===undefined&&read.size>soons)first=at;
       const WK=F.length===named?olWalks(o):[];   /* its shops walked into, read only from fronts with no fault: read from a refused one, a keeper that is null stopped the page and a size of 1e9 was counted out square by square (2026-12-25) */
+      const SN=F.length===named?olSoons(o,read):[];   /* and those that open soon */
       const T=outlineTiles(P,W,H);
       if(!T.length){say("empty",at,"holds no tile's centre, so nothing would stand there");return;}
       const post=new Set(WK.map(s=>String(s.keeper))),kept=ch=>{const w=own(people,id)?people[id]:null;return own(w,ch)&&!!w[ch]&&w[ch].floor===true;};   /* a shop's keeper, laid as a person on plain floor (WNPC, floor:true), stands on that one square */
@@ -800,12 +802,14 @@ function outlineFaults(decl,defs,places,people,more){const F=[],say=(rule,at,msg
       (places||[]).forEach(pl=>{if(pl&&pl.world===id&&T.some(t=>t[0]===pl.x&&t[1]===pl.y))say("floor",at,"would stand on "+pl.why+" at ("+pl.x+","+pl.y+")");});
       WK.forEach(s=>{olDoorFore(s).forEach(([x,y])=>{const ch=rows[y]&&rows[y][x];   /* the two squares in front of a shop's doors: the ground they open over, and the one he comes from */
         if(ch!=="."||T.some(t=>t[0]===x&&t[1]===y))say("front",at,"has a shop walked into by the square ("+s.door+"), and its doors open over ("+x+","+y+"), which is not plain floor");});});
-      good.push({i,P,T,WK});});
+      SN.forEach(s=>s.fore.forEach(([x,y])=>{if((rows[y]&&rows[y][x])!=="."||T.some(t=>t[0]===x&&t[1]===y))say("front",at,"has a shop that opens soon by the square ("+s.door+"), and ("+x+","+y+") before its doors is not plain floor");}));
+      good.push({i,P,T,WK,SN});});
     for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a],B=good[b],n=A.P.length,m=B.P.length;let hit=false;
       for(let i=0;i<n&&!hit;i++)for(let j=0;j<m&&!hit;j++)if(olCross(A.P[i],A.P[(i+1)%n],B.P[j],B.P[(j+1)%m]))hit=true;
       if(!hit)hit=A.P.some(p=>outlineIn(B.P,p[0],p[1],true))||B.P.some(p=>outlineIn(A.P,p[0],p[1],true));
       if(!hit)hit=A.T.some(t=>B.T.some(u=>u[0]===t[0]&&u[1]===t[1]));
       [[A,B],[B,A]].forEach(([p,q])=>p.WK.forEach(s=>{if(olDoorFore(s).some(([x,y])=>q.T.some(t=>t[0]===x&&t[1]===y)))say("front",id+"["+p.i+"]","has a shop walked into by the square ("+s.door+"), and "+id+"["+q.i+"] stands in front of its doors");}));
+      [[A,B],[B,A]].forEach(([p,q])=>p.SN.forEach(s=>{if(s.fore.some(([x,y])=>q.T.some(t=>t[0]===x&&t[1]===y)))say("front",id+"["+p.i+"]","has a shop that opens soon by the square ("+s.door+"), and "+id+"["+q.i+"] stands in front of its doors");}));
       if(hit)say("overlap",id+"["+A.i+"] and "+id+"["+B.i+"]","overlap");}});
   if(more&&more.langs&&(first!==undefined||more.words!==undefined))more.said=olSoonWords(more.words,more.langs,say,first);
   return F;}
@@ -842,9 +846,10 @@ const olAt=(id,x,y)=>{const A=OUTLAT[id];if(!A)return null;const i=A[x+","+y];re
 /* is this square the doorway of a shop walked into */
 const olDoorway=(id,x,y)=>{const s=olShopAt(id,x,y);return !!s&&s.doors.some(d=>d[0]===x&&d[1]===y);};
 const olShopAt=(id,x,y)=>{const L=OUTL[id];if(!L)return null;for(const o of L)for(const s of o.shops||[])if(s.has(x,y))return s;return null;};
-/* the squares a shop's doors need kept clear: the doorway and the two in front of it (olDoorFore), said as outlinePlaces says a place, so no
-   structure and no parked motorbike is stood there. Nothing where no world lays such a shop */
-function olDoorPlaces(){const o=[];Object.keys(OUTL).forEach(id=>OUTL[id].forEach(b=>(b.shops||[]).forEach(s=>s.doors.concat(olDoorFore(s)).forEach(([x,y],k)=>o.push({why:k<s.doors.length?"a shop's doorway":"the way to a shop's doors",world:id,x,y})))));return o;}
+/* the squares a shop's doors need kept clear: the doorway and the two in front of it (olDoorFore), of one walked into and of one that opens soon, said as
+   outlinePlaces says a place, so no structure, no tree and no parked motorbike is stood there. Nothing where no world lays such a shop */
+function olDoorPlaces(){const o=[],add=(id,s,fore)=>s.doors.concat(fore).forEach(([x,y],k)=>o.push({why:k<s.doors.length?"a shop's doorway":"the way to a shop's doors",world:id,x,y}));
+  Object.keys(OUTL).forEach(id=>{OUTL[id].forEach(b=>(b.shops||[]).forEach(s=>add(id,s,olDoorFore(s))));soonsOf(id).forEach(s=>add(id,s,s.fore));});return o;}
 /* THE DOORS OF A SHOP WALKED INTO (mq-v400, 2026-12-25): what the game asks of them that is not drawing. The two leaves themselves,
    how they swing and how they wait for whoever is in the way: engine3d.js, grep "THE TWO LEAVES". Held by test/lib/walkin-doors.js.
      walkFolk()          everybody of this world they mind, each {x,y,fixed}, where he stands this frame, between two squares too: him,
@@ -870,6 +875,15 @@ function walkDoorWant(s){const A=WALKDOORAT.get(s)||{open:false,t:0},now=perform
   else if(A.open&&now-A.t>WALKDOOR.wait)A.open=false;
   WALKDOORAT.set(s,A);return A.open;}
 function walkRideStop(x,y){const s=olShopAt(world,x,y);return !!s&&!s.has(px,py);}
+/* AT THE SHUT DOORS OF A SHOP THAT OPENS SOON (mq-v414): their square is a wall like the rest of the building, and he is told that the shop is not open yet, on foot and
+   riding. Held by test/lib/soon.js (test/lib/soon-door.js).
+     soonAt(id,x,y)   the front whose doors stand on this square of a world, or null. Null is all a world without one ever gets, before the pause between a wall's words or
+                      the dice are asked, so there his step is what it was
+     soonLine(s)      its words, the world's own (OPENSOON): the sentence of the language he plays in, with the shop's name, its first letter alone large. Plain text
+     SOONTOLD         he is told once each time he comes to them: from which square of which world he was told last, and of which doors; forgotten when he takes a step */
+const soonAt=(id,x,y)=>soonsOf(id).find(s=>s.door[0]===x&&s.door[1]===y)||null;
+const soonLine=s=>{const [a,...rest]=s.name;return SOONWORDS.say[lang].split("{name}").join(a+rest.join("").toLowerCase());};
+let SOONTOLD=null;
 function walkBikeShuts(x,y){const s=olShopAt(world,x,y);if(s)return olDoorway(world,x,y)||!s.has(px,py);
   return (OUTL[world]||[]).some(o=>(o.shops||[]).some(q=>q.swing.some(d=>d[0]===x&&d[1]===y)));}
 /* AND AGAIN AT BOOT, with every place the game stands a person on (arrivals): a door that lands in a building is told */
@@ -8056,6 +8070,8 @@ function tryStep(){
        (#285) — asked again once per turn, never once a frame for as long as the key is held */
     if(dir!==was)checkTalk();
     if(door){if(wDate()-lastBump>1800){lastBump=wDate();toast(bikeWord("bikeOffFirst"),2000);}return;}
+    const soon=soonAt(world,nx,ny);   /* the shut doors of a shop that opens soon: once each time he comes to them, and after the same pause as a wall's words (grep "AT THE SHUT DOORS") */
+    if(soon){const at=world+" "+px+","+py+" "+nx+","+ny;if(SOONTOLD!==at&&wDate()-lastBump>1800){lastBump=wDate();SOONTOLD=at;toast(soonLine(soon),2400);}return;}
     const w=CW();
     const ch=(ny>=0&&ny<w.H&&nx>=0&&nx<w.W)?w.rows[ny][nx]:"#";
     const F=T().flavor;
@@ -8065,6 +8081,7 @@ function tryStep(){
   }
   kickProp(nx,ny,dx,dy); /* a cone is a thing you nudge with a foot, not a wall to go around */
   if(B)ride(nx,ny);
+  SOONTOLD=null;
   moving=true;mt=0;px=nx;py=ny;
 }
 /* a key tapped and let go before the start's wait was over (grep "STARTGRACE") still takes its one step, on the next frame */
