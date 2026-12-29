@@ -373,5 +373,9 @@ if (require.main === module) (async () => {
    is; an eave as far out over a steep roof as over a flat one. F3: the eave of a shop walked into, over the name; the name not lowered under it; a letter dropped. F4: the opening
    as high as the first shop's; hoods that stop at the curve; none; hoods too low; no head over the leaves. D1: a rail 0.3 wider; a rail too high; forms too large for a narrow
    window; `i` ignored, of clothes and of beauty. In walkin.js, W8: `ring`, `side`, `glow` and T3DOOR.pull moved, each one's own number a shop walked into had.
+   THE FIVE MENDS. R5: the boot keeping a `soon` nobody judged. F3: either front's letters the cream they were, and white; the arches' letters lit. F9: an awning's ends in strips
+   under a cloth no wider than they are; no leaning board; the wall behind the stone feet not set in at the shop's ends; the feet not out into the doorway; their top as far out as the
+   ledge; the lining of an arch out to the wall's face; a hinge flush with its leaf. D1: the rack as tall as it was. In walkin.js, W8: `foot`, `reveal` and `ink` moved, each one's
+   own number a shop walked into has. Strips under the wider cloth turn nothing red: the cloth hides them.
    And of the check: a sentence dropped from the list. A space moved in the engine's text turns nothing red.
    Not told by it: the leaves drawn in the other order, which is the same drawing. */
