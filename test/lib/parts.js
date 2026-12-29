@@ -353,4 +353,16 @@ function shapeSources(root) {
   return out;
 }
 
-module.exports = { BEGIN, END, cutBuilder, pageScript, loadBuilder, partsOf, harvest, kindsOf, shapeKeysOf, objectSpans, constant, shapeSources, threeText, THEME_TC, MATERIAL_FIELDS, TEXT_KINDS, ROOT };
+/* a paper to paint on, for an engine run with no browser: a stand-in `document` that makes canvases and nothing else, each of which keeps what was painted on it in the
+   order it was: {rect:[x,y,w,h], fill} and {text, x, y, most, px, wide, fill, align, base}, `wide` how wide it comes out, a letter taken as 0.7 of its height, as wide as
+   the bold capitals of a plain face, and never wider than the most it was given. It paints flat and level: asked for anything else, it throws */
+function paperDoc() {
+  const made = [], createElement = kind => { if (kind !== 'canvas') throw new Error('the stand-in document makes canvases only, and was asked for ' + kind);
+    const c = { width: 300, height: 150, said: [] }, g = { canvas: c, fillStyle: '#000000', font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic' }, px = () => +(/(\d+(?:\.\d+)?)px/.exec(g.font) || [])[1];
+    g.measureText = t => ({ width: [...String(t)].length * 0.7 * px() }); g.fillRect = (...r) => { c.said.push({ rect: r, fill: g.fillStyle }); };
+    g.fillText = (t, x, y, most) => { c.said.push({ text: t, x, y, most, px: px(), wide: Math.min(g.measureText(t).width, most === undefined ? Infinity : most), fill: g.fillStyle, align: g.textAlign, base: g.textBaseline }); };
+    c.getContext = k => k === '2d' ? g : null; made.push(c); return c; };
+  return { made, document: { createElement } };
+}
+
+module.exports = { paperDoc, BEGIN, END, cutBuilder, pageScript, loadBuilder, partsOf, harvest, kindsOf, shapeKeysOf, objectSpans, constant, shapeSources, threeText, THEME_TC, MATERIAL_FIELDS, TEXT_KINDS, ROOT };

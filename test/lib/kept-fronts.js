@@ -7,7 +7,8 @@
 
    1. NOTHING STALE. Every single thing a building says, changed alone, one after another, and the colour theme changed to others near it and
       far from it, by day's share and by dark's: whatever is stood is, byte for byte, what is worked out from nothing. And a shape is worked out
-      with no clock and no dice.
+      with no clock and no dice. One building of each look of a shop that opens soon is among them (test/lib/soon.js, K1): each field of its `soon`, changed
+      alone to another good value, is a new shape, and the board on its doors stands where the new one says.
    2. KEPT WHERE IT SERVES. Built again with nothing changed, or with the others in another order, every building is stood from the shape
       it had; with one changed, every one but that; under a palette of another name and the same colour, all.
    3. THE SAME PICTURE. In each theme, by day's share and by dark's, in each season and with none, at noon, at evening and at night, before a building,
@@ -21,30 +22,32 @@
    7. OFF WHERE NOTHING ASKS. A world with no building keeps nothing and sets no clock.
    The faults planted, each alone in a copy, are at the foot of the file. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const parts = require('./parts.js'), walkin = require('./walkin.js'), ROOT = parts.ROOT, { building, WALK, WIDE, ROWS } = walkin, clone = v => JSON.parse(JSON.stringify(v));
+const parts = require('./parts.js'), walkin = require('./walkin.js'), ROOT = parts.ROOT, { building, WALK, WIDE, ROWS } = walkin, { GLASS, ARCHES, WORDS, fronted } = require('./soon.js'), clone = v => JSON.parse(JSON.stringify(v));
 
 /* ── the buildings: between them every kind of piece, a display's glass and lights, a shop of the old kind, one walked into, and roofs ── */
 const LONG = { pts: [[2, 7], [22, 7], [22, 12], [2, 12]], wall: '#D9925A', cap: '#CDC4B2', h: 4.2, roof: { kind: 'flat', wall: 0.2 }, fronts: [{ edge: 2, trim: '#FFF3DE', tiles: '#B5583A', pieces: [{ kind: 'bay', w: 2, display: 'cafe', awn: '#2E7D6B', lamp: true }, { kind: 'gate', w: 3, lift: 0.5, crest: true, c: '#E9C98F' }, { kind: 'arch', w: 2, display: 'jewellery' }, { kind: 'niche', w: 1.5 }, { kind: 'fan', w: 2 }, { kind: 'portal', w: 2.5 }, { kind: 'bay', w: 2, canopy: '#7A2E3A', shutter: '#3A5F52' }, { kind: 'wall', w: 5 }] }] };
 const OLD = { pts: [[2, 15], [12, 15], [12, 18], [2, 18]], wall: '#A9BFA5', cap: '#8A5A3A', h: 4, fronts: [{ edge: 2, pieces: [{ kind: 'shop', w: 8, rise: 0.65, name: 'LUNA', c: '#E9C98F', roof: '#8A5A3A' }, { kind: 'wall', w: 2 }] }] };
 const HIP = { pts: [[15, 15], [20, 15], [20, 18], [15, 18]], wall: '#B9573A', cap: '#5E6B4A', h: 2.5, roof: { kind: 'hip', rise: 1.2, c: '#7A2E3A' } };
-const WORLD3 = { wk: [building(WALK)], wl: [LONG, OLD, HIP], wm: [HIP, OLD] };
+/* one of each look of a shop that opens soon: the glass one toward the south, the arched one, on a building of its own behind it, too */
+const NORTH = fronted(ARCHES), SOUTH = fronted(GLASS); NORTH.pts = [[5, 3], [19, 3], [19, 6.5], [5, 6.5]]; NORTH.fronts[0].pieces[1].soon.door = [12, 6]; SOUTH.pts = [[5, 11], [19, 11], [19, 14.5], [5, 14.5]]; delete SOUTH.fronts[0].pieces[1].soon.deep;
+const WORLD3 = { wk: [building(WALK)], wl: [LONG, OLD, HIP], wm: [HIP, OLD], wn: [SOUTH, NORTH] };
 
 /* ── in plain node ── */
 function loadEngine() {
-  const e = fs.readFileSync(path.join(ROOT, 'engine/engine.js'), 'utf8'), e3 = fs.readFileSync(path.join(ROOT, 'engine/engine3d.js'), 'utf8'), ctx = vm.createContext({ console });
+  const e = fs.readFileSync(path.join(ROOT, 'engine/engine.js'), 'utf8'), e3 = fs.readFileSync(path.join(ROOT, 'engine/engine3d.js'), 'utf8'), ctx = vm.createContext({ console }), paper = parts.paperDoc();   /* what is painted on a board is painted on a stand-in */
   const cut = (src, from, to) => { const a = src.indexOf(from), b = a < 0 ? -1 : src.indexOf(to, a); if (a < 0 || b < 0) throw new Error('the engine has no ' + JSON.stringify(from) + ' … ' + JSON.stringify(to)); return src.slice(a, b); }, line = s => cut('\n' + e, '\n' + s, '\n' + (s.startsWith('const tc=') ? '/*' : ''));
   vm.runInContext(parts.threeText(), ctx, { filename: 'vendor/three.min.js' });
   const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => { const l = e.split('\n').find(x => x.startsWith(s)); if (!l) throw new Error('engine/engine.js has no line starting ' + s); return l; }).join('\n');
   /* the theme is the engine's own `tc`, handed its two settings here; there is no clock */
-  const code = '(function(T3){let world="t",tintCol=null,tintDark=false;const tintCache=new Map(),OUTL={},T3CACHE=new Map(),t3Note=()=>{};\n' + helpers + line('const tc=') + '\n' + parts.cutBuilder(e3, 'engine3d.js').code + '\n' + cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' + cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(') +
-    '\n;return {OUTL,T3KEPT,t3Outlines,olWalks,outlineFaults,theme(c,d){tintCol=c;tintDark=!!d;tintCache.clear();}};})';
-  const T3 = { tintables: [] }, E = Object.assign(vm.runInContext(code, ctx, { filename: 'engine3d.js' })(T3), { THREE: ctx.THREE });
+  const code = '(function(T3,document,SOONWORDS){let world="t",tintCol=null,tintDark=false;const tintCache=new Map(),OUTL={},T3CACHE=new Map(),t3Note=()=>{};\n' + helpers + line('const tc=') + '\n' + parts.cutBuilder(e3, 'engine3d.js').code + '\n' + cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' + cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(') +
+    '\n;return {OUTL,T3KEPT,t3Outlines,olWalks,olSoons,outlineFaults,theme(c,d){tintCol=c;tintDark=!!d;tintCache.clear();}};})';
+  const T3 = { tintables: [] }, E = Object.assign(vm.runInContext(code, ctx, { filename: 'engine3d.js' })(T3, paper.document, WORDS), { THREE: ctx.THREE });
   E.stand = L => { E.OUTL.t = L; const g = new ctx.THREE.Group(); T3.tintables.length = 0; E.t3Outlines(g); return g.children; };
   vm.runInContext('Date=undefined;', ctx);   /* no clock to work a shape out by; the dice are the browser's own, and never fall the same twice */
   E.laid = o => { const s = clone(o); s.fronts = s.fronts || []; const w = E.olWalks(s); if (w.length) s.shops = w; return s; };
   return E; }
 /* a building as it stands: its bytes, and what is said of it */
-const bufs = m => [m].concat(m.children).map(k => ['position', 'normal', 'color'].map(a => k.geometry.attributes[a].array)), tags = m => JSON.stringify([m].concat(m.children).map(k => [k.userData, k.t3Top, k.material.type, k.material.transparent, k.material.opacity]));
+const bufs = m => [m].concat(m.children).map(k => ['position', 'normal', 'color'].map(a => k.geometry.attributes[a].array)), tags = m => JSON.stringify([m].concat(m.children).map(k => [k.userData, k.t3Top, k.material.type, k.material.transparent, k.material.opacity, k.position.toArray(), k.rotation.toArray(), k.material.map && k.material.map.image.said]));
 const same = (a, b) => { const A = bufs(a), B = bufs(b); return A.length === B.length && tags(a) === tags(b) && A.every((L, i) => L.every((x, j) => { const y = B[i][j]; return x.length === y.length && Buffer.compare(Buffer.from(x.buffer, x.byteOffset, x.byteLength), Buffer.from(y.buffer, y.byteOffset, y.byteLength)) === 0; })); };
 /* every number, word and yes or no an object holds, by its path */
 const leaves = (o, at = []) => o && typeof o === 'object' ? Object.keys(o).flatMap(k => leaves(o[k], at.concat(k))) : /number|string|boolean/.test(typeof o) ? [at] : [], get = (o, p) => p.reduce((q, k) => q[k], o), put = (o, p, v) => { get(o, p.slice(0, -1))[p[p.length - 1]] = v; };
@@ -53,7 +56,7 @@ function askNode(F, say) {
   let E; try { E = loadEngine(); } catch (e) { F.push('1 · nothing stale: the engine\'s lines could not be read: ' + String(e.message).split('\n')[0]); return; }
   /* what the engine works out from nothing for these buildings, its store put back after */
   const fresh = L => { const K = [...E.T3KEPT]; E.T3KEPT.clear(); const r = E.stand(L).slice(); E.T3KEPT.clear(); K.forEach(([k, v]) => E.T3KEPT.set(k, v)); return r; };
-  const START = { 'the one with a shop walked into': E.laid(building(WALK)), 'the long one': E.laid(LONG), 'the one with a shop of the old kind': E.laid(OLD), 'the one with a sloped roof': E.laid(HIP), 'the one with a wide doorway': E.laid(building(WIDE)) }; let n = 0, odd = 0;
+  const START = { 'the one with a shop walked into': E.laid(building(WALK)), 'the long one': E.laid(LONG), 'the one with a shop of the old kind': E.laid(OLD), 'the one with a sloped roof': E.laid(HIP), 'the one with a wide doorway': E.laid(building(WIDE)), 'the one with a glass front that opens soon': E.laid(fronted(GLASS)), 'the one with an arched front that opens soon': E.laid(fronted(ARCHES)) }; let n = 0, odd = 0;
   /* 1: each value alone. What is not stood from the shape it had was worked out just now, so only what was kept needs building again to compare */
   for (const [nm, o] of Object.entries(START)) { E.T3KEPT.clear(); const was = E.stand([o])[0]; if (!was || !was.geometry.attributes.position.count) { F.push('1 · nothing stale: ' + nm + ' was not stood, so nothing was asked'); continue; }
     if (nm.includes('long') && was.children.length !== 2) F.push('1 · nothing stale: ' + nm + ' has no glass and no lights, so theirs were not asked');
@@ -61,6 +64,12 @@ function askNode(F, say) {
     for (const p of P) { const c = E.laid(o), what = nm + ', its ' + p.join('.') + ' changed'; if (c.shops) c.shops = c.shops.map(s => Object.assign({}, s, { block: clone(s.block) }));
       let m; try { put(c, p, other(get(c, p), p[p.length - 1])); if (o.shops && p[0] === 'fronts') c.shops = E.olWalks(c); m = E.stand([c])[0]; if (!m) throw new Error('nothing stood'); } catch (e) { odd++; continue; } finally { E.T3KEPT.set('t', K0); }   /* a change nothing could be built from is no question */
       n++; if (m.geometry === was.geometry || m.children.some(k => was.children.some(q => q.geometry === k.geometry))) { if (!same(m, fresh([c])[0])) F.push('1 · nothing stale: ' + what + ', stands in the shape it had'); } } }
+  /* a shop that opens soon, each field of what it says changed alone to another good one (its windows with the top that goes with them): never the shape it had, always
+     the one worked out from nothing, and to be told from the one it was, but for `deep`, which says how much room is kept behind it and shows in nothing */
+  { const SEEN = { door: k => { k.door = [11, 14]; }, goods: k => { k.goods = k.goods === 'beauty' ? 'clothes' : 'beauty'; }, deep: k => { k.deep = 4; }, h: k => { k.h = 5.2; }, 'windows and its top': (k, p) => { const g = k.windows === 'glass'; k.windows = g ? 'arches' : 'glass'; k.top = g ? 'tiles' : 'flat'; if (g) { p.rise = 0.6; delete k.board; } else delete p.rise; }, awn: k => { k.awn = '#2E7D6B'; }, wood: k => { k.wood = '#7A2E3A'; }, board: k => { k.board = '#1E2A44'; } };
+    for (const [nm, o] of Object.entries(START).filter(([k]) => k.includes('opens soon'))) { const at = '1 · nothing stale: ' + nm; E.T3KEPT.clear(); const was = E.stand([o])[0], K0 = E.T3KEPT.get('t'), said = o.fronts[0].pieces[1].soon; if (E.olSoons(o).length !== 1 || was.children.filter(k => k.userData.soon).length !== 1) { F.push(at + ' stands without its front or without the board on its doors, so its shape was not asked whole'); continue; }
+      for (const [key, f] of Object.entries(SEEN)) { if (key === 'board' && said.windows !== 'glass') continue; const c = E.laid(o), p = c.fronts[0].pieces[1]; f(p.soon, p); const bad = E.outlineFaults({ t: [c] }, { t: ROWS }, []); if (bad.length || JSON.stringify(c) === JSON.stringify(o)) { F.push(at + ', its ' + key + ' changed, is not another good one: ' + (bad[0] || { msg: 'nothing changed' }).msg); continue; }
+        E.T3KEPT.set('t', K0); const m = E.stand([c])[0]; E.T3KEPT.set('t', K0); n++; if (m.geometry === was.geometry) F.push(at + ', its ' + key + ' changed, stands in the shape it had'); if (!same(m, fresh([c])[0])) F.push(at + ', its ' + key + ' changed, is not what is worked out from nothing'); if (same(m, was) !== (key === 'deep')) F.push(at + ', its ' + key + ' changed, ' + (key === 'deep' ? 'is drawn another way' : 'looks as it did')); } } }
   if (n < 120 || odd > n / 5) F.push('1 · nothing stale: only ' + n + ' things were asked, and ' + odd + ' could not be');
   /* the theme: each beside the one before it, one colour by day's share and by dark's among them,
      and two (#617D4F, #627D4F) so near that black, a middle grey, white and a brick red come out of both the same, and these walls do not */
@@ -90,11 +99,11 @@ function inKept() { checkTalk = () => {}; camSet('3d'); const D = window.Date, c
     /* the clock moved on to `share` of what one was set for, and it rung */
     window.__ring = (d, share) => { T.splice(T.indexOf(d), 1); __tick(d.ms * share); on = true; try { d.f(); } finally { on = false; } }; }
   window.__made = () => { const n = made; made = 0; return n; };
-  window.__none = Object.keys(WORLDS).find(w => !/^w[klm]$/.test(w) && WORLDS[w].grid && !OUTL[w]);
+  window.__none = Object.keys(WORLDS).find(w => !/^w[klmn]$/.test(w) && WORLDS[w].grid && !OUTL[w]);
   window.__go = (w, x, y, yaw) => { __put(x, y); world = w; T3.yaw = yaw || 0; T3.turn = null; };
   window.__ride = w => { __go(w, w === __none ? 1 : 12, w === __none ? 1 : 20, 0); t3Invalidate(); made = 0; __tick(16); draw3d(); return __made(); };   /* as the engine does when he comes in on the motorbike: the place, then every scene built again */
   window.__walk = w => { __go(w, w === __none ? 1 : 12, w === __none ? 1 : 20, 0); made = 0; __tick(16); draw3d(); return __made(); };
-  window.__blds = () => T3.group.children.filter(o => o.userData.building); window.__geos = () => __blds().flatMap(b => [b].concat(b.children)).map(m => m.geometry);
+  window.__blds = () => T3.group.children.filter(o => o.userData.building); window.__geos = () => __blds().flatMap(b => [b].concat(b.children.filter(k => !k.userData.soon))).map(m => m.geometry);   /* the board on a door is one sheet for all of them, and no part of a building's shape */
   window.__px = () => { const gl = T3.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
   window.__differ = (a, b) => { let n = a.length === b.length ? 0 : 1e9; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; return n; };
   const hash = A => { let h = 7; const u = new Uint32Array(A.buffer, A.byteOffset, A.length); for (let i = 0; i < u.length; i++) h = (Math.imul(h, 31) + u[i]) | 0; return h; };
@@ -106,8 +115,8 @@ function inKept() { checkTalk = () => {}; camSet('3d'); const D = window.Date, c
   /* every list of points held for buildings: by the store, and by the scenes that stand */
   window.__held = () => { const S = new Set(), K = new Set(), size = X => [...X].reduce((n, a) => n + a.byteLength, 0); T3CACHE.forEach(e => e.grp.children.forEach(b => { if (b.userData.building) [b].concat(b.children).forEach(m => Object.values(m.geometry.attributes).forEach(a => S.add(a.array))); }));
     const by = [...T3KEPT].map(([w, e]) => { const mine = new Set(); e.by.forEach(s => ['geo', 'glass', 'lit'].forEach(k => { if (s[k]) Object.values(s[k].attributes).forEach(a => mine.add(a.array)); })); mine.forEach(a => { if (!S.has(a)) K.add(a); }); return { w, says: e.bytes, is: size(mine), worn: [...mine].every(a => S.has(a)) }; }); return { by, beside: size(K) }; }; }
-const open = async ({ ctx }) => { const g = await walkin.openPage(Object.assign({}, ctx, { viewport: { width: 420, height: 320 }, outl: WORLD3.wk, more: ['wl', 'wm'].map(w => 'WORLD_DEFS.' + w + '=' + JSON.stringify(ROWS) + ';OUTLINES.' + w + '=' + JSON.stringify(WORLD3[w]) + ';').join('') + '\n' })); await g.ev(inKept); return g; };
-const PLACES = [['before a building', 'wl', 12, 17, 0], ['behind a building, which is glass', 'wl', 10, 6, 0], ['inside a shop, its building bare', 'wk', 12, 11, 0], ['inside a shop, the camera behind', 'wk', 11, 12, Math.PI], ['behind the shop', 'wk', 12, 4, 0], ['beside it, the camera turned', 'wk', 20, 16, 1.1]];
+const open = async ({ ctx }) => { const g = await walkin.openPage(Object.assign({}, ctx, { viewport: { width: 420, height: 320 }, outl: WORLD3.wk, more: 'const OPENSOON=' + JSON.stringify(Object.assign({}, WORDS)) + ';' + ['wl', 'wm', 'wn'].map(w => 'WORLD_DEFS.' + w + '=' + JSON.stringify(ROWS) + ';OUTLINES.' + w + '=' + JSON.stringify(WORLD3[w]) + ';').join('') + '\n' })); await g.ev(inKept); return g; };
+const PLACES = [['before a building', 'wl', 12, 17, 0], ['behind a building, which is glass', 'wl', 10, 6, 0], ['inside a shop, its building bare', 'wk', 12, 11, 0], ['inside a shop, the camera behind', 'wk', 11, 12, Math.PI], ['behind the shop', 'wk', 12, 4, 0], ['beside it, the camera turned', 'wk', 20, 16, 1.1], ['before a shop that opens soon', 'wn', 12, 17, 0], ['before another, its arches behind the one of glass', 'wn', 12, 8, 0]];
 async function askSame(g, F, say) { const at = '3 · the same picture: ', K = await g.ev(() => { if (typeof T3KEPT === 'undefined') return null; return { themes: Object.keys(THEMES), seasons: Object.keys(SEAS()) }; }); if (!K) { F.push(at + 'the engine keeps nothing: it has no T3KEPT'); return; }
   let n = 0, glass = 0, bare = 0; const looks = new Set();
   const ask = async (state, w) => { for (const [where, id, x, y, yaw] of PLACES.filter((p, i) => !w || (w === 'one' ? i === 0 : p[1] === w))) { const r = await g.ev(([w, x, y, yaw]) => { __go(w, x, y, yaw); const o = {}, turn = __see(); const was = __geos(); __made(); const kept = __see(); o.made = __made(); o.held = __geos().every((q, i) => q === was[i]); o.shown = __shown(); T3KEPT.clear(); const none = __see(); o.fresh = __geos().some(q => was.indexOf(q) >= 0);

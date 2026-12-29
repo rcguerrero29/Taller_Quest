@@ -64,11 +64,11 @@ function loadEngine(read, label) {
   vm.runInContext(parts.threeText(), ctx, { filename: 'vendor/three.min.js' });
   const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s)).join('\n');
   const names = ['outlineFaults', 'outlineIn', 'olWalks', 'olWalkPlace', 'olWalkCopy', 'WALKIN', 'WALKKEYS', 'WALKTHING', 'WALKGOODS', 'WALKHOLDS', 'WALKLOOK', 'WALKPORT', 'SOONKEYS', 'SOONGOODS', 'SOONLOOK', 'SOONFRONT', 'olSoonFaults', 'olSoonOf', 'olSoons', 'olSoonCopy', 'soonsOf', 'olSoonBay', 'T3FRONT', 't3FrontParts', 'T3SOON', 'T3SOONGOODS', 'T3SOONSHELL', 't3SoonGlass', 't3SoonArches', 't3SoonShop', 'SHOPG', 'OUTLINEG', 'SHOPFRONT', 't3Outlines', 't3WalkIns', 't3WalkAt', 't3WalkCut', 't3WalkRuns', 't3WalkFront', 't3WalkRoom', 't3WalkThings', 'T3WALKGOODS', 'T3WALKWARES', 'T3WALKWEAR', 'T3WALKWEAROF', 'T3WALKOF', 'T3WALKLAID', 't3WalkThingSee', 't3WalkHull', 't3WalkTop', 't3WalkDoors', 't3WalkDoorTick', 't3WalkDoorX', 't3WalkSee', 't3BakeParts', 'T3ABC', 'shadeHex', 'structTop'];
-  const code = '(function(tc,T3){const tintCol=null,tintDark=false;let world="t",AT=[0,0];const OUTL={};const T3GHOST=0.68;const t3Note=()=>{};const focusTile=()=>AT;const walkDoorWant=()=>false;\n' + helpers + '\n' + parts.cutBuilder(e3, label + "'s engine3d.js").code + '\n' + cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' +
+  const code = '(function(tc,T3,document){let tintCol=null,tintDark=false,SOONWORDS=null;let world="t",AT=[0,0];const OUTL={};const T3GHOST=0.68;const t3Note=()=>{};const focusTile=()=>AT;const walkDoorWant=()=>false;\n' + helpers + '\n' + parts.cutBuilder(e3, label + "'s engine3d.js").code + '\n' + cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' +
     cut(e, 'const STRUCTCREST=', '/* whether any of a straight line on the ground') + '\n' +
-    cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(') + '\n;return {OUTL,stand:p=>{AT=p;},' + names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
-  const T3 = { tintables: [], yaw: 0 };
-  return Object.assign(vm.runInContext(code, ctx, { filename: label })(parts.THEME_TC, T3), { T3, label, THREE: ctx.THREE });
+    cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(') + '\n;return {OUTL,stand:p=>{AT=p;},theme(c,d,f){tintCol=c;tintDark=!!d;tc=f;},words(w){SOONWORDS=w;},' + names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
+  const T3 = { tintables: [], yaw: 0 }, paper = parts.paperDoc();   /* what the engine paints on a board is painted on this and can be read back; `theme` is its colour theme, `words` those a game gives the fronts that open soon */
+  return Object.assign(vm.runInContext(code, ctx, { filename: label })(parts.THEME_TC, T3, paper.document), { T3, label, papers: paper.made, THREE: ctx.THREE });
 }
 const fromTree = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const fromGit = ref => f => execFileSync('git', ['-C', ROOT, 'show', ref + ':' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
