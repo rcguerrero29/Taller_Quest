@@ -1507,10 +1507,13 @@ function t3FrontParts(o){const P=o.pts,n=P.length,out=[],soons=(o.fronts||[]).so
     let u=0;f.pieces.forEach((p,piece)=>{if(!p.walk)place(T3FRONT[p.kind](p,c,p.soon?soons.find(s=>s.front===front&&s.piece===piece):undefined),u+p.w/2);u+=p.w;});   /* a shop walked into stands apart (t3WalkIns) */});
   return out;}
 /* A PART THAT SAYS WHICH OF ITS FACES CAN BE SEEN: `skin:"out"` keeps the faces turned out from the wall (a mark on the stucco, a
-   shadow painted on it), `skin:"front"` all but those turned into the wall, `skin:"up"` those that are not turned down (a roof tile lying on its boards). The others are never seen
+   shadow painted on it), `skin:"front"` all but those turned into the wall, `skin:"set"` all but those and what looks straight down (goods in a window), `skin:"up"` those that are not turned down (a roof tile lying on its boards),
+   and of a tile that says `ends` (rx, and which of its two ends other tiles leave open: "low", "high", "both" or "none") no more than is open. The others are never seen
    and are not drawn: a mark is two triangles and not twelve. */
+function t3TileSeen(q,y,out){const c=Math.cos(q.rx),s=Math.sin(q.rx),up=s>0?1:-1;if(Math.abs(y[0]*c+out[0]*s)>0.9)return q.ends==="both"||q.ends===(out[0]>0?"low":"high");   /* an end; and round it, what looks away from the boards */
+  return y.reduce((t,v,i)=>t+up*(v*s-out[i]*c),0)>-0.8;}
 function t3Skin(L,bare){const out={pos:[],nor:[],col:[]};L.forEach(q=>{const B=t3BakeParts([bare(q)],tc,null),ux=Math.sin(q.ry||0),uz=Math.cos(q.ry||0);
-    for(let i=0;i<B.pos.length;i+=9){const k=q.skin==="up"?(B.nor[i+1]+B.nor[i+4]+B.nor[i+7]>-1.2||B.nor[i]*ux+B.nor[i+2]*uz>0.7):q.skin==="front"?B.nor[i]*ux+B.nor[i+2]*uz>-0.9:B.nor[i]*ux+B.nor[i+2]*uz>0.9;
+    for(let i=0;i<B.pos.length;i+=9){const k=q.ends?t3TileSeen(q,[1,4,7].map(j=>B.nor[i+j]),[0,3,6].map(j=>B.nor[i+j]*ux+B.nor[i+j+2]*uz)):q.skin==="up"?(B.nor[i+1]+B.nor[i+4]+B.nor[i+7]>-1.2||B.nor[i]*ux+B.nor[i+2]*uz>0.7):q.skin==="front"||q.skin==="set"?B.nor[i]*ux+B.nor[i+2]*uz>-0.9&&(q.skin==="front"||Math.max(B.nor[i+1],B.nor[i+4],B.nor[i+7])>-0.95):B.nor[i]*ux+B.nor[i+2]*uz>0.9;
       if(k)for(let j=i;j<i+9;j++){out.pos.push(B.pos[j]);out.nor.push(B.nor[j]);out.col.push(B.col[j]);}}});
   return out;}
 /* A BUILDING'S SHAPE, KEPT (mq-v404, 2026-12-26; test/lib/kept-fronts.js). A scene is built again from nothing whenever something in
@@ -3068,7 +3071,7 @@ function t3SoonName(L,name,x,y0,y1,X0,X1,z,ink,board){const nm=[...String(name)]
 function t3SoonShow(F,s,wins){const b=t3SoonInto(F),goods=Object.prototype.hasOwnProperty.call(T3SOONGOODS,s.soon.goods)?T3SOONGOODS[s.soon.goods]:null;
   wins.forEach((w,i)=>{b((w.x0+w.x1)/2,w.y0/2+0.01,-0.32,w.x1-w.x0+0.04,w.y0-0.022,0.62,"#CFC3AE",{cb:"#A89C87"});if(!goods)return;const G=[];goods(G,w,i);G.forEach(q=>F.push(Object.assign(q,{goods:i})));});}
 /* which faces of what stands on the street side are drawn: what is painted flat on it shows one, and nothing shows those turned into the wall */
-const t3SoonSkin=F=>F.forEach(q=>{if(q.a<1||q.lit||q.skin)return;if(q.d<=0.004||(q.s==="cyl"&&q.h<=0.0021))q.skin="out";else if(!q.ry)q.skin="front";});
+const t3SoonSkin=F=>F.forEach(q=>{if(q.a<1||q.lit||q.skin)return;if(q.d<=0.004||(q.s==="cyl"&&q.h<=0.0021))q.skin="out";else if(q.goods!==undefined&&Math.abs(q.ry||0)<0.2)q.skin="set";else if(!q.ry)q.skin="front";});
 /* THE GLASS FRONT: a stucco wall as thick as a walk-in shop's, one wide bay of glass in dark frames with the doors in its middle and silled windows beside it where there
    is room, an awning on a box frame over each, the name on its board, and a flat top with a pale band */
 function t3SoonGlass(s){const F=[],b=t3SoonInto(F),W=s.w,H=s.h,D=T3WALKF.d,dx=t3WalkDoorX(s),dh=t3WalkDoorHalf(s),wall=s.c||"#D8C6BA",pale=mixHex(wall,"#FFF8E8",0.72),dark=s.soon.wood||"#2B2825",awn=s.soon.awn||"#3B3835",TOP=2.5,X0=-W/2,X1=W/2,zf=0.07,P=0.24,sill=0.24,foot=0.1,
@@ -3123,7 +3126,11 @@ function t3SoonArches(s){const q=t3SoonAsWalk(s),D=T3WALKF.d,T=T3WALKF,W=s.w,H=s
   [-1,1].forEach(h=>t3WalkDoorParts(h,L).forEach(p=>F.push(Object.assign(p,{x:dx+h*L.side+p.x,z:L.z+p.z,leaf:h}))));b(dx,T.head+0.03,0.165,2*dh,0.06,0.1,q.walk.wood);   /* and the head they shut up against, out to their face */
   const wins=f.wins.map(w=>{const ar=Math.min((w.x1-w.x0)/2,O.arch),sp=T.top-ar,m=(w.x0+w.x1)/2;t3SoonHood(F,{x0:w.x0,x1:w.x1,sp,at:x=>sp+ar*Math.sqrt(Math.max(0,1-Math.pow((x-m)/(w.x1-w.x0)*2,2)))},s.soon.awn||"#33363B");
     return {x0:w.x0+fr,x1:w.x1-fr,y0:T.sill+0.07,y1:sp-0.03};});
-  t3SoonRoom(F,W,T.top,{floor:"#8A6A4C",back:"#F1DDB8"});t3SoonShow(F,s,wins);t3SoonSkin(F);f.roof.forEach(p=>{if(p.s==="cyl"&&p.rt<p.rb)p.skin="up";});   /* of the tiles toward the street, what lies on the boards is never seen */
+  t3SoonRoom(F,W,T.top,{floor:"#8A6A4C",back:"#F1DDB8"});t3SoonShow(F,s,wins);t3SoonSkin(F);
+  /* of its tiles, what lies on the boards is never seen, nor an end that others cover: the lower one is open at the eaves alone, the upper one everywhere but under the ridge. One of the
+     slope behind is turned half round, which is the same tile, and so is asked from behind */
+  [1,-1].forEach(h=>{const S=f.roof.filter(p=>p.s==="cyl"&&p.rt!==undefined&&(p.rt<p.rb?1:-1)===h),y=S.map(p=>p.y),eaves=Math.min(...y)+0.01,ridge=Math.max(...y)-0.01;
+    S.forEach(p=>{p.skin="up";p.ends=p.y<eaves?(p.y>ridge?"low":"both"):p.y>ridge?"none":"high";if(h<0){p.ry=Math.PI;p.rx=-p.rx;}});});
   /* the block's three thin walls end a hair under the wall's top, and the back one a hair within the front's ends: at a building's corner, and beside a front as tall, nothing lies in one plane with them */
   f.roof.forEach(p=>{if(p.s!=="box"||p.w!==0.006&&!(p.w===W&&p.d===0.006))return;p.h-=0.01;p.y-=0.005;if(p.w===W)p.w-=0.008;});
   const r=t3SoonInto(f.roof),e=T3WALKF.in,head=mixHex(s.c||"#D8C6BA","#FFF3DC",0.16);[-1,1].forEach(h=>r(h*(W/2-e/2),H-0.012,0.002-T3SOON.back/2,e,0.03,T3SOON.back+0.004,head));   /* the wall's top beside the tiles, a hair over the roof of a building as tall, */

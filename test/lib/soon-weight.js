@@ -5,7 +5,7 @@
 const walkin = require('./walkin.js'), { building } = walkin, clone = v => JSON.parse(JSON.stringify(v)), wall = w => ({ kind: 'wall', w });
 const SHARE = 60;   /* in a hundred of the first shop: what a front may cost at the most */
 /* and what one may cost by itself, by its width: the dearest measured there on 2026-12-29, whatever its goods, its door's place, its height and its rise, its name PRIMERA, and a tenth more */
-const MOST = { glass: { 6: 6970, 7.75: 8990, 12: 12150 }, arches: { 6: 0, 7.75: 0, 12: 0 } };
+const MOST = { glass: { 6: 6210, 7.75: 8220, 12: 11030 }, arches: { 6: 14410, 7.75: 17590, 12: 25970 } };
 const KINDS = ['beauty', 'clothes'];
 
 /* a building with `p` on it from x `x0`, or none; what it is made of: triangles, and the area of those that are lights */
