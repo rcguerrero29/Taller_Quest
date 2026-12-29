@@ -2688,3 +2688,25 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   Asking of the ground further out from the doors was tried with it and left out: with the camera behind the shop, 8 in a hundred of the picture then changed in one frame (F12). Still to do: whoever stands still one square inside and then walks out sees the block
   for 10 frames, and one whose top is about as high as the camera shows for 3 to 6 frames on the way in; one with its top at 6.6 shows on the way in too, for 4 frames, over up to the whole picture.
 - **As it was, everywhere else.** With no `wide` a shop's front, leaves and squares, and an arcade's parts, are the base's byte for byte. No world here asks for either.
+
+### 2026-12-29 · a shop that opens soon: its goods in the windows, its doors shut (mq-v414)
+
+- **Why.** A street has shops nobody can walk into yet. A shop of the first kind is a front with a name and says nothing of that; one walked into needs a room, things and a keeper. Between them: a front with goods to look at,
+  shut doors, a label across them, and a line that says so when somebody comes up to them.
+- **What a world says.** `soon` on a `shop` piece of a front: `{door, goods, windows?, top?, h?, deep?, awn?, wood?, board?}`, and `OPENSOON` once for the whole game, the label's two lines and the sentence in each of its languages (`docs/TAGS.md`).
+  Two looks, each a pair: round arches under clay tiles, and tall dark-framed glass under a flat band. Two kinds of goods, `beauty` and `clothes`. No world here asks for either.
+- **The ground.** The front stamps nothing: his way there is what it is before a plain wall, on foot, on the motorbike and on a diagonal. Nothing else may be stood on the door's square or the two before it.
+- **The line.** Said once each time he comes to the doors, after the same pause as a wall's words, and again only when he has taken a step. A key held for ten seconds says it once.
+- **The label.** One board as wide as the doors, 0.94 by 0.54, straight, its words painted as they are written and never read as markup; one picture for all the fronts of a colour theme. It goes clear with its building and comes back with it.
+- **Beside and behind.** The building across the way goes clear before such a front, as before a shop walked into. The building's own ledge ends at the front's side; before that, small blocks of it showed through where two stood half a square apart.
+  Refused in words: a front lower than its building or over 6, a low wall that would stand through its roof, another front, a gate or a bay within 0.92 of an inside corner it stands by.
+- **Cost.** At most 60 in a hundred of a shop of the first kind as wide, with the same name. The glass front came to 24 to 25. The arched one was 58 to 65, over at 6 and at 12 wide, and is 52 to 59: its roof tiles and its goods leave out the faces nobody sees.
+  From the game's own camera the pictures before and after differ in at most 270 points of 515,264. Nothing in the glass front is lit by itself, and in the arched one the small lantern alone.
+- **What was wrong on the way.** The goods made for the first shop's narrow cases looked like toys in windows this deep, so these have their own. The glass doors' foot rails lay in one plane with the uprights, and striped while the building was clear: they end at the uprights now.
+  Letters lit from within, as a shop walked into has, were too yellow here; these are paler and not lit.
+- **Checked.** `test/lib/soon.js`, new, with a file each for the doors, the neighbours, the pages, the view from the walk and the weight: twenty-six sentences, and two more held by `test/lib/walkin.js` (every shop walked into is the base's byte for byte) and
+  `test/lib/kept-fronts.js`. `--node` asks the plain-node halves; `test/engine.smoke.js`, part `body`, asks the page ones, by real keys. The last holds the game's own page to the base's engine in its fifteen places: the scenes, the pictures of every
+  camera, the steps, the lines and the dice. The faults planted are at the foot of each file.
+- **Not done, and known.** Turned round behind such a building while it is clear, its roof shows whole tiles where the older roof shows loose discs. One small striped patch stays at the lower corner of the glass bay's frame while the building is clear.
+  At night the goods get no light of their own, and an open shop of the first kind beside them looks darker inside than they do. The weight was held with a name of seven letters at three widths: one of fourteen, at 6.5 wide, is 60.4 in a hundred.
+  The flat cameras draw no shop front, as before. The pages ask the 3D camera unturned. No room stands behind the doors: `deep` keeps the place for one.
