@@ -2667,3 +2667,24 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   planted fault, outside the repository.
 - **Looked at** before and after from the same spots, in full day, in the evening and at night, at a phone's size and in the Day of the Dead dress.
 - **Not done.** The small heads on the tree's garland, the altar's arch and the cart's lid are the old ones. The flat cameras draw the bed as they did, grey curb and all. No phone was timed.
+
+### 2026-12-27 · where you stood in a large world, a doorway two squares wide, and a row of arches with every arch open (mq-v413)
+
+- **Why.** A place meant for more people needs room for two side by side wherever one goes through today: a way in, a shop's doors, a row of arches. Three small things stood in the way, and each is off unless a world asks.
+- **The square you stood on.** A save cut both of its numbers at 63. In a world wider or deeper than 64 squares you woke somewhere else, or at home when that square was a wall. They are now held to the last square of the world
+  the save names, and to 63 where it is smaller, so nothing changes in any world of the usual size (1,826 saves compared). A number past the last square is still brought back to it, by a link too.
+  `test/lib/save-place.js`, new: a real reload and a real press of Continue.
+- **A doorway two squares wide.** `wide:2` on a shop walked into: its `door` and the square beside it, and one leaf of the doors to each. The first idea, today's leaves drawn twice as long, stood right across the walk when open. So a leaf a
+  square long goes on past the quarter turn until it lies against the front (175 degrees), and to do that it hangs a little further out: at 0.27, where the short ones hang, it went through the stone foot of the wall at two thirds of its turn. It
+  hangs at 0.345 and ends inside the half square that is the building's own. Round a painted doorway it hangs at the legs' face and folds back over them, 0.1 of a square over the walk, 0.4 from the middle of whoever passes.
+  A scene built again while somebody stands where they sweep used to find them shut and half open them into him; now, where somebody is by the doorway already, they are built standing open.
+- **What read one square reads both.** The rules on a front (each square on its side, clear of its ends, clear inside), the squares kept clear before the doors, how near somebody is, the motorbike's stop and where it may be left, the way out of the room for whoever is seen in it, the
+  painted doorway and the room left for the name. `olDoorsOf` and `olDoorSwing` say the squares, once. The sweep takes in the squares on either side of the two in front, so those are kept clear as well, and the doors open 1.4 squares sooner: a dog comes at 160 ms a square, and they take 340 ms.
+- **The arches.** `wide:6` on the arcade: three arches of two tiles, the piers on the lines between tiles, all six tiles open. The rule that shuts tiles did not change; it already read where each pier stands. A six stood on a half tile, or too deep, would shut some of them without a word,
+  so the shape may now say that every way through it stays open (`whole`), and it is refused.
+- **What stands across the way (2026-12-29).** Straight before a shop's doors, a building whose entrance block stands over its roof line lay over up to 86 in a hundred of the picture as he walked in or out, for 12 or 13 frames: only its roof was asked
+  whether it stood in the way. The block is asked too now (`t3WalkGates`), and from two steps ahead of him, for going clear takes most of a step. A doorway one square wide had the same fault, and has the same mend. `test/lib/walkin-front.js`, F14, red first.
+  Before any shop walked into, a building across the way now goes clear about a step sooner as he walks out, and worlds with no such shop are untouched. F15 holds that a block to one side, or too low, clears it for no more frames than no block does, give or take eight, and that four squares on is too soon; F16 that two squares on is soon enough and one is not.
+  Asking of the ground further out from the doors was tried with it and left out: with the camera behind the shop, 8 in a hundred of the picture then changed in one frame (F12). Still to do: whoever stands still one square inside and then walks out sees the block
+  for 10 frames, and one whose top is about as high as the camera shows for 3 to 6 frames on the way in; one with its top at 6.6 shows on the way in too, for 4 frames, over up to the whole picture.
+- **As it was, everywhere else.** With no `wide` a shop's front, leaves and squares, and an arcade's parts, are the base's byte for byte. No world here asks for either.
