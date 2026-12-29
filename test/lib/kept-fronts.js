@@ -185,4 +185,5 @@ if (require.main === module) (async () => {
    what a scene wears let go; another theme's kept; the glass and lights not counted; a second copy standing; the card counted as holding them. 6: the points
    spoilt once the card has them. 7: a world with no building entered in the store; a clock set where nothing is kept.
    2, of a doorway changed alone (2026-12-27): what is compared leaves out how wide it is, or all a shop walked into says.
-   1, of a shop that opens soon: a shape that is another each time it is worked out; the board across its doors left out. */
+   1, of a shop that opens soon: a shape that is another each time it is worked out; the board across its doors left out.
+   3, of one: either look's walls coloured by the clock, and its board standing further out where shapes are kept. */
