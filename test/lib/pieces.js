@@ -2,8 +2,11 @@
 /* A LINE, PIECE BY PIECE — the check (engine/pieces.js, and what engine/lines.js, engine/moments.js and engine/learn.js do for it; mq-v411).
 
    Run alone: `node test/lib/pieces.js` asks the files, in plain node; `--index <shell>` asks the browser too, and `--only <part>` one part of it (load, page, scene,
-   hear, find, chosen). The browser half is also called from test/engine.smoke.js, in the part `rest`. The rules a pack's pieces are held to are asked in
-   test/lib/lines.js, with every other rule of a line.
+   hear, find, chosen), or `--but <part>` every part but that one. The browser half is also called from test/engine.smoke.js, in two calls: the game (`find`) in the
+   part `body`, every other part in the part `rest`. The rules a pack's pieces are held to are asked in test/lib/lines.js, with every other rule of a line.
+   IN TWO CALLS (2026-12-28), so that neither part comes near its stop on GitHub's machine. `division` below, in the plain-node half, reads those calls and is red
+   unless each part of ASK is asked by exactly one of them, each call stands on no condition, and the parts hold SENTENCES in all. A part added to ASK later is
+   asked by the call that asks every part but the game, and SENTENCES goes up with each sentence added.
 
    EACH THING ASKED IS ONE SENTENCE, with its letter, and is asked on its own: one that is red says so in its own words and stops none of the others.
    The village, its bakery and its scene are test/lib/learn.js's and test/lib/moments.js's; the pieces of its lines are written here, and the voices and the
@@ -80,8 +83,27 @@ const SAY = { en: { open: 'Break it down', back: /^Back to /, sound: /^Sound\b/,
 /* and of the game */
 const GAMESAY = { en: { play: 'Play with it', again: 'See the pieces again', yes: 'Yes, this is the piece.', no: 'This is not the one. You can try again.' }, es: { play: 'Jugar con ella', again: 'Ver las partes otra vez', yes: 'Sí, esta es la parte.', no: 'No es esta. Puedes intentarlo otra vez.' } };
 
+/* ── the parts of ASK a call asks: `only` one of them, every part `but` one, or all. The run and `division` both read it here ── */
+const partsFor = H => Object.keys(ASK).filter(p => H.only ? p === H.only : p !== H.but), count = parts => parts.reduce((n, p) => n + ASK[p].length, 0);
+const SENTENCES = 75;
+/* ── in plain node: test/engine.smoke.js, whole, asks each part of ASK exactly once. A call is the four lines of a block that stands by itself in a stretch of one
+   part (test/gate.js holds the stretches, and that every world is asked every part), so what is read here is what runs ── */
+function division(src) { const F = [], E = 'test/engine.smoke.js', L = String(src).split('\n'), calls = [];
+  const code = t => { try { new (Object.getPrototypeOf(async function () {}).constructor)(t); return true; } catch (e) { return false; } };
+  L.forEach((l, i) => { if (!/['"`]\.\/lib\/pieces(?:\.js)?['"`]/.test(l)) return;
+    const m = /^  \{\n    const (\w+) = require\('\.\/lib\/pieces\.js'\);\n    const (\w+) = await \1\(\{ browser, file, boot(?:, (only|but): '([\w-]+)')? \}\);\n    fails\.push\(\.\.\.\2\.map\(m => 'a line in pieces: ' \+ m\)\);\n  \}$/.exec(L.slice(Math.max(0, i - 1), i + 4).join('\n'));
+    let h = i; while (h >= 0 && !/^  if \(runs\('/.test(L[h])) h--;
+    if (!m || h < 0 || !code(L.slice(h + 1, i - 1).join('\n'))) { F.push(E + ' line ' + (i + 1) + ' calls this check in a way that cannot be read here, or under a condition, so what it asks may not be asked in every world: a call is a block of its own in one stretch, written as the others are'); return; }
+    calls.push({ line: i + 1, [m[3] || 'all']: m[4] || true }); });
+  if (!calls.length) return F.concat(E + ' has no call of this check that can be read, so nothing about a line in pieces is asked in any world');
+  calls.forEach(c => { const w = c.only || c.but; if (w && !ASK[w]) F.push(E + ' line ' + c.line + ' names a part `' + w + '` that this check does not have: ' + Object.keys(ASK).join(', ')); });
+  Object.keys(ASK).forEach(p => { const by = calls.filter(c => partsFor(c).includes(p)); if (by.length !== 1) F.push('the part `' + p + '` of this check is asked by ' + (by.length ? by.length + ' calls of ' + E + ' (lines ' + by.map(c => c.line).join(', ') + '), so it is asked twice' : 'no call of ' + E + ', so its ' + ASK[p].length + ' sentences are asked in no world')); });
+  if (!/^async function browserHalf\(H\) \{ const F = nodeHalf\(\),/.test(String(browserHalf))) F.push('the browser half of this check no longer begins with its plain-node half, so test/engine.smoke.js does not ask what the files are made of');
+  const n = count(Object.keys(ASK)); if (n !== SENTENCES) F.push('the parts of this check hold ' + n + ' sentences in all, where ' + SENTENCES + ' are expected: one was dropped, or one was added and SENTENCES in test/lib/pieces.js does not say so');
+  return F; }
+
 /* ── in plain node: these lines are sound, and what the file is made of ── */
-function nodeHalf() { const F = []; let src; try { src = read('engine/pieces.js'); } catch (e) { return ['engine/pieces.js is not there, so nothing about a line in pieces was asked']; }
+function nodeHalf() { const F = division(read('test/engine.smoke.js')); let src; try { src = read('engine/pieces.js'); } catch (e) { return F.concat('engine/pieces.js is not there, so nothing about a line in pieces was asked'); }
   const bare = src.replace(/\/\*[\s\S]*?\*\//g, ' '), no = bare.match(/\b(setTimeout|setInterval|requestAnimationFrame|Date|performance|sessionStorage|indexedDB|cookie|save|fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource|Image|innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|eval|Function|import|write|writeln|src|href|https?|mqwarn|console|docOpen|speak)\b/g);
   if (no) F.push('engine/pieces.js uses ' + [...new Set(no)].join(', ') + ', and it has no clock, no wire, no markup, no word for the log and no voice of its own, and opens no page of the reader\'s');
   const keys = [...new Set(bare.match(/\bSK\([^)]*\)/g) || [])].filter(k => k !== 'SK("pieces")'); if (keys.length) F.push('engine/pieces.js keeps something else than its Sound switch: ' + keys.join(', '));
@@ -270,24 +292,25 @@ const ASK = {
     ['E6', 'where two choices lead to one step, the line shown is the one he pressed, and after a page back the one he presses next', async s => { await s.fresh('pcfork'); const at = i => s.put(n => { document.querySelectorAll('#docBody [data-go=b]')[n].click(); }, i), id = async () => ((await s.look()).chosen[0] || [])[0]; await at(1); const a = await id(); await s.press('[data-back=one]', 'page back'); const none = (await s.look()).chosen.length; await at(0); const b = await id(); return a !== 'nico-fix-toaster' || none || b !== 'one-moment' ? 'the second pressed, back, and the first pressed show ' + J([a, none, b]) : ''; }],
     ['E7', 'a lesson\'s scene left in the middle as learning is turned off opens again at its step with the line he chose, and so does one left with that line in pieces', async s => { await s.fresh('first-loaf'); await s.go('choose', 'burned'); const a = await s.look(); await s.learn(false); await s.learn(true); await s.put(() => docOpen('first-loaf')); let b = await s.look(); const kept = q => q.clock === a.clock && (q.chosen[0] || [])[0] === 'nico-fix-toaster'; if (kept(b)) { await s.press('[data-chosen] [data-pieces]', 'small button beside the line he chose'); await s.learn(false); await s.learn(true); await s.put(() => docOpen('first-loaf')); b = await s.look(); if (b.taken) return 'left with its line in pieces, it opens with them over it'; } return b.clock !== a.clock || !/burned 8:11$/.test(b.clock) || (b.chosen[0] || [])[0] !== 'nico-fix-toaster' ? 'it opens at ' + b.clock + ' with ' + J(b.chosen) : ''; }]] };
 
-async function browserHalf(H) { const F = nodeHalf(), only = H.only; let n = 0;
-  for (const part of Object.keys(ASK)) { if (only && only !== part) continue; let s = null; try { s = part === 'load' ? null : await sit(H); } catch (e) { F.push(part + ': the village did not come up: ' + String(e.message).split('\n')[0]); continue; }
+async function browserHalf(H) { const F = nodeHalf(), parts = partsFor(H); let n = 0;
+  for (const part of parts) { let s = null; try { s = part === 'load' ? null : await sit(H); } catch (e) { F.push(part + ': the village did not come up: ' + String(e.message).split('\n')[0]); continue; }
     for (const [id, say, ask] of ASK[part]) { n++; let no; try { no = await (part === 'load' ? ask(H) : ask(s, H)); } catch (e) { no = String(e && e.message || e).split('\n')[0].replace(/^.*?Error: /, ''); } if (no) F.push(id + ' · ' + say + ' — ' + no.slice(0, 700)); }
     if (s) { s.p.err.forEach(e => F.push(part + ': the page threw: ' + e)); const bad = s.p.said.filter(t => /Content Security|Refused to/i.test(t)); if (bad.length) F.push(part + ': the page\'s own rules refused something: ' + bad[0]); await s.pp.close(); } }
-  if (only && !ASK[only]) F.push('there is no part ' + only + ': ' + Object.keys(ASK).join(', '));
-  console.log('  COUNT-ONLY: a line in pieces: ' + n + ' sentences asked, ' + F.length + ' red'); return F; }
+  [H.only, H.but].forEach(w => { if (w && !ASK[w]) F.push('there is no part ' + w + ': ' + Object.keys(ASK).join(', ')); });
+  if (n !== count(parts)) F.push('only ' + n + ' of the ' + count(parts) + ' sentences of ' + parts.join(', ') + ' were asked');
+  console.log('  COUNT-ONLY: a line in pieces: ' + n + ' sentences asked (' + parts.join(', ') + '), ' + F.length + ' red'); return F; }
 module.exports = browserHalf;
-Object.assign(module.exports, { nodeHalf, PIECES, QUESTIONS, LINESWITH, WORLD, RUN });
+Object.assign(module.exports, { nodeHalf, division, PIECES, QUESTIONS, LINESWITH, WORLD, RUN });
 
 if (require.main === module) (async () => {
-  const args = process.argv.slice(2), i = args.indexOf('--index'); let F = [];
+  const args = process.argv.slice(2), i = args.indexOf('--index'), after = w => args.includes(w) ? args[args.indexOf(w) + 1] : ''; let F = [];
   if (i < 0) F = nodeHalf(); else { const { chromium } = require('playwright-core');
     const C = [process.env.CHROMIUM_PATH, '/opt/pw-browsers/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
     let exe; try { const p = chromium.executablePath(); if (p && fs.existsSync(p)) exe = p; } catch (e) {}
     if (!exe) exe = C.find(p => { try { return p && fs.statSync(p).isFile(); } catch (e) { return false; } });
     if (!exe) F.push('no Chromium found (CHROMIUM_PATH)');
     else { const browser = await chromium.launch({ executablePath: exe }), file = path.resolve(ROOT, args[i + 1] || 'index.html'), boot = async p => { await p.waitForFunction(() => document.readyState === 'complete' && document.fonts.status === 'loaded', null, { timeout: 60000 }); await p.waitForTimeout(400); };
-      try { F.push(...await browserHalf({ browser, file, boot, only: args.includes('--only') ? args[args.indexOf('--only') + 1] : '' })); } catch (e) { F.push('the check itself threw: ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
+      try { F.push(...await browserHalf({ browser, file, boot, only: after('--only'), but: after('--but') })); } catch (e) { F.push('the check itself threw: ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
       await browser.close(); } }
   F.forEach(m => console.log('FAIL: ' + m));
   console.log(F.length ? '\n' + F.length + ' thing(s) wrong with a line in pieces.' : 'OK — a line, piece by piece' + (i >= 0 ? ': every sentence, in a browser.' : ': what its file is made of (no browser was asked; --index <shell> asks it).'));

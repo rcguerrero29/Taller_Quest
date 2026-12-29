@@ -120,7 +120,7 @@ const CHECKS = [
   { self: 'test/lib/learn.js', run: 'node test/lib/learn.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/', 'test/lib/lines.js', 'test/lib/moments.js'] },
   /* a line to learn, piece by piece, in the same small village: a sentence for each thing asked, in a browser; `--only load|page|scene|hear|chosen` asks one part
      (test/engine.smoke.js also calls the browser half) */
-  { self: 'test/lib/pieces.js', run: 'node test/lib/pieces.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/', 'test/lib/lines.js', 'test/lib/moments.js', 'test/lib/learn.js'] },
+  { self: 'test/lib/pieces.js', run: 'node test/lib/pieces.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/', 'test/lib/lines.js', 'test/lib/moments.js', 'test/lib/learn.js', 'test/engine.smoke.js'] },
   /* what a crew builds on a pack's empty lot: its rules in plain node, then a street of its own in a browser (test/engine.smoke.js
      also calls the browser half) */
   { self: 'test/lib/crew-builds.js', run: 'node test/lib/crew-builds.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/parts.js'] },
