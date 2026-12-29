@@ -143,11 +143,11 @@ function cutSeam(src, label) {
 }
 /* run the seam as boot runs it: `g` the globals it reads (WORLD_DEFS is changed in place, as at boot) */
 function runSeam(code, label, g) {
-  const keys = ['WORLD_DEFS', 'SOLID', 'SHAPES', 'mqwarn', 'PL', 'PORTALS', 'TRV', 'OUTLINES', 'STRUCTURES'];
+  const keys = ['WORLD_DEFS', 'SOLID', 'SHAPES', 'mqwarn', 'PL', 'PORTALS', 'TRV', 'OUTLINES', 'STRUCTURES', 'UI'];
   const body = code + '\n;return {' + NAMES.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};';
   let f;
   try { f = new Function(...keys, body); } catch (e) { throw new Error('the seam cut from ' + label + ' is not code that runs: ' + e.message); }
-  return f(...keys.map(k => g[k]));
+  return f(...keys.map(k => k === 'UI' ? { en: {}, es: {} } : g[k]));   /* UI, the game's languages, which the boot asks of what a shop that opens soon says */
 }
 const loadShapes = (src, label) => { try { return new Function(src + '\n;return SHAPES;')(); } catch (e) { throw new Error(label + ' did not load on its own: ' + e.message); } };
 
