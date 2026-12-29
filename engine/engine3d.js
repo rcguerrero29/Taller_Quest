@@ -3123,8 +3123,8 @@ let t3SoonInk=null,t3SoonSheet=null;
 function t3SoonPaper(words){const key=JSON.stringify([words,t3KeptTint()]);if(t3SoonInk&&t3SoonInk.key===key)return t3SoonInk.tx;
   const W=1024,H=512,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d"),red=tc("#B23A2E"),edge=18;
   g.fillStyle=tc("#FBF3DF");g.fillRect(0,0,W,H);g.fillStyle=red;g.fillRect(0,0,W,edge);g.fillRect(0,H-edge,W,edge);
-  g.textAlign="center";g.textBaseline="middle";g.font='bold 232px "Arial Narrow",Arial,"Liberation Sans",Helvetica,sans-serif';   /* one height for both, with room over each for a mark; a line too long for it is drawn narrower, never lower */
-  words.forEach((t,i)=>{g.fillStyle=i?tc("#2B2A2E"):red;g.fillText(t,W/2,i?378:156,W*0.95);});
+  g.textAlign="center";g.textBaseline="alphabetic";g.font='bold 224px "Arial Narrow",Arial,"Liberation Sans",Helvetica,sans-serif';   /* one height for both, with room over each for a mark; a line too long for it is drawn narrower, never lower */
+  words.forEach((t,i)=>{g.fillStyle=i?tc("#2B2A2E"):red;g.fillText(t,W/2,i?448:232,W*0.95);});
   const tx=new THREE.CanvasTexture(c);tx.minFilter=THREE.LinearMipmapLinearFilter;tx.anisotropy=8;t3SoonInk={key,tx};return tx;}
 function t3SoonLabels(m,o){if(!SOONWORDS||!(o.fronts||[]).some(f=>f.pieces.some(p=>p.soon)))return;
   if(!t3SoonSheet){t3SoonSheet=new THREE.PlaneGeometry(...T3SOON.label).toNonIndexed();t3SoonSheet.setAttribute("color",new THREE.BufferAttribute(new Float32Array(18).fill(1),3));}
