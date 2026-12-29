@@ -10,7 +10,10 @@
    A SENTENCE NOBODY HAS WRITTEN IS A FAULT, NOT YET, and so is a rule of the table nobody has built: the run is red until there is none,
    so none can be forgotten. `--ready` asks the written ones alone, for the days the front is being built: it says aloud, one by one,
    what is NOT YET and how many, and is red only for what is written and wrong. The build check must run it WITHOUT `--ready`.
-   Each rule is asked for its whole message, and that nothing else is named beside it. */
+   Each rule is asked for its whole message, and that nothing else is named beside it.
+
+   Called from test/engine.smoke.js, part `body`, with `pages`: the page halves alone, since the plain-node ones are the same whatever page is open and take minutes; it says aloud
+   which it left to `node test/lib/soon.js --node`. */
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const walkin = require('./walkin.js'), parts = require('./parts.js'), door = require('./soon-door.js'), beside = require('./soon-beside.js'), page = require('./soon-page.js'), far = require('./soon-see.js'), weight = require('./soon-weight.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
 const LANES = ['rules', 'ground', 'front', 'goods', 'label', 'door', 'see', 'off'];
@@ -481,18 +484,19 @@ const SENTENCES = [
 const LEFT = 0;
 const ALL = 'W8 R1 R2 R3 R4 R5 G1 G2 F1 F2 F3 F4 F5 F6 F7 F8 F9 D1 L1 L2 B1 B2 B3 S1 S2 S3 K1 O1';
 
-/* everything: `only` the lanes asked (left out, all of them), `node` the node half alone, `ready` the written ones alone -> [fault, …] */
-async function soonCheck({ browser, file, boot, node, only, ready, base = 'origin/main' }) {
-  const F = [], say = [], later = [], asked = s => !only || only.includes(s.lane), halves = s => s.half.split(' ');
+/* everything: `only` the lanes asked (left out, all of them), `node` the node half alone, `pages` the page half alone, `ready` the written ones alone -> [fault, …] */
+async function soonCheck({ browser, file, boot, node, pages, only, ready, base = 'origin/main' }) {
+  const F = [], say = [], later = [], left = [], asked = s => !only || only.includes(s.lane), halves = s => s.half.split(' ');
   if (SENTENCES.map(s => s.id).join(' ') !== ALL) F.push('the list of sentences is not the one this check was opened with: ' + SENTENCES.map(s => s.id).join(' ') + ', and it is ' + ALL);
   if (RULESLATER.length !== LEFT) F.push('the rules still to be built are ' + RULESLATER.length + ', and they are said to be ' + LEFT);
   let E; try { E = loadEngine(fromTree, 'this tree'); } catch (e) { return F.concat('the engine could not be read: ' + e.message); }
   E.words(WORDS);
   for (const s of SENTENCES.filter(asked)) { if (s.at) { say.push(s.id + ' is held by ' + s.at + ', and is not asked here'); continue; }
     for (const h of halves(s)) { if (!s[h]) later.push('NOT YET (slice ' + s.slice + ', ' + s.lane + ', ' + (h === 'node' ? 'plain node' : 'a page') + '): ' + s.id + ' · ' + s.says);
-      else if (h === 'page' && (node || !browser)) say.push('NOT ASKED, there being no page: ' + s.id);
+      else if (h === 'page' && (node || !browser)) say.push('NOT ASKED, there being no page: ' + s.id); else if (h === 'node' && pages) left.push(s.id);
       else try { await s[h]({ E, F, say, base, browser, file, boot }); } catch (e) { F.push(s.id + ' · stopped: ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); } } }
   const rows = !only || only.includes('rules') ? RULESLATER : []; rows.forEach(([n, why, words]) => later.push('NOT YET (slice ' + n + ', rules, plain node): R1 · ' + why + ' is refused: ' + words));
+  if (pages && (node || !browser)) F.push('the page halves were asked for and there is no browser, so nothing was asked'); if (left.length) say.push('LEFT to `node test/lib/soon.js --node`, the plain-node halves of ' + left.join(', '));
   if (say.length) console.log('  COUNT-ONLY: a shop that opens soon: ' + say.join('; '));
   if (later.length) { const n = later.length - rows.length; if (ready) later.forEach(m => console.log('  ' + m)); console.log('  NOT YET, in all: ' + n + ' halves of sentences and ' + rows.length + ' rules' + (ready ? ', let by only because --ready was asked' : ', each a fault of this run')); }
   return ready ? F : F.concat(later);
