@@ -109,3 +109,12 @@ const askLabel = a => { const R = 'S2 · its label and its building: ', C = [];
     say.push('S2: ' + m + ' pictures of the label, at most ' + (100 * worst).toFixed(1) + ' in a hundred from its building'); return C.length + ' labels through ' + n + ' frames'; }); };
 
 module.exports = { askAcross, askLabel };
+
+/* PLANTED in engine3d.js, each alone in a copy outside the repository, each red in its own sentence.
+   S1: the early return left in, so a world with no shop walked into is never asked; the new fronts not asked; only what hides him cleared, and not what stands before the front alone; the
+   building across cleared before the first shop too; the way the camera looks not asked; a front's own building taken for one across; whoever is set down there not told from one who
+   walks; all of it at once.
+   S2: t3WalkClear handling the label too; nobody seeing to it; the label at the glass of any building whatever its own is; a frame late; never whole again; writing no depth, so the wall is
+   coloured under it; laid before the film, so it shows through another building that is clear; the light of another hour; t3Reveal with a hand on it too, which traps the see-through copy.
+   Green from the first, for the engine did it: the first shop's walks, a camera along the street, and the front's own building come round. Only the plants turn them red.
+   Not asked: a turned building (the sides are F1's and L1's), the drone, and whoever asks for less motion, who go by the lines a shop walked into goes by. */
