@@ -10,7 +10,7 @@ const walkin = require('./walkin.js'), parts = require('./parts.js'), { building
 /* ── the game's own lines ── */
 const PRELUDE = `const {WORLD_DEFS,OUTLINES,OPENSOON,STRUCTURES,TREES,BIKEAT,DIAGTAKE,SHAPES}=G,WNPC=G.WNPC||{},PL={},PORTALS={},WORLDS={},CAMS=['3d'],SOLID=new Set(['#']),warned=[],mqwarn=(k,m)=>warned.push(k+' '+m);
   const FL={'#':['a fence, one','a fence, two','a fence, three'],'\u2593':['a wall, one','a wall, two','a wall, three']},UI={en:{flavor:FL},es:{flavor:FL}},T=()=>UI[lang],arrivals=()=>outlinePlaces(),wanders=n=>!!n.mv,shutToPeople=g=>SOLID.has(g);
-  const said=[],rolls=[],turns={n:0},toast=(m,ms)=>said.push([m,ms]),bikeWord=k=>'('+k+')',checkTalk=()=>{turns.n++;},DICE={roll:k=>{rolls.push(k);return (rolls.length*7919%1000)/1000;}};
+  const said=[],rolls=[],turns={n:0},toast=(m,ms,crit)=>said.push(crit?[m,ms,crit]:[m,ms]),bikeWord=k=>'('+k+')',checkTalk=()=>{turns.n++;},DICE={roll:k=>{rolls.push(k);return (rolls.length*7919%1000)/1000;}};
   const RIDE={on:false},DRONE={on:false,want:false},KEYSDOWN=new Map(),window={THREE:{}},document={addEventListener(){}},T3={yaw:0,fail:false},performance={now:()=>now},wDate=()=>now,worldCovered=()=>false,gearBarTouch=()=>{},kickProp=()=>{},troIsStop=()=>false,bikeWay=()=>null;
   let now=1e6,world='t',lang='en',camMode='3d',px=2,py=2,fx=2,fy=2,mt=0,moving=false,held=null,heldFirst=true,heldWait=0,warpT=0,dir='down',lastBump=0;\n`;
 const HANDLES = `\nbikeBoot();return {OUTL,OUTLBAD,STRUCTBAD,TREEBAD,BIKEPARK,WORLDS,SOLID,WORLD_DEFS,said,rolls,turns,warned,places:()=>olDoorPlaces(),solid:(x,y)=>isSolid(x,y),shop:(x,y)=>olShopAt(world,x,y),at:(x,y)=>olAt(world,x,y),
@@ -30,6 +30,9 @@ const plain = o => { const b = clone(o); b.fronts.forEach(f => { f.pieces = f.pi
 const BOTH = ({ GLASS, ARCHES }) => [['with glass', GLASS], ['with arches', ARCHES]];
 const stands = (g, F, at) => { if (!g.OUTLBAD.length && g.OUTL.t) return true; F.push(at + 'the building was not taken at boot, so nothing was asked: ' + g.OUTLBAD.map(f => f.msg).slice(0, 2).join('; ')); return false; };
 const setWith = (g, squares) => squares.filter(([x, y]) => !g.solid(x, y));
+
+/* a building with one of them on its south side and another on its north */
+const twoOf = ({ GLASS, ARCHES }) => { const o = building(null), q = clone(ARCHES); q.soon.door = [12, 3]; o.pts = [[5, 3.5], [19, 3.5], [19, 14.5], [5, 14.5]]; o.fronts[0].pieces = [{ kind: 'wall', w: 3.25 }, clone(GLASS), { kind: 'wall', w: 3 }]; o.fronts.push({ edge: 0, pieces: [{ kind: 'wall', w: 3.25 }, q, { kind: 'wall', w: 3 }] }); return o; };
 
 /* ── G1 · the ground ── */
 function askGround({ F, say, front, WORDS, GLASS, ARCHES }) { const R = 'G1 · its ground: ', was0 = F.length; let n = 0, shut = 0;
@@ -65,6 +68,9 @@ function askKeep({ F, say, front, WORDS, GLASS, ARCHES }) { const R = 'G2 · kep
   { const o = front(GLASS); o.pts = [[5, 5], [21, 5], [21, 20], [10, 20], [10, 16], [19, 16], [19, 14.5], [5, 14.5]]; o.fronts[0].edge = 6; const got = game(fromTree, 'this tree', { OUTLINES: { t: [o] }, OPENSOON: WORDS }).OUTLBAD.map(f => f.msg), want = ['t[0] has a shop that opens soon by the square (12,14), and (12,16) before its doors is not plain floor']; no++;
     if (JSON.stringify(got) !== JSON.stringify(want)) F.push(R + 'with its own building across the way to its doors it named ' + JSON.stringify(got)); }
   { const rows = Array.from({ length: 16 }, () => '.'.repeat(N)), got = game(fromTree, 'this tree', { WORLD_DEFS: { t: rows }, OUTLINES: { t: [front(GLASS)] }, OPENSOON: WORDS }).OUTLBAD.map(f => f.msg), want = ['t[0] has a shop that opens soon by the square (12,14), and (12,16) before its doors is not plain floor']; no++; if (JSON.stringify(got) !== JSON.stringify(want)) F.push(R + 'where the world ends a square before its doors it named ' + JSON.stringify(got)); }
+  /* and where a building has two of them, the way to each is kept, and asked for plain floor */
+  { const o = twoOf({ GLASS, ARCHES }), got = game(fromTree, 'this tree', { OUTLINES: { t: [o] }, OPENSOON: WORDS }).places().map(q => [q.x, q.y]), want = [DOOR, ...FORE, [12, 3], [12, 2], [12, 1]]; if (JSON.stringify(got) !== JSON.stringify(want)) F.push(R + 'where a building has two of them the squares kept clear are ' + JSON.stringify(got) + ', and by hand ' + JSON.stringify(want));
+    for (const [s, door] of [[[12, 16], '12,14'], [[12, 1], '12,3']]) { const m = game(fromTree, 'this tree', { WORLD_DEFS: { t: rowsWith('p', s) }, OUTLINES: { t: [o] }, OPENSOON: WORDS }).OUTLBAD.map(f => f.msg), w = ['t[0] has a shop that opens soon by the square (' + door + '), and (' + s + ') before its doors is not plain floor']; no++; if (JSON.stringify(m) !== JSON.stringify(w)) F.push(R + 'where a building has two of them, with a letter on (' + s + ') it named ' + JSON.stringify(m)); } }
   if (F.length === was0) say.push('G2: ' + no + ' things in the way of its doors refused, ' + yes + ' beside them taken'); }
 
 /* ── what he does at its doors ── */
@@ -91,9 +97,13 @@ function askOnce({ F, say, front, WORDS, GLASS, ARCHES }) { const R = 'B2 · onc
   for (const [nm, p] of BOTH({ GLASS, ARCHES })) for (let k = 0; k < 4; k++) for (const riding of [false, true]) { const at = R + nm + ', side ' + k + (riding ? ', riding' : ', on foot') + ': ', g = game(fromTree, 'this tree', Object.assign({ OUTLINES: { t: [turned(front(p), k)] }, OPENSOON: WORDS }, bike())); if (!stands(g, F, at)) continue; if (riding && !g.ride(true)) { F.push(at + 'he could not be put on the motorbike, so nothing was asked: ' + JSON.stringify(g.BIKEPARK.bad)); continue; } n++;
     const [to, away, side, back] = [[0, -1], [0, 1], [1, 0], [-1, 0]].map(q => keyOf(...q, k)), want = SAID[p.name].en, hold = ms => { for (let t = 0; t < ms; t += 16) g.key(to, 16); }, told = (m, why) => { if (JSON.stringify(lines(g)) !== JSON.stringify(Array(m).fill(want))) F.push(at + why + ' he is told ' + JSON.stringify(lines(g)) + ', and it is its line ' + m + ' time' + (m > 1 ? 's' : '')); };
     g.put(...sq([12, 16], k)); g.key(to, 160); hold(10000); told(1, 'the key held for ten seconds,'); g.key(away, 160); g.key(to, 160); hold(3000); told(2, 'gone back a square and come again,'); g.key(side, 160); g.key(back, 160); hold(3000); told(3, 'gone one to the side and come again,');
+    /* and a wall's words wait for its line as it waits for theirs */
+    g.said.length = 0; g.put(...sq([12, 16], k)); g.key(to, 5000); g.key(to, 16); g.key(side, 160); g.key(to, 160); if (JSON.stringify(lines(g)) !== JSON.stringify([want])) F.push(at + 'a moment after its line, at the wall beside its doors, he is told ' + JSON.stringify(lines(g)) + ', and it is its line alone'); g.key(back, 160);
     /* the words of any wall are said no oftener than so, and this line waits for them and is not lost */
     g.said.length = 0; g.key(side, 5000); g.key(to, 160); if (g.said.length !== 1 || !/^a wall, /.test(g.said[0][0])) { F.push(at + 'the wall beside its doors said nothing, so nothing was asked of the wait: ' + JSON.stringify(g.said)); continue; }
     g.key(back, 160); let ms = 160; while (g.said.length < 2 && ms < 6000) { g.key(to, 16); ms += 16; } hold(3000); if (g.said.length !== 2 || g.said[1][0] !== want || !(ms > 1700 && ms < 1900)) F.push(at + 'told of the wall just before, he hears ' + JSON.stringify(lines(g).slice(1)) + ' after ' + ms + ' ms, and it is its line, once, as soon as 1800 are over'); }
+  /* turned to a fence beside him and back to the doors, with no step between, he has not come to them again */
+  { const g = game(fromTree, 'this tree', { WORLD_DEFS: { t: ROWS.map((r, y) => y === 15 ? r.slice(0, 11) + '#' + r.slice(12) : r) }, OUTLINES: { t: [front(GLASS)] }, OPENSOON: WORDS }); if (stands(g, F, R)) { g.put(12, 15); g.key('up', 2000); g.key('left', 2000); g.key('up', 2000); if (g.said.length !== 2 || g.said[0][0] !== SAID.PRIMERA.en || !/^a fence, /.test(g.said[1][0])) F.push(R + 'turned to a fence beside him and back, with no step, he is told ' + JSON.stringify(lines(g))); } }
   /* and the line a door tells a rider is there to be heard: at a shop walked into it is */
   { const g = game(fromTree, 'this tree', Object.assign({ OUTLINES: { t: [building(WALK)] } }, bike())); if (stands(g, F, R) && g.ride(true)) { g.put(12, 15); g.key('up', 2000); if (String(lines(g)) !== '(bikeOffFirst)') F.push(R + 'riding up to a shop walked into he is told ' + JSON.stringify(lines(g)) + ', so what is asked of a rider here asks nothing'); } }
   if (F.length === was0) say.push('B2: ' + n + ' doors stood before'); }
