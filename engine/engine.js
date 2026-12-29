@@ -261,7 +261,15 @@ const OLROOF=Object.freeze({flat:Object.freeze({wall:[0.05,0.6]}),hip:Object.fre
 const OLSECTMAX=12,OLSECTKINDS=Object.freeze(["gable","hip"]);
 /* a flat roof's ledge (mq-v357): how far it sticks out beyond every side, and how deep it is, in tiles (a tile 1.8 metres) */
 const OLLEDGE=Object.freeze({out:[0.05,0.6],thick:[0.1,0.6]});
-const olSay=v=>typeof v==="string"?JSON.stringify(v):String(v);
+/* a value as a fault shows it. One with no words of its own (an object with no prototype, a toString that throws) is said to have none, and is no error */
+const olSay=v=>{if(typeof v==="string")return JSON.stringify(v);try{return String(v);}catch(e){return "a value that cannot be shown";}};
+/* the building `o` as its rules may read it: itself, unless its low wall, or the rise or the name of a piece of its fronts, throws when it is read; then a copy
+   with OLDARK there, a value that cannot be shown, so the rule of that field names it as it names any other wrong value */
+const OLDARK=Object.freeze(Object.create(null));
+function olLit(o){const lit=(q,keys)=>{if(!q||typeof q!=="object"||Array.isArray(q))return q;const dark=keys.filter(k=>{try{void q[k];return false;}catch(e){return true;}});if(!dark.length)return q;
+    const D=Object.getOwnPropertyDescriptors(q);dark.forEach(k=>{D[k]={value:OLDARK,enumerable:true};});return Object.create(Object.getPrototypeOf(q),D);};
+  const roof=lit(o.roof,["wall"]),F=o.fronts,fronts=Array.isArray(F)?F.map(f=>{const P=f&&f.pieces;if(!Array.isArray(P))return f;const L=P.map(p=>lit(p,["rise","name"]));return L.some((p,i)=>p!==P[i])?Object.assign({},f,{pieces:L}):f;}):F;
+  return roof===o.roof&&(fronts===F||fronts.every((f,i)=>f===F[i]))?o:Object.assign({},o,{roof,fronts});}
 /* every fault of a roof on its own (`r`, the outline's roof), said as the outline's: its kind when it names one, else null */
 function olRoofFaults(r,say,at){
   if(!r||typeof r!=="object"||Array.isArray(r)){say("roof",at,"roof is "+olSay(r)+", and a roof is an object that names its kind");return null;}
@@ -363,7 +371,7 @@ const olSignAbc=()=>[...SHOPFRONT.abc,...Object.keys(SHOPFRONT.marked)],olNameRo
 const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,PORTALMINH=2,FRONTFIT=1e-6;
 /* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height; `read` is given what each piece that opens soon
    was read as (olSoonRead), so whoever keeps it afterwards keeps what was judged */
-function olFrontFaults(F,P,h,say,at,roof,read=new Map()){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],aprons=[],r3=v=>Math.round(v*1000)/1000;
+function olFrontFaults(F,P,h,say,at,roof,read=new Map()){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],aprons=[],stood=[],r3=v=>Math.round(v*1000)/1000;
   if(!Array.isArray(F)){say("front",at,"fronts is "+olSay(F)+", and fronts are a list");return;}
   F.forEach((f,k)=>{const fa="front "+k;
     if(!f||typeof f!=="object"||Array.isArray(f)){say("front",at,fa+" is "+olSay(f)+", and a front is an object");return;}
@@ -419,7 +427,17 @@ function olFrontFaults(F,P,h,say,at,roof,read=new Map()){const n=P.length,hex=v=
         else if(soon)olSoonFaults(P,e,u0,p,h,roof,pa,say,at,soon);
         if(f.urns===true&&(i===0||i===f.pieces.length-1))say("front",at,fa+" says urns, which stand on the roofline at its two ends, and "+pa+" is a shop, with its own roof there");}
       u0+=w;});
-    if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}
+    if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");
+    if(whole){let u=0;stood.push({k,e,len,on:f.pieces.map((p,i)=>{const q={i,kind:p.kind,soon:!!read.get(p),a:u,b:len-u-p.w};u+=p.w;return q;})});}});
+  /* round an inside corner from a front that opens soon and ends nearer to it than SOONFRONT.out, the wall that comes out before that front is plain wall as far from the corner: whatever
+     else stands there would stand in the front. `a` and `b` are how far a piece is from the start of its side and from its end. A shop there is refused above, by the ground before it */
+  stood.forEach(A=>[["a","b",(A.e+n-1)%n],["b","a",(A.e+1)%n]].forEach(([near,far,e],j)=>{const B=stood.find(q=>q.e===e);if(!B||!olTucked(P,A.e,j))return;
+    A.on.filter(q=>q.soon&&q[near]<SOONFRONT.out-1e-9).forEach(q=>{const t=B.on.filter(r=>r.kind!=="wall"&&r.kind!=="shop"&&r[far]<SOONFRONT.out-1e-9).sort((r,s)=>r[far]-s[far])[0],up=v=>Math.max(0,r3(v));
+      if(t)say("front",at,"front "+A.k+" piece "+q.i+" is a shop that opens soon, and it ends "+up(q[near])+" from an inside corner: the wall that comes out there is plain wall for "+SOONFRONT.out+" from the corner, and front "+B.k+" piece "+t.i+", "+(/^[aeiou]/.test(t.kind)?"an ":"a ")+t.kind+", stands "+up(t[far])+" from it");});}));}
+/* whether the ring `P` has an inside corner at the start of its side `e` (`end` 0) or at its end (1): the next side comes out there, before this one. Read by the rule above and by the
+   ledge of a side (engine3d.js, t3SoonBare) */
+function olTucked(P,e,end){const n=P.length,a=P[e],b=P[(e+1)%n],len=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,sg=outlineIn(P,(a[0]+b[0])/2+uy*0.01,(a[1]+b[1])/2-ux*0.01,true)?1:-1,
+    c=end?b:a,q=end?P[(e+2)%n]:P[(e+n-1)%n];return sg*((q[0]-c[0])*uy-(q[1]-c[1])*ux)<-1e-9;}
 /* A SHOP WALKED INTO (mq-v400): a `shop` piece that also says `walk` is entered straight from the street: its inside is a part
    of the same world, with no change of place, and its floor is squares like any other. What it says, an object:
      {deep, door:[x,y], keeper:[x,y], things:[{kind, at:[x,y], w?, d?, goods?}, …], h?, top?, windows?, awn?, floor?, inner?, wood?, doorway?, wide?}
@@ -567,8 +585,9 @@ function olWalks(o){const out=[];(Array.isArray(o.fronts)?o.fronts:[]).forEach((
    SOONGOODS; `windows` and `top` its look, a pair of SOONLOOK (left out, "arches" and "tiles"); `h` how tall it is (left out, its building's h); `deep`
    how deep a room is kept for it, as a shop walked into says it (left out, none: windows only), so that `walk` may take the place of `soon` one day: that room lies in the building,
    under a flat roof with a low wall, clear of any other shop's; `awn`, `wood` and, with glass, `board` behind its name,
-   colours (#rrggbb). The front is SOONFRONT.low tall or more, as tall as its building or taller,
+   colours (#rrggbb). The front is SOONFRONT.low tall or more, as tall as its building or taller, so no building over SOONFRONT.most has one,
    and its roof clears the building's low wall (SOONFRONT.clear); its name has the room a shop walked into has, or, with glass, its board's (olSoonBoard). With a flat top the piece says no `rise`. A piece says `walk` or `soon`, never both.
+   Where it ends nearer than SOONFRONT.out to an inside corner, the wall that comes out there is plain wall as far.
    Read from here and nowhere else, by the rules, the walking and the 3D camera. Held by test/lib/soon.js.
      olSoonRead(p)       whether the piece says one: null, or {v, flat, lent}, a plain copy of what it says, whether its top is flat and a field it only inherits; or
                          {odd:true}, where it cannot be read as plain values of its own. The one reader of a `soon` nobody has checked: it never throws, whatever stands
@@ -605,11 +624,13 @@ function olSoonFaults(P,e,u0,p,h,roof,pa,say,at,r=olSoonRead(p)){const no=m=>say
     if(!topped)no("top is "+show(top)+": "+of(W.map(q=>SOONLOOK[q])));
     if(known&&topped&&SOONLOOK[windows]!==top)no("its windows are "+JSON.stringify(windows)+" and its top "+JSON.stringify(top)+": the two that go together are glass with flat, and arches with tiles");
     if(top==="flat"&&p.rise!==undefined)no("it says rise, and a flat top has none");
-    if(k.h!==undefined&&!(typeof k.h==="number"&&k.h>=low&&k.h<=SOONFRONT.most))no("h is "+show(k.h)+": a number of tiles from "+low+" to "+SOONFRONT.most);
-    /* how it fits its building: the front's own height, said or its building's; and the building's low wall, which goes on behind it */
+    /* how it fits its building: the front's own height, said or its building's; and the building's low wall, which goes on behind it. Where no height it may say would do, that is all that is said of its height */
     const tall=typeof h==="number"&&isFinite(h),own=k.h===undefined,H=own?h:k.h,flat=!!roof&&roof.kind==="flat"&&typeof roof.wall==="number"&&roof.wall<=OLROOF.flat.wall[1],rise=typeof p.rise==="number"&&p.rise>=OLFRONT.shop.num.rise[0]?p.rise:NaN,up=SOONFRONT.clear[look],
       need=flat&&tall?Math.ceil((h+roof.wall-up[0]-(up[1]?rise*up[1]:0))*100-1e-6)/100:NaN;
-    if(tall&&typeof H==="number"&&H>=low&&(own||H<=SOONFRONT.most)){if(H<h)no("its front is "+H+" tall, and its building "+h+": it is as tall or taller");
+    if(tall&&h>SOONFRONT.most)no("its building is "+h+" tall, and a front as tall as its building is "+SOONFRONT.most+" at the most");
+    else if(need>SOONFRONT.most)no("its building is "+h+" tall with a low wall "+roof.wall+" high, and that wall would stand through the roof of a front "+SOONFRONT.most+" tall, the most there is");
+    else if(!own&&!(typeof H==="number"&&H>=low&&H<=SOONFRONT.most))no("h is "+show(H)+": a number of tiles from "+low+" to "+SOONFRONT.most);
+    else if(tall&&H>=low){if(H<h)no("its front is "+H+" tall, and its building "+h+": it is as tall or taller");
       else if(H<need)no("the building's low wall, "+roof.wall+" high, would stand through its roof: h of "+need+" or more");}
     else if(tall&&own)no("its front is "+h+" tall, and with "+look+" it needs "+low+" or more");
     if(k.deep!==undefined&&!olWalkDeep(k.deep))no("deep is "+show(k.deep)+": a number of tiles from "+WALKIN.deep[0]+" to "+WALKIN.deep[1]+", on a half tile");
@@ -793,6 +814,7 @@ function outlineFaults(decl,defs,places,people,more){const F=[],say=(rule,at,msg
     const W=rows[0].length,H=rows.length,good=[];
     L.forEach((o,i)=>{const at=id+"["+i+"]";
       if(!o||typeof o!=="object"||Array.isArray(o)){say("shape",at,"is not an outline");return;}
+      o=olLit(o);
       Object.keys(o).forEach(k=>{if(OUTLKEYS.indexOf(k)<0)say("key",at,"says "+JSON.stringify(k)+", which an outline does not have");});
       ["wall","cap"].forEach(k=>{if(typeof o[k]!=="string"||!/^#[0-9a-fA-F]{6}$/.test(o[k]))say("colour",at,k+" is "+String(o[k])+", not #rrggbb");});
       if(typeof o.h!=="number"||!isFinite(o.h)||o.h<=0)say("height",at,"h is "+String(o.h)+", not a height above nought");

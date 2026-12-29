@@ -1462,8 +1462,8 @@ function t3DisplayCase(L,kind,ww,ar,y0,ys,c){const dp=T3DSP.depth,gh=ys-y0,sy=ar
    across every piece but those of T3NOBAND, the cornice along the whole side, the upper storey's colour (not behind a shop), an urn at each end on the roofline,
    and, where it says `tiles`, the tile band along every run of pieces between gates, portals and shops (grep "THE TILE BAND").
    At a shop that opens soon the cornice ends at either end of its front, which stands higher; and a strip of plain wall between it and another shop, T3SOON.strip wide or less,
-   carries no cornice, no band and no tiles (`bare`): between two fronts they would be stubs, butting against the side walls */
-function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb,bare=t3SoonBare(ps);let u=0;
+   or between it and an inside corner, carries no cornice, no band and no tiles (`bare`): they would be stubs, butting against the side walls */
+function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb,bare=t3SoonBare(ps,o.pts,f.edge);let u=0;
   const at=(q,x)=>Object.assign(q,{x}),own=k=>T3OWNPIERS.indexOf(k)>=0;
   if(f.upper){let a=0,b=0;const lay=()=>{if(b>a)L.push({s:"box",w:b-a,h:h-yb,d:0.008,x:(a+b)/2,y:(yb+h)/2,z:0.004,c:f.upper});};   /* the upper storey's colour, past a shop on either side: it has a wall of its own */
     if(!ps.some(p=>p.kind==="shop")){b=len;lay();}else{ps.forEach(p=>{if(p.kind==="shop"){lay();a=b=b+p.w;}else b+=p.w;});lay();}}
@@ -1487,11 +1487,11 @@ function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb,bare=t3Soon
     [0.12,len-0.12].forEach(x=>L.push({s:"box",w:0.16,h:0.08,d:0.16,x,y:y0+0.04,z:-0.06,c:c.trim},{s:"cyl",rt:0.035,rb:0.05,h:0.06,x,y:y0+0.11,z:-0.06,c:c.trim},
       {s:"sph",r:0.08,sy:1.2,x,y:y0+0.22,z:-0.06,c:c.trim,cb:shadeHex(c.trim,-0.15)},{s:"sph",r:0.03,x,y:y0+0.33,z:-0.06,c:c.trim}));}
   return L;}
-/* which pieces of a side carry no trim of the building's: each shop that opens soon, and the plain wall between it and the next shop where that is T3SOON.strip wide or less; null
-   where no shop of the side opens soon. And of the stretches `R` of a side, [from, to] along it, what is left once those pieces are taken out, in as few as may be */
-function t3SoonBare(ps){if(!ps.some(p=>p.soon))return null;const out=ps.map(p=>!!p.soon),shop=q=>!!q&&q.kind==="shop";
+/* which pieces of a side carry no trim of the building's: each shop that opens soon, and the plain wall between it and the next shop, or between it and an inside corner of the ring `P`
+   whose side `e` this is, where that is T3SOON.strip wide or less; null where no shop of the side opens soon. And of the stretches `R` of a side, [from, to] along it, what is left once those pieces are taken out, in as few as may be */
+function t3SoonBare(ps,P,e){if(!ps.some(p=>p.soon))return null;const out=ps.map(p=>!!p.soon),shop=q=>!!q&&q.kind==="shop";
   for(let i=0;i<ps.length;i++){if(ps[i].kind!=="wall")continue;let j=i,w=0;while(j<ps.length&&ps[j].kind==="wall")w+=ps[j++].w;const a=ps[i-1],b=ps[j];
-    if(w<=T3SOON.strip+1e-9&&shop(a)&&shop(b)&&(a.soon||b.soon))for(let k=i;k<j;k++)out[k]=true;i=j;}
+    if(w<=T3SOON.strip+1e-9&&(a&&a.soon||b&&b.soon)&&(a?shop(a):olTucked(P,e,0))&&(b?shop(b):olTucked(P,e,1)))for(let k=i;k<j;k++)out[k]=true;i=j;}
   return out;}
 function t3SoonRuns(R,ps,bare){if(!bare)return R;const cut=[];let u=0;ps.forEach((p,i)=>{const a=u;u+=p.w;if(bare[i])cut.push([a,u]);});
   return cut.reduce((L,[a,b])=>L.flatMap(([c,d])=>b<=c||a>=d?[[c,d]]:[[c,a],[b,d]].filter(([e,f])=>f-e>1e-6)),R);}
@@ -2980,7 +2980,7 @@ function t3TreeGlass(o,cut){const u=o.userData;if(!cut&&!u.glassy)return;u.glass
      t3SoonArches(s)  the arched front, the same answer: a shop walked into's own front (t3WalkFront), with its doors shut
    The frame is every front's: x to the right of a person facing it, 0 at its middle; y up; z out from the building's side. Everything over the awnings is
    laid from s.h, and no height of it is written here. A part may say what it is for the check (`sign`, `leaf`, `goods`); nothing is drawn by it.
-   T3SOON: `strip` the widest wall between it and another shop that goes without ledge and band (t3SoonBare), `room` how deep the space behind the glass is, `back` how far the block over the roof goes back, `label` and `y` the board on the doors, and
+   T3SOON: `strip` the widest wall between it and another shop, or an inside corner, that goes without ledge and band (t3SoonBare), `room` how deep the space behind the glass is, `back` how far the block over the roof goes back, `label` and `y` the board on the doors, and
    `hole` how high the building's own wall is open behind the windows (t3ShopHoles). hole.glass is the wall over the windows' foot, 2.5, and the thickness
    of the ceiling behind it: measured 2026-12-29, from 2.48 up no look through the glass, 45 degrees up, down or aside, meets the building's wall. hole.arches
    is the same sum, the head of its arches, 2.46, and that thickness: no look meets the wall from 2.44 up. `z`, how far out that board stands: a hundredth of a tile
