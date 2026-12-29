@@ -21,7 +21,7 @@
    7. OFF WHERE NOTHING ASKS. A world with no building keeps nothing and sets no clock.
    The faults planted, each alone in a copy, are at the foot of the file. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const parts = require('./parts.js'), walkin = require('./walkin.js'), ROOT = parts.ROOT, { building, WALK, ROWS } = walkin, clone = v => JSON.parse(JSON.stringify(v));
+const parts = require('./parts.js'), walkin = require('./walkin.js'), ROOT = parts.ROOT, { building, WALK, WIDE, ROWS } = walkin, clone = v => JSON.parse(JSON.stringify(v));
 
 /* ── the buildings: between them every kind of piece, a display's glass and lights, a shop of the old kind, one walked into, and roofs ── */
 const LONG = { pts: [[2, 7], [22, 7], [22, 12], [2, 12]], wall: '#D9925A', cap: '#CDC4B2', h: 4.2, roof: { kind: 'flat', wall: 0.2 }, fronts: [{ edge: 2, trim: '#FFF3DE', tiles: '#B5583A', pieces: [{ kind: 'bay', w: 2, display: 'cafe', awn: '#2E7D6B', lamp: true }, { kind: 'gate', w: 3, lift: 0.5, crest: true, c: '#E9C98F' }, { kind: 'arch', w: 2, display: 'jewellery' }, { kind: 'niche', w: 1.5 }, { kind: 'fan', w: 2 }, { kind: 'portal', w: 2.5 }, { kind: 'bay', w: 2, canopy: '#7A2E3A', shutter: '#3A5F52' }, { kind: 'wall', w: 5 }] }] };
@@ -53,7 +53,7 @@ function askNode(F, say) {
   let E; try { E = loadEngine(); } catch (e) { F.push('1 · nothing stale: the engine\'s lines could not be read: ' + String(e.message).split('\n')[0]); return; }
   /* what the engine works out from nothing for these buildings, its store put back after */
   const fresh = L => { const K = [...E.T3KEPT]; E.T3KEPT.clear(); const r = E.stand(L).slice(); E.T3KEPT.clear(); K.forEach(([k, v]) => E.T3KEPT.set(k, v)); return r; };
-  const START = { 'the one with a shop walked into': E.laid(building(WALK)), 'the long one': E.laid(LONG), 'the one with a shop of the old kind': E.laid(OLD), 'the one with a sloped roof': E.laid(HIP) }; let n = 0, odd = 0;
+  const START = { 'the one with a shop walked into': E.laid(building(WALK)), 'the long one': E.laid(LONG), 'the one with a shop of the old kind': E.laid(OLD), 'the one with a sloped roof': E.laid(HIP), 'the one with a wide doorway': E.laid(building(WIDE)) }; let n = 0, odd = 0;
   /* 1: each value alone. What is not stood from the shape it had was worked out just now, so only what was kept needs building again to compare */
   for (const [nm, o] of Object.entries(START)) { E.T3KEPT.clear(); const was = E.stand([o])[0]; if (!was || !was.geometry.attributes.position.count) { F.push('1 · nothing stale: ' + nm + ' was not stood, so nothing was asked'); continue; }
     if (nm.includes('long') && was.children.length !== 2) F.push('1 · nothing stale: ' + nm + ' has no glass and no lights, so theirs were not asked');
@@ -74,6 +74,8 @@ function askNode(F, say) {
   const again = E.stand(all.map(o => E.laid(o))).slice(); G(again).forEach((g, k) => { if (!eq(g, g0[k])) F.push(at + Object.keys(START)[k] + ' is worked out again with nothing changed'); if (again[k] === A[k] || again[k].material === A[k].material) F.push(at + Object.keys(START)[k] + ' stands again as the very mesh or material it was, so what was done to that one stays on it'); });
   const back = E.stand(all.slice().reverse()).slice().reverse(); G(back).forEach((g, k) => { if (!eq(g, g0[k])) F.push(at + 'in another order, ' + Object.keys(START)[k] + ' is worked out again'); if (back[k].userData.outline !== all.length - 1 - k) F.push(at + 'in another order, ' + Object.keys(START)[k] + ' says it is building ' + back[k].userData.outline); });
   const one = all.slice(); one[2] = Object.assign({}, one[2], { wall: '#41627F' }); G(E.stand(one)).forEach((g, k) => { if ((k === 2) === eq(g, g0[k])) F.push(at + 'one building changed, ' + Object.keys(START)[k] + (k === 2 ? ' is not worked out again' : ' is worked out again too')); });
+  /* a shop's doorway changed alone, moved, made two squares wide or one, or painted: its building is told from the one it was */
+  [['moved', 0, w => { w.door = [11, 14]; }], ['made two squares wide', 0, w => { w.wide = 2; }], ['painted', 0, w => { w.doorway = { c: '#B0302A', mark: 'key' }; }], ['made one square wide again', 4, w => { delete w.wide; }]].forEach(([why, i, f]) => { const o = clone(all[i]); delete o.shops; f(o.fronts[0].pieces[1].walk); E.T3KEPT.clear(); const was = G(E.stand(all))[i], L = all.slice(); L[i] = E.laid(o); const m = E.stand(L)[i]; if (eq(G([m])[0], was) || !same(m, fresh(L)[i])) F.push(at + 'its doorway ' + why + ', ' + Object.keys(START)[i] + ' stands in the shape it had'); }); E.stand(one);
   if (E.T3KEPT.get('t').by.size !== all.length) F.push(at + 'a building that is gone leaves its shape behind: ' + E.T3KEPT.get('t').by.size + ' are kept for ' + all.length);
   say.push(n + ' things a building says and ' + differ + ' themes changed one at a time'); }
 
@@ -172,4 +174,5 @@ if (require.main === module) (async () => {
    the material kept with the shape. 3: a kept building without its window glass, without its lights, or without its height; the theme told by its name. 4: shapes gone the moment he
    leaves; the season compared too. 5: no ceiling; the newest world let go first; the world he walked back into let go first; the last world let go when it alone is over; no clock; nothing let go by time;
    what a scene wears let go; another theme's kept; the glass and lights not counted; a second copy standing; the card counted as holding them. 6: the points
-   spoilt once the card has them. 7: a world with no building entered in the store; a clock set where nothing is kept. */
+   spoilt once the card has them. 7: a world with no building entered in the store; a clock set where nothing is kept.
+   2, of a doorway changed alone (2026-12-27): what is compared leaves out how wide it is, or all a shop walked into says. */

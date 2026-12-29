@@ -421,21 +421,23 @@ a page of its own and fails if the player is cut off from a tile he could reach 
 than a tile and bound to no letter, stood by name: `const STRUCTURES={yard:[{shape:"arcade",x:6.5,y:4.5,turn:0}]};` — `shape`
 one of `porch`, `arcade`, `canopy`, `pergola` or `planterBed`; `x` `y` the middle of its footprint, on a whole or a half tile;
 `turn` 0 to 3, quarter turns of its front clockwise seen from above, 0 facing down the rows (an arcade stands across a
-half tile: on a whole tile its piers shut every way through it, and it is refused); `set` only the settings its shape
-lists (a porch its `side`, `wall` and `finials`; an arcade its `depth` and its `join`; a canopy its `name`, written on its board in the 3D camera from mq-v381, its `palm`, its `depth` along the walk (4 to 8 tiles, four unsaid, from mq-v385), its `rise` and its `join`; a planter bed its `plant`; a
+half tile: on a whole tile its piers shut every way through it, and it is refused; one six tiles wide, next, stands on a whole one); `set` only the settings its shape
+lists (a porch its `side`, `wall` and `finials`; an arcade its `depth`, its `wide` and its `join`; a canopy its `name`, written on its board in the 3D camera from mq-v381, its `palm`, its `depth` along the walk (4 to 8 tiles, four unsaid, from mq-v385), its `rise` and its `join`; a planter bed its `plant`; a
 pergola none). A
 `join` carries an arcade or a canopy on to the buildings beside it, `join:[left,right]`, each `null` or how far: an arcade's wall
 `{out, back}` (`out` up to 3 tiles past its end, `back` up to 1.5 turned back to a building behind its line), a canopy's roof
 `{out, rest}` (its piers, three or more, stand 0.2 short of `out`, and its open slats run about a tile past them; `rest` how far under its
 beams those piers stand on the roof, up to 2, half a tile unsaid), and `rise` lifts a canopy up to 2 tiles. A canopy is one wide,
 low gable (mq-v384): alone it stands on four posts, and joined at both ends it stands on the two buildings, with nothing on the
-ground; `palm:true` stands a small palm on its board between the name's first word and the rest. An arcade's wall has to end in a
+ground; `palm:true` stands a small palm on its board between the name's first word and the rest. `wide:6` (mq-v413; left out, or 4, as it always was) builds an arcade six tiles across: each of
+its three arches is two tiles, so two go through each side by side, and every one of the six stays open. It stands with its middle on a
+whole tile, across and deep, and no more than half a tile deep, or it is refused in words. An arcade's wall has to end in a
 building from an outline, whichever of its faces the building stands level with, and every corner of a canopy's piers has to
 stand on one; its piers may not end in the air over that roof, nor its beams come lower than the top of any building they pass
 over: a low wall, the peak of a pitched roof, an entrance block or its crest (from mq-v384 this is asked of every building on the
 way, not only of the one it stands on). A join may not cross another structure or leave the world; and no structure may close the
 last way through another, by its piers or by its join, alone or together with others (a porch's way is the one in from its
-front). Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` says
+front). Each shape says how much ground it takes (a porch 2.9 by 2.3 tiles, an arcade 4 by 0.7 unless its `depth` or its `wide` says
 otherwise, a canopy 4 by its `depth`, a pergola 2.3 by 1.5, a planter bed 2 by 0.9) and where it stands: `front`, with a building from
 an outline (`OUTLINES`, the next paragraph) right behind the middle of its back edge (the porch and the pergola); `walkway`, over the paving (the arcade and
 the canopy); `ground` (the planter bed). Only a post or a pier stops a person: the tiles it shuts alone are stamped with the
@@ -720,7 +722,8 @@ off the street with no change of place. Every square is a square of the WORLD, a
   top:"tiles",         // or "ledge", or "steps"
   windows:"arches",    // or "square"
   awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45",    // colours, each may be left out
-  doorway:{c:"#B0302A", mark:"key"} }}   // a painted doorway round its doors (mq-v403), may be left out
+  doorway:{c:"#B0302A", mark:"key"},   // a painted doorway round its doors (mq-v403), may be left out
+  wide:2 }}            // a doorway two squares wide (mq-v413), may be left out: `door` and the square beside it, further from (0,0)
 ```
 
 Refused at boot, `CRIT outline: front: …`, and nothing stands: a side along neither x nor y, or not through the middle of a row; a block
@@ -750,6 +753,13 @@ goes on the longer stretch of the front beside it, smaller where it must be: 12 
 and one more is refused in words. An awning is parted by it. It stands in the 3D camera alone, as the front and its name do. Left out,
 the shop is as it was. `test/lib/walkin-doorway.js` holds it (`--only doorway`).
 
+*A doorway two squares wide* (mq-v413). `wide:2` gives the shop two doorway squares side by side along its front, `door` the one nearest (0,0),
+and one leaf of glass to each, so two people go in or out together. What is asked of a doorway's square is asked of both, and since a leaf is a square long and
+folds right back against the front, sweeping as it goes, the squares kept clear before the doors are six: the two in front, one more on either side of those, and
+the second square out from each door. The doors open a square and a half sooner, for they take longer; a motorbike is stopped at both squares and left on none of the four the
+leaves sweep over. With a `doorway`, the painted one is a square wider too, so the `name` has less room: 8 letters on 6 tiles with a door one square in from the end.
+Left out, or `wide:1`, the shop is as it was. `test/lib/walkin-doors.js`, D9 to D11, holds it.
+
 *Clothes and bags.* `shirts`, `trousers` and `dresses`, `handbags`, `backpacks` and `marketbags` go on a counter, a shelf or a table as bread
 does, folded or stood up; and four things are made for them. A `rail` is what goods hang from: clothes on hangers, side on and some facing
 him, and bags on pegs over a bench of them. Its long side at a wall, it stands against that wall; out on the floor it is hung on both sides.
@@ -763,7 +773,7 @@ two things are made for them. A `frame`, four posts and two beams on a low plint
 is a turning rack of cards, one to a square. Anything else on either is refused at boot. A lamp that is on stays bright at night and lights
 nothing round it. `test/lib/walkin-lamps-paper.js` holds them (`--only lamps-paper`).
 
-*How it opens.* Two glass doors on hinges fill the doorway's square and swing out to the street. They open by themselves for a person, a dog
+*How it opens.* Two glass doors on hinges fill the doorway's square (or its two) and swing out to the street. They open by themselves for a person, a dog
 or a cat within 2.7 squares of the doorway and shut 0.6 of a second after nobody is within 3.75; somebody who never moves (its keeper) holds
 them only by standing in the doorway, and nobody is ever passed through: a leaf waits. A motorbike is not ridden in: it stops at the doorway,
 its rider is told to get off, and it is not left there nor on the two squares in front. While he is inside, the roof lifts and the wall the

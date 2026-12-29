@@ -124,6 +124,9 @@ const CHECKS = [
   /* what a crew builds on a pack's empty lot: its rules in plain node, then a street of its own in a browser (test/engine.smoke.js
      also calls the browser half) */
   { self: 'test/lib/crew-builds.js', run: 'node test/lib/crew-builds.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/parts.js'] },
+  /* the square he stood on, after a reload: a world larger than 64 squares each way on a page of its own (test/engine.smoke.js
+     also calls it) */
+  { self: 'test/lib/save-place.js', run: 'node test/lib/save-place.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/'] },
   { self: 'test/lib/turn-focus.js', run: 'node test/lib/turn-focus.js --index index.html', reads: ['engine/', 'content/', 'index.html', 'vendor/'] },
   /* a tree stood in a world, grown from a plant file: its rules in plain node, then pages of its own in a browser, and a pack that
      stands none held to the same code at {base} (test/engine.smoke.js also calls the browser half) */

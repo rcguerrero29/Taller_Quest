@@ -130,7 +130,7 @@ function blocks(src, parts) {
    the file, waits for it and puts what it found among the fails, or `.ask(` of the two that read the engine's files. HELPERS are read
    by the checks written in that file, and are no check. A file on neither list is a red: put it on one */
 const CALLED = { outlines: 1, 'structures-seam': 1, 'structures-3d': 1, trees: 1, 'kept-fronts': 1, 'bike-boot': 1, 'bike-3d': 1, diagonal: 1, 'talk-neighbour': 1, lines: 1, moments: 1,
-  learn: 1, 'crew-builds': 1, visitors: 1, 'turn-focus': 1, pieces: 2, walkin: 1, mapseam: 1, heads: 1, bodies: 1 }, HELPERS = ['setaside', 'unread'];
+  learn: 1, 'save-place': 1, 'crew-builds': 1, visitors: 1, 'turn-focus': 1, pieces: 2, walkin: 1, mapseam: 1, heads: 1, bodies: 1 }, HELPERS = ['setaside', 'unread'];
 function calls(src) {
   const F = 'test/engine.smoke.js', t = bare(String(src || '')), n = {}, add = m => { n[m] = (n[m] || 0) + 1; };
   for (const m of t.matchAll(/^ {2}\{\s*\n {4}const (\w+) = require\('\.\/lib\/([\w-]+)\.js'\);\s*\n {4}const (\w+) = await \1\(\{ browser,[^\n]*\n\s*fails\.push\(\.\.\.\3\./gm)) add(m[2]);

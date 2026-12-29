@@ -414,17 +414,20 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
     if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}
 /* A SHOP WALKED INTO (mq-v400): a `shop` piece that also says `walk` is entered straight from the street: its inside is a part
    of the same world, with no change of place, and its floor is squares like any other. What it says, an object:
-     {deep, door:[x,y], keeper:[x,y], things:[{kind, at:[x,y], w?, d?, goods?}, …], h?, top?, windows?, awn?, floor?, inner?, wood?, doorway?}
+     {deep, door:[x,y], keeper:[x,y], things:[{kind, at:[x,y], w?, d?, goods?}, …], h?, top?, windows?, awn?, floor?, inner?, wood?, doorway?, wide?}
    `deep` tiles from the building's side to the room's back wall, on a half tile (WALKIN.deep). Every square is one of the WORLD's,
    as its people and doors are said. `door` the square its doorway stands on: the side must run through the middle of that row of
    squares, so whoever goes in stands exactly in the doorway, and the pair of doors is that one square wide, centred on it by
-   construction. `things` its furniture (WALKTHING): `at` the square nearest the world's corner (0,0), `w` across x and `d` down y in
+   construction. `wide` 2 (mq-v413; left out, or 1, as it always was): A DOORWAY TWO SQUARES WIDE, `door` the one of the two nearest the world's corner
+   (0,0) and the other beside it along the side, one leaf of the doors to each, so two go in or out side by side. Whatever is said here of
+   the doorway's square is then asked of both (olDoorsOf), and such leaves fold back against the front, sweeping over the squares on either side of
+   the two as they go: those are kept plain floor too (olDoorSwing). `things` its furniture (WALKTHING): `at` the square nearest the world's corner (0,0), `w` across x and `d` down y in
    whole squares (left out, 1); `goods` what is on it (WALKGOODS; WALKHOLDS for a thing that not all of them can be laid on). One of them, and one only, is the counter, and `keeper` is the
    square whoever keeps the shop stands on, beside it. Its look: `h` how tall this shop is (left out, its building's h), `top` and
    `windows` (WALKLOOK), `awn` a cloth awning, `floor`, `inner` (its walls inside) and `wood` colours (#rrggbb).
    `doorway` {c, mark}, mq-v403: A PAINTED DOORWAY round its doors, in the colour `c`, with one of the pictures of WALKPORT.marks on it. It is a look
    and no more: it reaches WALKPORT.side either way from the middle of the doors and WALKPORT.out from the side, which is on the building's own
-   squares, so the way in is as wide as it was and the two squares before it as clear. The name goes on the longer stretch of the front beside it
+   squares, so the way in is as wide as it was and the two squares before it as clear (olPortSide: round a doorway two squares wide, half a square more). The name goes on the longer stretch of the front beside it
    (olNameSpan), written smaller still (WALKPORT.small of a tile a letter), and one too long for that is refused.
    WALKING. The open squares stay the plain floor they were; the furniture's are stamped with a solid letter of their own (SHOPG,
    plain floor on the map, for now, and in the flat cameras floor with the thing drawn on it); every other square stays the building's. So walking,
@@ -438,7 +441,7 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
    A shop that says no `walk` is checked, stamped and built exactly as before. The 3D camera stands it apart from its building, so
    it alone opens when somebody is in it (engine3d.js, grep "A SHOP WALKED INTO, IN 3D"). Held by test/lib/walkin.js. */
 const WALKIN=Object.freeze({deep:Object.freeze([3,8]),h:Object.freeze([SHOPFRONT.h,6]),side:0.2,wall:0.15,body:0.2,jamb:0.6,size:Object.freeze([1,6]),most:12,out:0.75,over:0.42});   /* `body` is BODYR, a person's half width; `out` how far its eave stands out and `over` how far its roofline stands over its height and its rise, at the most (structTop) */
-const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood","doorway"]),WALKTHING=Object.freeze(["counter","shelf","table","rail","form","hooks","mirror","frame","stand"]),
+const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood","doorway","wide"]),WALKTHING=Object.freeze(["counter","shelf","table","rail","form","hooks","mirror","frame","stand"]),
   WALKGOODS=Object.freeze(["bread","cakes","shirts","trousers","dresses","handbags","backpacks","marketbags","lamps","candles","notebooks","paper","pens","cards"]);
 /* what a thing made for some goods takes (2026-12-25): a `rail` is what goods hang from, a row of pegs for bags; a `form` is the dressmaker's,
    in clothes; `hooks` are a post of them, for bags; a `mirror` holds nothing; a `frame` has lamps hung from it and a `stand` that turns holds
@@ -448,7 +451,8 @@ const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps"]),windo
 const WALKPORT=Object.freeze({side:0.852,out:0.48,small:0.275,spare:0.3,marks:Object.freeze(["key","stamp","brush","book","hammer","wrench","gate"])});
 /* where along its front the name of a shop walked into goes, from one end to the other, counted from the front's middle: all of it; or, with a painted
    doorway, whose doors have their middle at `x`, the longer of the two stretches beside it */
-function olNameSpan(k,w,x){if(!k||!k.doorway)return [-w/2,w/2];const m=WALKPORT.side+0.03,a=x-m+w/2,b=w/2-x-m;return a>=b?[-w/2,x-m]:[x+m,w/2];}
+const olPortSide=k=>WALKPORT.side+(k.wide===2?0.5:0);   /* how far a painted doorway reaches either way from the middle of its doors */
+function olNameSpan(k,w,x){if(!k||!k.doorway)return [-w/2,w/2];const m=olPortSide(k)+0.03,a=x-m+w/2,b=w/2-x-m;return a>=b?[-w/2,x-m]:[x+m,w/2];}
 const olWalkDeep=v=>typeof v==="number"&&isFinite(v)&&v*2===Math.round(v*2)&&v>=WALKIN.deep[0]&&v<=WALKIN.deep[1];
 const olList=v=>Array.isArray(v)&&String(Object.keys(v))===String([...v.keys()]);   /* a plain list: no gap in it, and no name of its own */
 const olSquare=v=>olList(v)&&v.length===2&&v.every(q=>Number.isInteger(q)&&Math.abs(q)<1e6);   /* a number so large that one more is the same number is no square: counting on from it never ends (2026-12-25) */
@@ -464,7 +468,13 @@ function olWalkPlace(P,e,u0,p){const n=P.length,a=P[e],b=P[(e+1)%n],len=Math.hyp
   for(let y=Math.floor(B[1]);y<=Math.ceil(B[3]);y++)for(let x=Math.floor(B[0]);x<=Math.ceil(B[2]);x++){const [t,d]=of(x+0.5,y+0.5),m=S.side+S.body-1e-9;
     if(t>=m&&t<=w-m&&d>0.25&&d<=deep-S.body+1e-9)room.push([x,y]);}
   return {at,of,ring,block,room,out:[-Math.round(ix),-Math.round(iy)]};}
+/* the squares of its doorway, `door` first; and the squares its open doors sweep over, in front of it: that one square, or, for leaves a square long each,
+   the two in front and one more on either side of them. `out` one square out of the doors */
+const olDoorsOf=(k,out)=>k.wide===2?[k.door,out[0]?[k.door[0],k.door[1]+1]:[k.door[0]+1,k.door[1]]]:[k.door];
+const olDoorSwing=(k,out)=>(k.wide===2?[-1,0,1,2]:[0]).map(i=>[k.door[0]+out[0]+(out[0]?0:i),k.door[1]+out[1]+(out[0]?i:0)]);
 const olThingSquares=q=>{const o=[];for(let y=q.at[1];y<q.at[1]+(q.d||1);y++)for(let x=q.at[0];x<q.at[0]+(q.w||1);x++)o.push([x,y]);return o;};
+/* the squares in front of a shop's doors that are kept plain floor, the shop as olWalks reads it: what its doors swing over, and the second square out from each */
+const olDoorFore=s=>s.swing.concat(s.doors.map(d=>[d[0]+s.out[0]*2,d[1]+s.out[1]*2]));
 /* every fault of what a shop walked into says; `P` the ring, `e` the side, `u0` along it, `p` the piece, `roof` the building's */
 function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front",at,pa+" is a shop walked into, and "+m),key=t=>t[0]+","+t[1],hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v);
   if(!k||typeof k!=="object"||Array.isArray(k)){no("walk is "+olSay(k)+": it is an object");return;}
@@ -475,6 +485,7 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   if(k.h!==undefined&&!(typeof k.h==="number"&&isFinite(k.h)&&k.h>=WALKIN.h[0]&&k.h<=WALKIN.h[1]))no("h is "+olSay(k.h)+": a number of tiles from "+WALKIN.h[0]+" to "+WALKIN.h[1]);
   Object.keys(WALKLOOK).forEach(q=>{if(k[q]!==undefined&&WALKLOOK[q].indexOf(k[q])<0)no(q+" is "+olSay(k[q])+": one of "+WALKLOOK[q].map(v=>JSON.stringify(v)).join(", "));});
   ["awn","floor","inner","wood"].forEach(q=>{if(k[q]!==undefined&&!hex(k[q]))no(q+" is "+olSay(k[q])+", not #rrggbb");});
+  if(k.wide!==undefined&&k.wide!==1&&k.wide!==2)bad("wide is "+olSay(k.wide)+": its doorway is 1 square wide, or 2");
   if(k.doorway!==undefined){const q=k.doorway,of=["c","mark"],o=q&&typeof q==="object"&&!Array.isArray(q);
     if(!o)no("doorway is "+olSay(q)+": an object {c, mark}");
     else{const v=lent(q,of);if(v)no("its doorway only inherits its "+v+": each field is its own");
@@ -496,17 +507,19 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   const a=P[e],b=P[(e+1)%P.length];
   if(a[0]!==b[0]&&a[1]!==b[1]){no("side "+e+" runs along neither x nor y");return;}
   if(!ok)return;
-  const L=olWalkPlace(P,e,u0,p),R=new Set(L.room.map(key)),[t,d]=L.of(k.door[0]+0.5,k.door[1]+0.5);
+  const L=olWalkPlace(P,e,u0,p),R=new Set(L.room.map(key)),DS=olDoorsOf(k,L.out),TS=[];
   if(!L.block.every((q,i)=>olSegIn(P,q,L.block[(i+1)%4])))no("its walls stand out of the building");
-  if(Math.abs(d)>1e-9){no("its doorway ("+k.door+") is not a square whose middle side "+e+" runs through");return;}
-  if(t-0.5<WALKIN.jamb-1e-9||t+0.5>p.w-WALKIN.jamb+1e-9){no("its doorway ("+k.door+") stands nearer than "+WALKIN.jamb+" to the end of its front");return;}
+  for(const q of DS){const [t,d]=L.of(q[0]+0.5,q[1]+0.5);TS.push(t);
+    if(Math.abs(d)>1e-9){no("its doorway ("+q+") is not a square whose middle side "+e+" runs through");return;}
+    if(t-0.5<WALKIN.jamb-1e-9||t+0.5>p.w-WALKIN.jamb+1e-9){no("its doorway ("+q+") stands nearer than "+WALKIN.jamb+" to the end of its front");return;}}
+  const t=DS.length>1?(TS[0]+TS[1])/2:TS[0];   /* the middle of its doors */
   if(k.doorway&&typeof p.name==="string"&&p.name.length<=olNameRoom(p.w)){const [m,n]=olNameSpan(k,p.w,t-p.w/2),max=olNameRoom(n-m,WALKPORT);if(p.name.length>max)no("its name is "+p.name.length+" letters long, and beside its painted doorway a front "+p.w+" tiles wide has room for "+max);}
   const taken={},boxes=k.things.map(q=>[q.at[0],q.at[1],q.at[0]+(q.w||1)-1,q.at[1]+(q.d||1)-1]);
   k.things.forEach((q,i)=>{const out=olThingSquares(q).find(s=>!R.has(key(s)));if(out)no("thing "+i+", a "+q.kind+", stands on ("+out+"), which is not in the room");
     olThingSquares(q).forEach(s=>{taken[key(s)]=i;});
     for(let j=0;j<i;j++)if(Math.max(boxes[i][0]-boxes[j][2],boxes[j][0]-boxes[i][2],boxes[i][1]-boxes[j][3],boxes[j][1]-boxes[i][3])<2)no("things "+j+" and "+i+" have no clear square between them");});
-  const clear=s=>R.has(key(s))&&taken[key(s)]===undefined,inn=[k.door[0]-L.out[0],k.door[1]-L.out[1]],C=k.things.map((q,i)=>i).filter(i=>k.things[i].kind==="counter");
-  if(!clear(inn))no("the square inside its doors ("+inn+") is not clear");
+  const clear=s=>R.has(key(s))&&taken[key(s)]===undefined,ins=DS.map(q=>[q[0]-L.out[0],q[1]-L.out[1]]),inn=ins[0],C=k.things.map((q,i)=>i).filter(i=>k.things[i].kind==="counter");
+  ins.forEach(q=>{if(!clear(q))no("the square inside its doors ("+q+") is not clear");});
   if(C.length!==1){no("it has "+C.length+" counters, and a shop has one");return;}
   const c=boxes[C[0]],[x,y]=k.keeper,ax=x>=c[0]&&x<=c[2],ay=y>=c[1]&&y<=c[3];
   if(!((ax&&(y===c[1]-1||y===c[3]+1))||(ay&&(x===c[0]-1||x===c[2]+1))))no("its keeper ("+k.keeper+") does not stand beside the counter");
@@ -517,12 +530,12 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
 /* a copy of what it says that nothing changes after the edge */
 const olWalkCopy=k=>Object.freeze(Object.assign({},k,{door:Object.freeze(k.door.slice()),keeper:Object.freeze(k.keeper.slice()),things:Object.freeze(k.things.map(q=>Object.freeze(Object.assign({},q,{at:Object.freeze(q.at.slice())}))))},k.doorway?{doorway:Object.freeze(Object.assign({},k.doorway))}:{}));
 /* the shops walked into of an outline that is known good, each as every camera and the walking read it: which front and piece it is,
-   the piece's own `w`, `name`, `c`, `roof`, `rise`, its `walk`, where it lies (olWalkPlace), its `open` squares, the doorway first, the
+   the piece's own `w`, `name`, `c`, `roof`, `rise`, its `walk`, where it lies (olWalkPlace), its `doors` (the doorway's square, or its two), the squares its doors `swing` over, its `open` squares, the doorway first, the
    `shut` ones under its furniture, and `has(x,y)`, whether a square is one of either */
 function olWalks(o){const out=[];(Array.isArray(o.fronts)?o.fronts:[]).forEach((f,front)=>{let u=0;(f&&Array.isArray(f.pieces)?f.pieces:[]).forEach((p,piece)=>{const u0=u;u+=p&&typeof p.w==="number"?p.w:0;
     if(!p||p.kind!=="shop"||!p.walk||!olWalkDeep(p.walk.deep)||!olSquare(p.walk.door)||!Array.isArray(p.walk.things)||!p.walk.things.every(q=>q&&olSquare(q.at))||!o.pts[f.edge])return;
-    const L=olWalkPlace(o.pts,f.edge,u0,p),walk=olWalkCopy(Object.assign({keeper:p.walk.door},p.walk)),shut=[].concat(...walk.things.map(olThingSquares)),S=new Set(shut.map(String)),open=[walk.door].concat(L.room.filter(t=>!S.has(String(t)))),H=new Set(open.concat(shut).map(String));
-    out.push(Object.freeze({front,piece,edge:f.edge,u0,w:p.w,h:walk.h||o.h,name:p.name,c:p.c,roof:p.roof,rise:p.rise,walk,deep:walk.deep,door:walk.door,keeper:walk.keeper,things:walk.things,
+    const L=olWalkPlace(o.pts,f.edge,u0,p),walk=olWalkCopy(Object.assign({keeper:p.walk.door},p.walk)),shut=[].concat(...walk.things.map(olThingSquares)),S=new Set(shut.map(String)),doors=olDoorsOf(walk,L.out).map(q=>Object.freeze(q)),swing=olDoorSwing(walk,L.out).map(q=>Object.freeze(q)),open=doors.concat(L.room.filter(t=>!S.has(String(t)))),H=new Set(open.concat(shut).map(String));
+    out.push(Object.freeze({front,piece,edge:f.edge,u0,w:p.w,h:walk.h||o.h,name:p.name,c:p.c,roof:p.roof,rise:p.rise,walk,deep:walk.deep,door:walk.door,doors:Object.freeze(doors),swing:Object.freeze(swing),keeper:walk.keeper,things:walk.things,
       out:L.out,ring:L.ring,block:L.block,at:L.at,of:L.of,open:Object.freeze(open),shut:Object.freeze(shut),has:(x,y)=>H.has(x+","+y)}));});});return out;}
 /* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
    olCap     the colour the flat cameras and the map show its top in: a sloped roof's own colour where it gives one, else the cap
@@ -679,14 +692,14 @@ function outlineFaults(decl,defs,places,people){const F=[],say=(rule,at,msg)=>F.
       const post=new Set(WK.map(s=>String(s.keeper))),kept=ch=>{const w=own(people,id)?people[id]:null;return own(w,ch)&&!!w[ch]&&w[ch].floor===true;};   /* a shop's keeper, laid as a person on plain floor (WNPC, floor:true), stands on that one square */
       T.forEach(([x,y])=>{const ch=rows[y][x];if(ch!=="."&&!(post.has(x+","+y)&&kept(ch)))say("floor",at,"would stand on "+JSON.stringify(ch)+" at ("+x+","+y+"), and a building stands on plain floor only");});
       (places||[]).forEach(pl=>{if(pl&&pl.world===id&&T.some(t=>t[0]===pl.x&&t[1]===pl.y))say("floor",at,"would stand on "+pl.why+" at ("+pl.x+","+pl.y+")");});
-      WK.forEach(s=>{[1,2].forEach(k=>{const x=s.door[0]+s.out[0]*k,y=s.door[1]+s.out[1]*k,ch=rows[y]&&rows[y][x];   /* the two squares in front of a shop's doors: the ground they open over, and the one he comes from */
+      WK.forEach(s=>{olDoorFore(s).forEach(([x,y])=>{const ch=rows[y]&&rows[y][x];   /* the two squares in front of a shop's doors: the ground they open over, and the one he comes from */
         if(ch!=="."||T.some(t=>t[0]===x&&t[1]===y))say("front",at,"has a shop walked into by the square ("+s.door+"), and its doors open over ("+x+","+y+"), which is not plain floor");});});
       good.push({i,P,T,WK});});
     for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a],B=good[b],n=A.P.length,m=B.P.length;let hit=false;
       for(let i=0;i<n&&!hit;i++)for(let j=0;j<m&&!hit;j++)if(olCross(A.P[i],A.P[(i+1)%n],B.P[j],B.P[(j+1)%m]))hit=true;
       if(!hit)hit=A.P.some(p=>outlineIn(B.P,p[0],p[1],true))||B.P.some(p=>outlineIn(A.P,p[0],p[1],true));
       if(!hit)hit=A.T.some(t=>B.T.some(u=>u[0]===t[0]&&u[1]===t[1]));
-      [[A,B],[B,A]].forEach(([p,q])=>p.WK.forEach(s=>{if([1,2].some(k=>q.T.some(t=>t[0]===s.door[0]+s.out[0]*k&&t[1]===s.door[1]+s.out[1]*k)))say("front",id+"["+p.i+"]","has a shop walked into by the square ("+s.door+"), and "+id+"["+q.i+"] stands in front of its doors");}));
+      [[A,B],[B,A]].forEach(([p,q])=>p.WK.forEach(s=>{if(olDoorFore(s).some(([x,y])=>q.T.some(t=>t[0]===x&&t[1]===y)))say("front",id+"["+p.i+"]","has a shop walked into by the square ("+s.door+"), and "+id+"["+q.i+"] stands in front of its doors");}));
       if(hit)say("overlap",id+"["+A.i+"] and "+id+"["+B.i+"]","overlap");}});
   return F;}
 /* the tiles the game stands a person on that are known before any world is built; the full list (arrivals) is asked again at boot */
@@ -717,11 +730,11 @@ if(typeof OUTLINES!=="undefined"){const bad=outlineFaults(OUTLINES,WORLD_DEFS,ou
 const olAt=(id,x,y)=>{const A=OUTLAT[id];if(!A)return null;const i=A[x+","+y];return i===undefined?null:OUTL[id][i];};
 /* the shop walked into whose floor a square of a world is (its doorway and its furniture's squares too), or null */
 /* is this square the doorway of a shop walked into */
-const olDoorway=(id,x,y)=>{const s=olShopAt(id,x,y);return !!s&&s.door[0]===x&&s.door[1]===y;};
+const olDoorway=(id,x,y)=>{const s=olShopAt(id,x,y);return !!s&&s.doors.some(d=>d[0]===x&&d[1]===y);};
 const olShopAt=(id,x,y)=>{const L=OUTL[id];if(!L)return null;for(const o of L)for(const s of o.shops||[])if(s.has(x,y))return s;return null;};
-/* the squares a shop's doors need kept clear: the doorway and the two in front of it, said as outlinePlaces says a place, so no
+/* the squares a shop's doors need kept clear: the doorway and the two in front of it (olDoorFore), said as outlinePlaces says a place, so no
    structure and no parked motorbike is stood there. Nothing where no world lays such a shop */
-function olDoorPlaces(){const o=[];Object.keys(OUTL).forEach(id=>OUTL[id].forEach(b=>(b.shops||[]).forEach(s=>[0,1,2].forEach(k=>o.push({why:k?"the way to a shop's doors":"a shop's doorway",world:id,x:s.door[0]+s.out[0]*k,y:s.door[1]+s.out[1]*k})))));return o;}
+function olDoorPlaces(){const o=[];Object.keys(OUTL).forEach(id=>OUTL[id].forEach(b=>(b.shops||[]).forEach(s=>s.doors.concat(olDoorFore(s)).forEach(([x,y],k)=>o.push({why:k<s.doors.length?"a shop's doorway":"the way to a shop's doors",world:id,x,y})))));return o;}
 /* THE DOORS OF A SHOP WALKED INTO (mq-v400, 2026-12-25): what the game asks of them that is not drawing. The two leaves themselves,
    how they swing and how they wait for whoever is in the way: engine3d.js, grep "THE TWO LEAVES". Held by test/lib/walkin-doors.js.
      walkFolk()          everybody of this world they mind, each {x,y,fixed}, where he stands this frame, between two squares too: him,
@@ -731,22 +744,24 @@ function olDoorPlaces(){const o=[];Object.keys(OUTL).forEach(id=>OUTL[id].forEac
                          middle opens them: far enough that they stand open before even a dog, at 160 ms a square, comes to them. They
                          stay so until nobody is within WALKDOOR.stay for WALKDOOR.wait ms, so going to and fro over an edge flaps
                          nothing. One who stands still for good counts in the doorway alone (WALKDOOR.post), or a keeper beside them
-                         would hold them open all day; and he, riding, only while he is in the shop: they are shut to a motorbike
+                         would hold them open all day; and he, riding, only while he is in the shop: they are shut to a motorbike.
+                         Of a doorway two squares wide it is the nearer square, and WALKDOOR.long further: its leaves are twice as long, so they
+                         reach further along the walk and take longer to fold back
      walkRideStop(x,y)   whether he, riding, may not go onto this square of his world, as at a door: he is told to get off first. Every
                          square of a shop, but for a rider already in it (his world parked it there), who must be able to get out
-     walkBikeShuts(x,y)  whether the motorbike left on this square would stand where a shop's doors swing (the square in front of them)
+     walkBikeShuts(x,y)  whether the motorbike left on this square would stand where a shop's doors swing (the square in front of them; olDoorSwing)
                          or in its doorway; and, from outside, anywhere in the shop, so it is never rolled back in through them */
-const WALKDOOR=Object.freeze({near:2.7,stay:3.75,post:0.9,wait:600}),WALKDOORAT=new WeakMap();
+const WALKDOOR=Object.freeze({near:2.7,stay:3.75,post:0.9,wait:600,long:1.4}),WALKDOORAT=new WeakMap();
 function walkFolk(){const o=[{x:fx,y:fy}],at=q=>({x:q.fx===undefined?q.x:q.fx,y:q.fy===undefined?q.y:q.fy});
   (CW().npcs||[]).forEach(n=>{const p=at(n);p.fixed=!n.mv&&!n.go&&!wanders(n);o.push(p);});PEERS.forEach(p=>{if(p.w===world)o.push({x:p.x,y:p.y});});
   if(world===AW("dog"))o.push(at(DOG));if(world===AW("cat"))o.push(at(CAT));CRIT.forEach(c=>{if(c.world===world&&(isDog(c)||isCat(c)))o.push(at(c));});return o;}
-function walkDoorWant(s){const A=WALKDOORAT.get(s)||{open:false,t:0},now=performance.now(),far=A.open?WALKDOOR.stay:WALKDOOR.near,out=bikeRidden()&&!s.has(px,py);
-  if(walkFolk().some((p,i)=>!(out&&!i)&&Math.hypot(p.x-s.door[0],p.y-s.door[1])<=(p.fixed?WALKDOOR.post:far))){A.open=true;A.t=now;}
+function walkDoorWant(s){const A=WALKDOORAT.get(s)||{open:false,t:0},now=performance.now(),far=(A.open?WALKDOOR.stay:WALKDOOR.near)+(s.doors.length>1?WALKDOOR.long:0),out=bikeRidden()&&!s.has(px,py);
+  if(walkFolk().some((p,i)=>!(out&&!i)&&s.doors.some(d=>Math.hypot(p.x-d[0],p.y-d[1])<=(p.fixed?WALKDOOR.post:far)))){A.open=true;A.t=now;}
   else if(A.open&&now-A.t>WALKDOOR.wait)A.open=false;
   WALKDOORAT.set(s,A);return A.open;}
 function walkRideStop(x,y){const s=olShopAt(world,x,y);return !!s&&!s.has(px,py);}
 function walkBikeShuts(x,y){const s=olShopAt(world,x,y);if(s)return olDoorway(world,x,y)||!s.has(px,py);
-  return (OUTL[world]||[]).some(o=>(o.shops||[]).some(q=>q.door[0]+q.out[0]===x&&q.door[1]+q.out[1]===y));}
+  return (OUTL[world]||[]).some(o=>(o.shops||[]).some(q=>q.swing.some(d=>d[0]===x&&d[1]===y)));}
 /* AND AGAIN AT BOOT, with every place the game stands a person on (arrivals): a door that lands in a building is told */
 function outlineAudit(){const out=[];if(!Object.keys(OUTL).length)return out;
   arrivals().forEach(a=>{if(olAt(a.world,a.x,a.y))out.push(a.why+" stands the player inside a building at "+a.world+" ("+a.x+","+a.y+")");});
@@ -1018,7 +1033,8 @@ function structFaults(decl,defs,places,outl,lib){const F=[],say=(rule,at,msg)=>F
         if(pl)say("shut",at,"would shut "+pl.why+" at ("+x+","+y+")");
         if(floorOk&&ch!==".")say("floor",at,"would shut ("+x+","+y+"), which is "+JSON.stringify(ch)+", not plain floor");});
       if(fn.at!=="ground"){const wy=structWays(e,foot,rows,shut);
-        if(wy.had&&!wy.open)say("shut",at,"shuts every way through it: "+wy.had+" line(s) of tiles crossed it from its front to its back, and it leaves none of them open");}
+        if(wy.had&&!wy.open)say("shut",at,"shuts every way through it: "+wy.had+" line(s) of tiles crossed it from its front to its back, and it leaves none of them open");
+        else if(wy.open<wy.had&&typeof fn.whole==="function"&&fn.whole(e.set))say("shut",at,"leaves "+wy.open+" of the "+wy.had+" lines of tiles through it open, and one of this width leaves every one: it stands with its middle on a whole tile, across and deep, and is no more than half a tile deep");}   /* mq-v413: a shape may say that every way through it stays open (`whole`) */
       good.push({i,e,fn,foot,shut,joined,piers:joined?structShut(parts.filter(p=>p.part!=="join"),W,H,structStand(rows)):shut,over:[foot].concat(...ends.map(q=>q?q.boxes:[])),open:[].concat(...ends.map(q=>q&&!q.end?q.boxes:[]))});});
     const cross=(A,B)=>Math.min(A[2],B[2])-Math.max(A[0],B[0])>1e-9&&Math.min(A[3],B[3])-Math.max(A[1],B[1])>1e-9;
     for(let a=0;a<good.length;a++)for(let b=a+1;b<good.length;b++){const A=good[a],B=good[b],at=id+"["+A.i+"] and "+id+"["+B.i+"]";
@@ -2669,12 +2685,17 @@ function sanitizeSave(s){
     Object.keys(v).slice(0,32).forEach(pk=>{if(typeof v[pk]==="string")o[String(pk).slice(0,32)]=v[pk].slice(0,32);});
     if(String(k).length<=IDLEN)bl[String(k)]=o;});   /* #269: whole or not at all — a cut id is some other lot's */
   const cb=crewKeep(s.cb);
+  /* the place you stood in, whole or not at all (IDLEN) — and never a name every object already
+     answers to: WORLDS["constructor"] is Object's own, and Continue stopped the game at the title on it.
+     Cut to twelve letters, the longer such names were defused by accident; kept whole, they are refused. */
+  const w=(typeof s.w==="string"&&s.w&&s.w.length<=IDLEN&&!(s.w in Object.prototype))?s.w:PL.home;
+  /* THE SQUARE YOU STOOD ON is held to the place it is in (mq-v413): both numbers were cut at 63, so in a place
+     wider or deeper than 64 squares you woke somewhere else, or at home when that was a wall. Now they go as far as
+     that place's own last square, and to 63 where it is smaller, as they always did; a place this game does not have
+     is measured as home, where Continue then puts you. A number past the last square is still brought back to it. */
+  const far=k=>{const W0=WORLDS[w]||WORLDS[PL.home],v=W0&&W0[k];return Number.isInteger(v)&&v>64?v-1:63;};
   return{n,c:str2(s.c,24,""),lk,xp:num(s.xp,0,999,0),he:num(s.he,0,3,3),d,
-    px:num(s.px,0,63,10),py:num(s.py,0,63,11),tr:num(s.tr,0,9999,0),fq:num(s.fq,0,3,0),
-    /* #269: the place you stood in, whole or not at all (IDLEN) — and never a name every object already
-       answers to: WORLDS["constructor"] is Object's own, and Continue stopped the game at the title on it.
-       Cut to twelve letters, the longer such names were defused by accident; kept whole, they are refused. */
-    w:(typeof s.w==="string"&&s.w&&s.w.length<=IDLEN&&!(s.w in Object.prototype))?s.w:PL.home,
+    px:num(s.px,0,far("W"),10),py:num(s.py,0,far("H"),11),tr:num(s.tr,0,9999,0),fq:num(s.fq,0,3,0),w,
     wr:wearIn("wr"),wc:wearIn("wc"),qa,cs:num(s.cs,0,32,0),mk,so,hd,bl,
     v:s.v===undefined?undefined:num(s.v,0,99,0),
     /* hairV must survive the wash. It is the field that records what "long" MEANS (#132), and
@@ -7885,7 +7906,7 @@ function stepWay(){const four=worldDir(heldFour());if(!DIAGS[held]||!diagNow())r
   const d=worldDir(held);if(diagMay(...DIAGS[d]))return d;
   const other=d.replace(four,""),at=k=>[px+DIRS[k][0],py+DIRS[k][1]],shut=k=>isSolid(...at(k))||bikeInWay(...at(k))||(!!bikeRidden()&&walkRideStop(...at(k)));   /* a rider slides on past the doors of a shop walked into, which are shut to him, as past any door (2026-12-25) */
   if(shut(other))return four;
-  if(!shut(four)&&!bikeRidden()){const a=olDoorway(world,...at(four)),b=olDoorway(world,...at(other));if(a!==b)return a?four:other;}   /* past the doorway of a shop walked into the diagonal takes him in, not along the wall (2026-12-25): it is one square wide between two walls, so no diagonal step crosses it */
+  if(!shut(four)&&!bikeRidden()){const a=olDoorway(world,...at(four)),b=olDoorway(world,...at(other));if(a!==b)return a?four:other;}   /* past the doorway of a shop walked into the diagonal takes him in, not along the wall (2026-12-25): between its walls no diagonal step enters it from the side; from one square in front of a doorway two wide to the other square of it, one does, as over any open floor */
   return shut(four)||(leadsOff(...at(four))&&!leadsOff(...at(other)))?other:four;}   /* sliding past a door is not asking for it: one key alone, or no other way open, still goes in */
 /* One quarter-turn of the camera, as a rename of the four directions, and of the four diagonals. */
 const TURN={up:"left",left:"down",down:"right",right:"up",upleft:"downleft",downleft:"downright",downright:"upright",upright:"upleft"};
