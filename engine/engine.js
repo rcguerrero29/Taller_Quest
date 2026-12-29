@@ -456,13 +456,14 @@ const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps"]),windo
    `line` and `say` how many letters a line of its label and its sentence may have; `back`, `out` and `over` how far it reaches behind the side, in front
    of it and over its height. Measured on the glass front as it is drawn
    (2026-12-29): 4.3 is the lowest, by tenths, at which its name stands 0.39 tall between the awning and the band; 1.4 the nearest, by tenths, that leaves a
-   window a third of a tile wide between its door and its wall (goods fit from 1.25); it reaches 1.4 back, 0.915 out and 0.06 over. The arched front's
-   `over`, and whether it stays within `back` and `out`, are first values, to be measured once it is drawn */
+   window a third of a tile wide between its door and its wall (goods fit from 1.25); it reaches 1.4 back, 0.915 out and 0.06 over. The arched front:
+   3.8 is the lowest, by tenths, at which a name of capitals stands 0.39 tall under its eave (0.44; 0.36 at 3.7), whatever its roof's rise; 0.6, as a shop walked into has it, holds
+   the pier beside its door from 0.3 up; it reaches 1.4 back, 0.773 out, and 0.266 over its height and its rise together, which is what `over` counts from under tiles */
 const SOONKEYS=Object.freeze(["door","goods","deep","h","windows","top","awn","wood","board"]);
 const SOONGOODS=Object.freeze(["beauty","clothes"]);
 const SOONLOOK=Object.freeze({arches:"tiles",glass:"flat"});
-const SOONFRONT=Object.freeze({most:WALKIN.h[1],low:Object.freeze({arches:SHOPFRONT.h,glass:4.3}),jamb:Object.freeze({arches:WALKIN.jamb,glass:1.4}),line:14,say:100,
-  back:1.4,out:0.92,over:Object.freeze({arches:0.42,glass:0.06})});
+const SOONFRONT=Object.freeze({most:WALKIN.h[1],low:Object.freeze({arches:3.8,glass:4.3}),jamb:Object.freeze({arches:WALKIN.jamb,glass:1.4}),line:14,say:100,
+  back:1.4,out:0.92,over:Object.freeze({arches:0.27,glass:0.06})});
 const WALKPORT=Object.freeze({side:0.852,out:0.48,small:0.275,spare:0.3,marks:Object.freeze(["key","stamp","brush","book","hammer","wrench","gate"])});
 /* where along its front the name of a shop walked into goes, from one end to the other, counted from the front's middle: all of it; or, with a painted
    doorway, whose doors have their middle at `x`, the longer of the two stretches beside it */
