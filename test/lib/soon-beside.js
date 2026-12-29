@@ -60,6 +60,10 @@ function askRow(a) { const { E, F, say, looker, planes } = a, N = 'F5 · beside 
       const spots = f.pieces.map(p => { const q = [u, u + p.w]; u += p.w; return q; }), shop = p => p && p.kind === 'shop';
       f.pieces.forEach((p, pi) => { const [u0, u1] = spots[pi], mid = at((u0 + u1) / 2), put = seenFrom(mid, out), open = p => p[1] > 6.5 || ![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => E.outlineIn(o.pts, mid[0] + p[0] * out[1] + p[2] * out[0] + i, mid[1] - p[0] * out[0] + p[2] * out[1] + j)),   /* an eye in the open: in no building and no front, whose furthest is 0.92 out */
           W = p.w / 2, me = fi + '.' + pi, here = () => T.filter(t => t.kind !== 'glass').map(t => ({ v: t.v.map(put), c: t.c, who: t.who, kind: t.kind })).filter(t => over(t, W + 3) && t.v.some(q => q[2] > -3)); 
+        /* the building's own wall is whole beside a front, from the ground to its head; and where it keeps its ledge, that runs from one end of the stretch to the other */
+        if (p.kind === 'wall' && f.pieces.some(q => q.soon)) { const L = here(), wall = looker(L.filter(t => t.who === 'building')), trim = looker(L.filter(t => t.who === 'trim')), gone = [], X = steps(-W + 0.03, W - 0.03, 0.06); X.forEach(x => steps(0.07, o.h - 0.07, 0.17).forEach(y => { if (!wall([x, y, 0.05], [x, y, -0.05]).length) gone.push([x, y]); }));
+          some(F, at0, gone, q => 'the building\'s own wall has a hole in it beside a front that opens soon, ' + f2(q[0]) + ' from the middle of the stretch ' + p.w + ' wide and ' + f2(q[1]) + ' up');
+          if (!([f.pieces[pi - 1], f.pieces[pi + 1]].every(shop) && p.w <= NEAR)) some(F, at0, X.filter(x => !trim([x, o.h - 0.04, 1], [x, o.h - 0.04, 0.001]).length).map(x => [x]), q => 'the ledge has a gap in the stretch of wall ' + p.w + ' wide, ' + f2(q[0]) + ' from its middle'); }
         /* a strip of plain wall between two shops, one of them opening soon: nothing of the building's trim stands out of it, where it is a square wide or less; and a wider one has its ledge */
         const by = [f.pieces[pi - 1], f.pieces[pi + 1]], soon = by.some(q => q && q.soon);
         if (p.kind === 'wall' && soon) { const L = here(), see = looker(L), box = [[-W + 0.002, W - 0.002], [0.02, o.h - 0.005], [0.012, 1.5]], S = L.filter(t => t.who === 'trim').map(t => [t, inBox(t.v, box), normal(t.v)]).filter(q => q[1] && q[2]), hit = S.map(([t, P, m]) => shows(see, P, m, open)).filter(Boolean);
@@ -114,5 +118,6 @@ module.exports = { askRow, askTops, SCENES };
    cut off low; the arched front 0.1 wider than its piece at either end.
    F6: structTop told the first shop's height, the building's own, nothing for what stands over the height, and asked over the first shop's ground; olSoonTop without its rise, and 0.1
    too high; in engine3d.js, t3TileTop told the building's own height, asked a square further back, and asked only where the middle of a square is the front's.
-   Not asked by F5: two fronts that both end at one inside corner. No rule refuses them, and each would stand in the other's first 0.26 and more. And the first shop's feet and roof
+   By a second reader, the same day: the building's own wall opened 0.2 past each end of a front; the ledge stopped 0.3 short of a front.
+   Not asked by F5: two shops that both end at one inside corner, one of them opening soon: a rule refuses them now (R1 in soon.js asks it). And the first shop's feet and roof
    tiles, which reach up to 0.08 past its ends over a front that touches it, as they do over anything there. */

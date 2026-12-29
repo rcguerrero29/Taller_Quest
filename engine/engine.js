@@ -363,7 +363,7 @@ const olSignAbc=()=>[...SHOPFRONT.abc,...Object.keys(SHOPFRONT.marked)],olNameRo
 const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,PORTALMINH=2,FRONTFIT=1e-6;
 /* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height; `read` is given what each piece that opens soon
    was read as (olSoonRead), so whoever keeps it afterwards keeps what was judged */
-function olFrontFaults(F,P,h,say,at,roof,read=new Map()){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],r3=v=>Math.round(v*1000)/1000;
+function olFrontFaults(F,P,h,say,at,roof,read=new Map()){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],aprons=[],r3=v=>Math.round(v*1000)/1000;
   if(!Array.isArray(F)){say("front",at,"fronts is "+olSay(F)+", and fronts are a list");return;}
   F.forEach((f,k)=>{const fa="front "+k;
     if(!f||typeof f!=="object"||Array.isArray(f)){say("front",at,fa+" is "+olSay(f)+", and a front is an object");return;}
@@ -407,6 +407,11 @@ function olFrontFaults(F,P,h,say,at,roof,read=new Map()){const n=P.length,hex=v=
         if(!room&&!kept)say("front",at,pa+" is a shop, and the building is not "+back+" tiles deep behind the whole of it: its room would stand out of the back");
         if(rooms.some(R=>meet(R)||Q.some(q=>outlineIn(R,q[0],q[1],true))))say("front",at,pa+" is a shop, and its room would stand in the room of another shop of this building");
         rooms.push(Q);
+        /* and the ground before it, as far as it stands out: at an inside corner two of them would stand in one another. Asked where one of the two opens soon */
+        const A=[[0,0.05],[w,0.05],[w,1],[0,1]].map(([t,d])=>[a[0]+ux*(u0+t)-sg*uy*d*(d<1?1:SOONFRONT.out),a[1]+uy*(u0+t)+sg*ux*d*(d<1?1:SOONFRONT.out)]),
+          near=R=>R.A.some((p,j)=>outlineIn(A,p[0],p[1],true)||outlineIn(R.A,A[j][0],A[j][1],true)||A.some((q,m)=>olCross(p,R.A[(j+1)%4],q,A[(m+1)%4])));
+        if(aprons.some(R=>R.k!==k&&(R.soon||soon)&&near(R)))say("front",at,pa+" is a shop, and its front would stand in the front of another shop round the corner");
+        aprons.push({A,k,soon:!!soon});
         if(roof&&roof.kind==="flat"&&roof.ledge!==undefined)say("front",at,pa+" is a shop, with a roof of its own, and the building's roof says a ledge, which would run across it");
         const top=typeof p.rise==="number"?Math.floor((SHOPFRONT.low+SHOPFRONT.climb*p.rise)*100)/100:NaN;   /* the shop's tiles stand this far over the building's roof where its low wall is */
         if(p.walk===undefined&&!soon&&roof&&roof.kind==="flat"&&typeof roof.wall==="number"&&roof.wall>top)say("front",at,pa+" is a shop whose roof rises "+p.rise+", and the building's low wall, "+roof.wall+" high, would stand through its tiles: "+top+" or less");
@@ -602,8 +607,8 @@ function olSoonFaults(P,e,u0,p,h,roof,pa,say,at,r=olSoonRead(p)){const no=m=>say
     if(top==="flat"&&p.rise!==undefined)no("it says rise, and a flat top has none");
     if(k.h!==undefined&&!(typeof k.h==="number"&&k.h>=low&&k.h<=SOONFRONT.most))no("h is "+show(k.h)+": a number of tiles from "+low+" to "+SOONFRONT.most);
     /* how it fits its building: the front's own height, said or its building's; and the building's low wall, which goes on behind it */
-    const tall=typeof h==="number"&&isFinite(h),own=k.h===undefined,H=own?h:k.h,flat=!!roof&&roof.kind==="flat"&&typeof roof.wall==="number",up=SOONFRONT.clear[look],
-      need=flat&&tall?Math.ceil((h+roof.wall-up[0]-(up[1]?p.rise*up[1]:0))*100-1e-6)/100:NaN;
+    const tall=typeof h==="number"&&isFinite(h),own=k.h===undefined,H=own?h:k.h,flat=!!roof&&roof.kind==="flat"&&typeof roof.wall==="number"&&roof.wall<=OLROOF.flat.wall[1],rise=typeof p.rise==="number"&&p.rise>=OLFRONT.shop.num.rise[0]?p.rise:NaN,up=SOONFRONT.clear[look],
+      need=flat&&tall?Math.ceil((h+roof.wall-up[0]-(up[1]?rise*up[1]:0))*100-1e-6)/100:NaN;
     if(tall&&typeof H==="number"&&H>=low&&(own||H<=SOONFRONT.most)){if(H<h)no("its front is "+H+" tall, and its building "+h+": it is as tall or taller");
       else if(H<need)no("the building's low wall, "+roof.wall+" high, would stand through its roof: h of "+need+" or more");}
     else if(tall&&own)no("its front is "+h+" tall, and with "+look+" it needs "+low+" or more");
