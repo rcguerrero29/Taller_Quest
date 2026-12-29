@@ -124,5 +124,7 @@ module.exports = { askRow, askTops, SCENES };
    F6: structTop told the first shop's height, the building's own, nothing for what stands over the height, and asked over the first shop's ground; olSoonTop without its rise, and 0.1
    too high; in engine3d.js, t3TileTop told the building's own height, asked a square further back, and asked only where the middle of a square is the front's.
    By a second reader, the same day: the building's own wall opened 0.2 past each end of a front; the ledge stopped 0.3 short of a front.
-   Not asked by F5: two shops that both end at one inside corner, one of them opening soon: a rule refuses them now (R1 in soon.js asks it). And the first shop's feet and roof
+   F5, before an inside corner: the corner not asked at the start of a side, and not at its end; every corner taken for one; a strip of any width bare; one piece of wall counted and not
+   the stretch; the band kept there; the tiles kept there.
+   Not asked by F5: two shops that both end at one inside corner, one of them opening soon, or a gate or the like there: rules refuse them now (R1 in soon.js asks it). And the first shop's feet and roof
    tiles, which reach up to 0.08 past its ends over a front that touches it, as they do over anything there. */

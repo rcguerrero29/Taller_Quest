@@ -548,6 +548,11 @@ if (require.main === module) (async () => {
    twice; the ground of two shops 2 deep whatever is said; the first shop's depth rule asked too; a glass front's name by the front and not its board, an arched one's by a board, either's
    by the first shop's rule; the board 0.25 short of the ends. R3: control characters not asked; new lines and nulls alone; no separators; every letter but plain ones refused; and, by a second reader, asked of one language only. R1's low
    wall, in engine3d.js: the flat top 0.06 lower, and 0.09 higher; the tiles' rise a fifth less.
+   ROUND AN INSIDE CORNER, ON A TALL BUILDING, AND WHAT CANNOT BE SHOWN. R1 and R2, in engine.js. The corner: not asked; asked at one end of a side alone, and at the other; only of a wall
+   listed later; at outside corners too; with the ring read one way only; the front, and what stands round the corner, asked to 0.6 and to 1; a gate alone asked; shops too, which are told
+   already; any shop's end, and not only one that opens soon. The tall building: let by; asked only where the front says its height, and only where it does not; the low wall's sentence said
+   where no height would do; either asked from 6 on, and not over it. A value that cannot be shown: olSay as it was; nothing read beforehand; the low wall, the rise and the name each left
+   out of that; the pack itself written on, and not a copy.
    ITS GROUND AND ITS SHUT DOORS (R1's two squares, G1, G2, B1, B2, B3, O1): at the foot of soon-door.js, which asks their plain-node halves.
    WHAT STANDS BESIDE IT AND OVER IT (F5, F6): at the foot of soon-beside.js. F9, asked since to 0.004 of an awning's front face and not to 0.04: a slit 0.04 wide in its end, beside that face.
    And of the check: a sentence dropped from the list. A space moved in the engine's text turns nothing red.
