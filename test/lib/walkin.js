@@ -48,7 +48,7 @@ const notKnown = (E, B, o) => { const [now, was] = [E, B].map(q => q.outlineFaul
 const second = (o, w) => [w.door[0] + 1, w.door[1]], WIDE = Object.assign({}, WALK, { wide: 2 });
 /* a quarter turn of the whole world, k times: a point (x,y) to (N-y,x), a square to the square it lies on */
 const pt = ([x, y], k) => k ? pt([N - y, x], k - 1) : [x, y], sq = ([x, y], k) => k ? sq([N - 1 - y, x], k - 1) : [x, y];
-function turned(o, k) { const b = clone(o); b.pts = b.pts.map(p => pt(p, k)); b.fronts.forEach(f => f.pieces.forEach(p => { const w = p.walk; if (!w) return; w.door = (w.wide === 2 ? [w.door, second(o, w)] : [w.door]).map(q => sq(q, k)).sort((a, b) => a[0] + a[1] - b[0] - b[1])[0]; w.keeper = sq(w.keeper, k);
+function turned(o, k) { const b = clone(o); b.pts = b.pts.map(p => pt(p, k)); b.fronts.forEach(f => f.pieces.forEach(p => { if (p.soon) p.soon.door = sq(p.soon.door, k); const w = p.walk; if (!w) return; w.door = (w.wide === 2 ? [w.door, second(o, w)] : [w.door]).map(q => sq(q, k)).sort((a, b) => a[0] + a[1] - b[0] - b[1])[0]; w.keeper = sq(w.keeper, k);
   w.things.forEach(q => { for (let j = 0; j < k; j++) { const W = q.w || 1, D = q.d || 1; q.at = [N - 1 - (q.at[1] + D - 1), q.at[0]]; q.w = D; q.d = W; } }); })); return b; }
 /* the same building, its ring written the other way round */
 function backward(o) { const b = clone(o), n = b.pts.length; b.pts.reverse(); b.fronts.forEach(f => { f.edge = (2 * n - 2 - f.edge) % n; f.pieces.reverse(); }); return b; }
@@ -63,7 +63,7 @@ function loadEngine(read, label) {
   const e = read('engine/engine.js'), e3 = read('engine/engine3d.js'), ctx = vm.createContext({ console });
   vm.runInContext(parts.threeText(), ctx, { filename: 'vendor/three.min.js' });
   const helpers = ['const hex2rgb=', 'const rgb2hex=', 'const mixHex=', 'const shadeHex='].map(s => line(e, s)).join('\n');
-  const names = ['outlineFaults', 'outlineIn', 'olWalks', 'olWalkPlace', 'olWalkCopy', 'WALKIN', 'WALKKEYS', 'WALKTHING', 'WALKGOODS', 'WALKHOLDS', 'WALKLOOK', 'WALKPORT', 'SHOPG', 'OUTLINEG', 'SHOPFRONT', 't3Outlines', 't3WalkIns', 't3WalkAt', 't3WalkCut', 't3WalkRuns', 't3WalkFront', 't3WalkRoom', 't3WalkThings', 'T3WALKGOODS', 'T3WALKWARES', 'T3WALKWEAR', 'T3WALKWEAROF', 'T3WALKOF', 'T3WALKLAID', 't3WalkThingSee', 't3WalkHull', 't3WalkTop', 't3WalkDoors', 't3WalkDoorTick', 't3WalkDoorX', 't3WalkSee', 't3BakeParts', 'T3ABC', 'shadeHex', 'structTop'];
+  const names = ['outlineFaults', 'outlineIn', 'olWalks', 'olWalkPlace', 'olWalkCopy', 'WALKIN', 'WALKKEYS', 'WALKTHING', 'WALKGOODS', 'WALKHOLDS', 'WALKLOOK', 'WALKPORT', 'SOONKEYS', 'SOONGOODS', 'SOONLOOK', 'SOONFRONT', 'olSoonFaults', 'olSoonOf', 'olSoons', 'olSoonCopy', 'soonsOf', 'SHOPG', 'OUTLINEG', 'SHOPFRONT', 't3Outlines', 't3WalkIns', 't3WalkAt', 't3WalkCut', 't3WalkRuns', 't3WalkFront', 't3WalkRoom', 't3WalkThings', 'T3WALKGOODS', 'T3WALKWARES', 'T3WALKWEAR', 'T3WALKWEAROF', 'T3WALKOF', 'T3WALKLAID', 't3WalkThingSee', 't3WalkHull', 't3WalkTop', 't3WalkDoors', 't3WalkDoorTick', 't3WalkDoorX', 't3WalkSee', 't3BakeParts', 'T3ABC', 'shadeHex', 'structTop'];
   const code = '(function(tc,T3){const tintCol=null,tintDark=false;let world="t",AT=[0,0];const OUTL={};const T3GHOST=0.68;const t3Note=()=>{};const focusTile=()=>AT;const walkDoorWant=()=>false;\n' + helpers + '\n' + parts.cutBuilder(e3, label + "'s engine3d.js").code + '\n' + cut(e, 'const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' +
     cut(e, 'const STRUCTCREST=', '/* whether any of a straight line on the ground') + '\n' +
     cut(e3, '/* THE BUILDINGS FROM OUTLINES (engine.js', '\nfunction t3Build(') + '\n;return {OUTL,stand:p=>{AT=p;},' + names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
@@ -311,7 +311,7 @@ async function walkinCheck({ browser, file, boot, node, only, ready, base = 'ori
   if (say.length) console.log('  COUNT-ONLY: a shop walked into: ' + say.join('; '));
   return F;
 }
-module.exports = Object.assign(walkinCheck, { building, WALK, WIDE, turned, backward, stand, loadEngine, openPage, HANDOPEN, HANDSHUT, ROWS });
+module.exports = Object.assign(walkinCheck, { building, WALK, WIDE, turned, backward, stand, loadEngine, openPage, HANDOPEN, HANDSHUT, ROWS, pt, sq, fromTree, fromGit });
 
 if (require.main === module && process.argv[2] === '--huge') hugeKid(loadEngine(fromTree, 'this tree'), +process.argv[3] || 0);
 else if (require.main === module) (async () => {

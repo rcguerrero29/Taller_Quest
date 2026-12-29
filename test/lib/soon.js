@@ -1,0 +1,187 @@
+'use strict';
+/* A SHOP THAT OPENS SOON — the check (engine/engine.js, grep "A SHOP THAT OPENS SOON").
+   Run alone: `node test/lib/soon.js [--node] [--ready] [--index <shell>] [--base <ref>] [--only rules,ground,front,goods,label,door,see,off]`.
+   Every sentence it will ever ask is in SENTENCES, below, with its lane, its half (plain node, a page, or both) and the slice of the
+   work that writes it; two more are held by checks of their own and named there. The words are the sentences' own, so they are not
+   said again here.
+
+   A SENTENCE NOBODY HAS WRITTEN IS A FAULT, NOT YET, and so is a rule of the table nobody has built: the run is red until there is none,
+   so none can be forgotten. `--ready` asks the written ones alone, for the days the front is being built: it says aloud, one by one,
+   what is NOT YET and how many, and is red only for what is written and wrong. The build check must run it WITHOUT `--ready`.
+   Each rule is asked for its whole message, and that nothing else is named beside it. */
+const path = require('path'), fs = require('fs'), vm = require('vm');
+const walkin = require('./walkin.js'), parts = require('./parts.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
+const LANES = ['rules', 'ground', 'front', 'goods', 'label', 'door', 'see', 'off'];
+
+/* ── the check's own two fronts, one of each look, in the middle of the south side of walkin.js's building: 7.75 wide from x 8, the door at (12,14) ── */
+const GLASS = { kind: 'shop', w: 7.75, name: 'PRIMERA', c: '#E6BD8E', soon: { door: [12, 14], goods: 'beauty', windows: 'glass', top: 'flat', deep: 5.5, h: 4.9, awn: '#3B3835', wood: '#2B2825', board: '#5A2F45' } };
+const ARCHES = { kind: 'shop', w: 7.75, rise: 0.6, name: 'SEGUNDA', c: '#FFE7C6', roof: '#A67B58', soon: { door: [12, 14], goods: 'clothes', h: 4.6, awn: '#33363B' } };
+const fronted = p => { const b = building(null); b.roof.wall = 0.3; b.fronts[0].pieces = [{ kind: 'wall', w: 3 }, clone(p), { kind: 'wall', w: 3.25 }]; return b; };
+const ask = (E, o, rows) => E.outlineFaults({ t: [o].flat() }, { t: rows || ROWS }, []);
+/* one call, stopped if it does not come back: a size counted out square by square would never end, and a check that never ends is no red */
+const timed = f => vm.runInNewContext('f()', { f }, { timeout: 20000 });
+
+/* ── R1 · each rule on its own plant: [what is wrong, the change to a good front, the whole of what is named]. `<P>` as in the messages ── */
+const P_ = 'front 0 piece 1 is a shop that opens soon, and ', HERE = 'front 0 piece 1 ';
+const on = base => f => () => { const b = fronted(base), p = b.fronts[0].pieces[1]; const r = f(p.soon, p, b); return r || b; }, G = on(GLASS), A = on(ARCHES);
+const UNREAD = '<P>soon cannot be read as it is written: each field is a plain value of its own', thrower = () => { throw new Error('read'); };
+const getter = (o, k, get) => { delete o[k]; Object.defineProperty(o, k, { enumerable: true, configurable: true, get }); };
+/* `E` is asked for the numbers still to be measured (the glass front's), so there is one of each and it is the engine's; those that are settled are written out */
+const rules = E => { const M = E.SOONFRONT || { jamb: { glass: 1.4 }, low: { glass: 4.3 } }, J = M.jamb.glass, LO = M.low.glass; return [
+  ...[['3', 3], ['1e+300', 1e300], ['null', null], ['true', true], ['"yes"', 'yes'], ['[]', []], ['[12,14]', [12, 14]], ['NaN', NaN]].map(([w, v]) => ['soon is ' + w, A((k, p) => { p.soon = v; }), '<P>soon is ' + w + ': it is an object']),
+  ['a field it does not have', A(k => { k.size = 2; }), '<P>soon says "size", which it does not have'], ['a field by a name every object has', A(k => { k.constructor = 1; }), '<P>soon says "constructor", which it does not have'],
+  ['a field that is there and says nothing', A(k => { k.size = undefined; }), '<P>soon says "size", which it does not have'],
+  ['a label of its own', A(k => { k.label = 2; }), '<P>soon says "label": its label is as wide as its doors, and no front chooses its size'],
+  ['wide', A(k => { k.wide = 2; }), '<P>soon says "wide": its doors are 1 square wide'], ['doors', A(k => { k.doors = 1.5; }), '<P>soon says "doors": its doors are 1 square wide'], ['slant', A(k => { k.slant = 0.1; }), '<P>soon says "slant": its label is straight'],
+  ['a door it only inherits', A((k, p) => { const { door, ...own } = k; p.soon = Object.assign(Object.create({ door }), own); }), '<P>soon only inherits its door: each field is its own'],
+  ['a colour it only inherits', A((k, p) => { p.soon = Object.assign(Object.create({ awn: '#112233' }), { door: k.door, goods: k.goods }); }), '<P>soon only inherits its awn: each field is its own'],
+  /* what cannot be read is refused and never an error */
+  ['a door that throws when it is read', A(k => getter(k, 'door', thrower)), UNREAD], ['a top that throws when it is read', G(k => getter(k, 'top', thrower)), UNREAD], ['a height worked out when it is read', A(k => getter(k, 'h', () => 4.6)), UNREAD],
+  ['a soon that throws when it is read', A((k, p) => getter(p, 'soon', thrower)), UNREAD], ['a soon its piece only inherits', A((k, p, b) => { const { soon, ...own } = p; b.fronts[0].pieces[1] = Object.assign(Object.create({ soon }), own); }), UNREAD],
+  ['a door inherited that throws', A((k, p) => { const o = {}; getter(o, 'door', thrower); p.soon = Object.assign(Object.create(o), { goods: 'clothes' }); }), UNREAD],
+  ['goods that cannot be shown', A(k => { k.goods = Object.create(null); }), UNREAD], ['a soon that answers nothing', A((k, p) => { p.soon = new Proxy({}, { ownKeys: thrower, get: thrower, has: thrower, getOwnPropertyDescriptor: thrower }); }), UNREAD],
+  ['walk beside soon', () => { const b = building(WALK); b.fronts[0].pieces[1].soon = clone(ARCHES.soon); return b; }, HERE + 'says both walk and soon: a shop is walked into or opens soon, never both'],
+  ['soon on an arch', () => { const b = building(null); b.fronts[0].pieces = [{ kind: 'arch', w: 4, soon: clone(ARCHES.soon) }, { kind: 'wall', w: 10 }]; return b; }, 'front 0 piece 0 says "soon", which an arch does not have'],
+  /* the door */
+  ...[['undefined', undefined], ['null', null], ['[12.5,14]', [12.5, 14]], ['[12]', [12]], ['[12,14,1]', [12, 14, 1]], ['[1e+300,14]', [1e300, 14]], ['"12,14"', '12,14'], ['[object Object]', {}]].map(([w, v]) => ['a door that is ' + w, A(k => { k.door = v; }), '<P>door is ' + w + ': a square of the world, [x,y] in whole numbers']),
+  ['no door', A(k => { delete k.door; }), '<P>door is undefined: a square of the world, [x,y] in whole numbers'],
+  ['a door a row out', A(k => { k.door = [12, 15]; }), '<P>its door (12,15) is not a square whose middle side 2 runs through'], ['a door a row in', G(k => { k.door = [12, 13]; }), '<P>its door (12,13) is not a square whose middle side 2 runs through'],
+  ['a side between two rows', A((k, p, b) => { b.pts = [[5, 5], [19, 5], [19, 14], [5, 14]]; }), '<P>its door (12,14) is not a square whose middle side 2 runs through'],
+  ...[8, 7, 15, 999999].map(x => ['with arches, a door at ' + x, A(k => { k.door = [x, 14]; }), '<P>its door (' + x + ',14) stands nearer than 0.6 to the end of its front']),
+  ...[8, 9, 14].map(x => ['with glass, a door at ' + x, G(k => { k.door = [x, 14]; }), '<P>its door (' + x + ',14) stands nearer than ' + J + ' to the end of its front']),
+  ['a slanted side', A((k, p, b) => { b.pts = [[5, 5], [19, 5], [19, 14.5], [5, 13.5]]; b.fronts[0].pieces[2].w = Math.hypot(14, 1) - 10.75; }), '<P>side 2 runs along neither x nor y'],
+  /* what is seen of it */
+  ['goods nobody makes', A(k => { k.goods = 'hats'; }), '<P>goods is "hats": one of "beauty", "clothes"'], ['no goods', G(k => { delete k.goods; }), '<P>goods is undefined: one of "beauty", "clothes"'], ['goods in a list', G(k => { k.goods = ['beauty']; }), '<P>goods is [beauty]: one of "beauty", "clothes"'],
+  ['windows nobody builds', A(k => { k.windows = 'round'; }), '<P>windows is "round": one of "arches", "glass"'], ['windows in a list', G(k => { k.windows = ['glass']; }), '<P>windows is [glass]: one of "arches", "glass"'], ['windows by a name every object has', A(k => { k.windows = 'constructor'; }), '<P>windows is "constructor": one of "arches", "glass"'], ['windows null', A(k => { k.windows = null; }), '<P>windows is null: one of "arches", "glass"'],
+  ['a top nobody builds', A(k => { k.top = 'dome'; }), '<P>top is "dome": one of "tiles", "flat"'],
+  ...[['glass under tiles', G((k, p) => { k.top = 'tiles'; p.rise = 0.6; }), 'glass', 'tiles'], ['glass that says no top', G((k, p) => { delete k.top; p.rise = 0.6; }), 'glass', 'tiles'], ['arches under a flat top', A((k, p) => { k.top = 'flat'; delete p.rise; }), 'arches', 'flat']]
+    .map(([why, f, w, t]) => [why, f, '<P>its windows are "' + w + '" and its top "' + t + '": the two that go together are glass with flat, and arches with tiles']),
+  ['a rise under tiles past its most', A((k, p) => { p.rise = 2; }), HERE + 'rise is 2, and a shop\'s rise is a number of tiles from 0.3 to 1.5'], ['tiles and no rise', A((k, p) => { delete p.rise; }), HERE + 'rise is undefined, and a shop\'s rise is a number of tiles from 0.3 to 1.5'],
+  ...[0.6, 'x', null, 1e300].map(v => ['a flat top and a rise of ' + v, G((k, p) => { p.rise = v; }), '<P>it says rise, and a flat top has none']),
+  ...[['9', 9], ['3.2', 3.2], ['"tall"', 'tall'], ['1e+300', 1e300], ['null', null], ['NaN', NaN]].map(([w, v]) => ['with arches, h ' + w, A(k => { k.h = v; }), '<P>h is ' + w + ': a number of tiles from 3.3 to 6']),
+  ...[['6.1', 6.1], ['3.3', 3.3]].map(([w, v]) => ['with glass, h ' + w, G(k => { k.h = v; }), '<P>h is ' + w + ': a number of tiles from ' + LO + ' to 6']),
+  ...[['2', 2], ['8.5', 8.5], ['5.3', 5.3], ['1e+300', 1e300], ['Infinity', Infinity], ['"5"', '5'], ['null', null]].map(([w, v]) => ['deep ' + w, G(k => { k.deep = v; }), '<P>deep is ' + w + ': a number of tiles from 3 to 8, on a half tile']),
+  ...['awn', 'wood', 'board'].flatMap(q => [['black', '"black"'], ['<b>', '"<b>"'], [null, 'null'], [0, '0']].map(([v, w]) => [q + ' ' + w, G(k => { k[q] = v; }), '<P>' + q + ' is ' + w + ', not #rrggbb'])),
+  ['a board over arches', A(k => { k.board = '#5A2F45'; }), '<P>it says board, which only a glass front has'],
+  /* and what the shop of the old kind is refused for, this one is too */
+  ['a name with a letter the sign has not', A((k, p) => { p.name = 'SEGUNDA?'; }), null, m => m.startsWith('t[0] ' + HERE + 'name holds "?", and the sign has a shape for ')], ['no name', G((k, p) => { delete p.name; }), HERE + 'name is undefined, and a shop\'s name is a word in capitals'],
+  ['a building not 2 tiles deep behind it', A((k, p, b) => { b.pts = [[5, 13], [19, 13], [19, 14.5], [5, 14.5]]; }), HERE + 'is a shop, and the building is not 2 tiles deep behind the whole of it: its room would stand out of the back'],
+  ['a roof with a ledge', A((k, p, b) => { b.roof = { kind: 'flat', ledge: { out: 0.3, thick: 0.3 } }; }), HERE + 'is a shop, with a roof of its own, and the building\'s roof says a ledge, which would run across it'],
+  ['urns at the end where it stands', A((k, p, b) => { b.fronts[0].urns = true; b.fronts[0].pieces = [p, { kind: 'wall', w: 6.25 }]; k.door = [9, 14]; }), 'front 0 says urns, which stand on the roofline at its two ends, and piece 0 is a shop', m => m.includes('front 0 says urns, which stand on the roofline at its two ends, and front 0 piece 0 is a shop')],
+  ['a shop 1e300 wide', A((k, p) => { p.w = 1e300; }), HERE + 'w is 1e+300, and a shop is from 6 to 12 tiles wide']]; };
+/* the rules of the same table that are not built yet: [the slice, what must be refused, its words]. Each becomes a row above */
+const RULESLATER = [
+  [7, 'a front, its height said or its building\'s, under the least for its windows', '<P>its front is 4.2 tall, and with glass it needs 4.3 or more'], [7, 'a front lower than its building', '<P>its front is 4 tall, and its building 4.2: it is as tall or taller'],
+  [7, 'a low wall that would stand through its roof', '<P>the building\'s low wall, 0.3 high, would stand through its roof: h of N or more'], [7, 'with deep, a block that does not lie in the building', '<P>its walls would stand out of the building'],
+  [7, 'with deep, a roof its room could not be cut from', '<P>its building\'s roof is not a flat one with a low wall, which its room could be cut from'], [7, 'with deep, the ground of two shops', 'its room would stand in the room of another shop of this building'],
+  [7, 'a name longer than its own front has room for', 'the sentence there is, with its own number'],
+  [6, 'the two squares before the door, no plain floor', 't[0] has a shop that opens soon by the square (12,14), and (12,15) before its doors is not plain floor'], [6, 'another building on them', 't[0] has a shop that opens soon by the square (12,14), and t[1] stands in front of its doors']];
+
+function askRules({ E, F, say }) { const R = 'R1 · the rules: ', L = rules(E), was = F.length;
+  for (const [why, make, want, how] of L) { const words = want && 't[0] ' + want.replace('<P>', P_); let got; try { const b = make(); got = timed(() => ask(E, b)); } catch (e) { F.push(R + why + (/timed out/.test(e.message) ? ' is not refused at once: the engine was still counting after 20 s' : ' throws: ' + e.message)); continue; }
+    if (got.length !== 1 || got[0].rule !== 'front' || !(how ? how(got[0].msg) : got[0].msg === words)) F.push(R + why + ' is not refused in its own words alone, ' + JSON.stringify(words || String(how)) + ': it named ' + (got.map(f => f.rule + ' (' + f.msg + ')').join('; ') || 'nothing')); }
+  if (F.length === was) say.push('R1: ' + L.length + ' plants each named their own rule and no other'); }
+
+/* ── R2 · the good ones, on four sides and both ways round, and where they are said to lie, worked out here by hand and turned ── */
+const swept = L => L.map(p => p.map(v => +v.toFixed(6)).join()).sort().join(' ');
+const GOOD = { 'with glass': GLASS, 'with arches': ARCHES, 'with arches, saying what is left out anyway': Object.assign({}, ARCHES, { soon: Object.assign({ windows: 'arches', top: 'tiles', deep: 3, wood: '#223344' }, ARCHES.soon) }), 'with glass, saying only what it must': { kind: 'shop', w: 7.75, name: 'PRIMERA', soon: { door: [12, 14], goods: 'clothes', windows: 'glass', top: 'flat', h: 6 } },
+  'with arches, saying only what it must': { kind: 'shop', w: 7.75, rise: 0.6, name: 'SEGUNDA', soon: { door: [12, 14], goods: 'beauty' } } };
+/* as near an end as a door may stand: the squares either side of these are refused, in R1 */
+[[GLASS, 10], [GLASS, 13], [ARCHES, 9], [ARCHES, 14]].forEach(([p, x]) => { const q = clone(p); q.soon.door = [x, 14]; GOOD[(p === GLASS ? 'with glass' : 'with arches') + ', its door at ' + x] = q; });
+function askGood({ E, F, say }) { const R = 'R2 · the good ones: ', was0 = F.length; let n = 0;
+  for (const [nm, p] of Object.entries(GOOD)) for (let k = 0; k < 4; k++) for (const back of [false, true]) { const b0 = turned(fronted(p), k), b = back ? backward(b0) : b0, at = nm + ', side ' + k + (back ? ', the ring the other way' : ''), x = p.soon.door[0]; n++;
+    let got, L; try { got = timed(() => ask(E, b)); } catch (e) { F.push(R + at + ' throws: ' + e.message); continue; } got.forEach(f => F.push(R + at + ' is refused: ' + f.msg));
+    try { L = E.olSoons(b); } catch (e) { F.push(R + at + ': where it lies could not be read: ' + e.message); continue; }
+    if (L.length !== 1) { F.push(R + at + ': the engine lists ' + L.length + ' fronts that open soon, and there is one'); continue; }
+    const s = L[0], deep = p.soon.deep ? p.soon.deep + E.WALKIN.wall : 2, want = { door: sq([x, 14], k), fore: [sq([x, 15], k), sq([x, 16], k)], block: swept([[8, 14.5], [15.75, 14.5], [15.75, 14.5 - deep], [8, 14.5 - deep]].map(q => pt(q, k))) };
+    const said = { door: s.door, fore: s.fore, block: swept(s.block) }; Object.keys(want).forEach(q => { if (JSON.stringify(said[q]) !== JSON.stringify(want[q])) F.push(R + at + ': its ' + ({ door: 'door is', fore: 'two squares before the door are', block: 'ground is' })[q] + ' ' + JSON.stringify(said[q]) + ', and by hand ' + JSON.stringify(want[q])); });
+    const mid = s.of(s.door[0] + 0.5, s.door[1] + 0.5), hand = x + 0.5 - 8, along = Math.abs(mid[0] - hand) < 1e-9 || Math.abs(mid[0] - (7.75 - hand)) < 1e-9; if (Math.abs(mid[1]) > 1e-9 || !along || swept([s.at(mid[0], mid[1])]) !== swept([[s.door[0] + 0.5, s.door[1] + 0.5]])) F.push(R + at + ': the middle of its door is said to lie ' + mid + ' along its front, and by hand ' + hand);
+    const what = [s.front, s.piece, s.edge, s.w, s.h, s.name, s.c, s.roof, s.rise, s.windows, s.top, s.doors], hold = [0, 1, b.fronts[0].edge, 7.75, p.soon.h || 4.2, p.name, p.c, p.roof, p.rise, p.soon.windows || 'arches', p.soon.top || 'tiles', [s.door]]; if (JSON.stringify(what) !== JSON.stringify(hold)) F.push(R + at + ': it is read as ' + JSON.stringify(what) + ', and it says ' + JSON.stringify(hold));
+    if (s.has(...s.door)) F.push(R + at + ': it says he may stand on its door\'s square'); if (E.olWalks(b).length) F.push(R + at + ': it is listed among the shops walked into'); }
+  /* one that is not sound is listed nowhere, and asking is no error; nor is a building with none, or none of a building */
+  [['with goods nobody makes', () => { const b = fronted(ARCHES); b.fronts[0].pieces[1].soon.goods = 'hats'; return b; }], ['with a door that throws', () => { const b = fronted(ARCHES); getter(b.fronts[0].pieces[1].soon, 'door', thrower); return b; }], ['1e300 wide', () => { const b = fronted(ARCHES); b.fronts[0].pieces[1].w = 1e300; return b; }], ['that is null', () => { const b = fronted(ARCHES); b.fronts[0].pieces[1].soon = null; return b; }],
+    ['beside walk', () => { const b = building(WALK); b.fronts[0].pieces[1].soon = clone(ARCHES.soon); return b; }], ['on a side there is not', () => { const b = fronted(ARCHES); b.fronts[0].edge = 9; return b; }], ['of the old kind', () => building(null)], ['walked into', () => building(WALK)], ['on no building', () => null], ['on a building with no fronts', () => ({ pts: [] })]]
+    .forEach(([why, make]) => { let L; try { const b = make(); L = timed(() => E.olSoons(b)); } catch (e) { F.push(R + 'asked for the fronts that open soon, a shop ' + why + ' throws: ' + e.message); return; } if (!L || L.length !== 0) F.push(R + 'a shop ' + why + ' is listed as one that opens soon'); });
+  if (F.length === was0) say.push('R2: ' + n + ' good fronts named nothing, and lie where they lie by hand'); }
+
+/* ── R5 · the boot, as the engine runs it: its own lines, on this check's worlds ── */
+function booted(read, label, OUTLINES) { const e = read('engine/engine.js'), cut = (from, to) => { const a = e.indexOf(from), b = a < 0 ? -1 : e.indexOf(to, a); if (a < 0 || b < 0) throw new Error(label + ' has no ' + JSON.stringify(from) + ' … ' + JSON.stringify(to)); return e.slice(a, b); };
+  const WORLD_DEFS = Object.fromEntries(Object.keys(OUTLINES).map(id => [id, ROWS.slice()]));
+  return vm.runInContext('(function(OUTLINES,WORLD_DEFS){const outlinePlaces=()=>[],SOLID=new Set(),mqwarn=()=>{};\n' + cut('const OUTLINEG=', '/* the tiles the game stands a person on') + '\n' + cut('const OUTL={},OUTLAT={}', '/* the outline standing on a tile of a world') + '\nreturn {OUTL,OUTLBAD,rows:WORLD_DEFS,soonsOf:typeof soonsOf==="undefined"?undefined:soonsOf};})', vm.createContext({ console }), { filename: label })(OUTLINES, WORLD_DEFS); }
+function askKept({ E, F, say, base }) { const R = 'R5 · what a pack holds of it: ', PACK = { g: [fronted(GLASS)], a: [fronted(ARCHES)], none: [building(null)], w: [building(WALK)] }; let B; try { B = booted(fromTree, 'this tree', PACK); } catch (e) { F.push(R + 'the boot could not be run: ' + e.message); return; }
+  if (B.OUTLBAD.length || !B.OUTL.g || !B.OUTL.a) { F.push(R + 'the good fronts were not taken at boot, so nothing was asked: ' + B.OUTLBAD.map(f => f.msg).slice(0, 2).join('; ')); return; }
+  /* everything reached from it is shut, and a change tried on it does nothing; the pack's own lines, changed after the boot, change nothing either */
+  const open = (v, at, seen = new Set()) => !v || typeof v !== 'object' || seen.has(v) ? [] : (seen.add(v), (Object.isFrozen(v) ? [] : [at]).concat(...Object.keys(v).map(k => open(v[k], at + '.' + k, seen)))); let held = 0;
+  for (const id of ['g', 'a']) { const soon = B.OUTL[id][0].fronts[0].pieces[1].soon, was = JSON.stringify(soon), said = JSON.stringify(PACK[id][0].fronts[0].pieces[1].soon); if (was !== said) { F.push(R + 'of ' + said + ' the game keeps ' + was); continue; }
+    if (!B.soonsOf) { F.push(R + 'the engine has no list of a world\'s fronts that open soon'); continue; }
+    const L = B.soonsOf(id); if (L.length !== 1) { F.push(R + 'the world that lays one is said to have ' + L.length); continue; } if (B.soonsOf(id) !== L) F.push(R + 'the list of a world\'s fronts is worked out again each time it is asked'); if (JSON.stringify(L[0].soon) !== said) F.push(R + 'in the list, what it says is ' + JSON.stringify(L[0].soon));
+    open(soon, 'soon').concat(open(L, 'the list')).forEach(at => F.push(R + 'it can still be changed after the boot: ' + at)); const list = JSON.stringify(L);
+    [() => { soon.goods = 'hats'; }, () => { soon.door[0] = 1; }, () => { delete soon.h; }, () => { L[0].fore[0][0] = 1; }, () => { L.length = 0; }, () => { L[0].soon.door[1] = 1; }].forEach(f => { try { f(); } catch (e) {} }); const p = PACK[id][0].fronts[0].pieces[1].soon; p.door[0] = 3; p.goods = 'hats';
+    if (JSON.stringify(soon) !== was) F.push(R + 'changed after the boot, it says ' + JSON.stringify(soon)); else if (JSON.stringify(B.soonsOf(id)) !== list) F.push(R + 'changed after the boot, the list of a world\'s fronts is another'); else held++; }
+  if (B.soonsOf && (B.soonsOf('none').length || B.soonsOf('none') !== B.soonsOf('w') || B.soonsOf('none') !== B.soonsOf('nowhere') || !Object.isFrozen(B.soonsOf('none')))) F.push(R + 'the worlds without one do not share one empty list that is shut');
+  /* a building's own keys are the ones it had, and one with none is kept letter for letter as the base's engine keeps it */
+  const keys = o => Object.keys(o).join(), plain = keys(B.OUTL.none[0]); ['g', 'a'].forEach(id => { if (keys(B.OUTL[id][0]) !== plain) F.push(R + 'the building with one keeps ' + keys(B.OUTL[id][0]) + ', and one with a shop of the old kind ' + plain); });
+  let O; try { O = booted(fromGit(base), base, { none: [building(null)], w: [building(WALK)] }); } catch (e) { F.push(R + 'the engine at ' + base + ' could not be booted: ' + String(e.message).split('\n')[0]); return; }
+  if (!O.OUTL.none || !O.OUTL.w) F.push(R + 'the engine at ' + base + ' stood no building, so none was held to it'); else ['none', 'w'].forEach(id => { if (JSON.stringify(B.OUTL[id]) !== JSON.stringify(O.OUTL[id])) F.push(R + 'a building with ' + (id === 'w' ? 'a shop walked into' : 'a shop of the old kind') + ' is not kept as ' + base + ' keeps it'); });
+  say.push('R5: ' + held + ' fronts kept as they were said at boot, and two buildings with none as ' + base + ' keeps them'); }
+
+/* ── every sentence: its number, its lane, its half ("node", "page" or both), the slice that writes it, what it says; and once it is written, what asks it ── */
+const SENTENCES = [
+  { id: 'W8', lane: 'front', half: 'node', slice: 1, says: 'Every shop walked into is drawn byte for byte as the base\'s engine draws it', at: 'test/lib/walkin.js' },
+  { id: 'R1', lane: 'rules', half: 'node', slice: 2, says: 'Every rule is refused in its own words, and nothing thrown at the edge is an error (null, a list, 1e300, an inherited field, a field that throws)', node: askRules },
+  { id: 'R2', lane: 'rules', half: 'node', slice: 2, says: 'Both good fronts are named nothing on all four sides, with the ring written either way, and lie where they lie by hand', node: askGood },
+  { id: 'R3', lane: 'rules', half: 'node', slice: 5, says: 'OPENSOON: each fault in its words; asked only when a front opens soon or it is declared; a call without `more` answers as before' },
+  { id: 'R4', lane: 'rules', half: 'node', slice: 7, says: 'Kept for later: the arches with `deep`, `soon` replaced by `walk` with the same door, deep, h, awn and wood and a keeper and things added, are named nothing' },
+  { id: 'R5', lane: 'rules', half: 'node', slice: 2, says: 'What a pack holds of it after the boot cannot be changed', node: askKept },
+  { id: 'G1', lane: 'ground', half: 'node page', slice: 6, says: 'The ground is exactly the ground with a plain wall piece there: rows, shut squares, the door\'s square too' },
+  { id: 'G2', lane: 'ground', half: 'node', slice: 6, says: 'A structure, a tree, a parked motorbike, another building or a person laid on the door or the two squares before it is refused; one square to the side is taken' },
+  { id: 'F1', lane: 'front', half: 'node', slice: '3 and 4', says: 'Each shell on each side and each way of the ring: the leaves stand on the door\'s square, shut, less than 0.02 apart, and fill the doorway' },
+  { id: 'F2', lane: 'front', half: 'node', slice: '3 and 4', says: 'Nothing of the front lies outside its width, further out than `out`, or behind the ground it asked for; the back walls face out at the lowest `h` allowed' },
+  { id: 'F3', lane: 'front', half: 'node', slice: '3 and 4', says: 'The name reads letter by letter, the longest allowed included, and stays on its board' },
+  { id: 'F4', lane: 'front', half: 'node', slice: '3 and 4', says: 'The wall is open behind every window up to its top and shut everywhere else' },
+  { id: 'F5', lane: 'front', half: 'node', slice: 8, says: 'In a row, beside another, the first shop or a shop walked into, and at an inside and an outside corner, no two parts lie in one plane and nothing pokes through' },
+  { id: 'F6', lane: 'front', half: 'node', slice: 8, says: '`structTop` and `t3TileTop` stand at or over the highest baked point over all its ground; a covered walk over each look is refused when too low and taken when clear' },
+  { id: 'F7', lane: 'front', half: 'node', slice: 10, says: 'It costs at most 60% of the first shop at the same width, measured in the same run, and at most the fixed limit' },
+  { id: 'F8', lane: 'front', half: 'node', slice: 10, says: 'Lit area per square of width is at most the first shop\'s' },
+  { id: 'D1', lane: 'goods', half: 'node', slice: '3 and 4', says: 'Each kind in each shell: every window has goods, all inside its box; two windows side by side are not the same set' },
+  { id: 'L1', lane: 'label', half: 'node', slice: 5, says: 'One label per front, 0.94 by 0.54, straight, over both leaves and in front of them and their bars, facing out on all four sides' },
+  { id: 'L2', lane: 'label', half: 'node page', slice: 5, says: 'It paints the world\'s two lines in the world\'s order, as text; 14 letters fit; two themes make two pictures, two fronts share one' },
+  { id: 'B1', lane: 'door', half: 'page', slice: 6, says: 'On foot, by real keys: he stops before the door, the ground does not change, the line shows in each language with the name written right' },
+  { id: 'B2', lane: 'door', half: 'page', slice: 6, says: 'Key held for 10 s: one line. Away and back: one more. Riding: the same line and not "get off first"' },
+  { id: 'B3', lane: 'door', half: 'page', slice: 6, says: 'On a diagonal he never enters a square of the building; sliding past the door is allowed' },
+  { id: 'S1', lane: 'see', half: 'page', slice: 9, says: 'The building across the way goes clear before a new front and comes back after, in a world with a shop walked into and in one without; before the first shop it stays as it is today' },
+  { id: 'S2', lane: 'see', half: 'page', slice: 9, says: 'The label is as clear as its building every frame, there and back, in both those worlds' },
+  { id: 'S3', lane: 'see', half: 'page', slice: 10, says: 'At the narrowest phone width the project tests, the line with the longest name allowed (19 letters) fits in both languages' },
+  { id: 'K1', lane: 'label', half: 'node page', slice: 5, says: 'Kept shapes: one building of each look; every field of `soon` changed alone gives a new shape (to be held by test/lib/kept-fronts.js)' },
+  { id: 'O1', lane: 'off', half: 'page', slice: 11, says: 'The game\'s own page, this engine and the base\'s: no OUTLINES, no label picture, no extra child, the same scene, flat pictures, steps, dice rolls and lines' }];
+/* the list itself, so a sentence dropped from it is told and not merely no longer asked */
+const ALL = 'W8 R1 R2 R3 R4 R5 G1 G2 F1 F2 F3 F4 F5 F6 F7 F8 D1 L1 L2 B1 B2 B3 S1 S2 S3 K1 O1';
+
+/* everything: `only` the lanes asked (left out, all of them), `node` the node half alone, `ready` the written ones alone -> [fault, …] */
+async function soonCheck({ browser, file, boot, node, only, ready, base = 'origin/main' }) {
+  const F = [], say = [], later = [], asked = s => !only || only.includes(s.lane), halves = s => s.half.split(' ');
+  if (SENTENCES.map(s => s.id).join(' ') !== ALL) F.push('the list of sentences is not the one this check was opened with: ' + SENTENCES.map(s => s.id).join(' ') + ', and it is ' + ALL);
+  let E; try { E = loadEngine(fromTree, 'this tree'); } catch (e) { return F.concat('the engine could not be read: ' + e.message); }
+  for (const s of SENTENCES.filter(asked)) { if (s.at) { say.push(s.id + ' is held by ' + s.at + ', and is not asked here'); continue; }
+    for (const h of halves(s)) { if (!s[h]) later.push('NOT YET (slice ' + s.slice + ', ' + s.lane + ', ' + (h === 'node' ? 'plain node' : 'a page') + '): ' + s.id + ' · ' + s.says);
+      else if (h === 'page' && (node || !browser)) say.push('NOT ASKED, there being no page: ' + s.id);
+      else try { await s[h]({ E, F, say, base, browser, file, boot }); } catch (e) { F.push(s.id + ' · stopped: ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); } } }
+  const rows = !only || only.includes('rules') ? RULESLATER : []; rows.forEach(([n, why, words]) => later.push('NOT YET (slice ' + n + ', rules, plain node): R1 · ' + why + ' is refused: ' + words));
+  if (say.length) console.log('  COUNT-ONLY: a shop that opens soon: ' + say.join('; '));
+  if (later.length) { const n = later.length - rows.length; if (ready) later.forEach(m => console.log('  ' + m)); console.log('  NOT YET, in all: ' + n + ' halves of sentences and ' + rows.length + ' rules' + (ready ? ', let by only because --ready was asked' : ', each a fault of this run')); }
+  return ready ? F : F.concat(later);
+}
+module.exports = Object.assign(soonCheck, { GLASS, ARCHES, fronted, booted, SENTENCES });
+
+if (require.main === module) (async () => {
+  const args = process.argv.slice(2), arg = k => args.includes(k) ? args[args.indexOf(k) + 1] : undefined, node = args.includes('--node'), only = args.includes('--only') ? String(arg('--only')).split(',') : undefined, ready = args.includes('--ready');
+  if (only && only.some(l => !LANES.includes(l))) { console.log('FAIL: --only takes ' + LANES.join(', ')); process.exitCode = 1; return; }
+  let browser, F; if (!node && SENTENCES.some(s => s.page && (!only || only.includes(s.lane)))) { const { chromium } = require('playwright-core'), C = [process.env.CHROMIUM_PATH, '/opt/pw-browsers/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+    let exe; try { const p = chromium.executablePath(); if (p && fs.existsSync(p)) exe = p; } catch (e) {} if (!exe) exe = C.find(p => { try { return p && fs.statSync(p).isFile(); } catch (e) { return false; } });
+    if (!exe) { console.log('FAIL: no Chromium found (CHROMIUM_PATH)'); process.exitCode = 1; return; } browser = await chromium.launch({ executablePath: exe }); }
+  const boot = async p => { await p.waitForFunction(() => document.readyState === 'complete' && document.fonts.status === 'loaded', null, { timeout: 60000, polling: 50 }); await p.waitForTimeout(400); };
+  try { F = await soonCheck({ browser, file: path.resolve(parts.ROOT, arg('--index') || 'index.html'), boot, node, only, ready, base: arg('--base') || 'origin/main' }); } catch (e) { F = ['the check itself threw: ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' ')]; }
+  if (browser) await browser.close(); F.forEach(m => console.log('FAIL: ' + m));
+  console.log(F.length ? '\n' + F.length + ' thing(s) wrong with a shop that opens soon.' : 'OK — a shop that opens soon' + (ready ? ', as far as it is built' : '') + (only ? ' (asked: ' + only.join(', ') + ')' : '') + '.');
+  process.exitCode = F.length ? 1 : 0;
+})();
