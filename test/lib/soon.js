@@ -27,8 +27,8 @@ const P_ = 'front 0 piece 1 is a shop that opens soon, and ', HERE = 'front 0 pi
 const on = base => f => () => { const b = fronted(base), p = b.fronts[0].pieces[1]; const r = f(p.soon, p, b); return r || b; }, G = on(GLASS), A = on(ARCHES);
 const UNREAD = '<P>soon cannot be read as it is written: each field is a plain value of its own', thrower = () => { throw new Error('read'); };
 const getter = (o, k, get) => { delete o[k]; Object.defineProperty(o, k, { enumerable: true, configurable: true, get }); };
-/* `E` is asked for the numbers still to be measured (the glass front's), so there is one of each and it is the engine's; those that are settled are written out */
-const rules = E => { const M = E.SOONFRONT || { jamb: { glass: 1.4 }, low: { glass: 4.3 } }, J = M.jamb.glass, LO = M.low.glass; return [
+/* every number here is written out by hand, the glass front's two with them: how near an end its door may stand, and how low it may be */
+const rules = () => { const J = 1.4, LO = 4.3; return [
   ...[['3', 3], ['1e+300', 1e300], ['null', null], ['true', true], ['"yes"', 'yes'], ['[]', []], ['[12,14]', [12, 14]], ['NaN', NaN]].map(([w, v]) => ['soon is ' + w, A((k, p) => { p.soon = v; }), '<P>soon is ' + w + ': it is an object']),
   ['a field it does not have', A(k => { k.size = 2; }), '<P>soon says "size", which it does not have'], ['a field by a name every object has', A(k => { k.constructor = 1; }), '<P>soon says "constructor", which it does not have'],
   ['a field that is there and says nothing', A(k => { k.size = undefined; }), '<P>soon says "size", which it does not have'],
@@ -80,7 +80,7 @@ const RULESLATER = [
   [7, 'a name longer than its own front has room for', 'the sentence there is, with its own number'],
   [6, 'the two squares before the door, no plain floor', 't[0] has a shop that opens soon by the square (12,14), and (12,15) before its doors is not plain floor'], [6, 'another building on them', 't[0] has a shop that opens soon by the square (12,14), and t[1] stands in front of its doors']];
 
-function askRules({ E, F, say }) { const R = 'R1 · the rules: ', L = rules(E), was = F.length;
+function askRules({ E, F, say }) { const R = 'R1 · the rules: ', L = rules(), was = F.length;
   for (const [why, make, want, how] of L) { const words = want && 't[0] ' + want.replace('<P>', P_); let got; try { const b = make(); got = timed(() => ask(E, b)); } catch (e) { F.push(R + why + (/timed out/.test(e.message) ? ' is not refused at once: the engine was still counting after 20 s' : ' throws: ' + e.message)); continue; }
     if (got.length !== 1 || got[0].rule !== 'front' || !(how ? how(got[0].msg) : got[0].msg === words)) F.push(R + why + ' is not refused in its own words alone, ' + JSON.stringify(words || String(how)) + ': it named ' + (got.map(f => f.rule + ' (' + f.msg + ')').join('; ') || 'nothing')); }
   if (F.length === was) say.push('R1: ' + L.length + ' plants each named their own rule and no other'); }
@@ -143,7 +143,95 @@ function askOnce(F) { const R = 'R5 · what a pack holds of it: ', said = JSON.s
     if (B.OUTLBAD.length) continue; let was; try { was = JSON.stringify(B.OUTL.t[0].fronts[0].pieces[1].soon); if (B.soonsOf('t').length !== 1) { F.push(at + 'is let by and stands nowhere'); break; } } catch (e) { was = 'an error'; } if (was !== said) { F.push(at + 'is let by and kept as ' + was); break; } }
   return n; }
 
-/* ── every sentence: its number, its lane, its half ("node", "page" or both), the slice that writes it, what it says; and once it is written, what asks it ── */
+/* ── THE FRONT AS IT IS DRAWN (F1 to F4, D1). Read in the frame of a person facing it: x to his right from the front's middle, y up, z toward him from the building's side,
+   worked out here by hand from where the check laid it and never asked of the engine. `stood` is the building's own mesh as it stands in the scene, its glass and its lights
+   with it, and `laid` the parts it was made from, which alone say what each is ── */
+const { looker, readSign } = require('./walkin-front.js'), { LETTERS } = require('./outlines.js');
+const steps = (a, b, d) => { const n = Math.max(1, Math.round((b - a) / d)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); }, f2 = v => Math.round(v * 100) / 100, some = (F, at, L, m) => { if (L.length) F.push(at + m(L[0]) + ' (' + L.length + ' such places)'); };
+/* a front `w` wide that starts at x `x0`, its door at `door`, on a building `b` says more of */
+const laidOut = (base, w, x0, door, more, b) => { const o = fronted(base), p = o.fronts[0].pieces[1]; o.fronts[0].pieces = [{ kind: 'wall', w: 19 - x0 - w }, p, { kind: 'wall', w: x0 - 5 }].filter(q => q.w > 0); p.w = w; p.soon.door = [door, 14]; const { name, ...soon } = more || {}; if (name) p.name = name; Object.entries(soon).forEach(([k, v]) => { if (v === undefined) delete p.soon[k]; else p.soon[k] = v; }); return Object.assign(o, b || {}); };
+/* the glass front's two numbers, written here by hand: how low it may be, and how near an end its door may stand */
+const LOW = { glass: 4.3 }, JAMB = { glass: 1.4 };
+const SHELLS = { glass: () => [['the example', 7.75, 8, 12], ['at its narrowest', 6, 9, 12], ['at its narrowest, its door to one side', 6, 9, 11], ['at its widest', 12, 6, 12], ['at its widest, its door near one end', 12, 6, 8], ['at its widest, its door near the other end', 12, 6, 15], ['its door as near an end as it may stand', 7, 12 - JAMB.glass, 12], ['as low as it may be', 7.75, 8, 12, { h: LOW.glass }], ['at its tallest', 9, 7, 12, { h: 6 }]].map(([why, w, x0, door, more]) => ({ why: 'with glass, ' + why, w, x0, door, h: more && more.h || 4.9, make: (m, b) => laidOut(GLASS, w, x0, door, Object.assign({}, more, m), b) })) };
+const triOf = (B, put, more) => { const o = []; for (let i = 0; i < B.pos.length; i += 9) o.push(Object.assign({ v: [0, 3, 6].map(j => put(B.pos[i + j], B.pos[i + j + 1], B.pos[i + j + 2])) }, more)); return o; };
+const span = (T, k) => { let lo = Infinity, hi = -Infinity; T.forEach(t => t.v.forEach(q => { if (q[k] < lo) lo = q[k]; if (q[k] > hi) hi = q[k]; })); return [lo, hi]; };
+const facing = (t, d) => { const [p, q, r] = t.v, e = [0, 1, 2].map(k => q[k] - p[k]), f = [0, 1, 2].map(k => r[k] - p[k]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; return n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0; };
+function seen(E, L, o, k = 0) { const mid = L.x0 + L.w / 2, put = (x, y, z) => { const [X, Z] = pt([x, z], (4 - k) % 4); return [X - mid, y, Z - 14.5]; }, S = walkin.stand(E, o), s = E.olSoons(o)[0], p = o.fronts[0].pieces.find(q => q.soon), kin = q => q.lit ? 'lit' : q.a < 1 ? 'glass' : 'solid';
+  const own = E.T3FRONT.shop(p, { h: o.h }, s), all = E.t3FrontParts(o), laid = all.slice(all.length - own.length).map(q => ({ q, T: triOf(E.t3BakeParts([q], h => h, null), put, { q, kind: kin(q) }) }));
+  const stood = []; S.mesh.traverse(m => { if (m.geometry) stood.push(...triOf({ pos: m.geometry.attributes.position.array }, put, { kind: m.userData.glass ? 'glass' : m.userData.lit ? 'lit' : 'solid' })); });
+  return { s, laid, of: f => [].concat(...laid.filter(l => f(l.q)).map(l => l.T)), stood: stood.filter(t => t.v.some(q => Math.abs(q[0]) < L.w / 2 + 0.01) && t.v.some(q => q[2] > -2.2)), dx: L.door + 0.5 - mid }; }
+/* every look, laid once: a look the rules refuse is told, and nothing is asked of it */
+let LAID = null;
+function fronts({ E, F }) { if (LAID && LAID.E === E) return LAID.L; const L = [].concat(...Object.values(SHELLS).map(f => f())).filter(l => { const o = l.make(), bad = ask(E, o); if (bad.length) { F.push('F1 · its doors: ' + l.why + ' is refused by the rules (' + bad[0].msg + '), so nothing was asked of it'); return false; } l.o = o; Object.assign(l, seen(E, l, o)); l.wins = e => (l.s.windows === 'glass' && e.t3SoonGlass ? e.t3SoonGlass(l.s).wins : []).slice().sort((p, q) => p.x0 - q.x0); l.look = looker(l.stood); l.solid = l.stood.filter(t => t.kind !== 'glass'); return true; }); LAID = { E, L }; return L; }
+
+/* ── F1 · the doors ── */
+function askDoors(a) { const { E, F, say } = a, N1 = 'F1 · its doors: '; let n = 0; const top = 2.01, key = T => T.map(t => t.v.flat().map(v => Math.round(v * 1e4) || 0).join()).join('|');
+  for (const l of fronts(a)) { let first; for (let k = 0; k < 4; k++) for (const back of [false, true]) { const at = N1 + l.why + ', side ' + k + (back ? ', the ring the other way' : '') + ': ', o0 = turned(l.o, k), V = seen(E, l, back ? backward(o0) : o0, k), T = V.of(q => q.leaf !== undefined), dx = V.dx; n++;
+    if (!T.length) { F.push(at + 'there are no leaves'); break; }
+    const hand = [-1, 1].map(h => T.filter(t => h * ((t.v[0][0] + t.v[1][0] + t.v[2][0]) / 3 - dx) > 0)), [L, R] = hand.map(t => span(t, 0)); if (hand.some(t => !t.length)) { F.push(at + 'there is but one leaf on the door\'s square'); break; }
+    if (L[0] < dx - 0.5 - 1e-6 || R[1] > dx + 0.5 + 1e-6) F.push(at + 'its leaves run from ' + f2(L[0] - dx) + ' to ' + f2(R[1] - dx) + ' of its door\'s middle, and its square ends at 0.5'); if (L[0] > dx - 0.48 || R[1] < dx + 0.48) F.push(at + 'its leaves do not reach the sides of the doorway: ' + f2(L[0] - dx) + ' to ' + f2(R[1] - dx));
+    if (!(R[0] - L[1] < 0.02 && R[0] - L[1] >= 0)) F.push(at + 'its leaves stand ' + (R[0] - L[1]).toFixed(3) + ' apart where they meet, and shut it is less than 0.02');
+    const z = span(T, 2); if (z[0] < 0 || z[1] > 0.26) F.push(at + 'its leaves stand from ' + f2(z[0]) + ' to ' + f2(z[1]) + ' out, and they belong in the thickness of the wall'); const y = span(T, 1); if (y[0] > 0.03 || y[1] < top) F.push(at + 'its leaves are from ' + f2(y[0]) + ' to ' + f2(y[1]) + ' up');
+    /* shut: each leaf's pane lies along the side */
+    hand.forEach((t, i) => { const g = t.filter(q => q.kind === 'glass'), d = span(g, 2); if (!g.length) F.push(at + 'its ' + ['left', 'right'][i] + ' leaf has no glass'); else if (d[1] - d[0] > 0.02) F.push(at + 'its ' + ['left', 'right'][i] + ' leaf is not shut: its pane reaches ' + f2(d[1] - d[0]) + ' out of the front'); });
+    /* the bars one pushes: what stands furthest out of each leaf, on a slant, high where the leaves meet, so each leaf hangs from its outer side */
+    if (l.why.startsWith('with glass')) hand.forEach((t, i) => { const zz = span(t, 2)[1], bar = t.filter(q => q.v.every(v => v[2] > zz - 0.031)), P = bar.flatMap(q => q.v), mid = P.reduce((m, q) => m + q[0], 0) / P.length, h = f => { const Q = P.filter(f); return Q.reduce((m, q) => m + q[1], 0) / Q.length; }, near = h(q => Math.abs(q[0] - dx) < Math.abs(mid - dx)), far = h(q => Math.abs(q[0] - dx) >= Math.abs(mid - dx)); if (!(near - far > 0.05)) F.push(at + 'the bar of its ' + ['left', 'right'][i] + ' leaf is ' + f2(near) + ' up where the leaves meet and ' + f2(far) + ' at its hinges: it slants from its hinges up'); });
+    const whole = key(V.of(() => true)); if (first === undefined) first = whole; else if (whole !== first) F.push(at + 'it is another front than on side 0'); }
+    /* they fill it: a straight look at any place of the doorway comes first to a leaf */
+    const T = l.of(() => true), look = looker(T), open = []; for (const X of steps(l.dx - 0.488, l.dx + 0.488, 0.024)) for (const Y of steps(0.045, top - 0.01, 0.05)) { if (Math.abs(X - l.dx) < 0.0125) continue; const h = look([X, Y, 3], [X, Y, -1.2])[0]; if (!h || h[1].q.leaf === undefined) open.push([X - l.dx, Y]); }
+    some(F, N1 + l.why + ': ', open, q => 'its doorway is not filled by its leaves at ' + f2(q[0]) + ' from its middle and ' + f2(q[1]) + ' up');
+    /* what a part says for this check is drawn by nobody */
+    const all = l.laid.map(q => q.q), bare = all.map(q => { const { sign, goods, leaf, ...r } = q; return r; }), b = L => { const B = E.t3BakeParts(L, h => h, null); return B.pos.join() + B.col.join(); }; if (b(all) !== b(bare)) F.push(N1 + l.why + ': the words its parts carry for this check change what is drawn'); }
+  say.push('F1: its leaves on ' + n + ' fronts'); }
+
+/* ── F2 · its place ── */
+function askPlace(a) { const { E, F, say } = a, N2 = 'F2 · its place: ', S = E.SOONFRONT; let far = -Infinity, over = -Infinity;
+  for (const l of fronts(a)) { const at = N2 + l.why + ': ', T = l.of(() => true), [x, y, z] = [0, 1, 2].map(k => span(T, k)), W = l.w / 2; far = Math.max(far, z[1]); over = Math.max(over, y[1] - l.h);
+    if (x[0] < -W - 1e-4 || x[1] > W + 1e-4) F.push(at + 'it runs from ' + f2(x[0]) + ' to ' + f2(x[1]) + ', and its width ends at ' + W); if (z[1] > S.out + 1e-6) F.push(at + 'it stands ' + z[1].toFixed(3) + ' out, and it said ' + S.out); if (z[0] < -S.back - 1e-6) F.push(at + 'it goes ' + f2(-z[0]) + ' behind the side, and it asked for ' + S.back);
+    if (y[0] < -1e-6) F.push(at + 'it goes ' + f2(-y[0]) + ' under the ground'); if (y[1] > l.h + S.over[l.s.windows] + 1e-6) F.push(at + 'it stands ' + (y[1] - l.h).toFixed(3) + ' over its height, and it said ' + S.over[l.s.windows]); if (y[1] < l.h - 0.01) F.push(at + 'it reaches ' + f2(y[1]) + ', and it is ' + l.h + ' tall');
+    /* over a building as low as a shop may stand on, from behind it, from either side and from above: every look comes first to a face turned to whoever looks, and to nothing else */
+    const V = seen(E, l, l.make({}, { h: 3.3 })), see = looker(V.stood.filter(t => t.kind === 'solid')), hole = [], ask1 = (p, q, w) => { const h = see(p, q)[0]; if (!h || !facing(h[1], [0, 1, 2].map(k => q[k] - p[k]))) hole.push([w, ...p]); };
+    for (const Y of steps(3.63, l.h - 0.24, 0.07)) { for (const X of steps(-W + 0.03, W - 0.03, 0.31)) ask1([X, Y, -3], [X, Y, 0.1], 'behind'); for (const Z of steps(-S.back + 0.02, 0.2, 0.11)) for (const d of [-1, 1]) ask1([d * (W + 1), Y, Z], [0, Y, Z], 'the side'); } for (const X of steps(-W + 0.03, W - 0.03, 0.31)) for (const Z of steps(-S.back + 0.02, 0.2, 0.11)) ask1([X, l.h + 1, Z], [X, 3, Z], 'above');
+    some(F, at, hole, q => 'from ' + q[0] + ' one sees into it past its walls, looking from ' + q.slice(1).map(f2)); }
+  if (far < S.out - 0.02) F.push(N2 + 'no front stands further out than ' + far.toFixed(3) + ', and it is said to be ' + S.out); if (over < S.over.glass - 0.02) F.push(N2 + 'no front stands more than ' + over.toFixed(3) + ' over its height, and it is said to be ' + S.over.glass); say.push('F2: they stand out ' + far.toFixed(3) + ' at the most, and ' + over.toFixed(3) + ' over their height'); }
+
+/* ── F3 · its name: each name on each look, the longest its width lets through too, and every letter there is ── */
+const longest = w => Math.min(19, Math.floor((w - 0.6) / 0.6 + 1e-9));
+function askSign(a) { const { E, F, say } = a, N3 = 'F3 · its name: '; let n = 0, small = Infinity, on = '';
+  for (const l of fronts(a)) { const most = longest(l.w), LONG = 'QUIEROMASNOMBRESLAR', names = ['PRIMERA', 'W'.repeat(most), LONG.slice(0, most), 'ÁÉÍÓÚÜÑ', 'I']; if (l.why.endsWith('the example')) [...Object.keys(LETTERS)].join('').match(/.{1,9}/g).forEach(q => names.push(q)); if (l.why.includes('as low')) names.push('Ñ'.repeat(most));
+    for (const nm of names) { const at = N3 + nm + ', ' + l.why + ': ', o = l.make({ name: nm }), bad = ask(E, o); n++; if (bad.length) { F.push(at + 'it is refused: ' + bad[0].msg); continue; } const V = seen(E, l, o), T = V.of(q => q.sign); if (!T.length) { F.push(at + 'no letter is drawn'); continue; }
+      const z = span(T, 2)[1], face = T.filter(t => t.v.every(v => v[2] > z - 0.002)), h = span(face, 1), c = Math.min(0.01, (h[1] - h[0]) / 45), r = readSign(face, c); if (r.cap < small) { small = r.cap; on = nm + ', ' + l.why; }
+      if (r.word !== nm) F.push(at + 'it reads "' + r.word + '"'); const pts = [...r.ink].filter((q, i) => i % 89 === 0).map(q => q.split(',').map(v => v * c)), solid = V.of(q => !(q.a < 1)), look = looker(solid), hid = pts.filter(([x, y]) => { const q = look([x, y, 5], [x, y, -0.1])[0]; return !q || !q[1].q.sign; }), back = looker(V.of(q => !(q.a < 1) && !q.sign && q.d !== 0.004)), off = pts.filter(([x, y]) => { const q = back([x, y, 5], [x, y, -0.1])[0]; return !q || z - (5 - q[0] * 5.1) > 0.06; });
+      some(F, at, hid, q => 'a letter is behind something at ' + f2(q[0]) + ',' + f2(q[1])); some(F, at, off, q => 'a letter hangs off its board at ' + f2(q[0]) + ',' + f2(q[1])); } }
+  if (n < 40) F.push(N3 + 'only ' + n + ' names were asked'); say.push('F3: ' + n + ' names read back, the smallest letters ' + f2(small) + ' tall (' + on + ')'); }
+
+/* ── F4 · its windows: from straight before it, from above, from below and from either side, a look that comes through the glass goes on to what stands behind it ── */
+const LEAN = [[0, 0], [0, -0.8], [0, 0.6], [0.9, 0], [-0.9, 0], [0.7, -0.7], [-0.7, -0.7]];
+function askWall(a) { const { F, say } = a, N4 = 'F4 · its windows: '; let n = 0, clear = 0;
+  for (const l of fronts(a)) { const at = N4 + l.why + ': ', W = l.w / 2, wall = [], empty = [], bare = [], wins = l.wins(a.E); let top = 0, own = 0;
+    for (const X of steps(-W + 0.02, W - 0.02, 0.06)) for (const Y of steps(0.04, l.h - 0.03, 0.06)) for (const [u, v] of LEAN) { n++; const h = l.look([X - u * 3, Y - v * 3, 3.07], [X + u * 1.2, Y + v * 1.2, -1.13]), z = q => 3.07 - q[0] * 4.2, i = h.findIndex(q => q[1].kind !== 'glass'), hit = i < 0 ? null : h[i];
+      if (hit && z(hit) > 0.01) continue; const pane = h.some((q, j) => q[1].kind === 'glass' && (i < 0 || j < i)); if (Y + v * 0.07 < 0) continue;
+      if (hit && z(hit) > -0.004) wall.push([X, Y]); else if (!hit) empty.push([X, Y, u, v]); if (!pane && !(hit && z(hit) > -0.004)) bare.push([X, Y]);
+      if (!u && !v) { clear++; top = Math.max(top, Y); if (wins.some(w => X > w.x0 && X < w.x1 && Y > w.y0 && Y < w.y1)) own++; else if (!(Math.abs(X - l.dx) < 0.5)) bare.push([X, Y]); } }
+    some(F, at, wall, q => 'the building\'s own wall stands behind the glass at ' + f2(q[0]) + ' across and ' + f2(q[1]) + ' up'); some(F, at, empty, q => 'one sees past what is behind the glass into the empty building at ' + f2(q[0]) + ' across and ' + f2(q[1]) + ' up, looking ' + q.slice(2)); some(F, at, bare, q => 'the front is open and no window is there, at ' + f2(q[0]) + ' across and ' + f2(q[1]) + ' up');
+    /* and each window is one: glass from its sill to its top and from side to side, but for its bars */
+    if (!own) F.push(at + 'no window was looked through, so nothing was asked'); wins.forEach((w, i) => { const P = steps(w.x0 + 0.02, w.x1 - 0.02, 0.05).flatMap(X => steps(w.y0 + 0.02, w.y1 - 0.02, 0.05).map(Y => [X, Y])), g = P.filter(([X, Y]) => { const h = l.look([X, Y, 3], [X, Y, 0.03]); return h.length && h.every(q => q[1].kind === 'glass'); }).length / P.length; if (g < 0.8) F.push(at + 'window ' + i + ' is clear glass over ' + Math.round(100 * g) + ' in a hundred of itself, and it is 80 or more'); if (w.y1 < 2.3) F.push(at + 'window ' + i + ' reaches ' + f2(w.y1) + ' up'); }); }
+  say.push('F4: ' + n + ' looks at its fronts'); }
+
+/* ── D1 · the goods ── */
+const KINDS = ['beauty'];
+function askGoods(a) { const { E, F, say } = a, N5 = 'D1 · the goods: '; let n = 0;
+  for (const l of fronts(a)) for (const kind of KINDS) { const at = N5 + kind + ', ' + l.why + ': ', V = seen(E, l, l.make({ goods: kind })), wins = l.wins(E), P = V.laid.filter(q => q.q.goods !== undefined), look = looker(V.of(() => true)); if (!P.length) { F.push(at + 'there are no goods'); continue; }
+    const mid = q => { const [m, k] = span(q.T, 0); return (m + k) / 2; }, by = wins.map(w => P.filter(q => mid(q) > w.x0 && mid(q) < w.x1)), lost = P.length - by.reduce((m, q) => m + q.length, 0); if (lost) F.push(at + lost + ' of its goods\' parts are in no window');
+    const sets = wins.map((w, i) => { n++; const T = by[i].flatMap(q => q.T), nm = at + 'window ' + i + ' ', c = (w.x0 + w.x1) / 2; if (!T.length) { F.push(nm + 'has no goods'); return ''; } const [x, y, z] = [0, 1, 2].map(k => span(T, k));
+      if (x[0] < w.x0 - 1e-6 || x[1] > w.x1 + 1e-6 || y[0] < w.y0 - 1e-6 || y[1] > w.y1 + 1e-6 || z[0] < -1 || z[1] > 0) F.push(nm + 'has goods outside it: they run from ' + x.map(f2) + ' across, ' + y.map(f2) + ' up and ' + z.map(f2) + ' in, and it is ' + [w.x0, w.x1].map(f2) + ' by ' + [w.y0, w.y1].map(f2));
+      const Q = steps(w.x0 + 0.02, w.x1 - 0.02, 0.04).flatMap(X => steps(w.y0 + 0.02, w.y1 - 0.02, 0.05).map(Y => [X, Y])), g = Q.filter(([X, Y]) => { const h = look([X, Y, 3], [X, Y, -1.2]).find(q => q[1].kind !== 'glass'); return h && h[1].q.goods !== undefined; }).length / Q.length; if (g < 0.2) F.push(nm + 'shows goods over ' + Math.round(100 * g) + ' in a hundred of itself, and it is 20 or more');
+      return by[i].map(q => q.T.map(t => t.v.map(v => [v[0] - c, v[1] - w.y0, v[2]].map(e => Math.round(e * 500))).join()).join() + q.q.c).sort().join('|'); });
+    sets.forEach((q, i) => { if (i && q && q === sets[i - 1]) F.push(at + 'windows ' + (i - 1) + ' and ' + i + ', side by side, are one display twice'); }); }
+  say.push('D1: ' + n + ' windows with goods in them'); }
+
+/* ── every sentence: its number, its lane, its half ("node", "page" or both), the slice that writes it, what it says; once it is written, what asks it; and what of it
+   is not asked yet (`yet`) ── */
 const SENTENCES = [
   { id: 'W8', lane: 'front', half: 'node', slice: 1, says: 'Every shop walked into is drawn byte for byte as the base\'s engine draws it', at: 'test/lib/walkin.js' },
   { id: 'R1', lane: 'rules', half: 'node', slice: 2, says: 'Every rule is refused in its own words, and nothing thrown at the edge is an error (null, a list, 1e300, an inherited field, a field that throws)', node: askRules },
@@ -153,15 +241,15 @@ const SENTENCES = [
   { id: 'R5', lane: 'rules', half: 'node', slice: 2, says: 'What a pack holds of it after the boot cannot be changed', node: askKept },
   { id: 'G1', lane: 'ground', half: 'node page', slice: 6, says: 'The ground is exactly the ground with a plain wall piece there: rows, shut squares, the door\'s square too' },
   { id: 'G2', lane: 'ground', half: 'node', slice: 6, says: 'A structure, a tree, a parked motorbike, another building or a person laid on the door or the two squares before it is refused; one square to the side is taken' },
-  { id: 'F1', lane: 'front', half: 'node', slice: '3 and 4', says: 'Each shell on each side and each way of the ring: the leaves stand on the door\'s square, shut, less than 0.02 apart, and fill the doorway' },
-  { id: 'F2', lane: 'front', half: 'node', slice: '3 and 4', says: 'Nothing of the front lies outside its width, further out than `out`, or behind the ground it asked for; the back walls face out at the lowest `h` allowed' },
-  { id: 'F3', lane: 'front', half: 'node', slice: '3 and 4', says: 'The name reads letter by letter, the longest allowed included, and stays on its board' },
-  { id: 'F4', lane: 'front', half: 'node', slice: '3 and 4', says: 'The wall is open behind every window up to its top and shut everywhere else' },
+  { id: 'F1', lane: 'front', half: 'node', slice: '3 and 4', says: 'Each shell on each side and each way of the ring: the leaves stand on the door\'s square, shut, less than 0.02 apart, and fill the doorway', node: askDoors, yet: 'with arches' },
+  { id: 'F2', lane: 'front', half: 'node', slice: '3 and 4', says: 'Nothing of the front lies outside its width, further out than `out`, or behind the ground it asked for; the back walls face out at the lowest `h` allowed', node: askPlace, yet: 'with arches' },
+  { id: 'F3', lane: 'front', half: 'node', slice: '3 and 4', says: 'The name reads letter by letter, the longest allowed included, and stays on its board', node: askSign, yet: 'with arches' },
+  { id: 'F4', lane: 'front', half: 'node', slice: '3 and 4', says: 'The wall is open behind every window up to its top and shut everywhere else', node: askWall, yet: 'with arches' },
   { id: 'F5', lane: 'front', half: 'node', slice: 8, says: 'In a row, beside another, the first shop or a shop walked into, and at an inside and an outside corner, no two parts lie in one plane and nothing pokes through' },
   { id: 'F6', lane: 'front', half: 'node', slice: 8, says: '`structTop` and `t3TileTop` stand at or over the highest baked point over all its ground; a covered walk over each look is refused when too low and taken when clear' },
   { id: 'F7', lane: 'front', half: 'node', slice: 10, says: 'It costs at most 60% of the first shop at the same width, measured in the same run, and at most the fixed limit' },
   { id: 'F8', lane: 'front', half: 'node', slice: 10, says: 'Lit area per square of width is at most the first shop\'s' },
-  { id: 'D1', lane: 'goods', half: 'node', slice: '3 and 4', says: 'Each kind in each shell: every window has goods, all inside its box; two windows side by side are not the same set' },
+  { id: 'D1', lane: 'goods', half: 'node', slice: '3 and 4', says: 'Each kind in each shell: every window has goods, all inside its box; two windows side by side are not the same set', node: askGoods, yet: 'clothes, and beauty with arches' },
   { id: 'L1', lane: 'label', half: 'node', slice: 5, says: 'One label per front, 0.94 by 0.54, straight, over both leaves and in front of them and their bars, facing out on all four sides' },
   { id: 'L2', lane: 'label', half: 'node page', slice: 5, says: 'It paints the world\'s two lines in the world\'s order, as text; 14 letters fit; two themes make two pictures, two fronts share one' },
   { id: 'B1', lane: 'door', half: 'page', slice: 6, says: 'On foot, by real keys: he stops before the door, the ground does not change, the line shows in each language with the name written right' },
@@ -184,6 +272,7 @@ async function soonCheck({ browser, file, boot, node, only, ready, base = 'origi
   if (RULESLATER.length !== LEFT) F.push('the rules still to be built are ' + RULESLATER.length + ', and they are said to be ' + LEFT);
   let E; try { E = loadEngine(fromTree, 'this tree'); } catch (e) { return F.concat('the engine could not be read: ' + e.message); }
   for (const s of SENTENCES.filter(asked)) { if (s.at) { say.push(s.id + ' is held by ' + s.at + ', and is not asked here'); continue; }
+    if (s.yet) later.push('NOT YET (slice 4, ' + s.lane + ', plain node): ' + s.id + ' · ' + s.yet + ' · ' + s.says);
     for (const h of halves(s)) { if (!s[h]) later.push('NOT YET (slice ' + s.slice + ', ' + s.lane + ', ' + (h === 'node' ? 'plain node' : 'a page') + '): ' + s.id + ' · ' + s.says);
       else if (h === 'page' && (node || !browser)) say.push('NOT ASKED, there being no page: ' + s.id);
       else try { await s[h]({ E, F, say, base, browser, file, boot }); } catch (e) { F.push(s.id + ' · stopped: ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); } } }
