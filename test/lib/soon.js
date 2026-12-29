@@ -460,5 +460,11 @@ if (require.main === module) (async () => {
    under a cloth no wider than they are; no leaning board; the wall behind the stone feet not set in at the shop's ends; the feet not out into the doorway; their top as far out as the
    ledge; the lining of an arch out to the wall's face; a hinge flush with its leaf. D1: the rack as tall as it was. In walkin.js, W8: `foot`, `reveal` and `ink` moved, each one's
    own number a shop walked into has. Strips under the wider cloth turn nothing red: the cloth hides them.
+   THE LABEL AND ITS WORDS. R3, in engine.js: a language with no sentence let by; a language there is not; no words at all; words asked only where a front opens soon; asked in a call
+   that never spoke of them (R1 and R2 are red too); a letter the signs have not; a line, and a sentence, of any length; a field it does not have; the copy not shut; the game's own
+   words kept and not the copy; none kept at boot. L1, in engine3d.js as the rest: the board turned by 0.1, in its plane and out of it; 0.05 further in, behind the bars; 0.05 further
+   out; its back to the street; 0.1 aside; 0.1 lower; lit; none. L2: the two lines swapped; the picture told apart without the theme, by the theme's colour without dark, without its
+   words, or by its words run together; painted anew for every label; letters too tall, and too small; no width asked of a line; a mark-up taken out; both lines one colour. K1's are
+   at the foot of kept-fronts.js.
    And of the check: a sentence dropped from the list. A space moved in the engine's text turns nothing red.
    Not told by it: the leaves drawn in the other order, which is the same drawing. */
