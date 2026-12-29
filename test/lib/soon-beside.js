@@ -107,3 +107,12 @@ function askTops(a) { const { E, F, say, fronts, laidOut, GLASS, ARCHES, WORDS }
   if (n < 1000 || m < 1000 || took !== 16) F.push(N + 'too little was asked: ' + n + ' places, ' + m + ' squares and ' + took + ' covered walks'); say.push('F6: ' + n + ' places of its ground and ' + m + ' squares of its building, and ' + took + ' covered walks too low and clear'); }
 
 module.exports = { askRow, askTops, SCENES };
+
+/* Planted in a copy of the engine, 2026-12-29, one at a time, and each red in its own sentence.
+   F5, in engine3d.js: the band 0.1 wider at either end; the ledge run on through the fronts; ledge and band drawn in a strip half a square wide, the band alone, the tiles alone; none
+   on a strip a square and a half wide; the back wall of the arched front's block as wide as its front; the top of its wall no higher than its height; one of the block's side walls
+   cut off low; the arched front 0.1 wider than its piece at either end.
+   F6: structTop told the first shop's height, the building's own, nothing for what stands over the height, and asked over the first shop's ground; olSoonTop without its rise, and 0.1
+   too high; in engine3d.js, t3TileTop told the building's own height, asked a square further back, and asked only where the middle of a square is the front's.
+   Not asked by F5: two fronts that both end at one inside corner. No rule refuses them, and each would stand in the other's first 0.26 and more. And the first shop's feet and roof
+   tiles, which reach up to 0.08 past its ends over a front that touches it, as they do over anything there. */

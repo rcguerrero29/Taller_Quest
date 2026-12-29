@@ -519,5 +519,6 @@ if (require.main === module) (async () => {
    by the first shop's rule; the board 0.25 short of the ends. R3: control characters not asked; new lines and nulls alone; no separators; every letter but plain ones refused. R1's low
    wall, in engine3d.js: the flat top 0.06 lower, and 0.09 higher; the tiles' rise a fifth less.
    ITS GROUND AND ITS SHUT DOORS (R1's two squares, G1, G2, B1, B2, B3, O1): at the foot of soon-door.js, which asks their plain-node halves.
+   WHAT STANDS BESIDE IT AND OVER IT (F5, F6): at the foot of soon-beside.js. F9, asked since to 0.004 of an awning's front face and not to 0.04: a slit 0.04 wide in its end, beside that face.
    And of the check: a sentence dropped from the list. A space moved in the engine's text turns nothing red.
    Not told by it: the leaves drawn in the other order, which is the same drawing. */
