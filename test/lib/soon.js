@@ -10,7 +10,7 @@
    what is NOT YET and how many, and is red only for what is written and wrong. The build check must run it WITHOUT `--ready`.
    Each rule is asked for its whole message, and that nothing else is named beside it. */
 const path = require('path'), fs = require('fs'), vm = require('vm');
-const walkin = require('./walkin.js'), parts = require('./parts.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
+const walkin = require('./walkin.js'), parts = require('./parts.js'), door = require('./soon-door.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
 const LANES = ['rules', 'ground', 'front', 'goods', 'label', 'door', 'see', 'off'];
 
 /* ── the check's own two fronts, one of each look, in the middle of the south side of walkin.js's building: 7.75 wide from x 8 to 15.75, the door at (12,14).
@@ -25,7 +25,7 @@ const ask = (E, o, rows) => E.outlineFaults({ t: [o].flat() }, { t: rows || ROWS
 const timed = f => vm.runInNewContext('f()', { f }, { timeout: 20000 });
 
 /* ── R1 · each rule on its own plant: [what is wrong, the change to a good front, the whole of what is named]. `<P>` as in the messages ── */
-const P_ = 'front 0 piece 1 is a shop that opens soon, and ', HERE = 'front 0 piece 1 ';
+const P_ = 'front 0 piece 1 is a shop that opens soon, and ', HERE = 'front 0 piece 1 ', BY = 'has a shop that opens soon by the square (12,14), and ';
 const on = base => f => () => { const b = fronted(base), p = b.fronts[0].pieces[1]; const r = f(p.soon, p, b); return r || b; }, G = on(GLASS), A = on(ARCHES);
 const UNREAD = '<P>soon cannot be read as it is written: each field is a plain value of its own', thrower = () => { throw new Error('read'); };
 const getter = (o, k, get) => { delete o[k]; Object.defineProperty(o, k, { enumerable: true, configurable: true, get }); };
@@ -73,17 +73,19 @@ const rules = () => { const J = 1.4, LO = 4.3; return [
   ['a building not 2 tiles deep behind it', A((k, p, b) => { b.pts = [[5, 13], [19, 13], [19, 14.5], [5, 14.5]]; }), HERE + 'is a shop, and the building is not 2 tiles deep behind the whole of it: its room would stand out of the back'],
   ['a roof with a ledge', A((k, p, b) => { b.roof = { kind: 'flat', ledge: { out: 0.3, thick: 0.3 } }; }), HERE + 'is a shop, with a roof of its own, and the building\'s roof says a ledge, which would run across it'],
   ['urns at the end where it stands', A((k, p, b) => { b.fronts[0].urns = true; b.fronts[0].pieces = [p, { kind: 'wall', w: 6.25 }]; }), 'front 0 says urns, which stand on the roofline at its two ends, and piece 0 is a shop', m => m.includes('front 0 says urns, which stand on the roofline at its two ends, and front 0 piece 0 is a shop')],
-  ['a shop 1e300 wide', A((k, p) => { p.w = 1e300; }), HERE + 'w is 1e+300, and a shop is from 6 to 12 tiles wide']]; };
+  ['a shop 1e300 wide', A((k, p) => { p.w = 1e300; }), HERE + 'w is 1e+300, and a shop is from 6 to 12 tiles wide'],
+  /* the two squares before its door */
+  ...[['a fence', '#', 15], ['a fence', '#', 16], ['a letter', 'p', 15], ['a gap in the ground', ' ', 16]].map(([what, ch, y]) => [what + ' on (12,' + y + '), before its door,', () => ({ o: fronted(GLASS), rows: ROWS.map((r, i) => i === y ? r.slice(0, 12) + ch + r.slice(13) : r) }), BY + '(12,' + y + ') before its doors is not plain floor']),
+  ...[[10, 15], [12, 15], [10, 16]].map(([x, y]) => ['another building from (' + x + ',' + y + ')', () => ({ o: [fronted(ARCHES), Object.assign(building(null, { fronts: undefined }), { pts: [[x, y], [x + 4, y], [x + 4, y + 3], [x, y + 3]] })] }), BY + 't[1] stands in front of its doors'])]; };
 /* the rules of the same table that are not built yet: [the slice, what must be refused, its words]. Each becomes a row above */
 const RULESLATER = [
   [7, 'a front, its height said or its building\'s, under the least for its windows', '<P>its front is 4.2 tall, and with glass it needs 4.3 or more'], [7, 'a front lower than its building', '<P>its front is 4 tall, and its building 4.2: it is as tall or taller'],
   [7, 'a low wall that would stand through its roof', '<P>the building\'s low wall, 0.3 high, would stand through its roof: h of N or more'], [7, 'with deep, a block that does not lie in the building', '<P>its walls would stand out of the building'],
   [7, 'with deep, a roof its room could not be cut from', '<P>its building\'s roof is not a flat one with a low wall, which its room could be cut from'], [7, 'with deep, the ground of two shops', 'its room would stand in the room of another shop of this building'],
-  [7, 'a name longer than its own front has room for', 'the sentence there is, with its own number'],
-  [6, 'the two squares before the door, no plain floor', 't[0] has a shop that opens soon by the square (12,14), and (12,15) before its doors is not plain floor'], [6, 'another building on them', 't[0] has a shop that opens soon by the square (12,14), and t[1] stands in front of its doors']];
+  [7, 'a name longer than its own front has room for', 'the sentence there is, with its own number']];
 
 function askRules({ E, F, say }) { const R = 'R1 · the rules: ', L = rules(), was = F.length;
-  for (const [why, make, want, how] of L) { const words = want && 't[0] ' + want.replace('<P>', P_); let got; try { const b = make(); got = timed(() => ask(E, b)); } catch (e) { F.push(R + why + (/timed out/.test(e.message) ? ' is not refused at once: the engine was still counting after 20 s' : ' throws: ' + e.message)); continue; }
+  for (const [why, make, want, how] of L) { const words = want && 't[0] ' + want.replace('<P>', P_); let got; try { const b = make(); got = timed(() => b.o ? ask(E, b.o, b.rows) : ask(E, b)); } catch (e) { F.push(R + why + (/timed out/.test(e.message) ? ' is not refused at once: the engine was still counting after 20 s' : ' throws: ' + e.message)); continue; }
     if (got.length !== 1 || got[0].rule !== 'front' || !(how ? how(got[0].msg) : got[0].msg === words)) F.push(R + why + ' is not refused in its own words alone, ' + JSON.stringify(words || String(how)) + ': it named ' + (got.map(f => f.rule + ' (' + f.msg + ')').join('; ') || 'nothing')); }
   if (F.length === was) say.push('R1: ' + L.length + ' plants each named their own rule and no other'); }
 
@@ -376,8 +378,8 @@ const SENTENCES = [
   { id: 'R3', lane: 'rules', half: 'node', slice: 5, says: 'OPENSOON: each fault in its words; asked only when a front opens soon or it is declared; a call without `more` answers as before', node: askWords },
   { id: 'R4', lane: 'rules', half: 'node', slice: 7, says: 'Kept for later: the arches with `deep`, `soon` replaced by `walk` with the same door, deep, h, awn and wood and a keeper and things added, are named nothing' },
   { id: 'R5', lane: 'rules', half: 'node', slice: 2, says: 'What a pack holds of it after the boot cannot be changed', node: askKept },
-  { id: 'G1', lane: 'ground', half: 'node page', slice: 6, says: 'The ground is exactly the ground with a plain wall piece there: rows, shut squares, the door\'s square too' },
-  { id: 'G2', lane: 'ground', half: 'node', slice: 6, says: 'A structure, a tree, a parked motorbike, another building or a person laid on the door or the two squares before it is refused; one square to the side is taken' },
+  { id: 'G1', lane: 'ground', half: 'node page', slice: 6, says: 'The ground is exactly the ground with a plain wall piece there: rows, shut squares, the door\'s square too', node: q => door.askGround(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
+  { id: 'G2', lane: 'ground', half: 'node', slice: 6, says: 'A structure, a tree, a parked motorbike, another building or a person laid on the door or the two squares before it is refused; one square to the side is taken', node: q => door.askKeep(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'F1', lane: 'front', half: 'node', slice: '3 and 4', says: 'Each shell on each side and each way of the ring: the leaves stand on the door\'s square, shut, less than 0.02 apart, and fill the doorway', node: askDoors },
   { id: 'F2', lane: 'front', half: 'node', slice: '3 and 4', says: 'Nothing of the front lies outside its width, further out than `out`, or behind the ground it asked for; the back walls face out at the lowest `h` allowed', node: askPlace },
   { id: 'F3', lane: 'front', half: 'node', slice: '3 and 4', says: 'The name reads letter by letter, the longest allowed included, and stays on its board', node: askSign },
@@ -390,17 +392,17 @@ const SENTENCES = [
   { id: 'D1', lane: 'goods', half: 'node', slice: '3 and 4', says: 'Each kind in each shell: every window has goods, all inside its box; two windows side by side are not the same set', node: askGoods },
   { id: 'L1', lane: 'label', half: 'node', slice: 5, says: 'One label per front, 0.94 by 0.54, straight, over both leaves and in front of them and their bars, facing out on all four sides', node: askLabel },
   { id: 'L2', lane: 'label', half: 'node page', slice: 5, says: 'It paints the world\'s two lines in the world\'s order, as text (a `<b>` in a hand-made list is painted, not read); 14 letters fit; two themes make two pictures, two fronts share one', node: askPaper },
-  { id: 'B1', lane: 'door', half: 'page', slice: 6, says: 'On foot, by real keys: he stops before the door, the ground does not change, the line shows in each language with the name written right' },
-  { id: 'B2', lane: 'door', half: 'page', slice: 6, says: 'Key held for 10 s: one line. Away and back: one more. Riding: the same line and not "get off first"' },
-  { id: 'B3', lane: 'door', half: 'page', slice: 6, says: 'On a diagonal he never enters a square of the building; sliding past the door is allowed' },
+  { id: 'B1', lane: 'door', half: 'node page', slice: 6, says: 'On foot, by real keys: he stops before the door, the ground does not change, the line shows in each language with the name written right', node: q => door.askBump(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
+  { id: 'B2', lane: 'door', half: 'node page', slice: 6, says: 'Key held for 10 s: one line. Away and back: one more. Riding: the same line and not "get off first"', node: q => door.askOnce(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
+  { id: 'B3', lane: 'door', half: 'node page', slice: 6, says: 'On a diagonal he never enters a square of the building; sliding past the door is allowed', node: q => door.askDiagonal(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'S1', lane: 'see', half: 'page', slice: 9, says: 'The building across the way goes clear before a new front and comes back after, in a world with a shop walked into and in one without; before the first shop it stays as it is today' },
   { id: 'S2', lane: 'see', half: 'page', slice: 9, says: 'The label is as clear as its building every frame, there and back, in both those worlds' },
   { id: 'S3', lane: 'see', half: 'page', slice: 10, says: 'At the narrowest phone width the project tests, the line with the longest name allowed (19 letters) fits in both languages' },
   { id: 'K1', lane: 'label', half: 'node page', slice: 5, says: 'Kept shapes: one building of each look in START and in a page world; every field of `soon` changed alone gives a new shape', at: 'test/lib/kept-fronts.js' },
-  { id: 'O1', lane: 'off', half: 'page', slice: 11, says: 'The game\'s own page, this engine and the base\'s: no OUTLINES, no label picture, no extra child, the same scene, flat pictures, steps, dice rolls and lines' }];
+  { id: 'O1', lane: 'off', half: 'node page', slice: 11, says: 'The game\'s own page, this engine and the base\'s: no OUTLINES, no label picture, no extra child, the same scene, flat pictures, steps, dice rolls and lines', node: q => door.askOff(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) }];
 /* the list itself, so a sentence dropped from it is told and not merely no longer asked */
 /* and how many rules are still to be built: lowered on purpose, by hand, with each slice that builds some, so a row dropped is told */
-const LEFT = 9;
+const LEFT = 7;
 const ALL = 'W8 R1 R2 R3 R4 R5 G1 G2 F1 F2 F3 F4 F5 F6 F7 F8 F9 D1 L1 L2 B1 B2 B3 S1 S2 S3 K1 O1';
 
 /* everything: `only` the lanes asked (left out, all of them), `node` the node half alone, `ready` the written ones alone -> [fault, …] */
