@@ -13,10 +13,11 @@ const path = require('path'), fs = require('fs'), vm = require('vm');
 const walkin = require('./walkin.js'), parts = require('./parts.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
 const LANES = ['rules', 'ground', 'front', 'goods', 'label', 'door', 'see', 'off'];
 
-/* ── the check's own two fronts, one of each look, in the middle of the south side of walkin.js's building: 7.75 wide from x 8, the door at (12,14) ── */
+/* ── the check's own two fronts, one of each look, in the middle of the south side of walkin.js's building: 7.75 wide from x 8 to 15.75, the door at (12,14).
+   The side runs from its east end to its west, so the piece written first is the east one ── */
 const GLASS = { kind: 'shop', w: 7.75, name: 'PRIMERA', c: '#E6BD8E', soon: { door: [12, 14], goods: 'beauty', windows: 'glass', top: 'flat', deep: 5.5, h: 4.9, awn: '#3B3835', wood: '#2B2825', board: '#5A2F45' } };
 const ARCHES = { kind: 'shop', w: 7.75, rise: 0.6, name: 'SEGUNDA', c: '#FFE7C6', roof: '#A67B58', soon: { door: [12, 14], goods: 'clothes', h: 4.6, awn: '#33363B' } };
-const fronted = p => { const b = building(null); b.roof.wall = 0.3; b.fronts[0].pieces = [{ kind: 'wall', w: 3 }, clone(p), { kind: 'wall', w: 3.25 }]; return b; };
+const fronted = p => { const b = building(null); b.roof.wall = 0.3; b.fronts[0].pieces = [{ kind: 'wall', w: 3.25 }, clone(p), { kind: 'wall', w: 3 }]; return b; };
 const ask = (E, o, rows) => E.outlineFaults({ t: [o].flat() }, { t: rows || ROWS }, []);
 /* one call, stopped if it does not come back: a size counted out square by square would never end, and a check that never ends is no red */
 const timed = f => vm.runInNewContext('f()', { f }, { timeout: 20000 });
@@ -37,6 +38,7 @@ const rules = E => { const M = E.SOONFRONT || { jamb: { glass: 1.4 }, low: { gla
   ['a colour it only inherits', A((k, p) => { p.soon = Object.assign(Object.create({ awn: '#112233' }), { door: k.door, goods: k.goods }); }), '<P>soon only inherits its awn: each field is its own'],
   /* what cannot be read is refused and never an error */
   ['a door that throws when it is read', A(k => getter(k, 'door', thrower)), UNREAD], ['a top that throws when it is read', G(k => getter(k, 'top', thrower)), UNREAD], ['a height worked out when it is read', A(k => getter(k, 'h', () => 4.6)), UNREAD],
+  ['a door no copy of it would hold', A(k => Object.defineProperty(k, 'door', { enumerable: false, value: [12, 14] }) && undefined), UNREAD],
   ['a soon that throws when it is read', A((k, p) => getter(p, 'soon', thrower)), UNREAD], ['a soon its piece only inherits', A((k, p, b) => { const { soon, ...own } = p; b.fronts[0].pieces[1] = Object.assign(Object.create({ soon }), own); }), UNREAD],
   ['a door inherited that throws', A((k, p) => { const o = {}; getter(o, 'door', thrower); p.soon = Object.assign(Object.create(o), { goods: 'clothes' }); }), UNREAD],
   ['goods that cannot be shown', A(k => { k.goods = Object.create(null); }), UNREAD], ['a soon that answers nothing', A((k, p) => { p.soon = new Proxy({}, { ownKeys: thrower, get: thrower, has: thrower, getOwnPropertyDescriptor: thrower }); }), UNREAD],
@@ -49,7 +51,7 @@ const rules = E => { const M = E.SOONFRONT || { jamb: { glass: 1.4 }, low: { gla
   ['a side between two rows', A((k, p, b) => { b.pts = [[5, 5], [19, 5], [19, 14], [5, 14]]; }), '<P>its door (12,14) is not a square whose middle side 2 runs through'],
   ...[8, 7, 15, 999999].map(x => ['with arches, a door at ' + x, A(k => { k.door = [x, 14]; }), '<P>its door (' + x + ',14) stands nearer than 0.6 to the end of its front']),
   ...[8, 9, 14].map(x => ['with glass, a door at ' + x, G(k => { k.door = [x, 14]; }), '<P>its door (' + x + ',14) stands nearer than ' + J + ' to the end of its front']),
-  ['a slanted side', A((k, p, b) => { b.pts = [[5, 5], [19, 5], [19, 14.5], [5, 13.5]]; b.fronts[0].pieces[2].w = Math.hypot(14, 1) - 10.75; }), '<P>side 2 runs along neither x nor y'],
+  ['a slanted side', A((k, p, b) => { b.pts = [[5, 5], [19, 5], [19, 14.5], [5, 13.5]]; b.fronts[0].pieces[2].w = Math.hypot(14, 1) - 11; }), '<P>side 2 runs along neither x nor y'],
   /* what is seen of it */
   ['goods nobody makes', A(k => { k.goods = 'hats'; }), '<P>goods is "hats": one of "beauty", "clothes"'], ['no goods', G(k => { delete k.goods; }), '<P>goods is undefined: one of "beauty", "clothes"'], ['goods in a list', G(k => { k.goods = ['beauty']; }), '<P>goods is [beauty]: one of "beauty", "clothes"'],
   ['windows nobody builds', A(k => { k.windows = 'round'; }), '<P>windows is "round": one of "arches", "glass"'], ['windows in a list', G(k => { k.windows = ['glass']; }), '<P>windows is [glass]: one of "arches", "glass"'], ['windows by a name every object has', A(k => { k.windows = 'constructor'; }), '<P>windows is "constructor": one of "arches", "glass"'], ['windows null', A(k => { k.windows = null; }), '<P>windows is null: one of "arches", "glass"'],
@@ -67,7 +69,7 @@ const rules = E => { const M = E.SOONFRONT || { jamb: { glass: 1.4 }, low: { gla
   ['a name with a letter the sign has not', A((k, p) => { p.name = 'SEGUNDA?'; }), null, m => m.startsWith('t[0] ' + HERE + 'name holds "?", and the sign has a shape for ')], ['no name', G((k, p) => { delete p.name; }), HERE + 'name is undefined, and a shop\'s name is a word in capitals'],
   ['a building not 2 tiles deep behind it', A((k, p, b) => { b.pts = [[5, 13], [19, 13], [19, 14.5], [5, 14.5]]; }), HERE + 'is a shop, and the building is not 2 tiles deep behind the whole of it: its room would stand out of the back'],
   ['a roof with a ledge', A((k, p, b) => { b.roof = { kind: 'flat', ledge: { out: 0.3, thick: 0.3 } }; }), HERE + 'is a shop, with a roof of its own, and the building\'s roof says a ledge, which would run across it'],
-  ['urns at the end where it stands', A((k, p, b) => { b.fronts[0].urns = true; b.fronts[0].pieces = [p, { kind: 'wall', w: 6.25 }]; k.door = [9, 14]; }), 'front 0 says urns, which stand on the roofline at its two ends, and piece 0 is a shop', m => m.includes('front 0 says urns, which stand on the roofline at its two ends, and front 0 piece 0 is a shop')],
+  ['urns at the end where it stands', A((k, p, b) => { b.fronts[0].urns = true; b.fronts[0].pieces = [p, { kind: 'wall', w: 6.25 }]; }), 'front 0 says urns, which stand on the roofline at its two ends, and piece 0 is a shop', m => m.includes('front 0 says urns, which stand on the roofline at its two ends, and front 0 piece 0 is a shop')],
   ['a shop 1e300 wide', A((k, p) => { p.w = 1e300; }), HERE + 'w is 1e+300, and a shop is from 6 to 12 tiles wide']]; };
 /* the rules of the same table that are not built yet: [the slice, what must be refused, its words]. Each becomes a row above */
 const RULESLATER = [
@@ -95,7 +97,7 @@ function askGood({ E, F, say }) { const R = 'R2 · the good ones: ', was0 = F.le
     if (L.length !== 1) { F.push(R + at + ': the engine lists ' + L.length + ' fronts that open soon, and there is one'); continue; }
     const s = L[0], deep = p.soon.deep ? p.soon.deep + E.WALKIN.wall : 2, want = { door: sq([x, 14], k), fore: [sq([x, 15], k), sq([x, 16], k)], block: swept([[8, 14.5], [15.75, 14.5], [15.75, 14.5 - deep], [8, 14.5 - deep]].map(q => pt(q, k))) };
     const said = { door: s.door, fore: s.fore, block: swept(s.block) }; Object.keys(want).forEach(q => { if (JSON.stringify(said[q]) !== JSON.stringify(want[q])) F.push(R + at + ': its ' + ({ door: 'door is', fore: 'two squares before the door are', block: 'ground is' })[q] + ' ' + JSON.stringify(said[q]) + ', and by hand ' + JSON.stringify(want[q])); });
-    const mid = s.of(s.door[0] + 0.5, s.door[1] + 0.5), hand = x + 0.5 - 8, along = Math.abs(mid[0] - hand) < 1e-9 || Math.abs(mid[0] - (7.75 - hand)) < 1e-9; if (Math.abs(mid[1]) > 1e-9 || !along || swept([s.at(mid[0], mid[1])]) !== swept([[s.door[0] + 0.5, s.door[1] + 0.5]])) F.push(R + at + ': the middle of its door is said to lie ' + mid + ' along its front, and by hand ' + hand);
+    const mid = s.of(s.door[0] + 0.5, s.door[1] + 0.5), hand = back ? x + 0.5 - 8 : 15.75 - x - 0.5, along = Math.abs(mid[0] - hand) < 1e-9; if (Math.abs(mid[1]) > 1e-9 || !along || swept([s.at(mid[0], mid[1])]) !== swept([[s.door[0] + 0.5, s.door[1] + 0.5]])) F.push(R + at + ': the middle of its door is said to lie ' + mid + ' along its front, and by hand ' + hand);
     const what = [s.front, s.piece, s.edge, s.w, s.h, s.name, s.c, s.roof, s.rise, s.windows, s.top, s.doors], hold = [0, 1, b.fronts[0].edge, 7.75, p.soon.h || 4.2, p.name, p.c, p.roof, p.rise, p.soon.windows || 'arches', p.soon.top || 'tiles', [s.door]]; if (JSON.stringify(what) !== JSON.stringify(hold)) F.push(R + at + ': it is read as ' + JSON.stringify(what) + ', and it says ' + JSON.stringify(hold));
     if (s.has(...s.door)) F.push(R + at + ': it says he may stand on its door\'s square'); if (E.olWalks(b).length) F.push(R + at + ': it is listed among the shops walked into'); }
   /* one that is not sound is listed nowhere, and asking is no error; nor is a building with none, or none of a building */
@@ -116,7 +118,7 @@ function askKept({ E, F, say, base }) { const R = 'R5 · what a pack holds of it
     if (!B.soonsOf) { F.push(R + 'the engine has no list of a world\'s fronts that open soon'); continue; }
     const L = B.soonsOf(id); if (L.length !== 1) { F.push(R + 'the world that lays one is said to have ' + L.length); continue; } if (B.soonsOf(id) !== L) F.push(R + 'the list of a world\'s fronts is worked out again each time it is asked'); if (JSON.stringify(L[0].soon) !== said) F.push(R + 'in the list, what it says is ' + JSON.stringify(L[0].soon));
     open(soon, 'soon').concat(open(L, 'the list')).forEach(at => F.push(R + 'it can still be changed after the boot: ' + at)); const list = JSON.stringify(L);
-    [() => { soon.goods = 'hats'; }, () => { soon.door[0] = 1; }, () => { delete soon.h; }, () => { L[0].fore[0][0] = 1; }, () => { L.length = 0; }, () => { L[0].soon.door[1] = 1; }].forEach(f => { try { f(); } catch (e) {} }); const p = PACK[id][0].fronts[0].pieces[1].soon; p.door[0] = 3; p.goods = 'hats';
+    [() => { soon.goods = 'hats'; }, () => { soon.door[0] = 1; }, () => { delete soon.h; }, () => { L[0].fore[0][0] = 1; }, () => { L.length = 0; }, () => { L[0].soon.door[1] = 1; }].forEach(f => { try { f(); } catch (e) {} }); const p = PACK[id][0].fronts[0].pieces[1].soon; if (Object.isFrozen(p) || Object.isFrozen(p.door)) { F.push(R + 'the pack\'s own lines were shut at boot, and not a copy of them'); continue; } p.door[0] = 3; p.goods = 'hats';
     if (JSON.stringify(soon) !== was) F.push(R + 'changed after the boot, it says ' + JSON.stringify(soon)); else if (JSON.stringify(B.soonsOf(id)) !== list) F.push(R + 'changed after the boot, the list of a world\'s fronts is another'); else held++; }
   if (B.soonsOf && (B.soonsOf('none').length || B.soonsOf('none') !== B.soonsOf('w') || B.soonsOf('none') !== B.soonsOf('nowhere') || !Object.isFrozen(B.soonsOf('none')))) F.push(R + 'the worlds without one do not share one empty list that is shut');
   /* a building's own keys are the ones it had, and one with none is kept letter for letter as the base's engine keeps it */
@@ -185,3 +187,17 @@ if (require.main === module) (async () => {
   console.log(F.length ? '\n' + F.length + ' thing(s) wrong with a shop that opens soon.' : 'OK — a shop that opens soon' + (ready ? ', as far as it is built' : '') + (only ? ' (asked: ' + only.join(', ') + ')' : '') + '.');
   process.exitCode = F.length ? 1 : 0;
 })();
+
+/* PLANTED, each alone in a copy outside the repository, each red in its own sentence.
+   R1, in engine.js. Taken out, one by one: the object test; the inherited fields' test; the closed list; the words of `label`, `wide`, `doors` and `slant`; the tests of
+   `goods`, `windows`, `top`, the pair, a rise under a flat top, `h` (and its most, alone), `deep`, the board's colour, a board over arches, a door that is a square, an upright
+   side, a door on the side, a door too near one end, and too near the other; `walk` beside `soon`. The arches' numbers used for glass (`h`, and the ends). `windows` taken by any
+   name an object has. The number of a rise asked under a flat top, and not asked under tiles. `soon` let by on every kind of piece (outlines.js is red too). A throw let out of the
+   rules, and out of the reader; a field worked out when it is read let by, in `soon` and on the piece; a `soon` the piece inherits; a field no copy holds. The reader asking a field
+   before the object test. And the door's place asked with a `deep` nobody has checked: stopped after 20 s, and named.
+   R2: the door's place read as if every ring ran one way; the square before the door on the wrong side of it; one square before it and not two; the ground without `deep` as deep as
+   the wall behind it more; its `h` always the building's; `windows` left out read as glass; a front with a fault listed; a width out of all measure not asked.
+   R5: the copy not shut; its door not shut; its door the pack's own; no copy at boot; the world's list not shut, and not kept; the squares before the door not shut; the fronts kept
+   on the building.
+   And of the check: a sentence dropped from the list. A space moved in the engine's text turns nothing red.
+   Not told by it: the glass front's own two numbers moved in SOONFRONT, which are read from there, being first values still to be measured. */
