@@ -1,11 +1,11 @@
 'use strict';
-/* A SHOP THAT OPENS SOON, IN A PAGE — the page halves of L2, G1, B1, B2 and B3 (test/lib/soon.js asks them where it is given a browser; that file's head says how).
+/* A SHOP THAT OPENS SOON, IN A PAGE — the page halves of L2, G1, B1, B2, B3 and O1 (test/lib/soon.js asks them where it is given a browser; that file's head says how).
    The page is test/lib/walkin.js's: small worlds laid before the engine loads, each with one front, on one side of its building. What the plain-node halves put in the
    game's place is here the game's own: the keys pressed, the loop that reads them, the message box, the painted board.
    THE PAGE'S CLOCK IS ONE, and moved on by hand: the frames, the time of day the pause between two lines is counted by, and the timers a message waits for go together, so ten
    seconds of a held key are ten seconds for all of them and none for whoever runs this. Every wait names what it waits for and has a limit, and a limit that runs out is a
    fault in words; there is no pause that only lets time go by. A page that does not start, or throws, is a fault of the sentence that asked for it.
-   Asked with the game's own page alone: the engine is the same whatever page is open. */
+   Asked with the game's own page alone: the engine is the same whatever page is open. O1 lays nothing on it: it is the game as it ships, on this engine and on the base's. */
 const path = require('path');
 const walkin = require('./walkin.js'), parts = require('./parts.js'), door = require('./soon-door.js'), { turned, ROWS, sq } = walkin, { keyOf, plain, DOOR, INSIDE, SAID } = door, clone = v => JSON.parse(JSON.stringify(v)), sh = v => JSON.stringify(v), N = ROWS.length;
 const KEYS = { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'] }; for (const v of ['up', 'down']) for (const w of ['left', 'right']) KEYS[v + w] = [...KEYS[v], ...KEYS[w]];
@@ -127,7 +127,51 @@ const askPaper = a => { const R = 'L2 · its words, in a page: ', two = door.two
   for (const c of C.slice(0, 2)) { await label(c.w, WORDS.label); const v = await g.ev(q => __inView(...q), [c.w, 12, 16, 0]); n++; if (v.n < 400 || v.red[0] < 40 || v.dark[0] < 40) F.push(R + c.nm + ', from two squares before its doors, the label is ' + v.n + ' points of the picture, ' + v.red[0] + ' of them red words and ' + v.dark[0] + ' dark ones: it cannot be read'); else if (!(v.red[1] < v.dark[1])) F.push(R + c.nm + ', in the picture of the game, the red line is not over the dark one (' + v.red[1] + ' and ' + v.dark[1] + ' down the board)'); else a.say.push('L2: ' + c.nm + ' the label is ' + v.size.join(' by ') + ' points in the picture, ' + v.red[0] + ' of red words and ' + v.dark[0] + ' of dark'); }
   return n + ' labels painted and read back'; }); };
 
-module.exports = { withPage, askPaper, askGround, askBump, askOnce, askDiagonal };
+/* ── O1 · the game's own page as it ships, on this engine and on the base's ── */
+/* What a later change MEANS to alter in it, by the name it has in PARTS below: it is not asked, and that is said aloud. Empty it once the base has the change */
+const MEANT = [], PARTS = { scene: 'the 3D scene has other things in it, or another number of them', frame: 'the picture of the 3D camera is another', flat: 'the picture of a flat camera is another', told: 'he is told other lines', dice: 'the dice are rolled otherwise', steps: 'his steps are others', ink: 'other words are painted', kept: 'the graphics card holds another number of pictures or shapes' };
+/* in the page, before inSoon: one day, whatever day it is run on; every roll of the dice noted; every word a canvas is asked to paint noted */
+function inOwn() {
+  const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(2026, 5, 10, 12); } };
+  const hash = t => { let h = 7; for (let i = 0; i < t.length; i++) h = Math.imul(h, 31) + t.charCodeAt(i) | 0; return h; }, bytes = a => { let h = 7; for (let i = 0; i < a.length; i++) h = Math.imul(h, 31) + a[i] | 0; return h; };
+  let r = 1, rolls = 0, ink = 0, words = 0; const next = m => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return Math.floor(r / 0x80000000 * m); }; DICE.all = () => { rolls++; return next(1e6) / 1e6; };
+  const P = CanvasRenderingContext2D.prototype, was = P.fillText; P.fillText = function (t, ...q) { words++; ink = Math.imul(ink, 31) + hash(String(t)) | 0; return was.call(this, t, ...q); };
+  const geo = g => g ? Object.keys(g.attributes).sort().map(k => k + bytes(new Uint8Array(g.attributes[k].array.buffer, g.attributes[k].array.byteOffset, g.attributes[k].array.byteLength))).join() + (g.index ? bytes(g.index.array) : '') : '', num = v => v.toArray().slice(0, 3).map(n => +(+n).toFixed(5)).join();
+  const mat = m => m ? [m].flat().map(m => [m.type, m.color ? m.color.getHex() : '', m.opacity, m.transparent, m.visible, m.depthWrite, m.side, m.map && m.map.image ? m.map.image.width + 'x' + m.map.image.height : ''].join()).join('/') : '';
+  const way = { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'] }, key = (t, k) => document.body.dispatchEvent(new KeyboardEvent(t, { key: k, code: k, bubbles: true, cancelable: true }));
+  const clear = () => { document.querySelectorAll('.settings').forEach(e => { e.hidden = true; }); document.getElementById('reader').hidden = true; toastHeld.length = 0; };
+  /* one world of the pack: what stands in it, how it is seen in each camera, and him walking about it by the keys */
+  window.__own = w => { r = 12345; const W = WORLDS[w], open = [], bump = [], F = T().flavor, o = {}; world = w; for (let y = 0; y < W.H; y++) for (let x = 0; x < W.W; x++) if (!isSolid(x, y) && !portalAt(w, x, y)) { open.push([x, y]); Object.entries(DIRS).forEach(([d, [dx, dy]]) => { const c = (W.rows[y + dy] || [])[x + dx]; if (way[d] && c && isSolid(x + dx, y + dy) && F[c]) bump.push([x, y, d]); }); }
+    if (!open.length) return null; const mid = open.reduce((a, b) => Math.hypot(b[0] - W.W / 2, b[1] - W.H / 2) < Math.hypot(a[0] - W.W / 2, a[1] - W.H / 2) ? b : a); clear(); ink = words = 0;
+    __stand(w, ...mid); T3.turn = null; t3Invalidate(); draw3d(); const gl = T3.renderer.getContext(); o.frame = []; o.scene = [];
+    for (const q of [0, 1]) { T3.yaw = q * Math.PI / 2; for (let i = 0; i < 3; i++) { __tick(40); draw3d(); } const n = gl.drawingBufferWidth * gl.drawingBufferHeight, a = new Uint8Array(n * 4); T3.renderer.render(T3.scene, T3.cam); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); o.frame.push(bytes(a)); o.colours = Math.max(o.colours || 0, new Set(new Uint32Array(a.buffer)).size); }
+    let soon = 0, building = 0; T3.scene.traverse(m => { const u = m.userData || {}; if (u.soon) soon++; if (u.building) building++; o.scene.push(hash([m.type, m.name, Object.keys(u).sort(), m.visible, num(m.position), num(m.rotation), num(m.scale), geo(m.geometry), mat(m.material), m.children.length].join('|'))); });
+    const M = T3.renderer.info.memory; o.kept = [M.textures, M.geometries]; T3.yaw = 0; o.flat = []; for (const k of ['top', 'front', 'iso']) if (CAMS.includes(k)) { camSet(k); __draw(); o.flat.push([k, hash(cv.toDataURL())]); } camSet('3d'); o.ink = [words, ink];
+    /* up to twelve places before something that has words of its own, and twelve anywhere: a key held, let go, and what he is told till then */
+    o.steps = []; o.told = []; o.dice = []; o.bumps = Math.min(12, bump.length); let moved = 0; for (let i = 0; i < o.bumps + 12; i++) { const a = i < o.bumps ? bump.splice(next(bump.length), 1)[0] : open[next(open.length)].concat(Object.keys(way)[next(4)]); clear(); __stand(w, a[0], a[1]); rolls = 0;
+      const k = way[a[2]].concat(i % 3 === 2 && a.length ? way[Object.keys(way)[next(4)]] : []); k.forEach(q => key('keydown', q)); const g = __live(i < o.bumps ? 2100 : 1200); k.forEach(q => key('keyup', q)); g.went.push(...__live(400).went); moved += g.went.length; o.steps.push(a.join() + '>' + g.went.join(' ') + '=' + [world, px, py, dir]); o.told.push(__told.map(t => t.text).join('|')); o.dice.push(rolls); }
+    return Object.assign(o, { soon, building, moved, fail: T3.fail }); };
+  window.__says = () => ({ worlds: Object.keys(WORLDS).filter(w => WORLDS[w].grid), OUTLINES: typeof OUTLINES !== 'undefined', OPENSOON: typeof OPENSOON !== 'undefined', laid: Object.values(OUTL).flat().length, knows: typeof SOONWORDS !== 'undefined', words: typeof SOONWORDS !== 'undefined' && SOONWORDS !== null, paper: typeof t3SoonInk !== 'undefined' && t3SoonInk !== null, told: typeof SOONTOLD !== 'undefined' && SOONTOLD !== null });
+}
+async function askOwn(a) { const { F, say, browser, file, boot, base } = a, R = 'O1 · the game\'s own page: '; if (file && path.resolve(file) !== path.join(parts.ROOT, 'index.html')) { say.push('NOT ASKED, being asked with the game\'s own page alone: O1 in a page'); return; }
+  let engine; try { engine = Object.fromEntries(['engine.js', 'engine3d.js'].map(f => [f, walkin.fromGit(base)('engine/' + f)])); } catch (e) { F.push(R + 'the engine at ' + base + ' could not be read, so nothing was held to it'); return; }
+  const t0 = Date.now(), was = F.length, got = [];
+  for (const [e, who] of [[undefined, 'this engine'], [engine, base + '\'s engine']]) { let g; try { g = await walkin.openPage({ browser, file, boot, engine: e, own: true, viewport: { width: 420, height: 320 } }); } catch (x) { F.push(R + 'on ' + who + ' it did not start: ' + String(x && x.message).split('\n')[0].slice(0, 200)); return; }
+    try { if (e && g.handed.slice().sort().join() !== 'engine,engine3d') { F.push(R + 'the page was not handed ' + who + ' (' + (g.handed.join(', ') || 'neither file') + '), so nothing was held to it'); return; }
+      if (!await g.ev(() => !!window.THREE && typeof CAMS !== 'undefined' && CAMS.includes('3d'))) { F.push(R + 'on ' + who + ' it has no 3D camera, so nothing was asked'); return; } await g.ev(inOwn); await g.ev(inSoon); const s = await g.ev(() => __says()), W = {}; for (const w of s.worlds) { const o = await g.ev(w => __own(w), w); if (o) W[w] = o; } got.push({ s, W, end: await g.ev(() => __says()) }); if (g.err.length) F.push(R + 'on ' + who + ' it threw: ' + g.err[0].slice(0, 200));
+    } catch (x) { F.push(R + 'on ' + who + ' it stopped: ' + (g.err[0] || String(x && x.message).split('\n')[0]).slice(0, 200)); return; } finally { await g.pp.close().catch(() => {}); } }
+  const [now, then] = got, L = Object.keys(now.W), sum = f => L.reduce((n, w) => n + f(now.W[w]), 0);
+  if (now.s.OUTLINES || now.s.laid) F.push(R + 'it declares OUTLINES, and the public game stands no such building'); if (now.s.OPENSOON || now.end.words) F.push(R + 'it holds the words of a shop that opens soon, and it has none'); if (now.end.paper) F.push(R + 'the picture of a label was painted, and nothing opens soon in it'); if (now.end.told) F.push(R + 'he was told of a door that opens soon, and there is none');
+  if (sh(now.s.worlds) !== sh(then.s.worlds) || L.join() !== Object.keys(then.W).join()) { F.push(R + 'it has other places than on ' + base + '\'s engine: ' + L.join(', ') + ', and ' + Object.keys(then.W).join(', ')); return; }
+  for (const w of L) { const [p, q] = [now.W[w], then.W[w]], at = R + w + ': '; if (p.fail || q.fail) { F.push(at + 'the 3D camera gave up'); continue; } if (p.soon || p.building) F.push(at + p.building + ' buildings from outlines and ' + p.soon + ' labels stand in it, and it has none'); if (p.colours < 8 || p.scene.length < 10) F.push(at + 'the 3D camera shows ' + p.colours + ' colours and ' + p.scene.length + ' things, too few to be a place, so little was asked');
+    for (const k of Object.keys(PARTS)) { if (MEANT.includes(k) || sh(p[k]) === sh(q[k])) continue; const i = p[k].findIndex((v, i) => sh(v) !== sh(q[k][i])), j = i < 0 ? p[k].length : i, one = v => String(v === undefined ? 'nothing' : v).slice(0, 160); F.push(at + PARTS[k] + ' than on ' + base + '\'s engine (' + p[k].length + ' and ' + q[k].length + '; the first that differs is number ' + (j + 1) + ': ' + one(p[k][j]) + ', and there ' + one(q[k][j]) + ')'); } }
+  const moved = sum(o => o.moved), bumps = sum(o => o.bumps), lines = sum(o => o.told.filter(Boolean).length), dice = sum(o => o.dice.reduce((a, b) => a + b, 0));
+  if (L.length < 5 || moved < 100 || bumps < 30 || lines < 20 || dice < 20) F.push(R + 'too little happened to be held to anything: ' + L.length + ' places, ' + moved + ' steps, ' + bumps + ' bumps, ' + lines + ' times told something, ' + dice + ' rolls of the dice');
+  if (F.length > was + 12) F.splice(was + 12, Infinity, R + 'and ' + (F.length - was - 12) + ' more like these');
+  if (MEANT.length) say.push('NOT ASKED, a change meaning to alter them: O1\'s ' + MEANT.join(', '));
+  if (F.length === was) say.push('O1 in a page: ' + L.length + ' places of the game as at ' + base + ', ' + sum(o => o.scene.length) + ' things in their scenes, ' + sum(o => o.flat.length) + ' flat pictures, ' + sum(o => o.frame.length) + ' of the 3D camera, ' + moved + ' steps, ' + bumps + ' bumps, ' + lines + ' times told something, ' + dice + ' rolls of the dice, in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s'); }
+
+module.exports = { withPage, askPaper, askGround, askBump, askOnce, askDiagonal, askOwn };
 
 /* PLANTED, each alone in a copy outside the repository, each red in its own sentence of the page run. In engine.js:
    B1: soonAt that reads x and y swapped; the name as the sign writes it; one language for all; 2000 ms; the message box never up, up and hidden, up and half off the screen, and its
@@ -136,4 +180,8 @@ module.exports = { withPage, askPaper, askGround, askBump, askOnce, askDiagonal 
    L2, in engine3d.js: the two lines swapped; the picture told by the theme's name, and without the theme; painted anew for every label; no width asked of a line; a mark-up taken out; the
    board behind the leaves, and upside down.
    All five: an engine that throws as it starts, and fronts refused at boot; each says so in its own name, in under a second.
+   O1 (the first five, its plain-node half too). In engine.js: a roll of the dice in soonAt; the pause touched where there is no such door; a line of its own at any wall; every other word of a wall
+   left out; a step not taken on one square of seven; the game's words kept though it says none; a mark in the flat cameras. In engine3d.js: the label painted in every place; an empty
+   thing stood in each, and one that calls itself a label; t3SoonSee clearing whatever stands; the sun a hair weaker; one more picture handed to the graphics card. In the game's own
+   config.js: OUTLINES, and OPENSOON. In walkin.js: the page never handed the base's engine. And an engine that throws as it starts.
    None could be red before the code it holds, which was there: only the plants turn them red. The page half of K1 is kept-fronts.js's, and its plants are at the foot of that file. */

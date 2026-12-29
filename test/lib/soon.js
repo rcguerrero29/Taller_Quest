@@ -5,7 +5,7 @@
    work that writes it; two more are held by checks of their own and named there. The words are the sentences' own, so they are not
    said again here.
 
-   A page half needs a browser: `--node` never opens one, and says aloud which it did not ask. The page halves of the label, the ground and the doors are soon-page.js's, and those of what is seen from the walk soon-see.js's.
+   A page half needs a browser: `--node` never opens one, and says aloud which it did not ask. The page halves of the label, the ground, the doors and the game's own page are soon-page.js's, and those of what is seen from the walk soon-see.js's.
 
    A SENTENCE NOBODY HAS WRITTEN IS A FAULT, NOT YET, and so is a rule of the table nobody has built: the run is red until there is none,
    so none can be forgotten. `--ready` asks the written ones alone, for the days the front is being built: it says aloud, one by one,
@@ -475,7 +475,7 @@ const SENTENCES = [
   { id: 'S2', lane: 'see', half: 'page', slice: 9, says: 'The label is as clear as its building every frame, there and back, in both those worlds', page: q => far.askLabel(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'S3', lane: 'see', half: 'page', slice: 10, says: 'At the narrowest phone width the project tests, the line with the longest name allowed (19 letters) fits in both languages', page: q => far.askNarrow(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'K1', lane: 'label', half: 'node page', slice: 5, says: 'Kept shapes: one building of each look in START and in a page world; every field of `soon` changed alone gives a new shape', at: 'test/lib/kept-fronts.js' },
-  { id: 'O1', lane: 'off', half: 'node page', slice: 11, says: 'The game\'s own page, this engine and the base\'s: no OUTLINES, no label picture, no extra child, the same scene, flat pictures, steps, dice rolls and lines', node: q => door.askOff(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) }];
+  { id: 'O1', lane: 'off', half: 'node page', slice: 11, says: 'The game\'s own page, this engine and the base\'s: no OUTLINES, no label picture, no extra child, the same scene, flat pictures, steps, dice rolls and lines', node: q => door.askOff(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) , page: q => page.askOwn(q) }];
 /* the list itself, so a sentence dropped from it is told and not merely no longer asked */
 /* and how many rules are still to be built: lowered on purpose, by hand, with each slice that builds some, so a row dropped is told */
 const LEFT = 0;
@@ -555,7 +555,7 @@ if (require.main === module) (async () => {
    already; any shop's end, and not only one that opens soon. The tall building: let by; asked only where the front says its height, and only where it does not; the low wall's sentence said
    where no height would do; either asked from 6 on, and not over it. A value that cannot be shown: olSay as it was; nothing read beforehand; the low wall, the rise and the name each left
    out of that; the pack itself written on, and not a copy.
-   ITS GROUND AND ITS SHUT DOORS (R1's two squares, G1, G2, B1, B2, B3, O1): at the foot of soon-door.js, which asks their plain-node halves.
+   ITS GROUND AND ITS SHUT DOORS (R1's two squares, G1, G2, B1, B2, B3, O1): at the foot of soon-door.js, which asks their plain-node halves; and in a page at the foot of soon-page.js.
    WHAT STANDS BESIDE IT AND OVER IT (F5, F6): at the foot of soon-beside.js. F9, asked since to 0.004 of an awning's front face and not to 0.04: a slit 0.04 wide in its end, beside that face.
    SEEN FROM THE WALK (S1, S2), AND ON THE NARROWEST PHONE (S3): at the foot of soon-see.js.
    WHAT IT COSTS AND HOW MUCH OF IT GLOWS (F7, F8): at the foot of soon-weight.js.

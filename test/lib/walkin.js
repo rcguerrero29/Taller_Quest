@@ -243,18 +243,19 @@ function inPage() {
     const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; }, nm = o => { for (let p = o; p; p = p.parent) if (p.userData && (p.userData.part || p.userData.building)) return p.userData.part || 'building'; return null; };
     return [...new Set(R.intersectObject(T3.group, true).filter(h => h.object.isMesh && seen(h.object) && nm(h.object) && !(h.object.material.transparent && h.object.material.opacity < 0.5)).map(h => nm(h.object)))]; };
 }
-async function openPage({ browser, file, boot, outl, more, engine, clock = true, viewport }) {
-  const { packOwnOut } = require('./bike-boot.js'), pp = await browser.newPage({ viewport: viewport || { width: 900, height: 700 } }), err = [], told = [], hit = [];
+/* `own`: the page as the game ships it, nothing laid on it and nothing of the pack's set aside */
+async function openPage({ browser, file, boot, outl, more, engine, clock = true, viewport, own }) {
+  const { packOwnOut } = require('./bike-boot.js'), pp = await browser.newPage({ viewport: viewport || { width: 900, height: 700 } }), err = [], told = [], hit = [], handed = [];
   pp.on('pageerror', e => err.push(e.message.split('\n')[0])); pp.on('console', m => { if (/outline:/.test(m.text())) told.push(m.text()); });
   if (clock) await pp.addInitScript({ content: CLOCK });
-  const prefix = ';WORLD_DEFS.wk=' + JSON.stringify(ROWS) + ';const OUTLINES=' + JSON.stringify({ wk: outl }) + ';\n' + (more || '');
+  const prefix = own ? '' : ';WORLD_DEFS.wk=' + JSON.stringify(ROWS) + ';const OUTLINES=' + JSON.stringify({ wk: outl }) + ';\n' + (more || '');
   await pp.route('**', r => { const u = r.request().url().split('?')[0], js = body => r.fulfill({ status: 200, contentType: 'text/javascript', body }); if (!u.startsWith('file://')) return r.abort();
     if (u.endsWith('/engine/boot.js')) return js(prefix + fs.readFileSync(path.join(ROOT, 'engine/boot.js'), 'utf8'));
-    { const k = engine && /\/engine\/(engine|engine3d)\.js$/.exec(u); if (k) return js(engine[k[1] + '.js']); }
-    if (/\/content\/[^?]*\.js$/.test(u)) { const s = fs.readFileSync(decodeURIComponent(u.slice(7)), 'utf8'), d = (packOwnOut(u, hit) || s).replace(/^([ \t]*)(?:const|let|var)[ \t]+(DIAGTAKE|OUTLINES|STRUCTURES|TREES|VISITTAKE)[ \t]*=/gm, '$1const $2_OF_THE_PACK='); if (d !== s) return js(d); }
+    { const k = engine && /\/engine\/(engine|engine3d)\.js$/.exec(u); if (k) { handed.push(k[1]); return js(engine[k[1] + '.js']); } }
+    if (!own && /\/content\/[^?]*\.js$/.test(u)) { const s = fs.readFileSync(decodeURIComponent(u.slice(7)), 'utf8'), d = (packOwnOut(u, hit) || s).replace(/^([ \t]*)(?:const|let|var)[ \t]+(DIAGTAKE|OUTLINES|STRUCTURES|TREES|VISITTAKE)[ \t]*=/gm, '$1const $2_OF_THE_PACK='); if (d !== s) return js(d); }
     return r.continue(); });
   await pp.goto('file://' + file); await boot(pp); await pp.evaluate(inPage);
-  const ev = (f, a) => pp.evaluate(f, a), g = { pp, err, told, ev, k: pp.keyboard, put: (x, y, d) => ev(a => __put(...a), [x, y, d]), run: (ms, f) => ev(a => __run(...a), [ms, f || 8]), at: () => ev(() => [world, px, py]),
+  const ev = (f, a) => pp.evaluate(f, a), g = { pp, err, told, handed, ev, k: pp.keyboard, put: (x, y, d) => ev(a => __put(...a), [x, y, d]), run: (ms, f) => ev(a => __run(...a), [ms, f || 8]), at: () => ev(() => [world, px, py]),
     /* keys held down together for ms, then let go: the squares he came to */
     hold: async (keys, ms) => { for (const k of keys) await pp.keyboard.down(k); const o = await g.run(ms); for (const k of keys) await pp.keyboard.up(k); await g.run(400); return o; } };
   return g;
