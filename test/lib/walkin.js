@@ -330,4 +330,4 @@ else if (require.main === module) (async () => {
 /* PLANTED for W8, each alone in a copy, each red in its own sentence. In T3WALKF moved by 0.01: `sill`, and `jamb` (every look). How far out a step of the roofline
    reaches (the looks with steps, alone); how thick a leaf is (the doors, alone); the last digit of the floor's colour (the floor, and only where a shop names none);
    how high a painted doorway goes (the painted ones, alone); the roof's tiles wider (the tiled ones, alone, by how many triangles); the room 0.01 deeper than it says
-   (its building). A look in MEANT that there is not. And a space moved in the engine's text, or a look named in MEANT, turns nothing red. */
+   (its building). Each of the numbers a front is made by when nobody says otherwise (T3WALKOPT), one lower or a little off, or off where it is on. A look in MEANT that there is not. And a space moved in the engine's text, or a look named in MEANT, turns nothing red. */

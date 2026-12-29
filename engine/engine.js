@@ -458,11 +458,11 @@ const olList=v=>Array.isArray(v)&&String(Object.keys(v))===String([...v.keys()])
 const olSquare=v=>olList(v)&&v.length===2&&v.every(q=>Number.isInteger(q)&&Math.abs(q)<1e6);   /* a number so large that one more is the same number is no square: counting on from it never ends (2026-12-25) */
 const olWalkBack=k=>k&&olWalkDeep(k.deep)?k.deep+WALKIN.wall:SHOPFRONT.back;
 /* where a shop walked into lies, once its side, its width and its `deep` are known good: `P` the ring, `e` its side, `u0` how far
-   along it the piece starts, `p` the piece. `at(t,d)` a point `t` along the piece and `d` in from the side, `of(x,y)` a point of the
+   along it the piece starts, `p` the piece, `deep` how deep its room is, what its `walk` says unless told. `at(t,d)` a point `t` along the piece and `d` in from the side, `of(x,y)` a point of the
    world as [t,d]; `out` one square out of the doors; `ring` the room and `block` the whole of it, four corners each; `room` the
    squares a person fits on, the doorway's row left out */
-function olWalkPlace(P,e,u0,p){const n=P.length,a=P[e],b=P[(e+1)%n],len=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len;
-  const sg=outlineIn(P,(a[0]+b[0])/2+uy*0.01,(a[1]+b[1])/2-ux*0.01,true)?1:-1,ix=sg*uy,iy=-sg*ux,deep=p.walk.deep,w=p.w,S=WALKIN;
+function olWalkPlace(P,e,u0,p,deep=p.walk.deep){const n=P.length,a=P[e],b=P[(e+1)%n],len=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len;
+  const sg=outlineIn(P,(a[0]+b[0])/2+uy*0.01,(a[1]+b[1])/2-ux*0.01,true)?1:-1,ix=sg*uy,iy=-sg*ux,w=p.w,S=WALKIN;
   const at=(t,d)=>[a[0]+ux*(u0+t)+ix*d,a[1]+uy*(u0+t)+iy*d],of=(x,y)=>[(x-a[0])*ux+(y-a[1])*uy-u0,(x-a[0])*ix+(y-a[1])*iy];
   const block=[at(0,0),at(w,0),at(w,deep+S.wall),at(0,deep+S.wall)],ring=[at(S.side,0),at(w-S.side,0),at(w-S.side,deep),at(S.side,deep)],B=olBox(block),room=[];
   for(let y=Math.floor(B[1]);y<=Math.ceil(B[3]);y++)for(let x=Math.floor(B[0]);x<=Math.ceil(B[2]);x++){const [t,d]=of(x+0.5,y+0.5),m=S.side+S.body-1e-9;
