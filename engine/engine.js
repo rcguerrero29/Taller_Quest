@@ -573,6 +573,7 @@ function olWalks(o){const out=[];(Array.isArray(o.fronts)?o.fronts:[]).forEach((
      olSoonOf(o,…)       one that is known good, as everything after the edge reads it: which front and piece it is, how far along its side (`u0`), its `w`, `h`,
                          `name`, `c`, `roof`, `rise`, `windows`, `top`, its `soon`, its `door`, `doors`, where it lies (olWalkPlace) and `fore`, the two
                          squares before its door. Its `block` goes as deep as its room and the wall behind it, or SHOPFRONT.back
+     olSoonTop(s)        its highest point, in tiles from the floor: its height, its rise under tiles, and what stands over them (SOONFRONT.over)
      olSoons(o,read)     those of a building; none where one of them has a fault. Never among its `shops`, which cut the building and open its floor. `read`, which may be
                          left out, a Map of what its pieces were read as (outlineFaults), so none is read again
      soonsOf(world)      those of a whole world that stands, worked out once */
@@ -627,6 +628,7 @@ function olSoonOf(o,front,piece,u0,r){const f=o.fronts[front],p=f.pieces[piece],
 const olSoonBoard=w=>w-2*SOONFRONT.board;
 /* half the width of the glass front's one wide bay, its doors in the middle: 1.85, or less where an end of the front is near, for the wall keeps 0.95 there */
 const olSoonBay=s=>{const t=s.of(s.door[0]+0.5,s.door[1]+0.5)[0];return Math.min(1.85,t-0.95,s.w-t-0.95);};
+const olSoonTop=s=>s.h+(typeof s.rise==="number"&&isFinite(s.rise)?s.rise:0)+SOONFRONT.over[s.windows];
 const SOONNONE=Object.freeze([]),SOONSAT=new WeakMap();
 function olSoons(o,read){const out=[],W=OLFRONT.shop.w;let ok=true;(o&&Array.isArray(o.fronts)?o.fronts:[]).forEach((f,front)=>{let u=0;(f&&Array.isArray(f.pieces)?f.pieces:[]).forEach((p,piece)=>{const u0=u;u+=p&&typeof p.w==="number"?p.w:0;
     const r=p&&p.kind==="shop"?read&&read.has(p)?read.get(p):olSoonRead(p):null;if(!r)return;
@@ -1087,7 +1089,7 @@ function structWalk(e,foot,over,rows,stand,front){const odd=e.turn===1||e.turn==
 /* how high a building from an outline stands anywhere over a box of ground [x0,y0,x1,y1], or -Infinity when none of it is there
    (mq-v384): a flat roof the top of its low wall, or of its ledge as far out as that
    stands; a sloped one its highest point wherever the box is, a roof in sections those the box is over; and what
-   stands on a front over the box: a tall entrance block (a gate) and its crest, a shop's roof (one walked into, its own, over the whole of its block), and the urn at either end (the heights the 3D
+   stands on a front over the box: a tall entrance block (a gate) and its crest, a shop's roof (one walked into, its own, over the whole of its block; one that opens soon, its own, olSoonTop, over the ground its front takes), and the urn at either end (the heights the 3D
    camera builds them to: engine/engine3d.js, grep "T3CREST" and "f.urns") */
 const STRUCTCREST=0.6,STRUCTURN=0.36;
 function structTop(o,b){const clip=(P,k,v,s)=>{const R=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=s*(p[k]-v),c=s*(q[k]-v);
@@ -1101,6 +1103,7 @@ function structTop(o,b){const clip=(P,k,v,s)=>{const R=[];P.forEach((p,i)=>{cons
     const on=(u,v,a,c)=>over([[u,a],[v,a],[v,c],[u,c]].map(([d,z])=>[p[0]+ux*d+g*uy*z,p[1]+uy*d-g*ux*z]));   /* the ground from u to v along the front, a to c out from it */
     (f.pieces||[]).forEach(c=>{const u=t;t+=num(c.w);if(c.kind==="gate"&&on(u,t,-0.05,0.4))top=Math.max(top,o.h+num(c.lift)+(c.crest?STRUCTCREST:0));
       if(c.kind==="shop"&&c.walk){if(on(u,t,-olWalkBack(c.walk),WALKIN.out))top=Math.max(top,num(c.walk.h||o.h)+num(c.rise)+WALKIN.over);}   /* a shop walked into: its own height, over its whole block */
+      else if(c.kind==="shop"&&c.soon){if(on(u,t,-SOONFRONT.back,SOONFRONT.out))top=Math.max(top,olSoonTop({h:num(c.soon.h||o.h),rise:c.rise,windows:olSoonLook(c.soon).windows}));}
       else if(c.kind==="shop"&&on(u,t,-SHOPFRONT.roof,SHOPFRONT.out))top=Math.max(top,o.h+SHOPFRONT.eave+num(c.rise)+SHOPFRONT.ridge);});
     if(f.urns&&(on(0,0.24,-0.18,0.06)||on(L-0.24,L,-0.18,0.06)))top=Math.max(top,o.h+(o.roof&&o.roof.kind==="flat"?rise:0)+STRUCTURN);});
   return top;}

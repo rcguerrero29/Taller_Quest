@@ -1460,20 +1460,22 @@ function t3DisplayCase(L,kind,ww,ar,y0,ys,c){const dp=T3DSP.depth,gh=ys-y0,sy=ar
 /* what every front carries, at its place along its side (`len` long, its pieces ending at the widths in `cut`): a pillar at
    each end and between each two pieces (none against a gate, a portal or a shop, which stand on their own piers: T3OWNPIERS), the band
    across every piece but those of T3NOBAND, the cornice along the whole side, the upper storey's colour (not behind a shop), an urn at each end on the roofline,
-   and, where it says `tiles`, the tile band along every run of pieces between gates, portals and shops (grep "THE TILE BAND") */
-function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb;let u=0;
+   and, where it says `tiles`, the tile band along every run of pieces between gates, portals and shops (grep "THE TILE BAND").
+   At a shop that opens soon the cornice ends at either end of its front, which stands higher; and a strip of plain wall between it and another shop, T3SOON.strip wide or less,
+   carries no cornice, no band and no tiles (`bare`): between two fronts they would be stubs, butting against the side walls */
+function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb,bare=t3SoonBare(ps);let u=0;
   const at=(q,x)=>Object.assign(q,{x}),own=k=>T3OWNPIERS.indexOf(k)>=0;
   if(f.upper){let a=0,b=0;const lay=()=>{if(b>a)L.push({s:"box",w:b-a,h:h-yb,d:0.008,x:(a+b)/2,y:(yb+h)/2,z:0.004,c:f.upper});};   /* the upper storey's colour, past a shop on either side: it has a wall of its own */
     if(!ps.some(p=>p.kind==="shop")){b=len;lay();}else{ps.forEach(p=>{if(p.kind==="shop"){lay();a=b=b+p.w;}else b+=p.w;});lay();}}
   ps.forEach((p,i)=>{const x0=u,x1=u+p.w;u=x1;
-    if(T3NOBAND.indexOf(p.kind)<0)L.push(at({s:"box",w:p.w,h:T3F.band,d:T3F.band,y:yb,z:T3F.band/2,c:c.trim},(x0+x1)/2));
+    if(T3NOBAND.indexOf(p.kind)<0&&!(bare&&bare[i]))L.push(at({s:"box",w:p.w,h:T3F.band,d:T3F.band,y:yb,z:T3F.band/2,c:c.trim},(x0+x1)/2));
     const left=i===0||(!own(ps[i-1].kind)&&!own(p.kind));
     if(left&&!own(p.kind))L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x0+(i===0?T3F.pillar/2:0)));
     if(i===ps.length-1&&!own(p.kind))L.push(at({s:"box",w:T3F.pillar,h:h-0.04,d:0.1,y:(h-0.04)/2,z:0.05,c:c.trim,cb:shadeHex(c.trim,-0.1)},x1-T3F.pillar/2));});
-  t3WalkRuns(o,f.edge,len).forEach(([a,b])=>L.push({s:"box",w:b-a,h:0.05,d:0.1,x:(a+b)/2,y:h-0.12,z:0.05,c:c.trim},{s:"box",w:b-a,h:0.08,d:T3F.cornice,x:(a+b)/2,y:h-0.04,z:T3F.cornice/2,c:shadeHex(c.trim,0.08)}));   /* the whole side, but for a shop walked into */
+  t3SoonRuns(t3WalkRuns(o,f.edge,len),ps,bare).forEach(([a,b])=>L.push({s:"box",w:b-a,h:0.05,d:0.1,x:(a+b)/2,y:h-0.12,z:0.05,c:c.trim},{s:"box",w:b-a,h:0.08,d:T3F.cornice,x:(a+b)/2,y:h-0.04,z:T3F.cornice/2,c:shadeHex(c.trim,0.08)}));   /* the whole side, but for a shop walked into, one that opens soon and what is bare beside it */
   if(f.tiles){const T=T3TILE,ye=c.eave,sl=Math.hypot(T.deep,T.rise),tilt=Math.atan2(T.rise,T.deep),dk=shadeHex(f.tiles,-0.22),rb=shadeHex(f.tiles,0.08),runs=[];
-    let r0=null;u=0;ps.forEach(p=>{const x0=u,x1=u+p.w;u=x1;                          /* the runs of pieces between gates, portals and shops */
-      if(TILESTOP.indexOf(p.kind)>=0){if(r0!==null)runs.push([r0,x0]);r0=null;}else if(r0===null)r0=x0;});
+    let r0=null;u=0;ps.forEach((p,i)=>{const x0=u,x1=u+p.w;u=x1;                          /* the runs of pieces between gates, portals and shops */
+      if(TILESTOP.indexOf(p.kind)>=0||bare&&bare[i]){if(r0!==null)runs.push([r0,x0]);r0=null;}else if(r0===null)r0=x0;});
     if(r0!==null)runs.push([r0,len]);
     runs.forEach(([x0,x1])=>{const rl=x1-x0,xm=(x0+x1)/2;if(rl<=0)return;
       L.push({s:"box",w:rl,h:0.04,d:sl,x:xm,y:ye+T.rise/2,z:T.deep/2,rx:tilt,c:f.tiles,cb:dk},                  /* the slope */
@@ -1485,6 +1487,14 @@ function t3FrontTrim(o,f,len,c){const L=[],ps=f.pieces,h=c.h,yb=c.yb;let u=0;
     [0.12,len-0.12].forEach(x=>L.push({s:"box",w:0.16,h:0.08,d:0.16,x,y:y0+0.04,z:-0.06,c:c.trim},{s:"cyl",rt:0.035,rb:0.05,h:0.06,x,y:y0+0.11,z:-0.06,c:c.trim},
       {s:"sph",r:0.08,sy:1.2,x,y:y0+0.22,z:-0.06,c:c.trim,cb:shadeHex(c.trim,-0.15)},{s:"sph",r:0.03,x,y:y0+0.33,z:-0.06,c:c.trim}));}
   return L;}
+/* which pieces of a side carry no trim of the building's: each shop that opens soon, and the plain wall between it and the next shop where that is T3SOON.strip wide or less; null
+   where no shop of the side opens soon. And of the stretches `R` of a side, [from, to] along it, what is left once those pieces are taken out, in as few as may be */
+function t3SoonBare(ps){if(!ps.some(p=>p.soon))return null;const out=ps.map(p=>!!p.soon),shop=q=>!!q&&q.kind==="shop";
+  for(let i=0;i<ps.length;i++){if(ps[i].kind!=="wall")continue;let j=i,w=0;while(j<ps.length&&ps[j].kind==="wall")w+=ps[j++].w;const a=ps[i-1],b=ps[j];
+    if(w<=T3SOON.strip+1e-9&&shop(a)&&shop(b)&&(a.soon||b.soon))for(let k=i;k<j;k++)out[k]=true;i=j;}
+  return out;}
+function t3SoonRuns(R,ps,bare){if(!bare)return R;const cut=[];let u=0;ps.forEach((p,i)=>{const a=u;u+=p.w;if(bare[i])cut.push([a,u]);});
+  return cut.reduce((L,[a,b])=>L.flatMap(([c,d])=>b<=c||a>=d?[[c,d]]:[[c,a],[b,d]].filter(([e,f])=>f-e>1e-6)),R);}
 /* the fronts of outline `o` as parts where they stand: each side's pieces and trim, turned to face out from it */
 function t3FrontParts(o){const P=o.pts,n=P.length,out=[],soons=(o.fronts||[]).some(f=>f.pieces.some(p=>p.soon))?olSoons(o):[];
   (o.fronts||[]).forEach((f,front)=>{const a=P[f.edge],b=P[(f.edge+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len;
@@ -2970,12 +2980,12 @@ function t3TreeGlass(o,cut){const u=o.userData;if(!cut&&!u.glassy)return;u.glass
      t3SoonArches(s)  the arched front, the same answer: a shop walked into's own front (t3WalkFront), with its doors shut
    The frame is every front's: x to the right of a person facing it, 0 at its middle; y up; z out from the building's side. Everything over the awnings is
    laid from s.h, and no height of it is written here. A part may say what it is for the check (`sign`, `leaf`, `goods`); nothing is drawn by it.
-   T3SOON: `room` how deep the space behind the glass is, `back` how far the block over the roof goes back, `label` and `y` the board on the doors, and
+   T3SOON: `strip` the widest wall between it and another shop that goes without ledge and band (t3SoonBare), `room` how deep the space behind the glass is, `back` how far the block over the roof goes back, `label` and `y` the board on the doors, and
    `hole` how high the building's own wall is open behind the windows (t3ShopHoles). hole.glass is the wall over the windows' foot, 2.5, and the thickness
    of the ceiling behind it: measured 2026-12-29, from 2.48 up no look through the glass, 45 degrees up, down or aside, meets the building's wall. hole.arches
    is the same sum, the head of its arches, 2.46, and that thickness: no look meets the wall from 2.44 up. `z`, how far out that board stands: a hundredth of a tile
    before what stands furthest out of the leaves, the push bars of the glass front's and the long pulls of the arched one's */
-const T3SOON=Object.freeze({room:1.0,back:1.4,label:Object.freeze([0.94,0.54]),y:1.43,z:Object.freeze({arches:0.25,glass:0.18}),hole:Object.freeze({arches:2.48,glass:2.52})});
+const T3SOON=Object.freeze({room:1.0,strip:1,back:1.4,label:Object.freeze([0.94,0.54]),y:1.43,z:Object.freeze({arches:0.25,glass:0.18}),hole:Object.freeze({arches:2.48,glass:2.52})});
 const t3SoonInto=(L,tag)=>(x,y,z,w,h,d,c,m)=>{if(w>1e-4&&h>1e-4&&d>1e-4)L.push(Object.assign({s:"box",x,y,z,w,h,d,c},tag,m));};
 const t3SoonDice=seed=>(i,k)=>{const v=Math.sin(i*127.1+k*311.7+seed*17.3)*43758.5453;return v-Math.floor(v);};
 /* the space behind the glass: a floor, a back with thin slats, two ends and a ceiling. Nothing in it is lit */
@@ -3108,7 +3118,9 @@ function t3SoonArches(s){const q=t3SoonAsWalk(s),D=T3WALKF.d,T=T3WALKF,W=s.w,H=s
   const wins=f.wins.map(w=>{const ar=Math.min((w.x1-w.x0)/2,O.arch),sp=T.top-ar,m=(w.x0+w.x1)/2;t3SoonHood(F,{x0:w.x0,x1:w.x1,sp,at:x=>sp+ar*Math.sqrt(Math.max(0,1-Math.pow((x-m)/(w.x1-w.x0)*2,2)))},s.soon.awn||"#33363B");
     return {x0:w.x0+fr,x1:w.x1-fr,y0:T.sill+0.07,y1:sp-0.03};});
   t3SoonRoom(F,W,T.top,{floor:"#8A6A4C",back:"#F1DDB8"});t3SoonShow(F,s,wins);t3SoonSkin(F);f.roof.forEach(p=>{if(p.s==="cyl"&&p.rt<p.rb)p.skin="up";});   /* of the tiles toward the street, what lies on the boards is never seen */
-  const r=t3SoonInto(f.roof),e=T3WALKF.in,head=mixHex(s.c||"#D8C6BA","#FFF3DC",0.16);[-1,1].forEach(h=>r(h*(W/2-e/2),H-0.015,-T3SOON.back/2,e,0.03,T3SOON.back,head));   /* the wall's top beside the tiles, */
+  /* the block's three thin walls end a hair under the wall's top, and the back one a hair within the front's ends: at a building's corner, and beside a front as tall, nothing lies in one plane with them */
+  f.roof.forEach(p=>{if(p.s!=="box"||p.w!==0.006&&!(p.w===W&&p.d===0.006))return;p.h-=0.01;p.y-=0.005;if(p.w===W)p.w-=0.008;});
+  const r=t3SoonInto(f.roof),e=T3WALKF.in,head=mixHex(s.c||"#D8C6BA","#FFF3DC",0.16);[-1,1].forEach(h=>r(h*(W/2-e/2),H-0.012,0.002-T3SOON.back/2,e,0.03,T3SOON.back+0.004,head));   /* the wall's top beside the tiles, a hair over the roof of a building as tall, */
   [0.05-T3SOON.back,D-0.02].forEach(z=>r(0,H+0.025,z,W-0.36,0.07,0.02,head));   /* and what fills the hand between it and the boards, before and behind */
   return {parts:F.concat(f.roof),wins,door:{x:dx,w:2*dh}};}
 const T3SOONSHELL=Object.freeze({glass:t3SoonGlass,arches:t3SoonArches});
@@ -8402,7 +8414,8 @@ function t3TileTop(x,y){ /* how high the top of a tile is: its floor or tread, o
   {const s=olShopAt(world,x,y);if(s)return t3WalkTop(s,...t3WalkAt(s).in(x+0.5,y+0.5));}   /* a square inside a shop walked into: its roof, for what flies over it */
   if(w.grid[y][x]===TREEG&&T3.group){const q=(T3.group.userData.trees||[]).find(q=>q.t.x===x&&q.t.y===y);if(q)return q.m.t3Top;}   /* a tree stood here */
   if(!SOLID.has(flatG(w.grid[y][x])))return stairLift(w,x,y);   /* a tile a structure shuts is its floor (grep "STRUCTURES STOOD IN A WORLD") */
-  if(w.grid[y][x]===OUTLINEG){const o=olAt(world,x,y);if(o)return olRoofAt(o,x+0.5,y+0.5);}   /* a building from an outline: its roof, over the tile's middle (h, with no roof or a flat one) */
+  if(w.grid[y][x]===OUTLINEG){const o=olAt(world,x,y);if(o)return soonsOf(world).reduce((m,s)=>{const [a,b]=s.of(x,y),[c,d]=s.of(x+1,y+1);   /* the front of a shop that opens soon, over every square of the building its own ground is on: its highest point */
+      return Math.min(a,c)<s.w-1e-6&&Math.max(a,c)>1e-6&&Math.min(b,d)<SOONFRONT.back-1e-6&&Math.max(b,d)>1e-6?Math.max(m,olSoonTop(s)):m;},olRoofAt(o,x+0.5,y+0.5));}   /* a building from an outline: its roof, over the tile's middle (h, with no roof or a flat one) */
   if(T3.topMemoKey!==T3.builtKey){T3.topMemo={};T3.topMemoKey=T3.builtKey;}
   const k=x+","+y;if(k in T3.topMemo)return T3.topMemo[k];
   let top=0;(T3.group?T3.group.children:[]).forEach(o=>{const u=o.userData;if(!u||u.stub||u.apron||u.x!==x||u.y!==y)return;top=Math.max(top,t3Top(o));});
