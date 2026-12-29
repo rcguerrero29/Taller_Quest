@@ -61,7 +61,13 @@ function findChromium() {
      no part or in two.
      A LINE IN PIECES STANDS IN THE REST (2026-12-28). Its check (test/lib/pieces.js) is of the street's kind, on pages of its
      own, but the street was already the longest part in every world (up to 392 s of its 480 s stop on GitHub's machine), and
-     with it the furniture world's street was stopped there with nothing wrong in it. The rest took 106 to 238 s in the same runs */
+     with it the furniture world's street was stopped there with nothing wrong in it. The rest took 106 to 238 s in the same runs.
+     ITS GAME STANDS IN THE BODY (2026-12-28). With the game of a line in pieces the check went from 46 sentences to 75, and the
+     rest to 400 s of its 480 s stop in the gauge in 3D and 398 s in the oven world. The body had the most room in every world (at
+     most 258 s in the same runs), so the game's 27 sentences are asked at the end of that part, and the other 48 stay in the
+     rest. The body takes 5 s in the plain gauge because that world has no 3D camera and leaves the engine's own files to the run
+     on the game itself; the call stands outside both conditions, so the game is asked there too. The check itself is red
+     unless each of its parts is asked by exactly one call (test/lib/pieces.js, grep `function division`) */
   const part = args.includes('--part') ? args[args.indexOf('--part') + 1] : null;
   if (part !== null && !['map', 'body', 'street', 'rest'].includes(part)) { console.error('FAIL — this file was asked for the part ' + JSON.stringify(part === undefined ? '' : part) + ', which is not one of map, body, street, rest, so nothing was asked'); process.exit(2); }
   const runs = w => part === null || part === w;
@@ -4872,13 +4878,13 @@ function findChromium() {
   }
 
   }
-  if (runs('rest')) {   /* ---- the part `rest`, second stretch, which opens with a line in pieces ---- */
+  if (runs('rest')) {   /* ---- the part `rest`, second stretch, which opens with a line in pieces, all but its game ---- */
   /* ---- A LINE, PIECE BY PIECE (mq-v411) ----
      In the small village of the learning check (test/lib/learn.js): a line opened in pieces from a page of lines and from a scene, the way back to the very step, what is heard and
-     when, and the line he chose on the page after a choice. The check is test/lib/pieces.js, one sentence for each thing asked. */
+     when, and the line he chose on the page after a choice. The check is test/lib/pieces.js, one sentence for each thing asked. Its game is asked in the part `body`. */
   {
     const inPieces = require('./lib/pieces.js');
-    const LP = await inPieces({ browser, file, boot });
+    const LP = await inPieces({ browser, file, boot, but: 'find' });
     fails.push(...LP.map(m => 'a line in pieces: ' + m));
   }
 
@@ -20221,7 +20227,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   }
 
   }
-  if (runs('body')) {   /* ---- the part `body`: the person's and the dog's jointed bodies ---- */
+  if (runs('body')) {   /* ---- the part `body`: the person's and the dog's jointed bodies, and the game of a line in pieces ---- */
   /* MQ_ONLY_PEOPLE=1 asks only THE OTHER PEOPLE'S BODIES below, as 8a and 8b can be asked alone: everything before it in this part is
      passed over (mq-v303; a builder's red-first rounds on the people's checks took the whole part each time) */
   if (!process.env.MQ_ONLY_PEOPLE) {
@@ -23788,6 +23794,16 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
     return { P, out }; });
   drift.out.forEach(l => console.log('  DRIFT: ' + l));
   fails.push(...drift.P.map(m => /^ABSENT /.test(m) ? m : 'the drift check: ' + m));
+
+  /* ---- A LINE, PIECE BY PIECE: ITS GAME (mq-v412) ----
+     Find the piece, in the same village as the rest of its check, asked here because this part has the most room (see the top). It stands on no
+     condition: not on MQ_ONLY_PEOPLE, not on which world was opened, and not on whether that world has a 3D camera. */
+  {
+    const inPieces = require('./lib/pieces.js');
+    const LG = await inPieces({ browser, file, boot, only: 'find' });
+    fails.push(...LG.map(m => 'a line in pieces: ' + m));
+  }
+
   }
   if (runs('rest')) {   /* ---- the part `rest`, last stretch ---- */
   /* ---- THE GROUND IN BLOCKS (engine/engine3d.js, grep "THE GROUND IN BLOCKS", mq-v324) ----

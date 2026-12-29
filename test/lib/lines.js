@@ -10,6 +10,8 @@
       line is refused alone and its page keeps the rest; a bad page is refused alone and every line stays.
    2b. A LINE TAKEN APART (`pieces`, mq-v411) is held to the same rules piece by piece, and all its pieces together are the line, its writing and
       its sound: one left out, out of order or spelt another way and the line goes whole. The page of pieces is test/lib/pieces.js's.
+   2c. A QUESTION FOR IT (`find`, mq-v412): in both languages, of a line taken apart in 2 or more, and its answer is the writing of one of its pieces and of
+      one alone, a full stop or a comma being no difference between two. The game is test/lib/pieces.js's too.
    3. NOTHING IN THE DATA IS EVER RUN: a function, a getter, a class's object, each refused unrun.
    IN A BROWSER, with lines of this check's own (the pack's own set aside on that page) and voices of its own standing in for the
    device's (a machine that runs checks has none):
@@ -58,7 +60,8 @@ const GOOD = () => ({ v: 1,
       /* cut finer than it is laid out, its little words on their own; one is read another way when it stands alone */
       pieces: [piece('雨', 'ame', 'rain', 'lluvia', 'What falls.', 'Lo que cae.'), piece('が', 'ga', 'a little word', 'una palabrita', 'Marks who or what does it.', 'Marca quién o qué lo hace.', { say: 'があ' }), piece('降ったら', 'futtara', 'if it falls', 'si cae', 'Sets the condition.', 'Pone la condición.'),
         piece('駅', 'eki', 'station', 'estación', 'The place.', 'El lugar.'), piece('まで', 'made', 'as far as', 'hasta', 'Says where it ends.', 'Dice dónde termina.'), piece('いっしょに', 'issho ni', 'together', 'juntos', 'With you.', 'Contigo.'), piece('歩いて', 'aruite', 'walking', 'caminando', 'How you go.', 'Cómo van.'),
-        piece('行きたいと', 'ikitai to', 'want to go', 'querer ir', 'What is wanted.', 'Lo que se quiere.'), piece('思っています。', 'omotte imasu.', 'I am thinking', 'estoy pensando', 'Makes the wish softer.', 'Suaviza el deseo.')] },
+        piece('行きたいと', 'ikitai to', 'want to go', 'querer ir', 'What is wanted.', 'Lo que se quiere.'), piece('思っています。', 'omotte imasu.', 'I am thinking', 'estoy pensando', 'Makes the wish softer.', 'Suaviza el deseo.')],
+      find: { ask: words('Which piece says where you will walk to?', '¿Qué parte dice adónde van a caminar?'), piece: '駅' } },
     { id: 'tasty', learn: 'ja', parts: [['めっちゃ', 'meccha'], ['うまい！', 'umai!']], mean: words('So tasty!', '¡Qué rico!'), tone: 'casual', area: words('the hill villages', 'los pueblos del cerro') },
     { id: 'certainly', learn: 'ja', parts: [['承りました。', 'uketamawarimashita.']], mean: words('Certainly, consider it done.', 'Con mucho gusto, inmediatamente.'), tone: 'formal' },
     { id: 'salt', learn: 'ja', parts: [['塩', 'shio'], ['パン', 'pan']], say: 'しおパン', mean: words('Bread &amp; &lt;b&gt;salt&lt;/b&gt;', 'Pan &amp; &lt;b&gt;sal&lt;/b&gt;'), tone: 'casual' },
@@ -89,6 +92,8 @@ function nodeHalf() {
   let ran = 0; const getter = (o, k, v) => { const was = v === undefined ? o[k] : v; Object.defineProperty(o, k, { enumerable: true, configurable: true, get() { ran++; return was; } }); };
   /* the letters nobody sees, or that join, hide or turn round the ones beside them, one of each family */
   const UNSEEN = [0x7f, 0x85, 0xad, 0x34f, 0x61c, 0x115f, 0x1160, 0x17b4, 0x180b, 0x180e, 0x200b, 0x200d, 0x200f, 0x2028, 0x2029, 0x202a, 0x202e, 0x2060, 0x2066, 0x2069, 0x206f, 0x2800, 0x3164, 0xfe0f, 0xfeff, 0xffa0, 0xfff9, 0xfffb, 0xfffc, 0xfffd, 0xe000, 0xe0041, 0xe0100, 0xd800, 0xdc00];
+  /* a sound question for the line `bread`, for each plant to spoil */
+  const ASKS = g => (L(g).find = { ask: words('Which piece says what you want?', '¿Qué parte dice lo que quieres?'), piece: 'パンを' });
   /* [rule, what it is, plant, what goes]: 'line' the line `bread` alone; 'set' the page `first` alone; 'none' nothing but the
      thing said; 'all' everything; a number, how many lines are left */
   const P = [
@@ -195,6 +200,28 @@ function nodeHalf() {
     ['text', 'two pieces in the wrong order', g => { L(g).pieces.reverse(); }, 'line'],
     ['text', 'a piece written as the line is not', g => { L(g).pieces[1].writing = 'ふたつ'; }, 'line'],
     ['text', 'a piece that sounds as the line does not', g => { L(g).pieces[1].sound = 'futatsu'; }, 'line'],
+    /* the question of a line taken apart: a bad one takes the line with it, and its page of pieces too */
+    ['kind', 'a question that is words and not an object', g => { ASKS(g); L(g).find = 'Which piece?'; }, 'line'],
+    ['kind', 'a question that is a list of two', g => { ASKS(g); L(g).find = [L(g).find, L(g).find]; }, 'line'],
+    ['kind', 'a getter for the question', g => { ASKS(g); getter(L(g), 'find'); }, 'line'],
+    ['kind', 'a getter for the answer', g => { ASKS(g); getter(L(g).find, 'piece'); }, 'line'],
+    ['kind', 'an answer that is a place in the line and not a writing', g => { ASKS(g); L(g).find.piece = 0; }, 'line'],
+    ['kind', 'a find with no question', g => { ASKS(g); delete L(g).find.ask; }, 'line'],
+    ['key', 'a question with points for it', g => { ASKS(g); L(g).find.score = 'x'; }, 'line'],
+    ['key', 'a question in a third language', g => { ASKS(g); L(g).find.ask.fr = 'Quoi ?'; }, 'line'],
+    ['count', 'a question for a line that is not taken apart', g => { ASKS(g); delete L(g).pieces; }, 'line'],
+    ['count', 'a question for a line taken apart in one', g => { L(g).parts = [['パン。', 'Pan.']]; L(g).pieces = [piece('パン', 'pan', 'bread', 'pan', 'All of it.', 'Todo.')]; ASKS(g).piece = 'パン'; }, 'line'],
+    ['text', 'a question with no Spanish', g => { ASKS(g); delete L(g).find.ask.es; }, 'line'],
+    ['text', 'a question of 121 letters', g => { ASKS(g).ask.en = 'bread '.repeat(21).slice(0, 120) + '?'; }, 'line'],
+    ['text', 'a question with a word of 29 letters', g => { ASKS(g).ask.es = 'p'.repeat(29); }, 'line'],
+    ['text', 'markup in a question', g => { ASKS(g).ask.en = 'Which <b>piece</b>?'; }, 'line'],
+    ['text', 'a question with no answer', g => { ASKS(g); delete L(g).find.piece; }, 'line'],
+    ['text', 'an answer of 17 letters', g => { ASKS(g).piece = 'パ'.repeat(17); }, 'line'],
+    ['id', 'an answer that is none of the pieces', g => { ASKS(g).piece = 'ふたつ'; }, 'line'],
+    ['id', 'an answer that is a part of the line and no piece of it', g => { ASKS(g).piece = 'ください。'; }, 'line'],
+    ['id', 'an answer that two pieces are written as', g => { L(g).parts[1] = ['パンを', 'pan o']; L(g).pieces[1] = piece('パンを', 'pan o', 'bread again', 'pan otra vez', 'The same.', 'Lo mismo.'); ASKS(g); }, 'line'],
+    ['id', 'an answer that two pieces are written as, but for a full stop', g => { L(g).parts[1] = ['パンを。', 'pan o.']; L(g).pieces[1] = piece('パンを。', 'pan o', 'bread again', 'pan otra vez', 'The same.', 'Lo mismo.'); ASKS(g); }, 'line'],
+    ['id', 'an answer with a comma that its piece has not', g => { ASKS(g).piece = 'パンを、'; }, 'line'],
     ['text', 'a page with a name in one language', g => { S(g).name.es = ''; }, 'set'],
   ];
   const rules = ['kind', 'key', 'id', 'learn', 'tone', 'count', 'text'];
@@ -216,7 +243,10 @@ function nodeHalf() {
   /* what is let through at the very edge of a line taken apart */
   [['16 pieces, each as full as it may be', g => { L(g).parts = many(16, () => ['パ'.repeat(16), 'p'.repeat(40)]); L(g).pieces = many(16, () => piece('パ'.repeat(16), 'p'.repeat(40), 'bread '.repeat(10).slice(0, 59) + 'x', 'pan', 'bread '.repeat(20).slice(0, 119) + 'x', 'pan', { say: 'パ'.repeat(160) })); L(g).area = words('x', 'x'); L(g).say = 'x'; }],
     ['one piece alone', g => { L(g).parts = [['パン。', 'Pan.']]; L(g).pieces = [piece('パン', 'pan', 'bread', 'pan', 'All of it.', 'Todo.')]; }],
-    ['a piece with its capital, its comma and its space elsewhere', g => { L(g).pieces[0].sound = 'Pan-o,'; }]].forEach(([what, f]) => { const r = ask(f); if (r.said.length || r.lines.length !== all.length) F.push(what + ' is to be let through, and was said: ' + said(r)); });
+    ['a piece with its capital, its comma and its space elsewhere', g => { L(g).pieces[0].sound = 'Pan-o,'; }],
+    ['a sound question', g => { ASKS(g); }], ['a question for a line in two pieces', g => { L(g).parts.pop(); L(g).pieces.pop(); ASKS(g); }], ['two pieces written alike, and a question that a third answers', g => { L(g).parts[1] = L(g).parts[2] = ['ひとつ', 'hitotsu']; L(g).pieces[2] = L(g).pieces[1]; ASKS(g); }],
+    ['a question of 120 letters, with an answer of 16, over 16 pieces as full as they may be', g => { L(g).parts = many(16, i => [(i ? 'パ' : 'ポ').repeat(16), 'p'.repeat(40)]); L(g).pieces = many(16, i => piece((i ? 'パ' : 'ポ').repeat(16), 'p'.repeat(40), 'bread '.repeat(10).slice(0, 59) + 'x', 'pan', 'bread '.repeat(20).slice(0, 119) + 'x', 'pan', { say: 'パ'.repeat(160) }));
+      const q = 'bread '.repeat(20).slice(0, 119) + '?'; L(g).find = { ask: words(q, q), piece: 'ポ'.repeat(16) }; }]].forEach(([what, f]) => { const r = ask(f); if (r.said.length || r.lines.length !== all.length) F.push(what + ' is to be let through, and was said: ' + said(r)); });
   /* what is no fault of one thing alone */
   const both = (what, plant) => { try { return ask(plant); } catch (e) { F.push(what + ': the rules threw, ' + e.message); return { lines: [], sets: [], said: [] }; } };
   { const r = both('a page whose only line was refused', g => { L(g).tone = 'rude'; g.sets.push({ id: 'one', learn: 'ja', name: words('One', 'Una'), lines: ['bread'] }); });
@@ -540,6 +570,8 @@ if (require.main === module) (async () => {
    such key: every sentence of this half. Then each refusal taken out, a limit one more or one less, the letters compared with their full stops, the writing alone compared, or the sound alone: each red. A piece
    that is a full stop alone, a sound with a mark in it and a sound too long were FIRST GREEN, refused by the comparison with the line, until each was written so that the comparison holds.
    Pieces that are one word and no list were FIRST GREEN too, refused under the same rule and told only that they could not be read, until every refusal but of what throws was asked to say what is wrong.
+   PLANTED AGAIN (2026-12-28, 2c, a question for a line, mq-v412, 11 faults in the rules, each alone in a copy outside the repository, each red). Red first on the engine as it was, which has no such key. Then each refusal
+   taken out, the whole of it not asked, a question for one piece let through, 121 letters and 119, an answer that two pieces are written as, one that none is, and one compared without its full stop.
    PLANTED AGAIN (2026-12-28, 7b, mq-v409, 33 faults in engine/lines.js, each alone in a copy outside the repository, every one red in
    its own sentence). Red first with the engine as it was, 56 lines. Then: said at 6 seconds, and at 2; never given up, and at 8; no least
    time, one of 60 ms a letter, one longer for the slower pace, one always counted from the press; an end with no start taken for heard;

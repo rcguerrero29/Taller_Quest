@@ -17,6 +17,8 @@
        `if (runs('<part>')) {` to its own closing brace, so a check added later is neither left unrun nor run twice; every part
        has a stretch; nothing inside a stretch asks which part is running, so no check sits under a condition no part meets;
        and the file's usage line and the lists in test/gauge.js and test/horno.js name the same parts;
+     · EVERY CALL OF A CHECK KEPT IN A FILE OF ITS OWN (2026-12-28): the engine's check calls checks that live in test/lib/. A
+       call deleted asked nothing and nothing said so. The checks it calls are listed below (CALLED), each with how many times;
      · NOTHING SWITCHED OFF: no part leaves a leg out of its matrix (`exclude:`, `include:`), runs on a condition (`if:`) or
        passes with a red inside it (`continue-on-error:`).
    It reads the file as text, with no YAML library, so what it cannot read is a red, never a pass.
@@ -123,6 +125,19 @@ function blocks(src, parts) {
   if (common !== COMMON) say(F + ' has ' + common + ' finding(s) outside every part (`fails.push(` before the first stretch or after the last), where ' + COMMON + ' are expected: each is asked once more by every part, so a new one belongs in a stretch');
   return P;
 }
+/* EVERY CALL OF A CHECK KEPT IN A FILE OF ITS OWN. Each check of test/lib/ that test/engine.smoke.js calls, and how many calls it has
+   there (a line in pieces has two, and which part each asks is held by test/lib/pieces.js, `division`). A call is a block that requires
+   the file, waits for it and puts what it found among the fails, or `.ask(` of the two that read the engine's files. HELPERS are read
+   by the checks written in that file, and are no check. A file on neither list is a red: put it on one */
+const CALLED = { outlines: 1, 'structures-seam': 1, 'structures-3d': 1, trees: 1, 'kept-fronts': 1, 'bike-boot': 1, 'bike-3d': 1, diagonal: 1, 'talk-neighbour': 1, lines: 1, moments: 1,
+  learn: 1, 'crew-builds': 1, visitors: 1, 'turn-focus': 1, pieces: 2, walkin: 1, mapseam: 1, heads: 1, bodies: 1 }, HELPERS = ['setaside', 'unread'];
+function calls(src) {
+  const F = 'test/engine.smoke.js', t = bare(String(src || '')), n = {}, add = m => { n[m] = (n[m] || 0) + 1; };
+  for (const m of t.matchAll(/^ {2}\{\s*\n {4}const (\w+) = require\('\.\/lib\/([\w-]+)\.js'\);\s*\n {4}const (\w+) = await \1\(\{ browser,[^\n]*\n\s*fails\.push\(\.\.\.\3\./gm)) add(m[2]);
+  for (const m of t.matchAll(/^ {2}(?:else|if \(!measured\)) fails\.push\(\.\.\.require\('\.\/lib\/([\w-]+)\.js'\)\.ask\(/gm)) add(m[1]);
+  return Object.keys(CALLED).filter(c => (n[c] || 0) !== CALLED[c]).map(c => F + ' has ' + (n[c] || 0) + ' call(s) of the check test/lib/' + c + '.js whose findings it keeps, where ' + CALLED[c] + ' ' + (CALLED[c] === 1 ? 'is' : 'are') + ' expected, so what it asks may be asked in no world, or twice')
+    .concat([...new Set([...t.matchAll(/['"`]\.\/lib\/([\w-]+)(?:\.js)?['"`]/g)].map(m => m[1]))].filter(c => !(c in CALLED) && !HELPERS.includes(c)).map(c => F + ' reads test/lib/' + c + '.js, which test/gate.js does not list, so nothing would notice its call deleted: add it to CALLED, or to HELPERS if it asks nothing itself'));
+}
 /* the other places that name the engine's parts, read as text: each has one list, and it is the file's own */
 const LISTS = [['test/engine.smoke.js', /\[--part ([\w-]+(?:\|[\w-]+)*)\]/g, 'its usage line, which the check runner cuts its slices by'],
   ['test/gauge.js', /for \(const part of \[([^\]]*)\]\)/g, 'the parts it asks of each world'], ['test/horno.js', /for \(const part of \[([^\]]*)\]\)/g, 'the parts it asks of its world']];
@@ -178,7 +193,7 @@ if (process.argv.includes('--selftest')) {
   expect('a leg left out, written in braces', rep('      matrix:\n' + WX, '      matrix: { world: [plain, 3d, lib], exclude: [{ world: 3d }] }\n'), /`gauge` has `exclude:`/);
   /* the engine's own file, planted in memory: a block in no part, in two, under a name nobody runs, and the lists that name the parts */
   const eng = text('test/engine.smoke.js'), judged = (name, P, re) => { plants++; if (!P.some(x => re.test(x))) bad.push(name + ': expected a finding like ' + re + ', got: ' + (P.join(' | ') || 'none')); };
-  { const clean = blocks(eng, EP).concat(lists(text, EP)); if (clean.length) bad.push('the engine\'s file as it is: expected no finding, got: ' + clean.join(' | ')); }
+  { const clean = blocks(eng, EP).concat(lists(text, EP), calls(eng)); if (clean.length) bad.push('the engine\'s file as it is: expected no finding, got: ' + clean.join(' | ')); }
   const L = eng.split('\n'), heads = L.map((l, i) => /^  if \(runs\('/.test(l) ? i : -1).filter(i => i >= 0), sect = L.findIndex((l, i) => i > heads[0] && l === '  {');
   const put = (i, ...t) => L.slice(0, i).concat(t, L.slice(i)).join('\n'), swap = (i, t) => L.map((l, j) => j === i ? t : l).join('\n'), BLOCK = "  { fails.push('planted'); }";
   if (heads.length < 2 || sect < 0) bad.push('the plants could not be made: test/engine.smoke.js has no two stretches, or no block standing by itself in the first');
@@ -204,12 +219,20 @@ if (process.argv.includes('--selftest')) {
     judged('no stretches at all', blocks(eng.replace(/^  if \(runs\('[\w-]+'\)\) \{/gm, '  {'), EP), /no stretch this check can read/);
     LISTS.forEach(([f]) => { const without = g => g === f ? text(g).replace(new RegExp("(?:\\||, ?)'?" + EP[EP.length - 1] + "'?(?=\\])", 'g'), '') : text(g);
       judged(f + ' leaving a part out', lists(without, EP), new RegExp(f.replace(/\./g, '\\.') + ' leaves out the engine\'s part `' + EP[EP.length - 1] + '`')); });
+    /* every call of a check kept in a file of its own, deleted; and one emptied, commented out, made twice, and a new one nobody listed */
+    const CALL = c => new RegExp("^ {2}\\{\\n {4}const \\w+ = require\\('\\./lib/" + c + "\\.js'\\);\\n[^\\n]*\\n[^\\n]*\\n {2}\\}\\n|^ {2}(?:else|if \\(!measured\\)) fails\\.push\\(\\.\\.\\.require\\('\\./lib/" + c + "\\.js'\\)[^\\n]*\\n", 'm');
+    const without = (c, to) => { if (!CALL(c).test(eng)) bad.push('the plant could not be made: no call of test/lib/' + c + '.js was found to take out'); return eng.replace(CALL(c), to || (() => '')); }, left = (c, n) => new RegExp('has ' + n + ' call\\(s\\) of the check test/lib/' + c + '\\.js');
+    Object.keys(CALLED).forEach(c => judged('the call of ' + c + ' deleted', calls(without(c)), left(c, CALLED[c] - 1)));
+    judged('a call whose findings are thrown away', calls(without('trees', m => m.replace(/^ {4}fails\.push.*\n/m, ''))), left('trees', 0));
+    judged('a call commented out', calls(without('trees', m => '  /*\n' + m + '  */\n')), left('trees', 0));
+    judged('a call made twice', calls(without('trees', m => m + m)), left('trees', 2));
+    judged('a check nobody listed', calls(without('trees', m => m + m.replace(/trees\.js/, 'ghost.js'))), /test\/lib\/ghost\.js, which test\/gate\.js does not list/);
     judged('a list that could not be read', lists(g => g === 'test/gauge.js' ? '' : text(g), EP), /test\/gauge\.js has 0 list/);
   }
   if (bad.length) { console.log('FAIL — the gate check\'s own red cases:'); bad.forEach(b => console.log('- ' + b)); process.exit(1); }
   console.log('OK — the gate check went red for each of ' + plants + ' plants, with its sentence, and green on the workflow as it is.');
   process.exit(0);
 }
-const P = judge(real, EP).concat(blocks(text('test/engine.smoke.js'), EP), lists(text, EP));
-if (P.length) { console.log('FAIL — the gate does not name every part, or a check is not in exactly one:'); P.forEach(s => console.log('- ' + s)); process.exit(1); }
-console.log('OK — the gate named smoke is first, runs whatever the parts did, waits for every other job in the workflow, and asks about each of them; the privacy scans run first and every other part waits for them; the engine runs its parts (' + (EP || []).join(', ') + ') side by side, every block of its file is in exactly one of them and none asks which part is running, no part is switched off in the workflow, and the gauge and the oven world ask them all.');
+const P = judge(real, EP).concat(blocks(text('test/engine.smoke.js'), EP), lists(text, EP), calls(text('test/engine.smoke.js')));
+if (P.length) { console.log('FAIL — the gate does not name every part, or a check is not in exactly one, or is not called:'); P.forEach(s => console.log('- ' + s)); process.exit(1); }
+console.log('OK — the gate named smoke is first, runs whatever the parts did, waits for every other job in the workflow, and asks about each of them; the privacy scans run first and every other part waits for them; the engine runs its parts (' + (EP || []).join(', ') + ') side by side, every block of its file is in exactly one of them and none asks which part is running, each of the ' + Object.keys(CALLED).length + ' checks it keeps in files of their own is called, no part is switched off in the workflow, and the gauge and the oven world ask them all.');

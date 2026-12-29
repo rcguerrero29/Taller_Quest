@@ -22,6 +22,9 @@
      [data-sound]              the Sound switch (role=switch, aria-checked)        [data-unheard]   that nobody has listened yet
      [data-back=pieces]        the way back. `data-back` is the scene's own word (engine/moments.js, ONE PRESS, ONE STEP), so there a second click that
                                comes with the press that opened this page does not go back, nor one that comes with the way back choose
+     [data-play]               the button to the line's game, after its last piece: only for a line with a question (`find`; findKey, engine/find.js), and there is no other way in
+   THE GAME STANDS IN THE SAME BOX. While `PC.now.find` is there, what pcDraw writes is the game's page (findDraw, engine/find.js) and not the pieces'. So the way back, Escape,
+   learning turned off, the language, Close and a page written over are asked here, once, for both.
    Held by test/lib/pieces.js. */
 
 /* ---- what the player reads, in his own language ---- The words for Listen, for how formal a line is and for a press that brought no sound are the
@@ -31,7 +34,7 @@ const PCSAY=Object.freeze({
   es:{open:"Por partes",scene:"Volver a la escena",page:"Volver a las frases",sound:"Sonido",on:"encendido",off:"apagado",how:"Mientras está encendido, al presionar una parte se oye.",unheard:t=>"Todavía no ha escuchado estas frases una persona que hable "+t+" de nacimiento."}});
 /* `now`, while a line is open in pieces: the line, who says it to whom, its box, what was hidden for it and where that was scrolled to, and which button
    opened it: `nth` of that line's on the page, for a scene written again in another language has new ones. `voice`, whether the device has one for it. `turned`: the last press opened this
-   page or put it away. `sound`, the switch, as it was left on this device: on only where exactly "1" is kept, read once here, and off where the device keeps nothing or refuses */
+   page or put it away. `find`, while the line's game is open: engine/find.js. `sound`, the switch, as it was left on this device: on only where exactly "1" is kept, read once here, and off where the device keeps nothing or refuses */
 const PC={now:null,turned:false,sound:(()=>{try{return localStorage.getItem(SK("pieces"))==="1";}catch(e){return false;}})()};
 /* the one place the switch changes, kept as the choice of learning is. It says nothing aloud, and a new game leaves it, for it is the device's and not the player's */
 function pcSound(on){PC.sound=on===true;if(PC.sound)mqStore(SK("pieces"),"1");else try{localStorage.removeItem(SK("pieces"));}catch(e){}pcSwitch();}
@@ -55,30 +58,39 @@ function piecesBack(){const N=pcAway();if(!N)return false;lnStop();PC.turned=tru
 function piecesTongue(){const N=PC.now;if(!N)return;lnStop();const a=document.activeElement,away=a&&a!==document.body&&!N.box.contains(a),b=pcKeys(N.l.id)[N.nth];if(b)N.who=LN.opens.get(b);pcDraw(!away);}
 
 /* ---- THE PAGE ---- the way back and the whole line, which stay in view while the pieces go by under them; the Sound switch; the pieces, all of them, before anything else is asked of
-   him; and that nobody has listened yet. A game with the pieces will stand between the last of them and that sentence */
+   him; the button to the line's game, where it has a question; and that nobody has listened yet */
 const PCFACE="'IBM Plex Sans',sans-serif";
 function pcKey(css,run){const b=lnEl("button",Object.assign({width:"auto",margin:"0",minHeight:"44px",padding:"5px 12px",fontSize:"13.5px",lineHeight:"1.25",background:"transparent",color:"inherit"},css));b.type="button";b.className="dbtn";b.addEventListener("click",run);return b;}
-function pcDraw(focus){const N=PC.now,l=N.l,S=PCSAY[lnTongue()],box=N.box,add=e=>{box.append(e);return e;};box.replaceChildren();
+/* WHAT THE PAGE OF PIECES AND THE GAME BOTH BEGIN WITH, written into `box`, which is on the page: the title, the way back and the line, then the Sound switch, or the sentence for a device with no voice. Hands
+   back what to call once the rest is written: `each` is told whether there is a voice, now and as it comes or goes, and `focus` puts the keyboard on the way back */
+function pcHead(box,title){const N=PC.now,l=N.l,S=PCSAY[lnTongue()],add=e=>{box.append(e);return e;};
   const top=add(lnEl("div",{position:"sticky",top:"0",zIndex:"1",paddingBottom:"8px",background:getComputedStyle($("paperSheet")).backgroundColor})),row=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"6px 10px",alignItems:"center",marginBottom:"8px"});
   const back=pcKey({},()=>piecesBack());back.textContent=typeof MO!=="undefined"&&MO.now?S.scene:S.page;back.dataset.back="pieces";
-  row.append(lnEl("h3",{flex:"1 1 120px",margin:"0",fontSize:"15px",lineHeight:"1.35",fontWeight:"600",fontFamily:PCFACE},S.open),back);
+  row.append(lnEl("h3",{flex:"1 1 120px",margin:"0",fontSize:"15px",lineHeight:"1.35",fontWeight:"600",fontFamily:PCFACE},title),back);
   const card=lnEl("div",{padding:"6px 9px 7px",border:"1px solid rgba(127,127,127,.45)",borderRadius:"12px"});top.append(row,card);
   const bar=add(lnEl("div",{display:"flex",flexWrap:"wrap",gap:"6px 10px",alignItems:"center",paddingBottom:"4px"})),sw=pcKey({},()=>pcSound(!PC.sound));sw.dataset.sound="";sw.setAttribute("role","switch");sw.setAttribute("aria-label",S.sound);
   bar.append(sw,lnEl("span",{flex:"1 1 150px",fontSize:"13px",lineHeight:"1.35",fontFamily:PCFACE},S.how));pcSwitch();const quiet=add(lnEl("div"));
-  const rows=l.pieces.map((p,i)=>pcRow(add(lnEl("div",{display:"flex",flexWrap:"wrap",gap:"6px 10px",alignItems:"flex-start",padding:"8px 0",borderBottom:"1px solid rgba(127,127,127,.35)"})),l,i));
   /* with no voice the switch and every small Listen are away, and one sentence says so, this page's own: the page hidden under it may have said it, and is not seen. Asked for
      before the whole line, so that the line's card does not say it too */
-  lnPut({box:quiet,learn:l.learn,show:voice=>{N.voice=voice;bar.style.display=voice?"flex":"none";quiet.replaceChildren(...(voice?[]:[lnNote(l.learn)]));rows.forEach(f=>f(voice));}});lnSmall(card,l,{who:N.who,whole:true});
+  return (each,focus)=>{lnPut({box:quiet,learn:l.learn,show:voice=>{N.voice=voice;bar.style.display=voice?"flex":"none";quiet.replaceChildren(...(voice?[]:[lnNote(l.learn)]));each(voice);}});lnSmall(card,l,{who:N.who,whole:true});
+    if(top.offsetHeight>$("paperScroll").clientHeight/2)top.style.position="static";   /* a low window, or a very long line on a phone: it would leave the pieces no room */
+    if(focus)back.focus({preventScroll:true});};}
+function pcDraw(focus){const N=PC.now,l=N.l,box=N.box,add=e=>{box.append(e);return e;};box.replaceChildren();if(N.find){findDraw(focus);return;}
+  const S=PCSAY[lnTongue()],done=pcHead(box,S.open),rows=l.pieces.map((p,i)=>pcRow(add(lnEl("div",{display:"flex",flexWrap:"wrap",gap:"6px 10px",alignItems:"flex-start",padding:"8px 0",borderBottom:"1px solid rgba(127,127,127,.35)"})),l,i));
+  const play=typeof findKey==="function"?findKey(l):null;if(play)add(play);
   add(lnEl("p",{margin:"10px 0 0",fontSize:"12.5px",lineHeight:"1.4",opacity:".8",fontFamily:PCFACE},S.unheard(lnS().tongue[l.learn]))).dataset.unheard="";
-  if(top.offsetHeight>$("paperScroll").clientHeight/2)top.style.position="static";   /* a low window, or a very long line on a phone: it would leave the pieces no room */
-  if(focus)back.focus({preventScroll:true});}
-/* one piece: its writing over its sound, what it means and what it does there, and its small Listen, which speaks whether the switch is on or off. Pressed itself, a piece is
-   said only while the switch is on. Both speak through lnSpeak, with all it does for a press that brings no sound, so a piece is handed to it as a line is. Hands back
-   what to call as the device's voice comes or goes */
-function pcRow(box,l,i){const p=l.pieces[i],me=lnTongue(),alone={learn:l.learn,say:p.say,parts:[[p.writing,p.sound]]},tell=lnEl("div",{flex:"1 0 100%",fontSize:"13px",lineHeight:"1.4",fontFamily:PCFACE});box.dataset.row=i;tell.setAttribute("role","status");
-  const press=pcKey({flex:"0 1 110px",minWidth:"44px",padding:"5px 8px",overflowWrap:"anywhere"},()=>{if(PC.sound&&PC.now.voice)lnSpeak(alone,LNRATE.listen,press,tell);}),w=lnEl("div",{fontSize:"17px",lineHeight:"1.3",fontWeight:"600",fontFamily:LNFACE[l.learn]},p.writing);w.lang=l.learn;press.dataset.press="";press.append(w,lnEl("div",{fontSize:"12.5px",lineHeight:"1.3"},p.sound));
+  done(voice=>rows.forEach(f=>f(voice)),focus);}
+/* a piece as a button, its writing over its sound: the same on both pages */
+function pcPiece(l,p,css,run){const b=pcKey(Object.assign({},css,{minWidth:"44px",overflowWrap:"anywhere"}),run),w=lnEl("div",{fontSize:"17px",lineHeight:"1.3",fontWeight:"600",fontFamily:LNFACE[l.learn]},p.writing);w.lang=l.learn;b.append(w,lnEl("div",{fontSize:"12.5px",lineHeight:"1.3"},p.sound));return b;}
+/* a piece is said by lnSpeak, with all it does for a press that brings no sound, so it is handed to it as a line is. PRESSED ITSELF, here or in the game, it is said only while the switch is on */
+const pcAlone=(l,p)=>({learn:l.learn,say:p.say,parts:[[p.writing,p.sound]]});
+function pcSay(l,p,btn,tell){if(PC.sound&&PC.now.voice)lnSpeak(pcAlone(l,p),LNRATE.listen,btn,tell);}
+/* one piece: its writing over its sound, what it means and what it does there, and its small Listen, which speaks whether the switch is on or off. Hands back what to call as the
+   device's voice comes or goes */
+function pcRow(box,l,i){const p=l.pieces[i],me=lnTongue(),tell=lnEl("div",{flex:"1 0 100%",fontSize:"13px",lineHeight:"1.4",fontFamily:PCFACE});box.dataset.row=i;tell.setAttribute("role","status");
+  const press=pcPiece(l,p,{flex:"0 1 110px",padding:"5px 8px"},()=>pcSay(l,p,press,tell));press.dataset.press="";
   const text=lnEl("div",{flex:"1 1 90px",minWidth:"0",overflowWrap:"anywhere",fontFamily:PCFACE}),means=lnEl("div",{fontSize:"14.5px",lineHeight:"1.35",fontWeight:"600"},p.mean[me]),does=lnEl("div",{fontSize:"13.5px",lineHeight:"1.4"},p.does[me]);means.dataset.means="";does.dataset.does="";text.append(means,does);box.append(press,text,tell);
-  let hear=null;return voice=>{lnTell(tell,"");if(hear)hear.remove();hear=voice?lnHear(alone,p.mean[me],tell,LNASIDE):null;if(hear){hear.dataset.hear="";tell.before(hear);}};}
+  let hear=null;return voice=>{lnTell(tell,"");if(hear)hear.remove();hear=voice?lnHear(pcAlone(l,p),p.mean[me],tell,LNASIDE):null;if(hear){hear.dataset.hear="";tell.before(hear);}};}
 
 /* Closed with the reader, or written over by another page: it is forgotten. And ONE PRESS, ONE PAGE: the second click of a double click that opened this page, or put it
    away, lands on whatever is there now, a piece, a Listen or another line's button, and is no press of his (a scene asks the same of its own; engine/moments.js). Nor is a key still held
