@@ -141,6 +141,9 @@ function askOnce(F) { const R = 'R5 · what a pack holds of it: ', said = JSON.s
     ['the first number of its door, then 99', (p, k) => { p.soon.door = turns(p.soon.door, '0', 99, k); }]];
   for (const [why, make] of WAYS) for (let k = 1; k <= 30; k++) { const b = fronted(ARCHES); make(b.fronts[0].pieces[1], k); n++; let B; const at = R + 'one that says ' + why + ', changed after ' + k + ' reading' + (k > 1 ? 's' : '') + ', '; try { B = booted(fromTree, 'this tree', { t: [b] }); } catch (e) { F.push(at + 'stops the boot: ' + e.message); break; }
     if (B.OUTLBAD.length) continue; let was; try { was = JSON.stringify(B.OUTL.t[0].fronts[0].pieces[1].soon); if (B.soonsOf('t').length !== 1) { F.push(at + 'is let by and stands nowhere'); break; } } catch (e) { was = 'an error'; } if (was !== said) { F.push(at + 'is let by and kept as ' + was); break; } }
+  /* and the other way, wrong at first and right after: it is refused by what it answered first, whatever it answers later */
+  for (const [key, first] of [['door', [99, 99]], ['h', 'tall'], ['goods', 'hats']]) for (let k = 1; k <= 30; k++) { const b = fronted(ARCHES), p = b.fronts[0].pieces[1], good = p.soon[key]; p.soon = turns(Object.assign({}, p.soon, { [key]: first }), key, good, k); n++; const at = R + 'one whose ' + key + ' is ' + JSON.stringify(first) + ' for ' + k + ' reading' + (k > 1 ? 's' : '') + ' and right after, ';
+    try { if (!booted(fromTree, 'this tree', { t: [b] }).OUTLBAD.length) { F.push(at + 'is let by'); break; } } catch (e) { F.push(at + 'stops the boot: ' + e.message); break; } }
   return n; }
 
 /* ── THE FRONT AS IT IS DRAWN (F1 to F4, D1). Read in the frame of a person facing it: x to his right from the front's middle, y up, z toward him from the building's side,
@@ -203,6 +206,7 @@ function readFine(T, tall, k) { const R = [68, 84, 100].map(n => { const c = tal
   const word = W.some(w => w.length !== n) ? W.map(w => w.join('')).join(' / ') : W[0].map((_, i) => { const s = new Set(W.map(w => w[i]).filter(q => q !== '?')); return s.size === 1 ? [...s][0] : '?'; }).join(''); return { word, r: R[0].r, c: R[0].c }; }
 function askSign(a) { const { E, F, say } = a, N3 = 'F3 · its name: '; let n = 0, small = Infinity, on = '';
   for (const l of fronts(a)) { const most = longest(l.w), LONG = 'QUIEROMASNOMBRESLAR', names = ['PRIMERA', 'W'.repeat(most), LONG.slice(0, most), 'ÁÉÍÓÚÜÑ', 'I']; if (l.why.endsWith('the example')) [...Object.keys(LETTERS)].join('').match(/.{1,9}/g).forEach(q => names.push(q)); if (l.why.includes('as low')) names.push('Ñ'.repeat(most));
+    if (!ask(E, l.make({ name: 'A'.repeat(most + 1) })).length) F.push(N3 + l.why + ': a name of ' + (most + 1) + ' letters is let by, and there is room for ' + most);
     for (const nm of names) { const at = N3 + nm + ', ' + l.why + ': ', o = l.make({ name: nm }), bad = ask(E, o); n++; if (bad.length) { F.push(at + 'it is refused: ' + bad[0].msg); continue; } const V = seen(E, l, o), T = V.of(q => q.sign); if (!T.length) { F.push(at + 'no letter is drawn'); continue; }
       const z = span(T, 2)[1], face = T.filter(t => t.v.every(v => v[2] > z - 0.002)), h = span(face, 1), { r, c, word } = readFine(face, h[1] - h[0], /^[A-Z]*$/.test(nm) ? 1 : 1.4); if (r.cap < small) { small = r.cap; on = nm + ', ' + l.why; }
       if (word !== nm) F.push(at + 'it reads "' + word + '"'); const pts = [...r.ink].filter((q, i) => i % 89 === 0).map(q => q.split(',').map(v => v * c)), solid = V.of(q => !(q.a < 1)), look = looker(solid), hid = pts.filter(([x, y]) => { const q = look([x, y, 5], [x, y, -0.1])[0]; return !q || !q[1].q.sign; }), back = looker(V.of(q => !(q.a < 1) && !q.sign && q.d !== 0.004)), off = pts.filter(([x, y]) => { const q = back([x, y, 5], [x, y, -0.1])[0]; return !q || z - (5 - q[0] * 5.1) > 0.06; });
@@ -310,6 +314,12 @@ if (require.main === module) (async () => {
    R2: the door's place read as if every ring ran one way; the square before the door on the wrong side of it; one square before it and not two; the ground without `deep` as deep as
    the wall behind it more; its `h` always the building's; `windows` left out read as glass; a front with a fault listed; a width out of all measure not asked.
    R5: the copy not shut; its door not shut; its door the pack's own; no copy at boot; the world's list not shut, and not kept; the squares before the door not shut; the fronts kept
-   on the building.
+   on the building. A front read again by the boot, by the rules after the boot's reading, and a door whose own list is read as it stands.
+   R1, the glass front's two numbers in SOONFRONT, 4.2 and 1.3.
+   F1, in engine3d.js as all that follow: the leaves' bars slanting the other way; one leaf turned by 0.2; both half a square aside; 0.03 apart; not mirrored with their side.
+   F2: the deep awning 0.2 further out; a shallow one 0.2 longer; the back walls from 3.9 up; the block 0.1 deeper; no lid on it; the band 0.1 higher; more said for `out` than there is.
+   F3: a letter dropped; room for one letter too many; a board too narrow; no room made for a mark; the name behind the awning.
+   F4: the opening as high as the first shop's; none; the space with no ceiling; a window with no glass; a window half walled up.
+   D1: a rack 0.3 wider; `i` ignored; a rack too tall; one window empty; the goods before the glass.
    And of the check: a sentence dropped from the list. A space moved in the engine's text turns nothing red.
-   Not told by it: the glass front's own two numbers moved in SOONFRONT, which are read from there, being first values still to be measured. */
+   Not told by it: the leaves drawn in the other order, which is the same drawing. */
