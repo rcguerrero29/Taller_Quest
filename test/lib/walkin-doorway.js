@@ -20,7 +20,7 @@ const shop = (building, WALK, { w = 8, u0 = 3, x = 12, name = 'SOLPAN', port = {
 const SHOPS = [['the example', {}], ['low, arches under tiles', { h: 3.3 }], ['low, under steps, with an awning', { h: 3.3, top: 'steps', windows: 'square', awn: '#3F7F7A' }], ['tall, square windows under a ledge', { h: 6, top: 'ledge', windows: 'square' }],
   ['its narrowest, the door one square in at the right', { w: 6, u0: 4, x: 13, h: 4.2, name: 'WWWWWWWWWWWW' }], ['its narrowest, the door as near its left end as one may be', { w: 6, u0: 4, x: 10, h: 4.4, top: 'ledge', awn: '#B5553A', name: 'QUINCALLERÍA' }],
   ['its widest, the door in the middle', { w: 12, u0: 1, x: 12, h: 4, windows: 'square', name: 'ÓÑÜÁÉÍÚÓÑÜÁÉÍ' }], ['its widest, the door near an end', { w: 12, u0: 1, x: 7, h: 4.6, top: 'steps', name: 'FERRETERÍAYPINTURAS' }],
-  /* a doorway two squares wide (mq-v407) */
+  /* a doorway two squares wide (mq-v413) */
   ['two squares wide', { wide: 2 }], ['two squares wide, low, with an awning', { wide: 2, h: 3.3, top: 'steps', windows: 'square', awn: '#3F7F7A' }], ['two squares wide on its narrowest front', { wide: 2, w: 6, u0: 4, x: 12, h: 4.2, name: 'WWWWWWWW' }], ['two squares wide near an end of its widest', { wide: 2, w: 12, u0: 1, x: 7, windows: 'square', name: 'QUINCALLERÍAS' }]];
 /* half the way in: half a square, or a whole one */
 const half = s => (s.walk.wide === 2 ? 1 : 0.5);

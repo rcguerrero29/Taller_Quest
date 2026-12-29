@@ -8,9 +8,14 @@
    1. A GOOD DECLARATION IS SAID NOTHING ABOUT, and is handed back frozen all the way down.
    2. EVERY RULE, ON ITS OWN PLANT: each bad declaration is refused under its own rule, said once, and nothing else is said; a bad
       line is refused alone and its page keeps the rest; a bad page is refused alone and every line stays.
+   2b. A LINE TAKEN APART (`pieces`, mq-v411) is held to the same rules piece by piece, and all its pieces together are the line, its writing and
+      its sound: one left out, out of order or spelt another way and the line goes whole. The page of pieces is test/lib/pieces.js's.
+   2c. A QUESTION FOR IT (`find`, mq-v412): in both languages, of a line taken apart in 2 or more, and its answer is the writing of one of its pieces and of
+      one alone, a full stop or a comma being no difference between two. The game is test/lib/pieces.js's too.
    3. NOTHING IN THE DATA IS EVER RUN: a function, a getter, a class's object, each refused unrun.
    IN A BROWSER, with lines of this check's own (the pack's own set aside on that page) and voices of its own standing in for the
    device's (a machine that runs checks has none):
+   4a. Two of these lines are taken apart, and with no table of lessons there is no button to their pieces and no engine/pieces.js asked for (5 and 9).
    4. A PACK THAT DECLARES NO LINES loads no engine/lines.js, asks for nothing more, and saves as it did.
    5. THE LOOK, at 320, 390 and 1280 wide, in both languages, of lines in Japanese, Spanish and English: the writing, each piece's
       sound right under it and under nothing else, the meaning in the player's language to the side (or, where a long word in Latin
@@ -19,8 +24,12 @@
    6. THE VOICE: only one on the device itself, in the language learned; Kyoko first, her better voice before the plain one; the
       novelty voices last, and used where there is nothing else. Listen, and a smaller and slower Slower.
    7. NOTHING IS SPOKEN BEFORE A TAP; closing the page, another page over it, hiding the game and leaving it each stop the voice,
-      also after the late end of a line cut short. A voice that has not started after 3 seconds is said on the page and not stopped;
-      one that failed is said at once.
+      also after the late end of a line cut short.
+   7b. NO SOUND IS SAID (mq-v409), in the player's own language and in these words exactly: when the voice has not begun 3 seconds
+      after the press, reports an error, throws, is not there any more, or ends before it can have said the line (40 ms a letter,
+      from its start or, where it told of none, from the press), at both paces. A voice that begins after that takes the words away;
+      one that has not begun after 10 seconds is given up. One sentence at a time on a page; nothing speaks again by itself; no
+      word of it in the game's log or on the device. The clock is this check's own (STAND), so none of it is waited for.
    8. NO VOICE: no button, one sentence, and the written sound stays; voices that arrive late bring the buttons and take the
       sentence away.
    9. NOTHING IS KEPT AND NOTHING IS ASKED FOR: the save and the storage are what they are without lines, nothing is asked of another
@@ -35,6 +44,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 /* ── A FEW LINES OF THIS CHECK'S OWN; the same data for both halves ── */
 const words = (en, es) => ({ en, es });
+const piece = (writing, sound, en, es, den, des, more) => Object.assign({ writing, sound, mean: words(en, es), does: words(den, des) }, more || {});
 const GOOD = () => ({ v: 1,
   sets: [{ id: 'first', learn: 'ja', name: words('At the bakery', 'En la panadería'), lines: ['morning', 'bread', 'rain', 'tasty', 'certainly'] },
     { id: 'odd', learn: 'ja', name: words('Odd ones', 'Las raras'), lines: ['salt', 'long'] },
@@ -42,9 +52,16 @@ const GOOD = () => ({ v: 1,
     { id: 'english', learn: 'en', name: words('On the phone', 'Por teléfono'), lines: ['sadly', 'wide'] }],
   lines: [
     { id: 'morning', learn: 'ja', parts: [['おはよう', 'ohayou'], ['ございます。', 'gozaimasu.']], mean: words('Good morning.', 'Buenos días.'), tone: 'polite' },
-    { id: 'bread', learn: 'ja', parts: [['パンを', 'pan o'], ['ひとつ', 'hitotsu'], ['ください。', 'kudasai.']], mean: words('One bread roll, please.', 'Un pan, por favor.'), tone: 'polite' },
+    { id: 'bread', learn: 'ja', parts: [['パンを', 'pan o'], ['ひとつ', 'hitotsu'], ['ください。', 'kudasai.']], mean: words('One bread roll, please.', 'Un pan, por favor.'), tone: 'polite',
+      /* taken apart, its little word joined to its neighbour */
+      pieces: [piece('パンを', 'pan o', 'bread', 'pan', 'What you ask for. を (o) marks it.', 'Lo que pides. を (o) lo marca.'), piece('ひとつ', 'hitotsu', 'one', 'uno', 'How many.', 'Cuántos.'), piece('ください', 'kudasai', 'please', 'por favor', 'Makes it a polite request. It comes last.', 'Lo vuelve una petición cortés. Va al final.')] },
     { id: 'rain', learn: 'ja', parts: [['雨が', 'ame ga'], ['降ったら、', 'futtara,'], ['駅まで', 'eki made'], ['いっしょに', 'issho ni'], ['歩いて', 'aruite'], ['行きたいと', 'ikitai to'], ['思っています。', 'omotte imasu.']],
-      mean: words('If it rains, I would like to walk to the station with you.', 'Si llueve, me gustaría caminar contigo hasta la estación.'), tone: 'polite' },
+      mean: words('If it rains, I would like to walk to the station with you.', 'Si llueve, me gustaría caminar contigo hasta la estación.'), tone: 'polite',
+      /* cut finer than it is laid out, its little words on their own; one is read another way when it stands alone */
+      pieces: [piece('雨', 'ame', 'rain', 'lluvia', 'What falls.', 'Lo que cae.'), piece('が', 'ga', 'a little word', 'una palabrita', 'Marks who or what does it.', 'Marca quién o qué lo hace.', { say: 'があ' }), piece('降ったら', 'futtara', 'if it falls', 'si cae', 'Sets the condition.', 'Pone la condición.'),
+        piece('駅', 'eki', 'station', 'estación', 'The place.', 'El lugar.'), piece('まで', 'made', 'as far as', 'hasta', 'Says where it ends.', 'Dice dónde termina.'), piece('いっしょに', 'issho ni', 'together', 'juntos', 'With you.', 'Contigo.'), piece('歩いて', 'aruite', 'walking', 'caminando', 'How you go.', 'Cómo van.'),
+        piece('行きたいと', 'ikitai to', 'want to go', 'querer ir', 'What is wanted.', 'Lo que se quiere.'), piece('思っています。', 'omotte imasu.', 'I am thinking', 'estoy pensando', 'Makes the wish softer.', 'Suaviza el deseo.')],
+      find: { ask: words('Which piece says where you will walk to?', '¿Qué parte dice adónde van a caminar?'), piece: '駅' } },
     { id: 'tasty', learn: 'ja', parts: [['めっちゃ', 'meccha'], ['うまい！', 'umai!']], mean: words('So tasty!', '¡Qué rico!'), tone: 'casual', area: words('the hill villages', 'los pueblos del cerro') },
     { id: 'certainly', learn: 'ja', parts: [['承りました。', 'uketamawarimashita.']], mean: words('Certainly, consider it done.', 'Con mucho gusto, inmediatamente.'), tone: 'formal' },
     { id: 'salt', learn: 'ja', parts: [['塩', 'shio'], ['パン', 'pan']], say: 'しおパン', mean: words('Bread &amp; &lt;b&gt;salt&lt;/b&gt;', 'Pan &amp; &lt;b&gt;sal&lt;/b&gt;'), tone: 'casual' },
@@ -75,6 +92,8 @@ function nodeHalf() {
   let ran = 0; const getter = (o, k, v) => { const was = v === undefined ? o[k] : v; Object.defineProperty(o, k, { enumerable: true, configurable: true, get() { ran++; return was; } }); };
   /* the letters nobody sees, or that join, hide or turn round the ones beside them, one of each family */
   const UNSEEN = [0x7f, 0x85, 0xad, 0x34f, 0x61c, 0x115f, 0x1160, 0x17b4, 0x180b, 0x180e, 0x200b, 0x200d, 0x200f, 0x2028, 0x2029, 0x202a, 0x202e, 0x2060, 0x2066, 0x2069, 0x206f, 0x2800, 0x3164, 0xfe0f, 0xfeff, 0xffa0, 0xfff9, 0xfffb, 0xfffc, 0xfffd, 0xe000, 0xe0041, 0xe0100, 0xd800, 0xdc00];
+  /* a sound question for the line `bread`, for each plant to spoil */
+  const ASKS = g => (L(g).find = { ask: words('Which piece says what you want?', '¿Qué parte dice lo que quieres?'), piece: 'パンを' });
   /* [rule, what it is, plant, what goes]: 'line' the line `bread` alone; 'set' the page `first` alone; 'none' nothing but the
      thing said; 'all' everything; a number, how many lines are left */
   const P = [
@@ -152,12 +171,65 @@ function nodeHalf() {
     ['text', 'a piece of 17 letters', g => { L(g).parts[0][0] = 'パ'.repeat(17); }, 'line'],
     ['text', 'a sound of 41 letters', g => { L(g).parts[0][1] = 'pan '.repeat(11).slice(0, 41); }, 'line'],
     ['text', 'an area in one language', g => { L(g).area = { en: 'the hills' }; }, 'line'],
+    /* a line taken apart: whichever piece is bad, the line goes whole, and nobody is shown the rest of it */
+    ['kind', 'pieces taken apart that are not a list', g => { L(g).pieces = 'パンを'; }, 'line'],
+    ['kind', 'a piece taken apart that is a list, as a part is', g => { L(g).pieces[1] = ['ひとつ', 'hitotsu']; }, 'line'],
+    ['kind', 'a getter for what a piece does', g => getter(L(g).pieces[1], 'does'), 'line'],
+    ['kind', 'a getter for all the pieces', g => getter(L(g), 'pieces'), 'line'],
+    ['key', 'a piece with a key of its own', g => { L(g).pieces[0].score = 'x'; }, 'line'],
+    ['key', 'a piece that means something in a third language', g => { L(g).pieces[0].mean.fr = 'pain'; }, 'line'],
+    ['count', 'a line taken apart in none', g => { L(g).pieces = []; }, 'line'],
+    ['count', 'a line taken apart in 17', g => { L(g).parts = many(16, () => ['パン', 'pan']); L(g).pieces = many(17, () => L(g).pieces[0]); }, 'line'],
+    ['text', 'a piece with no writing', g => { delete L(g).pieces[0].writing; }, 'line'],
+    ['text', 'a piece that is a full stop alone', g => { L(g).pieces.push(piece('。', '.', 'x', 'x', 'x', 'x')); }, 'line'],
+    ['text', 'a piece of 17 letters', g => { L(g).pieces[0].writing = 'パ'.repeat(17); }, 'line'],
+    ['text', 'a piece with no sound', g => { delete L(g).pieces[0].sound; }, 'line'],
+    ['text', 'a piece whose sound is three full stops, its letters with the next one', g => { L(g).pieces[0].sound = '...'; L(g).pieces[1].sound = 'pan o hitotsu'; }, 'line'],
+    ['text', 'a piece whose sound is not in Latin letters', g => { L(g).pieces[0].sound = 'ぱんを'; }, 'line'],
+    ['text', 'a piece whose sound has a mark no sound is written with', g => { L(g).pieces[0].sound = 'pan (o)'; }, 'line'],
+    ['text', 'a piece whose sound has 42 letters, two parts in one', g => { L(g).parts = [['パンを', 'p'.repeat(21)], ['ください。', 'q'.repeat(21)]]; L(g).pieces = [piece('パンをください', 'p'.repeat(21) + 'q'.repeat(21), 'x', 'x', 'x', 'x')]; }, 'line'],
+    ['text', 'markup in what the voice reads of a piece', g => { L(g).pieces[0].say = '<speak>'; }, 'line'],
+    ['text', 'a piece with no meaning in Spanish', g => { delete L(g).pieces[0].mean.es; }, 'line'],
+    ['text', 'a piece that means 61 letters', g => { L(g).pieces[0].mean.en = 'bread '.repeat(11).slice(0, 61); }, 'line'],
+    ['text', 'markup in what a piece means', g => { L(g).pieces[0].mean.en = '<b>bread</b>'; }, 'line'],
+    ['text', 'a piece that says in one language alone what it does', g => { delete L(g).pieces[2].does.en; }, 'line'],
+    ['kind', 'a piece that says nothing of what it does', g => { delete L(g).pieces[2].does; }, 'line'],
+    ['text', 'a piece that says in 121 letters what it does', g => { L(g).pieces[2].does.es = 'pan y '.repeat(21).slice(0, 121); }, 'line'],
+    ['text', 'an unseen letter in what a piece does', g => { L(g).pieces[2].does.en = 'Pol\u200bite'; }, 'line'],
+    ['text', 'a piece left out', g => { L(g).pieces.splice(1, 1); }, 'line'],
+    ['text', 'two pieces in the wrong order', g => { L(g).pieces.reverse(); }, 'line'],
+    ['text', 'a piece written as the line is not', g => { L(g).pieces[1].writing = 'ふたつ'; }, 'line'],
+    ['text', 'a piece that sounds as the line does not', g => { L(g).pieces[1].sound = 'futatsu'; }, 'line'],
+    /* the question of a line taken apart: a bad one takes the line with it, and its page of pieces too */
+    ['kind', 'a question that is words and not an object', g => { ASKS(g); L(g).find = 'Which piece?'; }, 'line'],
+    ['kind', 'a question that is a list of two', g => { ASKS(g); L(g).find = [L(g).find, L(g).find]; }, 'line'],
+    ['kind', 'a getter for the question', g => { ASKS(g); getter(L(g), 'find'); }, 'line'],
+    ['kind', 'a getter for the answer', g => { ASKS(g); getter(L(g).find, 'piece'); }, 'line'],
+    ['kind', 'an answer that is a place in the line and not a writing', g => { ASKS(g); L(g).find.piece = 0; }, 'line'],
+    ['kind', 'a find with no question', g => { ASKS(g); delete L(g).find.ask; }, 'line'],
+    ['key', 'a question with points for it', g => { ASKS(g); L(g).find.score = 'x'; }, 'line'],
+    ['key', 'a question in a third language', g => { ASKS(g); L(g).find.ask.fr = 'Quoi ?'; }, 'line'],
+    ['count', 'a question for a line that is not taken apart', g => { ASKS(g); delete L(g).pieces; }, 'line'],
+    ['count', 'a question for a line taken apart in one', g => { L(g).parts = [['パン。', 'Pan.']]; L(g).pieces = [piece('パン', 'pan', 'bread', 'pan', 'All of it.', 'Todo.')]; ASKS(g).piece = 'パン'; }, 'line'],
+    ['text', 'a question with no Spanish', g => { ASKS(g); delete L(g).find.ask.es; }, 'line'],
+    ['text', 'a question of 121 letters', g => { ASKS(g).ask.en = 'bread '.repeat(21).slice(0, 120) + '?'; }, 'line'],
+    ['text', 'a question with a word of 29 letters', g => { ASKS(g).ask.es = 'p'.repeat(29); }, 'line'],
+    ['text', 'markup in a question', g => { ASKS(g).ask.en = 'Which <b>piece</b>?'; }, 'line'],
+    ['text', 'a question with no answer', g => { ASKS(g); delete L(g).find.piece; }, 'line'],
+    ['text', 'an answer of 17 letters', g => { ASKS(g).piece = 'パ'.repeat(17); }, 'line'],
+    ['id', 'an answer that is none of the pieces', g => { ASKS(g).piece = 'ふたつ'; }, 'line'],
+    ['id', 'an answer that is a part of the line and no piece of it', g => { ASKS(g).piece = 'ください。'; }, 'line'],
+    ['id', 'an answer that two pieces are written as', g => { L(g).parts[1] = ['パンを', 'pan o']; L(g).pieces[1] = piece('パンを', 'pan o', 'bread again', 'pan otra vez', 'The same.', 'Lo mismo.'); ASKS(g); }, 'line'],
+    ['id', 'an answer that two pieces are written as, but for a full stop', g => { L(g).parts[1] = ['パンを。', 'pan o.']; L(g).pieces[1] = piece('パンを。', 'pan o', 'bread again', 'pan otra vez', 'The same.', 'Lo mismo.'); ASKS(g); }, 'line'],
+    ['id', 'an answer with a comma that its piece has not', g => { ASKS(g).piece = 'パンを、'; }, 'line'],
     ['text', 'a page with a name in one language', g => { S(g).name.es = ''; }, 'set'],
   ];
   const rules = ['kind', 'key', 'id', 'learn', 'tone', 'count', 'text'];
   rules.filter(r => !P.some(p => p[0] === r)).forEach(r => F.push('no plant asks the rule ' + r));
   P.forEach(([rule, what, plant, goes]) => { let r; try { r = ask(g => { plant(g); }); } catch (e) { F.push(what + ': the rules threw, ' + e.message); return; }
     if (r.said.length !== 1 || r.said[0].rule !== rule) F.push(what + ' was to be refused once, under ' + rule + ', and was said: ' + (said(r) || 'nothing'));
+    /* one that throws as it is read can be told no more than that; any other is told what is wrong */
+    if (r.said.some(s => / could not be read$/.test(s.msg)) && !/ (thrown|throws|proxy)/.test(what)) F.push(what + ' is refused, and whoever wrote it is told only that it could not be read');
     if (r.said.some(s => (s.rule + ': ' + s.msg).length > 160)) F.push(what + ' is said in more letters than a warning keeps');
     const got = r.lines.map(l => l.id).join(), page = id => { const s = r.sets.find(q => q.id === id); return s ? s.lines.join() : 'no page'; }, less = all.filter(i => i !== 'bread');
     if (goes === 'line' && (got !== less.join() || page('first') !== first.filter(i => i !== 'bread').join() || page('odd') !== odd)) F.push(what + ': that line was to go alone, and what is left is ' + got + ' with the pages ' + page('first') + ' and ' + page('odd'));
@@ -168,6 +240,13 @@ function nodeHalf() {
     if (goes === '24 pages' && (r.sets.length !== 24 || got !== all.join() || page('first') !== first.join())) F.push(what + ': 24 pages were to be left, and ' + r.sets.length + ' are');
     if (goes === 'all' && (r.lines.length || r.sets.length)) F.push(what + ': nothing was to be taken, and something was');
     if (typeof goes === 'number' && (r.lines.length !== goes || page('first') !== first.join())) F.push(what + ': ' + goes + ' lines were to be left, and ' + r.lines.length + ' are'); });
+  /* what is let through at the very edge of a line taken apart */
+  [['16 pieces, each as full as it may be', g => { L(g).parts = many(16, () => ['パ'.repeat(16), 'p'.repeat(40)]); L(g).pieces = many(16, () => piece('パ'.repeat(16), 'p'.repeat(40), 'bread '.repeat(10).slice(0, 59) + 'x', 'pan', 'bread '.repeat(20).slice(0, 119) + 'x', 'pan', { say: 'パ'.repeat(160) })); L(g).area = words('x', 'x'); L(g).say = 'x'; }],
+    ['one piece alone', g => { L(g).parts = [['パン。', 'Pan.']]; L(g).pieces = [piece('パン', 'pan', 'bread', 'pan', 'All of it.', 'Todo.')]; }],
+    ['a piece with its capital, its comma and its space elsewhere', g => { L(g).pieces[0].sound = 'Pan-o,'; }],
+    ['a sound question', g => { ASKS(g); }], ['a question for a line in two pieces', g => { L(g).parts.pop(); L(g).pieces.pop(); ASKS(g); }], ['two pieces written alike, and a question that a third answers', g => { L(g).parts[1] = L(g).parts[2] = ['ひとつ', 'hitotsu']; L(g).pieces[2] = L(g).pieces[1]; ASKS(g); }],
+    ['a question of 120 letters, with an answer of 16, over 16 pieces as full as they may be', g => { L(g).parts = many(16, i => [(i ? 'パ' : 'ポ').repeat(16), 'p'.repeat(40)]); L(g).pieces = many(16, i => piece((i ? 'パ' : 'ポ').repeat(16), 'p'.repeat(40), 'bread '.repeat(10).slice(0, 59) + 'x', 'pan', 'bread '.repeat(20).slice(0, 119) + 'x', 'pan', { say: 'パ'.repeat(160) }));
+      const q = 'bread '.repeat(20).slice(0, 119) + '?'; L(g).find = { ask: words(q, q), piece: 'ポ'.repeat(16) }; }]].forEach(([what, f]) => { const r = ask(f); if (r.said.length || r.lines.length !== all.length) F.push(what + ' is to be let through, and was said: ' + said(r)); });
   /* what is no fault of one thing alone */
   const both = (what, plant) => { try { return ask(plant); } catch (e) { F.push(what + ': the rules threw, ' + e.message); return { lines: [], sets: [], said: [] }; } };
   { const r = both('a page whose only line was refused', g => { L(g).tone = 'rude'; g.sets.push({ id: 'one', learn: 'ja', name: words('One', 'Una'), lines: ['bread'] }); });
@@ -210,10 +289,19 @@ NPCN.en.lnteacher=NPCN.es.lnteacher="Teacher";NPCN.en.lnother=NPCN.es.lnother="O
 `;
 /* the voices standing in for the device's: a speaker that writes down what it is told, starts and ends only when asked to.
    __mute: it says nothing of starting; __late: a line cut short says it ended, a moment later, as browsers do; __fails and
-   __throws: it cannot speak; __quick: a wait of a second or more takes a tenth of it. `old`: a browser that tells of its voices
-   only through onvoiceschanged. */
+   __throws: it cannot speak. `old`: a browser that tells of its voices only through onvoiceschanged.
+   THE CLOCK (2026-12-28): performance.now and every wait of a second or more are this check's. __pass(ms) lets that much time go by at
+   once, each wait that comes due run in its turn; __hold(true) stops the clock in between, so a slow machine adds nothing, and
+   __hold(false) lets it run on. __ends(ms) ends the line after that long, or after as long as a voice takes, a tenth of a second a letter. */
 const STAND = ({ vs, old }) => { const heard = [], evs = {}; let list = vs, now = null; window.__heard = heard; window.__asks = 0;
-  const later = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => later(f, window.__quick && ms >= 1000 ? ms / 10 : ms, ...a);
+  const later = window.setTimeout.bind(window), drop = window.clearTimeout.bind(window), real = performance.now.bind(performance), waits = new Map(); let held = null, skew = 0;
+  const at = () => held === null ? real() + skew : held, run = (id, t) => { waits.delete(id); drop(t.real); t.f(...t.a); }, arm = (id, t) => { t.real = later(() => { if (held === null) run(id, t); }, Math.max(0, t.at - at())); return t.real; };
+  Object.defineProperty(performance, 'now', { value: at, configurable: true });
+  window.setTimeout = (f, ms, ...a) => { if (!(ms >= 1000) || typeof f !== 'function') return later(f, ms, ...a); const t = { f, a, at: at() + ms }, id = arm(0, t); drop(id); waits.set(id, t); arm(id, t); return id; };
+  window.clearTimeout = id => { const t = waits.get(id); if (t) { waits.delete(id); drop(t.real); } else drop(id); };
+  window.__hold = on => { if (on) held = at(); else if (held !== null) { skew = held - real(); held = null; waits.forEach((t, id) => { drop(t.real); arm(id, t); }); } };
+  window.__pass = ms => { const end = at() + ms, to = x => { if (held === null) skew += Math.max(0, x - at()); else held = Math.max(held, x); };
+    for (;;) { const n = [...waits].filter(q => q[1].at <= end).sort((p, q) => p[1].at - q[1].at)[0]; if (!n) break; to(n[1].at); run(...n); } to(end); };
   const V = v => v.map(([name, lang, localService, uri]) => ({ name, lang, localService, voiceURI: uri || name }));
   const S = { getVoices: () => { window.__asks++; return V(list); }, get speaking() { return !!now; },
     speak(u) { if (window.__throws) throw new Error('cannot'); heard.push({ say: u.text, voice: u.voice && u.voice.name, uri: u.voice && u.voice.voiceURI, rate: u.rate, lang: u.lang });
@@ -222,8 +310,14 @@ const STAND = ({ vs, old }) => { const heard = [], evs = {}; let list = vs, now 
   if (old) S.onvoiceschanged = null; else { S.addEventListener = (k, f) => { (evs[k] = evs[k] || []).push(f); }; S.removeEventListener = () => {}; }
   window.__voices = v => { list = v; (evs.voiceschanged || []).forEach(f => f({})); if (S.onvoiceschanged) S.onvoiceschanged({}); };
   window.__starts = () => { if (now && now.onstart) now.onstart({}); };
-  window.__ends = () => { const u = now; now = null; if (u && u.onend) u.onend({}); };
+  window.__ends = ms => { const u = now; if (!u) return; window.__pass(ms === undefined ? [...u.text].length * 100 / u.rate : ms); if (now === u) now = null; if (u.onend) u.onend({}); };
+  window.__breaks = () => { const u = now; now = null; if (u && u.onerror) u.onerror({ error: 'synthesis-failed' }); };
+  window.__stray = () => { if (now && now.onend) now.onend({}); };   /* the line is told it ended, and it goes on */
+  let hushed = null; window.__hush = on => { if (on) { hushed = list; list = []; } else list = hushed; };   /* the list is empty for a moment, and nobody is told */
   Object.defineProperty(window, 'speechSynthesis', { value: S, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; };
+/* what the page says when no sound came, word for word (7b) */
+const SILENT = { en: 'No sound came. Check the volume, and on a phone that it is not on silent, then press Listen again. If it stays silent, quit the browser completely and open it again.',
+  es: 'No se oyó nada. Revisa el volumen y, en un teléfono, que no esté en silencio; luego presiona Escuchar otra vez. Si sigue sin oírse, cierra el navegador por completo y vuelve a abrirlo.' };
 const VOICES = [['Google 日本語', 'ja-JP', false], ['Kyoko (Net)', 'ja-JP', 'true'], ['Kyoko', 'ja-JP'], ['Eddy (Japanese (Japan))', 'ja-JP', true], ['O-Ren', 'ja-JP', true], ['Kyoko', 'ja_JP', true, 'plain.Kyoko'], ['Kyoko (Enhanced)', 'ja-JP', true, 'better.Kyoko'], ['Paulina', 'es-MX', true], ['Java', 'jav-ID', true]];
 const NETONLY = [['Google 日本語', 'ja-JP', false], ['Paulina', 'es-MX', true]];
 const declared = () => { const g = GOOD(), bad = JSON.parse(JSON.stringify(g.lines[1])), getter = JSON.parse(JSON.stringify(g.lines[1])); bad.id = 'markup'; bad.mean.en = '<img src=x onerror=alert(1)>'; getter.id = 'getter'; g.lines.push(bad, getter); g.sets[0].lines.push('markup', 'getter'); return g; };
@@ -302,7 +396,7 @@ function look([L, page, wide, voice]) { const R = [], say = m => R.push(m), J = 
   return R; }
 
 /* 6 to 8 · the voice, in one page; each line of R is a thing wrong */
-async function voice([VS, NET]) { const R = [], say = m => R.push(m), J = JSON.stringify, H = window.__heard, body = document.getElementById('docBody'), tick = () => new Promise(r => setTimeout(r, 30));
+async function voice([VS, NET, SAID]) { const R = [], say = m => R.push(m), J = JSON.stringify, H = window.__heard, body = document.getElementById('docBody'), tick = () => new Promise(r => setTimeout(r, 30));
   if (typeof linesDoc !== 'function') return ['the engine has no linesDoc, so nothing can be heard'];
   const card = id => body.querySelector('[data-line="' + id + '"]'), bt = (id, i) => card(id) && card(id).querySelectorAll('button')[i], spoken = () => H.filter(h => h !== 'stop'), now = () => window.speechSynthesis.speaking;
   const warns = mqLog.filter(e => e.kind === 'lines'); if (window.__ran) say('a getter in a line was run'); if (warns.length !== 2 || warns.some(e => !e.crit || e.n !== 1) || !/^text: line markup/.test(warns[0].msg) || !/^kind: line getter/.test(warns[1].msg)) say('the two bad lines were to be said once each, critical, and the log has ' + J(warns.map(e => [e.n, e.msg])));
@@ -343,20 +437,40 @@ async function voice([VS, NET]) { const R = [], say = m => R.push(m), J = JSON.s
     const f = bt('morning', 0); if (f) { f.focus(); window.__voices(VS.slice()); if (document.activeElement !== f) say('the voices\' list read again took the keyboard\'s place away'); } }
   /* a page or a line nobody wrote */
   docOpen('lnlost'); if (!body.textContent.trim() || /undefined|null/.test(body.textContent)) say('a page of lines that are not there shows ' + J(body.textContent)); if (mqLog.filter(e => e.kind === 'lines').length !== 4) say('a page and a line nobody wrote are not each said');
-  /* 7 · a voice that never starts */
-  docOpen('lnfirst'); window.__mute = true; const t0 = body.textContent; bt('bread', 0).click(); await new Promise(r => setTimeout(r, 3400)); if (body.textContent === t0 || !/sound/i.test(card('bread').querySelector('[role=status]').textContent)) say('a voice that never started is not said on the page');
-  if (!now()) say('a voice slow to start was stopped before it could speak');
-  window.__starts(); if (body.textContent !== t0) say('a slow voice started and the page still says no sound came'); window.__ends(); if (bt('bread', 0).hasAttribute('aria-busy')) say('a slow voice ended and its line still shows as being spoken');
-  const status = () => card('bread').querySelector('[role=status]').textContent, wait = () => new Promise(r => setTimeout(r, 420)); window.__quick = true;
-  bt('bread', 0).click(); window.__ends(); await wait(); if (status()) say('a line that ended without a word of its start is said to have made no sound');
-    bt('bread', 0).click(); bt('rain', 0).click(); await wait(); if (status()) say('a line cut short before it began says no sound came, though another took its place'); window.__ends();
-  window.__mute = false; bt('bread', 0).click(); await wait(); if (!now() || status()) say('a line longer than the wait was cut off, or said to have made no sound: ' + J(status())); window.__ends();
-  /* a voice that cannot speak, and one that says so by throwing; then the voices change and the sentence goes */
-  window.__fails = true; bt('bread', 0).click(); if (!/sound/i.test(status()) || bt('bread', 0).hasAttribute('aria-busy')) say('a voice that failed is not said on the page'); window.__fails = false;
-  bt('bread', 0).click(); if (status()) say('the voice spoke and the page still says no sound came'); window.__ends();
-  window.__throws = true; let threw = ''; const onerr = e => { threw = e.message; e.preventDefault(); }; window.addEventListener('error', onerr); bt('bread', 0).click(); window.removeEventListener('error', onerr); window.__throws = false; if (threw || !/sound/i.test(status())) say('a voice that throws is not said on the page' + (threw ? ', and it broke the tap: ' + threw : ''));
-  window.__voices(NET); if (status()) say('the voices went, and the page still says to check the volume and tap again'); window.__voices(VS); window.__quick = false;
-  bt('bread', 0).click(); if (body.textContent !== t0) say('the voice started and the page still says no sound came'); window.__ends(); document.getElementById('docClose').click();
+  /* 7b · no sound, and the page says so. The line bread is 11 letters for the voice: 440 ms is the least it can take */
+  window.__hold(true); const pass = window.__pass, starts = window.__starts, ends = window.__ends, st = (id = 'bread') => card(id).querySelector('[role=status]').textContent, busy = (id, i) => bt(id, i).hasAttribute('aria-busy'), kept = () => J([mqLog, Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])]), kept0 = kept();
+  const FLOOR = [...'パンをひとつください。'].length * 40, fresh = () => { document.getElementById('docClose').click(); docOpen('lnfirst'); window.__mute = window.__fails = window.__throws = false; };
+  for (const l2 of ['en', 'es']) { lang = l2; const no = SAID[l2], at = 'in ' + l2 + ', ', is = (want, what) => { if (st() !== want) say(at + what + (want ? ' is to be said on the page as ' + J(want) + ', and the page says ' + J(st()) : ' and the page still says ' + J(st()))); };
+    for (const i of [0, 1]) { const how = i ? 'the slower line ' : 'the line '; fresh();
+      /* never begins: told at 3 seconds from the press, let be until 10, then given up */
+      window.__mute = true; bt('bread', i).click(); if (!busy('bread', i)) say(at + how + 'does not show that it is being waited for'); pass(2999); if (st()) say(at + how + 'is said to have made no sound before 3 seconds are up'); pass(1); is(no, how + 'that has not begun after 3 seconds');
+      if (busy('bread', i)) say(at + how + 'still shows as being spoken beside the words that no sound came'); if (!now()) say(at + how + 'was stopped at 3 seconds, and a voice slow to load could still begin');
+      /* begins late: the words go, and it shows as spoken again until it ends */
+      pass(4000); starts(); is('', how + 'began late,'); if (!busy('bread', i)) say(at + how + 'began late and does not show as being spoken'); pass(5000); if (!now()) say(at + how + 'began late and was cut off'); ends(); is('', how + 'began late and ended,'); if (busy('bread', i)) say(at + how + 'began late, ended, and still shows as being spoken');
+      { const n = spoken().length; bt('bread', i).click(); pass(9999); if (!now()) say(at + how + 'was given up before 10 seconds'); pass(1); if (now()) say(at + how + 'that has not begun after 10 seconds is not given up, and may start long after the player has moved on'); is(no, how + 'given up after 10 seconds'); starts(); pass(60000); if (spoken().length !== n + 1) say(at + 'after no sound came, something spoke with no press'); }
+      /* begins and ends too soon, and just not too soon */
+      fresh(); bt('bread', i).click(); ends(FLOOR - 1); is(no, how + 'that ended ' + (FLOOR - 1) + ' ms after it began'); if (busy('bread', i)) say(at + how + 'ended too soon and still shows as being spoken'); pass(60000); is(no, how + 'that ended too soon, a minute later,');
+      fresh(); bt('bread', i).click(); ends(FLOOR); is('', how + 'took ' + FLOOR + ' ms, which is time enough,');
+      /* told of an end that is not its own, it is said and not stopped, and closing the page still stops it */
+      fresh(); await tick(); bt('bread', i).click(); window.__stray(); is(no, how + 'told at once that it ended'); if (!now()) say(at + how + 'was stopped because it was told of an end too soon to be its own'); document.getElementById('docClose').click(); await tick(); if (now()) say(at + how + 'told of an end too soon went on speaking after the page was closed'); fresh(); await tick();
+      /* from its own start: a voice that takes 2 seconds to begin and then ends at once has said nothing */
+      window.__mute = true; bt('bread', i).click(); pass(2000); starts(); ends(5); is(no, how + 'that began after 2 seconds and ended at once');
+      /* no word of its start: counted from the press */
+      fresh(); window.__mute = true; bt('bread', i).click(); ends(0); is(no, how + 'that ended at once with no word of its start'); fresh(); window.__mute = true; bt('bread', i).click(); ends(FLOOR); is('', how + 'told nothing of its start and ended after ' + FLOOR + ' ms,'); pass(3000); is('', how + 'told nothing of its start and ended in good time, and 3 seconds passed,');
+      /* an error, at once and after it began; and one that throws */
+      fresh(); window.__fails = true; bt('bread', i).click(); is(no, how + 'that reported an error'); if (busy('bread', i)) say(at + how + 'reported an error and still shows as being spoken'); window.__fails = false; bt('bread', i).click(); is('', how + 'was spoken after all,'); pass(1500); window.__breaks(); is(no, how + 'that reported an error after it began');
+      fresh(); window.__throws = true; let threw = ''; const onerr = e => { threw = e.message; e.preventDefault(); }; window.addEventListener('error', onerr); bt('bread', i).click(); window.removeEventListener('error', onerr); window.__throws = false; is(no, how + 'whose voice throws'); if (threw) say(at + how + 'broke the tap: ' + threw);
+      /* the button is there and the voice is not, and no word came of its going */
+      fresh(); window.__hush(true); bt('bread', i).click(); window.__hush(false); is(no, how + 'whose voice is not there any more'); }
+    /* one page, one sentence: another line pressed takes it away; the same line pressed again starts its 3 seconds again */
+    fresh(); window.__mute = true; bt('bread', 0).click(); pass(3000); window.__mute = false; bt('rain', 0).click(); is('', 'another line was pressed'); pass(5000); if (!now() || st('rain')) say(at + 'a line longer than the wait was cut off, or said to have made no sound: ' + J(st('rain'))); ends();
+    window.__mute = true; bt('bread', 0).click(); pass(2000); bt('rain', 0).click(); pass(2000); is('', 'it was cut short before it began, another took its place,'); if (st('rain')) say(at + 'a line pressed 2 seconds ago is said to have made no sound'); pass(1000); if (st('rain') !== no) say(at + 'the second line of two pressed did not begin, and the page says ' + J(st('rain')));
+    fresh(); window.__mute = true; bt('bread', 0).click(); pass(2000); bt('bread', 0).click(); pass(2999); is('', 'it was pressed again, and 3 seconds from that press are not up,'); pass(1); is(no, 'the line pressed twice that never began'); pass(6999); if (!now()) say(at + 'the wait of a first press gave up the second'); pass(1); if (now()) say(at + 'a line pressed twice is never given up');
+    /* put down while it is waited for: the voice is let go, before the words and after */
+    for (const ms of [1000, 4000]) { fresh(); await tick(); window.__mute = true; bt('bread', 0).click(); pass(ms); document.getElementById('docClose').click(); await tick(); if (now()) say(at + 'the page closed ' + ms / 1000 + ' seconds after a press that had brought no sound left the voice waiting to speak'); }
+    fresh(); }
+  if (kept() !== kept0) say('a press that brought no sound was written down by the game: ' + kept().slice(-160)); window.__fails = true; lang = 'en'; docOpen('lnfirst'); bt('bread', 0).click(); window.__voices(NET); if (st()) say('the voices went, and the page still says to check the volume and press again'); window.__voices(VS); window.__fails = false;
+  document.getElementById('docClose').click(); window.__hold(false);
   window.__lnsaid = spoken().length; return R; }
 
 function floor() { const R = [], say = m => R.push(m), w = WORLDS.lnstreet, who = n => w && w.npcs.find(q => q.npc === n), him = who('lnteacher'), oth = who('lnother');
@@ -379,7 +493,7 @@ async function browserHalf(H) { const p0 = await plainPage(H), F = p0.F, g = GOO
       F.push(...await pp.evaluate(([l2, v]) => { lang = l2; window.__voices(v); }, [l, vs]).then(() => pp.evaluate(look, [g, page, w, voice])).catch(e => ['the page of lines threw: ' + e.message.split('\n')[0]])); }
     if (err.length) F.push('the page of lines threw: ' + err[0]); await pp.close(); }
   { const { pp, err, asked, refused } = await open(H, { lines: true, voices: VOICES });
-    F.push(...await pp.evaluate(voice, [VOICES, NETONLY]).catch(e => ['the page that speaks threw: ' + e.message.split('\n')[0]])); told.push(await pp.evaluate(() => window.__lnsaid).catch(() => 0));
+    F.push(...await pp.evaluate(voice, [VOICES, NETONLY, SILENT]).catch(e => ['the page that speaks threw: ' + e.message.split('\n')[0]])); told.push(await pp.evaluate(() => window.__lnsaid).catch(() => 0));
     /* 9 */
     const kept = await pp.evaluate(KEPT).catch(e => ({ err: e.message })); ['keys', 'save', 'back', 'more'].forEach(k => { if (kept[k] !== p0.kept[k]) F.push('with lines declared, heard and closed, what is kept differs (' + k + '): ' + String(kept[k]).slice(-90) + ', and without it is ' + String(p0.kept[k]).slice(-90)); });
     const names = asked.map(u => u.replace(/^.*\/(?=(engine|content|vendor)\/)/, '')), more = names.filter(u => !p0.asked.includes(u) && u !== 'engine/lines.js'); const out = asked.filter(u => outside(u) && !p0.out.includes(u));   /* a pack may read a record of its own as it opens, lines or none: what its own page asked for is not the lines' asking */
@@ -396,7 +510,7 @@ async function browserHalf(H) { const p0 = await plainPage(H), F = p0.F, g = GOO
   if (!F.length) console.log('  COUNT-ONLY: lines to learn, on pages of this check\'s own: ' + looks + ' looks measured (320, 390 and 1280, in Japanese, Spanish and English, read in English and Spanish, with a voice and without), ' + told[0] + ' lines spoken by a tap');
   return F; }
 module.exports = browserHalf;
-Object.assign(module.exports, { nodeHalf, open, VOICES, NETONLY, STAND });
+Object.assign(module.exports, { nodeHalf, open, VOICES, NETONLY, STAND, SILENT });
 
 if (require.main === module) (async () => {
   const args = process.argv.slice(2), i = args.indexOf('--index'), F = nodeHalf();
@@ -451,4 +565,18 @@ if (require.main === module) (async () => {
    under a person who stands on plain floor is "j""), then a rewind that leaves the letter, everybody losing his letter, a rewind that
    loses the person's place. A page of lines that reads another site its own policy lets it reach is red as "a page with lines asked
    for …" in a pack that reads a record of its own as it opens, and nothing planted there is green; where the policy lets it reach
-   none, it is red as refused by the page's content rules. */
+   none, it is red as refused by the page's content rules.
+   PLANTED AGAIN (2026-12-28, a line taken apart, mq-v411, 20 faults in the rules, each alone in a copy outside the repository). Red first on the engine as it was, which has no
+   such key: every sentence of this half. Then each refusal taken out, a limit one more or one less, the letters compared with their full stops, the writing alone compared, or the sound alone: each red. A piece
+   that is a full stop alone, a sound with a mark in it and a sound too long were FIRST GREEN, refused by the comparison with the line, until each was written so that the comparison holds.
+   Pieces that are one word and no list were FIRST GREEN too, refused under the same rule and told only that they could not be read, until every refusal but of what throws was asked to say what is wrong.
+   PLANTED AGAIN (2026-12-28, 2c, a question for a line, mq-v412, 11 faults in the rules, each alone in a copy outside the repository, each red). Red first on the engine as it was, which has no such key. Then each refusal
+   taken out, the whole of it not asked, a question for one piece let through, 121 letters and 119, an answer that two pieces are written as, one that none is, and one compared without its full stop.
+   PLANTED AGAIN (2026-12-28, 7b, mq-v409, 33 faults in engine/lines.js, each alone in a copy outside the repository, every one red in
+   its own sentence). Red first with the engine as it was, 56 lines. Then: said at 6 seconds, and at 2; never given up, and at 8; no least
+   time, one of 60 ms a letter, one longer for the slower pace, one always counted from the press; an end with no start taken for heard;
+   an error not listened to, or leaving the line shown as spoken; a throw swallowed, and let out; nothing said where the voice is gone;
+   always in English; shown as spoken beside the words, or never while it is waited for; stopped at 3 seconds; a late start that leaves
+   the words, is not shown, or is cut off at 10; the words left under another line, or as the voices go; the 3 and the 10 seconds not
+   asking whose turn it is, nor whether the line ended; written in the log; tried again by itself; an end too soon that stops the line,
+   or lets go of it; let go of once said; not stopped as the page is closed, or only while it is shown as spoken. */

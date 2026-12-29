@@ -81,9 +81,17 @@ const ROOT = P.ROOT;
    138 that escape because their size is computed. Set about a tenth under, so deleting a little art is not a red and a harvest that
    lost its way is. Lower it on purpose, in a commit that says what art went. */
 const FLOOR = { distinct: 390, files: { 'engine/shapes.js': 70, 'content/meridian/art.js': 340, 'content/horno/art.js': 20 } };
-const NAME = { box: ['box', 'boxes'], cyl: ['cylinder', 'cylinders'], sph: ['sphere', 'spheres'], cone: ['cone', 'cones'], torus: ['torus', 'tori'] };
+const NAME = { box: ['box', 'boxes'], cyl: ['cylinder', 'cylinders'], sph: ['sphere', 'spheres'], cone: ['cone', 'cones'], torus: ['torus', 'tori'], leaf: ['leaf', 'leaves'] };
 const nameOf = k => NAME[k] || [k, k + 's'];   /* a primitive learnt after this file was written still gets a sentence */
 const kind = p => p.s || 'box';
+/* A LEAF IS A PRIMITIVE THAT NEEDS A NAME (2026-12-26): a part whose s is leaf is one of the engine's leaf shapes, and says which.
+   So wherever the gate writes a part of a primitive with nothing else set, a leaf is written with a name (prim, below), and the
+   harvest is given one part for every leaf shape the engine holds, since the games lay theirs at computed places and none is
+   written out whole. A leaf shape the base's engine does not hold has nothing there to be the same as: it is built and twinned
+   here, and compared with the base from the day the base holds it. (Only the gate's own leaves: a part written in the games'
+   art is always compared, so one of a primitive the base does not know is still a red to read.) */
+const LEAFNAMES = ['frilled_petal_1', 'round_petal_1'];
+const prim = s => s === 'leaf' ? { s, leaf: LEAFNAMES[0] } : { s };
 const said = n => n === 1 ? 'one' : String(n);
 const where = h => h.file + ':' + h.line + ' ' + (h.text.length > 110 ? h.text.slice(0, 107) + '...' : h.text);
 
@@ -152,7 +160,9 @@ function twin(p, k, kinds, colours) {
   const q = { ...p };
   if (k === 's') q.s = kinds[(kinds.indexOf(kind(p)) + 1) % kinds.length];
   else if (colours.has(k)) q[k] = p[k] === '#123456' ? '#654321' : '#123456';
+  else if (k === 'leaf') q[k] = p[k] === LEAFNAMES[0] ? LEAFNAMES[1] : LEAFNAMES[0];
   else q[k] = typeof p[k] === 'number' ? +(p[k] * 1.25 + 0.05).toFixed(6) : 0.37;
+  if (q.s === 'leaf' && !q.leaf) q.leaf = LEAFNAMES[0];
   return q;
 }
 
@@ -168,14 +178,15 @@ function twin(p, k, kinds, colours) {
      stretch  1, then 2: on every primitive, one coordinate of every corner doubles and the other two stay
      size     0.2, 0.4, 0.6: the corners move evenly with it, not all alike, and it is no stretch
      angle    0.2, 0.4, 0.6: the corners move, and not evenly (it turns a part, or bends a ring)
+     leaf     two leaf shapes' names: a leaf's corners are another shape's, every other primitive is drawn the same
    A key the list calls the wrong kind (a colour called a size, an arc called a size) is drawn as it is, and is red here. */
 /* the kinds of key a reader of parts knows, each with the values it is asked with (a shape, with each primitive's name) */
-const ASKED = { shape: null, colour: ['#123456', '#654321'], glass: [0.5], place: [0, 0.1], stretch: [1, 2], size: [0.2, 0.4, 0.6], angle: [0.2, 0.4, 0.6] };
+const ASKED = { shape: null, colour: ['#123456', '#654321'], glass: [0.5], place: [0, 0.1], stretch: [1, 2], size: [0.2, 0.4, 0.6], angle: [0.2, 0.4, 0.6], leaf: LEAFNAMES };
 /* what a reader does with a key of each kind, for the sentence when a key is not drawn as its kind says */
 const BY_KIND = { shape: 'the kitchen takes only the primitives it knows', place: 'the kitchen works out again where each part stands',
   size: 'the kitchen makes every size smaller to fit a shelf', angle: 'the kitchen keeps an angle as it is when it fits a thing',
   stretch: 'the kitchen keeps a stretch as it is when it fits a thing', colour: 'the kitchen takes a colour only as #rrggbb, and the harvest reads it as text',
-  glass: 'the kitchen refuses glass' };
+  glass: 'the kitchen refuses glass', leaf: 'the kitchen refuses a leaf, and the harvest reads its name as text' };
 function kindsDrawn(B, LIST, kinds) {
   const fails = [], E = 1e-5, a_ = w => /^[aeiou]/.test(w) ? 'an ' + w : 'a ' + w;
   const bake = p => { try { const r = B.fresh().t3BakeParts([p], h => h); return { pos: r.pos, nor: r.nor, col: r.col }; } catch (e) { return null; } };
@@ -184,21 +195,24 @@ function kindsDrawn(B, LIST, kinds) {
   Object.keys(LIST).forEach(k => {
     const kind = LIST[k]; if (!Object.prototype.hasOwnProperty.call(ASKED, kind)) return;   /* a kind no reader knows is a red of its own */
     const A = ASKED[kind], no = why => fails.push('the one list of what a part may say calls `' + k + '` ' + a_(kind) + ', but the builder does not draw it as one: ' + why + '; and every reader of parts goes by the list (' + BY_KIND[kind] + ').');
-    if (kind === 'shape') { const b = kinds.map(s => bake({ [k]: s })); if (b.some((x, i) => !x || b.some((y, j) => j < i && same(x, y)))) no('the primitives named in it (' + kinds.join(', ') + ') do not each build corners of their own'); return; }
+    if (kind === 'shape') { const b = kinds.map(s => bake({ ...prim(s), [k]: s })); if (b.some((x, i) => !x || b.some((y, j) => j < i && same(x, y)))) no('the primitives named in it (' + kinds.join(', ') + ') do not each build corners of their own'); return; }
     if (kind === 'glass') { let m = null; try { m = B.fresh().t3MeshOf([{ s: 'box', [k]: A[0] }], { gate: 'a kind' }, null); } catch (e) { /* said below */ }
       if (!m || m.geometry.attributes.position.count !== 0 || m.children.length !== 1) no('a box whose ' + k + ' is ' + A[0] + ' is not drawn as a pane of glass apart from the solid'); return; }
-    const s = kinds.find(t => { const x = bake({ s: t, [k]: A[0] }), y = bake({ s: t, [k]: A[1] }); return x && y && !same(x, y); });
+    if (kind === 'leaf') { const moved = kinds.filter(t => { const x = bake({ s: t, [k]: A[0] }), y = bake({ s: t, [k]: A[1] }); return !x || !y || !same(x, y); });
+      const [x, y] = A.map(v => bake({ s: 'leaf', [k]: v }));
+      if (moved.join() !== 'leaf' || !x || !y || eq(x.pos, y.pos)) no('going from ' + A[0] + ' to ' + A[1] + ' it changes ' + (moved.map(t => 'a ' + nameOf(t)[0]).join(', ') || 'nothing') + ', where it is to change which leaf a leaf is, and nothing else'); return; }
+    const s = kinds.find(t => { const x = bake({ ...prim(t), [k]: A[0] }), y = bake({ ...prim(t), [k]: A[1] }); return x && y && !same(x, y); });
     if (!s) { no('a part whose ' + k + ' alone goes from ' + JSON.stringify(A[0]) + ' to ' + JSON.stringify(A[1]) + ' is drawn the same on every primitive'); return; }
-    const x = bake({ s, [k]: A[0] }), y = bake({ s, [k]: A[1] }), n = x.pos.length / 3, P = nameOf(s)[0];
+    const x = bake({ ...prim(s), [k]: A[0] }), y = bake({ ...prim(s), [k]: A[1] }), n = x.pos.length / 3, P = nameOf(s)[0];
     if (kind === 'colour') { if (!eq(x.pos, y.pos) || !eq(x.nor, y.nor)) no('a ' + P + ' whose ' + k + ' goes from one colour to another moves or turns, where a colour changes only how it is coloured'); return; }
     if (kind === 'place') {
       const moved = [0, 1, 2].some(ax => x.pos.every((v, i) => Math.abs(y.pos[i] - v - (i % 3 === ax ? A[1] - A[0] : 0)) <= E));
       if (!moved || !eq(x.nor, y.nor) || !eq(x.col, y.col)) no('a ' + P + ' whose ' + k + ' alone goes from ' + A[0] + ' to ' + A[1] + ' does not just move ' + (A[1] - A[0]) + ' along one axis'); return; }
-    const stretches = kinds.every(t => { const u = bake({ s: t, [k]: 1 }), v = bake({ s: t, [k]: 2 });
+    const stretches = kinds.every(t => { const u = bake({ ...prim(t), [k]: 1 }), v = bake({ ...prim(t), [k]: 2 });
       return !!u && !!v && u.pos.length === v.pos.length && [0, 1, 2].some(ax => u.pos.every((w, i) => Math.abs(v.pos[i] - (i % 3 === ax ? 2 * w : w)) <= E)); });
     if (kind === 'stretch') { if (!stretches) no('going from 1 to 2 it does not stretch every primitive along one axis, the other two left as they were'); return; }
     if (stretches) { no('going from 1 to 2 it stretches every primitive along one axis, the other two left as they were, as a stretch does'); return; }
-    const z = bake({ s, [k]: A[2] });
+    const z = bake({ ...prim(s), [k]: A[2] });
     const even = !!z && z.pos.length === x.pos.length && x.pos.every((v, i) => Math.abs((z.pos[i] - y.pos[i]) - (y.pos[i] - v)) <= E);
     const alike = [0, 1, 2].every(o => { const d0 = y.pos[o] - x.pos[o]; for (let v = 1; v < n; v++) if (Math.abs(y.pos[3 * v + o] - x.pos[3 * v + o] - d0) > E) return false; return true; });
     if (kind === 'size' && !even) no('as it goes 0.2, 0.4 and 0.6 a ' + P + '\'s corners do not move evenly with it, as they would with a length: it turns the part or bends it');
@@ -243,9 +257,10 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
      harvested and twinned without anybody editing this file. */
   const asked = new Set();
   {
+    /* (a leaf is baked with the one list and the one place colours are mixed: without either, each is said below in its own words) */
     const spy = o => new Proxy(o, { get: (t, k, r) => { if (typeof k === 'string') asked.add(k); return Reflect.get(t, k, r); },
       has: (t, k) => { if (typeof k === 'string') asked.add(k); return Reflect.has(t, k); } });
-    try { NEW.fresh().t3MeshOf(kinds.flatMap(s => [{ s }, { s, c: '#C08040', cb: '#402010' }, { s, a: 0.5 }]).map(spy), TAG, null); }
+    try { NEW.fresh().t3MeshOf(kinds.filter(s => s !== 'leaf' || (probe.PARTKEYS && probe.t3CornerMix)).map(prim).flatMap(q => [q, { ...q, c: '#C08040', cb: '#402010' }, { ...q, a: 0.5 }]).map(spy), TAG, null); }
     catch (e) { fails.push('the working tree\'s builder throws when it builds one part of each primitive, plain, with a second colour and as glass: ' + String(e.message || e).slice(0, 140)); return { fails, info }; }
   }
   const reads = [...new Set([...[...NEW.code.matchAll(/\bp\.([A-Za-z_$][\w$]*)/g)].map(m => m[1]), ...asked])];
@@ -306,12 +321,22 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
     perFile[file] = h.parts.length; escaped += h.escaped.length;
     h.parts.forEach(x => { const id = JSON.stringify(x.part); if (!seen.has(id)) seen.set(id, x); });
   }
+  /* every leaf shape the engine holds, one part each, standing at a lean and shaded from its tip to its foot (prim, above) */
+  const oldKinds = P.kindsOf(OLD.code), leafNames = o => { try { return o.fresh().leafShapes(); } catch (e) { fails.push('the leaf shapes a part may name could not be read: ' + String(e.message || e).slice(0, 160)); return []; } };
+  const leaves = leafNames(NEW), oldLeaves = oldKinds.includes('leaf') ? leafNames(OLD) : [];
+  if (kinds.includes('leaf') && LEAFNAMES.some(n => !leaves.includes(n))) fails.push('the engine holds no leaf shape called ' + LEAFNAMES.filter(n => !leaves.includes(n)).join(' or ') + ', which the gate asks a leaf with.');
+  const NEWS = new Set(), written = seen.size;   /* the games' own, before the engine's leaves join: the floors below are of these */
+  leaves.forEach(leaf => { const part = { s: 'leaf', leaf, x: 0.1, y: 0.3, ry: 0.7, rz: 0.4, sx: 0.3, sy: 0.2, sz: 0.25, c: '#F0C040', cb: '#402010' }, id = JSON.stringify(part);
+    if (seen.has(id)) return;
+    const x = { file: 'engine/engine3d.js (its leaf shapes)', line: 1, text: id, part, computed: [] };
+    seen.set(id, x); if (!oldLeaves.includes(leaf)) NEWS.add(x); });
   const parts = [...seen.values()];
+  if (NEWS.size) info.push(NEWS.size + ' of the engine\'s leaf shapes, as a part, are new to ' + oldLabel + ' (' + [...NEWS].map(x => x.part.leaf).join(', ') + '), so each is built and twinned here, and compared with it from the day it draws them');
   const byKind = {}; parts.forEach(x => { byKind[kind(x.part)] = (byKind[kind(x.part)] || 0) + 1; });
   info.push('harvested ' + parts.length + ' distinct parts (' + kinds.map(k => (byKind[k] || 0) + ' ' + nameOf(k)[byKind[k] === 1 ? 0 : 1]).join(', ') + ') from ' +
     sources.length + ' files [' + sources.map(s => s.file + ' ' + (perFile[s.file] || 0)).join(', ') + ']; ' + escaped + ' more are written with a computed size and escape a literal harvest');
-  if (!parts.length) { fails.push('the gate found no parts at all to build in ' + sources.map(s => s.file).join(', ') + ' — a harvest of zero would pass every comparison, so it is a red.'); return { fails, info }; }
-  if (parts.length < FLOOR.distinct) fails.push('the gate collected only ' + parts.length + ' distinct parts and the floor is ' + FLOOR.distinct + ': either art was deleted (lower FLOOR in test/prims.js and say what went) or the harvest stopped reading the files, and every shape it lost is a shape nobody checks.');
+  if (!written) { fails.push('the gate found no parts at all to build in ' + sources.map(s => s.file).join(', ') + ' — a harvest of zero would pass every comparison, so it is a red.'); return { fails, info }; }
+  if (written < FLOOR.distinct) fails.push('the gate collected only ' + written + ' distinct parts and the floor is ' + FLOOR.distinct + ': either art was deleted (lower FLOOR in test/prims.js and say what went) or the harvest stopped reading the files, and every shape it lost is a shape nobody checks.');
   Object.entries(FLOOR.files).forEach(([f, n]) => {
     if (!sources.some(s => s.file === f)) fails.push(f + ' was not read at all, and the floor expects ' + n + ' parts from it.');
     else if ((perFile[f] || 0) < n) fails.push(f + ' gave the gate ' + (perFile[f] || 0) + ' parts and its floor is ' + n + ', so shapes written there are no longer being checked.');
@@ -348,6 +373,10 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
   for (const x of parts) {
     for (const [ry, how] of DOORS) {
       const q = turn(x.part, ry);
+      if (NEWS.has(x)) { const b = builtOn('the working tree', NEW.fresh(), [q]);
+        if (!ry) fresh.set(x, b);
+        if (b.error || !b.main.count) { fails.push('the working tree\'s builder ' + (b.error ? 'throws on ' : 'builds nothing for ') + where(x) + how + (b.error ? ': ' + b.error : '') + '.'); break; }
+        continue; }
       const a = builtOn(oldLabel, OLD.fresh(), [q]), b = builtOn('the working tree', NEW.fresh(), [q]);
       if (!ry) fresh.set(x, b);
       if (b.error) { fails.push('the working tree\'s builder throws on ' + where(x) + how + ': ' + b.error); break; }
@@ -357,7 +386,7 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
       if (d.length) { const k = kind(x.part) + '|' + d.join('\u0001'); (bad[k] = bad[k] || []).push({ x, how }); break; }
     }
   }
-  if (compared < Math.min(FLOOR.distinct, parts.length)) fails.push('only ' + compared + ' of the ' + parts.length + ' parts could be built on ' + oldLabel +
+  if (compared < Math.min(FLOOR.distinct, parts.length - NEWS.size)) fails.push('only ' + compared + ' of the ' + (parts.length - NEWS.size) + ' parts it knows could be built on ' + oldLabel +
     ' as well (it threw on ' + oldThrew + '), so only ' + compared + ' were compared and the floor is ' + FLOOR.distinct + ' — a comparison that never ran is not a pass.');
   Object.entries(bad).forEach(([k, xs]) => {
     const s = k.slice(0, k.indexOf('|')), what = k.slice(k.indexOf('|') + 1).split('\u0001'), total = byKind[s] || xs.length;
@@ -366,10 +395,23 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
   });
   /* all at once: the solid parts and the glass in one mesh, which is how a tile is built */
   {
-    const list = parts.map(x => x.part);
+    const list = parts.filter(x => !NEWS.has(x)).map(x => x.part);
     const a = builtOn(oldLabel, OLD.fresh(), list), b = builtOn('the working tree', NEW.fresh(), list);
     if (b.error) fails.push('the working tree\'s builder throws when every part is built together as one mesh: ' + b.error);
     else if (!a.error) { const d = differs(a, b); if (d.length) fails.push('built all together as one mesh, the way a tile is built, the parts no longer come out as they do on ' + oldLabel + ': ' + phrase(d, 'the ') + '.'); }
+  }
+  /* A LEAF IS SEEN FROM BOTH SIDES, AND NOTHING ELSE IS: a leaf is one thin sheet, so a mesh that holds one, solid or glass, is
+     drawn on both faces, and a mesh that holds none is drawn as it always was; and a leaf counts for how tall a thing stands and
+     not for how far it reaches, so a petal past the edge of a bed is no roof over the next tile */
+  if (kinds.includes('leaf') && probe.t3CornerMix && probe.PARTKEYS) {   /* (without either no leaf is baked, and each is a red of its own below) */
+    const B = NEW.fresh(), box = { s: 'box', w: 0.2, h: 0.2, d: 0.2 }, lf = { ...prim('leaf'), y: 0.5, x: 0.6 };
+    const side = m => m.material.side, m0 = B.t3MeshOf([box], TAG, null), m1 = B.t3MeshOf([box, lf], TAG, null), g1 = B.t3MeshOf([box, { ...lf, a: 0.5 }], TAG, null);
+    if (side(m0) !== 0) fails.push('a thing with no leaf in it is drawn on both faces, where only a leaf is.');
+    if (side(m1) !== 2 || !g1.children[0] || side(g1.children[0]) !== 2) fails.push('a thing with a leaf in it is drawn on one face only, so a petal seen from behind is not there.');
+    if (JSON.stringify(m1.t3Span) !== JSON.stringify(m0.t3Span)) fails.push('a leaf counts for how far the thing it is in reaches (' + JSON.stringify(m0.t3Span) + ' → ' + JSON.stringify(m1.t3Span) + '), so a petal past the edge would be taken for a roof over the next tile.');
+    if (!(m1.t3Top > m0.t3Top)) fails.push('a leaf standing over a thing does not count for how tall it is, so what is set on it would stand in its leaves.');
+    let threw = false; try { B.t3MeshOf([{ s: 'leaf', leaf: 'constructor' }], TAG, null); } catch (e) { threw = /not a leaf shape the engine holds/.test(e.message); }
+    if (!threw) fails.push('a part that is a leaf of a name the engine does not hold is not refused in a sentence of its own.');
   }
   /* the name a test can call gives the bytes the engine draws */
   if (probe.t3BakeParts) {
@@ -381,7 +423,7 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
       let r; try { r = B.t3BakeParts([x.part], B.tc); } catch (e) { off.push(x); continue; }
       const f = a => Buffer.from(new Float32Array(a).buffer);
       if (!r || !same(f(r.pos), b.main.position) || !same(f(r.nor), b.main.normal) || !same(f(r.col), b.main.color) || !Object.is(r.top, b.top)
-          || JSON.stringify(Array.from(r.span || [])) !== JSON.stringify(b.span)) off.push(x);
+          || JSON.stringify(r.span && r.span.every(Number.isFinite) ? Array.from(r.span) : null) !== JSON.stringify(b.span)) off.push(x);   /* leaves alone reach nowhere: no span */
     }
     if (off.length) fails.push('t3BakeParts — the name tests call — gives different bytes from the mesh the engine draws for ' + said(off.length) + ' parts, so a test reading it would be checking something players never see. The first is ' + where(off[0]) + '.');
   }
@@ -408,13 +450,16 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
       const withBody = b => engineNew.slice(0, open) + '{' + b + '}' + engineNew.slice(body[1] + 1);
       const STAND = 'const d=at&&at.x===5?0.5:1;out[0]=(foot.r+(top.r-foot.r)*k)*d;out[1]=(foot.g+(top.g-foot.g)*k)*d;out[2]=(foot.b+(top.b-foot.b)*k)*d;return out;';
       const SENT = 'out[0]=0.25;out[1]=0.5;out[2]=0.75;return out;', S3 = [0.25, 0.5, 0.75].map(Math.fround);
-      const SHADED = [...kinds.map((s, i) => ({ s, x: -0.4 + 0.2 * i, y: 0.3, c: '#F0C040', cb: '#402010' })),
+      const SHADED = [...kinds.map((s, i) => ({ ...prim(s), x: -0.4 + 0.2 * i, y: 0.3, c: '#F0C040', cb: '#402010' })),
         { s: 'cyl', y: 0.3, r: 0.05, h: 0.6, rz: 1.2, ry: 0.4, c: '#80C0F0', cb: '#102030' },
         { s: 'box', x: 0.3, y: 0.2, w: 0.1, h: 0.4, d: 0.1, c: '#C0E0F0', cb: '#204060', a: 0.5 }];
       const N = SHADED.length + ' parts (one of each primitive, one leaning, a pane of glass)';
       const PLACES = [[{ world: 'the gate', x: 2, y: 3 }, 'at x 2'], [{ world: 'another world', x: 2, y: 3 }, 'in another world'], [{ world: 'the gate', x: 5, y: 3 }, 'at x 5'],
         [{ world: 'the gate', x: 2, y: 7 }, 'on another row'], [null, 'standing nowhere (null)'], [undefined, 'told nothing of where they stand']];
-      const colours = (B, where) => { const m = B.t3MeshOf(SHADED, TAG, where); return [m, ...m.children].map(o => o.geometry.attributes.color.array); };
+      /* the solid parts, the pane of glass, and the leaf in a mesh of its own: a leaf is baked by another bake, so together with
+         the others it would hide one of the two bakes not handing the place on */
+      const colours = (B, where) => { const m = B.t3MeshOf(SHADED.filter(q => q.s !== 'leaf'), TAG, where), lv = SHADED.filter(q => q.s === 'leaf');
+        return [m, ...m.children, ...(lv.length ? [B.t3MeshOf(lv, TAG, where)] : [])].map(o => o.geometry.attributes.color.array); };
       const alike = (a, b) => a.length === b.length && a.every((x, i) => x.length === b[i].length && x.every((v, j) => v === b[i][j]));
       const params = engineNew.slice(engineNew.indexOf('(', at0) + 1, engineNew.indexOf(')', at0)).split(',').map(x => x.trim()), atName = params[3];
       if (atName && /^[A-Za-z_$][\w$]*$/.test(atName) && new RegExp('(^|[^\\w$.])' + atName.replace(/\$/g, '\\$') + '(?![\\w$])').test(engineNew.slice(open + 1, body[1])))
@@ -427,7 +472,7 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
       catch (e) { fails.push('the one place, rewritten in memory for a stand-in light, no longer loads: ' + String(e.message || e).slice(0, 140)); }
       if (L) {
         const x2 = colours(L, PLACES[0][0]), x5 = colours(L, PLACES[2][0]), still = x2.map((c, i) => alike([c], [x5[i]]));
-        if (still.some(Boolean)) fails.push('a stand-in for a room\'s light, given only in this gate, shades ' + (still.every(Boolean) ? 'the same ' + N : still[0] ? 'the solid parts' : 'the pane of glass') + ' the same at x 2 and at x 5: the one place that mixes a corner\'s two colours is not told where the thing stands, or the bake or the mesh does not hand it on' + (still.every(Boolean) ? '' : ' to every part') + '.');
+        if (still.some(Boolean)) fails.push('a stand-in for a room\'s light, given only in this gate, shades ' + (still.every(Boolean) ? 'the same ' + N : ['the solid parts', 'the pane of glass', 'the leaf'].filter((_, i) => still[i]).join(' and ')) + ' the same at x 2 and at x 5: the one place that mixes a corner\'s two colours is not told where the thing stands, or the bake or the mesh does not hand it on' + (still.every(Boolean) ? '' : ' to every part') + '.');
       }
       if (Z) {
         let n = 0, off = 0, first = null;
@@ -474,6 +519,7 @@ function gate({ engineNew, engineOld, oldLabel, sources, threeNew, threeOld, thr
     /* a part that already came back with another's shape has a poisoned cache under it: its twins would
        blame every key, x and c among them, which are not in the cache key at all (Beto, #316 recheck) */
     if (s.error || differs(s, b).length) { crossed.push(x); continue; }
+    if (kind(x.part) === 'leaf' && x.part.leaf !== LEAFNAMES[0]) continue;   /* twins of one leaf shape speak for them all: none is filed in the cache */
     for (const k of keys) {
       const q = twin(x.part, k, kinds, colours);
       const one = builtOn('the working tree', shared, [q]), two = builtOn('the working tree', NEW.fresh(), [q]);
@@ -703,7 +749,8 @@ function selftest() {
     { name: 'the tile\'s mesh built without saying where it stands', neu: e => plant(e, 't3MeshOf(parts,{mesh:true,g:gch,x,y},{world,x,y})', 't3MeshOf(parts,{mesh:true,g:gch,x,y})'), want: /engine\/engine3d\.js:\d+ builds a mesh without saying where the thing stands \(t3MeshOf with 2 arguments/ },
     { name: 'a written part given a second colour (the soil of a planter), and the two colours drawn upside down', neu: e => plant(e, 't3CornerMix(c,cb,', 't3CornerMix(cb,c,'), src: s => plantFile(s, 'content/meridian/art.js', '{s:"cyl",x:0,y:0.006,z:0,r:0.13,h:0.012,c:"#5A4632"}', '{s:"cyl",x:0,y:0.006,z:0,r:0.13,h:0.012,c:"#5A4632",cb:"#2A1E14"}'), want: /cylinders the games draw would look different from the unplanted engine: their colours changed\. The first is content\/meridian\/art\.js:\d+ \{s:"cyl",x:0,y:0\.006,z:0,r:0\.13,h:0\.012,c:"#5A4632",cb:"#2A1E14"\}/ },
     { name: 'the mix worked out in the bake again, beside the one place', neu: e => plant(e, 'else{t3CornerMix(c,cb,span>0?(pa[i+1]-lo)/span:1,at,mix);col.push(mix[0],mix[1],mix[2]);}', 'else{const k=span>0?(pa[i+1]-lo)/span:1;col.push(cb.r+(c.r-cb.r)*k,cb.g+(c.g-cb.g)*k,cb.b+(c.b-cb.b)*k);}'), want: /took their colour from somewhere other than the one place/ },
-    { name: 'the bake not telling the one place where the thing stands', neu: e => plant(e, 't3CornerMix(c,cb,span>0?(pa[i+1]-lo)/span:1,at,mix)', 't3CornerMix(c,cb,span>0?(pa[i+1]-lo)/span:1,null,mix)'), want: /shades the same \d+ parts \([^)]*\) the same at x 2 and at x 5/ },
+    { name: 'the bake not telling the one place where the thing stands', neu: e => plant(e, 't3CornerMix(c,cb,span>0?(pa[i+1]-lo)/span:1,at,mix)', 't3CornerMix(c,cb,span>0?(pa[i+1]-lo)/span:1,null,mix)'), want: /shades the solid parts and the pane of glass the same at x 2 and at x 5/ },
+    { name: 'a leaf baked without being told where the thing stands', neu: e => plant(e, 't3BakeLeaves(leaves,tint,at)', 't3BakeLeaves(leaves,tint,null)'), want: /shades the leaf the same at x 2 and at x 5/ },
     { name: 'the mesh not handing on where the thing stands', neu: e => plant(e, 't3BakeParts(list,tc,at)', 't3BakeParts(list,tc)'), want: /shades the same \d+ parts \([^)]*\) the same at x 2 and at x 5/ },
     { name: 'today\'s mix reading where the thing stands', neu: e => plant(e, 'out[0]=foot.r+(top.r-foot.r)*k;', 'out[0]=(foot.r+(top.r-foot.r)*k)*(at&&at.x>3?0.9:1);'), want: /today's mix of a part's two colours changes with where the thing stands/ },
     { name: 'the one list left open to change (not frozen)', neu: e => plant(e, 'const PARTKEYS=Object.freeze({', 'const PARTKEYS=({'), want: /is not frozen/ },
@@ -718,6 +765,13 @@ function selftest() {
     { name: 'the one list naming a key the builder never reads (q)', neu: e => plant(e, 'a:"glass"});', 'a:"glass",q:"size"});'), want: /names `q`, which the shape builder never reads/ },
     { name: 'a key of a kind no reader of parts knows ("see-through")', neu: e => plant(e, 'a:"glass"});', 'a:"see-through"});'), want: /calls `a` a "see-through", which is none of the kinds/ },
     { name: 'the shape library\'s turn mirrored (engine/shapes.js `turned`, one sign)', src: s => plantFile(s, 'engine/shapes.js', 'x:p.x*cr+p.z*sr,z:-p.x*sr+p.z*cr', 'x:p.x*cr-p.z*sr,z:p.x*sr+p.z*cr'), want: /`turned` no longer turns a part the way this gate turns it/ },
+    { name: 'a leaf drawn on one face only', neu: e => plant(e, 'mt.side=THREE.DoubleSide;', 'mt.side=THREE.FrontSide;'), want: /a petal seen from behind is not there/ },
+    { name: 'every thing drawn on both faces', neu: e => plant(e, 'if(list.some(p=>p.s==="leaf"))mt.side', 'mt.side'), want: /material \(side undefined → 2\)/ },
+    { name: 'a leaf counted for how far a thing reaches', neu: e => plant(e, 'if(i%3===1&&b.pos[i]>top)top=b.pos[i];}}', 'if(i%3===1&&b.pos[i]>top)top=b.pos[i];if(i%3===0&&b.pos[i]>sx1)sx1=b.pos[i];}}'), want: /a leaf counts for how far the thing it is in reaches/ },
+    { name: 'a leaf of a name the engine does not hold, let through', neu: e => plant(e, 'if(!(typeof p.leaf==="string"&&Object.prototype.hasOwnProperty.call(LEAFSHAPES,p.leaf)))throw', 'if(!(p.leaf in LEAFSHAPES))throw'), want: /not refused in a sentence of its own/ },
+    { name: 'the leaf\'s name left unread, so every leaf is one petal', neu: e => plant(e, 'if(p.s==="leaf"){leaves.push(p);return;}', 'if(p.s==="leaf"){leaves.push({...p,leaf:"frilled_petal_1"});return;}'), want: /calls `leaf` a leaf, but the builder does not draw it as one/ },
+    { name: 'a leaf\'s name called a size on the one list', neu: e => plant(e, 'leaf:"leaf",x:', 'leaf:"size",x:'), want: /calls `leaf` a size, but the builder does not draw it as one/ },
+    { name: 'a leaf shape\'s numbers changed, against an engine that draws leaves too', neu: e => plant(e, 'frilled_petal_1:{look:"a single small petal with a frilled edge, a little over half as wide as it is long",', 'frilled_petal_1:{look:"a single small petal with a frilled edge, a little over half as wide as it is long",planted:1,').replace(/(planted:1,[^\n]*?v:\[)(-?[.\d]+)/, (m, a, b) => a + (+b + 0.01)), old: e => e, oldLabel: 'today\'s engine', want: /leaves the games draw would look different/ },
     { name: 'nothing to harvest', src: s => s.map(x => ({ ...x, text: '' })), want: /found no parts at all/ },
     { name: 'the motorbike\'s `grow` forgets a size key the list names (t)', src: s => plantFile(s, 'engine/shapes.js', '"rb","t"].forEach', '"rb"].forEach'), want: /`grow` in engine\/shapes\.js makes bigger .*; it leaves t at its old size/ },
     { name: 'the motorbike\'s `grow` written another way the gate cannot read', src: s => plantFile(s, 'engine/shapes.js', 'const grow=p=>{const q={...p};', 'const grow=p=>{const q=Object.assign({},p);'), want: /cannot find the motorbike's `grow`/ },

@@ -323,7 +323,7 @@ module.exports = h0 => {
     [['a join that is no list', { join: { out: 1 } }], ['a list of one', { join: [null] }], ['an end of nothing', { join: [{ out: 0 }, null] }], ['an end too far out', { join: [{ out: 3.01 }, null] }], ['an end in words', { join: [null, { out: '1' }] }],
       ['an end turned back too far', { join: [{ out: 1, back: 1.51 }, null] }], ['an end that says something else', { join: [{ out: 1, up: 1 }, null] }], ['an end that is a number', { join: [1, null] }]].forEach(([say, o]) => {
       const q = J(o, say); if (typeof h.shape.refused !== 'function' || !h.shape.refused(o).length) R.push('told ' + say + ', it does not refuse it'); if (q && JSON.stringify(q) !== JSON.stringify(ps)) R.push('told ' + say + ', it builds something other than the arcade with no join'); }); }
-  /* ITS WIDTH IS A SETTING (mq-v407): `wide`, 4 as it always was, or 6, each arch then two tiles. Told 4 it is the arcade told nothing.
+  /* ITS WIDTH IS A SETTING (mq-v413): `wide`, 4 as it always was, or 6, each arch then two tiles. Told 4 it is the arcade told nothing.
      Told 6 it keeps every rule above, at its shallowest, its default and its deepest; it is six tiles across and says so; its piers stand
      on the lines between tiles, a whole tile and the half person beside it clear of each; two people go through each arch side by side,
      and it is under the one-storey shops still. Any other width it refuses in words, and builds as told nothing.

@@ -58,7 +58,16 @@ function findChromium() {
      once past its 480 s stop. The checks from the motorbike to the turn button (each a file of its own in test/lib, on streets
      and pages of its own) were 47 % of the rest there and about half of it in the game itself, so they are the part `street`. A
      new check goes inside one stretch, `if (runs('<part>')) {` to its closing brace: test/gate.js is red for one that stands in
-     no part or in two */
+     no part or in two.
+     A LINE IN PIECES STANDS IN THE REST (2026-12-28). Its check (test/lib/pieces.js) is of the street's kind, on pages of its
+     own, but the street was already the longest part in every world (up to 392 s of its 480 s stop on GitHub's machine), and
+     with it the furniture world's street was stopped there with nothing wrong in it. The rest took 106 to 238 s in the same runs.
+     ITS GAME STANDS IN THE BODY (2026-12-28). With the game of a line in pieces the check went from 46 sentences to 75, and the
+     rest to 400 s of its 480 s stop in the gauge in 3D and 398 s in the oven world. The body had the most room in every world (at
+     most 258 s in the same runs), so the game's 27 sentences are asked at the end of that part, and the other 48 stay in the
+     rest. The body takes 5 s in the plain gauge because that world has no 3D camera and leaves the engine's own files to the run
+     on the game itself; the call stands outside both conditions, so the game is asked there too. The check itself is red
+     unless each of its parts is asked by exactly one call (test/lib/pieces.js, grep `function division`) */
   const part = args.includes('--part') ? args[args.indexOf('--part') + 1] : null;
   if (part !== null && !['map', 'body', 'street', 'rest'].includes(part)) { console.error('FAIL — this file was asked for the part ' + JSON.stringify(part === undefined ? '' : part) + ', which is not one of map, body, street, rest, so nothing was asked'); process.exit(2); }
   const runs = w => part === null || part === w;
@@ -293,8 +302,24 @@ function findChromium() {
     }
 
     // ---- every document builds; every readable thing points at one ----
-    Object.keys(DC()).forEach(id => { let s = null; try { s = docSections(id); } catch (e) { P.push("document '" + id + "' throws: " + e.message); return; }
-      if (!Array.isArray(s)) P.push("document '" + id + "' does not build"); });
+    /* a page that is a lesson's stays shut while learning is off, which is how everybody starts: those are asked with learning on, and so is every other page again, for it may have a part that is a lesson's */
+    { let failed = null;   /* a page whose build throws comes back empty, and the engine says so only in the browser's log ("DOC: ... failed to build"), so that is read while each page is asked */
+      const sections = id => { const warn = console.warn; failed = null; console.warn = (...a) => { if (/^DOC: .* failed to build$/.test(String(a[0]))) failed = String(a[1] && a[1].message || a[1]); warn.apply(console, a); }; try { return docSections(id); } finally { console.warn = warn; } };
+      const builds = (id, how) => { let s = null; try { s = sections(id); } catch (e) { P.push("document '" + id + "' throws" + how + ': ' + e.message); return; }
+        if (!Array.isArray(s)) P.push("document '" + id + "' does not build" + how);
+        else if (failed !== null) P.push("document '" + id + "' fails as it is built" + how + ', and opens empty: ' + failed); };
+      sections({ build: () => { throw new Error('a page of this check, made to fail'); } }); if (failed === null) P.push('the engine no longer says when a page fails to build, so no page here was asked whether it does');
+      /* which pages are a lesson's is read off the pack's own table here, never taken from the gate: its id, the page it opens and its other pages, and the same page kept under a second name too. A page
+         shut that no lesson names is a red. A pack with no table, or one whose table cannot be read, names no page, so there any page shut is one; a lesson that cannot be read is passed over, and the rest are read */
+      const mine = new Set(), at = (o, k) => { try { const d = Object.getOwnPropertyDescriptor(o, k); return d && d.value; } catch (e) { return undefined; } };
+      let table = null; try { table = LEARN; } catch (e) {}
+      const list = at(table, 'list'); (Array.isArray(list) ? list : []).forEach((_, i) => { const l = at(list, i); [at(l, 'id'), at(l, 'opens')].concat(at(l, 'pages')).forEach(k => { const d = typeof k === 'string' && at(DC(), k); if (d) mine.add(d); }); });
+      const all = Object.keys(DC()), shut = all.filter(id => typeof lessonShut === 'function' && lessonShut(id)), lessons = shut.filter(id => mine.has(DC()[id]));
+      shut.filter(id => !lessons.includes(id)).forEach(id => P.push("document '" + id + "' is no lesson's, and it is shut while learning is off"));
+      all.filter(id => !shut.includes(id)).forEach(id => builds(id, ''));
+      if (lessons.length && typeof learnSet !== 'function') P.push('the pages of lessons (' + lessons.join(', ') + ') could not be asked to build: learning cannot be turned on here');
+      else if (lessons.length) { learnSet(true); try { all.forEach(id => builds(id, ' with learning on')); } finally { learnSet(false); }
+        P.push('COUNT-ONLY: ' + (all.length - shut.length) + ' pages built with learning off; ' + lessons.length + ' are lessons\' and stay shut then, and with learning on all ' + all.length + ' were asked'); } }
     (typeof READS !== 'undefined' ? READS : []).forEach(rd => {
       if (!WORLDS[rd.world]) { P.push('READ in a missing world ' + rd.world); return; }
       if (!docDef(rd.doc)) P.push("READ at " + rd.world + ' (' + rd.x + ',' + rd.y + ") names a missing document '" + rd.doc + "'"); });
@@ -3521,7 +3546,7 @@ function findChromium() {
       if (!await until(op, () => typeof kitchenLay === 'function' && typeof KITCHEN === 'object' && document.readyState === 'complete', null, 15000)) throw 'the page never had a kitchen to lay, so nothing was asked';
       /* a good value for each kind of key, inside every range the kitchen holds a part to; one past each end of every range of
          its kind; and one far out but inside them, for the reach */
-      const GOOD = { shape: 'box', place: 0.1, size: 0.04, angle: 0.3, stretch: 1.2, colour: '#3060A0', glass: 0.5 };
+      const GOOD = { shape: 'box', place: 0.1, size: 0.04, angle: 0.3, stretch: 1.2, colour: '#3060A0', glass: 0.5, leaf: 'frilled_petal_1' };
       const PAST = { place: [5, -5], size: [5, -1], angle: [10, -10], stretch: [10, -1] }, FAR = { place: 0.3, size: 0.5, angle: 1.2, stretch: 2.5 };
       const L = await op.evaluate(() => typeof PARTKEYS === 'object' && PARTKEYS ? { list: Object.assign({}, PARTKEYS), frozen: Object.isFrozen(PARTKEYS) } : null);
       if (!L) say('the engine keeps no one list of what a part may say, so the kitchen keeps a list of its own, and a key the engine learns to draw is refused there');
@@ -3529,7 +3554,7 @@ function findChromium() {
         const keys = Object.keys(L.list), unknown = keys.filter(k => !Object.prototype.hasOwnProperty.call(GOOD, L.list[k]));
         if (!L.frozen) say('the one list of what a part may say is not frozen, so any script can change it for every reader of parts at once');
         if (unknown.length) say('the one list calls ' + unknown.map(k => k + ' a ' + JSON.stringify(String(L.list[k]))).join(', ') + ', which is no kind of key a reader of parts knows');
-        /* 1 · THE KITCHEN TAKES every key of the list but glass, and nothing that is not on it */
+        /* 1 · THE KITCHEN TAKES every key of the list but glass and a leaf's name, and nothing that is not on it */
         const K = await op.evaluate(([GOOD, PAST]) => {
           const ID = '__kit_partkeys', R = ['##########', '#' + KITCOL.repeat(4) + '#####', '#........#', '#........#', '##########'];
           WORLDS[ID] = { rows: R.slice(), rows0: R.slice(), grid: R.map(r => r.split('')), npcs: [], W: 10, H: 5 };
@@ -3548,7 +3573,8 @@ function findChromium() {
         }, [GOOD, PAST]);
         if (K.laid) throw 'the made-up kitchen was refused: ' + K.laid;
         K.got.forEach(([k, kind, got]) => {
-          if (kind === 'glass') { if (got !== 'refused') say('the kitchen ' + (got === 'taken' ? 'takes' : 'neither takes nor refuses') + ' a thing whose part says ' + k + ', which makes the part glass, and nothing a place keeps is glass'); }
+          if (kind === 'leaf') { if (got !== 'refused') say('the kitchen ' + (got === 'taken' ? 'takes' : 'neither takes nor refuses') + ' a thing whose part says ' + k + ', which leaf shape it is, and nothing a place keeps is a leaf'); }
+          else if (kind === 'glass') { if (got !== 'refused') say('the kitchen ' + (got === 'taken' ? 'takes' : 'neither takes nor refuses') + ' a thing whose part says ' + k + ', which makes the part glass, and nothing a place keeps is glass'); }
           else if (got !== 'taken') say('the kitchen ' + (got === 'refused' ? 'refuses' : 'neither takes nor refuses') + ' a thing whose part says ' + k + ' (a ' + kind + ' on the one list of what a part may say), so the engine draws that part everywhere but in a kitchen');
         });
         if (K.stranger !== 'refused') say('the kitchen ' + (K.stranger === 'taken' ? 'takes' : 'neither takes nor refuses') + ' a thing whose part says zz, which is on no list of what a part may say');
@@ -3561,7 +3587,7 @@ function findChromium() {
         const S = await op.evaluate(([ID, GOOD]) => {
           if (typeof SHAPES !== 'object' || !SHAPES || typeof SHAPES.kitchenColumn !== 'function') return { none: true };
           const part = { s: 'box', x: 0.02, y: 0, z: 0.01, w: 0.4, h: 0.6, d: 0.2, r: 0.2, rt: 0.2, rb: 0.1, t: 0.03, arc: 1, rx: 0.2, ry: 0.3, rz: 0.1, sx: 1.1, sy: 0.9, sz: 1.2, c: '#C04020' };
-          Object.keys(PARTKEYS).forEach(k => { if (part[k] === undefined && PARTKEYS[k] !== 'glass') part[k] = GOOD[PARTKEYS[k]]; });
+          Object.keys(PARTKEYS).forEach(k => { if (part[k] === undefined && PARTKEYS[k] !== 'glass' && PARTKEYS[k] !== 'leaf') part[k] = GOOD[PARTKEYS[k]]; });
           window.__pk.p3 = [{ id: 'big', n: 1, name: 'Big', parts: [part] }];
           const w0 = world; let got;
           try { world = ID; const K = KITWALL[ID], c = K.cols[K.places[2].col]; got = kitColumnParts({ x: c.x, y: c.y }).filter(q => q.thing && q.place === 2); }
@@ -4812,7 +4838,16 @@ function findChromium() {
     fails.push(...MM.map(m => 'a moment to decide: ' + m));
   }
 
-  /* ---- THE SQUARE HE STOOD ON, AFTER A RELOAD (mq-v407) ----
+  /* ---- LEARNING, TURNED ON BY THE PLAYER (mq-v405) ----
+     On pages that lay a small village, and an island, of the check's own and keep a table of lessons: with learning off nothing of a
+     lesson shows or opens anywhere, and a pack that keeps no table loads nothing of it. The check is test/lib/learn.js. */
+  {
+    const learn = require('./lib/learn.js');
+    const LM = await learn({ browser, file, boot });
+    fails.push(...LM.map(m => 'learning: ' + m));
+  }
+
+  /* ---- THE SQUARE HE STOOD ON, AFTER A RELOAD (mq-v413) ----
      On a page of the check's own with a world wider and deeper than 64 squares: saved, reloaded and Continue pressed, he is on the
      square he stood on; what a save may say is held to that world's own last square; and in every smaller world it is as it was.
      The check is test/lib/save-place.js, a file of its own so a fault can be planted against it alone. */
@@ -4853,7 +4888,16 @@ function findChromium() {
   }
 
   }
-  if (runs('rest')) {   /* ---- the part `rest`, second stretch ---- */
+  if (runs('rest')) {   /* ---- the part `rest`, second stretch, which opens with a line in pieces, all but its game ---- */
+  /* ---- A LINE, PIECE BY PIECE (mq-v411) ----
+     In the small village of the learning check (test/lib/learn.js): a line opened in pieces from a page of lines and from a scene, the way back to the very step, what is heard and
+     when, and the line he chose on the page after a choice. The check is test/lib/pieces.js, one sentence for each thing asked. Its game is asked in the part `body`. */
+  {
+    const inPieces = require('./lib/pieces.js');
+    const LP = await inPieces({ browser, file, boot, but: 'find' });
+    fails.push(...LP.map(m => 'a line in pieces: ' + m));
+  }
+
   /* ---- THE DOG DIGS ABOUT 8% OF WHAT HE DOES, WHEREVER HE IS ----
      Canon (2026-09-01, docs/IDEAS.md:436): digging was a puppy phase, cut to about 8% of
      his whims from about 25%. On 2026-09-29 the owner settled on about 8 percent.
@@ -10438,6 +10482,7 @@ function findChromium() {
         DECALS.length = n0; if (typeof DOGTHINGS !== 'undefined') DOGTHINGS.length = keep.things;
         got.forEach(dc => { if (!marks.some(m => m.kind === dc.kind)) marks.push(dc); });
       }
+      window.setTimeout = keep.ST;   /* the whims are over: from here the page has its own timers, for the 3D scene sets one that asks itself again */
       Object.assign(PARK, JSON.parse(keep.park));
       if (!marks.some(m => m.kind === 'hole')) P.push('swept through every roll of his whim at ' + spot.wid + ' (' + spot.x + ',' + spot.y + '), the dog never dug a hole, so there was nothing to look for in any camera');
       if (marks.length < 2) P.push('swept through every roll of his whim, the dog never left the other thing on the ground either, so there was nothing to look for in any camera');
@@ -10548,8 +10593,8 @@ function findChromium() {
          never by the camera's arithmetic — and nine in ten of the petals' pixels must lie on it; in 3D, which bakes
          its floor once a world, their middle must lie inside the outline of the person standing there (#267's test);
        · UNDER HIM: where his body and his petals meet, he is what shows (his body: his shadow is half the ground);
-       · ON ONE CLOCK: late in their life their strength, as a share of the strength they fell with, is within a fifth
-         of the top camera's at the same instant; and a moment after their life is up they are drawn by nobody.
+       · ON ONE CLOCK: late in their life their strength, as a share of the strength they fell with, is within a tenth
+         of the top camera's at the same instant, and at least half of it, in the 3D camera as in the flat ones; and a moment after their life is up they are drawn by nobody.
      THE CLOCK IS HELD STILL — petals fade by Date.now(), and so do a neighbour's sway and a door's glow — and a control
      pair of frames must differ by nothing first, or the probe measures nothing (§13r). The season is switched off so
      no deck strews the ground; the people of that world are taken out of the picture and off the grid, its critters
@@ -10711,16 +10756,17 @@ function findChromium() {
             seen.push(vn + ' ' + full.n + ' px, ' + line.slice(0, 2).join(', '));
             if (!v.clock) return;
             /* ON THE SAME CLOCK: the strength late in their life, as a share of it when they fell, against the reference
-               camera's. Asked of the flat cameras, which paint petals with one painter on one clock. The 3D camera's is
-               PRINTED and not asked: its petals are cut away early, below a third of their strength — a fault of its own,
-               found by this check and reported apart from #284 — so a red here would be about something else */
+               camera's: within a tenth of it, and never under half of it, so a camera whose petals go out whole while the
+               others still show them faintly is red as late as 95%. Asked of every camera (2026-12-26): until then the 3D
+               camera's was printed and not asked, because its petals were cut away below a third of their strength and were
+               gone near their 75th second of 90 (62%, 5% and 0% where the flat cameras showed 77%, 40% and 12%) */
             const isRef = vi === 0, sh = [];
             if (!isRef && !Object.keys(ref).length) return;
             for (const age of [0.5, 0.8, 0.95]) {
               NOW = drop.t + age * PETAL_MS; heroOn = false; show(true); const F = frame(v); show(false); const G = frame(v);
               const share = cmp(F, G).s / full.s; sh.push(Math.round(share * 100) + '%');
               if (isRef) ref[age] = share;
-              else if (v.cam !== '3d' && Math.abs(share - ref[age]) > 0.2) { P.push('petals (#284): in ' + v.nm + ' the petals do not fade with the others: at ' + Math.round(age * 100) + '% of their life they show at ' + Math.round(share * 100) + '% of the strength they fell with, and ' + views[0].nm + ' shows them at ' + Math.round(ref[age] * 100) + '%'); break; }
+              else if (Math.abs(share - ref[age]) > 0.1 || share < ref[age] / 2) { P.push('petals (#284): in ' + v.nm + ' the petals do not fade with the others: at ' + Math.round(age * 100) + '% of their life they show at ' + Math.round(share * 100) + '% of the strength they fell with, and ' + views[0].nm + ' shows them at ' + Math.round(ref[age] * 100) + '%'); break; }
             }
             fades.push(vn + ' ' + sh.join('/'));
             NOW = drop.last + PETAL_MS + 1; show(true); const E = frame(v); show(false); const E2 = frame(v); const left = cmp(E, E2, 0).n;   /* drawn by nobody: ANY change, not a visible one — at a fifth of their strength petals stay under 30 shades on a pale floor (planted) */
@@ -16020,7 +16066,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
         for (const wid of Object.keys(WORLDS)) { if (talker) break;
           for (const n of WORLDS[wid].npcs) { if (talker) break;
             if (!n.chat || pendingAt(n) !== undefined || svcKind(n.npc, n)) continue;
-            const L = chillLines(n.npc) || (T().chat || {})[n.npc] || [];
+            const L0 = chillLines(n.npc) || (T().chat || {})[n.npc] || [], L = typeof learnRows === 'function' ? learnRows(L0) : L0;   /* the list Talk picks from: a lesson's line is not in it while learning is off */
             const a = txt(L[0]), j = L.findIndex(l => txt(l) !== null && txt(l) !== a);
             if (a === null || j < 0) continue;
             for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const x = n.x + dx, y = n.y + dy;
@@ -20191,7 +20237,7 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
   }
 
   }
-  if (runs('body')) {   /* ---- the part `body`: the person's and the dog's jointed bodies ---- */
+  if (runs('body')) {   /* ---- the part `body`: the person's and the dog's jointed bodies, and the game of a line in pieces ---- */
   /* MQ_ONLY_PEOPLE=1 asks only THE OTHER PEOPLE'S BODIES below, as 8a and 8b can be asked alone: everything before it in this part is
      passed over (mq-v303; a builder's red-first rounds on the people's checks took the whole part each time) */
   if (!process.env.MQ_ONLY_PEOPLE) {
@@ -23758,6 +23804,16 @@ if (typeof CAMS === 'undefined' || CAMS.indexOf('3d') >= 0) {
     return { P, out }; });
   drift.out.forEach(l => console.log('  DRIFT: ' + l));
   fails.push(...drift.P.map(m => /^ABSENT /.test(m) ? m : 'the drift check: ' + m));
+
+  /* ---- A LINE, PIECE BY PIECE: ITS GAME (mq-v412) ----
+     Find the piece, in the same village as the rest of its check, asked here because this part has the most room (see the top). It stands on no
+     condition: not on MQ_ONLY_PEOPLE, not on which world was opened, and not on whether that world has a 3D camera. */
+  {
+    const inPieces = require('./lib/pieces.js');
+    const LG = await inPieces({ browser, file, boot, only: 'find' });
+    fails.push(...LG.map(m => 'a line in pieces: ' + m));
+  }
+
   }
   if (runs('rest')) {   /* ---- the part `rest`, last stretch ---- */
   /* ---- THE GROUND IN BLOCKS (engine/engine3d.js, grep "THE GROUND IN BLOCKS", mq-v324) ----

@@ -22,7 +22,8 @@
      choices  none ends the event. One alone may have no line: that turns a page, and the clock, the people and the things stay as they are
 
    People are moved in how they are DRAWN and in nothing else (their fx, fy): the squares they shut, who can be talked to and what is
-   walked are as they were, and with the page put away, however it went, everybody is where he was.
+   walked are as they were, and with the page put away, however it went, everybody is where he was. After a choice they WALK to where the
+   step has them (mq-v410; below, grep "THEY WALK THERE"), and the page never waits for them; Back puts everybody in place at once.
 
    CLOSED BY DEFAULT. Everything is read once, copied into plain frozen data and held to the rules below; a bad moment is refused
    alone, with one warning (CRIT moments: …), the first LNSAID of them and then how many more. The rules, by name:
@@ -41,7 +42,8 @@
    the lines, engine/lines.js) */
 const MORULES=Object.freeze(["kind","key","id","learn","world","who","line","clock","square","show","count","text","way"]);
 const MOKEYS=Object.freeze({all:["v","list"],moment:["id","world","learn","start","cast","note","steps"],step:["id","clock","ask","say","board","tell","show","at","choices"],choice:["to","say","act"]});
-const MOMAX=Object.freeze({list:24,things:1500,deep:6,steps:12,choices:4,say:6,board:6,at:12,cast:6,tell:240,ask:80,act:80,note:160,more:60,name:24});
+const MOMAX=Object.freeze({list:24,things:4000,deep:6,steps:48,choices:4,say:6,board:6,at:12,cast:6,tell:240,ask:80,act:80,note:160,more:60,name:24});
+/* 48 steps is a scene of some 40 with room to spare; `things` is every word, list and number of it, and a full step of three choices is some 80 */
 const MOSHOWS=Object.freeze(["burned","on-bench","bread-out","answered"]);   /* what a room's art may be asked to show; a new one is written here first */
 /* a plain copy, frozen all the way down. Its own, and not the lines' (lnCopy), whose limits would refuse a sound moment and are not
    to be loosened for one: it is deeper, it is longer, and a whole number may stand in a square's two places and nowhere else */
@@ -121,7 +123,7 @@ function moFaults(D,land){const out={list:[],said:[]},had=new Set();
 const MOLAND={worlds:WORLDS,line:new Map(LN.lines.map(l=>[l.id,l])),
   people:[].concat(...Object.keys(WORLDS).map(id=>WORLDS[id].npcs.map(n=>({world:id,x:n.x,y:n.y,who:n.npc,still:!wanders(n),named:!!(CHILLN[n.npc]||NPCN.en[n.npc]&&NPCN.es[n.npc])})))),
   open:(id,x,y)=>{const w=WORLDS[id],c=w&&w.rows[y]&&w.rows[y][x];return !!c&&!shutToPeople(c)&&(!isSolidAt(id,x,y)||w.npcs.some(n=>n.x===x&&n.y===y))&&!portalsOf(id).some(d=>d.x===x&&d.y===y);}};
-/* `now`, while a moment's page is open: the moment, the steps walked to where he is, its box, where everybody he may see moved was, and
+/* `now`, while a moment's page is open: the moment, the steps walked to where he is (`trail`) and the choice pressed at each (`took`), its box, where everybody he may see moved was, and
    `at`, where on the screen the press that turned to this step was (ONE PRESS, ONE STEP, at the foot) */
 const MO=(()=>{const r=moFaults(MOMENTS,MOLAND),by=Object.create(null);r.list.forEach(m=>{by[m.id]=m;});r.said.forEach(s=>mqwarn("moments",s.rule+": "+s.msg,true));return {list:r.list,said:r.said,by,now:null};})();
 /* asked by a room's own art as it is drawn: is this shown now? Only in the moment's own room */
@@ -138,39 +140,91 @@ const moStep=id=>MO.now.m.steps.find(s=>s.id===id);
 /* ---- THE ROOM SHOWS THE STEP ---- everybody back where he was, then whoever this step moves. A square the player stands on, or that
    has been shut or taken since, is left alone, and he stands on the nearest free one: nobody is ever drawn on anybody */
 const moAt=n=>[Math.round(n.fx===undefined?n.x:n.fx),Math.round(n.fy===undefined?n.y:n.fy)];
-function moBack(){MO.now.kept.forEach(k=>{if(k.fx===undefined)delete k.n.fx;else k.n.fx=k.fx;if(k.fy===undefined)delete k.n.fy;else k.n.fy=k.fy;});}
+function moBack(){MO.now.kept.forEach(k=>{k.go=null;delete k.n.go;if(k.fx===undefined)delete k.n.fx;else k.n.fx=k.fx;if(k.fy===undefined)delete k.n.fy;else k.n.fy=k.fy;});}
 function moShow(show){const was=MO.now.show;MO.now.show=show;if(was.join()!==show.join()&&typeof t3Invalidate==="function")t3Invalidate();}   /* the room's shapes are built again only where what it shows is another */
-function moPlace(s){const N=MO.now,id=N.m.world,w=WORLDS[id],at=s.at||[],wait=new Set(at.map(a=>a[0]));moBack();
+function moPlace(s,walk){const N=MO.now,id=N.m.world,w=WORLDS[id],at=s.at||[],wait=new Set(at.map(a=>a[0])),from=walk&&moSeen()?N.kept.map(k=>({k,x:k.n.fx,y:k.n.fy,go:k.go})):[];moBack();
   const free=(x,y)=>MOLAND.open(id,x,y)&&!(world===id&&(px===x&&py===y||Math.round(fx)===x&&Math.round(fy)===y))&&!w.npcs.some(n=>!wait.has(n.npc)&&moAt(n).join()===x+","+y);
   at.forEach(a=>{const k=N.kept.find(q=>q.n.npc===a[0]);wait.delete(a[0]);if(!k)return;let to=null;
     for(let r=0;r<4&&!to;r++)for(let dy=-r;dy<=r&&!to;dy++)for(let dx=-r;dx<=r&&!to;dx++)if(Math.abs(dx)+Math.abs(dy)===r&&free(a[1]+dx,a[2]+dy))to=[a[1]+dx,a[2]+dy];
     if(to){k.n.fx=to[0];k.n.fy=to[1];}});
-  moShow(s.show||[]);}
+  moSend(from);moShow(s.show||[]);}
+
+/* ---- THEY WALK THERE (mq-v410) ---- moPlace has put everybody where the step has him, as it always did, and that is where he ends: these
+   take whoever stood elsewhere back to where he was seen, and he goes there on foot, square by square, by the engine's one way-finder
+   (bfsStep) and at a neighbour's pace (WANDER_MS), over open floor, round the player and round whoever stands or steps there. He looks
+   again at every square, so a choice pressed meanwhile only gives him another end, from the square he is stepping on to. Only where he is
+   seen: in the room the player is in, beside the page, and not for somebody who asks for less movement. Where each stands on
+   the square the other is going to (two neighbours who change places, or more in a ring), one steps aside, lets the next by and goes on
+   (moAside). One with no way, or in whose way somebody stays (two in a lane, face to face, with nowhere to step aside), or who has walked
+   further than twice the room's width and depth, is put there as he was before there was a walk.
+     k.go    {end: where he ends (his fx and fy as moPlace left them, and the square), sq: the square he is on, to: the one he is stepping on to,
+             or null, t: how much of that step, wait: how long he has stood, far: squares walked, by: the square he stepped aside from, till somebody takes it}
+     n.go    the way he faces while he steps, [dx,dy], for the camera (engine/engine3d.js, t3StepOf). Nobody has one who is not walking */
+const MOWAIT=6*WANDER_MS;
+const moSeen=()=>MO.now.m.world===world&&kitBeside()&&!bodyStill();
+function moSend(from){from.forEach(({k,x,y,go})=>{const n=k.n,sq=go?go.to||go.sq:[Math.round(x===undefined?n.x:x),Math.round(y===undefined?n.y:y)],end={fx:n.fx,fy:n.fy,sq:moAt(n)};
+    if(sq.join()===end.sq.join()&&!(go&&go.to))return;
+    k.go={end,sq:go?go.sq:sq,to:go?go.to:null,t:go?go.t:0,wait:0,far:0};});
+  if(from.length)moWalk(0);}
+function moEnd(k){const n=k.n,e=k.go.end;k.go=null;delete n.go;if(e.fx===undefined)delete n.fx;else n.fx=e.fx;if(e.fy===undefined)delete n.fy;else n.fy=e.fy;}
+/* somebody else on this square, or stepping on to it or off it? `past` are not asked */
+const moTaken=(k,x,y,past)=>WORLDS[MO.now.m.world].npcs.some(n=>{if(n===k.n)return false;const o=MO.now.kept.find(q=>q.n===n),g=o&&o.go;if(o&&past&&past.has(o))return false;
+  return (g?[g.sq,...(g.to?[g.to]:[])]:[moAt(n)]).some(q=>q[0]===x&&q[1]===y);});
+const moClosed=(k,x,y,past)=>!MOLAND.open(MO.now.m.world,x,y)||px===x&&py===y||Math.round(fx)===x&&Math.round(fy)===y||moTaken(k,x,y,past);
+const moWay=(k,[x,y],shut)=>bfsStep({world:MO.now.m.world,x,y},k.go.end.sq[0],k.go.end.sq[1],shut);
+function moNext(k,past){const g=k.go,shut=(x,y)=>moClosed(k,x,y,past),d=moWay(k,g.sq,shut);
+  if(!d)return null;const to=[g.sq[0]+d[0],g.sq[1]+d[1]];return shut(...to)?null:to;}
+/* he cannot step because somebody stands where he ends, who cannot because of the next, and so round to himself: the free square beside him
+   with the shortest way to his end round all their squares. Null where they do not stand so, or there is no such square */
+function moAside(k,walkers){const ring=[k];for(;;){const e=ring[ring.length-1].go.end.sq.join(),o=MO.now.kept.find(q=>q.go&&!q.go.to&&q.go.sq.join()===e);if(!o||o!==k&&(ring.includes(o)||moNext(o)))return null;if(o===k)break;ring.push(o);}
+  const [x,y]=k.go.sq,theirs=new Set(ring.map(q=>q.go.sq.join())),shut=(a,b)=>theirs.has(a+","+b)||moClosed(k,a,b,walkers),end=k.go.end.sq.join();
+  const long=q=>{let n=0;for(;q.join()!==end;n++){const d=moWay(k,q,shut);if(!d)return Infinity;q=[q[0]+d[0],q[1]+d[1]];}return n;};
+  let to=null,least=Infinity;[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].forEach(q=>{const n=moClosed(k,...q)?Infinity:long(q);if(n<least){least=n;to=q;}});return to;}
+/* the game's own frames hand it their time (engine/engine.js, loop), so whatever stops the world stops them too */
+function momentWalk(dt){moWalk(dt);}
+function moWalk(dt){const N=MO.now,on=N?N.kept.filter(k=>k.go):[];if(!on.length)return;if(!moSeen()){on.forEach(moEnd);return;}
+  const w=WORLDS[N.m.world],most=2*(w.W+w.H),walkers=new Set(on);
+  on.forEach(k=>{const g=k.go;if(g.to){g.t+=dt/WANDER_MS;if(g.t>=1){g.sq=g.to;g.to=null;g.t-=1;g.far++;}}
+    if(!g.to){if(g.sq.join()===g.end.sq.join()){moEnd(k);return;}
+      if(g.by&&moTaken(k,...g.by))g.by=null;
+      g.to=g.far>most||g.by?null:moNext(k);if(!g.to&&!g.by&&g.far<=most&&(g.to=moAside(k,walkers)))g.by=g.sq;if(g.to)g.wait=0;else{g.t=0;g.wait=g.far>most||!moNext(k,walkers)?MOWAIT:g.wait+dt;}}
+    const n=k.n,d=g.to&&[g.to[0]-g.sq[0],g.to[1]-g.sq[1]];n.go=d;n.fx=g.sq[0]+(d?d[0]*g.t:0);n.fy=g.sq[1]+(d?d[1]*g.t:0);});
+  /* those who have waited long enough are put there together, but for one whose square somebody else is still on */
+  const put=new Set(on.filter(k=>k.go&&k.go.wait>=MOWAIT));for(let n=-1;n!==put.size;){n=put.size;put.forEach(k=>{if(moTaken(k,...k.go.end.sq,put))put.delete(k);});}
+  put.forEach(moEnd);}
 
 /* ---- THE PAGE ---- one step at a time, built again at each: its time and question, who says what, how the room stands, what came of
    it, the choices, and the way back. Where the choices are, the way back stands beside the time, so all of them fit in view */
 const moKey=(txt,css,run)=>{const b=lnEl("button",Object.assign({width:"auto",margin:"0",minHeight:"44px",fontSize:"13.5px",lineHeight:"1.25",padding:"5px 12px"},css),txt);b.type="button";b.className="dbtn";b.addEventListener("click",run);return b;};
-function moDraw(focus){const N=MO.now,m=N.m,L=lnTongue(),S=MOSAY[L],s=moStep(N.trail[N.trail.length-1]),box=N.box,face="'IBM Plex Sans',sans-serif";moPlace(s);
+/* THE LINE HE CHOSE (mq-v411), on the page that says what came of it, before what anybody says next: while learning is on, so that he can take it apart after any
+   choice, a bad one too. It says neither right nor wrong. After a choice with no line, or with learning off, there is nothing. Two choices of a step may lead to one step,
+   so the steps walked to do not say which was pressed: `took` does, a choice's place in its step's list for each step of `trail` but the last */
+function moChosen(add){const N=MO.now,n=N.trail.length-2,c=n>=0&&lnLearning()?moStep(N.trail[n]).choices[N.took[n]]:null;if(!c||!c.say)return;
+  const card=add(lnEl("div",MOCARD));card.dataset.chosen="";lnSmall(card,LN.by[c.say[2]],{who:moWho(N.m,c.say)});}
+const MOCARD=Object.freeze({margin:"0 0 5px",padding:"4px 9px 7px",border:"1px solid rgba(127,127,127,.45)",borderRadius:"12px"});
+/* `how` the people come to stand as the step says: walking there (a choice), at once (it opens, or back), or as they are (the same step written again) */
+function moDraw(focus,how){const N=MO.now,m=N.m,L=lnTongue(),S=MOSAY[L],s=moStep(N.trail[N.trail.length-1]),box=N.box,face="'IBM Plex Sans',sans-serif";if(how!=="as they are")moPlace(s,how==="walking");
   /* the sentence for a device with no voice is asked for first, so that it is the page's and no card's, and stands last */
   const quiet=lnEl("div",{fontSize:"12.5px",lineHeight:"1.35"});box.replaceChildren(quiet);lnPut({box:quiet,learn:m.learn,show:(voice,alone)=>{const n=alone?lnNote(m.learn):null;if(n)Object.assign(n.style,{margin:"4px 0 0",padding:"4px 8px",fontSize:"12px",lineHeight:"1.35"});quiet.replaceChildren(...(n?[n]:[]));}});
   const add=e=>{box.insertBefore(e,quiet);return e;},cards=s.choices.some(c=>c.say),row=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"6px",alignItems:"center",marginBottom:"6px"});
-  const head=lnEl("h3",{flex:"1 1 200px",margin:"0",padding:"0 4px",borderRadius:"6px",fontSize:"15px",lineHeight:"1.35",fontWeight:"600",fontFamily:face},s.clock+(s.ask?" \u00b7 "+s.ask[L]:""));head.tabIndex=-1;head.dataset.clock=s.clock;row.append(head);add(row);
+  const head=lnEl("h3",{flex:"1 1 200px",margin:"0",padding:"0 4px",borderRadius:"6px",fontSize:"15px",lineHeight:"1.35",fontWeight:"600",fontFamily:face},s.clock+(s.ask?" \u00b7 "+s.ask[L]:""));head.tabIndex=-1;head.dataset.clock=s.clock;row.append(head);add(row);moChosen(add);
   (s.say||[]).forEach(q=>lnSmall(add(lnEl("div",{margin:"0 0 8px"})),LN.by[q[2]],{who:moWho(m,q)}));
   if(s.board&&s.board.length){const b=add(lnEl("div",{margin:"0 0 8px",borderTop:"1px solid rgba(127,127,127,.35)"}));s.board.forEach(q=>{const c=lnEl("div",{padding:"4px 0",borderBottom:"1px solid rgba(127,127,127,.35)"});b.append(c);lnSmall(c,LN.by[q[0]],{word:true,more:q[1][L]});});}
   if(s.tell){const p=add(lnEl("p",{margin:"0 0 10px",fontSize:"14.5px",lineHeight:"1.45",fontFamily:face},s.tell[L]));p.dataset.tell="";}
-  s.choices.forEach(c=>{const go=()=>{N.trail.push(c.to);moTurn();};let b;
-    if(c.say){const card=add(lnEl("div",{margin:"0 0 5px",padding:"4px 9px 7px",border:"1px solid rgba(127,127,127,.45)",borderRadius:"12px"}));card.dataset.choice="";lnSmall(card,LN.by[c.say[2]],{who:moWho(m,c.say),act:c.act[L],run:go});b=card.querySelector("[data-act]");}
+  s.choices.forEach((c,k)=>{const go=()=>{N.took[N.trail.length-1]=k;N.trail.push(c.to);moTurn("walking");};let b;
+    if(c.say){const card=add(lnEl("div",MOCARD));card.dataset.choice="";lnSmall(card,LN.by[c.say[2]],{who:moWho(m,c.say),act:c.act[L],run:go});b=card.querySelector("[data-act]");}
     else b=add(moKey(c.act[L],{width:"100%",fontSize:"14.5px",marginBottom:"6px"},go));b.dataset.go=c.to;if(!c.say)b.dataset.turn="";});
   if(N.trail.length>1){const was=moStep(N.trail[N.trail.length-2]),pale={background:"transparent",color:"inherit"},to=cards?row:add(lnEl("div",{display:"flex",flexWrap:"wrap",gap:"8px"})),wide=cards?{}:{flex:"1 1 180px"};
-    const one=moKey(was.clock===s.clock?S.page:S.back(was.clock),Object.assign({},wide,cards?pale:{}),()=>{N.trail.pop();moTurn();});one.dataset.back="one";to.append(one);
-    if(N.trail.length>2){const all=moKey(S.start,Object.assign({},wide,pale),()=>{N.trail.length=1;moTurn();});all.dataset.back="start";to.append(all);}}
+    const one=moKey(was.clock===s.clock?S.page:S.back(was.clock),Object.assign({},wide,cards?pale:{}),()=>{N.trail.pop();N.took.length=N.trail.length-1;moTurn();});one.dataset.back="one";to.append(one);
+    if(N.trail.length>2){const all=moKey(S.start,Object.assign({},wide,pale),()=>{N.trail.length=1;N.took.length=0;moTurn();});all.dataset.back="start";to.append(all);}}
   if(m.note&&N.trail.length===1){const p=add(lnEl("p",{margin:"4px 0 0",fontSize:"12.5px",lineHeight:"1.35",opacity:".8",fontFamily:face},m.note[L]));p.dataset.note="";}
   if(focus)head.focus({preventScroll:true});}
 /* a choice, or back: the voice stops, the step is shown from its top, and the keyboard is on its time */
-function moTurn(){lnStop();moDraw(true);const sc=$("paperScroll");if(sc)sc.scrollTop=0;}
+function moTurn(how){lnStop();moDraw(true,how);const sc=$("paperScroll");if(sc)sc.scrollTop=0;}
 const moBar=off=>["docCopy","docDl"].forEach(i=>{if($(i))$(i).hidden=off;});   /* Copy and Download write a page's words, and these are not written there */
+/* it opens at its start; one left in the middle because learning was turned off opens where it was left, once (engine/learn.js, learnTrail) */
 function moOpen(box,m){if(MO.now)moShut();const w=WORLDS[m.world],ids=new Set([].concat(...m.steps.map(s=>(s.at||[]).map(a=>a[0]))));
-  MO.now={m,trail:[m.start],box,show:[],at:null,kept:w.npcs.filter(n=>ids.has(n.npc)).map(n=>({n,fx:n.fx,fy:n.fy}))};moBar(true);moDraw(true);}
+  const left=typeof learnTrail==="function"&&learnTrail(m.id)||{trail:[m.start],took:[]};MO.now={m,trail:left.trail,took:left.took,box,show:[],at:null,kept:w.npcs.filter(n=>ids.has(n.npc)).map(n=>({n,fx:n.fx,fy:n.fy}))};moBar(true);moDraw(true);}
 /* the page is away, whichever way it went: everybody and everything as it was */
 function moShut(){if(!MO.now)return;moBack();moShow([]);MO.now=null;moBar(false);}
 /* the page a pack hands the reader. Built here and not shown yet, so asking for it moves nobody */
@@ -178,7 +232,7 @@ function momentDoc(id){const m=typeof id==="string"&&MO.by[id];if(!m){mqwarn("mo
   return [{node:box=>moOpen(box,m)}];}
 /* THE LANGUAGE CHANGED WHILE IT IS OPEN (applyLang): the same step in the other one, and the clock where it was. The keyboard goes to
    the step's time, but for somebody whose keys are on a button of a panel, which is where he changed it */
-function momentTongue(){if(!MO.now)return;lnStop();const a=document.activeElement,away=a&&a!==document.body&&!MO.now.box.contains(a);$("docTitle").textContent=docTitle(docCur);moDraw(!away);}
+function momentTongue(){if(!MO.now)return;lnStop();const a=document.activeElement,away=a&&a!==document.body&&!MO.now.box.contains(a);$("docTitle").textContent=docTitle(docCur);moDraw(!away,"as they are");}
 (()=>{const R=$("reader"),B=$("docBody"),see=new MutationObserver(()=>{if(MO.now&&(R.hidden||!MO.now.box.isConnected))moShut();});
   /* ONE PRESS, ONE STEP. A page is turned under the mouse, and the second click of a double click would land on whatever the new one has
      put there: a choice he never read. So the second is no press, on a choice, a way back or Close. The browser counts a quick one

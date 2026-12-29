@@ -289,7 +289,8 @@ function t3Reuse(key){
    (any that three.js writes out for it, and whether the time of day reaches it), or the tag it carries. It
    reads only these lines: the shape library's own code and the rest of this file are not in it. So
    the lines between the sentinels may read THREE,
-   T3.tintables, tc and t3Note from outside and nothing else; reach for anything more and the gate
+   T3.tintables, tc and t3Note from outside, and, when a part is a leaf and not before, t3BakeLeaves (the plant
+   builder's, below: the leaf shapes are kept there), and nothing else; reach for anything more and the gate
    says it cannot load the builder. Cut by these comments, never by line number. */
 /* THE ONE LIST OF WHAT A PART MAY SAY: every key the builder below reads off a part, and what kind of thing it is. Until this
    list each reader of parts kept its own copy, and a key added to one was refused by the next. In this repository the readers
@@ -297,7 +298,9 @@ function t3Reuse(key){
    makes smaller to fit a shelf) and the shape gate (test/prims.js and test/lib/parts.js: the keys a part is written with, which
    of them as text, and the twins); each reads this list and keeps none of its own, and any other code that reads parts should
    do the same:
-     shape    s                 the primitive t3Prim builds: box, sph, cyl, cone or torus
+     shape    s                 the primitive t3Prim builds: box, sph, cyl, cone or torus; or leaf, below
+     leaf     leaf              which leaf, for a part whose s is leaf: the name of one of the engine's leaf shapes (LEAFSHAPES,
+                                below), a unit long, placed, turned and stretched as every part is (grep "A LEAF IN A SHAPE")
      place    x y z             where its middle stands, in tile units, y up from the floor and the tile's centre at (0,0)
      size     w h d r rt rb t   a box's width, height and depth; a radius, and a cylinder's at its top and its bottom; a
                                 torus's tube
@@ -307,10 +310,11 @@ function t3Reuse(key){
               cb                a second colour, #rrggbb: the part shades from c at its highest point to cb at its lowest
                                 (engine/engine3d.js, grep "A SECOND COLOUR")
      glass    a                 under 1 it is glass: a second, see-through mesh
-   A length is a place or a size. A key that is not here changes nothing the builder draws (a marker a world keeps on a part
+   A length is a place or a size. A kitchen's things, a crew's builds and a plant file's primitives take every kind but the
+   leaf, each by its own closed rules. A key that is not here changes nothing the builder draws (a marker a world keeps on a part
    for itself), but a kitchen refuses a thing whose part carries one. test/prims.js fails when the builder reads a key this list
    does not name, when this list names one it never reads, and when a key is not drawn as its kind says. */
-const PARTKEYS=Object.freeze({s:"shape",x:"place",y:"place",z:"place",w:"size",h:"size",d:"size",r:"size",rt:"size",rb:"size",t:"size",
+const PARTKEYS=Object.freeze({s:"shape",leaf:"leaf",x:"place",y:"place",z:"place",w:"size",h:"size",d:"size",r:"size",rt:"size",rb:"size",t:"size",
   arc:"angle",rx:"angle",ry:"angle",rz:"angle",sx:"stretch",sy:"stretch",sz:"stretch",c:"colour",cb:"colour",a:"glass"});
 const meshGeo={};
 /* HOW FINE A ROUND SHAPE IS DRAWN. Low on purpose (a ball is 8 round, a cylinder 10): a tile is about 35 px on a phone at the
@@ -373,8 +377,9 @@ const t3BakeParts=(list,tint,at)=>{tint=tint||tc;
      the player presses, because the door marker is lifted to a constant 1.0 chosen against a
      flat lid. Four numbers, three comparisons a vertex, at build time. */
   let sx0=Infinity,sx1=-Infinity,sz0=Infinity,sz1=-Infinity;
-  const pos=[],nor=[],col=[];
+  const pos=[],nor=[],col=[],leaves=[];
   list.forEach(p=>{
+    if(p.s==="leaf"){leaves.push(p);return;}
     e.set(p.rx||0,p.ry||0,p.rz||0,"YXZ");q.setFromEuler(e);sc.set(p.sx||1,p.sy||1,p.sz||1);tr.set(p.x||0,p.y||0,p.z||0);
     m4.compose(tr,q,sc);
     const gg=t3Prim(p).clone().applyMatrix4(m4);
@@ -397,6 +402,15 @@ const t3BakeParts=(list,tint,at)=>{tint=tint||tc;
       if(pa[i]<sx0)sx0=pa[i]; if(pa[i]>sx1)sx1=pa[i];
       if(pa[i+2]<sz0)sz0=pa[i+2]; if(pa[i+2]>sz1)sz1=pa[i+2];}
     gg.dispose();});
+  /* A LEAF IN A SHAPE: a part {s:"leaf", leaf:<name>, x,y,z, rx,ry,rz, sx,sy,sz, c, cb} is one of the engine's own leaf or petal
+     shapes (LEAFSHAPES), a unit long, so a thing a world draws (a flower bed, a heap of petals) has petals of its own and is
+     still one mesh. It is baked by the one that bakes a plant's leaves (t3BakeLeaves): c at its tip, cb at its foot, by how
+     far up the leaf a corner is, through the same theme and the one place two colours are mixed. A leaf is a thin sheet, so a
+     mesh that holds one is drawn on both faces (t3MeshBuild); it counts for how tall the thing stands and, as with a
+     plant's leaves, not for how far it reaches: a petal lying past the edge is no roof over the next tile. A name the engine
+     does not hold builds nothing: the thing is drawn the old way and t3Note says why. A list with no leaf comes out as ever. */
+  if(leaves.length){const b=t3BakeLeaves(leaves,tint,at);
+    for(let i=0;i<b.pos.length;i++){pos.push(b.pos[i]);nor.push(b.nor[i]);col.push(b.col[i]);if(i%3===1&&b.pos[i]>top)top=b.pos[i];}}
   return {pos,nor,col,top,span:[sx0,sx1,sz0,sz1]};};
 const t3MeshOf=(parts,tag,at,round)=>{const was=T3ROUND;T3ROUND=round&&typeof round.get==="function"&&round.size?round:null;try{return t3MeshBuild(parts,tag,at);}finally{T3ROUND=was;}};
 const t3MeshBuild=(parts,tag,at)=>{
@@ -420,14 +434,15 @@ const t3MeshBuild=(parts,tag,at)=>{
      transparent, drawn without writing depth, hung as a CHILD of the tile's mesh: still one object per tile
      to everything that walks the group, one draw call more only where there is glass. */
   const solid=parts.filter(p=>!(p.a<1)),glass=parts.filter(p=>p.a<1);
+  const sheets=(list,mt)=>{if(list.some(p=>p.s==="leaf"))mt.side=THREE.DoubleSide;}; /* a leaf is one thin sheet, seen from both sides */
   const mat=new THREE.MeshLambertMaterial({vertexColors:true}); /* white × the vertex colour; the tint multiplies it like a texture */
-  T3.tintables.push(mat);
+  sheets(solid,mat);T3.tintables.push(mat);
   const m=new THREE.Mesh(bake(solid),mat);m.userData=tag;
   if(glass.length){const byA={};glass.forEach(p=>{(byA[p.a]=byA[p.a]||[]).push(p);});
     Object.keys(byA).forEach(a=>{const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:+a,depthWrite:false});
-      T3.tintables.push(gm);const gmesh=new THREE.Mesh(bake(byA[a]),gm);gmesh.userData={glass:true,a:+a};m.add(gmesh);});}
+      sheets(byA[a],gm);T3.tintables.push(gm);const gmesh=new THREE.Mesh(bake(byA[a]),gm);gmesh.userData={glass:true,a:+a};m.add(gmesh);});}
   m.t3Top=top===-Infinity?0:top; /* the tallest ink in the thing itself, glass included — what anything set on it stands on */
-  m.t3Span=top===-Infinity?null:[sx0,sx1,sz0,sz1]; /* and how far out it reaches, in the mesh's own frame */
+  m.t3Span=sx0===Infinity?null:[sx0,sx1,sz0,sz1]; /* and how far out it reaches, in the mesh's own frame (nothing, for leaves alone) */
   return m;};
 /* ---- shape-builder:end ---- */
 /* ═══════════ PLANTS MADE OF LEAVES (mq-v325; the owner's confirmed goal of 2026-12-06, the first step of the plant work) ═══════════
@@ -492,6 +507,10 @@ const LEAFSHAPES=leafFreeze({
     n:[-.177,.827,.533,-.197,.943,-.269,-.208,.92,-.331,-.001,.668,.744,-.046,.999,0,-.072,.796,-.6,.061,.405,.912,.155,.804,.574,.121,.633,-.765,-.465,.881,.084,.013,.932,-.361,.508,.702,-.498,-.372,.922,.109,-.09,.981,-.175,.151,.91,-.386,-.4,.881,.255,-.088,.996,-.025,.218,.924,-.314,-.907,-.034,.42,-.296,.919,.261,.406,.842,-.356,.143,.881,.451,-.36,.932,.033,-.559,.702,-.44,.156,.922,.355,-.162,.981,.112,-.402,.91,-.1,.304,.881,.363,-.013,.996,.09,-.34,.924,-.176,.534,-.034,.845,.297,.919,.26,-.405,.842,-.357,-.461,.881,.107,-.005,.932,-.362,.483,.702,-.523,-.367,.922,.128,-.099,.981,-.17,.131,.91,-.393,-.386,.881,.275,-.089,.996,-.02,.202,.924,-.325,-.884,-.034,.465,-.283,.919,.276,.388,.842,-.376,.121,.881,.457,-.361,.932,.015,-.537,.702,-.467,.138,.922,.363,-.167,.981,.103,-.397,.91,-.12,.286,.881,.378,-.018,.996,.09,-.331,.924,-.193,.491,-.034,.871,.284,.919,.275,-.387,.842,-.377,-.451,.881,.144,-.034,.932,-.36,.44,.702,-.56,-.355,.922,.156,-.112,.981,-.162,.099,.91,-.403,-.363,.881,.305,-.09,.996,-.013,.176,.924,-.34,-.845,-.034,.534,-.26,.919,.297,.357,.842,-.406,.084,.881,.466,-.361,.932,-.014,-.498,.702,-.509,.109,.922,.373,-.175,.981,.09,-.386,.91,-.151,.255,.881,.4,-.025,.996,.088,-.314,.924,-.218,.42,-.034,.907,.261,.919,.296,-.355,.842,-.406,-.118,.922,.368,-.128,.966,-.223,.047,.743,-.668,-.045,.947,.317,-.062,.997,-.043,-.07,.941,-.332,.029,.904,.426,.036,.998,.044,.016,.942,-.335,-.285,0,.959,.095,.929,.358,.088,.864,-.496],
     k:[.324,.06,.324,.632,.368,.632,.94,.676,.94,.456,.24,.456,.607,.391,.607,.799,.583,.799,.96,.744,.96,.456,.24,.456,.607,.391,.607,.799,.583,.799,.96,.744,.96,.456,.24,.456,.607,.391,.607,.799,.583,.799,.96,.744,.96,.456,.24,.456,.607,.391,.607,.799,.583,.799,.96,.744,.96,.456,.24,.456,.607,.391,.607,.799,.583,.799,.96,.744,.96,.456,.24,.456,.607,.391,.607,.799,.583,.799,.96,.744,.96,.545,.35,.545,.681,.486,.681,.854,.659,.854,1,.805,1],
     i:[0,1,4,0,4,3,1,2,5,1,5,4,3,4,7,3,7,6,4,5,8,4,8,7,9,10,13,9,13,12,10,11,14,10,14,13,12,13,16,12,16,15,13,14,17,13,17,16,15,16,19,15,19,18,16,17,20,16,20,19,21,22,25,21,25,24,22,23,26,22,26,25,24,25,28,24,28,27,25,26,29,25,29,28,27,28,31,27,31,30,28,29,32,28,32,31,33,34,37,33,37,36,34,35,38,34,38,37,36,37,40,36,40,39,37,38,41,37,41,40,39,40,43,39,43,42,40,41,44,40,44,43,45,46,49,45,49,48,46,47,50,46,50,49,48,49,52,48,52,51,49,50,53,49,53,52,51,52,55,51,55,54,52,53,56,52,56,55,57,58,61,57,61,60,58,59,62,58,62,61,60,61,64,60,64,63,61,62,65,61,65,64,63,64,67,63,67,66,64,65,68,64,68,67,69,70,73,69,73,72,70,71,74,70,74,73,72,73,76,72,76,75,73,74,77,73,77,76,75,76,79,75,79,78,76,77,80,76,80,79,81,82,85,81,85,84,82,83,86,82,86,85,84,85,88,84,88,87,85,86,89,85,89,88,87,88,91,87,91,90,88,89,92,88,92,91]},
+  feathered_leaf_3:{look:"a feathery leaf of nine broad leaflets on one rib, a little over half as wide as it is long",added:"2026-12-26",from:"drawn for the engine on 2026-12-26 from how a finely cut garden leaf grows: four pairs of leaflets and one at the tip on one bent rib; 20 triangles, a fifth of feathered_leaf_2, for a bed of many",v:[-.3,.0763,0,-.168,.0913,-.09,-.1255,.0263,-.244,-.2575,.0913,-.154,-.3,.0763,0,-.2575,.0913,.154,-.1255,.0263,.244,-.168,.0913,.09,-.1,.099,0,.0601,.114,-.0989,.1376,.049,-.2705,-.0225,.114,-.1715,-.1,.099,0,-.0225,.114,.1715,.1376,.049,.2705,.0601,.114,.0989,.1,.0915,0,.2582,.1065,-.0722,.3415,.0415,-.2249,.1832,.1065,-.1527,.1,.0915,0,.1832,.1065,.1527,.3415,.0415,.2249,.2582,.1065,.0722,.27,.0611,0,.3988,.0761,-.0288,.4611,.0111,-.1452,.3322,.0761,-.1164,.27,.0611,0,.3322,.0761,.1164,.4611,.0111,.1452,.3988,.0761,.0288,.3,.0535,0,.4,.0231,.05,.5,-.035,0,.4,.0231,-.05,-.5,.0231,-.014,-.5,.0231,.014,.32,.044,.01,.32,.044,-.01],
+    n:[0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0],
+    k:[.15,.55,1,.55,.15,.55,1,.55,.15,.55,1,.55,.15,.55,1,.55,.15,.55,1,.55,.15,.55,1,.55,.15,.55,1,.55,.15,.55,1,.55,.2,.6,1,.6,0,0,.3,.3],
+    i:[0,1,2,0,2,3,4,5,6,4,6,7,8,9,10,8,10,11,12,13,14,12,14,15,16,17,18,16,18,19,20,21,22,20,22,23,24,25,26,24,26,27,28,29,30,28,30,31,32,33,34,32,34,35,36,37,38,36,38,39]},
   frilled_petal_1:{look:"a single small petal with a frilled edge, a little over half as wide as it is long",added:"2026-12-06",from:"the first plant set (December 2026), its leaf type 62 of 64",v:[-.5,.0383,-.035,-.5,.018,-.0182,-.5,0,0,-.5,.018,.0182,-.5,.0383,.035,-.22,-.0379,-.17,-.22,-.0566,-.0884,-.22,-.0693,0,-.22,-.0566,.0884,-.22,-.0379,.17,.16,-.0361,-.27,.16,-.0605,-.1404,.16,-.0789,0,.16,-.0605,.1404,.16,-.0361,.27,.38,.0651,-.29,.38,.0153,-.1508,.38,-.0331,0,.38,.0153,.1508,.38,.0651,.29,.4505,.0383,-.18,.5,.018,-.0936,.41,0,0,.5,.018,.0936,.4505,.0383,.18],
     n:[.359,.868,.343,.292,.884,.365,.274,.957,-.098,.36,.838,-.409,.478,.561,-.675,.115,.972,.204,.129,.973,.191,.103,.995,-.011,.12,.971,-.205,.21,.935,-.287,-.18,.957,.226,-.095,.978,.188,-.085,.996,-.025,-.125,.976,-.179,-.082,.977,-.195,-.304,.898,.319,-.304,.917,.257,-.278,.96,.017,-.241,.932,-.269,-.322,.91,-.262,.148,.978,.144,-.127,.965,.229,-.359,.907,.222,-.256,.946,-.197,-.168,.93,-.326],
     k:[.392,.271,.14,.271,.392,.557,.436,.305,.436,.557,.78,.659,.528,.659,.78,.909,.788,.657,.788,.909,.98,.859,.728,.859,.98],
@@ -561,9 +580,9 @@ const PLANTMAX=Object.freeze({parts:400,count:2000,tris:250000,len:8,turn:8*Math
 const PLANTROUND=Object.freeze({ws:Object.freeze([3,20]),hs:Object.freeze([2,14])});
 const PLANTTOP=Object.freeze(["kind","category","height","leafTypes","parts"]);
 const PLANTPRIM=Object.freeze(["box","sph","cyl","cone","torus"]);
-/* the keys each kind of plant part may say, and nothing else; a primitive may say what the one list says, except glass */
+/* the keys each kind of plant part may say, and nothing else; a primitive may say what the one list says, except glass and a leaf's name */
 const PLANTKEYS=Object.freeze({
-  prim:Object.freeze(Object.keys(PARTKEYS).filter(k=>PARTKEYS[k]!=="glass")),
+  prim:Object.freeze(Object.keys(PARTKEYS).filter(k=>PARTKEYS[k]!=="glass"&&PARTKEYS[k]!=="leaf")),
   round:Object.freeze(Object.keys(PLANTROUND)),   /* a ball's alone, on top of what every primitive may say */
   leaf:Object.freeze(["s","leaf","x","y","z","rx","ry","rz","sx","sy","sz","c","cb"]),
   leaf_fill:Object.freeze(["s","leaf","mode","shape","r","h","sx","sy","sz","lsc","count","seed","x","y","z","rx","ry","rz","c","cb","pts","droop","wood","cutouts","preserveRelY"])});
@@ -766,7 +785,9 @@ function leafCloud(p,o){o=o||PLANTVIEW.near;if(p.count<=PLANTVIEW.few)o=Object.a
       if(o.inner||radF>=PLANTVIEW.innerBelow)put([ux*ax*radF,uy*ay*radF,uz*az*radF],fwd,[0,1,0],roll,ls,hr);}}
   return {pos,nor,k,idx};}
 /* ONE LEAF, in its own frame, a unit long */
-function leafOne(p,o){const L=o&&o.card?leafCard(p.leaf,o.card):LEAFSHAPES[p.leaf];return {pos:L.v.slice(),nor:L.n.slice(),k:L.k.slice(),idx:L.i.slice()};}
+function leafOne(p,o){
+  if(!(typeof p.leaf==="string"&&Object.prototype.hasOwnProperty.call(LEAFSHAPES,p.leaf)))throw new Error("a part is a leaf named "+JSON.stringify(String(p.leaf).slice(0,30))+", which is not a leaf shape the engine holds");   /* a plant file is refused before this; a tile's own shape is refused here */
+  const L=o&&o.card?leafCard(p.leaf,o.card):LEAFSHAPES[p.leaf];return {pos:L.v.slice(),nor:L.n.slice(),k:L.k.slice(),idx:L.i.slice()};}
 /* THE LEAVES OF A PLANT, baked like the shape builder bakes parts: every leaf placed and turned (YXZ) where its part says,
    a single leaf stretched too, and each corner coloured from its part's c and cb by its k. Hands back unindexed positions,
    normals and colours, ready for one geometry */
@@ -2114,7 +2135,7 @@ function t3WalkThingSee(g,s,q){if(!T3.cam)return;const A=t3WalkAt(s),[fx,fy]=foc
      leaves as they would lie, `skin` the leaf's half thickness with its handles. One too near, and nearer than he is now, holds the two
      as they are; a leaf turning away from somebody is never held. A rider's motorbike is asked as he is, by its two ends. */
 const T3DOOR=Object.freeze({side:0.496,z:0.27,w:0.482,h:2,d:0.04,y:0.02,open:1.71,ms:250,skin:0.045,step:0.05});
-/* OF A DOORWAY TWO SQUARES WIDE (mq-v407) each leaf is a square long. Open a quarter turn it would stand right across the walk, so it goes on until it lies
+/* OF A DOORWAY TWO SQUARES WIDE (mq-v413) each leaf is a square long. Open a quarter turn it would stand right across the walk, so it goes on until it lies
    against the front: nearly half a turn, T3DOORLONG. It hangs a little further out, clear of the stone foot and the ledges it comes to lie over, and folded back it
    ends inside the half square of the building's own ground, so nothing of it is over the walk. Round a painted doorway it hangs at the legs' face and folds back over
    them, T3DOORPORT, and is then a tenth of a square over it. Being longer it takes longer, and is asked for whoever is near in smaller steps. */
@@ -3719,6 +3740,12 @@ function t3Petals(){
       if(!p){p=new THREE.Mesh(new THREE.PlaneGeometry(0.13,0.16),new THREE.MeshBasicMaterial({color:0xffffff,map:t3PetalTex(),transparent:true,alphaTest:0.3,side:THREE.DoubleSide,depthWrite:false}));
         p.rotation.x=-Math.PI/2;p.userData={petal:true};T3.petals[i]=p;T3.scene.add(p);}
       p.material.color.set(bands[1+((k+pt.s)%(bands.length-1))]);p.material.opacity=1-age*age;
+      /* THE CUT FOLLOWS THE FADE. The petal is cut out of its square by leaving out every pixel fainter than the cut, and a
+         pixel's strength is its own times the fade: with the cut held at 0.3 a petal faded a little and then went out whole
+         near its 75th second, a sixth of its life early, while the flat cameras showed it still. Now the cut is the same share
+         of the fade, so the outline stays and it fades to nothing at PETAL_MS, on the flat cameras' curve (petalTrail,
+         engine/engine.js). Above 0 always: at 0 the cut is switched off and the shader built again. */
+      p.material.alphaTest=Math.max(0.001,0.3*p.material.opacity);
       p.position.set(pt.x+0.18+rnd()*0.64,0.012+lift,pt.y+0.18+rnd()*0.64);p.rotation.z=rnd()*Math.PI;
       p.visible=true;i++;}});
   for(;i<T3.petals.length;i++)T3.petals[i].visible=false;
@@ -7544,6 +7571,8 @@ function peopleHood(B,n,dt){const g=B.userData.hoodRow||GARMENTS.jacket,P=g.pull
   if(t>0){hoodPull(B,Math.min(P,t));if(t>=P)n.hoodDown=true;}}
 /* which way whoever keeps a shop faces (engine.js, shopYaw), or null; null too beside an engine.js that knows no such shop, as the motorbike's check runs this file */
 const t3PostYaw=n=>typeof shopYaw==="function"?shopYaw(n):null;
+/* the way whoever is stepping goes, [dx,dy], or null: a neighbour from his square to the next (engine.js, wanderUpdate), or somebody a scene has sent (engine/moments.js, n.go) */
+const t3StepOf=n=>n.mv?[n.mv[0]-n.x,n.mv[1]-n.y]:n.go||null;
 function t3PeopleBodies(dt){
   const on=T3.peopleOn||(T3.peopleOn=new Map()),shown=new Set();
   const drop=n=>{const B=on.get(n);if(B){B.parent&&B.parent.remove(B);t3Dispose(B);}on.delete(n);};
@@ -7572,14 +7601,14 @@ function t3PeopleBodies(dt){
   if(lit&&T3.lightOn)[...T3.lightOn.keys()].forEach(k=>{if(k!=="me"&&!keep.has(k))lightDrop(k);});   /* out of reach: no light body kept */
   want.forEach(({n,x,y})=>{const lk=npcWhimsy(n),key=peopleKey(lk);let B=on.get(n);
     if(B&&(B.userData.key!==key||B.parent!==T3.scene)){drop(n);B=null;}
-    const lift=stairLift(w,Math.round(x),Math.round(y)),walking=!!n.mv,win=!walking&&winAt(w,n.x,n.y),
+    const lift=stairLift(w,Math.round(x),Math.round(y)),step=t3StepOf(n),walking=!!step,win=!walking&&winAt(w,n.x,n.y),
       open=win&&([[0,1],[0,-1],[1,0],[-1,0]].find(([dx,dy])=>!isSolidAt(world,n.x+dx,n.y+dy))||[0,1]);   /* the street side, as the counter is built */
     if(!B){wait.push({n,key});   /* their card stands in until the body is made; where the world asks, a light body (THE LIGHT STAND-IN) */
       if(lit){const ox=open?open[0]*PEOPLEWIN:0,oy=open?open[1]*PEOPLEWIN:0;
-        light.set(n,lightStand(n,lk,x+ox,y+oy,lift,!walking&&t3PostYaw(n)!==null?t3PostYaw(n):lightYaw(x+ox,y+oy,n.mv,n.x,n.y),walking,dt,(a,b)=>stairLift(w,Math.floor(a),Math.floor(b))));shown.add(n);}
+        light.set(n,lightStand(n,lk,x+ox,y+oy,lift,!walking&&t3PostYaw(n)!==null?t3PostYaw(n):lightYaw(x+ox,y+oy,step,0,0),walking,dt,(a,b)=>stairLift(w,Math.floor(a),Math.floor(b))));shown.add(n);}
       return;}
     if(lit){const from=lightDrop(n);if(from!==null)B.userData.turn={from,t:0};}   /* ready: the light body goes, and the person turns round */
-    if(walking){const hx=n.mv[0]-n.x,hy=n.mv[1]-n.y;if(hx||hy)B.userData.yaw=Math.atan2(hx,hy);}
+    if(walking){const[hx,hy]=step;if(hx||hy)B.userData.yaw=Math.atan2(hx,hy);}
     else if(open)B.userData.yaw=Math.atan2(open[0],open[1]);
     else if(t3PostYaw(n)!==null)B.userData.yaw=t3PostYaw(n);   /* who keeps a shop walked into faces the counter, whichever way the camera is turned (engine.js, grep "ACROSS THE COUNTER") */
     else B.userData.yaw=Math.atan2(cam.x-(x+0.5),cam.z-(y+0.5));

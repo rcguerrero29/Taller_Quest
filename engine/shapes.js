@@ -1348,7 +1348,7 @@ const SHAPES=(function(){
      Number or String wrapped as an object, or a depth the settings only inherit) builds it as by default. Everything that runs front to back follows it: the plinth, the piers, the soffit under each arch (its
      ring, as deep as the wall), the voussoirs and imposts on both faces, the keystones, the wall over the arches and the cap;
      the trim stands as far proud of each face at every depth. `spanOf(settings)` is its footprint at that depth.
-     ITS WIDTH IS A SETTING (mq-v407): `wide`, 4 tiles as it always was, or 6, each of its three arches then two tiles, so two go
+     ITS WIDTH IS A SETTING (mq-v413): `wide`, 4 tiles as it always was, or 6, each of its three arches then two tiles, so two go
      through each side by side. Its piers stand 0.34 wide on the lines between tiles, the end ones half of that against the blocks' walls:
      stood with its middle on a whole tile, across and deep, and no deeper than half a tile, every one of the six tiles is open, by the
      walking rule as it is; and a six stood where one of them is not is refused at boot (`whole`; engine/engine.js, rule "shut"). (At 4 the arches are
