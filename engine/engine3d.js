@@ -2962,7 +2962,7 @@ function t3TreeGlass(o,cut){const u=o.userData;if(!cut&&!u.glassy)return;u.glass
 /* ═══════════ A SHOP THAT OPENS SOON, IN 3D (engine.js, grep "A SHOP THAT OPENS SOON") ═══════════
    A shop of its own that nobody can walk into yet: its doors shut, its windows dressed. Its parts stand in the building's one mesh, as every other front's do.
      t3SoonShop(s)    all its parts, `s` as olSoons gives it: what stands on the street side, the shallow space behind the glass with its goods, and the block
-                      over the building's own roof; null for windows no front is drawn for yet, and then the first shop stands there (T3FRONT.shop)
+                      over the building's own roof; null for windows that name no front of these two, and then the first shop stands there (T3FRONT.shop)
      t3SoonGlass(s)   the glass front alone: {parts, wins, door}. `wins` where its windows are, {x0,x1,y0,y1} each, from left to right; `door` {x,w}
      t3SoonArches(s)  the arched front, the same answer: a shop walked into's own front (t3WalkFront), with its doors shut
    The frame is every front's: x to the right of a person facing it, 0 at its middle; y up; z out from the building's side. Everything over the awnings is
@@ -3022,7 +3022,7 @@ function t3SoonShelves(L,x,y,z,w,h,seed){const b=t3SoonInto(L),n=Math.max(2,Math
     for(let j=0;j<k;j++)t3SoonPile(L,x+(j-(k-1)/2)*st,Y+0.012,z+0.02,st-0.03,Array.from({length:Math.max(1,most-(i+j+seed)%2)},(_,q)=>C[(seed*2+i*4+j*5+q*3)%C.length]),seed+i+j);}
   b(x,y+h-0.011,z,w-0.05,0.022,0.32,wood);}
 /* THE GOODS IN ITS WINDOWS, by the kind a piece names (SOONGOODS): each lays its parts in one window, `win` {x0,x1,y0,y1}, wholly within it and behind the glass;
-   `i`, which window it is from the left, makes neighbours differ. A kind that is not here yet leaves its windows empty */
+   `i`, which window it is from the left, makes neighbours differ. A kind that is not here leaves its windows empty */
 const T3SOONGOODS=Object.freeze({
   beauty(L,win,i){const w=win.x1-win.x0,x=(win.x0+win.x1)/2;if(win.y0>0.2&&w>1.2)t3SoonTable(L,x,win.y0,-0.34,w-0.24,i);else t3SoonRack(L,x,win.y0,-0.26,Math.min(1.5,w-0.08),Math.min(1.75,win.y1-win.y0-0.55),i);},
   /* by turns: forms side by side; a rail; and forms beside a table of folded things, or in a tall window beside shelves of them. Forms alone that would stand far apart have a table or shelves
