@@ -126,7 +126,7 @@ function askOff({ F, say, base }) { const R = 'O1 · where none opens soon: ', w
     if (!logs[0] || !logs[1]) continue; n += logs[0].log.length; const i = logs[0].log.findIndex((q, j) => q !== logs[1].log[j]); if (i >= 0) F.push(at + 'at key ' + (i + 1) + ' this engine goes ' + logs[0].log[i] + ' (his square, the way, whether he went, the lines, the dice, the turns), and ' + base + ' ' + logs[1].log[i]); else if (logs[0].end !== logs[1].end) F.push(at + 'what he is told, the dice, the ground or the squares kept clear are not ' + base + '\'s'); }
   if (!heard || !rolled) F.push(R + 'nothing was said and no dice rolled, so nothing was asked'); if (F.length === was0) say.push('O1: ' + n + ' keys as at ' + base + ', with ' + heard + ' lines and ' + rolled + ' rolls of the dice in both together'); }
 
-module.exports = { askGround, askKeep, askBump, askOnce, askDiagonal, askOff, game };
+module.exports = { askGround, askKeep, askBump, askOnce, askDiagonal, askOff, game, shapes };
 
 /* PLANTED in engine.js, each alone in a copy outside the repository, each red in its own sentence.
    R1 and G2, the two squares before its doors: not asked for plain floor; the first alone asked; its own building not counted in the way (G2 alone); another building not asked, and
