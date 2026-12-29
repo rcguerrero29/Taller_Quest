@@ -630,7 +630,7 @@ function olSoonFaults(P,e,u0,p,h,roof,pa,say,at,r=olSoonRead(p)){const no=m=>say
     if(tall&&h>SOONFRONT.most)no("its building is "+h+" tall, and a front as tall as its building is "+SOONFRONT.most+" at the most");
     else if(need>SOONFRONT.most)no("its building is "+h+" tall with a low wall "+roof.wall+" high, and that wall would stand through the roof of a front "+SOONFRONT.most+" tall, the most there is");
     else if(!own&&!(typeof H==="number"&&H>=low&&H<=SOONFRONT.most))no("h is "+show(H)+": a number of tiles from "+low+" to "+SOONFRONT.most);
-    else if(tall&&H>=low){if(H<h)no("its front is "+H+" tall, and its building "+h+": it is as tall or taller");
+    else if(tall&&H>=low){if(H<h)no("its front is "+H+" tall, and its building "+h+": it is no lower than its building");
       else if(H<need)no("the building's low wall, "+roof.wall+" high, would stand through its roof: h of "+need+" or more");}
     else if(tall&&own)no("its front is "+h+" tall, and with "+look+" it needs "+low+" or more");
     if(k.deep!==undefined&&!olWalkDeep(k.deep))no("deep is "+show(k.deep)+": a number of tiles from "+WALKIN.deep[0]+" to "+WALKIN.deep[1]+", on a half tile");
