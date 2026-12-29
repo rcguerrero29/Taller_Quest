@@ -2248,9 +2248,10 @@ function t3WalkWake(){const G=T3.group&&T3.group.userData.shops;if(!G)return;con
    panes and lights with it. Worked out once for each building, after all the shops, so two shops in one building do not undo each other.
    IN THE WAY OF THE SHOP, not of him alone (t3WalkBars, 2026-12-25): just inside some doors the building across covered over half of the
    picture, solid, for it hid no more of him than his shins (t3Near asks of him alone, and of the square he is going to while the camera
-   is still a square behind). So it is asked from where the camera is, and from where the step he is taking brings it: does it stand
-   before him, before the room, or before the five squares out from the front? From the street, before the front itself too. Asked again
-   only when the camera has moved.
+   is still a square behind). So it is asked from where the camera is, from where the step he is taking brings it, and from where one more
+   would, for it takes most of a step to go clear (2026-12-29): does it stand before him, before the room, or before the five squares out
+   from the front? From the street, before the front itself too. Of a building with a tall entrance both are asked, its roof and the
+   block that stands over it (t3WalkGates). Asked again only when the camera has moved.
    ALL OF IT BY DEGREES (t3WalkClear): a building that has gone clear for a shop comes back as softly as it went, and so does the shop's
    own, its panes and its lights with its walls (t3WalkPane); at rest it is any building again, solid or glass at once.
    AS ONE FILM (2026-12-25): its walls, bays, tiles and back, each let through a little, lay over the shop as a fog. So a building that is
@@ -2290,14 +2291,16 @@ function t3WalkCoat(b,v,f,skin){const u=b.userData,plain=f===0&&(v===1||!skin);i
    before the panes in front of them, as they do whole */
 function t3WalkPane(c,k){const u=c.userData;c.visible=k>0;if(!c.visible)return;if(k>=1){if(u.whole3&&c.material!==u.whole3){c.material=u.whole3;c.renderOrder=0;}return;}
   if(!u.pale3){u.whole3=c.material;u.pale3=c.material.clone();u.pale3.transparent=true;}u.pale3.color.copy(u.whole3.color);u.pale3.opacity=u.whole3.opacity*k;c.material=u.pale3;c.renderOrder=u.whole3.transparent?0:-1;}
+/* the tall entrance blocks of a building, each the line it stands along and its top, its crest with it: it stands over the roof olTopAt has, and before a shop it bars more than the roof */
+const t3WalkGates=o=>{const L=[];(o.fronts||[]).forEach(f=>{const a=o.pts[f.edge],b=o.pts[(f.edge+1)%o.pts.length],n=Math.hypot(b[0]-a[0],b[1]-a[1])||1,at=u=>[a[0]+(b[0]-a[0])*u/n,a[1]+(b[1]-a[1])*u/n];let u=0;(f.pieces||[]).forEach(p=>{if(p.kind==="gate")L.push([at(u),at(u+p.w),o.h+(p.lift||0)+(p.crest?T3CREST.rise:0)]);u+=p.w;});});return L;};
 /* the outlines of this world that stand between the camera and the shop `s` he is in or before, or him: a Set of which. `out`: he is on the street.
    What is not in the frame, nor soon to be (half as much again), is not asked for, and a building nowhere near is dropped by the box round it */
-function t3WalkBars(s,out){const C=T3.cam.position,A=t3WalkAt(s),[qx,qy]=focusXY(),[tx,ty]=focusTile(),v=new THREE.Vector3(),hit=new Set(),cs=Math.cos(A.yaw),sn=Math.sin(A.yaw),P=[[qx+0.5,0.1,qy+0.5],[qx+0.5,1,qy+0.5]],from=qx===tx&&qy===ty?[[C.x,C.z]]:[[C.x,C.z],[C.x+tx-qx,C.z+ty-qy]],W=s.w/2-0.4,n=Math.ceil(W*2/0.9),
+function t3WalkBars(s,out){const C=T3.cam.position,A=t3WalkAt(s),[qx,qy]=focusXY(),[tx,ty]=focusTile(),v=new THREE.Vector3(),hit=new Set(),cs=Math.cos(A.yaw),sn=Math.sin(A.yaw),P=[[qx+0.5,0.1,qy+0.5],[qx+0.5,1,qy+0.5]],from=qx===tx&&qy===ty?[[C.x,C.z]]:[[C.x,C.z],[C.x+tx-qx,C.z+ty-qy],[C.x+Math.sign(tx-qx)*2,C.z+Math.sign(ty-qy)*2]],W=s.w/2-0.4,n=Math.ceil(W*2/0.9),
     add=(x,y,z)=>{const p=[A.x+x*cs+z*sn,y,A.z-x*sn+z*cs];v.set(...p).project(T3.cam);if(Math.abs(v.x)<1.5&&Math.abs(v.y)<1.5&&v.z<1)P.push(p);};
   T3.cam.updateMatrixWorld();for(let i=0;i<=n;i++){const x=-W+2*W*i/n;for(let z=4.7;z>0.3-s.deep;z-=0.8)add(x,0.05,z);if(out)[1,2.2].forEach(y=>add(x,y,0.1));}
   const X=P.map(p=>p[0]).concat(from.map(c=>c[0])),Z=P.map(p=>p[2]).concat(from.map(c=>c[1])),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z);
-  OUTL[world].forEach((o,i)=>{const xs=o.pts.map(p=>p[0]),zs=o.pts.map(p=>p[1]);if(Math.max(...xs)<x0||Math.min(...xs)>x1||Math.max(...zs)<z0||Math.min(...zs)>z1)return;const own=(o.shops||[]).indexOf(s)>=0;
-    if(from.some(([cx,cz])=>P.some(p=>{const dx=p[0]-cx,dy=p[1]-C.y,dz=p[2]-cz,l=Math.hypot(dx,dz);for(let t=0;t<l-0.3;t+=0.3){const k=t/l,x=cx+dx*k,z=cz+dz*k,y=C.y+dy*k;if(outlineIn(o.pts,x,z)&&!(own&&outlineIn(s.block,x,z))&&y<olTopAt(o,x,z))return true;}return false;})))hit.add(i);});
+  OUTL[world].forEach((o,i)=>{const xs=o.pts.map(p=>p[0]),zs=o.pts.map(p=>p[1]);if(Math.max(...xs)<x0||Math.min(...xs)>x1||Math.max(...zs)<z0||Math.min(...zs)>z1)return;const own=(o.shops||[]).indexOf(s)>=0,gates=t3WalkGates(o);
+    if(from.some(([cx,cz])=>P.some(p=>{const dx=p[0]-cx,dy=p[1]-C.y,dz=p[2]-cz,l=Math.hypot(dx,dz);for(let t=0;t<l-0.3;t+=0.3){const k=t/l,x=cx+dx*k,z=cz+dz*k,y=C.y+dy*k;if(outlineIn(o.pts,x,z)&&!(own&&outlineIn(s.block,x,z))&&y<olTopAt(o,x,z))return true;}return gates.some(([a,b,top])=>{const ex=b[0]-a[0],ez=b[1]-a[1],q=dx*ez-dz*ex;if(!q)return false;const k=((a[0]-cx)*ez-(a[1]-cz)*ex)/q,m=((a[0]-cx)*dz-(a[1]-cz)*dx)/q;return k>0&&k*l<l-0.3&&m>=0&&m<=1&&C.y+dy*k<top;});})))hit.add(i);});
   return hit;}
 /* every building of a world with such shops, each frame, after t3Reveal has said which are glass. `want` those that go clear, `own` how far in he still is
    of one he has left, `jump` he was set down here. u.view: how much of it is drawn now; u.film: how far it is one film; u.skin: what its first coat is (t3WalkCoat);
