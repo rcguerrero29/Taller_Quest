@@ -363,7 +363,8 @@ module.exports = { lane: 'front', ready: true, LOOKS, ACROSS, pieces, looker, re
    The same day, three more that had stayed green, each alone in a copy: F14, its corners named the other way about, the block looked for along the first side of the building and not along its front's (83, for 12 frames, on the way
    in); F15, the block nearer, the block taken for longer than it is, by its own length at both ends or at either (48 frames nearly clear on the way in and 41 on the way out, and not 29); F15, the bare building, the camera asked from
    four squares on and not two (45 frames on the way out, and not 29). And the blocks of the two new layouts stood elsewhere: both say that nothing was asked.
-   NOT HELD by any sentence, each tried in a copy with this lane green: how far out from the front the ground is asked about, 4.7 squares (shortened to 3 it stays green; lengthened to 6.3, F12 and F13 go red); that a block
+   NOT HELD by any sentence, each tried in a copy with this lane green: how far out from the front the ground is asked about, 4.7 squares, to
+   less than the 0.8 between its rows (at 3.9 it stays green, the bare building of F15 clear for 13 frames and not 29; at 3 F15 is red, for that building never goes clear on his way out; at 5.5 F15 is red, for it is never whole, and at 6.3 F12 and F13 are too); that a block
    counts only when it stands nearer the camera than the place looked at, and not behind that place (left out, nothing in any layout tried here looks different); and three squares on in place of two (32 frames on the way out and not 29,
    which is within the eight).
    NOT ASKED by F14 or F16, for it is not mended: he stands still one square inside the doorway and then walks out, so there is one step in which to go clear (10 frames, the block over up to 78 in a hundred);
