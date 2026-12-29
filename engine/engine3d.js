@@ -2252,6 +2252,7 @@ function t3WalkWake(){const G=T3.group&&T3.group.userData.shops;if(!G)return;con
    would, for it takes most of a step to go clear (2026-12-29): does it stand before him, before the room, or before the five squares out
    from the front? From the street, before the front itself too. Of a building with a tall entrance both are asked, its roof and the
    block that stands over it (t3WalkGates). Asked again only when the camera has moved.
+   Before any shop walked into, a building across the way now goes clear about a step sooner as he walks out, and worlds with no such shop are untouched.
    ALL OF IT BY DEGREES (t3WalkClear): a building that has gone clear for a shop comes back as softly as it went, and so does the shop's
    own, its panes and its lights with its walls (t3WalkPane); at rest it is any building again, solid or glass at once.
    AS ONE FILM (2026-12-25): its walls, bays, tiles and back, each let through a little, lay over the shop as a fog. So a building that is
@@ -2295,7 +2296,7 @@ function t3WalkPane(c,k){const u=c.userData;c.visible=k>0;if(!c.visible)return;i
 const t3WalkGates=o=>{const L=[];(o.fronts||[]).forEach(f=>{const a=o.pts[f.edge],b=o.pts[(f.edge+1)%o.pts.length],n=Math.hypot(b[0]-a[0],b[1]-a[1])||1,at=u=>[a[0]+(b[0]-a[0])*u/n,a[1]+(b[1]-a[1])*u/n];let u=0;(f.pieces||[]).forEach(p=>{if(p.kind==="gate")L.push([at(u),at(u+p.w),o.h+(p.lift||0)+(p.crest?T3CREST.rise:0)]);u+=p.w;});});return L;};
 /* the outlines of this world that stand between the camera and the shop `s` he is in or before, or him: a Set of which. `out`: he is on the street.
    What is not in the frame, nor soon to be (half as much again), is not asked for, and a building nowhere near is dropped by the box round it */
-function t3WalkBars(s,out){const C=T3.cam.position,A=t3WalkAt(s),[qx,qy]=focusXY(),[tx,ty]=focusTile(),v=new THREE.Vector3(),hit=new Set(),cs=Math.cos(A.yaw),sn=Math.sin(A.yaw),P=[[qx+0.5,0.1,qy+0.5],[qx+0.5,1,qy+0.5]],from=qx===tx&&qy===ty?[[C.x,C.z]]:[[C.x,C.z],[C.x+tx-qx,C.z+ty-qy],[C.x+Math.sign(tx-qx)*2,C.z+Math.sign(ty-qy)*2]],W=s.w/2-0.4,n=Math.ceil(W*2/0.9),
+function t3WalkBars(s,out){const C=T3.cam.position,A=t3WalkAt(s),[qx,qy]=focusXY(),[tx,ty]=focusTile(),v=new THREE.Vector3(),hit=new Set(),cs=Math.cos(A.yaw),sn=Math.sin(A.yaw),P=[[qx+0.5,0.1,qy+0.5],[qx+0.5,1,qy+0.5]],from=qx===tx&&qy===ty?[[C.x,C.z]]:[[C.x,C.z],[C.x+tx-qx,C.z+ty-qy],[C.x+Math.sign(tx-qx)*2,C.z+Math.sign(ty-qy)*2]/* and from two squares on from where it is now */],W=s.w/2-0.4,n=Math.ceil(W*2/0.9),
     add=(x,y,z)=>{const p=[A.x+x*cs+z*sn,y,A.z-x*sn+z*cs];v.set(...p).project(T3.cam);if(Math.abs(v.x)<1.5&&Math.abs(v.y)<1.5&&v.z<1)P.push(p);};
   T3.cam.updateMatrixWorld();for(let i=0;i<=n;i++){const x=-W+2*W*i/n;for(let z=4.7;z>0.3-s.deep;z-=0.8)add(x,0.05,z);if(out)[1,2.2].forEach(y=>add(x,y,0.1));}
   const X=P.map(p=>p[0]).concat(from.map(c=>c[0])),Z=P.map(p=>p[2]).concat(from.map(c=>c[1])),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z);

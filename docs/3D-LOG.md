@@ -2684,6 +2684,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   so the shape may now say that every way through it stays open (`whole`), and it is refused.
 - **What stands across the way (2026-12-29).** Straight before a shop's doors, a building whose entrance block stands over its roof line lay over up to 86 in a hundred of the picture as he walked in or out, for 12 or 13 frames: only its roof was asked
   whether it stood in the way. The block is asked too now (`t3WalkGates`), and from two steps ahead of him, for going clear takes most of a step. A doorway one square wide had the same fault, and has the same mend. `test/lib/walkin-front.js`, F14, red first.
+  Before any shop walked into, a building across the way now goes clear about a step sooner as he walks out, and worlds with no such shop are untouched. F15 holds that a block well to one side, or too low, clears it for no more frames than no block does, give or take eight; F16 that two squares on is soon enough and one is not.
   Asking of the ground further out from the doors was tried with it and left out: with the camera behind the shop, 8 in a hundred of the picture then changed in one frame (F12). Still to do: whoever stands still one square inside and then walks out sees the block
   for 10 frames, and one whose top is about as high as the camera shows for 3 to 6 frames on the way in.
 - **As it was, everywhere else.** With no `wide` a shop's front, leaves and squares, and an arcade's parts, are the base's byte for byte. No world here asks for either.

@@ -2685,7 +2685,7 @@ function sanitizeSave(s){
     Object.keys(v).slice(0,32).forEach(pk=>{if(typeof v[pk]==="string")o[String(pk).slice(0,32)]=v[pk].slice(0,32);});
     if(String(k).length<=IDLEN)bl[String(k)]=o;});   /* #269: whole or not at all — a cut id is some other lot's */
   const cb=crewKeep(s.cb);
-  /* #269: the place you stood in, whole or not at all (IDLEN) — and never a name every object already
+  /* the place you stood in, whole or not at all (IDLEN) — and never a name every object already
      answers to: WORLDS["constructor"] is Object's own, and Continue stopped the game at the title on it.
      Cut to twelve letters, the longer such names were defused by accident; kept whole, they are refused. */
   const w=(typeof s.w==="string"&&s.w&&s.w.length<=IDLEN&&!(s.w in Object.prototype))?s.w:PL.home;
