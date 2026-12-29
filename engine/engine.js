@@ -617,6 +617,27 @@ function olSoons(o){const out=[],W=OLFRONT.shop.w;let ok=true;(o&&Array.isArray(
     const r=p&&p.kind==="shop"?olSoonRead(p):null;if(!r)return;
     if(p.walk!==undefined||!(p.w>=W[0]&&p.w<=W[1])||!isFinite(u0)||!Array.isArray(o.pts)||!o.pts[f.edge]){ok=false;return;}
     olSoonFaults(o.pts,f.edge,u0,p,o.h,o.roof,"",()=>{ok=false;},"",r);if(ok)out.push(olSoonOf(o,front,piece,u0,r));});});return ok?out:[];}
+/* THE WORDS OF ALL OF THEM, said once by a game, in its own files: OPENSOON {label:[one line, another], say:{en, es, …}}. `label` is painted on the board across the shut
+   doors, top to bottom in this order: capitals of the sign's own letters, numbers and spaces, SOONFRONT.line of them at the most. `say` is one sentence for each language of the
+   game, SOONFRONT.say letters at the most, plain text with {name} where the shop's name goes, or none. The engine holds no such words.
+     olSoonWords(words,langs,say,first)  every fault of them, said once; `first` the building whose front needs them, where the game says none. It answers with the plain copy it
+                                         judged, each value read once and shut, which is what the game keeps (SOONWORDS); null where something is wrong. It never throws */
+function olSoonWords(words,langs,say,first){let ok=true;const no=m=>{ok=false;say("front","OPENSOON",m);},odd=()=>no("cannot be read as it is written: each field is a plain value of its own"),
+    show=v=>Array.isArray(v)?"["+olSay(v)+"]":olSay(v),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),is=v=>!!v&&typeof v==="object"&&!Array.isArray(v),
+    fits=(t,at,most)=>{const n=t.trim()?t.length:0,good=n>0&&n<=most;if(!good)no(at+" is "+n+" letters long: 1 to "+most);return good;};
+  if(words===undefined){say("front",first,"has a shop that opens soon, and the game says no OPENSOON: the words of its label and of its door");return null;}
+  try{if(!is(words)){no("is "+show(words)+": an object {label, say}");return null;}
+    const v=olSoonPlain(words),L=v&&v.label,S=v&&v.say;if(!v){odd();return null;}
+    const two=Array.isArray(L)&&L.length===2,lines=two?olSoonPlain(L):null,says=is(S)?olSoonPlain(S):null;if(two&&!lines||is(S)&&!says){odd();return null;}
+    Object.keys(v).forEach(q=>{if(q!=="label"&&q!=="say")no("says "+JSON.stringify(q)+", which it does not have");});
+    if(!two)no("label is "+(Array.isArray(L)?L.length+" long":show(L))+": a list of 2 lines");
+    else [0,1].forEach(i=>{const t=lines[i],at="label line "+(i+1),what=": a line is capitals, numbers and spaces";if(typeof t!=="string"){no(at+" is "+show(t)+what);return;}
+      const bad=fits(t,at,SOONFRONT.line)?[...t].find(q=>olSignAbc().indexOf(q)<0&&!/^[0-9 ]$/.test(q)):undefined;if(bad!==undefined)no(at+" holds "+JSON.stringify(bad)+what);});
+    if(!says)no("say is "+show(S)+": an object, a sentence for each language of this game");
+    else{langs.forEach(l=>{if(!own(says,l))no("say has no words for "+JSON.stringify(l)+", a language of this game");else if(typeof says[l]!=="string")no("say "+l+" is "+show(says[l])+": a sentence in plain words");else fits(says[l],"say "+l,SOONFRONT.say);});
+      Object.keys(says).forEach(l=>{if(langs.indexOf(l)<0)no("say says "+JSON.stringify(l)+", which is no language of this game");});}
+    return ok?Object.freeze({label:Object.freeze([lines[0],lines[1]]),say:Object.freeze(Object.assign({},says))}):null;
+  }catch(q){odd();return null;}}
 function soonsOf(id){const L=OUTL[id];if(!Array.isArray(L))return SOONNONE;let r=SOONSAT.get(L);if(!r){r=[].concat(...L.map(olSoons));r=r.length?Object.freeze(r):SOONNONE;SOONSAT.set(L,r);}return r;}
 /* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
    olCap     the colour the flat cameras and the map show its top in: a sloped roof's own colour where it gives one, else the cap
@@ -710,7 +731,9 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
   return out;}
 /* EVERY FAULT IN A DECLARATION, as {rule, msg}: `decl` the OUTLINES a pack wrote, `defs` the worlds' rows as the pack wrote
    them, `places` the tiles the game stands a person on ({world,x,y,why}). Pure: it reads nothing else, so a check can hand it
-   any declaration. `more`, which may be left out: {read}, a Map that is given what each piece that opens soon was read as (olSoonRead). The rules, each by its name:
+   any declaration. `more`, which may be left out: {read}, a Map that is given what each piece that opens soon was read as (olSoonRead); and {words, langs}, what the
+   game says of all of them (OPENSOON) and the languages it has: with `langs`, the words are asked too, wherever they are said or a front needs them, and `more.said`
+   is given the copy that was judged (olSoonWords); without, not a word is said of them. The rules, each by its name:
      shape   OUTLINES is not an object of lists, or an outline is not an object      key     an outline says a key it does not have
      world   a world id the pack does not lay                                         colour  wall or cap is not #rrggbb
      height  h is not a number above nought                                           points  fewer than three corners, or one not [x,y] in numbers
@@ -736,6 +759,7 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
              the whole of it, whose room meets another shop's, under a ledge or a low wall its tiles do not clear, or beside urns; a shop that says walk and soon both, or any fault of what
              either says (olWalkFaults, olSoonFaults); or pieces whose widths do not fill their side exactly */
 function outlineFaults(decl,defs,places,people,more){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
+  const read=more&&(more.read||(more.langs?new Map():undefined));let first;   /* `first`, the first building with a front that opens soon */
   const own=(o,k)=>!!o&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k);
   if(decl===undefined)return F;
   if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","OUTLINES","is not an object of worlds");return F;}
@@ -767,7 +791,7 @@ function outlineFaults(decl,defs,places,people,more){const F=[],say=(rule,at,msg
         else if(olTouch(e0,e1,f0,f1)){say("cross",at,"crosses itself (edges "+a+" and "+b+")");ok=false;}}
       if(!ok)return;
       if(kind)olRoofShape(kind,P,say,at,o.roof);
-      const named=F.length;if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof,more&&more.read);
+      const named=F.length,soons=read?read.size:0;if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof,read);if(first===undefined&&read&&read.size>soons)first=at;
       const WK=F.length===named?olWalks(o):[];   /* its shops walked into, read only from fronts with no fault: read from a refused one, a keeper that is null stopped the page and a size of 1e9 was counted out square by square (2026-12-25) */
       const T=outlineTiles(P,W,H);
       if(!T.length){say("empty",at,"holds no tile's centre, so nothing would stand there");return;}
@@ -783,6 +807,7 @@ function outlineFaults(decl,defs,places,people,more){const F=[],say=(rule,at,msg
       if(!hit)hit=A.T.some(t=>B.T.some(u=>u[0]===t[0]&&u[1]===t[1]));
       [[A,B],[B,A]].forEach(([p,q])=>p.WK.forEach(s=>{if(olDoorFore(s).some(([x,y])=>q.T.some(t=>t[0]===x&&t[1]===y)))say("front",id+"["+p.i+"]","has a shop walked into by the square ("+s.door+"), and "+id+"["+q.i+"] stands in front of its doors");}));
       if(hit)say("overlap",id+"["+A.i+"] and "+id+"["+B.i+"]","overlap");}});
+  if(more&&more.langs&&(first!==undefined||more.words!==undefined))more.said=olSoonWords(more.words,more.langs,say,first);
   return F;}
 /* the tiles the game stands a person on that are known before any world is built; the full list (arrivals) is asked again at boot */
 function outlinePlaces(){const o=[],add=(why,w,x,y)=>{if(w!=null&&x!=null&&y!=null)o.push({why,world:w,x:x|0,y:y|0});};
@@ -795,7 +820,9 @@ function outlinePlaces(){const o=[],add=(why,w,x,y)=>{if(w!=null&&x!=null&&y!=nu
 /* the outlines that stand, by world (each with the tiles it stamped), and which of them stamped each tile, by world and "x,y";
    and the faults that kept a declaration from standing at all, as outlineFaults found them, for a check to read */
 const OUTL={},OUTLAT={},OUTLBAD=[];
-if(typeof OUTLINES!=="undefined"){const read=new Map(),bad=outlineFaults(OUTLINES,WORLD_DEFS,outlinePlaces(),typeof WNPC!=="undefined"?WNPC:undefined,{read});OUTLBAD.push(...bad);
+let SOONWORDS=null;   /* what the game says of the fronts that open soon, as it was judged: {label, say}, or null where it says nothing */
+if(typeof OUTLINES!=="undefined"){const read=new Map(),more={read,words:typeof OPENSOON==="undefined"?undefined:OPENSOON,langs:Object.keys(UI)},bad=outlineFaults(OUTLINES,WORLD_DEFS,outlinePlaces(),typeof WNPC!=="undefined"?WNPC:undefined,more);OUTLBAD.push(...bad);
+  if(!bad.length&&more.said)SOONWORDS=more.said;
   if(bad.length)bad.slice(0,12).forEach(f=>mqwarn("outline",f.rule+": "+f.msg,true));
   else Object.keys(OUTLINES).forEach(id=>{const rows=WORLD_DEFS[id],W=rows[0].length,H=rows.length,at=OUTLAT[id]={};
     OUTL[id]=OUTLINES[id].map((o,i)=>{const shops=olWalks(o),room=new Set();

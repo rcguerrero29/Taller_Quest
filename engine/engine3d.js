@@ -1537,7 +1537,7 @@ function t3Outlines(grp){const L=typeof OUTL==="object"&&OUTL[world];if(!L||!L.l
   L.forEach((o,i)=>{const says=t3KeptSays(o),K=was&&was.tint===tint&&was.by.get(says)||t3OutlineShape(o);by.set(says,K);
     [K.geo,K.glass,K.lit].forEach(g=>{if(g)Object.values(g.attributes).forEach(a=>{bytes+=a.array.byteLength;});});
     const mat=new THREE.MeshLambertMaterial({vertexColors:true});T3.tintables.push(mat);
-    const m=new THREE.Mesh(K.geo,mat);m.userData={outline:i,building:true};m.t3Top=o.h+olRise(o);grp.add(m);
+    const m=new THREE.Mesh(K.geo,mat);m.userData={outline:i,building:true};m.t3Top=o.h+olRise(o);grp.add(m);t3SoonLabels(m,o);   /* the board across the shut doors of a shop that opens soon, no part of the kept shape */
     /* a window display's glass and its light (grep "THE WINDOW DISPLAYS"): children of the building, like a tile's glass */
     const kid=(g,mt,tag)=>{const k=new THREE.Mesh(g,mt);k.userData=tag;m.add(k);};
     if(K.glass){const gm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:T3DSP.ga,depthWrite:false});T3.tintables.push(gm);
@@ -2973,8 +2973,9 @@ function t3TreeGlass(o,cut){const u=o.userData;if(!cut&&!u.glassy)return;u.glass
    T3SOON: `room` how deep the space behind the glass is, `back` how far the block over the roof goes back, `label` and `y` the board on the doors, and
    `hole` how high the building's own wall is open behind the windows (t3ShopHoles). hole.glass is the wall over the windows' foot, 2.5, and the thickness
    of the ceiling behind it: measured 2026-12-29, from 2.48 up no look through the glass, 45 degrees up, down or aside, meets the building's wall. hole.arches
-   is the same sum, the head of its arches, 2.46, and that thickness: no look meets the wall from 2.44 up */
-const T3SOON=Object.freeze({room:1.0,back:1.4,label:Object.freeze([0.94,0.54]),y:1.43,hole:Object.freeze({arches:2.48,glass:2.52})});
+   is the same sum, the head of its arches, 2.46, and that thickness: no look meets the wall from 2.44 up. `z`, how far out that board stands: a hundredth of a tile
+   before what stands furthest out of the leaves, the push bars of the glass front's and the long pulls of the arched one's */
+const T3SOON=Object.freeze({room:1.0,back:1.4,label:Object.freeze([0.94,0.54]),y:1.43,z:Object.freeze({arches:0.25,glass:0.18}),hole:Object.freeze({arches:2.48,glass:2.52})});
 const t3SoonInto=(L,tag)=>(x,y,z,w,h,d,c,m)=>{if(w>1e-4&&h>1e-4&&d>1e-4)L.push(Object.assign({s:"box",x,y,z,w,h,d,c},tag,m));};
 const t3SoonDice=seed=>(i,k)=>{const v=Math.sin(i*127.1+k*311.7+seed*17.3)*43758.5453;return v-Math.floor(v);};
 /* the space behind the glass: a floor, a back with thin slats, two ends and a ceiling. Nothing in it is lit */
@@ -3112,6 +3113,23 @@ function t3SoonArches(s){const q=t3SoonAsWalk(s),D=T3WALKF.d,T=T3WALKF,W=s.w,H=s
   return {parts:F.concat(f.roof),wins,door:{x:dx,w:2*dh}};}
 const T3SOONSHELL=Object.freeze({glass:t3SoonGlass,arches:t3SoonArches});
 function t3SoonShop(s){const f=Object.prototype.hasOwnProperty.call(T3SOONSHELL,s.windows)?T3SOONSHELL[s.windows]:null;return f?f(s).parts:null;}
+/* ---- THE LABEL ACROSS ITS DOORS ---- one straight board, as wide as the two shut leaves, with the words the game gives (SOONWORDS): flat, two triangles, no light of its own.
+   It is no part of the building's kept shape: a child of the building (`userData.soon`), stood anew with it by t3Outlines, where the building has such a front and
+   nowhere else.
+     t3SoonPaper(words)   the picture of the words, painted as text, never read as markup: one for every label there is, painted again only for other words or another colour theme
+                          (t3KeptTint, as a kept shape is told). Letting it go frees it on the graphics card alone (t3Dispose): it is sent up again when it is next drawn
+     t3SoonLabels(m,o)    the labels of the building `o`, on its mesh `m`. They share one sheet, with a white colour list, for whoever reads a building's children reads theirs */
+let t3SoonInk=null,t3SoonSheet=null;
+function t3SoonPaper(words){const key=JSON.stringify([words,t3KeptTint()]);if(t3SoonInk&&t3SoonInk.key===key)return t3SoonInk.tx;
+  const W=1024,H=512,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d"),red=tc("#B23A2E"),edge=18;
+  g.fillStyle=tc("#FBF3DF");g.fillRect(0,0,W,H);g.fillStyle=red;g.fillRect(0,0,W,edge);g.fillRect(0,H-edge,W,edge);
+  g.textAlign="center";g.textBaseline="middle";g.font='bold 232px "Arial Narrow",Arial,"Liberation Sans",Helvetica,sans-serif';   /* one height for both, with room over each for a mark; a line too long for it is drawn narrower, never lower */
+  words.forEach((t,i)=>{g.fillStyle=i?tc("#2B2A2E"):red;g.fillText(t,W/2,i?378:156,W*0.95);});
+  const tx=new THREE.CanvasTexture(c);tx.minFilter=THREE.LinearMipmapLinearFilter;tx.anisotropy=8;t3SoonInk={key,tx};return tx;}
+function t3SoonLabels(m,o){if(!SOONWORDS||!(o.fronts||[]).some(f=>f.pieces.some(p=>p.soon)))return;
+  if(!t3SoonSheet){t3SoonSheet=new THREE.PlaneGeometry(...T3SOON.label).toNonIndexed();t3SoonSheet.setAttribute("color",new THREE.BufferAttribute(new Float32Array(18).fill(1),3));}
+  olSoons(o).forEach(s=>{const A=t3WalkAt(s),x=t3WalkDoorX(s),z=T3SOON.z[s.windows],cs=Math.cos(A.yaw),sn=Math.sin(A.yaw),mt=new THREE.MeshLambertMaterial({map:t3SoonPaper(SOONWORDS.label)}),k=new THREE.Mesh(t3SoonSheet,mt);T3.tintables.push(mt);
+    k.position.set(A.x+x*cs+z*sn,T3SOON.y,A.z-x*sn+z*cs);k.rotation.y=A.yaw;k.userData={soon:true};m.add(k);});}
 function t3Build(key){
   if(t3Reuse(key))return;                       /* already standing; walk back into it */
   T3.pinatas=[];
