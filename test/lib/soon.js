@@ -5,12 +5,14 @@
    work that writes it; two more are held by checks of their own and named there. The words are the sentences' own, so they are not
    said again here.
 
+   A page half needs a browser: `--node` never opens one, and says aloud which it did not ask. The page halves of the label, the ground and the doors are soon-page.js's.
+
    A SENTENCE NOBODY HAS WRITTEN IS A FAULT, NOT YET, and so is a rule of the table nobody has built: the run is red until there is none,
    so none can be forgotten. `--ready` asks the written ones alone, for the days the front is being built: it says aloud, one by one,
    what is NOT YET and how many, and is red only for what is written and wrong. The build check must run it WITHOUT `--ready`.
    Each rule is asked for its whole message, and that nothing else is named beside it. */
 const path = require('path'), fs = require('fs'), vm = require('vm');
-const walkin = require('./walkin.js'), parts = require('./parts.js'), door = require('./soon-door.js'), beside = require('./soon-beside.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
+const walkin = require('./walkin.js'), parts = require('./parts.js'), door = require('./soon-door.js'), beside = require('./soon-beside.js'), page = require('./soon-page.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
 const LANES = ['rules', 'ground', 'front', 'goods', 'label', 'door', 'see', 'off'];
 
 /* ── the check's own two fronts, one of each look, in the middle of the south side of walkin.js's building: 7.75 wide from x 8 to 15.75, the door at (12,14).
@@ -452,7 +454,7 @@ const SENTENCES = [
   { id: 'R3', lane: 'rules', half: 'node', slice: 5, says: 'OPENSOON: each fault in its words; asked only when a front opens soon or it is declared; a call without `more` answers as before', node: askWords },
   { id: 'R4', lane: 'rules', half: 'node', slice: 7, says: 'Kept for later: the arches with `deep`, `soon` replaced by `walk` with the same door, deep, h, awn and wood and a keeper and things added, are named nothing', node: askLater },
   { id: 'R5', lane: 'rules', half: 'node', slice: 2, says: 'What a pack holds of it after the boot cannot be changed', node: askKept },
-  { id: 'G1', lane: 'ground', half: 'node page', slice: 6, says: 'The ground is exactly the ground with a plain wall piece there: rows, shut squares, the door\'s square too', node: q => door.askGround(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
+  { id: 'G1', lane: 'ground', half: 'node page', slice: 6, says: 'The ground is exactly the ground with a plain wall piece there: rows, shut squares, the door\'s square too', node: q => door.askGround(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)), page: q => page.askGround(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'G2', lane: 'ground', half: 'node', slice: 6, says: 'A structure, a tree, a parked motorbike, another building or a person laid on the door or the two squares before it is refused; one square to the side is taken', node: q => door.askKeep(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'F1', lane: 'front', half: 'node', slice: '3 and 4', says: 'Each shell on each side and each way of the ring: the leaves stand on the door\'s square, shut, less than 0.02 apart, and fill the doorway', node: askDoors },
   { id: 'F2', lane: 'front', half: 'node', slice: '3 and 4', says: 'Nothing of the front lies outside its width, further out than `out`, or behind the ground it asked for; the back walls face out at the lowest `h` allowed', node: askPlace },
@@ -465,10 +467,10 @@ const SENTENCES = [
   { id: 'F9', lane: 'front', half: 'node', slice: '3 and 4', says: 'An awning\'s end follows its sloped cloth in one straight line, with no part standing over it and nothing open under it; and no two faces of two colours lie in one plane, turned the same way, where they are seen', node: askClean },
   { id: 'D1', lane: 'goods', half: 'node', slice: '3 and 4', says: 'Each kind in each shell: every window has goods, all inside its box; two windows side by side are not the same set', node: askGoods },
   { id: 'L1', lane: 'label', half: 'node', slice: 5, says: 'One label per front, 0.94 by 0.54, straight, over both leaves and in front of them and their bars, facing out on all four sides', node: askLabel },
-  { id: 'L2', lane: 'label', half: 'node page', slice: 5, says: 'It paints the world\'s two lines in the world\'s order, as text (a `<b>` in a hand-made list is painted, not read); 14 letters fit; two themes make two pictures, two fronts share one', node: askPaper },
-  { id: 'B1', lane: 'door', half: 'node page', slice: 6, says: 'On foot, by real keys: he stops before the door, the ground does not change, the line shows in each language with the name written right', node: q => door.askBump(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
-  { id: 'B2', lane: 'door', half: 'node page', slice: 6, says: 'Key held for 10 s: one line. Away and back: one more. Riding: the same line and not "get off first"', node: q => door.askOnce(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
-  { id: 'B3', lane: 'door', half: 'node page', slice: 6, says: 'On a diagonal he never enters a square of the building; sliding past the door is allowed', node: q => door.askDiagonal(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
+  { id: 'L2', lane: 'label', half: 'node page', slice: 5, says: 'It paints the world\'s two lines in the world\'s order, as text (a `<b>` in a hand-made list is painted, not read); 14 letters fit; two themes make two pictures, two fronts share one', node: askPaper, page: q => page.askPaper(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
+  { id: 'B1', lane: 'door', half: 'node page', slice: 6, says: 'On foot, by real keys: he stops before the door, the ground does not change, the line shows in each language with the name written right', node: q => door.askBump(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)), page: q => page.askBump(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
+  { id: 'B2', lane: 'door', half: 'node page', slice: 6, says: 'Key held for 10 s: one line. Away and back: one more. Riding: the same line and not "get off first"', node: q => door.askOnce(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)), page: q => page.askOnce(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
+  { id: 'B3', lane: 'door', half: 'node page', slice: 6, says: 'On a diagonal he never enters a square of the building; sliding past the door is allowed', node: q => door.askDiagonal(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)), page: q => page.askDiagonal(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'S1', lane: 'see', half: 'page', slice: 9, says: 'The building across the way goes clear before a new front and comes back after, in a world with a shop walked into and in one without; before the first shop it stays as it is today' },
   { id: 'S2', lane: 'see', half: 'page', slice: 9, says: 'The label is as clear as its building every frame, there and back, in both those worlds' },
   { id: 'S3', lane: 'see', half: 'page', slice: 10, says: 'At the narrowest phone width the project tests, the line with the longest name allowed (19 letters) fits in both languages' },
@@ -503,7 +505,7 @@ if (require.main === module) (async () => {
   let browser, F; if (!node && SENTENCES.some(s => s.page && (!only || only.includes(s.lane)))) { const { chromium } = require('playwright-core'), C = [process.env.CHROMIUM_PATH, '/opt/pw-browsers/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
     let exe; try { const p = chromium.executablePath(); if (p && fs.existsSync(p)) exe = p; } catch (e) {} if (!exe) exe = C.find(p => { try { return p && fs.statSync(p).isFile(); } catch (e) { return false; } });
     if (!exe) { console.log('FAIL: no Chromium found (CHROMIUM_PATH)'); process.exitCode = 1; return; } browser = await chromium.launch({ executablePath: exe }); }
-  const boot = async p => { await p.waitForFunction(() => document.readyState === 'complete' && document.fonts.status === 'loaded', null, { timeout: 60000, polling: 50 }); await p.waitForTimeout(400); };
+  const boot = async p => { await p.waitForFunction(() => document.readyState === 'complete' && document.fonts.status === 'loaded' && typeof enterWorld === 'function' && typeof OUTL === 'object' && typeof CAMS === 'object' && !!document.getElementById('toast'), null, { timeout: 60000, polling: 50 }); };   /* the page is there once the game's own things are, and nothing is waited out */
   try { F = await soonCheck({ browser, file: path.resolve(parts.ROOT, arg('--index') || 'index.html'), boot, node, only, ready, base: arg('--base') || 'origin/main' }); } catch (e) { F = ['the check itself threw: ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' ')]; }
   if (browser) await browser.close(); F.forEach(m => console.log('FAIL: ' + m));
   console.log(F.length ? '\n' + F.length + ' thing(s) wrong with a shop that opens soon.' : 'OK — a shop that opens soon' + (ready ? ', as far as it is built' : '') + (only ? ' (asked: ' + only.join(', ') + ')' : '') + '.');

@@ -3,7 +3,7 @@
    The game's own lines are run here with no page: what a pack declares stood at boot, as the boot stands it (the buildings, the structures, the trees, the parked motorbike, the
    people), and then his step as the keys ask for it (tryStep and all it asks). What this check puts in their place is written in PRELUDE and nowhere else: the clock, the dice, what
    shows a message, what a door or a tram would do, and a page that never answers, so a tree's files never come. Where the check stands him, and what he must be told, are worked out here by hand and never asked of the engine.
-   The page halves, by real keys and with the message on the screen, are sentences of their own in soon.js. */
+   The page halves, by real keys and with the message on the screen, are soon-page.js's. */
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const walkin = require('./walkin.js'), parts = require('./parts.js'), { building, WALK, turned, backward, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v)), N = ROWS.length;
 
@@ -126,7 +126,7 @@ function askOff({ F, say, base }) { const R = 'O1 · where none opens soon: ', w
     if (!logs[0] || !logs[1]) continue; n += logs[0].log.length; const i = logs[0].log.findIndex((q, j) => q !== logs[1].log[j]); if (i >= 0) F.push(at + 'at key ' + (i + 1) + ' this engine goes ' + logs[0].log[i] + ' (his square, the way, whether he went, the lines, the dice, the turns), and ' + base + ' ' + logs[1].log[i]); else if (logs[0].end !== logs[1].end) F.push(at + 'what he is told, the dice, the ground or the squares kept clear are not ' + base + '\'s'); }
   if (!heard || !rolled) F.push(R + 'nothing was said and no dice rolled, so nothing was asked'); if (F.length === was0) say.push('O1: ' + n + ' keys as at ' + base + ', with ' + heard + ' lines and ' + rolled + ' rolls of the dice in both together'); }
 
-module.exports = { askGround, askKeep, askBump, askOnce, askDiagonal, askOff, game, shapes };
+module.exports = { askGround, askKeep, askBump, askOnce, askDiagonal, askOff, game, shapes, keyOf, plain, twoOf, DOOR, INSIDE, SAID };
 
 /* PLANTED in engine.js, each alone in a copy outside the repository, each red in its own sentence.
    R1 and G2, the two squares before its doors: not asked for plain floor; the first alone asked; its own building not counted in the way (G2 alone); another building not asked, and
