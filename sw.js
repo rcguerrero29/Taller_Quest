@@ -3,7 +3,7 @@
    game's own shell and nothing else — never a cross-origin request (an API answer must not
    be frozen in a cache), never a non-ok response (a 403 must not become the permanent
    answer), and it deletes only caches it owns (another pack on this origin keeps its own). */
-const CACHE = "mq-v413";   /* 2026-12-29: in a world larger than 64 squares a reload puts you back on the square you stood on, a shop walked into may have a doorway two squares wide, with a tall entrance across the way cleared from the view as he walks in or out (docs/3D-LOG.md says what is still open), and a row of arches may be wide enough to go through all three; no world here is so large, has such a shop or stands such a row, so nothing here changes */
+const CACHE = "mq-v414";   /* 2026-12-29: a shop's front may say that it opens soon: goods in its windows, its doors shut with a label across them, and a line that says so when he comes up to them; no world here has such a front, so nothing here changes */
 const PFX = "mq-"; /* the cache names this worker owns */
 const ASSETS = ["./", "./index.html", "./shell.css", "./frame-guard.js", "./sw-register.js", "./qr.js",
   "./vendor/fonts/fonts.css", "./vendor/fonts/unbounded-latin-500-normal.woff2", "./vendor/fonts/unbounded-latin-700-normal.woff2", "./vendor/fonts/ibm-plex-sans-latin-400-normal.woff2", "./vendor/fonts/ibm-plex-sans-latin-500-normal.woff2", "./vendor/fonts/ibm-plex-sans-latin-600-normal.woff2", "./vendor/fonts/ibm-plex-sans-latin-400-italic.woff2", "./vendor/fonts/ibm-plex-mono-latin-400-normal.woff2", "./vendor/fonts/ibm-plex-mono-latin-500-normal.woff2", "./engine/boot.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
