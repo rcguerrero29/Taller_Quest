@@ -1,5 +1,5 @@
 'use strict';
-/* A SHOP THAT OPENS SOON, SEEN FROM THE WALK — S1 and S2 (test/lib/soon.js asks them where it is given a browser). A page alone: what is asked is what the 3D camera draws.
+/* A SHOP THAT OPENS SOON, SEEN FROM THE WALK — S1 and S2, AND ITS LINE ON THE NARROWEST PHONE — S3 (test/lib/soon.js asks them where it is given a browser). A page alone: what is asked is what the 3D camera draws.
    The place: a building with the front looking south; before it the street he walks, by real keys; across the street a long low building between him and the camera, which carries a
    front of the other look on ITS south side, so its label is before the camera all the while; and, in half the worlds, a shop walked into far off to the south. Each frame of a walk
    there and back is lived through and drawn as the game does it, and the picture is painted where it is read.
@@ -108,7 +108,26 @@ const askLabel = a => { const R = 'S2 · its label and its building: ', C = [];
       if (c.i) { await g.ev(w => { __pose(w, 12, 18, 0); __frames(2, 1); }, c.w); const day = await g.ev(() => __dusk(1, 12)), t = await g.ev(() => __dusk(1, 22)); if (day.tint === t.tint || t.v === 1) no('night did not come while its building was clear, so its light was not asked'); else if (t.label.some(q => q !== t.tint)) no('at night, clear, it has the light of another hour (' + t.label + ', and it is ' + t.tint + ')'); } }
     say.push('S2: ' + m + ' pictures of the label, at most ' + (100 * worst).toFixed(1) + ' in a hundred from its building'); return C.length + ' labels through ' + n + ' frames'; }); };
 
-module.exports = { askAcross, askLabel };
+/* ── S3 ── */
+/* in the page: every line of words a box shows, as it is laid on the screen, and whether anything of it is cut off or stands past the screen's edge; `name`, the lines the name stands on */
+function inNarrow() { window.__fits = (id, name) => { const e = document.getElementById(id), box = e.getBoundingClientRect(), s = getComputedStyle(e), text = e.textContent, lines = r => { const o = []; for (const q of r.getClientRects()) if (q.width > 0 && !o.some(p => Math.abs(p.top - q.top) < 3)) o.push(q); return o; };
+    const all = document.createRange(); all.selectNodeContents(e); const W = [...all.getClientRects()], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), on = []; for (let t; (t = w.nextNode());) { const i = t.data.indexOf(name); if (i < 0) continue; const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + name.length); on.push(lines(r).length); }
+    return { text, on, lines: lines(all).length, screen: [innerWidth, innerHeight], box: [box.left, box.top, box.right, box.bottom], words: [Math.min(...W.map(q => q.left)), Math.min(...W.map(q => q.top)), Math.max(...W.map(q => q.right)), Math.max(...W.map(q => q.bottom))], cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, shown: s.visibility === 'visible' && s.display !== 'none' && +s.opacity > 0.95 }; }; }
+const NARROW = [320, 568], LONG = ['W'.repeat(19), 'QUIEROMASNOMBRESLAR', 'M'.repeat(19)];   /* the narrowest phone the project's checks open (lines.js, learn.js); the longest names there may be, two of them of the widest letters */
+const askNarrow = a => { const R = 'S3 · the line on the narrowest phone: ', C = LONG.flatMap(name => [['with glass', a.GLASS], ['with arches', a.ARCHES]].map(([nm, p]) => ({ name, at: nm + ', named ' + name, o: a.front(Object.assign(clone(p), { name })) }))); C.forEach((c, i) => { c.w = i ? 'sf' + i : 'wk'; });
+  return page.withPage(a, R, C, false, async g => { const { F, say, WORDS } = a, L = []; await g.pp.setViewportSize({ width: NARROW[0], height: NARROW[1] }); await g.ev(inNarrow);
+    for (const l of ['en', 'es']) { await g.ev(l => document.getElementById(l === 'es' ? 'optEs' : 'optEn').click(), l);
+      for (const c of C) { const at = R + c.at + ', in ' + l + ': ', name = c.name[0] + c.name.slice(1).toLowerCase(), want = WORDS.say[l].replace('{name}', name); if (!await g.stand(c.w, 12, 17)) { F.push(at + 'he could not be put before it, so nothing was asked'); continue; }
+        await g.down('up'); const r = await g.live(4000, 'said', 0); await g.up('up'); if (!r.done) { F.push(at + 'the key held for 4 s, nothing is said'); continue; }
+        try { await g.pp.waitForFunction(() => +getComputedStyle(document.getElementById('toast')).opacity > 0.95, null, { timeout: 10000, polling: 50 }); } catch (e) { F.push(at + 'the message box is not seen in 10 s'); continue; }
+        /* the message box, and the record of the last lines at the side */
+        for (const [id, what] of [['toast', 'the message box'], ['ticker', 'the record at the side']]) { const q = await g.ev(q => __fits(...q), [id, name]), no = m => F.push(at + what + ' ' + m), f = v => v.map(n => Math.round(n)); if (q.screen[0] !== NARROW[0]) { no('is on a screen ' + q.screen[0] + ' wide, so nothing was asked'); continue; } if (!q.shown) { no('does not show it'); continue; }
+          if (id === 'toast' ? q.text !== want : !q.text.includes(want)) { no('says ' + JSON.stringify(q.text) + ', and it is ' + JSON.stringify(want)); continue; }
+          if (q.box[0] < 0 || q.box[1] < 0 || q.box[2] > q.screen[0] || q.box[3] > q.screen[1]) no('runs off the screen: it is ' + f(q.box) + ' on one of ' + q.screen.join(' by ')); if (q.cut || q.words[0] < q.box[0] - 0.5 || q.words[1] < q.box[1] - 0.5 || q.words[2] > q.box[2] + 0.5 || q.words[3] > q.box[3] + 0.5) no('does not hold its words: they are ' + f(q.words) + ' and it is ' + f(q.box)); if (!q.on.length || q.on.some(n => n !== 1)) no('breaks the name in ' + q.on + ' pieces');
+          if (id === 'toast') L.push(q.lines + ' lines, ' + Math.round(q.box[2] - q.box[0]) + ' wide'); } await g.hush(c.at); } }
+    say.push('S3: at ' + NARROW[0] + ' wide the message box is at the most ' + L.sort((p, q) => parseInt(q.split(', ')[1]) - parseInt(p.split(', ')[1]))[0]); return 2 * C.length + ' lines read on the screen'; }); };
+
+module.exports = { askAcross, askLabel, askNarrow };
 
 /* PLANTED in engine3d.js, each alone in a copy outside the repository, each red in its own sentence.
    S1: the early return left in, so a world with no shop walked into is never asked; the new fronts not asked; only what hides him cleared, and not what stands before the front alone; the

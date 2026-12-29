@@ -12,7 +12,7 @@
    what is NOT YET and how many, and is red only for what is written and wrong. The build check must run it WITHOUT `--ready`.
    Each rule is asked for its whole message, and that nothing else is named beside it. */
 const path = require('path'), fs = require('fs'), vm = require('vm');
-const walkin = require('./walkin.js'), parts = require('./parts.js'), door = require('./soon-door.js'), beside = require('./soon-beside.js'), page = require('./soon-page.js'), far = require('./soon-see.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
+const walkin = require('./walkin.js'), parts = require('./parts.js'), door = require('./soon-door.js'), beside = require('./soon-beside.js'), page = require('./soon-page.js'), far = require('./soon-see.js'), weight = require('./soon-weight.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
 const LANES = ['rules', 'ground', 'front', 'goods', 'label', 'door', 'see', 'off'];
 
 /* ── the check's own two fronts, one of each look, in the middle of the south side of walkin.js's building: 7.75 wide from x 8 to 15.75, the door at (12,14).
@@ -462,8 +462,8 @@ const SENTENCES = [
   { id: 'F4', lane: 'front', half: 'node', slice: '3 and 4', says: 'The wall is open behind every window up to its top and shut everywhere else', node: askWall },
   { id: 'F5', lane: 'front', half: 'node', slice: 8, says: 'In a row, beside another, the first shop or a shop walked into, and at an inside and an outside corner, no two parts lie in one plane and nothing pokes through', node: q => beside.askRow(Object.assign({ front: fronted, GLASS, ARCHES, looker, planes }, q)) },
   { id: 'F6', lane: 'front', half: 'node', slice: 8, says: '`structTop` and `t3TileTop` stand at or over the highest baked point over all its ground; a covered walk over each look is refused when too low and taken when clear', node: q => beside.askTops(Object.assign({ front: fronted, laidOut, fronts, GLASS, ARCHES, WORDS, looker }, q)) },
-  { id: 'F7', lane: 'front', half: 'node', slice: 10, says: 'It costs at most 60% of the first shop at the same width, measured in the same run, and at most the fixed limit' },
-  { id: 'F8', lane: 'front', half: 'node', slice: 10, says: 'Lit area per square of width is at most the first shop\'s' },
+  { id: 'F7', lane: 'front', half: 'node', slice: 10, says: 'It costs at most 60% of the first shop at the same width, measured in the same run, and at most the fixed limit', node: q => weight.askCost(Object.assign({ GLASS, ARCHES }, q)) },
+  { id: 'F8', lane: 'front', half: 'node', slice: 10, says: 'Lit area per square of width is at most the first shop\'s', node: q => weight.askGlow(Object.assign({ GLASS, ARCHES }, q)) },
   { id: 'F9', lane: 'front', half: 'node', slice: '3 and 4', says: 'An awning\'s end follows its sloped cloth in one straight line, with no part standing over it and nothing open under it; and no two faces of two colours lie in one plane, turned the same way, where they are seen', node: askClean },
   { id: 'D1', lane: 'goods', half: 'node', slice: '3 and 4', says: 'Each kind in each shell: every window has goods, all inside its box; two windows side by side are not the same set', node: askGoods },
   { id: 'L1', lane: 'label', half: 'node', slice: 5, says: 'One label per front, 0.94 by 0.54, straight, over both leaves and in front of them and their bars, facing out on all four sides', node: askLabel },
@@ -473,7 +473,7 @@ const SENTENCES = [
   { id: 'B3', lane: 'door', half: 'node page', slice: 6, says: 'On a diagonal he never enters a square of the building; sliding past the door is allowed', node: q => door.askDiagonal(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)), page: q => page.askDiagonal(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'S1', lane: 'see', half: 'page', slice: 9, says: 'The building across the way goes clear before a new front and comes back after, in a world with a shop walked into and in one without; before the first shop it stays as it is today', page: q => far.askAcross(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'S2', lane: 'see', half: 'page', slice: 9, says: 'The label is as clear as its building every frame, there and back, in both those worlds', page: q => far.askLabel(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
-  { id: 'S3', lane: 'see', half: 'page', slice: 10, says: 'At the narrowest phone width the project tests, the line with the longest name allowed (19 letters) fits in both languages' },
+  { id: 'S3', lane: 'see', half: 'page', slice: 10, says: 'At the narrowest phone width the project tests, the line with the longest name allowed (19 letters) fits in both languages', page: q => far.askNarrow(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'K1', lane: 'label', half: 'node page', slice: 5, says: 'Kept shapes: one building of each look in START and in a page world; every field of `soon` changed alone gives a new shape', at: 'test/lib/kept-fronts.js' },
   { id: 'O1', lane: 'off', half: 'node page', slice: 11, says: 'The game\'s own page, this engine and the base\'s: no OUTLINES, no label picture, no extra child, the same scene, flat pictures, steps, dice rolls and lines', node: q => door.askOff(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) }];
 /* the list itself, so a sentence dropped from it is told and not merely no longer asked */
