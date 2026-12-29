@@ -468,5 +468,6 @@ if (require.main === module) (async () => {
    out; its back to the street; 0.1 aside; 0.1 lower; lit; none. L2: the two lines swapped; the picture told apart without the theme, by the theme's colour without dark, without its
    words, or by its words run together; painted anew for every label; letters too tall, and too small; no width asked of a line; a mark-up taken out; both lines one colour. K1's are
    at the foot of kept-fronts.js.
+   ITS GROUND AND ITS SHUT DOORS (R1's two squares, G1, G2, B1, B2, B3, O1): at the foot of soon-door.js, which asks their plain-node halves.
    And of the check: a sentence dropped from the list. A space moved in the engine's text turns nothing red.
    Not told by it: the leaves drawn in the other order, which is the same drawing. */

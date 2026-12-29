@@ -117,3 +117,15 @@ function askOff({ F, say, base }) { const R = 'O1 · where none opens soon: ', w
   if (!heard || !rolled) F.push(R + 'nothing was said and no dice rolled, so nothing was asked'); if (F.length === was0) say.push('O1: ' + n + ' keys as at ' + base + ', with ' + heard + ' lines and ' + rolled + ' rolls of the dice in both together'); }
 
 module.exports = { askGround, askKeep, askBump, askOnce, askDiagonal, askOff, game };
+
+/* PLANTED in engine.js, each alone in a copy outside the repository, each red in its own sentence.
+   R1 and G2, the two squares before its doors: not asked for plain floor; the first alone asked; its own building not counted in the way (G2 alone); another building not asked, and
+   asked one way only. G2: olDoorPlaces that lists the door alone, nothing of it, and one square of the two.
+   G1: the door's square opened (B1, B2 and B3 are red too); the front listed among the shops he walks into (R5, G2 and B2 too).
+   B1: soonAt that reads x and y swapped, that answers with the world's first front whatever the door, and at the wall beside the doors; the name as the sign writes it, and all in
+   small letters; only the first {name} filled in; one language for all; 2000 ms.
+   B2: SOONTOLD not kept, and never forgotten; the pause not asked; marked as told while the pause still ran; a wall's words said after it; a rider told to get off first, and told
+   a wall's words.
+   B3: a diagonal's corners not asked; the slide stopped at the doors; the door's square stepped into where diagonals are on.
+   O1: a roll of the dice in soonAt (B1 too); the pause touched where there is no such door; an answer taken where there is none, which stops all four.
+   Green before the code they hold was written, since what they ask was so already: G1, B3 and O1. Only their plants turn them red. */
