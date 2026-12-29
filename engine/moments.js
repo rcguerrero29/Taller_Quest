@@ -123,7 +123,7 @@ function moFaults(D,land){const out={list:[],said:[]},had=new Set();
 const MOLAND={worlds:WORLDS,line:new Map(LN.lines.map(l=>[l.id,l])),
   people:[].concat(...Object.keys(WORLDS).map(id=>WORLDS[id].npcs.map(n=>({world:id,x:n.x,y:n.y,who:n.npc,still:!wanders(n),named:!!(CHILLN[n.npc]||NPCN.en[n.npc]&&NPCN.es[n.npc])})))),
   open:(id,x,y)=>{const w=WORLDS[id],c=w&&w.rows[y]&&w.rows[y][x];return !!c&&!shutToPeople(c)&&(!isSolidAt(id,x,y)||w.npcs.some(n=>n.x===x&&n.y===y))&&!portalsOf(id).some(d=>d.x===x&&d.y===y);}};
-/* `now`, while a moment's page is open: the moment, the steps walked to where he is, its box, where everybody he may see moved was, and
+/* `now`, while a moment's page is open: the moment, the steps walked to where he is (`trail`) and the choice pressed at each (`took`), its box, where everybody he may see moved was, and
    `at`, where on the screen the press that turned to this step was (ONE PRESS, ONE STEP, at the foot) */
 const MO=(()=>{const r=moFaults(MOMENTS,MOLAND),by=Object.create(null);r.list.forEach(m=>{by[m.id]=m;});r.said.forEach(s=>mqwarn("moments",s.rule+": "+s.msg,true));return {list:r.list,said:r.said,by,now:null};})();
 /* asked by a room's own art as it is drawn: is this shown now? Only in the moment's own room */
@@ -196,21 +196,27 @@ function moWalk(dt){const N=MO.now,on=N?N.kept.filter(k=>k.go):[];if(!on.length)
 /* ---- THE PAGE ---- one step at a time, built again at each: its time and question, who says what, how the room stands, what came of
    it, the choices, and the way back. Where the choices are, the way back stands beside the time, so all of them fit in view */
 const moKey=(txt,css,run)=>{const b=lnEl("button",Object.assign({width:"auto",margin:"0",minHeight:"44px",fontSize:"13.5px",lineHeight:"1.25",padding:"5px 12px"},css),txt);b.type="button";b.className="dbtn";b.addEventListener("click",run);return b;};
+/* THE LINE HE CHOSE (mq-v411), on the page that says what came of it, before what anybody says next: while learning is on, so that he can take it apart after any
+   choice, a bad one too. It says neither right nor wrong. After a choice with no line, or with learning off, there is nothing. Two choices of a step may lead to one step,
+   so the steps walked to do not say which was pressed: `took` does, a choice's place in its step's list for each step of `trail` but the last */
+function moChosen(add){const N=MO.now,n=N.trail.length-2,c=n>=0&&lnLearning()?moStep(N.trail[n]).choices[N.took[n]]:null;if(!c||!c.say)return;
+  const card=add(lnEl("div",MOCARD));card.dataset.chosen="";lnSmall(card,LN.by[c.say[2]],{who:moWho(N.m,c.say)});}
+const MOCARD=Object.freeze({margin:"0 0 5px",padding:"4px 9px 7px",border:"1px solid rgba(127,127,127,.45)",borderRadius:"12px"});
 /* `how` the people come to stand as the step says: walking there (a choice), at once (it opens, or back), or as they are (the same step written again) */
 function moDraw(focus,how){const N=MO.now,m=N.m,L=lnTongue(),S=MOSAY[L],s=moStep(N.trail[N.trail.length-1]),box=N.box,face="'IBM Plex Sans',sans-serif";if(how!=="as they are")moPlace(s,how==="walking");
   /* the sentence for a device with no voice is asked for first, so that it is the page's and no card's, and stands last */
   const quiet=lnEl("div",{fontSize:"12.5px",lineHeight:"1.35"});box.replaceChildren(quiet);lnPut({box:quiet,learn:m.learn,show:(voice,alone)=>{const n=alone?lnNote(m.learn):null;if(n)Object.assign(n.style,{margin:"4px 0 0",padding:"4px 8px",fontSize:"12px",lineHeight:"1.35"});quiet.replaceChildren(...(n?[n]:[]));}});
   const add=e=>{box.insertBefore(e,quiet);return e;},cards=s.choices.some(c=>c.say),row=lnEl("div",{display:"flex",flexWrap:"wrap",gap:"6px",alignItems:"center",marginBottom:"6px"});
-  const head=lnEl("h3",{flex:"1 1 200px",margin:"0",padding:"0 4px",borderRadius:"6px",fontSize:"15px",lineHeight:"1.35",fontWeight:"600",fontFamily:face},s.clock+(s.ask?" \u00b7 "+s.ask[L]:""));head.tabIndex=-1;head.dataset.clock=s.clock;row.append(head);add(row);
+  const head=lnEl("h3",{flex:"1 1 200px",margin:"0",padding:"0 4px",borderRadius:"6px",fontSize:"15px",lineHeight:"1.35",fontWeight:"600",fontFamily:face},s.clock+(s.ask?" \u00b7 "+s.ask[L]:""));head.tabIndex=-1;head.dataset.clock=s.clock;row.append(head);add(row);moChosen(add);
   (s.say||[]).forEach(q=>lnSmall(add(lnEl("div",{margin:"0 0 8px"})),LN.by[q[2]],{who:moWho(m,q)}));
   if(s.board&&s.board.length){const b=add(lnEl("div",{margin:"0 0 8px",borderTop:"1px solid rgba(127,127,127,.35)"}));s.board.forEach(q=>{const c=lnEl("div",{padding:"4px 0",borderBottom:"1px solid rgba(127,127,127,.35)"});b.append(c);lnSmall(c,LN.by[q[0]],{word:true,more:q[1][L]});});}
   if(s.tell){const p=add(lnEl("p",{margin:"0 0 10px",fontSize:"14.5px",lineHeight:"1.45",fontFamily:face},s.tell[L]));p.dataset.tell="";}
-  s.choices.forEach(c=>{const go=()=>{N.trail.push(c.to);moTurn("walking");};let b;
-    if(c.say){const card=add(lnEl("div",{margin:"0 0 5px",padding:"4px 9px 7px",border:"1px solid rgba(127,127,127,.45)",borderRadius:"12px"}));card.dataset.choice="";lnSmall(card,LN.by[c.say[2]],{who:moWho(m,c.say),act:c.act[L],run:go});b=card.querySelector("[data-act]");}
+  s.choices.forEach((c,k)=>{const go=()=>{N.took[N.trail.length-1]=k;N.trail.push(c.to);moTurn("walking");};let b;
+    if(c.say){const card=add(lnEl("div",MOCARD));card.dataset.choice="";lnSmall(card,LN.by[c.say[2]],{who:moWho(m,c.say),act:c.act[L],run:go});b=card.querySelector("[data-act]");}
     else b=add(moKey(c.act[L],{width:"100%",fontSize:"14.5px",marginBottom:"6px"},go));b.dataset.go=c.to;if(!c.say)b.dataset.turn="";});
   if(N.trail.length>1){const was=moStep(N.trail[N.trail.length-2]),pale={background:"transparent",color:"inherit"},to=cards?row:add(lnEl("div",{display:"flex",flexWrap:"wrap",gap:"8px"})),wide=cards?{}:{flex:"1 1 180px"};
-    const one=moKey(was.clock===s.clock?S.page:S.back(was.clock),Object.assign({},wide,cards?pale:{}),()=>{N.trail.pop();moTurn();});one.dataset.back="one";to.append(one);
-    if(N.trail.length>2){const all=moKey(S.start,Object.assign({},wide,pale),()=>{N.trail.length=1;moTurn();});all.dataset.back="start";to.append(all);}}
+    const one=moKey(was.clock===s.clock?S.page:S.back(was.clock),Object.assign({},wide,cards?pale:{}),()=>{N.trail.pop();N.took.length=N.trail.length-1;moTurn();});one.dataset.back="one";to.append(one);
+    if(N.trail.length>2){const all=moKey(S.start,Object.assign({},wide,pale),()=>{N.trail.length=1;N.took.length=0;moTurn();});all.dataset.back="start";to.append(all);}}
   if(m.note&&N.trail.length===1){const p=add(lnEl("p",{margin:"4px 0 0",fontSize:"12.5px",lineHeight:"1.35",opacity:".8",fontFamily:face},m.note[L]));p.dataset.note="";}
   if(focus)head.focus({preventScroll:true});}
 /* a choice, or back: the voice stops, the step is shown from its top, and the keyboard is on its time */
@@ -218,7 +224,7 @@ function moTurn(how){lnStop();moDraw(true,how);const sc=$("paperScroll");if(sc)s
 const moBar=off=>["docCopy","docDl"].forEach(i=>{if($(i))$(i).hidden=off;});   /* Copy and Download write a page's words, and these are not written there */
 /* it opens at its start; one left in the middle because learning was turned off opens where it was left, once (engine/learn.js, learnTrail) */
 function moOpen(box,m){if(MO.now)moShut();const w=WORLDS[m.world],ids=new Set([].concat(...m.steps.map(s=>(s.at||[]).map(a=>a[0]))));
-  MO.now={m,trail:(typeof learnTrail==="function"&&learnTrail(m.id))||[m.start],box,show:[],at:null,kept:w.npcs.filter(n=>ids.has(n.npc)).map(n=>({n,fx:n.fx,fy:n.fy}))};moBar(true);moDraw(true);}
+  const left=typeof learnTrail==="function"&&learnTrail(m.id)||{trail:[m.start],took:[]};MO.now={m,trail:left.trail,took:left.took,box,show:[],at:null,kept:w.npcs.filter(n=>ids.has(n.npc)).map(n=>({n,fx:n.fx,fy:n.fy}))};moBar(true);moDraw(true);}
 /* the page is away, whichever way it went: everybody and everything as it was */
 function moShut(){if(!MO.now)return;moBack();moShow([]);MO.now=null;moBar(false);}
 /* the page a pack hands the reader. Built here and not shown yet, so asking for it moves nobody */

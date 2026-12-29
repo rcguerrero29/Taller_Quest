@@ -170,7 +170,7 @@ function learnTrail(id){const t=LR.trails.get(id);LR.trails.delete(id);return t|
 function learnPage(id){const p=lrPageOf(id),l=p&&LR.own.get(p),k=l&&LR.pages.get(l.id);if(!k)return id;LR.pages.delete(l.id);return p===lrPages(l)[0]?k:id;}
 const lrLesson=()=>{const p=lrPageOf(docCur);return p===null?null:LR.own.get(p)||null;};
 function lrWhere(){const l=lrLesson(),p=lrPageOf(docCur),N=typeof MO!=="undefined"?MO.now:null,w={};
-  if(N&&(l||LR.parted.has(docDef(docCur))))w.scene=[N.m.id,N.trail.slice()];if(l&&p!==lrPages(l)[0])w.page=[l.id,p];return w;}
+  if(N&&(l||LR.parted.has(docDef(docCur))))w.scene=[N.m.id,{trail:N.trail.slice(),took:N.took.slice()}];if(l&&p!==lrPages(l)[0])w.page=[l.id,p];return w;}
 function lrKeep(w){if(w.scene)LR.trails.set(w.scene[0],w.scene[1]);if(w.page)LR.pages.set(w.page[0],w.page[1]);}
 function lrLeave(){const open=!$("reader").hidden;lrKeep(open?lrWhere():LR.left);
   if(open&&(lrLesson()||docCur===LRSCHOOL||docCur===LRPLACES))$("docClose").click();LR.left={};}
@@ -181,9 +181,12 @@ function lrAgain(){if($("reader").hidden||!docCur)return;if(kitNow){kitRepage();
   const b=$("docBody"),sc=$("paperScroll"),y=sc?sc.scrollTop:0;b.replaceChildren();docRender(b,docSections(docCur)||[]);if(sc)sc.scrollTop=y;}
 
 /* ---- ON AND OFF ---- the one place it changes */
-function learnSet(on){on=on===true&&LR.list.length>0;if(on===LR.on)return;if(!on)lrLeave();LR.on=on;
+function learnSet(on){on=on===true&&LR.list.length>0;if(on===LR.on)return;
+  if(!on){if(typeof piecesBack==="function")piecesBack();lrLeave();}LR.on=on;   /* a line open in pieces is put away first, so what is kept, closed or written again is the page it was opened from (engine/pieces.js) */
+
   if(on){mqStore(SK("learn"),"1");lrUnsay();}else try{localStorage.removeItem(SK("learn"));}catch(e){}
   lrAgain();
+  if(typeof lnLearn==="function")lnLearn(on);   /* the lines to learn: the voice, and the button to a line's pieces (engine/lines.js; only a pack that declares them) */
   lrButton();
   setWorldTag();if(!$("world").hidden){checkTalk();checkRead();}}
 /* "Learning is off" is shown and not written in the list of what was said last, where it would stay after learning is on again; and turned

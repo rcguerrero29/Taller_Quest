@@ -480,7 +480,13 @@ languages; `tone` `formal`, `polite` or `casual`, told to the player in words. A
 say it (it is read after "said in"), and `say`, what the voice is handed where it reads the writing wrong. A page of them is
 `DOCS.bakery={title:{en:"The bakery",es:"La panadería"},build:()=>linesDoc("bakery")}`, and any other page may hold one line with
 `lineBlock("bread")` among its sections. The writing stands on top, each sound under its piece, the meaning to the side
-(below it, only where a long Spanish or English word leaves no room on a narrow phone). Listen
+(below it, only where a long Spanish or English word leaves no room on a narrow phone).
+A line may also be **taken apart** (mq-v411), for a player who wants to know what each piece of it does:
+`pieces:[{writing:"パンを",sound:"pan o",mean:{en:"bread",es:"pan"},does:{en:"What you ask for. を (o) marks it.",es:"Lo que pides. を (o) lo marca."}},{writing:"ください",sound:"kudasai",mean:{en:"please",es:"por favor"},does:{en:"Makes it a polite request.",es:"Lo vuelve una petición cortés."}}]`.
+In order, 1 to 16, each with its writing, its sound, its meaning (60 letters) and what it does there (120), and `say` where the voice would read it wrong on its own (は alone is *ha*). Cut it as you would explain it, not as `parts` lays it out:
+a little word may stand alone, or joined to its neighbour in one piece, as を does here. Every piece has a letter in its writing and in its sound. Together the pieces are the line's own writing and sound, full stops and spaces aside, and a line with a bad piece is refused whole. They are for a pack that keeps a table of
+lessons (`LEARN`): with both, `engine/pieces.js` is loaded, and a pack that lists its files anywhere must add it. While learning is on, a small button stands beside such a line, on a page of lines and on a scene's card, and opens it in pieces: the whole line, which stays in view, each piece with what it means and what it does, and that no native speaker has listened yet. One press, or Escape, goes back to the same page as it was, a scene's step, clock and people untouched. There each piece has a small Listen of its own, slower on the second press, and a Sound switch, off at first and kept on the device as he left it, makes a press on a piece say it. With no voice for the language those are away, and all that is written stays. In a scene (`MOMENTS`), while learning is on, the page after any choice also shows the line that was chosen, with its button where it has pieces.
+Listen
 and Slower come only where the device has a voice of its own for the language (one that would send the words away is never
 used), and speak only on a tap; with no voice the page says so once and the written sound stays. A tap that brings no sound says so
 under the line, and what to do about it (mq-v409): when the voice has not begun after 3 seconds, reports an error, or ends before it

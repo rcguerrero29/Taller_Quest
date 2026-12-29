@@ -215,6 +215,11 @@ jobs:
       # pages and what stays shut while learning is off, runs with the engine's checks.
       - name: A lesson is refused for each fault on its own plant, alone and said once, its page stays shut, and nothing written in a table is ever run
         run: node test/lib/learn.js
+      # A line opened in pieces (test/lib/pieces.js, grep `function nodeHalf`): the file that draws the pieces is asked in plain node:
+      # no clock, no network, no markup, one kept word under the pack's own name, and written once into the page. The browser half, the
+      # button, the page, the way back and what is heard, runs with the engine's checks.
+      - name: The file that opens a line in pieces reaches for nothing outside the page and keeps one word, asked in plain node
+        run: node test/lib/pieces.js
       # What a crew may build on a pack's empty lot (test/lib/crew-builds.js, grep `function nodeHalf`): each of the twelve rules on
       # its own plants, one for each thing it asks, nothing in a build ever run, and how far a part reaches held to the shape builder. The browser half runs
       # with the engine's checks.
