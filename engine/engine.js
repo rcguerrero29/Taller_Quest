@@ -454,12 +454,15 @@ const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps"]),windo
 /* what a shop that opens soon may say (grep "A SHOP THAT OPENS SOON"): its fields; the goods in its windows, a list of its own; and its windows, each with the
    one top drawn with them. SOONFRONT, in tiles: `most` and, by its windows, `low`, how tall it may be; `jamb` how far its door stays from the front's ends;
    `line` and `say` how many letters a line of its label and its sentence may have; `back`, `out` and `over` how far it reaches behind the side, in front
-   of it and over its height. The glass front's numbers, and the last three, are first values, to be measured once it is drawn */
+   of it and over its height. Measured on the glass front as it is drawn
+   (2026-12-29): 4.3 is the lowest, by tenths, at which its name stands 0.39 tall between the awning and the band; 1.4 the nearest, by tenths, that leaves a
+   window a third of a tile wide between its door and its wall (goods fit from 1.25); it reaches 1.4 back, 0.915 out and 0.06 over. The arched front's
+   `over`, and whether it stays within `back` and `out`, are first values, to be measured once it is drawn */
 const SOONKEYS=Object.freeze(["door","goods","deep","h","windows","top","awn","wood","board"]);
 const SOONGOODS=Object.freeze(["beauty","clothes"]);
 const SOONLOOK=Object.freeze({arches:"tiles",glass:"flat"});
 const SOONFRONT=Object.freeze({most:WALKIN.h[1],low:Object.freeze({arches:SHOPFRONT.h,glass:4.3}),jamb:Object.freeze({arches:WALKIN.jamb,glass:1.4}),line:14,say:100,
-  back:1.4,out:0.92,over:Object.freeze({arches:0.42,glass:0.1})});
+  back:1.4,out:0.92,over:Object.freeze({arches:0.42,glass:0.06})});
 const WALKPORT=Object.freeze({side:0.852,out:0.48,small:0.275,spare:0.3,marks:Object.freeze(["key","stamp","brush","book","hammer","wrench","gate"])});
 /* where along its front the name of a shop walked into goes, from one end to the other, counted from the front's middle: all of it; or, with a painted
    doorway, whose doors have their middle at `x`, the longer of the two stretches beside it */
@@ -606,6 +609,8 @@ const olSoonCopy=k=>{const o={};Object.keys(k).forEach(q=>{if(SOONKEYS.indexOf(q
 function olSoonOf(o,front,piece,u0,r){const f=o.fronts[front],p=f.pieces[piece],soon=olSoonCopy((r||olSoonRead(p)).v),L=olSoonPlace(o.pts,f.edge,u0,p,soon.deep),{windows,top}=olSoonLook(soon),door=soon.door,shut=q=>Object.freeze(q);
   return Object.freeze({front,piece,edge:f.edge,u0,w:p.w,h:soon.h||o.h,name:p.name,c:p.c,roof:p.roof,rise:p.rise,windows,top,soon,door,doors:shut([door]),
     out:shut(L.out),at:L.at,of:L.of,block:shut(L.block.map(shut)),fore:shut([1,2].map(i=>shut([door[0]+L.out[0]*i,door[1]+L.out[1]*i]))),has:()=>false});}
+/* half the width of the glass front's one wide bay, its doors in the middle: 1.85, or less where an end of the front is near, for the wall keeps 0.95 there */
+const olSoonBay=s=>{const t=s.of(s.door[0]+0.5,s.door[1]+0.5)[0];return Math.min(1.85,t-0.95,s.w-t-0.95);};
 const SOONNONE=Object.freeze([]),SOONSAT=new WeakMap();
 function olSoons(o){const out=[],W=OLFRONT.shop.w;let ok=true;(o&&Array.isArray(o.fronts)?o.fronts:[]).forEach((f,front)=>{let u=0;(f&&Array.isArray(f.pieces)?f.pieces:[]).forEach((p,piece)=>{const u0=u;u+=p&&typeof p.w==="number"?p.w:0;
     const r=p&&p.kind==="shop"?olSoonRead(p):null;if(!r)return;
