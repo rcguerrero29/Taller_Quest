@@ -361,8 +361,9 @@ const SHOPFRONT=Object.freeze({h:3.3,back:2,abc:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",wid
 /* every letter a sign may be written in, and how many of them a shop walked into has room for on `w` tiles of its front */
 const olSignAbc=()=>[...SHOPFRONT.abc,...Object.keys(SHOPFRONT.marked)],olNameRoom=(w,k)=>Math.max(0,Math.min(SHOPFRONT.most,Math.floor((w-(k||SHOPFRONT).spare)/(k||SHOPFRONT).small+1e-9)));   /* `k` WALKPORT: how much a letter needs beside a painted doorway */
 const FRONTKEYS=Object.freeze(["edge","pieces","trim","upper","urns","tiles"]),FRONTMINH=1.5,PORTALMINH=2,FRONTFIT=1e-6;
-/* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height */
-function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],r3=v=>Math.round(v*1000)/1000;
+/* every fault of an outline's fronts, once its corners are known good: `F` its fronts, `P` its corners, `h` its height; `read` is given what each piece that opens soon
+   was read as (olSoonRead), so whoever keeps it afterwards keeps what was judged */
+function olFrontFaults(F,P,h,say,at,roof,read=new Map()){const n=P.length,hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),seen={},rooms=[],r3=v=>Math.round(v*1000)/1000;
   if(!Array.isArray(F)){say("front",at,"fronts is "+olSay(F)+", and fronts are a list");return;}
   F.forEach((f,k)=>{const fa="front "+k;
     if(!f||typeof f!=="object"||Array.isArray(f)){say("front",at,fa+" is "+olSay(f)+", and a front is an object");return;}
@@ -379,7 +380,7 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
     f.pieces.forEach((p,i)=>{const pa=fa+" piece "+i;
       if(!p||typeof p!=="object"||Array.isArray(p)){say("front",at,pa+" is "+olSay(p)+", and a piece is an object");whole=false;return;}
       if(!Object.prototype.hasOwnProperty.call(OLFRONT,p.kind)){say("front",at,pa+" kind is "+olSay(p.kind)+", and a piece is \"bay\", \"arch\", \"niche\", \"portal\", \"gate\", \"fan\", \"shop\" or \"wall\"");whole=false;return;}
-      const K=OLFRONT[p.kind],an=(/^[aeiou]/.test(p.kind)?"an ":"a ")+p.kind,pick=K.pick||{},word=K.word||[],may=["kind","w"].concat(Object.keys(K.num),K.col,K.flag,Object.keys(pick),word,K.walk?["walk"]:[],K.soon?["soon"]:[]),soon=K.soon?olSoonRead(p):null;
+      const K=OLFRONT[p.kind],an=(/^[aeiou]/.test(p.kind)?"an ":"a ")+p.kind,pick=K.pick||{},word=K.word||[],may=["kind","w"].concat(Object.keys(K.num),K.col,K.flag,Object.keys(pick),word,K.walk?["walk"]:[],K.soon?["soon"]:[]),soon=K.soon?read.has(p)?read.get(p):olSoonRead(p):null;if(soon)read.set(p,soon);
       Object.keys(p).forEach(key=>{if(may.indexOf(key)<0)say("front",at,pa+" says "+JSON.stringify(key)+", which "+an+" does not have");});
       if(typeof p.w!=="number"||!isFinite(p.w)||p.w<K.w[0]||p.w>K.w[1]){say("front",at,pa+" w is "+olSay(p.w)+", and "+an+" is from "+K.w[0]+" to "+K.w[1]+" tiles wide");whole=false;}
       else sum+=p.w;
@@ -410,7 +411,7 @@ function olFrontFaults(F,P,h,say,at,roof){const n=P.length,hex=v=>typeof v==="st
         const top=typeof p.rise==="number"?Math.floor((SHOPFRONT.low+SHOPFRONT.climb*p.rise)*100)/100:NaN;   /* the shop's tiles stand this far over the building's roof where its low wall is */
         if(p.walk===undefined&&roof&&roof.kind==="flat"&&typeof roof.wall==="number"&&roof.wall>top)say("front",at,pa+" is a shop whose roof rises "+p.rise+", and the building's low wall, "+roof.wall+" high, would stand through its tiles: "+top+" or less");
         if(p.walk!==undefined)olWalkFaults(P,e,u0,p,h,roof,pa,say,at);
-        else if(olSoonRead(p))olSoonFaults(P,e,u0,p,h,roof,pa,say,at);
+        else if(read.has(p))olSoonFaults(P,e,u0,p,h,roof,pa,say,at,read.get(p));
         if(f.urns===true&&(i===0||i===f.pieces.length-1))say("front",at,fa+" says urns, which stand on the roofline at its two ends, and "+pa+" is a shop, with its own roof there");}
       u0+=w;});
     if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}
@@ -556,27 +557,31 @@ function olWalks(o){const out=[];(Array.isArray(o.fronts)?o.fronts:[]).forEach((
    how deep a room is kept for it, as a shop walked into says it (left out, none: windows only); `awn`, `wood` and, with glass, `board` behind its name,
    colours (#rrggbb). With a flat top the piece says no `rise`. A piece says `walk` or `soon`, never both.
    Read from here and nowhere else, by the rules, the walking and the 3D camera. Held by test/lib/soon.js.
-     olSoonRead(p)       whether the piece says one: null, or {v, flat}, what it says and whether its top is flat; or {odd:true}, where it cannot be read as
-                         plain values of its own. The one reader of a `soon` nobody has checked: it never throws, whatever stands there
+     olSoonRead(p)       whether the piece says one: null, or {v, flat, lent}, a plain copy of what it says, whether its top is flat and a field it only inherits; or
+                         {odd:true}, where it cannot be read as plain values of its own. The one reader of a `soon` nobody has checked: it never throws, whatever stands
+                         there, and reads each value once. The rules and the copy kept at boot go by that one reading, handed on (`more.read` of outlineFaults), so
+                         one that answers otherwise the next time is kept as it was judged
      olSoonFaults(…)     every fault of its fields, as olWalkFaults says a shop's walked into
      olSoonOf(o,…)       one that is known good, as everything after the edge reads it: which front and piece it is, how far along its side (`u0`), its `w`, `h`,
                          `name`, `c`, `roof`, `rise`, `windows`, `top`, its `soon`, its `door`, `doors`, where it lies (olWalkPlace) and `fore`, the two
                          squares before its door. Its `block` goes as deep as its room and the wall behind it, or SHOPFRONT.back
      olSoons(o)          those of a building; none where one of them has a fault. Never among its `shops`, which cut the building and open its floor
      soonsOf(world)      those of a whole world that stands, worked out once */
-const olSoonRead=p=>{try{const d=Object.getOwnPropertyDescriptor(p,"soon");if(!d)return p.soon===undefined?null:{odd:true};const lies=q=>!("value" in q)||!q.enumerable;if(lies(d))return {odd:true};   /* worked out when it is read, or left out of every copy */
-  const v=d.value;if(v===undefined)return null;if(!v||typeof v!=="object"||Array.isArray(v))return {v,flat:false};
-  if(Reflect.ownKeys(v).some(q=>lies(Object.getOwnPropertyDescriptor(v,q))))return {odd:true};
-  return {v,flat:Object.prototype.hasOwnProperty.call(v,"top")&&v.top==="flat"};}catch(e){return {odd:true};}};
+const olSoonPlain=v=>{const list=Array.isArray(v),o=list?[]:Object.create(null);for(const q of Reflect.ownKeys(v)){const d=Object.getOwnPropertyDescriptor(v,q),long=list&&q==="length";
+    if(!d||!("value" in d)||!(d.enumerable||long))return null;if(typeof q==="string")o[q]=d.value;}return o;};   /* what an object or a list says itself, each value read once; null for one worked out when it is read, or left out of every copy */
+const olSoonRead=p=>{try{const d=Object.getOwnPropertyDescriptor(p,"soon");if(!d)return p.soon===undefined?null:{odd:true};if(!("value" in d)||!d.enumerable)return {odd:true};
+  const w=d.value;if(w===undefined)return null;if(!w||typeof w!=="object"||Array.isArray(w))return {v:w,flat:false};
+  const v=olSoonPlain(w);if(!v)return {odd:true};if(Array.isArray(v.door)&&!(v.door=olSoonPlain(v.door)))return {odd:true};
+  return {v,flat:v.top==="flat",lent:SOONKEYS.find(q=>!(q in v)&&w[q]!==undefined)};}catch(e){return {odd:true};}};
 const olSoonLook=k=>({windows:k.windows===undefined?"arches":k.windows,top:k.top===undefined?"tiles":k.top});
 /* where it lies, `deep` what its `soon` says once it is known good, or left out */
 const olSoonPlace=(P,e,u0,p,deep)=>olWalkPlace(P,e,u0,p,deep||SHOPFRONT.back-WALKIN.wall);
-function olSoonFaults(P,e,u0,p,h,roof,pa,say,at){const no=m=>say("front",at,pa+" is a shop that opens soon, and "+m),odd=()=>no("soon cannot be read as it is written: each field is a plain value of its own"),
-    r=olSoonRead(p),show=v=>Array.isArray(v)?"["+olSay(v)+"]":olSay(v),of=L=>"one of "+L.map(v=>JSON.stringify(v)).join(", ");
+function olSoonFaults(P,e,u0,p,h,roof,pa,say,at,r=olSoonRead(p)){const no=m=>say("front",at,pa+" is a shop that opens soon, and "+m),odd=()=>no("soon cannot be read as it is written: each field is a plain value of its own"),
+    show=v=>Array.isArray(v)?"["+olSay(v)+"]":olSay(v),of=L=>"one of "+L.map(v=>JSON.stringify(v)).join(", ");
   if(!r)return;if(r.odd){odd();return;}
   const k=r.v;if(!k||typeof k!=="object"||Array.isArray(k)){try{no("soon is "+show(k)+": it is an object");}catch(q){odd();}return;}
   try{
-    const lent=SOONKEYS.find(q=>k[q]!==undefined&&!Object.prototype.hasOwnProperty.call(k,q));if(lent){no("soon only inherits its "+lent+": each field is its own");return;}
+    if(r.lent){no("soon only inherits its "+r.lent+": each field is its own");return;}
     const NOT=new Map([["label","its label is as wide as its doors, and no front chooses its size"],["wide","its doors are 1 square wide"],["doors","its doors are 1 square wide"],["slant","its label is straight"]]);
     Object.keys(k).forEach(q=>{if(SOONKEYS.indexOf(q)<0)no("soon says "+JSON.stringify(q)+(NOT.has(q)?": "+NOT.get(q):", which it does not have"));});
     const {windows,top}=olSoonLook(k),W=Object.keys(SOONLOOK),known=W.indexOf(windows)>=0,topped=W.some(q=>SOONLOOK[q]===top),look=known?windows:"arches",low=SOONFRONT.low[look],jamb=SOONFRONT.jamb[look];
@@ -598,14 +603,14 @@ function olSoonFaults(P,e,u0,p,h,roof,pa,say,at){const no=m=>say("front",at,pa+"
   }catch(q){odd();}}
 /* a copy of what it says, its known fields and no other, that nothing changes after the edge */
 const olSoonCopy=k=>{const o={};Object.keys(k).forEach(q=>{if(SOONKEYS.indexOf(q)>=0)o[q]=q==="door"?Object.freeze(k.door.slice()):k[q];});return Object.freeze(o);};
-function olSoonOf(o,front,piece,u0){const f=o.fronts[front],p=f.pieces[piece],soon=olSoonCopy(p.soon),L=olSoonPlace(o.pts,f.edge,u0,p,soon.deep),{windows,top}=olSoonLook(soon),door=soon.door,shut=q=>Object.freeze(q);
+function olSoonOf(o,front,piece,u0,r){const f=o.fronts[front],p=f.pieces[piece],soon=olSoonCopy((r||olSoonRead(p)).v),L=olSoonPlace(o.pts,f.edge,u0,p,soon.deep),{windows,top}=olSoonLook(soon),door=soon.door,shut=q=>Object.freeze(q);
   return Object.freeze({front,piece,edge:f.edge,u0,w:p.w,h:soon.h||o.h,name:p.name,c:p.c,roof:p.roof,rise:p.rise,windows,top,soon,door,doors:shut([door]),
     out:shut(L.out),at:L.at,of:L.of,block:shut(L.block.map(shut)),fore:shut([1,2].map(i=>shut([door[0]+L.out[0]*i,door[1]+L.out[1]*i]))),has:()=>false});}
 const SOONNONE=Object.freeze([]),SOONSAT=new WeakMap();
 function olSoons(o){const out=[],W=OLFRONT.shop.w;let ok=true;(o&&Array.isArray(o.fronts)?o.fronts:[]).forEach((f,front)=>{let u=0;(f&&Array.isArray(f.pieces)?f.pieces:[]).forEach((p,piece)=>{const u0=u;u+=p&&typeof p.w==="number"?p.w:0;
-    if(!p||p.kind!=="shop"||!olSoonRead(p))return;
+    const r=p&&p.kind==="shop"?olSoonRead(p):null;if(!r)return;
     if(p.walk!==undefined||!(p.w>=W[0]&&p.w<=W[1])||!isFinite(u0)||!Array.isArray(o.pts)||!o.pts[f.edge]){ok=false;return;}
-    olSoonFaults(o.pts,f.edge,u0,p,o.h,o.roof,"",()=>{ok=false;},"");if(ok)out.push(olSoonOf(o,front,piece,u0));});});return ok?out:[];}
+    olSoonFaults(o.pts,f.edge,u0,p,o.h,o.roof,"",()=>{ok=false;},"",r);if(ok)out.push(olSoonOf(o,front,piece,u0,r));});});return ok?out:[];}
 function soonsOf(id){const L=OUTL[id];if(!Array.isArray(L))return SOONNONE;let r=SOONSAT.get(L);if(!r){r=[].concat(...L.map(olSoons));r=r.length?Object.freeze(r):SOONNONE;SOONSAT.set(L,r);}return r;}
 /* THE ROOF, ASKED BY EVERY CAMERA THAT ASKS A BUILDING'S HEIGHT, from these and nowhere else:
    olCap     the colour the flat cameras and the map show its top in: a sloped roof's own colour where it gives one, else the cap
@@ -699,7 +704,7 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
   return out;}
 /* EVERY FAULT IN A DECLARATION, as {rule, msg}: `decl` the OUTLINES a pack wrote, `defs` the worlds' rows as the pack wrote
    them, `places` the tiles the game stands a person on ({world,x,y,why}). Pure: it reads nothing else, so a check can hand it
-   any declaration. The rules, each by its name:
+   any declaration. `more`, which may be left out: {read}, a Map that is given what each piece that opens soon was read as (olSoonRead). The rules, each by its name:
      shape   OUTLINES is not an object of lists, or an outline is not an object      key     an outline says a key it does not have
      world   a world id the pack does not lay                                         colour  wall or cap is not #rrggbb
      height  h is not a number above nought                                           points  fewer than three corners, or one not [x,y] in numbers
@@ -724,7 +729,7 @@ function outlineTiles(pts,W,H){let x0=W,x1=0,y0=H,y1=0;
              a word its sign can write or is too long for it, on a building under SHOPFRONT.h or not SHOPFRONT.back deep behind
              the whole of it, whose room meets another shop's, under a ledge or a low wall its tiles do not clear, or beside urns; a shop that says walk and soon both, or any fault of what
              either says (olWalkFaults, olSoonFaults); or pieces whose widths do not fill their side exactly */
-function outlineFaults(decl,defs,places,people){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
+function outlineFaults(decl,defs,places,people,more){const F=[],say=(rule,at,msg)=>F.push({rule,msg:at+" "+msg});
   const own=(o,k)=>!!o&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k);
   if(decl===undefined)return F;
   if(!decl||typeof decl!=="object"||Array.isArray(decl)){say("shape","OUTLINES","is not an object of worlds");return F;}
@@ -756,7 +761,7 @@ function outlineFaults(decl,defs,places,people){const F=[],say=(rule,at,msg)=>F.
         else if(olTouch(e0,e1,f0,f1)){say("cross",at,"crosses itself (edges "+a+" and "+b+")");ok=false;}}
       if(!ok)return;
       if(kind)olRoofShape(kind,P,say,at,o.roof);
-      const named=F.length;if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof);
+      const named=F.length;if(o.fronts!==undefined)olFrontFaults(o.fronts,P,o.h,say,at,o.roof,more&&more.read);
       const WK=F.length===named?olWalks(o):[];   /* its shops walked into, read only from fronts with no fault: read from a refused one, a keeper that is null stopped the page and a size of 1e9 was counted out square by square (2026-12-25) */
       const T=outlineTiles(P,W,H);
       if(!T.length){say("empty",at,"holds no tile's centre, so nothing would stand there");return;}
@@ -784,7 +789,7 @@ function outlinePlaces(){const o=[],add=(why,w,x,y)=>{if(w!=null&&x!=null&&y!=nu
 /* the outlines that stand, by world (each with the tiles it stamped), and which of them stamped each tile, by world and "x,y";
    and the faults that kept a declaration from standing at all, as outlineFaults found them, for a check to read */
 const OUTL={},OUTLAT={},OUTLBAD=[];
-if(typeof OUTLINES!=="undefined"){const bad=outlineFaults(OUTLINES,WORLD_DEFS,outlinePlaces(),typeof WNPC!=="undefined"?WNPC:undefined);OUTLBAD.push(...bad);
+if(typeof OUTLINES!=="undefined"){const read=new Map(),bad=outlineFaults(OUTLINES,WORLD_DEFS,outlinePlaces(),typeof WNPC!=="undefined"?WNPC:undefined,{read});OUTLBAD.push(...bad);
   if(bad.length)bad.slice(0,12).forEach(f=>mqwarn("outline",f.rule+": "+f.msg,true));
   else Object.keys(OUTLINES).forEach(id=>{const rows=WORLD_DEFS[id],W=rows[0].length,H=rows.length,at=OUTLAT[id]={};
     OUTL[id]=OUTLINES[id].map((o,i)=>{const shops=olWalks(o),room=new Set();
@@ -794,7 +799,7 @@ if(typeof OUTLINES!=="undefined"){const bad=outlineFaults(OUTLINES,WORLD_DEFS,ou
       const s={pts:o.pts.map(p=>p.slice()),wall:o.wall,cap:o.cap,h:o.h,tiles:T};if(o.roof!==undefined)s.roof=Object.assign({},o.roof);
       /* a roof in sections (mq-v359) keeps a copy of each section and its corners, as the fronts keep theirs */
       if(o.roof&&o.roof.kind==="sections")s.roof.sections=o.roof.sections.map(q=>Object.assign({},q,{pts:q.pts.map(p=>p.slice())}));
-      if(o.fronts!==undefined)s.fronts=o.fronts.map(f=>Object.assign({},f,{pieces:f.pieces.map(p=>Object.assign({},p,p.walk===undefined?{}:{walk:olWalkCopy(p.walk)},olSoonRead(p)?{soon:olSoonCopy(p.soon)}:{}))}));
+      if(o.fronts!==undefined)s.fronts=o.fronts.map(f=>Object.assign({},f,{pieces:f.pieces.map(p=>Object.assign({},p,p.walk===undefined?{}:{walk:olWalkCopy(p.walk)},read.has(p)?{soon:olSoonCopy(read.get(p).v)}:{}))}));
       if(shops.length)s.shops=shops;
       return s;});});}
 /* the outline standing on a tile of a world, or null */
