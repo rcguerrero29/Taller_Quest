@@ -506,6 +506,12 @@ if (require.main === module) (async () => {
    out; its back to the street; 0.1 aside; 0.1 lower; lit; none. L2: the two lines swapped; the picture told apart without the theme, by the theme's colour without dark, without its
    words, or by its words run together; painted anew for every label; letters too tall, and too small; no width asked of a line; a mark-up taken out; both lines one colour. K1's are
    at the foot of kept-fronts.js.
+   HOW IT FITS ITS BUILDING, AND THE ROOM KEPT FOR IT. In engine.js: a height nobody says not asked; a front lower than its building let by; a low wall let by; each number of
+   SOONFRONT.clear moved, glass by 0.02, arches by 0.02 and by 0.07 of the rise; the first shop's low wall rule asked too (R2 is red with it); the building's own least height not asked, and
+   asked beside the front's; the room not asked of the building, or asked 2 deep whatever it says (R4 is red with it, as with the next); the roof not asked; no roof let by; a ledge said
+   twice; the ground of two shops 2 deep whatever is said; the first shop's depth rule asked too; a glass front's name by the front and not its board, an arched one's by a board, either's
+   by the first shop's rule; the board 0.25 short of the ends. R3: control characters not asked; new lines and nulls alone; no separators; every letter but plain ones refused. R1's low
+   wall, in engine3d.js: the flat top 0.06 lower, and 0.09 higher; the tiles' rise a fifth less.
    ITS GROUND AND ITS SHUT DOORS (R1's two squares, G1, G2, B1, B2, B3, O1): at the foot of soon-door.js, which asks their plain-node halves.
    And of the check: a sentence dropped from the list. A space moved in the engine's text turns nothing red.
    Not told by it: the leaves drawn in the other order, which is the same drawing. */
