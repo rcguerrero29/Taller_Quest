@@ -1,7 +1,7 @@
 'use strict';
 /* A SHOP WALKED INTO — the check (engine/engine.js, grep "A SHOP WALKED INTO"; engine/engine3d.js, grep "A SHOP WALKED INTO, IN 3D").
    Run alone: `node test/lib/walkin.js [--node] [--index <shell>] [--base <ref>] [--only skeleton,front,doors,inside,near,wear,lamps-paper,doorway | --ready]`; also from
-   test/engine.smoke.js. Sentences 1 to 4 are plain node (--node asks them and the lanes' node halves alone); the rest stand on a
+   test/engine.smoke.js. Sentences 1 to 4 and W8 are plain node (--node asks them and the lanes' node halves alone); the rest stand on a
    page of this check's own, where a small world ("wk") is laid before the engine loads and OUTLINES is declared as a pack does.
 
    1. THE RULES, each red on its own plant and in its own words; the good shop names nothing on any of the four sides, whichever way
@@ -20,6 +20,9 @@
       solid between the camera and him; back on the street every one of them is there again.
    7. OFF, IN A PAGE. The same world with a shop of the old kind lays the base's rows, solid letters and buildings, stands the base's
       scene, and every step from every square is the base's.
+   W8. EACH IS DRAWN AS IT WAS. A shop walked into of every top and every pair of windows the base knows, its doorway one square wide or two, painted or not, is
+      byte for byte the shop the base's engine draws: its building, its front, its roof, its walls, its floor, its things and its doors. A change that means
+      to alter some of them names them in MEANT, and says so aloud.
    And each lane's own, in a file of its own: walkin-front.js (the front and how it opens), walkin-doors.js (the two leaves),
    walkin-inside.js (the room, the furniture, the goods), walkin-near.js (a street of six, 2026-12-25); and each pair of trades' own,
    walkin-wear.js (clothes and bags) and walkin-lamps-paper.js, the same day. A sentence nobody has written yet is told,
@@ -191,6 +194,33 @@ function askBeside(E, B, F, say) { const row = walk => { const o = building(walk
       got[1].forEach((L, i) => { const what = ['its walls, name and goods', 'its panes', 'its lights'][i], mine = got[0][i] || [], A = new Set(mine), Z = new Set(L), gone = L.filter(t => !A.has(t)).length, more = mine.filter(t => !Z.has(t)).length; n += L.length; if (gone || more) F.push(at + 'of the ' + L.length + ' triangles of ' + what + ', ' + gone + ' are not drawn and ' + more + ' are new'); }); }); }
   say.push('a whole shop on either side of one, ' + n + ' triangles the base\'s'); }
 
+/* W8 · the shops walked into, each held to the base's own. The looks are the base's list, since what is kept is what a world has today; which of them has an awning, a taller
+   front and colours of its own goes round, so each top, each pair of windows and each doorway is asked with an awning and without.
+   MEANT: the looks a change means to draw otherwise, by the names below ('tiles, arches, painted'). Each is not asked, and is told; a name that is no look is a fault.
+   Empty it once the base has the change */
+const MEANT = [];
+const DOORWAYS = [['one square', {}], ['two squares', { wide: 2 }], ['painted', { doorway: { c: '#B0302A', mark: 'key' } }], ['painted, two squares', { wide: 2, doorway: { c: '#F1D9A0', mark: 'gate' } }]];
+function looksOf(E) { const L = []; if (!E.WALKLOOK) return L; E.WALKLOOK.top.forEach((top, i) => E.WALKLOOK.windows.forEach((windows, j) => DOORWAYS.forEach(([door, more], k) => { const w = Object.assign({}, WALK, { top, windows }, more), odd = (i + j + k) % 2; if (odd) Object.assign(w, { awn: '#2F6B5E', h: 5.4 }); if (k % 2) Object.assign(w, { floor: '#AA7744', inner: '#F2E8D8', wood: '#5A3A28' });
+  const o = building(w); o.fronts[0].pieces[1].name = odd ? 'SEGUNDA' : 'PRIMERA'; if (i === 1) o.fronts[0].pieces[1].rise = 0.7; L.push([top + ', ' + windows + ', ' + door, turned(o, (i + 2 * j + k) % 4)]); }))); return L; }
+/* everything that is drawn of a building and its shops, piece by piece: what it is called, where it stands, its material and every number of its shape */
+function drawn(E, o) { const { mesh, groups } = stand(E, o), out = []; const go = (m, name) => { const u = m.userData, own = u.building ? 'the building' : u.walkin ? 'the shop' : u.part ? (u.leaf === undefined && name.startsWith(u.part + ' ') ? name : u.part) + (u.thing !== undefined ? ' ' + u.thing : '') + (u.leaf !== undefined ? ' ' + u.leaf : '') : null; name = own || name + (u.glass ? ', its glass' : u.lit ? ', its lights' : ', a part of it');
+    out.push({ name, is: JSON.stringify([m.type, m.visible, m.renderOrder, [...m.matrixWorld.elements], m.material && [m.material.type, m.material.transparent, m.material.opacity, m.material.depthWrite, m.material.vertexColors, m.material.side]]), geo: m.geometry ? ['position', 'normal', 'color'].map(t => m.geometry.attributes[t].array) : [] }); m.children.forEach(c => go(c, name)); };
+  [mesh, ...groups].filter(Boolean).forEach(m => go(m, '')); return out; }
+function askAsBase(E, B, F, say) { const at = 'W8 · the shops walked into: ', L = looksOf(B), names = L.map(l => l[0]); let n = 0, all = 0; const news = new Set();
+  if (!B.WALKLOOK) { say.push('NOT ASKED, the engine at ' + B.label + ' having no shop walked into: whether each is drawn as it was'); return; }
+  MEANT.filter(m => !names.includes(m)).forEach(m => F.push(at + 'MEANT names "' + m + '", and there is no such look: ' + names.join(' / ')));
+  for (const [name, o] of L) { if (MEANT.includes(name)) { say.push('NOT ASKED, a change that is meant: a shop walked into with ' + name + ', drawn as it was'); continue; }
+    const word = notKnown(E, B, o); if (word) { word.forEach(w => news.add(w)); continue; }
+    const bad = [E, B].map(q => q.outlineFaults({ t: [o] }, { t: ROWS }, [])).flat(); if (bad.length) { F.push(at + 'one with ' + name + ' is refused, so nothing was asked of it: ' + bad[0].msg); continue; }
+    const [a, b] = [drawn(E, o), drawn(B, o)], list = d => d.map(p => p.name).join(' / '); n++;
+    for (const p of ['front', 'roof', 'back', 'left', 'right', 'floor', 'doors -1', 'doors 1']) if (!b.some(q => q.name === p && q.geo.length && q.geo[0].length)) F.push(at + 'with ' + name + ', ' + B.label + ' draws no "' + p + '", so it was not asked');
+    if (list(a) !== list(b)) { F.push(at + 'with ' + name + ', it is of other pieces than ' + B.label + ' draws: ' + list(a) + ', and it was ' + list(b)); continue; }
+    const off = []; b.forEach((q, i) => { const p = a[i]; let d = 0, sum = 0; const longer = q.geo.some((g, k) => g.length !== p.geo[k].length); q.geo.forEach((g, k) => { sum += g.length; if (!longer && !Buffer.from(g.buffer, g.byteOffset, g.byteLength).equals(Buffer.from(p.geo[k].buffer, p.geo[k].byteOffset, p.geo[k].byteLength))) for (let j = 0; j < g.length; j++) if (!Object.is(g[j], p.geo[k][j])) d++; }); all += sum;
+      if (longer) off.push(q.name + ' (' + p.geo[0].length / 9 + ' triangles, and it was ' + q.geo[0].length / 9 + ')'); else if (d) off.push(q.name + ' (' + d + ' of its ' + sum + ' numbers)'); else if (p.is !== q.is) off.push(q.name + ' (where it stands, or what it is made of)'); });
+    if (off.length) F.push(at + 'with ' + name + ', it is not drawn as ' + B.label + ' draws it: ' + off.join(', ')); }
+  if (news.size) say.push('NOT ASKED, the engine at ' + B.label + ' not knowing ' + [...news].join(', ') + ': whether the shops walked into that say so are drawn as they were');
+  if (!n && !news.size) F.push(at + 'not one was asked, and that is not a pass'); else say.push(n + ' shops walked into held to the base\'s byte for byte, ' + all + ' numbers of their shapes'); }
+
 /* ── a page of the check's own: `outl` the world's OUTLINES (a list), `more` lines laid before the engine, `engine` another engine's two files ── */
 /* the page's own clock, moved on by hand; and it is noon in it, unless a sentence says another hour: the slanted camera lays an evening over its picture from 18 to 8, and there
    I8 and N8 were red by the hour they were run at (2026-12-25) */
@@ -273,7 +303,7 @@ async function walkinCheck({ browser, file, boot, node, only, ready, base = 'ori
   const game = node || !file || path.resolve(file) === path.join(ROOT, 'index.html');
   let E, B; try { E = loadEngine(fromTree, 'this tree'); } catch (e) { return ['the engine could not be read: ' + e.message]; }
   if (own) { try { B = loadEngine(fromGit(base), base); } catch (e) { F.push('4 · off where nothing asks: today\'s engine (' + base + ') could not be read: ' + String(e.message).split('\n')[0]); }
-    if (game) { askRules(E, F, say); askSquares(E, F); askSquaresWide(E, F); askCut(E, F); if (B) { askOff(E, B, F, say); askBeside(E, B, F, say); } } }
+    if (game) { askRules(E, F, say); askSquares(E, F); askSquaresWide(E, F); askCut(E, F); if (B) { askOff(E, B, F, say); askBeside(E, B, F, say); askAsBase(E, B, F, say); } } }
   if (!game) say.push('NOT ASKED again, being the same whatever page is open: the rules and the shapes, and the pictures of the engine\'s own things');
   if (game) for (const m of lanes) for (const s of m.sentences) { if (!s.node && !s.page) F.push('NOT YET (' + m.lane + '): ' + s.says); else if (s.node) await s.node({ E, F, say, building, WALK, turned, stand }); }
   if (!node && browser) { const ctx = { browser, file, boot, base, lanes, game }; if (own || lanes.some(m => m.sentences.some(s => s.page))) try { await askPage(ctx, F, say); } catch (e) { F.push('the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); }
@@ -296,3 +326,8 @@ else if (require.main === module) (async () => {
   console.log(F.length ? '\n' + F.length + ' thing(s) wrong with a shop walked into.' : 'OK — a shop walked into: refused with any fault, walked in and out of with no change of place, open round him and whole without him, and nothing where no world asks' + (ready ? ' (asked: the skeleton, and each lane that says it is ready)' : only ? ' (asked: ' + only.join(', ') + ')' : '') + '.');
   process.exitCode = F.length ? 1 : 0;
 })();
+
+/* PLANTED for W8, each alone in a copy, each red in its own sentence. In T3WALKF moved by 0.01: `sill`, and `jamb` (every look). How far out a step of the roofline
+   reaches (the looks with steps, alone); how thick a leaf is (the doors, alone); the last digit of the floor's colour (the floor, and only where a shop names none);
+   how high a painted doorway goes (the painted ones, alone); the roof's tiles wider (the tiled ones, alone, by how many triangles); the room 0.01 deeper than it says
+   (its building). A look in MEANT that there is not. And a space moved in the engine's text, or a look named in MEANT, turns nothing red. */
