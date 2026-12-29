@@ -199,9 +199,13 @@ function askBeside(E, B, F, say) { const row = walk => { const o = building(walk
    MEANT: the looks a change means to draw otherwise, by the names below ('tiles, arches, painted'). Each is not asked, and is told; a name that is no look is a fault.
    Empty it once the base has the change */
 const MEANT = [];
+const WIDEST = 'tiles, square, one square, 12 wide';
 const DOORWAYS = [['one square', {}], ['two squares', { wide: 2 }], ['painted', { doorway: { c: '#B0302A', mark: 'key' } }], ['painted, two squares', { wide: 2, doorway: { c: '#F1D9A0', mark: 'gate' } }]];
 function looksOf(E) { const L = []; if (!E.WALKLOOK) return L; E.WALKLOOK.top.forEach((top, i) => E.WALKLOOK.windows.forEach((windows, j) => DOORWAYS.forEach(([door, more], k) => { const w = Object.assign({}, WALK, { top, windows }, more), odd = (i + j + k) % 2; if (odd) Object.assign(w, { awn: '#2F6B5E', h: 5.4 }); if (k % 2) Object.assign(w, { floor: '#AA7744', inner: '#F2E8D8', wood: '#5A3A28' });
-  const o = building(w); o.fronts[0].pieces[1].name = odd ? 'SEGUNDA' : 'PRIMERA'; if (i === 1) o.fronts[0].pieces[1].rise = 0.7; L.push([top + ', ' + windows + ', ' + door, turned(o, (i + 2 * j + k) % 4)]); }))); return L; }
+  const o = building(w); o.fronts[0].pieces[1].name = odd ? 'SEGUNDA' : 'PRIMERA'; if (i === 1) o.fronts[0].pieces[1].rise = 0.7; L.push([top + ', ' + windows + ', ' + door, turned(o, (i + 2 * j + k) % 4)]); })));
+  /* and one 12 wide, its door well to one side, for how many windows there is room for is worked out from the width: the longer stretch, 7.3, takes three square ones of 3.6 at the most and two of 3.7 */
+  { const o = building(Object.assign({}, WALK, { windows: 'square', door: [9, 14] })), p = o.fronts[0].pieces; p[0].w = p[2].w = 1; p[1].w = 12; L.push([WIDEST, turned(o, 1)]); }
+  return L; }
 /* everything that is drawn of a building and its shops, piece by piece: what it is called, where it stands, its material and every number of its shape */
 function drawn(E, o) { const { mesh, groups } = stand(E, o), out = []; const go = (m, name) => { const u = m.userData, own = u.building ? 'the building' : u.walkin ? 'the shop' : u.part ? (u.leaf === undefined && name.startsWith(u.part + ' ') ? name : u.part) + (u.thing !== undefined ? ' ' + u.thing : '') + (u.leaf !== undefined ? ' ' + u.leaf : '') : null; name = own || name + (u.glass ? ', its glass' : u.lit ? ', its lights' : ', a part of it');
     out.push({ name, is: JSON.stringify([m.type, m.visible, m.renderOrder, [...m.matrixWorld.elements], m.material && [m.material.type, m.material.transparent, m.material.opacity, m.material.depthWrite, m.material.vertexColors, m.material.side]]), geo: m.geometry ? ['position', 'normal', 'color'].map(t => m.geometry.attributes[t].array) : [] }); m.children.forEach(c => go(c, name)); };

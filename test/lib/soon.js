@@ -89,6 +89,8 @@ function askRules({ E, F, say }) { const R = 'R1 · the rules: ', L = rules(E), 
 const swept = L => L.map(p => p.map(v => +v.toFixed(6)).join()).sort().join(' ');
 const GOOD = { 'with glass': GLASS, 'with arches': ARCHES, 'with arches, saying what is left out anyway': Object.assign({}, ARCHES, { soon: Object.assign({ windows: 'arches', top: 'tiles', deep: 3, wood: '#223344' }, ARCHES.soon) }), 'with glass, saying only what it must': { kind: 'shop', w: 7.75, name: 'PRIMERA', soon: { door: [12, 14], goods: 'clothes', windows: 'glass', top: 'flat', h: 6 } },
   'with arches, saying only what it must': { kind: 'shop', w: 7.75, rise: 0.6, name: 'SEGUNDA', soon: { door: [12, 14], goods: 'beauty' } } };
+/* a colour is written in small letters or large, as today's rule for a shop's own takes it */
+GOOD['with glass, its colours in small letters'] = Object.assign(clone(GLASS), { c: '#e6bd8e', soon: Object.assign({}, GLASS.soon, { awn: '#3b3835', wood: '#2b2825', board: '#5a2f45' }) });
 /* as near an end as a door may stand: the squares either side of these are refused, in R1 */
 [[GLASS, 10], [GLASS, 13], [ARCHES, 9], [ARCHES, 14]].forEach(([p, x]) => { const q = clone(p); q.soon.door = [x, 14]; GOOD[(p === GLASS ? 'with glass' : 'with arches') + ', its door at ' + x] = q; });
 function askGood({ E, F, say }) { const R = 'R2 · the good ones: ', was0 = F.length; let n = 0;
@@ -129,7 +131,17 @@ function askKept({ E, F, say, base }) { const R = 'R5 · what a pack holds of it
   const keys = o => Object.keys(o).join(), plain = keys(B.OUTL.none[0]); ['g', 'a'].forEach(id => { if (keys(B.OUTL[id][0]) !== plain) F.push(R + 'the building with one keeps ' + keys(B.OUTL[id][0]) + ', and one with a shop of the old kind ' + plain); });
   let O; try { O = booted(fromGit(base), base, { none: [building(null)], w: [building(WALK)] }); } catch (e) { F.push(R + 'the engine at ' + base + ' could not be booted: ' + String(e.message).split('\n')[0]); return; }
   if (!O.OUTL.none || !O.OUTL.w) F.push(R + 'the engine at ' + base + ' stood no building, so none was held to it'); else ['none', 'w'].forEach(id => { if (JSON.stringify(B.OUTL[id]) !== JSON.stringify(O.OUTL[id])) F.push(R + 'a building with ' + (id === 'w' ? 'a shop walked into' : 'a shop of the old kind') + ' is not kept as ' + base + ' keeps it'); });
-  say.push('R5: ' + held + ' fronts kept as they were said at boot, and two buildings with none as ' + base + ' keeps them'); }
+  const n = askOnce(F);
+  say.push('R5: ' + held + ' fronts kept as they were said at boot, two buildings with none as ' + base + ' keeps them, and ' + n + ' that change their answer refused or kept as first read'); }
+/* a `soon` that answers one thing the first `n` times it is read and another after: refused, or kept whole as it answered first, and the page goes on. Changed at each reading in turn, so
+   whichever reading the rules go by, what is kept is the one they went by */
+function askOnce(F) { const R = 'R5 · what a pack holds of it: ', said = JSON.stringify(ARCHES.soon); let n = 0;
+  const turns = (o, key, after, times) => { let k = 0; const now = () => { const a = k++ < times ? o[key] : after; if (a === thrower) thrower(); return a; }; return new Proxy(o, { get: (t, q) => q === key ? now() : t[q], getOwnPropertyDescriptor: (t, q) => q === key ? { value: now(), enumerable: true, configurable: true, writable: true } : Object.getOwnPropertyDescriptor(t, q) }); };
+  const WAYS = [...[['door', null], ['door', [99, 99]], ['door', thrower], ['h', 'tall'], ['h', thrower], ['goods', 'hats']].map(([key, after]) => ['its ' + key + ', then ' + (after === thrower ? 'an error' : JSON.stringify(after)), (p, k) => { p.soon = turns(p.soon, key, after, k); }]),
+    ['the first number of its door, then 99', (p, k) => { p.soon.door = turns(p.soon.door, '0', 99, k); }]];
+  for (const [why, make] of WAYS) for (let k = 1; k <= 30; k++) { const b = fronted(ARCHES); make(b.fronts[0].pieces[1], k); n++; let B; const at = R + 'one that says ' + why + ', changed after ' + k + ' reading' + (k > 1 ? 's' : '') + ', '; try { B = booted(fromTree, 'this tree', { t: [b] }); } catch (e) { F.push(at + 'stops the boot: ' + e.message); break; }
+    if (B.OUTLBAD.length) continue; let was; try { was = JSON.stringify(B.OUTL.t[0].fronts[0].pieces[1].soon); if (B.soonsOf('t').length !== 1) { F.push(at + 'is let by and stands nowhere'); break; } } catch (e) { was = 'an error'; } if (was !== said) { F.push(at + 'is let by and kept as ' + was); break; } }
+  return n; }
 
 /* ── every sentence: its number, its lane, its half ("node", "page" or both), the slice that writes it, what it says; and once it is written, what asks it ── */
 const SENTENCES = [
@@ -161,12 +173,15 @@ const SENTENCES = [
   { id: 'K1', lane: 'label', half: 'node page', slice: 5, says: 'Kept shapes: one building of each look; every field of `soon` changed alone gives a new shape (to be held by test/lib/kept-fronts.js)' },
   { id: 'O1', lane: 'off', half: 'page', slice: 11, says: 'The game\'s own page, this engine and the base\'s: no OUTLINES, no label picture, no extra child, the same scene, flat pictures, steps, dice rolls and lines' }];
 /* the list itself, so a sentence dropped from it is told and not merely no longer asked */
+/* and how many rules are still to be built: lowered on purpose, by hand, with each slice that builds some, so a row dropped is told */
+const LEFT = 9;
 const ALL = 'W8 R1 R2 R3 R4 R5 G1 G2 F1 F2 F3 F4 F5 F6 F7 F8 D1 L1 L2 B1 B2 B3 S1 S2 S3 K1 O1';
 
 /* everything: `only` the lanes asked (left out, all of them), `node` the node half alone, `ready` the written ones alone -> [fault, …] */
 async function soonCheck({ browser, file, boot, node, only, ready, base = 'origin/main' }) {
   const F = [], say = [], later = [], asked = s => !only || only.includes(s.lane), halves = s => s.half.split(' ');
   if (SENTENCES.map(s => s.id).join(' ') !== ALL) F.push('the list of sentences is not the one this check was opened with: ' + SENTENCES.map(s => s.id).join(' ') + ', and it is ' + ALL);
+  if (RULESLATER.length !== LEFT) F.push('the rules still to be built are ' + RULESLATER.length + ', and they are said to be ' + LEFT);
   let E; try { E = loadEngine(fromTree, 'this tree'); } catch (e) { return F.concat('the engine could not be read: ' + e.message); }
   for (const s of SENTENCES.filter(asked)) { if (s.at) { say.push(s.id + ' is held by ' + s.at + ', and is not asked here'); continue; }
     for (const h of halves(s)) { if (!s[h]) later.push('NOT YET (slice ' + s.slice + ', ' + s.lane + ', ' + (h === 'node' ? 'plain node' : 'a page') + '): ' + s.id + ' · ' + s.says);
