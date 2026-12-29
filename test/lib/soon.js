@@ -5,14 +5,14 @@
    work that writes it; two more are held by checks of their own and named there. The words are the sentences' own, so they are not
    said again here.
 
-   A page half needs a browser: `--node` never opens one, and says aloud which it did not ask. The page halves of the label, the ground and the doors are soon-page.js's.
+   A page half needs a browser: `--node` never opens one, and says aloud which it did not ask. The page halves of the label, the ground and the doors are soon-page.js's, and those of what is seen from the walk soon-see.js's.
 
    A SENTENCE NOBODY HAS WRITTEN IS A FAULT, NOT YET, and so is a rule of the table nobody has built: the run is red until there is none,
    so none can be forgotten. `--ready` asks the written ones alone, for the days the front is being built: it says aloud, one by one,
    what is NOT YET and how many, and is red only for what is written and wrong. The build check must run it WITHOUT `--ready`.
    Each rule is asked for its whole message, and that nothing else is named beside it. */
 const path = require('path'), fs = require('fs'), vm = require('vm');
-const walkin = require('./walkin.js'), parts = require('./parts.js'), door = require('./soon-door.js'), beside = require('./soon-beside.js'), page = require('./soon-page.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
+const walkin = require('./walkin.js'), parts = require('./parts.js'), door = require('./soon-door.js'), beside = require('./soon-beside.js'), page = require('./soon-page.js'), far = require('./soon-see.js'), { building, WALK, turned, backward, loadEngine, ROWS, pt, sq, fromTree, fromGit } = walkin, clone = v => JSON.parse(JSON.stringify(v));
 const LANES = ['rules', 'ground', 'front', 'goods', 'label', 'door', 'see', 'off'];
 
 /* ── the check's own two fronts, one of each look, in the middle of the south side of walkin.js's building: 7.75 wide from x 8 to 15.75, the door at (12,14).
@@ -471,8 +471,8 @@ const SENTENCES = [
   { id: 'B1', lane: 'door', half: 'node page', slice: 6, says: 'On foot, by real keys: he stops before the door, the ground does not change, the line shows in each language with the name written right', node: q => door.askBump(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)), page: q => page.askBump(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'B2', lane: 'door', half: 'node page', slice: 6, says: 'Key held for 10 s: one line. Away and back: one more. Riding: the same line and not "get off first"', node: q => door.askOnce(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)), page: q => page.askOnce(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'B3', lane: 'door', half: 'node page', slice: 6, says: 'On a diagonal he never enters a square of the building; sliding past the door is allowed', node: q => door.askDiagonal(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)), page: q => page.askDiagonal(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
-  { id: 'S1', lane: 'see', half: 'page', slice: 9, says: 'The building across the way goes clear before a new front and comes back after, in a world with a shop walked into and in one without; before the first shop it stays as it is today' },
-  { id: 'S2', lane: 'see', half: 'page', slice: 9, says: 'The label is as clear as its building every frame, there and back, in both those worlds' },
+  { id: 'S1', lane: 'see', half: 'page', slice: 9, says: 'The building across the way goes clear before a new front and comes back after, in a world with a shop walked into and in one without; before the first shop it stays as it is today', page: q => far.askAcross(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
+  { id: 'S2', lane: 'see', half: 'page', slice: 9, says: 'The label is as clear as its building every frame, there and back, in both those worlds', page: q => far.askLabel(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) },
   { id: 'S3', lane: 'see', half: 'page', slice: 10, says: 'At the narrowest phone width the project tests, the line with the longest name allowed (19 letters) fits in both languages' },
   { id: 'K1', lane: 'label', half: 'node page', slice: 5, says: 'Kept shapes: one building of each look in START and in a page world; every field of `soon` changed alone gives a new shape', at: 'test/lib/kept-fronts.js' },
   { id: 'O1', lane: 'off', half: 'node page', slice: 11, says: 'The game\'s own page, this engine and the base\'s: no OUTLINES, no label picture, no extra child, the same scene, flat pictures, steps, dice rolls and lines', node: q => door.askOff(Object.assign({ front: fronted, WORDS, GLASS, ARCHES }, q)) }];

@@ -1,0 +1,94 @@
+'use strict';
+/* A SHOP THAT OPENS SOON, SEEN FROM THE WALK — S1 and S2 (test/lib/soon.js asks them where it is given a browser). A page alone: what is asked is what the 3D camera draws.
+   The place: a building with the front looking south; before it the street he walks, by real keys; across the street a long low building between him and the camera, which carries a
+   front of the other look on ITS south side, so its label is before the camera all the while; and, in half the worlds, a shop walked into far off to the south. Each frame of a walk
+   there and back is lived through and drawn as the game does it, and the picture is painted where it is read.
+   HOW MUCH IS LEFT of a building or a label is read off the materials it wears, and in the picture too: how far its points change when it is painted black, beside how far they do
+   when all of it is solid. Where he is before a front, where the camera is and what is in the way are written here by hand. */
+const walkin = require('./walkin.js'), page = require('./soon-page.js'), { building, WALK } = walkin, clone = v => JSON.parse(JSON.stringify(v));
+const WIDE = 40, HIGH = 46, ROWS = Array.from({ length: HIGH }, (_, y) => Array.from({ length: WIDE }, (_, x) => x && y && x < WIDE - 1 && y < HIGH - 1 ? '.' : '#').join(''));
+const wall = w => ({ kind: 'wall', w }), box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+/* across the street, from x0 to x1: its south side at 21.5, a front of `p` on it with its door at (d,21), and east of it plain wall. A lamp-lit bay where there is room for one */
+const across = (p, x0, x1, d) => { const q = clone(p), w0 = d - 4, bay = w0 - x0 > 4; delete q.soon.deep; q.soon.door = [d, 21]; q.soon.h = 4.9;
+  return building(null, { pts: box(x0, 19, x1, 21.5), roof: { kind: 'flat', wall: 0.2 }, fronts: [{ edge: 2, pieces: [wall(x1 - w0 - q.w), q, ...(bay ? [{ kind: 'bay', w: 3, lamp: true, display: 'shoes' }, wall(w0 - x0 - 3)] : [wall(w0 - x0)])].filter(s => s.w > 0) }] }); };
+/* the shop walked into, 25 squares further south than walkin.js has it: nothing he does here is before it */
+const awayShop = () => { const o = building(WALK), W = o.fronts[0].pieces[1].walk; o.pts.forEach(q => { q[1] += 25; }); [W.door, W.keeper, ...W.things.map(t => t.at)].forEach(t => { t[1] += 25; }); return o; };
+/* a shop walked into to the south and a front that opens soon to the north, of one shallow building: with the camera to the north its own building is what he is hidden by */
+const through = p => { const o = building(WALK), W = o.fronts[0].pieces[1].walk, q = clone(p); o.pts = box(5, 8.5, 19, 14.5); W.deep = 3; W.keeper = [10, 12]; W.things = [{ kind: 'counter', at: [9, 13], w: 2 }]; delete q.soon.deep; q.soon.door = [12, 8]; q.soon.h = 4.9; o.fronts.push({ edge: 0, pieces: [wall(3.25), q, wall(3)] }); return o; };
+const NEW = [8, 15.75], EASTMOST = 17;   /* the front asked, from its west end to its east; and the last square east of it that is before it: 2.5 past its end */
+const CLEAR = 0.12, GHOST = 0.68;   /* what is left of a building that has gone clear for a shop, and of any building that hides him */
+
+/* ── in the page ── */
+function inSee() { draw3d(); const R = () => T3.renderer, blds = () => T3.group.children.filter(o => o.userData.building), bld = i => blds().find(o => o.userData.outline === i), tags = b => b.children.filter(k => k.userData.soon);
+  const one = m => !m || !m.visible ? 0 : m.material.transparent ? m.material.opacity : 1, left = b => 1 - (1 - one(b)) * (1 - one(b.userData.coat3));
+  /* one frame lived through and drawn, and not painted */
+  const frame = () => { __live(16); const r = R(), was = r.render; r.render = () => {}; try { if (!draw3d()) throw new Error('the 3D camera gave up: ' + JSON.stringify(T3.errors || '')); } finally { r.render = was; } };
+  const shot = () => { const g = R().getContext(), W = g.drawingBufferWidth, H = g.drawingBufferHeight, a = new Uint8Array(W * H * 4); R().render(T3.scene, T3.cam); g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, a); return a; };
+  /* how far the picture changes, point by point, when `ms` are painted black */
+  const dark = ms => { const a = shot(), was = ms.map(m => m.color.clone()); ms.forEach(m => m.color.set(0)); const b = shot(); ms.forEach((m, i) => m.color.copy(was[i])); const d = new Float32Array(a.length / 4); for (let i = 0; i < d.length; i++) d[i] = Math.abs(a[i * 4] - b[i * 4]) + Math.abs(a[i * 4 + 1] - b[i * 4 + 1]) + Math.abs(a[i * 4 + 2] - b[i * 4 + 2]); return d; };
+  const share = (d, ref) => { let n = 0, p = 0, q = 0; for (let i = 0; i < ref.length; i++) if (ref[i] > 90) { n++; p += d[i]; q += ref[i]; } return { n, a: n ? p / q : null }; };
+  let whole = null; const meshes = () => blds().flatMap(b => [b, ...b.children]), own = m => whole.get(m);
+  /* as they are before he sets out: every building, pane, light and label in its own material */
+  window.__mark = () => { whole = new Map(meshes().map(m => [m, [m.material, m.renderOrder]])); return blds().every(b => left(b) === 1) && meshes().every(m => m.visible && (!m.userData.soon || !m.material.transparent)); };
+  /* as if building `i` were solid: what `f` reads then */
+  const solid = (i, f) => { const b = bld(i), L = [b, ...b.children], was = L.map(m => [m.material, m.renderOrder, m.visible]), C = [b.userData.film3, b.userData.coat3].filter(Boolean), cv = C.map(c => c.visible); L.forEach(m => { [m.material, m.renderOrder] = own(m); m.visible = true; }); C.forEach(c => { c.visible = false; });
+    try { return f(); } finally { L.forEach((m, j) => { [m.material, m.renderOrder, m.visible] = was[j]; }); C.forEach((c, j) => { c.visible = cv[j]; }); } };
+  /* in the picture: how much of building `i`'s label is left, and how much is seen, past building `i`, of building `past` */
+  const label = i => { const k = tags(bld(i))[0]; return share(dark([k.material]), solid(i, () => dark([own(k)[0]]))); };
+  window.__seen = (i, past) => { const b = bld(i), P = bld(past), ms = [...new Set([P, ...P.children].map(m => m.material))], d = dark(ms), C = [b, b.userData.film3, b.userData.coat3].filter(Boolean), v = C.map(c => c.visible); C.forEach(c => { c.visible = false; }); const ref = dark(ms); C.forEach((c, j) => { c.visible = v[j]; }); return share(d, ref); };
+  window.__pose = (w, x, y, q) => { __stand(w, x, y); T3.yaw = q * Math.PI / 2; T3.turn = null; };
+  /* `n` frames, or fewer where `end` is so: of each where he is, how much is left of building `i`, whether it hides him (t3Reveal's own list), and of its labels; and, in the picture, of its first label,
+     wherever the building is on its way and in every `each`th frame beside. `odd`: a pane or a light left on its way when the building is at rest */
+  window.__frames = (n, i, end, each) => { const done = end ? new Function('return ' + end) : () => false, o = []; let last = null; for (let f = 0; f < n; f++) { frame(); const b = bld(i), v = left(b), r = { at: [px, py], v, hid: (T3.near || []).some(p => p.o === b), tags: tags(b).map(one), by: !!b.userData.by }; if (each && (f % each === 0 || (last !== null && Math.abs(v - last) > 1e-6 && f % 3 === 0))) r.seen = label(i); last = v; o.push(r); if (done()) break; } return o; };
+  window.__whole = () => meshes().filter(m => { const k = own(m); return !k || m.material !== k[0] || m.renderOrder !== k[1] || !m.visible; }).map(m => m.userData.building ? 'building ' + m.userData.outline : m.userData.soon ? 'the label of building ' + m.parent.userData.outline : 'the panes and lights of building ' + m.parent.userData.outline).concat(blds().filter(b => ['film3', 'coat3'].some(k => b.userData[k] && b.userData[k].visible)).map(b => 'the film of building ' + b.userData.outline));
+  window.__left = i => left(bld(i)); }
+
+const pc = v => Math.round(100 * v), SHOPS = [[false, 'in a world with no shop walked into'], [true, 'in a world with a shop walked into']];
+/* a key held until `end`, and let go; then rested a while: the frames of both */
+const walk = async (g, d, i, end, each) => { await g.down(d); const a = await g.ev(q => __frames(...q), [900, i, end, each]); await g.up(d); return a.concat(await g.ev(q => __frames(...q), [40, i, null, each && 13])); };
+const lay = (w, L, more) => Object.assign({ w, o: L, rows: ROWS }, more);
+
+/* ── S1 ── */
+const askAcross = a => { const R = 'S1 · the building across the way: ', C = []; let n = 0;
+  for (const [shop, where] of SHOPS) { const far = shop ? [awayShop()] : [];
+    for (const [nm, p, q] of [['with glass', a.GLASS, a.ARCHES], ['with arches', a.ARCHES, a.GLASS]]) C.push(lay('', [a.front(p), across(q, 5, 24, 16), building(null, { pts: box(1, 15, 6, 18), fronts: [] }), ...far], { at: 'before a new front ' + nm + ', ' + where, kind: 'new' }));
+    C.push(lay('', [a.front(a.GLASS), across(a.ARCHES, 5, 14, 9), ...far], { at: 'before the east end of a new front, ' + where + ', where it stands before the west end alone', kind: 'part' }));
+    C.push(lay('', [building(null), across(a.GLASS, 5, 24, 16), ...far], { at: 'before the first shop, ' + where, kind: 'first' })); }
+  C.forEach((c, i) => { c.w = i ? 'sf' + i : 'wk'; });
+  return page.withPage(a, R, C, false, async g => { const { F, say } = a; await g.ev(inSee); let most = 0;
+    for (const c of C) { const at = R + c.at + ': ', no = m => F.push(at + m); n++; await g.ev(w => __pose(w, 30, 18, 0), c.w); const rest = await g.ev(() => __frames(30, 1)); if (rest[29].v !== 1 || !await g.ev(() => __mark())) { no('it is not whole when he is far off, so nothing was asked'); continue; }
+      const go = await walk(g, 'left', 1, 'px<=' + (c.kind === 'part' ? 15 : 12)), stood = go[go.length - 1], x = stood.at[0], back = x === (c.kind === 'part' ? 15 : 12) && await g.ev(() => __seen(1, 0)), home = await walk(g, 'right', 1, 'px>=30'), end = home[home.length - 1], all = go.concat(home);
+      if (!back) { no('he came no further than (' + stood.at + ')'); continue; } if (end.at[0] !== 30) { no('he came back no further than (' + end.at + ')'); continue; } if (back.n < 500) { no('there is nothing to see of the front past it (' + back.n + ' points), so nothing was asked'); continue; }
+      /* by degrees, but for the one change any building makes at once: from whole to the glass of what hides him, and back */
+      const jump = all.findIndex((r, i) => i && Math.abs(r.v - all[i - 1].v) > 0.1 && !(Math.abs(Math.max(r.v, all[i - 1].v) - 1) < 1e-6 && Math.abs(Math.min(r.v, all[i - 1].v) - GHOST) < 1e-6)); if (jump > 0) no('at (' + all[jump].at + ') what is left of it goes from ' + pc(all[jump - 1].v) + ' to ' + pc(all[jump].v) + ' in a hundred in one frame');
+      if (c.kind === 'first') { const wrong = all.find(r => Math.abs(r.v - (r.hid ? GHOST : 1)) > 1e-6); if (wrong) no('at (' + wrong.at + ') ' + pc(wrong.v) + ' in a hundred of it is left, and before the first shop it stays as it is today: ' + (wrong.hid ? 'the glass of whatever hides him, ' + pc(GHOST) : 'whole')); if (!all.some(r => r.hid)) no('it never stood between him and the camera, so nothing was asked'); }
+      else { if (Math.abs(stood.v - CLEAR) > 0.005) no('he stands at (' + stood.at + ') before the front, and ' + pc(stood.v) + ' in a hundred of it is left: it goes clear, to ' + pc(CLEAR)); if (back.a < 0.8) no('from (' + stood.at + ') ' + pc(back.a) + ' in a hundred of the front is seen through it, and it is 80 or more'); most = Math.max(most, 1 - back.a);
+        /* the whole time he is before it, but for the quarter of a second it takes; and nowhere else */
+        let k = 0; const late = all.find(r => { k = r.at[0] <= EASTMOST ? k + 1 : 0; return k > 18 && r.v > CLEAR + 0.005; }); if (late && Math.abs(stood.v - CLEAR) <= 0.005) no('at (' + late.at + '), before the front, ' + pc(late.v) + ' in a hundred of it is left');
+        let e = 0; const early = all.find(r => { e = r.at[0] > EASTMOST + 1 ? e + 1 : 0; return e > 18 && Math.abs(r.v - (r.hid ? GHOST : 1)) > 1e-6; }); if (early) no('at (' + early.at + '), before no front, ' + pc(early.v) + ' in a hundred of it is left, and it is any building again');
+        if (c.kind === 'part' && all.some(r => r.hid)) no('it hides him, and it was to hide the front alone'); if (c.kind === 'new' && !home.some(r => Math.abs(r.v - GHOST) < 1e-6)) no('on his way back it is never the glass of whatever hides him, so its coming back was not all asked');
+        /* set down there from far off he finds it clear, and back again whole */
+        await g.ev(([w, x]) => __pose(w, x, 18, 0), [c.w, x]); const down = await g.ev(() => __frames(2, 1)); if (Math.abs(down[1].v - CLEAR) > 0.005) no('set down before the front from far off, he finds ' + pc(down[1].v) + ' in a hundred of it left'); await g.ev(w => { __pose(w, 30, 18, 0); __frames(2, 1); }, c.w); }
+      const odd = await g.ev(() => __whole()); if (end.v !== 1 || odd.length) no('when he has gone on, not all is as it was: ' + (odd.join(', ') || pc(end.v) + ' in a hundred of it is left'));
+      /* the camera along the street: what stands at his side is no way across, and is any building */
+      if (c.kind === 'new') { await g.ev(w => __pose(w, 9, 17, 3), c.w); const side = (await g.ev(() => __frames(30, 2)))[29]; if (!side.hid) no('the building at his side does not hide him from a camera along the street, so nothing was asked of one'); else if (Math.abs(side.v - GHOST) > 1e-6) no('with the camera along the street ' + pc(side.v) + ' in a hundred of the building at his side is left, and it is glass as whatever hides him, ' + pc(GHOST)); } }
+    say.push('S1: past the building across at most ' + pc(most) + ' in a hundred of a new front is lost'); return n + ' walks there and back'; }); };
+
+/* ── S2 ── */
+const askLabel = a => { const R = 'S2 · its label and its building: ', C = [];
+  for (const [shop, where] of SHOPS) for (const [nm, p, q] of [['of glass', a.ARCHES, a.GLASS], ['of arches', a.GLASS, a.ARCHES]]) C.push(lay('', [a.front(p), across(q, 5, 24, 16), ...(shop ? [awayShop()] : [])], { at: 'on a front ' + nm + ' across the way, ' + where, i: 1, from: [30, 18, 0], legs: [['left', 'px<=12'], ['right', 'px>=30']] }));
+  for (const [nm, p] of [['of glass', a.GLASS], ['of arches', a.ARCHES]]) C.push(lay('', [through(p)], { at: 'on a front ' + nm + ' behind a shop he walks into, the camera on its side', i: 0, from: [12, 24, 2], legs: [['down', 'py<=12'], ['up', 'py>=24']] }));
+  C.forEach((c, i) => { c.w = i ? 'sf' + i : 'wk'; });
+  return page.withPage(a, R, C, false, async g => { const { F, say } = a; await g.ev(inSee); let n = 0, m = 0, worst = 0;
+    for (const c of C) { const at = R + c.at + ': ', no = s => F.push(at + s); await g.ev(q => __pose(...q), [c.w, ...c.from]); await g.ev(i => __frames(30, i), c.i); if (!await g.ev(() => __mark())) { no('it is not whole when he is far off, so nothing was asked'); continue; }
+      const all = []; for (const [d, end] of c.legs) all.push(...await walk(g, d, c.i, end, 40)); n += all.length; const last = all[all.length - 1]; if (String(last.at) !== String(c.from.slice(0, 2))) { no('he did not come back: he is at (' + last.at + ')'); continue; }
+      if (all.some(r => r.tags.length !== 1)) { no('the building carries ' + all[0].tags.length + ' labels'); continue; }
+      const off = all.filter(r => Math.abs(r.tags[0] - r.v) > 0.005); if (off.length) { const r = off.reduce((p, q) => Math.abs(q.tags[0] - q.v) > Math.abs(p.tags[0] - p.v) ? q : p); no('at (' + r.at + ') ' + pc(r.tags[0]) + ' in a hundred of the label is left and ' + pc(r.v) + ' of its building (' + off.length + ' of ' + all.length + ' frames)'); }
+      /* and in the picture: on its way too, where the camera has the label before it all the while (behind a shop walked into it has it only once he is well inside) */
+      const seen = all.filter(r => r.seen && r.seen.n >= 60), way = seen.filter(r => r.v < 0.995 && Math.abs(r.v - GHOST) > 0.005 && r.v > CLEAR + 0.005), wrong = seen.filter(r => Math.abs(r.seen.a - r.v) > 0.05); m += seen.length; seen.forEach(r => { worst = Math.max(worst, Math.abs(r.seen.a - r.v)); });
+      if (wrong.length) no('at (' + wrong[0].at + ') the picture shows ' + pc(wrong[0].seen.a) + ' in a hundred of the label, and ' + pc(wrong[0].v) + ' of its building is left (' + wrong.length + ' of ' + seen.length + ' pictures)');
+      if ((c.i && way.length < 4) || !seen.some(r => Math.abs(r.v - CLEAR) < 0.005)) no('the label was in the picture ' + way.length + ' times while its building was on its way' + (seen.some(r => Math.abs(r.v - CLEAR) < 0.005) ? '' : ', and never when it was clear') + ', so too little was asked');
+      if (!all.some(r => Math.abs(r.v - CLEAR) < 0.005)) no('its building never goes clear, so the label was not asked to'); const odd = await g.ev(() => __whole()); if (last.v !== 1 || odd.length) no('when he has gone on, not all is as it was: ' + (odd.join(', ') || pc(last.v) + ' in a hundred is left')); }
+    say.push('S2: ' + m + ' pictures of the label, at most ' + (100 * worst).toFixed(1) + ' in a hundred from its building'); return C.length + ' labels through ' + n + ' frames'; }); };
+
+module.exports = { askAcross, askLabel };

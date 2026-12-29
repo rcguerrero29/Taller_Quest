@@ -32,12 +32,12 @@ function inSoon() {
 /* the page of one sentence. What it says when it cannot be had, or when it throws, is said in that sentence's name */
 async function withPage(a, R, cases, walls, f) {
   const { F, say, browser, file, boot } = a; if (file && path.resolve(file) !== path.join(parts.ROOT, 'index.html')) { say.push('NOT ASKED, being asked with the game\'s own page alone: ' + R.slice(0, 2) + ' in a page'); return; }
-  const t0 = Date.now(), was = F.length, laid = {}; cases.forEach((c, i) => { if (i) laid[c.w] = c.o; if (walls) laid[c.v] = plain(c.o); });
-  const more = 'const DIAGTAKE=["player","motorbike"];const BIKEAT={world:"wk",x:3,y:3,turn:0};const OPENSOON=' + sh(a.WORDS) + ';' + Object.entries(laid).map(([w, o]) => 'WORLD_DEFS.' + w + '=' + sh(ROWS) + ';OUTLINES.' + w + '=' + sh([o]) + ';').join('') + '\n';
+  const t0 = Date.now(), was = F.length, laid = {}; cases.forEach((c, i) => { if (i || c.rows) laid[c.w] = c; if (walls) laid[c.v] = { o: plain(c.o) }; });   /* `rows`: a place of its own size */
+  const more = 'const DIAGTAKE=["player","motorbike"];const BIKEAT={world:"wk",x:3,y:3,turn:0};const OPENSOON=' + sh(a.WORDS) + ';' + Object.entries(laid).map(([w, c]) => 'WORLD_DEFS.' + w + '=' + sh(c.rows || ROWS) + ';OUTLINES.' + w + '=' + sh([c.o].flat()) + ';').join('') + '\n';
   /* a page that throws while it starts is not waited for, and what it threw is what is told */
   let g, pp, threw; const stop = new Promise((_, no) => { threw = e => { stop.first = stop.first || e.message; no(e); }; }); stop.catch(() => {}); const start = p => { const up = boot(p); up.catch(() => {}); return Promise.race([stop, up]); };
   const own = { newPage: async o => { pp = await browser.newPage(o); pp.on('pageerror', e => threw(e)); return pp; } };
-  try { g = await walkin.openPage({ browser: own, file, boot: start, outl: [cases[0].o], more }); } catch (e) { if (pp) await pp.close().catch(() => {}); F.push(R + 'the page did not start, so nothing was asked: ' + String(stop.first || e && e.message).split('\n')[0].slice(0, 200)); return; }
+  try { g = await walkin.openPage({ browser: own, file, boot: start, outl: [cases[0].o].flat(), more }); } catch (e) { if (pp) await pp.close().catch(() => {}); F.push(R + 'the page did not start, so nothing was asked: ' + String(stop.first || e && e.message).split('\n')[0].slice(0, 200)); return; }
   try { const ready = await g.ev(ws => { if (typeof camSet !== 'function' || typeof CAMS === 'undefined' || !window.THREE || !CAMS.includes('3d')) return 'the page has no 3D camera'; const no = ws.filter(w => !(OUTL[w] || []).length); return no.length ? 'its worlds are refused at boot: ' + ((OUTLBAD[0] || {}).msg || no.join(', ')) : BIKEPARK.bad.length ? 'its motorbike is refused at boot: ' + BIKEPARK.bad[0].msg : ''; }, ['wk', ...Object.keys(laid)]);
     if (ready) { F.push(R + ready + ', so nothing was asked'); return; } await g.ev(inSoon); const n = await f(Object.assign(g, tools(g, F, R)));
     if (await g.ev(() => T3.fail)) F.push(R + 'the 3D camera gave up'); if (g.err.length) F.push(R + 'the page threw: ' + g.err[0].slice(0, 200)); if (F.length === was) say.push(R.slice(0, 2) + ' in a page: ' + n + ', in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
@@ -127,7 +127,7 @@ const askPaper = a => { const R = 'L2 · its words, in a page: ', two = door.two
   for (const c of C.slice(0, 2)) { await label(c.w, WORDS.label); const v = await g.ev(q => __inView(...q), [c.w, 12, 16, 0]); n++; if (v.n < 400 || v.red[0] < 40 || v.dark[0] < 40) F.push(R + c.nm + ', from two squares before its doors, the label is ' + v.n + ' points of the picture, ' + v.red[0] + ' of them red words and ' + v.dark[0] + ' dark ones: it cannot be read'); else if (!(v.red[1] < v.dark[1])) F.push(R + c.nm + ', in the picture of the game, the red line is not over the dark one (' + v.red[1] + ' and ' + v.dark[1] + ' down the board)'); else a.say.push('L2: ' + c.nm + ' the label is ' + v.size.join(' by ') + ' points in the picture, ' + v.red[0] + ' of red words and ' + v.dark[0] + ' of dark'); }
   return n + ' labels painted and read back'; }); };
 
-module.exports = { askPaper, askGround, askBump, askOnce, askDiagonal };
+module.exports = { withPage, askPaper, askGround, askBump, askOnce, askDiagonal };
 
 /* PLANTED, each alone in a copy outside the repository, each red in its own sentence of the page run. In engine.js:
    B1: soonAt that reads x and y swapped; the name as the sign writes it; one language for all; 2000 ms; the message box never up, up and hidden, up and half off the screen, and its
