@@ -3044,7 +3044,7 @@ function t3SoonLeaves(L,x,w,z,metal){const lw=w/2-0.008,H=2.0,st=0.05;[-1,1].for
     [0.35,1.7].forEach(y=>b(x+k*(w/2-0.013),y,z+0.03,0.02,0.1,0.02,"#8E9294"));});}
 /* the name in raised letters on a flat board, between `y0` and `y1`, as near over `x` as the front's ends `X0` and `X1` leave it */
 function t3SoonName(L,name,x,y0,y1,X0,X1,z,ink,board){const nm=[...String(name)].map(t3Glyph).filter(Boolean);if(!nm.length)return;
-  const b=t3SoonInto(L),up=nm.some(q=>q.marked)?T3MARKS.up/4:0,gw=nm.reduce((t,q)=>t+q.w+1.9,-0.9)/4,lh=Math.min(0.46,(y1-y0-0.1)/(1.62+up),(X1-X0-0.8)/gw),bh=lh*(1.62+up);if(!(lh>0))return;
+  const b=t3SoonInto(L),up=nm.some(q=>q.marked)?T3MARKS.up/4:0,gw=nm.reduce((t,q)=>t+q.w+1.9,-0.9)/4,lh=Math.min(0.46,(y1-y0-0.1)/(1.62+up),(olSoonBoard(X1-X0)-0.46)/gw),bh=lh*(1.62+up);if(!(lh>0))return;
   const g=lh/4,tw=gw*lh,bw=tw+0.46,cx=Math.max(X0+0.15+bw/2,Math.min(X1-0.15-bw/2,x)),yc=y0+0.05+bh/2+(y1-y0-0.1-bh)*0.4,yb=yc-bh/2+lh*0.31,zb=z+0.045;b(cx,yc,z+0.02,bw,bh,0.05,board);
   let u=cx-tw/2+g/2;nm.forEach(ch=>{ch.S.forEach(([S,th])=>{const sk=g*th,Q=S.map(([p,q])=>[u+p*g,yb+q*g]);Q.forEach(([X,Y],i)=>{L.push({s:"cyl",r:sk/2,h:0.045,x:X,y:Y,z:zb+0.022,rx:Math.PI/2,c:ink,sign:1});if(!i)return;const [P,q]=Q[i-1],l=Math.hypot(X-P,Y-q),rz=Math.atan2(Y-q,X-P);
       b((X+P)/2,(Y+q)/2,zb+0.022,l,sk,0.045,ink,{rz,sign:1});b((X+P)/2+g*0.24,(Y+q)/2-g*0.3,zb+0.002,l+sk*0.8,sk,0.004,shadeHex(board,-0.5),{rz});});});u+=(ch.w+1.9)*g;});}

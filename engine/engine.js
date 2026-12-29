@@ -390,7 +390,7 @@ function olFrontFaults(F,P,h,say,at,roof,read=new Map()){const n=P.length,hex=v=
       K.col.forEach(key=>{if(p[key]!==undefined&&!hex(p[key]))say("front",at,pa+" "+key+" is "+olSay(p[key])+", not #rrggbb");});
       K.flag.forEach(key=>{if(p[key]!==undefined&&typeof p[key]!=="boolean")say("front",at,pa+" "+key+" is "+olSay(p[key])+", and it is true or false");});
       Object.keys(pick).forEach(key=>{if(p[key]!==undefined&&pick[key].indexOf(p[key])<0)say("front",at,pa+" "+key+" is "+olSay(p[key])+", and "+an+"'s "+key+" is one of "+pick[key].map(v=>JSON.stringify(v)).join(", "));});
-      word.forEach(key=>{const v=p[key],odd=typeof v==="string"?[...v].find(q=>olSignAbc().indexOf(q)<0):undefined,max=p.walk!==undefined?olNameRoom(p.w):Math.floor((p.w-SHOPFRONT.side)/SHOPFRONT.wide+1e-9);
+      word.forEach(key=>{const v=p[key],odd=typeof v==="string"?[...v].find(q=>olSignAbc().indexOf(q)<0):undefined,max=p.walk!==undefined?olNameRoom(p.w):soon?olNameRoom(soon.v&&soon.v.windows==="glass"?olSoonBoard(p.w):p.w):Math.floor((p.w-SHOPFRONT.side)/SHOPFRONT.wide+1e-9);
         if(typeof v!=="string"||!v.length)say("front",at,pa+" "+key+" is "+olSay(v)+", and "+an+"'s "+key+" is a word in capitals");
         else if(odd!==undefined)say("front",at,pa+" "+key+" holds "+JSON.stringify(odd)+", and the sign has a shape for "+olSignAbc().join(", ")+" and no other");
         else if(v.length>max)say("front",at,pa+" "+key+" is "+v.length+" letters long, and "+an+" "+p.w+" tiles wide has room for "+max);});
@@ -398,20 +398,20 @@ function olFrontFaults(F,P,h,say,at,roof,read=new Map()){const n=P.length,hex=v=
       const mh=p.kind==="portal"?PORTALMINH:FRONTMINH;
       if(p.kind!=="wall"&&p.kind!=="shop"&&typeof h==="number"&&isFinite(h)&&h<mh)say("front",at,pa+" is "+(p.kind==="arch"||p.kind==="niche"?an+", which is one tall storey":p.kind==="portal"?"a portal, which rises through both storeys":"a "+p.kind+", which has two storeys")+", and the building is "+h+" tiles tall: it needs "+mh+" or more");});
     /* a shop: a building tall enough for it, and deep enough behind it for its room */
-    let u0=0;f.pieces.forEach((p,i)=>{const w=p&&typeof p.w==="number"&&isFinite(p.w)?p.w:0;if(p&&p.kind==="shop"&&whole){const pa=fa+" piece "+i;
-        if(typeof h==="number"&&isFinite(h)&&h<SHOPFRONT.h)say("front",at,pa+" is a shop, with its name over its arches, and the building is "+h+" tiles tall: it needs "+SHOPFRONT.h+" or more");
+    let u0=0;f.pieces.forEach((p,i)=>{const w=p&&typeof p.w==="number"&&isFinite(p.w)?p.w:0;if(p&&p.kind==="shop"&&whole){const pa=fa+" piece "+i,soon=read.get(p),kept=soon&&soon.v&&olWalkDeep(soon.v.deep);   /* `kept`: it opens soon and says how deep a room is kept for it */
+        if(typeof h==="number"&&isFinite(h)&&h<SHOPFRONT.h&&!(soon&&(!soon.v||soon.v.h===undefined)))say("front",at,pa+" is a shop, with its name over its arches, and the building is "+h+" tiles tall: it needs "+SHOPFRONT.h+" or more");
         const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,sg=outlineIn(P,(a[0]+b[0])/2+uy*0.01,(a[1]+b[1])/2-ux*0.01,true)?1:-1,
-          back=p.walk===undefined?SHOPFRONT.back:olWalkBack(p.walk),   /* a shop walked into is as deep as it says, its back wall with it (grep "A SHOP WALKED INTO") */
+          back=p.walk===undefined?olWalkBack(soon&&soon.v):olWalkBack(p.walk),   /* a shop walked into is as deep as it says, its back wall with it (grep "A SHOP WALKED INTO"), and so is a room kept for one that opens soon */
           Q=[[0.2,0.05],[w-0.2,0.05],[w-0.2,back-0.01],[0.2,back-0.01]].map(([t,d])=>[a[0]+ux*(u0+t)+sg*uy*d,a[1]+uy*(u0+t)-sg*ux*d]),   /* the ground its room stands on */
           meet=R=>R.some((p,j)=>outlineIn(Q,p[0],p[1],true)||Q.some((q,m)=>olCross(p,R[(j+1)%R.length],q,Q[(m+1)%4]))),room=Q.every(q=>outlineIn(P,q[0],q[1],true))&&!meet(P);
-        if(!room)say("front",at,pa+" is a shop, and the building is not "+back+" tiles deep behind the whole of it: its room would stand out of the back");
+        if(!room&&!kept)say("front",at,pa+" is a shop, and the building is not "+back+" tiles deep behind the whole of it: its room would stand out of the back");
         if(rooms.some(R=>meet(R)||Q.some(q=>outlineIn(R,q[0],q[1],true))))say("front",at,pa+" is a shop, and its room would stand in the room of another shop of this building");
         rooms.push(Q);
         if(roof&&roof.kind==="flat"&&roof.ledge!==undefined)say("front",at,pa+" is a shop, with a roof of its own, and the building's roof says a ledge, which would run across it");
         const top=typeof p.rise==="number"?Math.floor((SHOPFRONT.low+SHOPFRONT.climb*p.rise)*100)/100:NaN;   /* the shop's tiles stand this far over the building's roof where its low wall is */
-        if(p.walk===undefined&&roof&&roof.kind==="flat"&&typeof roof.wall==="number"&&roof.wall>top)say("front",at,pa+" is a shop whose roof rises "+p.rise+", and the building's low wall, "+roof.wall+" high, would stand through its tiles: "+top+" or less");
+        if(p.walk===undefined&&!soon&&roof&&roof.kind==="flat"&&typeof roof.wall==="number"&&roof.wall>top)say("front",at,pa+" is a shop whose roof rises "+p.rise+", and the building's low wall, "+roof.wall+" high, would stand through its tiles: "+top+" or less");
         if(p.walk!==undefined)olWalkFaults(P,e,u0,p,h,roof,pa,say,at);
-        else if(read.has(p))olSoonFaults(P,e,u0,p,h,roof,pa,say,at,read.get(p));
+        else if(soon)olSoonFaults(P,e,u0,p,h,roof,pa,say,at,soon);
         if(f.urns===true&&(i===0||i===f.pieces.length-1))say("front",at,fa+" says urns, which stand on the roofline at its two ends, and "+pa+" is a shop, with its own roof there");}
       u0+=w;});
     if(whole&&Math.abs(sum-len)>FRONTFIT)say("front",at,fa+" pieces are "+r3(sum)+" tiles wide in all, and side "+e+" is "+r3(len)+" long: they fill it exactly");});}
@@ -458,12 +458,14 @@ const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps"]),windo
    (2026-12-29): 4.3 is the lowest, by tenths, at which its name stands 0.39 tall between the awning and the band; 1.4 the nearest, by tenths, that leaves a
    window a third of a tile wide between its door and its wall (goods fit from 1.25); it reaches 1.4 back, 0.915 out and 0.06 over. The arched front:
    3.8 is the lowest, by tenths, at which a name of capitals stands 0.39 tall under its eave (0.44; 0.36 at 3.7), whatever its roof's rise; 0.6, as a shop walked into has it, holds
-   the pier beside its door from 0.3 up; it reaches 1.4 back, 0.773 out, and 0.266 over its height and its rise together, which is what `over` counts from under tiles */
+   the pier beside its door from 0.3 up; it reaches 1.4 back, 0.773 out, and 0.266 over its height and its rise together, which is what `over` counts from under tiles.
+   `clear` how far over its height the building's low wall may reach before it stands through the front's roof, and how much more for each tile of its rise; measured the same day: over the
+   0.1 that wall takes behind the side, the roof as it is drawn lies 0.006 to 0.053 over that line. `board` how far the board behind a glass front's name stops short of each end of its front, at the least */
 const SOONKEYS=Object.freeze(["door","goods","deep","h","windows","top","awn","wood","board"]);
 const SOONGOODS=Object.freeze(["beauty","clothes"]);
 const SOONLOOK=Object.freeze({arches:"tiles",glass:"flat"});
 const SOONFRONT=Object.freeze({most:WALKIN.h[1],low:Object.freeze({arches:3.8,glass:4.3}),jamb:Object.freeze({arches:WALKIN.jamb,glass:1.4}),line:14,say:100,
-  back:1.4,out:0.92,over:Object.freeze({arches:0.27,glass:0.06})});
+  back:1.4,out:0.92,over:Object.freeze({arches:0.27,glass:0.06}),clear:Object.freeze({arches:Object.freeze([0.09,0.32]),glass:Object.freeze([-0.22,0])}),board:0.17});
 const WALKPORT=Object.freeze({side:0.852,out:0.48,small:0.275,spare:0.3,marks:Object.freeze(["key","stamp","brush","book","hammer","wrench","gate"])});
 /* where along its front the name of a shop walked into goes, from one end to the other, counted from the front's middle: all of it; or, with a painted
    doorway, whose doors have their middle at `x`, the longer of the two stretches beside it */
@@ -558,8 +560,10 @@ function olWalks(o){const out=[];(Array.isArray(o.fronts)?o.fronts:[]).forEach((
      {door:[x,y], goods, windows?, top?, h?, deep?, awn?, wood?, board?}
    `door` the square of the world its doors stand on, the side running through the middle of it, SOONFRONT.jamb clear of the front's ends; `goods` one of
    SOONGOODS; `windows` and `top` its look, a pair of SOONLOOK (left out, "arches" and "tiles"); `h` how tall it is (left out, its building's h); `deep`
-   how deep a room is kept for it, as a shop walked into says it (left out, none: windows only); `awn`, `wood` and, with glass, `board` behind its name,
-   colours (#rrggbb). With a flat top the piece says no `rise`. A piece says `walk` or `soon`, never both.
+   how deep a room is kept for it, as a shop walked into says it (left out, none: windows only), so that `walk` may take the place of `soon` one day: that room lies in the building,
+   under a flat roof with a low wall, clear of any other shop's; `awn`, `wood` and, with glass, `board` behind its name,
+   colours (#rrggbb). The front is SOONFRONT.low tall or more, as tall as its building or taller,
+   and its roof clears the building's low wall (SOONFRONT.clear); its name has the room a shop walked into has, or, with glass, its board's (olSoonBoard). With a flat top the piece says no `rise`. A piece says `walk` or `soon`, never both.
    Read from here and nowhere else, by the rules, the walking and the 3D camera. Held by test/lib/soon.js.
      olSoonRead(p)       whether the piece says one: null, or {v, flat, lent}, a plain copy of what it says, whether its top is flat and a field it only inherits; or
                          {odd:true}, where it cannot be read as plain values of its own. The one reader of a `soon` nobody has checked: it never throws, whatever stands
@@ -596,12 +600,20 @@ function olSoonFaults(P,e,u0,p,h,roof,pa,say,at,r=olSoonRead(p)){const no=m=>say
     if(known&&topped&&SOONLOOK[windows]!==top)no("its windows are "+JSON.stringify(windows)+" and its top "+JSON.stringify(top)+": the two that go together are glass with flat, and arches with tiles");
     if(top==="flat"&&p.rise!==undefined)no("it says rise, and a flat top has none");
     if(k.h!==undefined&&!(typeof k.h==="number"&&k.h>=low&&k.h<=SOONFRONT.most))no("h is "+show(k.h)+": a number of tiles from "+low+" to "+SOONFRONT.most);
+    /* how it fits its building: the front's own height, said or its building's; and the building's low wall, which goes on behind it */
+    const tall=typeof h==="number"&&isFinite(h),own=k.h===undefined,H=own?h:k.h,flat=!!roof&&roof.kind==="flat"&&typeof roof.wall==="number",up=SOONFRONT.clear[look],
+      need=flat&&tall?Math.ceil((h+roof.wall-up[0]-(up[1]?p.rise*up[1]:0))*100-1e-6)/100:NaN;
+    if(tall&&typeof H==="number"&&H>=low&&(own||H<=SOONFRONT.most)){if(H<h)no("its front is "+H+" tall, and its building "+h+": it is as tall or taller");
+      else if(H<need)no("the building's low wall, "+roof.wall+" high, would stand through its roof: h of "+need+" or more");}
+    else if(tall&&own)no("its front is "+h+" tall, and with "+look+" it needs "+low+" or more");
     if(k.deep!==undefined&&!olWalkDeep(k.deep))no("deep is "+show(k.deep)+": a number of tiles from "+WALKIN.deep[0]+" to "+WALKIN.deep[1]+", on a half tile");
     ["awn","wood","board"].forEach(q=>{if(k[q]!==undefined&&!(typeof k[q]==="string"&&/^#[0-9a-fA-F]{6}$/.test(k[q])))no(q+" is "+show(k[q])+", not #rrggbb");});
     if(k.board!==undefined&&windows==="arches")no("it says board, which only a glass front has");
-    const a=P[e],b=P[(e+1)%P.length],door=k.door;
+    const a=P[e],b=P[(e+1)%P.length],door=k.door,kept=olWalkDeep(k.deep);
+    if(kept&&!flat&&!(roof&&roof.kind==="flat"))no("its building's roof is not a flat one with a low wall, which its room could be cut from");   /* a flat one with a ledge is refused for every shop */
     if(!olSquare(door)){no("door is "+show(door)+": a square of the world, [x,y] in whole numbers");return;}
     if(a[0]!==b[0]&&a[1]!==b[1]){no("side "+e+" runs along neither x nor y");return;}
+    if(kept&&!olSoonPlace(P,e,u0,p,k.deep).block.every((q,i,B)=>olSegIn(P,q,B[(i+1)%4])))no("its walls would stand out of the building");
     const [t,d]=olSoonPlace(P,e,u0,p).of(door[0]+0.5,door[1]+0.5);   /* asked with no `deep`: where the door is does not hang on it, and one that is out of all measure is never counted out */
     if(Math.abs(d)>1e-9)no("its door ("+door+") is not a square whose middle side "+e+" runs through");
     else if(t-0.5<jamb-1e-9||t+0.5>p.w-jamb+1e-9)no("its door ("+door+") stands nearer than "+jamb+" to the end of its front");
@@ -611,6 +623,8 @@ const olSoonCopy=k=>{const o={};Object.keys(k).forEach(q=>{if(SOONKEYS.indexOf(q
 function olSoonOf(o,front,piece,u0,r){const f=o.fronts[front],p=f.pieces[piece],soon=olSoonCopy((r||olSoonRead(p)).v),L=olSoonPlace(o.pts,f.edge,u0,p,soon.deep),{windows,top}=olSoonLook(soon),door=soon.door,shut=q=>Object.freeze(q);
   return Object.freeze({front,piece,edge:f.edge,u0,w:p.w,h:soon.h||o.h,name:p.name,c:p.c,roof:p.roof,rise:p.rise,windows,top,soon,door,doors:shut([door]),
     out:shut(L.out),at:L.at,of:L.of,block:shut(L.block.map(shut)),fore:shut([1,2].map(i=>shut([door[0]+L.out[0]*i,door[1]+L.out[1]*i]))),has:()=>false});}
+/* the widest the board of a glass front `w` wide may be, which is what its name has room on: read by the rule of its name and by the drawing */
+const olSoonBoard=w=>w-2*SOONFRONT.board;
 /* half the width of the glass front's one wide bay, its doors in the middle: 1.85, or less where an end of the front is near, for the wall keeps 0.95 there */
 const olSoonBay=s=>{const t=s.of(s.door[0]+0.5,s.door[1]+0.5)[0];return Math.min(1.85,t-0.95,s.w-t-0.95);};
 const SOONNONE=Object.freeze([]),SOONSAT=new WeakMap();
@@ -620,9 +634,10 @@ function olSoons(o,read){const out=[],W=OLFRONT.shop.w;let ok=true;(o&&Array.isA
     olSoonFaults(o.pts,f.edge,u0,p,o.h,o.roof,"",()=>{ok=false;},"",r);if(ok)out.push(olSoonOf(o,front,piece,u0,r));});});return ok?out:[];}
 /* THE WORDS OF ALL OF THEM, said once by a game, in its own files: OPENSOON {label:[one line, another], say:{en, es, …}}. `label` is painted on the board across the shut
    doors, top to bottom in this order: capitals of the sign's own letters, numbers and spaces, SOONFRONT.line of them at the most. `say` is one sentence for each language of the
-   game, SOONFRONT.say letters at the most, plain text with {name} where the shop's name goes, or none. The engine holds no such words.
+   game, SOONFRONT.say letters at the most, plain text on one line, with no control character in it and {name} where the shop's name goes, or nowhere. The engine holds no such words.
      olSoonWords(words,langs,say,first)  every fault of them, said once; `first` the building whose front needs them, where the game says none. It answers with the plain copy it
                                          judged, each value read once and shut, which is what the game keeps (SOONWORDS); null where something is wrong. It never throws */
+const SOONMUTE=/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;   /* what a sentence may not hold: a new line or a null, a mark that turns the writing round, and whatever else is there and is not seen */
 function olSoonWords(words,langs,say,first){let ok=true;const no=m=>{ok=false;say("front","OPENSOON",m);},odd=()=>no("cannot be read as it is written: each field is a plain value of its own"),
     show=v=>Array.isArray(v)?"["+olSay(v)+"]":olSay(v),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),is=v=>!!v&&typeof v==="object"&&!Array.isArray(v),
     fits=(t,at,most)=>{const n=t.trim()?t.length:0,good=n>0&&n<=most;if(!good)no(at+" is "+n+" letters long: 1 to "+most);return good;};
@@ -635,7 +650,7 @@ function olSoonWords(words,langs,say,first){let ok=true;const no=m=>{ok=false;sa
     else [0,1].forEach(i=>{const t=lines[i],at="label line "+(i+1),what=": a line is capitals, numbers and spaces";if(typeof t!=="string"){no(at+" is "+show(t)+what);return;}
       const bad=fits(t,at,SOONFRONT.line)?[...t].find(q=>olSignAbc().indexOf(q)<0&&!/^[0-9 ]$/.test(q)):undefined;if(bad!==undefined)no(at+" holds "+JSON.stringify(bad)+what);});
     if(!says)no("say is "+show(S)+": an object, a sentence for each language of this game");
-    else{langs.forEach(l=>{if(!own(says,l))no("say has no words for "+JSON.stringify(l)+", a language of this game");else if(typeof says[l]!=="string")no("say "+l+" is "+show(says[l])+": a sentence in plain words");else fits(says[l],"say "+l,SOONFRONT.say);});
+    else{langs.forEach(l=>{if(!own(says,l))no("say has no words for "+JSON.stringify(l)+", a language of this game");else if(typeof says[l]!=="string")no("say "+l+" is "+show(says[l])+": a sentence in plain words");else if(fits(says[l],"say "+l,SOONFRONT.say)){const c=[...says[l]].find(q=>SOONMUTE.test(q));if(c)no("say "+l+" holds the control character U+"+c.codePointAt(0).toString(16).toUpperCase().padStart(4,"0")+": a sentence is plain words on one line");}});
       Object.keys(says).forEach(l=>{if(langs.indexOf(l)<0)no("say says "+JSON.stringify(l)+", which is no language of this game");});}
     return ok?Object.freeze({label:Object.freeze([lines[0],lines[1]]),say:Object.freeze(Object.assign({},says))}):null;
   }catch(q){odd();return null;}}
