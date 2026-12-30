@@ -208,13 +208,15 @@ function inCount() { camSet('3d'); checkTalk = () => {}; const D = window.Date; 
   window.__count = 0; shot(); c.none = !!kid('count'); c.asked = asked; c.built = T3.builtKey !== key ? 'its key is another' : T3.group !== scene ? 'the scene is another' : front.geometry !== geo || front.parent !== grp ? 'the front is another' : '';
   return out; }
 
-/* everything: `node` the node half alone, `pages` the page alone (test/engine.smoke.js asks so: the node half has a step of its own), `only` the sentences asked by their names (C1 …), `engine` the engine's text read by another reader (a fault planted in it) */
-async function countCheck({ browser, file, boot, node, pages, only, base = 'origin/main', read, quiet }) { const F = [], say = []; let E, B;
+/* everything: `node` the node half alone, `pages` the page alone (test/engine.smoke.js asks so: the node half has a step of its own), `only` the sentences asked by their names (C1 …), `read` the engine's text read by another reader (a fault planted in it),
+   `until` the red a planted fault is asked for: once that line is said the sentence is asked no further, for the self-test wants that line and no other */
+async function countCheck({ browser, file, boot, node, pages, only, base = 'origin/main', read, quiet, until }) { const F = [], say = [], FOUND = {}; let E, B;
+  if (until) F.push = m => { const n = Array.prototype.push.call(F, m); if (until(m)) throw FOUND; return n; };
   try { E = loadEngine(read || fromTree, 'this tree'); } catch (e) { return ['the engine could not be read: ' + String(e.message).split('\n')[0]]; }
   const game = node || !file || path.resolve(file) === path.join(ROOT, 'index.html'), want = sentences.filter(s => !only || only.includes(s.id));
   if (want.some(s => s.id === 'C5') && game && !pages) try { B = loadEngine(fromGit(base), base); } catch (e) { B = null; }
   if (!game) say.push('NOT ASKED again, being the same whatever page is open: the rules, the shapes and the picture');
-  for (const s of want) { if (s.node) { if (game && !pages) try { s.node({ E, B, F, say }); } catch (e) { F.push(s.says.split(':')[0] + ': it could not be asked: ' + String(e && e.message || e).split('\n')[0].slice(0, 200)); } }
+  for (const s of want) { if (s.node) { if (game && !pages) try { s.node({ E, B, F, say }); } catch (e) { if (e === FOUND) break; F.push(s.says.split(':')[0] + ': it could not be asked: ' + String(e && e.message || e).split('\n')[0].slice(0, 200)); } }
     else if (s.page && !node && browser && game) try { await s.page({ F, say, ctx: { browser, file, boot, base } }); } catch (e) { F.push(s.says.split(':')[0] + ': the page stopped the check: ' + String(e && e.message || e).split('\n')[0].slice(0, 200)); } }
   if (say.length && !quiet) console.log('  COUNT-ONLY: a count and a lamp on a front: ' + say.join('; '));
   return F; }
@@ -260,7 +262,7 @@ function selftest(args) { const at = k => (args.includes(k) ? +args[args.indexOf
   return (async () => { const clean = await countCheck({ node: true, base, quiet: true }); if (clean.length) { red++; console.log('FAIL — the engine as it is is red before any fault is planted: ' + clean[0]); }
     for (let i = from; i <= to; i++) { const [what, file, a, b, id, word] = PLANTS[i]; n++; if (!file || a === null) { red++; console.log('FAIL — ' + i + ' ' + what + ': not planted, for it names no text to plant it in'); continue; }
       const src = fromTree(file); if (src.split(a).length !== 2) { red++; console.log('FAIL — ' + i + ' ' + what + ': the text it replaces stands ' + (src.split(a).length - 1) + ' times in ' + file + ', and once is expected'); continue; }
-      let bad; try { bad = await countCheck({ node: true, base, quiet: true, only: [id], read: f => (f === file ? src.replace(a, () => b) : fromTree(f)) }); } catch (e) { bad = ['the check threw: ' + String(e && e.message || e)]; }
+      let bad; try { bad = await countCheck({ node: true, base, quiet: true, only: [id], until: m => m.startsWith(id) && m.includes(word), read: f => (f === file ? src.replace(a, () => b) : fromTree(f)) }); } catch (e) { bad = ['the check threw: ' + String(e && e.message || e)]; }
       const hit = bad.find(m => m.startsWith(id) && m.includes(word)); if (hit) console.log('  ' + i + ' ' + what + ': red — ' + hit.slice(0, 220)); else { red++; console.log('FAIL — ' + i + ' ' + what + ': planted, and no line of ' + id + ' with "' + word + '" went red' + (bad.length ? '; what did: ' + bad[0].slice(0, 200) : '')); } }
     console.log(red ? red + ' FAIL' : 'ok — ' + n + ' planted fault(s), each red for its own reason'); return red ? 1 : 0; })(); }
 
