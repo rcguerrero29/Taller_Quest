@@ -399,7 +399,7 @@ became visible once a second world existed:
 
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
-DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT
+DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT OPENSOON
 TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES TREES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE VISITTAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
@@ -790,6 +790,37 @@ place on the map and its doors ask none of this, and work the same from the firs
 *Who keeps it.* A person laid on `keeper` (`floor:true, still:true`) faces the counter and is offered by Talk from every square along its
 other side. Leave a way round him: a keeper who shuts off a square behind the counter is told at boot, `CRIT map`, as in any room.
 `node test/lib/walkin.js` holds all of it: its rules on their plants, then the front, the doors, the inside, a street of them, and each two trades, each in a file beside it.
+
+**A shop that opens soon** (`soon` on a `shop` piece, and `OPENSOON`, mq-v414) — a shop nobody can walk into yet: goods in its windows, its
+doors shut and a label across them. The front is the 3D camera's alone. It stamps no square of its own: every square of its building stays
+shut, the door's too, and whoever plays and walks up to the doors, in any camera, is told in a sentence that it is not open yet.
+
+```js
+const OUTLINES={yard:[{pts:[[5,14.5],[19,14.5],[19,5],[5,5]],wall:"#D9925A",cap:"#CDC4B2",h:4.2,roof:{kind:"flat",wall:0.3},fronts:[{edge:0,pieces:[
+  {kind:"shop", w:7, rise:0.6, name:"SEGUNDA", c:"#FFE7C6", roof:"#A67B58", soon:{
+    door:[8,14],         // the square its doors stand on; the building's side runs through the middle of this row of squares
+    goods:"clothes",     // or "beauty": one word for all its windows
+    h:4.6 }},            // this front's own height (left out, its building's)
+  {kind:"shop", w:7, name:"PRIMERA", c:"#E6BD8E", soon:{
+    door:[15,14], goods:"beauty", h:4.9,
+    windows:"glass", top:"flat",     // a pair; left out, the other pair, "arches" and "tiles"
+    deep:5.5,            // room kept behind it for the day it opens: 3 to 8, on a half tile; may be left out
+    awn:"#3B3835", wood:"#2B2825", board:"#5A2F45" }}]}]}]};   // colours, each may be left out; `board`, behind the name, with "glass" only
+const OPENSOON={label:["MUY PRONTO","VERY SOON"], say:{en:"{name} is not open yet.", es:"{name} abre muy pronto."}};
+```
+
+`soon` has those nine keys and no other. `OPENSOON` is said once for the whole game, in `config.js` or `maps.js`, and has two: `label`, its two lines, top to bottom, each 1 to
+14 letters of the sign (capitals, the marked ones too), numbers and spaces; and `say`, one sentence of 1 to 100 characters for each language of your
+game and no other, plain text on one line, `{name}` where the shop's name goes. The engine holds no words of its own for either.
+
+Refused at boot, `CRIT outline: front: …`, and nothing stands: `walk` and `soon` on one piece; a front with no `OPENSOON` in the game, or a
+fault in it; `goods`, `windows` or `top` not on its list, or a pair mixed; `rise` with a flat top (under tiles it is asked for, as on any shop); a
+side along neither x nor y, or not through the middle of the door's row; a door nearer than 0.6 to the end of its front, 1.4 with `"glass"`; a front lower than its building, over 6 tall, or
+under 3.8 (4.3 with `"glass"`); a low wall on the building that would stand through the front's roof (the message says the `h` that clears it); a
+building not two deep behind the front, or, with `deep`, one that does not hold that room whole under a flat roof with a low wall; anything but plain
+floor on the two squares before the doors; and, within 0.92 of an inside corner, another shop's front or any piece but plain `wall` on the side that comes out there. The `name`
+has the room it has on a shop walked into, 17 letters on 6 tiles and 19 on 7, and with `"glass"` 16 on 6. A world that says no `soon` has the buildings it had.
+`node test/lib/soon.js` holds it (`--node` for the half that needs no browser).
 
 **Window displays on a bay** (`display`, mq-v331) — a `bay` may say `display`, one of `clothes`, `shoes`, `sport`, `bags`,
 `jewellery` or `cafe`. Its lower window becomes a shallow glass case standing out from the wall, wider than the plain window
