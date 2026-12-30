@@ -443,7 +443,12 @@ async function voice([VS, NET, SAID]) { const R = [], say = m => R.push(m), J = 
   /* a page or a line nobody wrote */
   docOpen('lnlost'); if (!body.textContent.trim() || /undefined|null/.test(body.textContent)) say('a page of lines that are not there shows ' + J(body.textContent)); if (mqLog.filter(e => e.kind === 'lines').length !== 4) say('a page and a line nobody wrote are not each said');
   /* 7b · no sound, and the page says so. The line bread is 11 letters for the voice: 440 ms is the least it can take */
-  window.__hold(true); const pass = window.__pass, starts = window.__starts, ends = window.__ends, st = (id = 'bread') => card(id).querySelector('[role=status]').textContent, busy = (id, i) => bt(id, i).hasAttribute('aria-busy'), kept = () => J([mqLog, Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])]), kept0 = kept();
+  window.__hold(true); const pass = window.__pass, starts = window.__starts, ends = window.__ends, st = (id = 'bread') => card(id).querySelector('[role=status]').textContent, busy = (id, i) => bt(id, i).hasAttribute('aria-busy'),     /* what is kept, to see that a press wrote nothing. These presses last many frames of the game, and in them an animal may be asked its
+       temper for the first time: the game then draws it from the dice and keeps it (personaOf), which is the animal's doing and none of
+       a press's. So the tempers are left out of what is compared, and nothing else is: from the dice 1455457060 an office dog drew his
+       in the middle of these presses and this check called it a press written down. */
+    calm = (k, v) => { if (k !== SK('park')) return v; try { const o = JSON.parse(v); if (!o || typeof o !== 'object' || Array.isArray(o)) return v; delete o.persona; return J(o); } catch (e) { return v; } },
+    keptNow = () => [['the log', J(mqLog)]].concat(Object.keys(localStorage).sort().map(k => [k, calm(k, localStorage.getItem(k))])), kept = () => J(keptNow()), kept00 = keptNow(), kept0 = kept();
   const FLOOR = [...'パンをひとつください。'].length * 40, fresh = () => { document.getElementById('docClose').click(); docOpen('lnfirst'); window.__mute = window.__fails = window.__throws = false; };
   for (const l2 of ['en', 'es']) { lang = l2; const no = SAID[l2], at = 'in ' + l2 + ', ', is = (want, what) => { if (st() !== want) say(at + what + (want ? ' is to be said on the page as ' + J(want) + ', and the page says ' + J(st()) : ' and the page still says ' + J(st()))); };
     for (const i of [0, 1]) { const how = i ? 'the slower line ' : 'the line '; fresh();
@@ -474,7 +479,7 @@ async function voice([VS, NET, SAID]) { const R = [], say = m => R.push(m), J = 
     /* put down while it is waited for: the voice is let go, before the words and after */
     for (const ms of [1000, 4000]) { fresh(); await tick(); window.__mute = true; bt('bread', 0).click(); pass(ms); document.getElementById('docClose').click(); await tick(); if (now()) say(at + 'the page closed ' + ms / 1000 + ' seconds after a press that had brought no sound left the voice waiting to speak'); }
     fresh(); }
-  if (kept() !== kept0) say('a press that brought no sound was written down by the game: ' + kept().slice(-160)); window.__fails = true; lang = 'en'; docOpen('lnfirst'); bt('bread', 0).click(); window.__voices(NET); if (st()) say('the voices went, and the page still says to check the volume and press again'); window.__voices(VS); window.__fails = false;
+  if (kept() !== kept0) { const n = keptNow(), was = new Map(kept00), d = n.filter(e => was.get(e[0]) !== e[1]).map(e => e[0]).concat(kept00.filter(e => !n.some(m => m[0] === e[0])).map(e => e[0] + ' (gone)')); say('a press that brought no sound was written down by the game, under ' + J(d) + ': ' + kept().slice(-160)); } window.__fails = true; lang = 'en'; docOpen('lnfirst'); bt('bread', 0).click(); window.__voices(NET); if (st()) say('the voices went, and the page still says to check the volume and press again'); window.__voices(VS); window.__fails = false;
   document.getElementById('docClose').click(); window.__hold(false);
   window.__lnsaid = spoken().length; return R; }
 
@@ -590,4 +595,8 @@ if (require.main === module) (async () => {
    button to a line's pieces, or one of the two files that come with it, where 4a, 5 and 9 ask for none; with the table set aside by
    its name on this check's pages, green, and the same 48 looks and 74 lines measured as before. Then the table declared with another
    word than `const`, which the setting aside does not read: red, the same 62, so a pack this misses is told and never passed. Then no
-   table at all and the file for a line's pieces loaded all the same: red. */
+   table at all and the file for a line's pieces loaded all the same: red.
+   PLANTED AGAIN (2026-12-30, 7b, what is kept across the presses). Red first with this check as it was, from the dice 1455457060: an animal
+   drew its temper while the presses were made, and the check said a press had been written down. With the tempers left out of what is
+   compared, green from the same dice. Then, each alone in a copy outside the repository, a press that brought no sound made to write: an
+   entry of its own; and a word beside the tempers, in the entry that holds them. Each red, and each names the entry. */
