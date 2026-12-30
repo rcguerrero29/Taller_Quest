@@ -17,6 +17,10 @@ const awayShop = () => { const o = building(WALK), W = o.fronts[0].pieces[1].wal
 const through = p => { const o = building(WALK), W = o.fronts[0].pieces[1].walk, q = clone(p); o.pts = box(5, 8.5, 19, 14.5); W.deep = 3; W.keeper = [10, 12]; W.things = [{ kind: 'counter', at: [9, 13], w: 2 }]; delete q.soon.deep; q.soon.door = [12, 8]; q.soon.h = 4.9; o.fronts.push({ edge: 0, pieces: [wall(3.25), q, wall(3)] }); return o; };
 /* a front on a building that comes round the street and stands across the way from it itself: a building is no way across to its own front */
 const round = (a, p) => Object.assign(a.front(p), { pts: [[5, 4], [28, 4], [28, 21.5], [5, 21.5], [5, 19], [24, 19], [24, 14.5], [5, 14.5]], fronts: [{ edge: 6, pieces: [wall(8.25), clone(p), wall(3)] }] });
+/* the same place seen from the other side: what looks south looks north, and the street, the camera and all that stands there are over against where they were. East and west stay */
+const facing = o => { const q = clone(o); q.pts = q.pts.map(([x, y]) => [x, HIGH - y]); q.fronts.forEach(f => f.pieces.forEach(p => { if (p.soon) p.soon.door = [p.soon.door[0], HIGH - 1 - p.soon.door[1]]; })); return q; };
+/* one more front on the other side of a building, listed before the one it has: what is asked of a place is asked of every front in it, and not of the first */
+const second = (o, p) => { const q = clone(p), b = clone(o); delete q.soon.deep; q.soon.door = [12, 3]; b.pts = b.pts.map(([x, y]) => [x, y === 5 ? 3.5 : y]); b.fronts.forEach(f => f.pieces.forEach(s => { if (s.soon) delete s.soon.deep; })); b.fronts.unshift({ edge: 0, pieces: [wall(3.25), q, wall(3)] }); return b; };
 const EASTMOST = 17;   /* the front asked ends at 15.75, and this is the last square east of it that is before it: 2.5 past its end */
 const CLEAR = 0.12, GHOST = 0.68;   /* what is left of a building that has gone clear for a shop, and of any building that hides him */
 
@@ -36,7 +40,9 @@ function inSee() { draw3d(); const R = () => T3.renderer, blds = () => T3.group.
   const solid = (i, f) => { const b = bld(i), L = [b, ...b.children], was = L.map(m => [m.material, m.renderOrder, m.visible]), C = [b.userData.film3, b.userData.coat3].filter(Boolean), cv = C.map(c => c.visible); L.forEach(m => { [m.material, m.renderOrder] = own(m); m.visible = true; }); C.forEach(c => { c.visible = false; });
     try { return f(); } finally { L.forEach((m, j) => { [m.material, m.renderOrder, m.visible] = was[j]; }); C.forEach((c, j) => { c.visible = cv[j]; }); } };
   /* in the picture: how much of building `i`'s label is left, and how much is seen, past building `i`, of building `past` */
-  const label = i => { const k = tags(bld(i))[0]; return share(dark([k.material]), solid(i, () => dark([own(k)[0]]))); };
+  const label = i => { const b = bld(i), k = tags(b)[0], ref = solid(i, () => dark([own(k)[0]])), o = share(dark([k.material]), ref), film = b.userData.film3;
+    /* and, while it is one film and nothing else, how much of the building's own colour is seen under its label: any at all, and one sees less through the label than through the wall beside it */
+    if (film && film.visible && !b.userData.coat3.visible) o.under = share(dark([b.material]), ref).a; return o; };
   window.__seen = (i, past) => { const b = bld(i), P = bld(past), ms = [...new Set([P, ...P.children].map(m => m.material))], d = dark(ms), C = [b, b.userData.film3, b.userData.coat3].filter(Boolean), v = C.map(c => c.visible); C.forEach(c => { c.visible = false; }); const ref = dark(ms); C.forEach((c, j) => { c.visible = v[j]; }); return share(d, ref); };
   /* in the picture, with building `j` between them and the camera: how much is left of building `i`'s label, and of building `i`, beside what they are when `j` is away and they are solid */
   window.__behind = (i, j) => { const b = bld(i), k = tags(b)[0], n = bld(j), C = [n, n.userData.film3, n.userData.coat3].filter(Boolean), away = f => { const v = C.map(c => c.visible); C.forEach(c => { c.visible = false; }); try { return f(); } finally { C.forEach((c, q) => { c.visible = v[q]; }); } };
@@ -63,13 +69,14 @@ const askAcross = a => { const R = 'S1 · the building across the way: ', C = []
     for (const [nm, p, q] of [['with glass', a.GLASS, a.ARCHES], ['with arches', a.ARCHES, a.GLASS]]) C.push(lay('', [a.front(p), across(q, 5, 24, 16), building(null, { pts: box(1, 15, 6, 18), fronts: [] }), ...far], { at: 'before a new front ' + nm + ', ' + where, kind: 'new' }));
     C.push(lay('', [a.front(a.GLASS), across(a.ARCHES, 5, 14, 9), ...far], { at: 'before the east end of a new front, ' + where + ', where it stands before the west end alone', kind: 'part' }));
     C.push(lay('', [building(null), across(a.GLASS, 5, 24, 16), ...far], { at: 'before the first shop, ' + where, kind: 'first' })); }
+  C.push(lay('', [second(a.front(a.GLASS), a.ARCHES), across(a.ARCHES, 5, 24, 16), building(null, { pts: box(1, 15, 6, 18), fronts: [] })].map(facing), { at: 'before a new front that looks north, not the first of its place', kind: 'new', north: true }));
   C.push(lay('', [round(a, a.ARCHES)], { at: 'where it is the front\'s own building, come round the street', kind: 'own' }));
   C.forEach((c, i) => { c.w = i ? 'sf' + i : 'wk'; });
   return page.withPage(a, R, C, false, async g => { const { F, say } = a; await g.ev(inSee); let most = 0;
-    for (const c of C) { const at = R + c.at + ': ', no = m => F.push(at + m);
+    for (const c of C) { const at = R + c.at + ': ', no = m => F.push(at + m), Y = c.north ? HIGH - 1 - 18 : 18, Q = c.north ? 2 : 0, [west, east] = c.north ? ['right', 'left'] : ['left', 'right'];
       if (c.kind === 'own') { await g.ev(w => __pose(w, 12, 18, 0), c.w); const r = (await g.ev(() => __frames(30, 0)))[29]; if (!r.hid) no('it does not hide him, so nothing was asked'); else if (Math.abs(r.v - GHOST) > 1e-6) no(pc(r.v) + ' in a hundred of it is left, and it is glass as whatever hides him, ' + pc(GHOST)); continue; }
-      n++; await g.ev(w => __pose(w, 30, 18, 0), c.w); const rest = await g.ev(() => __frames(30, 1)); if (rest[29].v !== 1 || !await g.ev(() => __mark())) { no('it is not whole when he is far off, so nothing was asked'); continue; }
-      const go = await walk(g, 'left', 1, 'px<=' + (c.kind === 'part' ? 15 : 12)), stood = go[go.length - 1], x = stood.at[0], back = x === (c.kind === 'part' ? 15 : 12) && await g.ev(() => __seen(1, 0)), home = await walk(g, 'right', 1, 'px>=30'), end = home[home.length - 1], all = go.concat(home);
+      n++; await g.ev(q => __pose(...q), [c.w, 30, Y, Q]); const rest = await g.ev(() => __frames(30, 1)); if (rest[29].v !== 1 || !await g.ev(() => __mark())) { no('it is not whole when he is far off, so nothing was asked'); continue; }
+      const go = await walk(g, west, 1, 'px<=' + (c.kind === 'part' ? 15 : 12)), stood = go[go.length - 1], x = stood.at[0], back = x === (c.kind === 'part' ? 15 : 12) && await g.ev(() => __seen(1, 0)), home = await walk(g, east, 1, 'px>=30'), end = home[home.length - 1], all = go.concat(home);
       if (!back) { no('he came no further than (' + stood.at + ')'); continue; } if (end.at[0] !== 30) { no('he came back no further than (' + end.at + ')'); continue; } if (back.n < 500) { no('there is nothing to see of the front past it (' + back.n + ' points), so nothing was asked'); continue; }
       /* by degrees, but for the one change any building makes at once: from whole to the glass of what hides him, and back */
       const jump = all.findIndex((r, i) => i && Math.abs(r.v - all[i - 1].v) > 0.1 && !(Math.abs(Math.max(r.v, all[i - 1].v) - 1) < 1e-6 && Math.abs(Math.min(r.v, all[i - 1].v) - GHOST) < 1e-6)); if (jump > 0) no('at (' + all[jump].at + ') what is left of it goes from ' + pc(all[jump - 1].v) + ' to ' + pc(all[jump].v) + ' in a hundred in one frame');
@@ -80,10 +87,10 @@ const askAcross = a => { const R = 'S1 · the building across the way: ', C = []
         let e = 0; const early = all.find(r => { e = r.at[0] > EASTMOST + 1 ? e + 1 : 0; return e > 18 && Math.abs(r.v - (r.hid ? GHOST : 1)) > 1e-6; }); if (early) no('at (' + early.at + '), before no front, ' + pc(early.v) + ' in a hundred of it is left, and it is any building again');
         if (c.kind === 'part' && all.some(r => r.hid)) no('it hides him, and it was to hide the front alone'); if (c.kind === 'new' && !home.some(r => Math.abs(r.v - GHOST) < 1e-6)) no('on his way back it is never the glass of whatever hides him, so its coming back was not all asked');
         /* set down there from far off he finds it clear, and back again whole */
-        await g.ev(([w, x]) => __pose(w, x, 18, 0), [c.w, x]); const down = await g.ev(() => __frames(2, 1)); if (Math.abs(down[1].v - CLEAR) > 0.005) no('set down before the front from far off, he finds ' + pc(down[1].v) + ' in a hundred of it left'); await g.ev(w => { __pose(w, 30, 18, 0); __frames(2, 1); }, c.w); }
+        await g.ev(q => __pose(...q), [c.w, x, Y, Q]); const down = await g.ev(() => __frames(2, 1)); if (Math.abs(down[1].v - CLEAR) > 0.005) no('set down before the front from far off, he finds ' + pc(down[1].v) + ' in a hundred of it left'); await g.ev(q => { __pose(...q); __frames(2, 1); }, [c.w, 30, Y, Q]); }
       const odd = await g.ev(() => __whole()); if (end.v !== 1 || odd.length) no('when he has gone on, not all is as it was: ' + (odd.join(', ') || pc(end.v) + ' in a hundred of it is left'));
       /* the camera along the street: what stands at his side is no way across, and is any building */
-      if (c.kind === 'new') { await g.ev(w => __pose(w, 9, 17, 3), c.w); const side = (await g.ev(() => __frames(30, 2)))[29]; if (!side.hid) no('the building at his side does not hide him from a camera along the street, so nothing was asked of one'); else if (Math.abs(side.v - GHOST) > 1e-6) no('with the camera along the street ' + pc(side.v) + ' in a hundred of the building at his side is left, and it is glass as whatever hides him, ' + pc(GHOST)); } }
+      if (c.kind === 'new') { await g.ev(q => __pose(...q), [c.w, 9, c.north ? HIGH - 1 - 17 : 17, 3]); const side = (await g.ev(() => __frames(30, 2)))[29]; if (!side.hid) no('the building at his side does not hide him from a camera along the street, so nothing was asked of one'); else if (Math.abs(side.v - GHOST) > 1e-6) no('with the camera along the street ' + pc(side.v) + ' in a hundred of the building at his side is left, and it is glass as whatever hides him, ' + pc(GHOST)); } }
     say.push('S1: past the building across at most ' + pc(most) + ' in a hundred of a new front is lost'); return n + ' walks there and back'; }); };
 
 /* ── S2 ── */
@@ -92,7 +99,7 @@ const askLabel = a => { const R = 'S2 · its label and its building: ', C = [];
   for (const [nm, p] of [['of glass', a.GLASS], ['of arches', a.ARCHES]]) C.push(lay('', [through(p)], { at: 'on a front ' + nm + ' behind a shop he walks into, the camera on its side', i: 0, from: [12, 24, 2], legs: [['down', 'py<=12'], ['up', 'py>=24']] }));
   C.push(lay('', [a.front(a.ARCHES), across(a.GLASS, 5, 24, 16), building(null, { pts: box(5, 24, 24, 25), h: 5, fronts: [] })], { at: 'behind another building that has gone clear too', i: 1, two: true }));
   C.forEach((c, i) => { c.w = i ? 'sf' + i : 'wk'; });
-  return page.withPage(a, R, C, false, async g => { const { F, say } = a; await g.ev(inSee); let n = 0, m = 0, worst = 0;
+  return page.withPage(a, R, C, false, async g => { const { F, say } = a; await g.ev(inSee); let n = 0, m = 0, worst = 0, most = 0;
     for (const c of C) { const at = R + c.at + ': ', no = s => F.push(at + s);
       if (c.two) { await g.ev(w => { __pose(w, 30, 18, 0); __frames(30, 1); }, c.w); if (!await g.ev(() => __mark())) { no('they are not whole when he is far off, so nothing was asked'); continue; } await g.ev(w => { __pose(w, 14, 18, 0); __frames(40, 1); }, c.w); const r = await g.ev(() => __behind(1, 2));
         if (r.v.some(v => Math.abs(v - CLEAR) > 0.005) || r.label.n < 150 || r.wall.n < 150) no('the two are not both clear with the label behind them, so nothing was asked (' + r.v.map(pc) + ' in a hundred left; ' + r.label.n + ' and ' + r.wall.n + ' points)'); else if (Math.abs(r.label.a - r.wall.a) > 0.02) no('the picture shows ' + pc(r.label.a) + ' in a hundred of the label and ' + pc(r.wall.a) + ' of its building beside it'); continue; }
@@ -103,10 +110,11 @@ const askLabel = a => { const R = 'S2 · its label and its building: ', C = [];
       /* and in the picture: on its way too, where the camera has the label before it all the while (behind a shop walked into it has it only once he is well inside). A sliver of it at the picture's edge, under 150 points and half of them under an awning's end, is not read */
       const seen = all.filter(r => r.seen && r.seen.n >= 150), way = seen.filter(r => r.v < 0.995 && Math.abs(r.v - GHOST) > 0.005 && r.v > CLEAR + 0.005), wrong = seen.filter(r => Math.abs(r.seen.a - r.v) > 0.02); m += seen.length; seen.forEach(r => { worst = Math.max(worst, Math.abs(r.seen.a - r.v)); });
       if (wrong.length) no('at (' + wrong[0].at + ') the picture shows ' + pc(wrong[0].seen.a) + ' in a hundred of the label, and ' + pc(wrong[0].v) + ' of its building is left (' + wrong.length + ' of ' + seen.length + ' pictures)');
+      const film = seen.filter(r => r.seen.under !== undefined), under = film.reduce((m, r) => Math.max(m, r.seen.under), 0); if (film.length < 2) no('its building was a film with the label in the picture ' + film.length + ' times, so what is under the label was not asked'); else if (under > 0.02) no('the picture shows ' + pc(under) + ' in a hundred of the wall under the label, and it is none while the building is clear: less is seen through the one than through the other'); most = Math.max(most, under);
       if ((c.i && way.length < 4) || !seen.some(r => Math.abs(r.v - CLEAR) < 0.005)) no('the label was in the picture ' + way.length + ' times while its building was on its way' + (seen.some(r => Math.abs(r.v - CLEAR) < 0.005) ? '' : ', and never when it was clear') + ', so too little was asked');
       if (!all.some(r => Math.abs(r.v - CLEAR) < 0.005)) no('its building never goes clear, so the label was not asked to'); const odd = await g.ev(() => __whole()); if (last.v !== 1 || odd.length) no('when he has gone on, not all is as it was: ' + (odd.join(', ') || pc(last.v) + ' in a hundred is left'));
       if (c.i) { await g.ev(w => { __pose(w, 12, 18, 0); __frames(2, 1); }, c.w); const day = await g.ev(() => __dusk(1, 12)), t = await g.ev(() => __dusk(1, 22)); if (day.tint === t.tint || t.v === 1) no('night did not come while its building was clear, so its light was not asked'); else if (t.label.some(q => q !== t.tint)) no('at night, clear, it has the light of another hour (' + t.label + ', and it is ' + t.tint + ')'); } }
-    say.push('S2: ' + m + ' pictures of the label, at most ' + (100 * worst).toFixed(1) + ' in a hundred from its building'); return C.length + ' labels through ' + n + ' frames'; }); };
+    say.push('S2: ' + m + ' pictures of the label, at most ' + (100 * worst).toFixed(1) + ' in a hundred from its building, and at most ' + (100 * most).toFixed(1) + ' of the wall under it'); return C.length + ' labels through ' + n + ' frames'; }); };
 
 /* ── S3 ── */
 /* in the page: every line of words a box shows, as it is laid on the screen, and whether anything of it is cut off or stands past the screen's edge; `name`, the lines the name stands on */
@@ -132,10 +140,10 @@ module.exports = { askAcross, askLabel, askNarrow };
 /* PLANTED in engine3d.js, each alone in a copy outside the repository, each red in its own sentence.
    S1: the early return left in, so a world with no shop walked into is never asked; the new fronts not asked; only what hides him cleared, and not what stands before the front alone; the
    building across cleared before the first shop too; the way the camera looks not asked; a front's own building taken for one across; whoever is set down there not told from one who
-   walks; all of it at once.
-   S2: t3WalkClear handling the label too; nobody seeing to it; the label at the glass of any building whatever its own is; a frame late; never whole again; writing no depth, so the wall is
+   walks; all of it at once; the first front of a place alone asked; every front taken to look the way the first of them does.
+   S2: the label laid over its building when it is one film, so the wall is coloured under it; t3WalkClear handling the label too; nobody seeing to it; the label at the glass of any building whatever its own is; a frame late; never whole again; writing no depth, so the wall is
    coloured under it; laid before the film, so it shows through another building that is clear; the light of another hour; t3Reveal with a hand on it too, which traps the see-through copy.
    Green from the first, for the engine did it: the first shop's walks, a camera along the street, and the front's own building come round. Only the plants turn them red.
-   Not asked: a turned building (the sides are F1's and L1's), the drone, and whoever asks for less motion, who go by the lines a shop walked into goes by.
+   Not asked: a building on its side (north and south are; the four sides are F1's and L1's), the drone, and whoever asks for less motion, who go by the lines a shop walked into goes by.
    S3, green from the first, for the game's own message box did it: a name of 40 letters (the rules refuse it, and let by there it runs out of its box, and out of the record at the side);
    the box kept on one line; a box that breaks a word anywhere; a box wider than the screen; no record. */

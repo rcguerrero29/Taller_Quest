@@ -269,7 +269,7 @@ const OLDARK=Object.freeze(Object.create(null));
 function olLit(o){const lit=(q,keys)=>{if(!q||typeof q!=="object"||Array.isArray(q))return q;const dark=keys.filter(k=>{try{void q[k];return false;}catch(e){return true;}});if(!dark.length)return q;
     const D=Object.getOwnPropertyDescriptors(q);dark.forEach(k=>{D[k]={value:OLDARK,enumerable:true};});return Object.create(Object.getPrototypeOf(q),D);};
   const roof=lit(o.roof,["wall"]),F=o.fronts,fronts=Array.isArray(F)?F.map(f=>{const P=f&&f.pieces;if(!Array.isArray(P))return f;const L=P.map(p=>lit(p,["rise","name"]));return L.some((p,i)=>p!==P[i])?Object.assign({},f,{pieces:L}):f;}):F;
-  return roof===o.roof&&(fronts===F||fronts.every((f,i)=>f===F[i]))?o:Object.assign({},o,{roof,fronts});}
+  return roof===o.roof&&(!Array.isArray(F)||fronts.every((f,i)=>f===F[i]))?o:Object.assign({},o,{roof,fronts});}
 /* every fault of a roof on its own (`r`, the outline's roof), said as the outline's: its kind when it names one, else null */
 function olRoofFaults(r,say,at){
   if(!r||typeof r!=="object"||Array.isArray(r)){say("roof",at,"roof is "+olSay(r)+", and a roof is an object that names its kind");return null;}
