@@ -14,7 +14,7 @@
        let through on that front; nought, nothing and an answer that is no count draw none; and the world changes it with nothing built again.
    C3. THE NAME STAYS WHERE IT IS. Whatever the count, the letters of the name are the same triangles.
    C4. THE LAMP. None unless it is asked for. Asked for, it stands beside the sign and clear of it, over a person's head, on the building's own half square,
-       and the way in and the squares before the doors are as they were without it; it is lit when the world says so and dark otherwise, at once and when a
+       and the way in, and all that stands under head height, are as they were without it; it is lit when the world says so and dark otherwise, at once and when a
        function's answer changes, and dark when that answer is no answer; lit, it is a light the night does not dim, and its glow on the wall is small.
    C5. OFF WHERE NOTHING ASKS. A shop that asks for neither is, mesh for mesh and number for number, the shop the base's engine builds.
    C6. IN THE PICTURE (a page). By day, at dusk and at night the lit lamp is told from the dark one and from the wall beside it, at night more than by day,
@@ -22,12 +22,12 @@
        not built again.
    PLANTED: the list is PLANTS, at the foot, with the sentence each must turn red; those of the page are written there in words. */
 const fs = require('fs'), path = require('path');
-const walkin = require('./walkin.js'), { building, WALK, turned, loadEngine, openPage, fromTree, fromGit, ROWS } = walkin, { looker, readSign } = require('./walkin-front.js'), ROOT = require('./parts.js').ROOT;
+const walkin = require('./walkin.js'), { building, WALK, turned, loadEngine, openPage, fromTree, fromGit, ROWS } = walkin, { looker, readSign } = require('./walkin-front.js'), { ROOT, THEME_TC } = require('./parts.js');
 const f2 = v => Math.round(v * 100) / 100, sh = v => JSON.stringify(v), SAYS = 'refused by the rules';
-/* the ten digits as a person draws them, by hand, on five by seven */
-const DIGITS = { 0: '.###./#...#/#...#/#...#/#...#/#...#/.###.', 1: '..#../.##../..#../..#../..#../..#../.###.', 2: '.###./#...#/....#/...#./..#../.#.../#####', 3: '.###./#...#/....#/..##./....#/#...#/.###.',
-  4: '...#./..##./.#.#./#..#./#####/...#./...#.', 5: '#####/#..../####./....#/....#/#...#/.###.', 6: '.###./#..../#..../####./#...#/#...#/.###.', 7: '#####/....#/...#./..#../..#../.#.../.#...',
-  8: '.###./#...#/#...#/.###./#...#/#...#/.###.', 9: '.###./#...#/#...#/.####/....#/....#/.###.' };
+/* the ten digits as a person draws them with a broad pen, by hand, on five by seven: the sign's strokes are a fifth of a digit thick, as its letters' are */
+const DIGITS = { 0: '.###./##.##/##.##/##.##/##.##/##.##/.###.', 1: '..#../.##../###../..#../..#../..#../#####', 2: '.###./##.##/...##/..##./.##../##.../#####', 3: '.###./##.##/...##/.###./...##/##.##/.###.',
+  4: '...#./..##./.###./##.#./#####/...#./...#.', 5: '#####/##.../####./...##/...##/##.##/.###.', 6: '.###./##.../##.../####./##.##/##.##/.###.', 7: '#####/...##/...#./..##./..#../.##../.#...',
+  8: '.###./##.##/##.##/.###./##.##/##.##/.###.', 9: '.###./##.##/##.##/.####/...##/...##/.###.' };
 /* the shop of the check: `w` wide from `u0` along its front, its door on the square `x`, a painted doorway `port`, `more` of its walk; `count` and `lamp` are
    laid on the walk itself after it is made, for a function does not come through a copy made of text */
 const walkOf = o => o.fronts[0].pieces.find(q => q.walk).walk;
@@ -38,7 +38,7 @@ const turn = (o, k) => { const w = walkOf(o), t = turned(o, k), v = walkOf(t); [
 const RED = { c: '#B0302A', mark: 'key' }, PALE = { c: '#F1D9A0', mark: 'gate' };
 const LOOKS = [['the example, 8 wide', {}], ['beside a painted doorway', { port: RED }], ['low, under steps, with an awning', { h: 3.3, top: 'steps', windows: 'square', awn: '#B5553A' }],
   ['its narrowest, the longest name it has room for', { w: 6, u0: 4, x: 13, h: 4.2, name: 'longest' }], ['its narrowest beside a painted doorway, the longest name', { w: 6, u0: 4, x: 13, port: RED, name: 'longest' }],
-  ['its widest, the door near an end, under a ledge', { w: 12, u0: 1, x: 7, h: 4.6, top: 'ledge', name: 'FERRETERÍA' }], ['a doorway two squares wide, painted', { wide: 2, port: PALE }], ['a name with marks over its letters', { name: 'ÑANDÚ', h: 5 }]];
+  ['its widest, the door near an end, under a ledge', { w: 12, u0: 1, x: 7, h: 4.6, top: 'ledge', name: 'FERRETERÍA' }], ['a doorway two squares wide, painted', { wide: 2, port: PALE }], ['a name with marks over its letters', { name: 'ÑANDÚ', h: 5 }], ['a name of one letter, the door in the middle of 7 tiles', { w: 7, name: 'I' }]];
 const COUNTS = [3, 10, 27, 45, 68, 99, 1];   /* between them every digit, one wide and two */
 const asks = (E, o) => { try { return E.outlineFaults({ t: [o] }, { t: ROWS }, []).map(f => f.msg); } catch (e) { return ['it threw: ' + String(e.message).split('\n')[0]]; } };
 /* the longest name of the widest letter the rules let through on a shop: found by asking them, never worked out here */
@@ -53,12 +53,19 @@ const kid = (front, k) => (front ? front.children.filter(m => m.userData[k] !== 
 const ext = (T, k) => { let lo = Infinity, hi = -Infinity; T.forEach(t => t.v.forEach(p => { if (p[k] < lo) lo = p[k]; if (p[k] > hi) hi = p[k]; })); return [lo, hi]; };
 const lum = c => { const v = c.map(q => (q > 1 ? q / 255 : q)).map(q => (q <= 0.03928 ? q / 12.92 : ((q + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 /* triangles that face the street, read as a person facing them reads: the ink on a grid, cut at the gaps, each run held to the ten pictures */
-function readCount(T, cell) { const z = ext(T, 2)[1], S = readSign(T.filter(t => t.v.every(p => p[2] > z - 0.004)), cell), far = [];
-  const word = S.read.map(r => { const got = [...r.split(':')[1].replace(/\//g, '')].map(q => (q === '#' ? 1 : q === '+' ? 0.5 : 0)), all = Object.keys(DIGITS).map(d => [d, [...DIGITS[d].replace(/\//g, '')].reduce((n, q, i) => n + Math.abs(got[i] - (q === '#' ? 1 : 0)), 0)]).sort((a, b) => a[1] - b[1]);
-    far.push(all[0][0] + ' ' + f2(all[0][1]) + ', then ' + all[1][0] + ' ' + f2(all[1][1])); return all[0][1] <= 9 && all[1][1] - all[0][1] >= 1.5 ? all[0][0] : '?'; }).join('');
+function readCount(T, cell) { const z = ext(T, 2)[1], S = readSign(T.filter(t => t.v.every(p => p[2] > z - 0.004)), cell), far = [], at = [...S.ink].map(k => k.split(',').map(Number));
+  const cols = [...new Set(at.map(k => k[0]))].sort((m, n) => m - n), runs = [], lo = Math.min(...at.map(k => k[1])), hi = Math.max(...at.map(k => k[1])); cols.forEach(X => { const r = runs[runs.length - 1]; if (r && X - r[1] <= 1) r[1] = X; else runs.push([X, X]); });
+  /* how much of each of the thirty-five squares of a digit is ink, held to each of the ten pictures: the nearest is what it reads as, if no other is nearly as near */
+  const word = runs.map(([m, n]) => { const a = Array(35).fill(0), all = Array(35).fill(0); for (let X = m; X <= n; X++) for (let Y = lo; Y <= hi; Y++) { const i = (6 - Math.min(6, Math.floor((Y - lo) * 7 / (hi - lo + 1)))) * 5 + Math.min(4, Math.floor((X - m) * 5 / (n - m + 1))); all[i]++; if (S.ink.has(X + ',' + Y)) a[i]++; }
+    const got = a.map((v, i) => (all[i] ? v / all[i] : 0)), near = Object.keys(DIGITS).map(d => [d, [...DIGITS[d].replace(/\//g, '')].reduce((t, q, i) => t + Math.abs(got[i] - (q === '#' ? 1 : 0)), 0)]).sort((p, q) => p[1] - q[1]);
+    far.push(near[0][0] + ' ' + f2(near[0][1]) + ', then ' + near[1][0] + ' ' + f2(near[1][1])); return near[0][1] <= 11 && near[1][1] - near[0][1] >= 1 ? near[0][0] : '?'; }).join('');
   return Object.assign(S, { word, far, z }); }
-/* the name as it is written on the front's own list of parts: its letters read back, where they are, how tall */
-function readName(E, s) { const P = E.t3WalkFront(s).front, T = bake(E, P.filter(p => p.sign)); if (!T.length) return null; const z = ext(T, 2)[1]; return Object.assign(readSign(T.filter(t => t.v.every(p => p[2] > z - 0.006)), 0.006), { z, P, T }); }
+/* the name as it is written on the front's own list of parts: its letters read back, where they are, how tall. It is read on three nets, as a sign is in
+   test/lib/soon.js (readFine): where one net falls badly on a letter the reader is not sure and says "?", and another settles it; two nets that are sure and
+   say two letters are a "?" */
+function readName(E, s) { const P = E.t3WalkFront(s).front, T = bake(E, P.filter(p => p.sign)); if (!T.length) return null; const z = ext(T, 2)[1], face = T.filter(t => t.v.every(p => p[2] > z - 0.006)), R = [0.006, 0.007, 0.008].map(c => readSign(face, c)), W = R.map(r => [...r.word]);
+  const word = W.some(w => w.length !== W[0].length) ? W.map(w => w.join('')).join(' / ') : W[0].map((_, i) => { const q = new Set(W.map(w => w[i]).filter(c => c !== '?')); return q.size === 1 ? [...q][0] : '?'; }).join('');
+  return Object.assign(R[0], { word, z, P, T }); }
 /* how far out the first solid thing of the front stands at a place on it, seen from the street: the name's own letters left out */
 const depthOf = (E, P) => { const look = looker(bake(E, P.filter(p => !(p.a < 1) && !p.sign))); return (x, y) => { const h = look([x, y, 5], [x, y, -0.3]); return h.length ? 5 - h[0][0] * 5.3 : null; }; };
 
@@ -109,7 +116,7 @@ const sentences = [
           if (!(R.cap < nm.cap * 0.9)) F.push(to + 'its digits are ' + f2(R.cap) + ' tall and the name\'s capitals ' + f2(nm.cap) + ': it is smaller than the name'); if (R.cap < 0.2) F.push(to + 'its digits are ' + f2(R.cap) + ' tall, and one of 0.2 is the least that is told from the street'); least = Math.min(least, R.cap);
           const foot = nm.y[0]; if (Math.abs(R.y[0] - foot) > 0.02) F.push(to + 'it stands ' + f2(R.y[0] - foot) + ' off the foot line of the name');
           /* on the name's own board, in front of it, and met first by whoever looks at it */
-          const pts = [...R.ink].filter((v, j) => j % 29 === 0).map(v => v.split(',').map(k => k * 0.004)), off = pts.filter(([x, y]) => { const z = zAt(x, y); return z === null || Math.abs(z - board) > 0.004; }), hid = pts.filter(([x, y]) => { const z = zAt(x, y); return z !== null && z > R.z - 0.002; });
+          const pts = [...R.ink].filter((v, j) => j % 29 === 0).map(v => v.split(',').map(k => k * 0.004)), off = pts.filter(([x, y]) => { const z = zAt(x, y); return z === null || Math.abs(z - board) > 0.006; }), hid = pts.filter(([x, y]) => { const z = zAt(x, y); return z !== null && z > R.z - 0.002; });
           if (board === null || !pts.length) F.push(to + 'its board could not be found, so where it stands was not asked'); else { if (off.length) F.push(to + off.length + ' of ' + pts.length + ' places of it are off the name\'s board'); if (hid.length) F.push(to + hid.length + ' of ' + pts.length + ' places of it are behind something'); }
           if (S.front.geometry !== mesh || S.grp.children.length !== made) F.push(to + 'the front was built again for it'); }
         /* what draws none */
@@ -128,10 +135,11 @@ const sentences = [
       say.push(n + ' fronts the same whatever their count'); } },
   { id: 'C4', says: 'C4 · the lamp: none unless it is asked for; asked for, beside the sign and clear of it, over a person\'s head and on the building\'s own half square, the way in and the squares before the doors as without it; lit when the world says so and dark otherwise, at once and when a function\'s answer changes; lit, a light the night does not dim, with a small glow on the wall',
     node({ E, F, say }) { let n = 0, low = 9, far = 0;
-      LOOKS.forEach(([why, m0], i) => { const at = 'C4 · the lamp: ' + why + ': '; let ON = false; const count = i % 2 ? undefined : 4, m = named(E, Object.assign({}, m0, { lamp: () => ON, count })), o = shop(m), bad = asks(E, o); if (bad.length) { F.push(at + 'it is ' + SAYS + ' (' + bad[0] + '), so nothing was asked of it'); return; }
+      /* and one more: beside a name so short that the board ends by the doors, with no count to make the board longer */
+      LOOKS.concat([['a name of one letter and no count, the door in the middle of 7 tiles', { w: 7, name: 'I' }]]).forEach(([why, m0], i) => { const at = 'C4 · the lamp: ' + why + ': '; let ON = false; const count = i % 2 ? undefined : 4, m = named(E, Object.assign({}, m0, { lamp: () => ON, count })), o = shop(m), bad = asks(E, o); if (bad.length) { F.push(at + 'it is ' + SAYS + ' (' + bad[0] + '), so nothing was asked of it'); return; }
         const S = stand(E, o), s = S.s, P = E.t3WalkFront(s).front, body = bake(E, P.filter(p => p.lamp)), nm = readName(E, s), W = s.w / 2, dx = E.t3WalkDoorX(s); n++; if (!body.length) { F.push(at + 'no lamp is drawn'); return; } if (!nm) { F.push(at + 'its name is not drawn, so where the lamp stands was not asked'); return; }
         const X = ext(body, 0), Y = ext(body, 1), Z = ext(body, 2); low = Math.min(low, Y[0]); far = Math.max(far, Z[1]);
-        if (Y[0] < 2.3) F.push(at + 'it comes down to ' + f2(Y[0]) + ', and a person is 2.05 tall under it: 2.3 or more'); if (Y[1] > s.h - 0.05) F.push(at + 'it goes up to ' + f2(Y[1]) + ' on a front ' + f2(s.h) + ' tall'); if (Z[1] > 0.6) F.push(at + 'it stands ' + f2(Z[1]) + ' out from the building\'s side: 0.6 at the most'); if (Z[0] < 0.2) F.push(at + 'it is sunk ' + f2(Z[0]) + ' into the wall');
+        if (Y[0] < 2.3) F.push(at + 'it comes down to ' + f2(Y[0]) + ', and a person is 2.05 tall under it: 2.3 or more'); if (Y[1] > s.h - 0.05) F.push(at + 'it goes up to ' + f2(Y[1]) + ' on a front ' + f2(s.h) + ' tall'); if (Z[1] > 0.5) F.push(at + 'it stands ' + f2(Z[1]) + ' out from the building\'s side: 0.5 at the most, the half square that is the building\'s own'); if (Z[0] < 0.2) F.push(at + 'it is sunk ' + f2(Z[0]) + ' into the wall');
         if (X[0] < -W + 0.05 || X[1] > W - 0.05) F.push(at + 'it runs from ' + f2(X[0]) + ' to ' + f2(X[1]) + ' on a front from ' + f2(-W) + ' to ' + f2(W) + ': it stands on its own front'); if (X[1] - X[0] > 0.4 || Y[1] - Y[0] > 0.5) F.push(at + 'it is ' + f2(X[1] - X[0]) + ' wide and ' + f2(Y[1] - Y[0]) + ' tall, and a small lamp is 0.4 by 0.5 at the most');
         /* beside the sign: level with it, clear of its board, and not over the doors */
         const all = looker(bake(E, P.filter(p => !(p.a < 1) && !p.lamp && !p.sign))), zAt = (x, y) => { const h = all([x, y, 5], [x, y, -0.3]); return h.length ? 5 - h[0][0] * 5.3 : null; }, mid = [...nm.ink][Math.floor(nm.ink.size / 2)].split(',').map(v => v * 0.006), board = zAt(mid[0], mid[1]), my = (Y[0] + Y[1]) / 2, mx = (X[0] + X[1]) / 2;
@@ -139,12 +147,14 @@ const sentences = [
         { let on = 0; for (let x = X[0]; x <= X[1]; x += 0.02) for (let y = Y[0]; y <= Y[1]; y += 0.02) { const z = zAt(x, y); if (z !== null && board !== null && Math.abs(z - board) < 0.004) on++; } if (on) F.push(at + 'it stands before the name\'s board, in ' + on + ' places'); const gap = Math.max(nm.x[0] - X[1], X[0] - nm.x[1]); if (!(gap > 0.2)) F.push(at + 'it is ' + f2(gap) + ' from the letters of the name: 0.2 or more'); }
         if (Math.abs(mx - dx) < s.doors.length / 2 + 0.3) F.push(at + 'it hangs over the doors, ' + f2(mx - dx) + ' from their middle');
         /* the way in, and what stands under head height, are what they are with no lamp */
-        { const off = E.olWalks(shop(Object.assign({}, m, { lamp: undefined })))[0], key = t => t.v.map(p => p.map(v => v.toFixed(4)).join()).join('|'), under = L => bake(E, L.filter(p => !p.sign)).filter(t => Math.min(...t.v.map(p => p[1])) < 2.05 || t.v.some(p => p[2] > 0.5)).map(key).sort().join('\n'), mine = under(P.filter(p => !p.lamp)), was = under(E.t3WalkFront(off).front);
-          if (bake(E, P.filter(p => p.lamp)).some(t => Math.min(...t.v.map(p => p[1])) < 2.05)) F.push(at + 'a part of it is under head height'); if (mine !== was) F.push(at + 'what stands under head height, or over the squares before the doors, is not what stands there without a lamp');
+        { const off = E.olWalks(shop(Object.assign({}, m, { lamp: undefined })))[0], key = t => t.v.map(p => p.map(v => v.toFixed(4)).join()).join('|'), under = L => bake(E, L.filter(p => !p.sign)).filter(t => Math.min(...t.v.map(p => p[1])) < 2.05).map(key).sort().join('\n'), mine = under(P.filter(p => !p.lamp)), was = under(E.t3WalkFront(off).front);
+          if (bake(E, P.filter(p => p.lamp)).some(t => Math.min(...t.v.map(p => p[1])) < 2.05)) F.push(at + 'a part of it is under head height'); if (mine !== was) F.push(at + 'what stands under head height is not what stands there without a lamp');
           const look = looker(bake(E, P.filter(p => !(p.a < 1)))); let hit = 0; const H = s.doors.length / 2; for (let x = -H + 0.006; x <= H - 0.005; x += 0.076) for (let y = 0.035; y < 2.05; y += 0.1) if (look([dx + x, y, 3], [dx + x, y, -0.8]).length) hit++; if (hit) F.push(at + 'something stands in the way in, in ' + hit + ' places'); }
         /* lit and dark */
         const lit = () => kid(S.front, 'lamp'), glow = () => kid(S.front, 'halo'), tick = () => { try { E.t3WalkSignTick(S.grp, s); return true; } catch (e) { F.push(at + 'asking the lamp stops the frame: ' + String(e.message).split('\n')[0]); return false; } };
-        if (lit().length || glow().length) F.push(at + 'it is lit when it is made, and the world says dark'); ON = true; if (!tick()) return; const L = lit(), G = glow(); if (L.length !== 1 || G.length !== 1) { F.push(at + 'the world says lit, and ' + L.length + ' lights and ' + G.length + ' glows are drawn'); return; }
+        if (lit().length || glow().length) F.push(at + 'it is lit when it is made, and the world says dark');
+        /* its light is made here in its own colours: the theme of the check turns every colour into another (test/lib/parts.js, THEME_TC), and how bright a light is is asked of the colour it was given */
+        E.theme(null, false, h => h); ON = true; const lighted = tick(); E.theme(null, false, THEME_TC); if (!lighted) return; const L = lit(), G = glow(); if (L.length !== 1 || G.length !== 1) { F.push(at + 'the world says lit, and ' + L.length + ' lights and ' + G.length + ' glows are drawn'); return; }
         if (L[0].parent !== S.front || G[0].parent !== S.front) F.push(at + 'its light is no part of the front, and would stay when the front goes'); if (L[0].material.type !== 'MeshBasicMaterial' || L[0].material.transparent) F.push(at + 'its light is dimmed by the night');
         const lt = tris(L[0]), LX = ext(lt, 0), LY = ext(lt, 1), glass = body.filter(t => t.v.every(p => p[0] >= LX[0] - 1e-6 && p[0] <= LX[1] + 1e-6 && p[1] >= LY[0] - 1e-6 && p[1] <= LY[1] + 1e-6)), bright = Math.min(...lt.map(t => lum(t.c))), dull = glass.length ? Math.max(...glass.map(t => lum(t.c))) : null;
         if (LX[0] < X[0] - 0.03 || LX[1] > X[1] + 0.03 || LY[0] < Y[0] - 0.03 || LY[1] > Y[1] + 0.03) F.push(at + 'its light is not where its lamp is'); if (dull === null) F.push(at + 'no glass of the dark lamp lies within its light, so how they differ was not asked'); else if (!(bright > dull * 2.5 && bright > 0.35)) F.push(at + 'its light is ' + f2(bright) + ' bright and its dark glass ' + f2(dull) + ': lit, it is told from dark by day');
@@ -189,9 +199,9 @@ function inCount() { camSet('3d'); checkTalk = () => {}; const D = window.Date; 
   const box = (m, pad) => { const P = m.geometry.attributes.position, v = new THREE.Vector3(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; m.updateWorldMatrix(true, false); T3.cam.updateMatrixWorld(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).project(T3.cam); const x = (v.x + 1) / 2 * W, y = (v.y + 1) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [Math.floor(x0 - pad), Math.floor(y0 - pad), Math.ceil(x1 + pad), Math.ceil(y1 + pad)]; };
   const inb = (b, x, y) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3], each = f => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f(x, y, (y * W + x) * 4); }, differs = (A, B, i) => Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 24;
   const mean = (A, yes) => { const s = [0, 0, 0]; let n = 0; each((x, y, i) => { if (!yes(x, y)) return; n++; s[0] += A[i]; s[1] += A[i + 1]; s[2] += A[i + 2]; }); return s.map(v => v / Math.max(1, n)); };
-  const globe = box(kid('lamp'), -1), near = box(kid('halo'), 2), wide = box(kid('halo'), 10), whole = box(front, 0); out.globe = Math.max(0, globe[2] - globe[0] + 1) * Math.max(0, globe[3] - globe[1] + 1);
+  const globe = box(kid('lamp'), -1), near = box(kid('halo'), 2), wide = box(kid('halo'), 10), whole = box(front, 0), cb0 = box(kid('count'), 0), away = cb0[0] + cb0[2] > globe[0] + globe[2] ? x => x < globe[0] : x => x > globe[2];   /* `away`: on the side of the lamp the board is not on, where there is wall and nothing else */ out.globe = Math.max(0, globe[2] - globe[0] + 1) * Math.max(0, globe[3] - globe[1] + 1);
   for (const h of [12, 19, 23]) { hour = h; window.__lamp = true; const A = shot(); window.__lamp = false; const B = shot(), q = out.hours[h] = { changed: 0, outside: 0, spot: 0, front: 0 }; each((x, y, i) => { const d = differs(A, B, i); if (inb(whole, x, y)) q.front++; if (d && inb(globe, x, y)) q.changed++; if (d && !inb(near, x, y)) q.outside++; if (d) q.spot++; });
-    q.lit = mean(A, (x, y) => inb(globe, x, y)); q.dark = mean(B, (x, y) => inb(globe, x, y)); q.wall = mean(B, (x, y) => inb(wide, x, y) && !inb(near, x, y)); }
+    q.lit = mean(A, (x, y) => inb(globe, x, y)); q.dark = mean(B, (x, y) => inb(globe, x, y)); q.wall = mean(B, (x, y) => inb(wide, x, y) && !inb(near, x, y) && away(x)); }
   hour = 12; window.__lamp = true; let asked = 0; const f = grp.userData.walkin.walk.count; void f; window.__count = 3; const C0 = shot(), cnt = kid('count'), cb = box(cnt, 3), c = out.count = { first: cnt.userData.count, inside: 0, outside: 0 };
   { const was = window.__count; Object.defineProperty(window, '__count', { configurable: true, get() { asked++; return this.__n; }, set(v) { this.__n = v; } }); window.__count = was; }
   window.__count = 47; const C1 = shot(), k2 = kid('count'), cb2 = k2 ? box(k2, 3) : cb; c.then = k2 ? k2.userData.count : null; each((x, y, i) => { if (!differs(C0, C1, i)) return; if (inb(cb, x, y) || inb(cb2, x, y)) c.inside++; else c.outside++; });
@@ -208,44 +218,47 @@ async function countCheck({ browser, file, boot, node, pages, only, base = 'orig
     else if (s.page && !node && browser && game) try { await s.page({ F, say, ctx: { browser, file, boot, base } }); } catch (e) { F.push(s.says.split(':')[0] + ': the page stopped the check: ' + String(e && e.message || e).split('\n')[0].slice(0, 200)); } }
   if (say.length && !quiet) console.log('  COUNT-ONLY: a count and a lamp on a front: ' + say.join('; '));
   return F; }
-module.exports = Object.assign(countCheck, { shop, LOOKS, sentences });
+module.exports = Object.assign(countCheck, { shop, LOOKS, sentences, readCount });
 
 /* PLANTED (2026-12-30): every fault below, alone, in a copy of the engine's text held in memory: [what it is, the file, the text it replaces, the text it puts
    there, the sentence it must turn red, words of the line that says so]. A text the engine does not have is a red of the self-test, never a pass.
    And of C6, each planted by hand in a copy of the repository outside it, red in C6: the lit globe in the dark glass's own colour; the glow three tiles wide;
    the lamp never asked again after the shop is made; the count never asked again after the shop is made; the scene marked as changed whenever the count is another. */
+const E1 = 'engine/engine.js', E3 = 'engine/engine3d.js';
 const PLANTS = [
-  ['a count of 100 let through', null, null, null, 'C1', 'a count of 100 did not go red'],
-  ['a count that is not whole let through', null, null, null, 'C1', 'a count of 1.5 did not go red'],
-  ['a function\'s answer not held to the rule', null, null, null, 'C1', 'a count from a function that answers 100 did not go red'],
-  ['a function that throws stops the rules', null, null, null, 'C1', 'a count from a function that throws did not go red'],
-  ['a lamp that is 1 let through', null, null, null, 'C1', 'a lamp that is 1 did not go red'],
-  ['no room kept for the count', null, null, null, 'C1', 'so no room is kept'],
-  ['no room kept for the lamp', null, null, null, 'C1', 'a lamp on 6 tiles'],
-  ['what the pack holds kept instead of a copy', null, null, null, 'C1', 'what is changed after the boot changes the count or the lamp'],
-  ['the count drawn before the name', null, null, null, 'C2', 'it stands after the name'],
-  ['the count as tall as the name', null, null, null, 'C2', 'it is smaller than the name'],
-  ['the count off the foot line', null, null, null, 'C2', 'off the foot line of the name'],
-  ['a seven drawn as a one', null, null, null, 'C2', 'it reads "'],
-  ['the count sunk into its board', null, null, null, 'C2', 'are behind something'],
-  ['a count of 100 drawn', null, null, null, 'C2', 'an answer of 100 draws a count'],
-  ['the count dimmed by the night', null, null, null, 'C2', 'the night dims it'],
-  ['the name made smaller for the count than the rules let it be', null, null, null, 'C2', 'smaller than the'],
-  ['the name moved by the count', null, null, null, 'C3', 'the front is made of other parts'],
-  ['the lamp at head height', null, null, null, 'C4', 'a person is 2.05 tall under it'],
-  ['the lamp a tile out over the walk', null, null, null, 'C4', 'out from the building\'s side'],
-  ['the lamp on the name\'s board', null, null, null, 'C4', 'from the letters of the name'],
-  ['the lamp lit whatever the world says', null, null, null, 'C4', 'and the world says dark'],
-  ['an answer that is not true lights the lamp', null, null, null, 'C4', 'an answer of 1, which is not true, lights it'],
-  ['the lamp\'s light dimmed by the night', null, null, null, 'C4', 'its light is dimmed by the night'],
-  ['the glow as wide as a window', null, null, null, 'C4', 'it lights a spot and not the front'],
-  ['a lamp on every shop walked into', null, null, null, 'C5', 'are not the base\'s byte for byte'],
-  ['the sign of every shop a hair narrower', null, null, null, 'C5', 'are not the base\'s byte for byte'],
+  ['a count of 100 let through', E1, '&&v<=WALKSIGN.count[1];', '&&v<=WALKSIGN.count[1]+1;', 'C1', 'a count of 100 did not go red'],
+  ['a count that is not whole let through', E1, 'const olCountOk=v=>Number.isInteger(v)&&', 'const olCountOk=v=>typeof v==="number"&&', 'C1', 'a count of 1.5 did not go red'],
+  ['a function\'s answer not held to the rule', E1, 'else if(!olCountOk(a.v))no(a.f?"count is a function that answers "', 'else if(!a.f&&!olCountOk(a.v))no(a.f?"count is a function that answers "', 'C1', 'a count from a function that answers 100 did not go red'],
+  ['a function that throws stops the rules', E1, 'try{return {v:v(),f:true};}catch(e){return {f:true,threw:true};}', 'return {v:v(),f:true};', 'C1', 'a count from a function that throws did not go red'],
+  ['a lamp that is 1 let through', E1, 'else if(a.v!==true&&a.v!==false)no(', 'else if(a.v!==true&&a.v!==false&&a.v!==1)no(', 'C1', 'a lamp that is 1 did not go red'],
+  ['no room kept for the count', E1, '-(k.count!==undefined?WALKSIGN.room:0)', '-(k.count!==undefined?0:0)', 'C1', 'the rules: a count on 6 tiles: the longest name is'],
+  ['no room kept for the lamp', E1, '-(k.lamp!==undefined?WALKSIGN.beside:0)', '-(k.lamp!==undefined?0:0)', 'C1', 'the rules: a lamp on 6 tiles: the longest name is'],
+  ['what the pack holds kept instead of a copy', E1, 'walk=olWalkCopy(Object.assign({keeper:p.walk.door},p.walk))', 'walk=Object.assign(p.walk,{keeper:p.walk.keeper||p.walk.door})', 'C1', 'what is changed after the boot changes the count or the lamp'],
+  ['the count drawn before the name', E3, 'sign.count={x:cx-tw/2+(gw+T3WALKSIGN.gap)*lh,', 'sign.count={x:cx-tw/2-t3SignWide()*lh,', 'C2', 'it stands after the name'],
+  ['the count as tall as the name', E3, 'const gc=(lh+st)*WALKSIGN.size/(4+T3WALKSIGN.pen);', 'const gc=(lh+st)/(4+T3WALKSIGN.pen);', 'C2', 'it is smaller than the name'],
+  ['the count off the foot line', E3, 'y:yc-lh/2-st/2+gc*T3WALKSIGN.pen/2,g:gc', 'y:yc-lh/2-st/2+gc*T3WALKSIGN.pen/2+0.05,g:gc', 'C2', 'off the foot line of the name'],
+  ['a seven drawn as a one', E3, 'six,[[[0,4],[2.2,4],[0.8,0]]],', 'six,[[[0.25,3.1],[1.05,4],[1.05,0]],[[0.25,0],[1.85,0]]],', 'C2', 'it reads "'],
+  ['the count sunk into its board', E3, 'g:gc,z:zb,shade:', 'g:gc,z:zb-0.06,shade:', 'C2', 'are behind something'],
+  ['a count of 100 drawn', E1, 'return !a.threw&&olCountOk(a.v)?a.v:0;}', 'return !a.threw&&Number.isInteger(a.v)&&a.v>0?a.v:0;}', 'C2', 'an answer of 100 draws a count'],
+  ['the count dimmed by the night', E3, 'S.ink||(S.ink=new THREE.MeshBasicMaterial({vertexColors:true}))', 'S.ink||(S.ink=new THREE.MeshLambertMaterial({vertexColors:true}))', 'C2', 'the night dims it'],
+  ['the name made smaller for the count than the rules let it be', E3, 'gws=cnt?gw+t3SignWide():gw,', 'gws=cnt?gw+t3SignWide()*3:gw,', 'C2', 'smaller than the'],
+  ['the name moved by the count', E3, 'gws=cnt?gw+t3SignWide():gw,', 'gws=cnt?gw+t3SignWide()*(olCountOf(s.walk)>9?1:0.5):gw,', 'C3', 'the front is made of other parts'],
+  ['the lamp at head height', E3, 'y=y0+Math.min(room/2,0.46+0.27*UP),z=D+L.out,m={lamp:1};', 'y=1.9,z=D+L.out,m={lamp:1};', 'C4', 'a person is 2.05 tall under it'],
+  ['the lamp a tile out over the walk', E3, 'z=D+L.out,m={lamp:1};', 'z=D+L.out+0.6,m={lamp:1};', 'C4', 'out from the building\'s side'],
+  ['the lamp on the name\'s board', E3, 'x=ends?e*Math.max(e*ends[e<0?0:1]+L.at,e*dx+dh+L.clear):', 'x=ends?e*(e*ends[e<0?0:1]-0.3):', 'C4', 'from the letters of the name'],
+  ['the lamp over the doors, beside a short name', E3, 'Math.max(e*ends[e<0?0:1]+L.at,e*dx+dh+L.clear)', 'Math.max(e*ends[e<0?0:1]+L.at,-9)', 'C4', 'it hangs over the doors'],
+  ['the lamp lit whatever the world says', E1, 'return !a.threw&&a.v===true;}', 'return true||a.v===true;}', 'C4', 'and the world says dark'],
+  ['an answer that is not true lights the lamp', E1, 'return !a.threw&&a.v===true;}', 'return !a.threw&&!!a.v;}', 'C4', 'an answer of 1, which is not true, lights it'],
+  ['the lamp\'s light dimmed by the night', E3, 'c:T.lit[0],cb:T.lit[1]}]),new THREE.MeshBasicMaterial({vertexColors:true}));', 'c:T.lit[0],cb:T.lit[1]}]),new THREE.MeshLambertMaterial({vertexColors:true}));', 'C4', 'its light is dimmed by the night'],
+  ['the lamp\'s light as dull as its dark glass', E3, 'lit:Object.freeze(["#FFDD7A","#FF9A1F"])', 'lit:Object.freeze(["#6A6250","#5A5244"])', 'C4', 'lit, it is told from dark by day'],
+  ['the glow as wide as a window', E3, 'halo:Object.freeze([0.28,0.2,0.13])', 'halo:Object.freeze([0.9,0.2,0.13])', 'C4', 'it lights a spot and not the front'],
+  ['a lamp on every shop walked into', E3, 'lmp=s.walk.lamp!==undefined,', 'lmp=true,', 'C5', 'are not the base\'s byte for byte'],
+  ['the sign of every shop a hair narrower', E1, 'if(!k||k.lamp===undefined)return S;', 'if(!k||k.lamp===undefined)return [S[0],S[1]-0.01];', 'C5', 'are not the base\'s byte for byte'],
 ];
 function selftest(args) { const at = k => (args.includes(k) ? +args[args.indexOf(k) + 1] : null), from = at('--from') === null ? 0 : at('--from'), to = at('--to') === null ? PLANTS.length - 1 : at('--to'), base = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'origin/main'; let red = 0, n = 0;
   if (!(Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to >= from && to < PLANTS.length)) { console.log('FAIL — the slice asked for is not one of plants 0 to ' + (PLANTS.length - 1)); return Promise.resolve(1); }
   return (async () => { const clean = await countCheck({ node: true, base, quiet: true }); if (clean.length) { red++; console.log('FAIL — the engine as it is is red before any fault is planted: ' + clean[0]); }
-    for (let i = from; i <= to; i++) { const [what, file, a, b, id, word] = PLANTS[i]; n++; if (!file || a === null) { red++; console.log('FAIL — ' + i + ' ' + what + ': not planted, for the piece is not built yet and there is no text to plant it in'); continue; }
+    for (let i = from; i <= to; i++) { const [what, file, a, b, id, word] = PLANTS[i]; n++; if (!file || a === null) { red++; console.log('FAIL — ' + i + ' ' + what + ': not planted, for it names no text to plant it in'); continue; }
       const src = fromTree(file); if (src.split(a).length !== 2) { red++; console.log('FAIL — ' + i + ' ' + what + ': the text it replaces stands ' + (src.split(a).length - 1) + ' times in ' + file + ', and once is expected'); continue; }
       let bad; try { bad = await countCheck({ node: true, base, quiet: true, only: [id], read: f => (f === file ? src.replace(a, () => b) : fromTree(f)) }); } catch (e) { bad = ['the check threw: ' + String(e && e.message || e)]; }
       const hit = bad.find(m => m.startsWith(id) && m.includes(word)); if (hit) console.log('  ' + i + ' ' + what + ': red — ' + hit.slice(0, 220)); else { red++; console.log('FAIL — ' + i + ' ' + what + ': planted, and no line of ' + id + ' with "' + word + '" went red' + (bad.length ? '; what did: ' + bad[0].slice(0, 200) : '')); } }

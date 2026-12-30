@@ -1709,6 +1709,41 @@ function t3WalkPort(F,s,dx){const q=s.walk.doorway,P=WALKPORT,dh=t3WalkDoorHalf(
       cone:(x,y,rt,rb,h,a)=>put({s:"cyl",rt,rb,h,x:X+x,y:Y+y,sz:d/2/Math.max(rt,rb),rz:a,c:col}),
       ring:(x,y,r,t,arc,a)=>put({s:"torus",r,t,arc:arc||Math.PI*2,x:X+x,y:Y+y,rz:a||0,sz:d/2/t,c:col})});};
   lay(0.026,-0.032,P.out,0.004,shadeHex(c,-0.42),c,false);lay(0,0,P.out+0.004,0.045,ink,c,true);}
+/* ═══════════ A COUNT AFTER ITS NAME, AND A LAMP BESIDE ITS SIGN (mq-v415, 2026-12-30; engine.js, grep "A COUNT AFTER ITS NAME"; test/lib/walkin-count.js) ═══════════
+   What a shop walked into says of `count` and `lamp` in its `walk`, drawn. One that says neither has no part, no mesh and no work here.
+   THE COUNT is written after the name on the name's own board, on the capitals' foot line, WALKSIGN.size of a capital tall, in raised
+   digits lit as the letters are and warmer than they are (T3WALKSIGN.ink), each with the shade it throws on the board. The sign keeps room
+   for two digits whatever the count (`gap` after the name and two digits `wide`, on the letters' grid), so the name stands where it
+   stands whatever is written, and the letters are no part of what changes. The digits are a small mesh of their own, a child of the
+   front's (userData.count, the number written): made anew when the world's answer is another, and at no other time.
+   THE LAMP is a globe under a cap on an iron arm, its middle `at` past the end of the board, at the end olLampEnd names (and never
+   nearer than `clear` to the doors' edge; with no name written, `end` in from that end of the front), level with the middle of the
+   board and `out` from the wall: all of it over a person's head, and none of it on the board. Its parts are the front's own (`lamp`
+   on each), the globe dark glass. LIT, a globe of light a hair larger stands round it and a small glow lies on the wall behind
+   (userData.lamp, userData.halo; children of the front's mesh, made the first time it is lit and shown or hidden after): both drawn
+   without the hour's light, so by day the globe is bright, and at dusk and at night it stands out of a dim wall; the glow reaches
+   `halo[0]` from the lamp's middle and lights nothing else, for no light is added to the scene.
+     t3WalkSignTick(g,s)   once when the front is made and once a frame while the shop is in the frame (t3WalkSee): asks the world
+                           (olCountOf, olLampOf) and changes what is drawn only when the answer has changed
+     t3WalkCount(C,n)      the parts of the number `n` at the place the front kept for it (`sign.count` of t3WalkFront) */
+const T3DIGITS=(()=>{const arc=(cx,cy,rx,ry,a,b,n)=>Array.from({length:n+1},(_,i)=>{const t=(a+(b-a)*i/n)*Math.PI/180;return [cx+rx*Math.cos(t),cy+ry*Math.sin(t)];}),
+    six=[arc(1.2,2,1.2,2,60,180,5).concat(arc(1.15,1.2,1.15,1.2,180,540,12))];   /* strokes through points on the letters' grid, 2.3 wide and 4 tall; a nine is a six turned half round */
+  return Object.freeze([[arc(1.15,2,1.15,2,0,360,14)],[[[0.25,3.1],[1.05,4],[1.05,0]],[[0.25,0],[1.85,0]]],[arc(1.1,2.9,1.1,1.1,160,-45,6).concat([[0,0],[2.2,0]])],
+    [arc(1.05,3,1,1,150,-90,6).concat(arc(1.05,1.05,1.15,1.05,90,-150,7).slice(1))],[[[1.7,0],[1.7,4],[0,1.3],[2.3,1.3]]],[[[2.1,4],[0.2,4],[0.1,2.3]].concat(arc(1.05,1.25,1.15,1.25,115,-150,7))],
+    six,[[[0,4],[2.2,4],[0.8,0]]],[arc(1.15,3.05,1,0.95,0,360,10),arc(1.15,1.05,1.15,1.05,0,360,10)],six.map(S=>S.map(([x,y])=>[2.3-x,4-y]))]);})();
+const T3WALKSIGN=Object.freeze({gap:0.5,wide:2.3,pen:0.8,ink:"#FFC65C",at:0.26,clear:0.45,end:0.36,out:0.13,r:0.1,dark:"#565E5C",lit:Object.freeze(["#FFDD7A","#FF9A1F"]),glow:"#FFC25A",halo:Object.freeze([0.28,0.2,0.13]),a:0.16});
+const t3SignWide=()=>T3WALKSIGN.gap+(2*(T3WALKSIGN.wide+1.9)-0.9)*1.25*WALKSIGN.size/(4+T3WALKSIGN.pen);   /* the room a count takes after the name, for letters one tall */
+function t3WalkCount(C,n){const L=[],g=C.g,k=g*T3WALKSIGN.pen;let x=C.x+k/2;[...String(n)].forEach(d=>{T3DIGITS[+d].forEach(S=>{const Q=S.map(([p,q])=>[x+p*g,C.y+q*g]);
+    Q.forEach(([X,Y],i)=>{L.push({s:"cyl",r:k/2,h:0.05,x:X,y:Y,z:C.z+0.025,rx:Math.PI/2,c:T3WALKSIGN.ink});if(!i)return;const [P,q]=Q[i-1],l=Math.hypot(X-P,Y-q),a=Math.atan2(Y-q,X-P);
+      L.push({s:"box",w:l,h:k,d:0.05,x:(X+P)/2,y:(Y+q)/2,z:C.z+0.025,rz:a,c:T3WALKSIGN.ink},{s:"box",w:l+k*0.8,h:k,d:0.004,x:(X+P)/2+g*0.24,y:(Y+q)/2-g*0.3,z:C.z+0.002,rz:a,c:C.shade});});});x+=(T3WALKSIGN.wide+1.9)*g;});return L;}
+const t3SignGeo=L=>{const B=t3BakeParts(L,tc,null),b=new THREE.BufferGeometry();[["position","pos"],["normal","nor"],["color","col"]].forEach(([k,f])=>b.setAttribute(k,new THREE.BufferAttribute(new Float32Array(B[f]),3)));return b;};
+function t3WalkSignTick(g,s){const S=g.userData.sign;if(!S||g.visible===false)return;const front=S.front||(S.front=g.children.find(m=>m.userData.part==="front"));if(!front)return;
+  if(S.count){const n=olCountOf(s.walk);if(n!==S.n){S.n=n;if(S.cm){front.remove(S.cm);S.cm.geometry.dispose();if(S.cm.userData.glass3)S.cm.userData.glass3.dispose();S.cm=null;}
+      if(n>0){S.cm=new THREE.Mesh(t3SignGeo(t3WalkCount(S.count,n)),S.ink||(S.ink=new THREE.MeshBasicMaterial({vertexColors:true})));S.cm.userData={lit:true,count:n};front.add(S.cm);}}}
+  if(S.lamp){const on=olLampOf(s.walk);if(on!==S.on){S.on=on;const {x,y,z,wall}=S.lamp,T=T3WALKSIGN;
+      if(on&&!S.lm){S.lm=new THREE.Mesh(t3SignGeo([{s:"sph",r:T.r+0.005,x,y,z,c:T.lit[0],cb:T.lit[1]}]),new THREE.MeshBasicMaterial({vertexColors:true}));S.lm.userData={lit:true,lamp:true};
+        S.hm=new THREE.Mesh(t3SignGeo(T.halo.map((r,i)=>({s:"cyl",r,h:0.001,x,y,z:wall+0.008+i*0.0006,rx:Math.PI/2,c:T.glow}))),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:T.a,depthWrite:false}));S.hm.userData={glass:true,halo:true};front.add(S.lm,S.hm);}
+      if(S.lm){S.lm.visible=on;S.hm.visible=on;}}}}
 function t3WalkFront(s,opt){const O=Object.assign({},T3WALKOPT,opt),port=s.walk.doorway,T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3WalkDoorX(s),dh=t3WalkDoorHalf(s),arches=s.walk.windows!=="square",ledge=s.walk.top==="ledge"||s.walk.top==="steps",wall=s.c||"#D8C6BA",clay=s.roof||"#B5583A",awn=s.walk.awn,wood=t3WalkWood(s),
     pale=mixHex(wall,"#FFF6E4",0.55),stone="#A79C8C",iron="#2A2B2E",glass="#22323A",F=[],R=[],
     into=L=>(x,y,z,w,h,d,c,m)=>{if(w>1e-4&&h>1e-4&&d>1e-4)L.push(Object.assign({s:"box",x,y,z,w,h,d,c},m||{}));},b=into(F),r=into(R),
@@ -1770,10 +1805,13 @@ function t3WalkFront(s,opt){const O=Object.assign({},T3WALKOPT,opt),port=s.walk.
     b((a+c)/2,ya+0.02,D+0.03,c-a+0.04,0.06,0.07,shadeHex(wood,-0.1));[a+0.02,c-0.02].forEach(x=>{b(x,yl+0.005,z0+out/2,0.02,0.02,out,iron);b(x,(ya+yl)/2-0.02,z0+out/2,0.016,0.016,sl,iron,{rx:tl});});});
   /* ---- the name: letters raised on a painted board, lit from within, so they are read at night, and the shade they throw on it ---- */
   const nm=[...String(s.name||"")].map(t3Glyph).filter(Boolean),UP=nm.some(q=>q.marked)?T3MARKS.up/4:0,y0=awn?T.awn[0]+0.06:T.top+0.24,room=H-0.1-y0-O.drop,ink=O.ink,board=mixHex(awn||wood,"#1D1916",awn?0.5:0.28),gw=nm.reduce((t,q)=>t+q.w+1.9,-0.9)/4,tal=1.26+UP;   /* the word's width, for letters one tall (a stroke and a gap to each); and the board's height, for the same, with room for a mark where a letter has one */
-  if(nm.length){const [n0,n1]=olNameSpan(s.walk,W,dx),cx=(n0+n1)/2,nw=n1-n0,bh=Math.min(0.92+0.54*UP,room),lh=Math.min(0.54,(bh-0.14)/tal,(nw-(port?0.33:0.9))/gw),g=lh/4,st=g,tw=gw*lh,bw=Math.min(nw-(port?0.1:0.24),tw+0.42),yb=y0+Math.min(room/2,0.46+0.27*UP),yc=yb-lh*UP/2,zb=D+0.05,glow=O.glow?t3Lit:q=>q;   /* `yb` the board's middle, `yc` the capitals' */
+  const cnt=s.walk.count!==undefined,lmp=s.walk.lamp!==undefined,gws=cnt?gw+t3SignWide():gw,sign={};let ends=null;   /* `gws` the width of all that is written, a count's room with it; `ends` the two ends of the board */
+  if(nm.length){const [n0,n1]=olSignSpan(s.walk,W,dx),cx=(n0+n1)/2,nw=n1-n0,bh=Math.min(0.92+0.54*UP,room),lh=Math.min(0.54,(bh-0.14)/tal,(nw-(port?0.33:0.9))/gws),g=lh/4,st=g,tw=gws*lh,bw=Math.min(nw-(port?0.1:0.24),tw+0.42),yb=y0+Math.min(room/2,0.46+0.27*UP),yc=yb-lh*UP/2,zb=D+0.05,glow=O.glow?t3Lit:q=>q;   /* `yb` the board's middle, `yc` the capitals' */
     b(cx,yb,D+0.02,bw,lh*tal+0.13,0.06,board,{cb:shadeHex(board,-0.2)});[-1,1].forEach(k=>{b(cx,yb+k*(lh*tal/2+0.05),D+0.03,bw+0.04,0.035,0.07,pale);b(cx+k*bw/2,yb,D+0.03,0.035,lh*tal+0.13,0.07,pale);});
     let x=cx-tw/2+st/2;nm.forEach(ch=>{ch.S.forEach(([S,th])=>{const sk=st*th,Q=S.map(([p,q])=>[x+p*g,yc-lh/2+q*g]);Q.forEach(([X,Y],i)=>{F.push(glow({s:"cyl",r:sk/2,h:0.05,x:X,y:Y,z:zb+0.025,rx:Math.PI/2,c:ink,sign:1}));if(!i)return;const [P,q]=Q[i-1],l=Math.hypot(X-P,Y-q),a=Math.atan2(Y-q,X-P);F.push(glow({s:"box",w:l,h:sk,d:0.05,x:(X+P)/2,y:(Y+q)/2,z:zb+0.025,rz:a,c:ink,sign:1}));
       b((X+P)/2+g*0.24,(Y+q)/2-g*0.3,zb+0.002,l+sk*0.8,sk,0.004,shadeHex(board,-0.55),{rz:a});});});x+=(ch.w+1.9)*g;});
+    if(lmp)ends=[cx-bw/2-0.0175,cx+bw/2+0.0175];
+    if(cnt){const gc=(lh+st)*WALKSIGN.size/(4+T3WALKSIGN.pen);sign.count={x:cx-tw/2+(gw+T3WALKSIGN.gap)*lh,y:yc-lh/2-st/2+gc*T3WALKSIGN.pen/2,g:gc,z:zb,shade:shadeHex(board,-0.55)};}   /* where its count goes: after the name, on the capitals' foot line */
     /* its lamps, on bent arms over the board, where there is room for them */
     const yt=yb+lh*tal/2+0.09;if(H-yt-O.drop>0.3){const n=bw>3?3:2;for(let i=0;i<n;i++){const lx=cx-bw/2+bw*(i+0.5)/n;b(lx,yt+0.13,D+0.13,0.022,0.022,0.26,iron);b(lx,yt+0.13,D+0.01,0.06,0.1,0.03,iron);F.push({s:"cone",r:0.085,h:0.09,x:lx,y:yt+0.1,z:D+0.27,c:iron},t3Lit({s:"sph",r:0.036,x:lx,y:yt+0.055,z:D+0.27,c:"#FFE3A8"}));}}
     /* a tall wall has three small openings under its eave, with their slats */
@@ -1781,10 +1819,13 @@ function t3WalkFront(s,opt){const O=Object.assign({},T3WALKOPT,opt),port=s.walk.
   /* a lamp by the door, where no awning is in its way: over a person's head */
   if(port)t3WalkPort(F,s,dx);
   if(!awn&&!port){const x=dx-dh-T.jamb/2,y=2.36;b(x,y+0.14,D+0.08,0.024,0.024,0.16,iron);b(x,y+0.1,D+0.01,0.07,0.16,0.02,iron);F.push({s:"cone",r:0.09,h:0.08,x,y:y+0.09,z:D+0.16,c:iron},{s:"cyl",rt:0.07,rb:0.048,h:0.15,x,y:y-0.02,z:D+0.16,c:iron},t3Lit({s:"cyl",rt:0.074,rb:0.052,h:0.11,x,y:y-0.02,z:D+0.16,c:"#FFDF9A"}));}
+  /* a lamp beside its sign, where its world asks for one (grep "A COUNT AFTER ITS NAME"): dark here, and lit by t3WalkSignTick */
+  if(lmp){const L=T3WALKSIGN,e=olLampEnd(s.walk,dx),x=ends?e*Math.max(e*ends[e<0?0:1]+L.at,e*dx+dh+L.clear):e*(W/2-L.end),y=y0+Math.min(room/2,0.46+0.27*UP),z=D+L.out,m={lamp:1};b(x,y+0.04,D+0.012,0.07,0.22,0.024,iron,m);b(x,y+L.r+0.02,D+L.out/2+0.012,0.022,0.022,L.out,iron,m);
+    F.push({s:"cone",r:L.r+0.005,h:0.07,x,y:y+L.r+0.03,z,c:iron,lamp:1},{s:"sph",r:L.r,x,y,z,c:L.dark,lamp:1},{s:"cyl",r:0.028,h:0.024,x,y:y-L.r-0.006,z,c:iron,lamp:1});sign.lamp={x,y,z,wall:D};}
   /* ---- the outside of the block's walls, where they stand over the building's roof ---- */
   const G=t3WalkRoof(s),bk=G.back;[-1,1].forEach(k=>r(k*(W/2-O.side),(H+3)/2,bk/2,0.006,H-3,-bk,sun(H),{cb:sun(3)}));r(0,(H+3)/2,bk+0.002,W,H-3,0.006,sun(H),{cb:sun(3)});
   if(ledge)t3WalkLedge(r,s,G,{wall,clay,pale,sun,arches});else t3WalkTiles(R,r,s,G,{wall,clay,pale,sun,rnd,wide:O.clay,eave:O.eave});
-  return {front:F,roof:R,wins:holes.filter(o=>!o.door).map(o=>({x0:o.x0,x1:o.x1,y0:T.sill,y1:T.top}))};}
+  const out={front:F,roof:R,wins:holes.filter(o=>!o.door).map(o=>({x0:o.x0,x1:o.x1,y0:T.sill,y1:T.top}))};if(sign.count||sign.lamp)out.sign=sign;return out;}
 /* clay tiles over the whole room, in courses, up to a ridge along the middle of it and down behind; the end walls stand a little over
    them, coped; the eave is out over the wall on its rafters */
 function t3WalkTiles(R,r,s,G,C){const D=T3WALKF.d,zo=D+C.eave,RW=G.W-0.13,timber="#7A5535";
@@ -2245,6 +2286,7 @@ function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world],G=[];(L||[])
 const T3WALKWAKE=Object.freeze({step:120,near:42,far:54,hide:12});
 function* t3WalkMake(g,s){const R=t3WalkRoom(s);for(const p of ["floor","back","left","right"]){yield* t3WalkBake(g,p,R[p]);yield;}
   const f=t3WalkFront(s);yield;for(const p of ["front","roof"]){yield* t3WalkBake(g,p,f[p]);yield;}
+  if(f.sign){g.userData.sign=f.sign;t3WalkSignTick(g,s);}   /* its count and its lamp as the world says now (grep "A COUNT AFTER ITS NAME") */
   const T=t3WalkThings(s);for(let n=0;n<s.things.length;n++){(yield* t3WalkBake(g,"things",T[n]||[])).userData.thing=n;yield;}
   t3WalkDoors(g,s);yield "whole";yield* t3WalkHulls(s);}
 function t3WalkMade(g,one){const u=g.userData;while(u.make&&(one||!u.whole)){const k=u.make.next();if(k.value==="whole")u.whole=true;if(k.done)u.make=null;if(one)return;}}
@@ -2356,6 +2398,7 @@ function t3WalkSee(){if(!T3.group)return;const G=T3.group.children.filter(o=>o.u
     const inside=to("in",inn?1:0),faces=n=>Math.cos(T3.yaw-g.rotation.y-n*Math.PI/2),gl=cut&&!inn?1:0;if(b)own.set(b,Math.max(own.get(b)||0,inside));   /* `faces`: how squarely the camera looks through side `n`, 1 to -1 */
     /* `gh`, how far a piece has gone to glass with its building: by degrees, as whatever else moves here; and a wall on its way to nothing stays as clear as it was, so it never thickens first */
     const rest=1-(1-T3GHOST)*to("glass in",gl);
+    if(g.userData.sign)t3WalkSignTick(g,s);   /* before its pieces are faded, so what is new goes with them */
     g.children.forEach(m=>{const p=m.userData.part,n=T3WALKSIDE.indexOf(p);if(p==="doors"){m.children.forEach(k=>t3WalkFade(k,rest,T3WALKLAY.doors));return;}
       if(p!=="roof"&&n<0){m.userData.o=rest;t3WalkFade(m,rest,T3WALKLAY[p]);return;}
       if(p==="front"){const k=m.userData.solid3||m.material;if(k.userData.lampIn!==inside){k.userData.lampIn=inside;if(T3.lamplit)t3WalkLit(k);}}   /* grep "BY LAMPLIGHT" */
