@@ -329,7 +329,12 @@ async function open(H, o) { const { browser, file, boot } = H, pp = await browse
   if (o.voices) await pp.addInitScript(STAND, { vs: o.voices, old: !!o.old });
   if (o.lines) await pp.addInitScript(d => { window.__LNST = d; }, declared());
   await pp.route('**', r => { const u = r.request().url(); asked.push(u); if (!u.startsWith('file://')) return r.abort();
-    if ((o.lines || o.street) && /engine\/boot\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: (o.lines ? PREFIX : '') + (o.street ? STREET : '') + boots }); return r.continue(); });
+    if ((o.lines || o.street) && /engine\/boot\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: (o.lines ? PREFIX : '') + (o.street ? STREET : '') + boots });
+    /* the pack's own table of lessons is set aside by its name on a page with this check's lines, as in moments.js: with one, two of these lines
+       have a button to their pieces, which is asked in pieces.js, and 4a, 5 and 9 ask what stands with no such table */
+    if (o.lines && /\/content\/(?:[\w-]+\/)?[\w.-]+\.js$/.test(u.split(/[?#]/)[0])) { let b = null; try { b = fs.readFileSync(decodeURIComponent(new URL(u).pathname), 'utf8'); } catch (e) { return r.continue(); }
+      const c = b.replace(/^const LEARN=/gm, 'const PACKLEARN='); if (c !== b) return r.fulfill({ status: 200, contentType: 'text/javascript', body: c }); }
+    return r.continue(); });
   await pp.goto('file://' + file); await boot(pp);
   return { pp, err, asked, refused }; }
 /* what a save and the storage hold: read on a page with lines and on one without, and held to be the same */
@@ -579,4 +584,10 @@ if (require.main === module) (async () => {
    always in English; shown as spoken beside the words, or never while it is waited for; stopped at 3 seconds; a late start that leaves
    the words, is not shown, or is cut off at 10; the words left under another line, or as the voices go; the 3 and the 10 seconds not
    asking whose turn it is, nor whether the line ended; written in the log; tried again by itself; an end too soon that stops the line,
-   or lets go of it; let go of once said; not stopped as the page is closed, or only while it is shown as spoken. */
+   or lets go of it; let go of once said; not stopped as the page is closed, or only while it is shown as spoken.
+   PLANTED AGAIN (2026-12-29, a pack with a table of lessons of its own, three faults, each alone in a copy outside the repository, with
+   `--index index.html`). Red first with this check as it was: the game's pack given a table of lessons, 62 lines, every one of them a
+   button to a line's pieces, or one of the two files that come with it, where 4a, 5 and 9 ask for none; with the table set aside by
+   its name on this check's pages, green, and the same 48 looks and 74 lines measured as before. Then the table declared with another
+   word than `const`, which the setting aside does not read: red, the same 62, so a pack this misses is told and never passed. Then no
+   table at all and the file for a line's pieces loaded all the same: red. */
