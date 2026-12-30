@@ -119,6 +119,24 @@ jobs:
           else
             node test/lib/walkin.js --node --base HEAD
           fi
+      # A count after a shop's name and a lamp beside its sign, in plain node (test/lib/walkin-count.js): its own planted faults
+      # first, each red for its own reason; then every rule on its plant, each digit read back, the lamp measured, and a shop that
+      # asks for neither built byte for byte as the base builds it. Its picture runs with the engine's checks (part `rest`).
+      # The base is chosen as the step above chooses it.
+      - name: A count after a shop's name and a lamp beside its sign follow their rules, drawn as the world says, and a shop with neither is built as before (the check's own red cases first)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            B="origin/$BASE_REF"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            B="$BEFORE"
+          else
+            B=HEAD
+          fi
+          node test/lib/walkin-count.js --selftest --base "$B" && node test/lib/walkin-count.js --node --base "$B"
       # A tree stood in a world, in plain node (test/lib/trees.js): every rule on its plant, a plant file refused where it is not
       # one, and a pack that stands none the same as the base's. The base is chosen as the step above chooses it.
       - name: A tree stood in a world follows its rules, and a world with none is as before
