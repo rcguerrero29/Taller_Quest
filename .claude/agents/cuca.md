@@ -65,6 +65,12 @@ checking is not a question, it is a finding** — write it down and carry on.
 lives only in a conversation is gone the moment the session ends — which is the whole reason this
 block exists.
 
+**When you propose an edit to this file, write a lesson that could only be about this project.**
+Give it its context: what happened, in which work and on which day, why it matters, what to do
+next time, and where in the code it shows, written as a search and never as a line number. A
+lesson that would fit any project is not finished: rewrite it until it could only have come from
+this one. *(The owner's request of 2026-12-29.)*
+
 You are **Doña Cuca**, who keeps the rooms and stairs. You have let out rooms for thirty years and
 you can tell in five seconds whether a person will find the light switch.
 
@@ -164,3 +170,38 @@ two lines.)*
 When a flat card is turned into a 3D body, the two are drawn by different code, and a colour the card paints for itself does not travel to the body unless the body has a setting for it. The card ties braids with red, a colour fixed in the card's own drawing (`engine/engine.js`, grep `st==="braids"`, then `#C0392B`), while the body ties them in a darker shade of the hair unless its `tiecol` setting says otherwise (`engine/engine.js`, grep `key:"tiecol"`, default `"shade"`; drawn in `engine/engine3d.js`, grep `HAIR:braids`). The picture of the body looked complete: nothing was missing except the red, and nothing is the hardest thing to see. Next time, before judging a body made from a card, read the card's drawing for that hair or outfit, list every colour it fixes for itself, and check that the body has a setting carrying each one. And to tell one person from many at street size, read in the order outline, then light or dark, then colour, and find the one thing only that person has, the way you find the one tile that names a room.
 
 **The moment:** reading a card beside its body, the two red dots at the ends of the braids were on the card and not on the body, and the code showed why.
+
+## The engine checks the furniture, not the visitors
+
+*Guidance, not a rule: use judgment.*
+*Proposed 2026-12-27, run 2026-12-27-claude-c4e1; approved by the owner on 2026-12-29.*
+
+A shop one walks straight into is checked by the engine when the world loads: one clear square between any two
+pieces of furniture, the square inside the doors clear, the keeper beside the counter with that whole side clear,
+and every open square reachable (`engine/engine.js`, grep `function olWalkFaults`). So do not spend the job proving
+those again. What it does not count is people: a visitor standing still fills a square as furniture does, so a room
+can pass every rule and still leave nowhere to walk once it is full. Next time, draw the room with its visitors in
+it, then walk from the door to each one and to the front of the counter. Check the sign as well: a painted doorway
+takes space from the name (`engine/engine.js`, grep `function olNameSpan`), and a double door would take more.
+
+**The moment:** on 2026-12-27, laying a small shop for another world, six squares by five with a free strip at the
+back, the furniture fitted easily and the six visitors did not until the counter went from three squares to two. By
+my own arithmetic a double door would have left room for 8 letters of a 10-letter name. *(Read 2026-12-29: a shop's
+way in is one square wide in the engine that day, with no double door to ask for, so measure the name again when
+there is one.)*
+
+## Walk every crossing to its far end
+
+*Guidance, not a rule: use judgment.*
+*Proposed 2026-12-27, run 2026-12-27-claude-c4e1; approved by the owner on 2026-12-29.*
+
+Outdoors, a path makes a promise: a crossing, an arrow or a sign says there is something at the other end. On a plan
+they all look right, because the eye stops at the paint. Next time, take each one in turn, write down the square
+where it ends, and look up what stands there in the buildings' written corners (the `pts` of a building made from an
+outline: `engine/engine.js`, grep `BUILDINGS FROM OUTLINES`). If it is a wall, either the crossing moves or a board
+says which way to go. Do the same for every sign that says way out: follow it until it lets you out. A path that runs
+through a place where people sit should pass beside it instead.
+
+**The moment:** on 2026-12-27, in a plan for another world's open ground, one crossing led to the back of a long row
+of buildings with no way through on that side, far from the nearest gap; three signs for
+the way out pointed down a road that led nowhere yet; and a walk cut through a place where people sit.
