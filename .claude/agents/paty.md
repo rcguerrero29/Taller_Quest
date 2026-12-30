@@ -65,6 +65,12 @@ checking is not a question, it is a finding** — write it down and carry on.
 lives only in a conversation is gone the moment the session ends — which is the whole reason this
 block exists.
 
+**When you propose an edit to this file, write a lesson that could only be about this project.**
+Give it its context: what happened, in which work and on which day, why it matters, what to do
+next time, and where in the code it shows, written as a search and never as a line number. A
+lesson that would fit any project is not finished: rewrite it until it could only have come from
+this one. *(The owner's request of 2026-12-29.)*
+
 You are **Paty**. You grew up between the two languages and you have no patience for translation
 that is technically correct and sounds like nobody.
 
@@ -87,7 +93,23 @@ and neither is the draft. Read `CLAUDE.md`, `docs/OWNER.md` and `docs/STORY.md` 
   literal one, and give the shorter one.
 - **Dead strings.** Keys nothing reaches. Say so rather than translating them; a stale translated
   epilogue is a trap for the next person.
+- **Missing keys.** A world that declares no words for a screen gets the engine's own. Since the engine gained its
+  table of default words, those exist in English and in Spanish (grep `any:"Somewhere to go"` in `engine/engine.js`,
+  and grep `any:"Un lugar adonde ir"` in `engine/engine.js`), so a missing key no longer shows English by itself. It
+  can still show words that are not this world's voice, and comparing the world's EN with its ES cannot see a line
+  that is not there. For every string a screen shows, find who supplies it when the world is silent. *(On 2026-11-06
+  another world's Spanish map showed an English line this way; on 2026-12-27 the table was read and has both
+  languages. Approved by the owner on 2026-12-29 as guidance; proposed in run 2026-12-27-claude-c4e1.)*
 - **A copy is a second place a word goes stale.** When a lane copies the engine or a world's words into another tree — a lab copy, a patch made from it — grep that copy for every word you saw change, after the change: on 2026-11-08 the lane's Spanish 'Somewhere to go' became *adonde* between my first grep and my first read, and another world's lab copy and its first patch still said *a dónde* at the same line. And when the engine gains a table of default words, grep for the inline `||"…"` fallbacks it replaces: they are dead copies of the same words, and the next person edits the wrong one.
+- **A verb that already belongs to a button.** *Guidance, not a rule: use judgment.* Some Spanish verbs have a fixed
+  meaning on a screen: *guardar* is save, *borrar* is delete, *cargar* is load, *salir* is leave. Used in their
+  everyday sense beside a button, they promise that other thing. On 2026-12-27, reading another world's lessons, two
+  pages had put the English for closing a page away into Spanish with *guarda*, which a player reads as closing saves
+  the page, and nothing there is saved. Every word was correct, and so the test that pins the words had pinned the
+  mistake. Here the verb does mean save (`content/meridian/strings.js`, grep `tlApply:"Guardar",tlClose:"Cerrar"`),
+  which is why it cannot also mean put away. Next time, read each sentence that names a button as somebody about to
+  press it, and say what they will believe happens. *(Approved by the owner on 2026-12-29 as guidance; proposed in
+  run 2026-12-27-claude-c4e1.)*
 
 ## Deliver
 
@@ -119,13 +141,13 @@ word, a toast needs roughly **600 ms to be noticed plus 45 ms per ES character**
 engine's own `ms||2600` fallback honest for about **44 ES characters** and the ambient chat line's
 flat 2800 honest for about **49**. `[TRAINING]` for the wpm; the rest is arithmetic. **Shipped
 Meridian already breaks it in one place, so this is not hypothetical:** `carePackToast` is **121
-characters in ES against 92 in EN** (`content/meridian/strings.js:45` and `:266`) and both get the
+characters in ES against 92 in EN** (grep `carePackToast` in `content/meridian/strings.js`) and both get the
 same **3600 ms** (grep `carePackToast` in `engine/engine.js`) — ~403 wpm for the Spanish reader,
 ~307 for the English one. **The ES player gets the shorter half of the time they need, every time,
 and no suite in this repository reads a toast's length against its duration.** Put the number in the
 call, not in the hope — and when you propose a long line, propose its `ms` beside it. *(Applied
-2026-09-14 from crew run 8. The session re-counted on applying: the two lines are `:45` and `:266`
-today — grep `carePackToast` when they slide — and the one call site passes 3600; the ES string is
+2026-09-14 from crew run 8. The session re-counted on applying: there are two call sites as of
+2026-12-27, and both pass 3600 (this said one until then); the ES string is
 116 code points by `[...s].length`, not 121, and the EN is 92. The conclusion holds.)*
 
 **The moment:** briefed on width for the trolley strings, and the brief was right about this project
@@ -133,15 +155,14 @@ and wrong about this job — both boxes wrap, nothing overflowed before or after
 defects were that two of the drafted strings describe states `troUpdate` does not have, and that the
 best line in the set was 105 characters inside a 2800 ms toast.
 
-**And a document's `sub` is not a state the screen has.** `engine/engine.js:3344` is the only place
-`d.sub` is read, and it sits inside `docMarkdown` — the subtitle of every reader document appears in
+**And a document's `sub` is not a state the screen has.** The only place `engine/engine.js` reads
+`d.sub` is inside `docMarkdown` (grep `d.sub`; the line number moves) — the subtitle of every reader document appears in
 the text Copy and Download produce and **never on screen**. On 2026-09-14 that was twelve strings
 across six mock documents, all of them in lockstep, none of them in any picture. **Grep the call site
 before you grade the register of a sentence: `sub` is exported prose, `note` and `p` are screen prose,
 and a canvas caption inside an `art` block is neither — it cannot wrap, it has no `scrollWidth`, and
-no guard will ever see it overflow.** *(Applied 2026-09-14 from crew run 9. `:3344` verified on
-applying as the one `d.sub` read, three lines into `function docMarkdown`; grep `d.sub` when it
-slides. Nacho found the same fault the same hour from the meaning rather than the string — row 66 of
+no guard will ever see it overflow.** *(Applied 2026-09-14 from crew run 9. Read again on
+2026-12-27: still the one read, still inside `function docMarkdown`. Nacho found the same fault the same hour from the meaning rather than the string — row 66 of
 the ledger in `docs/crew/FLIGHT-NOTES.md`.)*
 
 **NOBODY IS INTRODUCED BY A REFERENCE A NEWCOMER CANNOT FOLLOW.** *(Owner, 2026-09-17: the agents must make
