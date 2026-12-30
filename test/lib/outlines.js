@@ -248,6 +248,7 @@ const REDS = [
     ['an arch too wide', [{ edge: 0, pieces: [{ kind: 'arch', w: 4.5 }] }], 'front 0 piece 0 w is 4.5'],
     ['an arch that says a bay\'s lamp', [{ edge: 0, pieces: [{ kind: 'arch', w: 3, lamp: true }] }], 'front 0 piece 0 says "lamp", which an arch does not have'],
     ['an arch that says a bay\'s canopy', [{ edge: 0, pieces: [{ kind: 'arch', w: 3, canopy: '#3A3A3A' }] }], 'front 0 piece 0 says "canopy", which an arch does not have'],
+    ['an arch that opens soon', [{ edge: 0, pieces: [{ kind: 'arch', w: 3, soon: { door: [1, 1], goods: 'clothes' } }] }], 'front 0 piece 0 says "soon", which an arch does not have'],
     ['an arch\'s awning by name', [{ edge: 0, pieces: [{ kind: 'arch', w: 3, awn: 'blue' }] }], 'front 0 piece 0 awn is "blue", not #rrggbb'],
     ['an arch\'s window display by a name it does not have', [{ edge: 0, pieces: [{ kind: 'arch', w: 3, display: 'toys' }] }], 'front 0 piece 0 display is "toys", and an arch\'s display is one of'],
     ['an arch on a building too low for its one tall storey', [{ edge: 0, pieces: [{ kind: 'arch', w: 3 }] }], 'front 0 piece 0 is an arch, which is one tall storey, and the building is 1.4 tiles tall: it needs 1.5 or more', 1.4],
@@ -723,7 +724,7 @@ function nodeCheck(argv) {
     /* the shape builder too (its sentinels, parts.cutBuilder), for a front is baked by its bake; an engine whose outlines read
        nothing of it builds every building exactly as it would without it */
     const sb = parts.cutBuilder(e3, label + "'s engine3d.js").code;
-    const code = '(function(tc,T3){const tintCol=null,tintDark=false;let world="t";const OUTL={};const t3Note=()=>{};\n' + helpers + '\n' + sb + '\n' + ol + '\n' + t3 + '\n;return {OUTL,' +
+    const code = '(function(tc,T3){const tintCol=null,tintDark=false,SOONWORDS=null;let world="t";const OUTL={};const t3Note=()=>{};\n' + helpers + '\n' + sb + '\n' + ol + '\n' + t3 + '\n;return {OUTL,' +
       names.map(n => n + ':typeof ' + n + '!=="undefined"?' + n + ':undefined').join(',') + '};})';
     const T3 = { tintables: [] };
     return Object.assign(vm.runInContext(code, ctx, { filename: label + ' (outlines)' })(parts.THEME_TC, T3), { T3, label });

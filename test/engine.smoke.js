@@ -4769,6 +4769,18 @@ function findChromium() {
     fails.push(...KF.map(m => 'a building\'s shape kept: ' + m));
   }
 
+  /* ---- A SHOP THAT OPENS SOON, IN A PAGE (mq-v414, engine/engine.js grep "A SHOP THAT OPENS SOON") ----
+     On pages of its own that lay small worlds with one such front (never any pack's content), by real keys: he stops before its shut
+     doors, told once each time that it is not open yet; its label painted as it is written, and as clear as its building; the building
+     across the way clear before it; the line whole on the narrowest phone. And the game's own page, with none, held to the base
+     engine's in all it shows and says. The check is test/lib/soon.js, a file of its own so a fault can be planted against it alone;
+     its plain-node half is not asked here: `node test/lib/soon.js --node` asks it. */
+  {
+    const soon = require('./lib/soon.js');
+    const SO = await soon({ browser, file, boot, pages: true });
+    fails.push(...SO.map(m => 'a shop that opens soon: ' + m));
+  }
+
   }
   if (runs('street')) {   /* ---- the part `street`: the motorbike, the diagonal steps, a neighbour's talk, lines to learn, a crew's builds, visitors' bodies, the turn button ---- */
   /* ---- THE MOTORBIKE AT BOOT, CLOSED BY DEFAULT (mq-v361, engine/engine.js grep "THE MOTORBIKE AT BOOT") ----

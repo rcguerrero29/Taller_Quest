@@ -34,7 +34,9 @@ const letOff = (rows, name, how) => rows.some(r => { const p = r.posed && r.pose
 function unreadFaults() {
   const w = { msg: 'st[7] front 3 piece 1 says "walk", which a shop does not have' }, same = { msg: 'st[7] would stand on "x" at (1,2), and a building stands on plain floor only' }, other = { msg: 'st[2] is 0.1 high' };
   return [['a new word', [w], [], 'walk'], ['a new word and what follows from it at the same building', [w, same], [], 'walk'], ['a new kind of piece', [{ msg: 'st[0] front 0 piece 2 kind is "shop", and a piece is "bay" or "wall"' }], [], 'shop'],
-    ['a new kind of goods', [{ msg: 'st[7] front 3 piece 1 walk thing 2 goods is "bags": one of "bread", "cakes"' }], [], 'bags'], ['nothing refused', [], [], null], ['no new word', [same], [], null],
+    ['a new kind of goods', [{ msg: 'st[7] front 3 piece 1 walk thing 2 goods is "bags": one of "bread", "cakes"' }], [], 'bags'],
+    ['a shop that opens soon', [{ msg: 'st[7] front 3 piece 1 rise is undefined, and a shop\'s rise is a number of tiles from 0.3 to 1.5' }, { msg: 'st[7] front 3 piece 1 says "soon", which a shop does not have' }], [], 'soon'],
+    ['a new kind of goods in one', [{ msg: 'st[7] front 3 piece 1 is a shop that opens soon, and goods is "hats": one of "beauty", "clothes"' }], [], 'hats'], ['nothing refused', [], [], null], ['no new word', [same], [], null],
     ['a fault at another building beside it', [w, other], [], null], ['a pack this engine refuses too', [w], [w], null]]
     .filter(([, b, n, want]) => (r => r === null ? want !== null : r.join() !== want)(unread(b, n))).map(([what]) => 'a world the engine before cannot read: with ' + what + ', the rule says the wrong thing (test/lib/unread.js)')
     /* and what a person is made of: each row let off beside an engine without its mark and beside no other, and never a part no row names */

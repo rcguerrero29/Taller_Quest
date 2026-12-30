@@ -72,7 +72,10 @@ with one sun and one ambient; when it learns more (a room's own light, a bounce 
 revisit, because each would then count its light twice. Read from the source and its own comments, not from pixels, on
 2026-11-09; a part added later that imitates light is added here.*
 
-Counted: 156 parts (93 certain or likely, 63 possible): 112 colour chosen as shade or shine, 28 shine drawn as a part, 16
+*The rows of the shop that opens soon were read the same way on 2026-12-30, from what its own functions make (`engine/engine3d.js`, grep `t3SoonShop`,
+from mq-v414). Its arched front is laid by `t3WalkFront`, the front of a shop walked into, whose own parts have no rows here yet.*
+
+Counted: 181 parts (114 certain or likely, 67 possible): 130 colour chosen as shade or shine, 30 shine drawn as a part, 21
 shadow drawn as a part.
 
 ### Certain or likely
@@ -172,6 +175,27 @@ shadow drawn as a part.
 | lower cupboard (⬓), drawers (☷, 797), wardrobe (⎕, 850) | KICK #2A2520 kick, set back (constant at 717) | shade at the floor | colour chosen as shade or shine | certain | `engine/shapes.js:788` |
 | wall shelf (⊤) | back #2E2A33 | the dark behind the planks | colour chosen as shade or shine | likely | `engine/shapes.js:811` |
 | worktop (━) | EDGE #CFCBD8 strip along the slab's front | a lit front edge | shine drawn as a part | likely | `engine/shapes.js:824` |
+| shop that opens soon, both fronts | the space behind the glass: its back, `cb` shadeHex(back,-0.1), its two ends in shadeHex(back,-0.09) and its ceiling #8C8172 (3002) | the dark inside a shallow room | colour chosen as shade or shine | likely | `engine/engine3d.js:3001` |
+| shop that opens soon, beauty goods | every bottle, jar (3007) and box (3008), `cb` its own colour 0.12 to 0.16 darker | shade toward the foot | colour chosen as shade or shine | likely | `engine/engine3d.js:3006` |
+| shop that opens soon, beauty goods | the rack's back posts in shadeHex(white,-0.2), and its shelves, `cb` shadeHex(white,-0.25) (3014) | the back of the rack and the underside of a shelf in shade | colour chosen as shade or shine | likely | `engine/engine3d.js:3013` |
+| shop that opens soon, beauty goods | the table's top, `cb` shadeHex(white,-0.2), and its low tier in shadeHex(white,-0.08) | shade under the top, and on what stands below it | colour chosen as shade or shine | likely | `engine/engine3d.js:3019` |
+| shop that opens soon, clothes | what a dress form wears: the skirt and the coat (3028), `cb` 0.14 darker, the bodice (3029) and the sleeves (3030), `cb` 0.16 darker | shade toward the foot of each piece | colour chosen as shade or shine | likely | `engine/engine3d.js:3027` |
+| shop that opens soon, clothes | every folded top in a pile, `cb` 0.2 darker, and its round fold 0.04 darker | shade between one top and the next | colour chosen as shade or shine | likely | `engine/engine3d.js:3033` |
+| shop that opens soon, clothes | what hangs on the rail, `cb` 0.16 darker, and its sleeves 0.1 darker (3038) | shade toward the hem, and at the sides | colour chosen as shade or shine | likely | `engine/engine3d.js:3037` |
+| shop that opens soon, clothes | the desk's top #9A6840 over a `cb` #6B4527, its legs in #6B4527, and the sides of the open shelves, the same pair (3043) | shade under the top and low down | colour chosen as shade or shine | likely | `engine/engine3d.js:3041` |
+| shop that opens soon, the glass front | a stroke in shadeHex(board,-0.5) beside and below every stroke of the name | the shade the raised letters throw on their board | shadow drawn as a part | certain | `engine/engine3d.js:3070` |
+| shop that opens soon, both fronts | the stand under each window, #CFC3AE over a `cb` #A89C87 | shade toward the floor | colour chosen as shade or shine | likely | `engine/engine3d.js:3073` |
+| shop that opens soon, the glass front | every slab of the wall, from sun(y1) at its head to a `cb` sun(y0) at its foot, and the block over the roof in sun(H) (3108); on the arched front the wall's top beside the tiles in the same pale colour (3137) | a wall lit toward its head and deeper by the ground | colour chosen as shade or shine | likely | `engine/engine3d.js:3079` |
+| shop that opens soon, the glass front | the reveals of the bay and the windows, shadeHex(wall,-0.3) at the sides and shadeHex(wall,-0.42) at the head | the recess in shadow, darkest under its head | colour chosen as shade or shine | likely | `engine/engine3d.js:3084` |
+| shop that opens soon, the glass front | the joints in the stucco, shadeHex(wall,-0.28) | shadow in the seam | shadow drawn as a part | likely | `engine/engine3d.js:3086` |
+| shop that opens soon, the glass front | the pilasters, `cb` shadeHex(pale,-0.12), and their feet in shadeHex(pale,-0.16) | shade toward the foot | colour chosen as shade or shine | likely | `engine/engine3d.js:3087` |
+| shop that opens soon, the glass front | `glare`, a slanting #FFFFFF strip at a 0.18 on the panes (laid at 3091 and 3092) | the sky in the glass | shine drawn as a part | certain | `engine/engine3d.js:3089` |
+| shop that opens soon, the glass front | the awnings: the cloth in shadeHex(awn,0.1), the valance in shadeHex(awn,0.06) over a `cb` shadeHex(awn,-0.12), the ends in shadeHex(awn,-0.14) (3101) and the board inside in shadeHex(awn,-0.5) (3101) | a lit top, a front shaded downward, ends in shade and the dark underneath | colour chosen as shade or shine | likely | `engine/engine3d.js:3098` |
+| shop that opens soon, the glass front | the awnings' seams, shadeHex(awn,-0.2) | shadow in the seam | shadow drawn as a part | likely | `engine/engine3d.js:3099` |
+| shop that opens soon, both fronts | a strip along the foot of every awning's valance, shadeHex(awn,0.24), and of every hood's, shadeHex(awn,0.3) (3124) | a lit edge | shine drawn as a part | likely | `engine/engine3d.js:3099` |
+| shop that opens soon, the glass front | the flat top's pale band in three steps, the outer two lighter and the middle one darker, each over a `cb` shadeHex(pale,-0.12) | lit edges, and shade under each step | colour chosen as shade or shine | likely | `engine/engine3d.js:3107` |
+| shop that opens soon, both fronts | T3SOONINK #FFF6E1, the letters of the name | colour chosen for today's light: an upright face keeps three quarters of a colour by day | colour chosen as shade or shine | certain | `engine/engine3d.js:3115` |
+| shop that opens soon, the arched front | the hoods: the cloth's back in shadeHex(awn,-0.25), the valance in shadeHex(awn,0.08) over a `cb` shadeHex(awn,-0.12) (3124) and the ends in shadeHex(awn,-0.2) (3125) | the dark behind the cloth, a front shaded downward and ends in shade | colour chosen as shade or shine | likely | `engine/engine3d.js:3123` |
 
 ### Possibly light (to be decided at the upgrade)
 
@@ -240,6 +264,10 @@ shadow drawn as a part.
 | marigold planter (b), the engine's | foliage mound LEAF #27492F with LEAF2 #3E7C4F | the dark under the heads | colour chosen as shade or shine | possible | `engine/shapes.js:641` |
 | marigold planter (b), the engine's | crown P[k+2], paler, on each head | possibly a lit top | colour chosen as shade or shine | possible | `engine/shapes.js:647` |
 | wardrobe (⎕) | cornice in C.deskTop over a C.desk carcass | possibly a lit top | colour chosen as shade or shine | possible | `engine/shapes.js:852` |
+| shop that opens soon, both fronts | the thin slats on the back of the space behind the glass, shadeHex(back,-0.14) | possibly the shadow line under each slat | shadow drawn as a part | possible | `engine/engine3d.js:3002` |
+| shop that opens soon, clothes | a dress form's band at the waist, 0.38 darker (3029), and a dress's at the hem, 0.24 darker | possibly the shadow in the waist and under the hem, or a belt and a trimming | shadow drawn as a part | possible | `engine/engine3d.js:3027` |
+| shop that opens soon, both fronts | the leaves' glass #BFD6D8 at a 0.3; the glass front's panes #22323A at a 0.16 (3089) | possibly the sky on the glass, and the dim room seen through it | colour chosen as shade or shine | possible | `engine/engine3d.js:3062` |
+| shop that opens soon, the arched front | the strips of a hood's cloth, by twos in shadeHex(awn,0.11) and shadeHex(awn,0.02) | possibly the folds of the cloth catching light, or its stripes | colour chosen as shade or shine | possible | `engine/engine3d.js:3123` |
 
 ### Drawn by the engine itself, not by a pack's parts
 
@@ -2688,3 +2716,25 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   Asking of the ground further out from the doors was tried with it and left out: with the camera behind the shop, 8 in a hundred of the picture then changed in one frame (F12). Still to do: whoever stands still one square inside and then walks out sees the block
   for 10 frames, and one whose top is about as high as the camera shows for 3 to 6 frames on the way in; one with its top at 6.6 shows on the way in too, for 4 frames, over up to the whole picture.
 - **As it was, everywhere else.** With no `wide` a shop's front, leaves and squares, and an arcade's parts, are the base's byte for byte. No world here asks for either.
+
+### 2026-12-29 · a shop that opens soon: its goods in the windows, its doors shut (mq-v414)
+
+- **Why.** A street has shops nobody can walk into yet. A shop of the first kind is a front with a name and says nothing of that; one walked into needs a room, things and a keeper. Between them: a front with goods to look at,
+  shut doors, a label across them, and a line that says so when somebody comes up to them.
+- **What a world says.** `soon` on a `shop` piece of a front: `{door, goods, windows?, top?, h?, deep?, awn?, wood?, board?}`, and `OPENSOON` once for the whole game, the label's two lines and the sentence in each of its languages (`docs/TAGS.md`).
+  Two looks, each a pair: round arches under clay tiles, and tall dark-framed glass under a flat band. Two kinds of goods, `beauty` and `clothes`. No world here asks for either.
+- **The ground.** The front stamps nothing: his way there is what it is before a plain wall, on foot, on the motorbike and on a diagonal. Nothing else may be stood on the door's square or the two before it.
+- **The line.** Said once each time he comes to the doors, after the same pause as a wall's words, and again only when he has taken a step. A key held for ten seconds says it once.
+- **The label.** One board as wide as the doors, 0.94 by 0.54, straight, its words painted as they are written and never read as markup; one picture for all the fronts of a colour theme. It goes clear with its building and comes back with it.
+- **Beside and behind.** The building across the way goes clear before such a front, as before a shop walked into. The building's own ledge ends at the front's side; before that, small blocks of it showed through where two stood half a square apart.
+  Refused in words: a front lower than its building or over 6, a low wall that would stand through its roof, another front, a gate or a bay within 0.92 of an inside corner it stands by.
+- **Cost.** At most 60 in a hundred of a shop of the first kind as wide, with the same name. The glass front came to 24 to 25. The arched one was 58 to 65, over at 6 and at 12 wide, and is 52 to 59: its roof tiles and its goods leave out the faces nobody sees.
+  From the game's own camera the pictures before and after differ in at most 270 points of 515,264. Nothing in the glass front is lit by itself, and in the arched one the small lantern alone.
+- **What was wrong on the way.** The goods made for the first shop's narrow cases looked like toys in windows this deep, so these have their own. The glass doors' foot rails lay in one plane with the uprights, and striped while the building was clear: they end at the uprights now.
+  Letters lit from within, as a shop walked into has, were too yellow here; these are paler and not lit.
+- **Checked.** `test/lib/soon.js`, new, with a file each for the doors, the neighbours, the pages, the view from the walk and the weight: twenty-six sentences, and two more held by `test/lib/walkin.js` (every shop walked into is the base's byte for byte) and
+  `test/lib/kept-fronts.js`. `--node` asks the plain-node halves; `test/engine.smoke.js`, part `rest`, asks the page ones, by real keys. The last holds the game's own page to the base's engine in its fifteen places: the scenes, the pictures of every
+  camera, the steps, the lines and the dice. The faults planted are at the foot of each file.
+- **Not done, and known.** Turned round behind such a building while it is clear, its roof shows whole tiles where the older roof shows loose discs. One small striped patch stays at the lower corner of the glass bay's frame while the building is clear.
+  At night the goods get no light of their own, and an open shop of the first kind beside them looks darker inside than they do. The weight was held with a name of seven letters at three widths: one of fourteen, at 6.5 wide, is 60.4 in a hundred.
+  The flat cameras draw no shop front, as before. The pages ask the 3D camera unturned. No room stands behind the doors: `deep` keeps the place for one.
