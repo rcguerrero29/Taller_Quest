@@ -386,7 +386,7 @@ jobs:
         run: node test/kitchen-seams.js
       # A shop that opens soon, in plain node (test/lib/soon.js): every rule on its plant, its ground, its shut doors and what is said
       # at them, its front, its goods and its label as they are built, measured, and what it costs to draw. Without --ready, so a
-      # sentence nobody has written is a red. Its page half runs with the engine's checks (part `body`). It stands in this part and
+      # sentence nobody has written is a red. Its page half runs with the engine's checks (part `rest`). It stands in this part and
       # not in the gate's job, because this part runs beside the long ones: measured 2026-12-30, the step took 256 to 292 s on a
       # four-core machine, this part took 300 to 435 s of its 20 min in the last eight green runs, and the longest part of each
       # of those runs took 1030 to 1562 s, so the step adds nothing to the wait and comes near no stop.
