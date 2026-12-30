@@ -384,6 +384,25 @@ jobs:
         run: node test/smoke.js
       - name: The kitchen's three seams (amount, hand from outside, rename), each planted red first
         run: node test/kitchen-seams.js
+      # A shop that opens soon, in plain node (test/lib/soon.js): every rule on its plant, its ground, its shut doors and what is said
+      # at them, its front, its goods and its label as they are built, measured, and what it costs to draw. Without --ready, so a
+      # sentence nobody has written is a red. Its page half runs with the engine's checks (part `body`). It stands in this part and
+      # not in the gate's job, because this part runs beside the long ones: measured 2026-12-30, the step took 256 to 292 s on a
+      # four-core machine, this part took 300 to 435 s of its 20 min in the last eight green runs, and the longest part of each
+      # of those runs took 1030 to 1562 s, so the step adds nothing to the wait and comes near no stop.
+      - name: A shop that opens soon follows its rules, stands as it is drawn, and a step where there is none is as before
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            node test/lib/soon.js --node --base "origin/$BASE_REF"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            node test/lib/soon.js --node --base "$BEFORE"
+          else
+            node test/lib/soon.js --node --base HEAD
+          fi
 
   # PART: the engine's test against the game, the longest single run (about ten minutes on 2026-11-12)
   # PART: the engine, its four parts side by side (a confirmed goal of 2026-11-25; timed alone on the trial branch
