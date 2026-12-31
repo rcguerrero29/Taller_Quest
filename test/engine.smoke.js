@@ -4781,7 +4781,7 @@ function findChromium() {
     fails.push(...SO.map(m => 'a shop that opens soon: ' + m));
   }
 
-  /* ---- A COUNT AFTER ITS NAME, AND A LAMP BESIDE ITS SIGN, IN THE PICTURE (mq-v415, engine/engine3d.js grep "A COUNT AFTER ITS NAME") ----
+  /* ---- A COUNT AFTER ITS NAME, AND A LAMP BESIDE ITS SIGN, IN THE PICTURE (mq-v417, engine/engine3d.js grep "A COUNT AFTER ITS NAME") ----
      On a page of its own that lays one shop walked into (never any pack's content), whose count and lamp are functions: by day, at
      dusk and at night the lit lamp is told from the dark one and from its wall, nothing outside its small glow changes with it, and
      the world changes both while he stands there with nothing built again. The check is test/lib/walkin-count.js, a file of its own

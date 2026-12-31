@@ -494,7 +494,7 @@ const WALKPORT=Object.freeze({side:0.852,out:0.48,small:0.275,spare:0.3,marks:Ob
    doorway, whose doors have their middle at `x`, the longer of the two stretches beside it */
 const olPortSide=k=>WALKPORT.side+(k.wide===2?0.5:0);   /* how far a painted doorway reaches either way from the middle of its doors */
 function olNameSpan(k,w,x){if(!k||!k.doorway)return [-w/2,w/2];const m=olPortSide(k)+0.03,a=x-m+w/2,b=w/2-x-m;return a>=b?[-w/2,x-m]:[x+m,w/2];}
-/* ---- A COUNT AFTER ITS NAME, AND A LAMP BESIDE ITS SIGN (mq-v415, 2026-12-30; engine3d.js, grep "A COUNT AFTER ITS NAME"; test/lib/walkin-count.js) ----
+/* ---- A COUNT AFTER ITS NAME, AND A LAMP BESIDE ITS SIGN (mq-v417, 2026-12-30; engine3d.js, grep "A COUNT AFTER ITS NAME"; test/lib/walkin-count.js) ----
    A shop walked into may say two more things in its `walk`, and a shop that says neither is in every number the shop it was:
      count   a whole number from 0 to 99, or a function that answers one. It is written small after the name, on the name's own board, in
              lit digits; 0 writes none. A function is asked when the rules are read and then once a frame while its shop is in the frame, so a
@@ -2648,23 +2648,27 @@ const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGH
    on its map, so no name of theirs can be in PEOPLETAKE, and they were a flat card in every world. VISITTAKE is a pack's own list of its worlds,
    by id, whose visitors stand in the 3D camera as bodies in their own look (engine/engine3d.js, grep "THE VISITORS' BODIES"): a light one, a
    single piece, while he is far or in another room, and the full one near him in theirs. A world that says nothing has every visitor as a card.
+   A world may ask for its shops alone, "yard:shops" (mq-v417): then only the visitors standing in a shop one walks into have a body, and everybody on
+   its open ground is a card, so a busy street costs what it did; who goes in or comes out changes with the square they stand on.
    The rules (visitFaults), asked once at boot and refused in words, all or nothing: a list, 1 to VISITWORLDS long, of worlds this pack lays, none
    twice, in a pack that takes the person's body. Held by test/lib/visitors.js */
 const VISITWORLDS=40;
+/* the world an entry names, and whether it asks for its shops alone */
+const visitWorld=v=>typeof v==="string"&&v.endsWith(":shops")?v.slice(0,-6):v;
 function visitFaults(decl,defs,takesBody){const F=[];if(decl===undefined)return F;
   const show=v=>typeof v==="string"?JSON.stringify(v.slice(0,20)):Array.isArray(v)?"a list":v&&typeof v==="object"?"an object":typeof v==="number"||typeof v==="boolean"||v===null||v===undefined?String(v):"a "+typeof v;
   if(!Array.isArray(decl)||!decl.length||decl.length>VISITWORLDS)return ["VISITTAKE is "+(Array.isArray(decl)?decl.length+" long":show(decl))+", and it is a list of 1 to "+VISITWORLDS+" worlds"];
   if(!takesBody)F.push("VISITTAKE gives visitors a body, and BODYTAKE does not take the person's");
-  for(let i=0;i<decl.length;i++){const id=decl[i],at="VISITTAKE["+i+"] ";
-    if(typeof id!=="string"||!Object.prototype.hasOwnProperty.call(defs||{},id))F.push(at+"is "+show(id)+", and it is no world this pack lays");
-    else if(decl.indexOf(id)!==i)F.push(at+"names "+show(id)+" again");}
+  for(let i=0;i<decl.length;i++){const id=visitWorld(decl[i]),at="VISITTAKE["+i+"] ";
+    if(typeof id!=="string"||!Object.prototype.hasOwnProperty.call(defs||{},id))F.push(at+"is "+show(decl[i])+", and it is no world this pack lays");
+    else if(decl.findIndex(v=>visitWorld(v)===id)!==i)F.push(at+"names "+show(id)+" again");}
   return F;}
 /* ---- visit-seam:end ---- */
-const VISITON=new Set(),VISITBAD=[];
-if(typeof VISITTAKE!=="undefined"){try{VISITBAD.push(...visitFaults(VISITTAKE,WORLD_DEFS,BODYON));if(!VISITBAD.length)VISITTAKE.forEach(id=>VISITON.add(id));}catch(e){VISITBAD.push("VISITTAKE could not be read");VISITON.clear();}
+const VISITON=new Set(),VISITSHOPS=new Set(),VISITBAD=[];   /* the worlds that asked, and those of them that asked for their shops alone */
+if(typeof VISITTAKE!=="undefined"){try{VISITBAD.push(...visitFaults(VISITTAKE,WORLD_DEFS,BODYON));if(!VISITBAD.length)VISITTAKE.forEach(v=>{const id=visitWorld(v);VISITON.add(id);if(id!==v)VISITSHOPS.add(id);});}catch(e){VISITBAD.push("VISITTAKE could not be read");VISITON.clear();}
   VISITBAD.slice(0,12).forEach(m=>mqwarn("visitors",m,true));}
 /* whether `n`, who stands in the world `id`, is a visitor that world gives a body */
-const visitorOf=(id,n)=>VISITON.has(id)&&!!n&&Object.prototype.hasOwnProperty.call(CHILLN,n.key)&&!PEOPLEON.has(n.npc);
+const visitorOf=(id,n)=>VISITON.has(id)&&!!n&&Object.prototype.hasOwnProperty.call(CHILLN,n.key)&&!PEOPLEON.has(n.npc)&&(!VISITSHOPS.has(id)||!!olShopAt(id,n.x,n.y));
 /* WHERE HIS NECK STARTS (mq-v398, 2026-12-25): the one line that says what neck a person has whose sliders nobody moved. `neckl` is
    how long it is and `neckf` how much it thickens toward his head; each is where its slider starts, a stop of that slider (0.1 apart).
    CHOOSE IT BEFORE THIS VERSION GOES OUT, NEVER AFTER: a look is saved with every row written out, so a look this version saves keeps
@@ -11685,7 +11689,8 @@ function planTile(g2,ww,x,y,sx,sy,s,col){
   const SYMBOLIC={tree:1,nature:1,fence:1,transit:1,site:1,marker:1,furniture:1,appliance:1};
   const tree=ww.rows[y][x]===TREEG?treeAt(ww,x,y):null; /* a tree stood here (grep "TREES STOOD IN A WORLD") */
   if(tree){g2.fillStyle=ground;g2.fillRect(sx,sy,s,s);treeMark(g2,tree,sx+s*0.5,sy+s*0.5,s*0.42);return;}
-  if(!SYMBOLIC[kind]){                                  /* an area: exactly what the plan drew before */
+  const held=ww.rows[y][x]===SHOPG;                     /* a shop's furniture (grep "A SHOP WALKED INTO"): a thing on its floor, so it is drawn as one, below */
+  if(!SYMBOLIC[kind]&&!held){                           /* an area: exactly what the plan drew before */
     g2.fillStyle=named||(kind==="water"?"#4A4B52":ground);g2.fillRect(sx,sy,s,s);
     if(kind==="water"||g==="≈"){                        /* two ripples, so a canal is not a slab */
       g2.strokeStyle="rgba(255,255,255,.16)";g2.lineWidth=Math.max(0.7,s*0.07);
@@ -11734,7 +11739,7 @@ function planTile(g2,ww,x,y,sx,sy,s,col){
     g2.lineTo(sx+s*0.68,sy+s*0.46);g2.closePath();g2.fill();return;}
 
   /* furniture and appliances: a small object, drawn as an object */
-  const c=named||"#A79B86";
+  const c=!held&&named||"#A79B86";
   g2.fillStyle=c;g2.fillRect(sx+s*0.24,sy+s*0.28,s*0.52,s*0.46);
   g2.fillStyle="rgba(255,255,255,.26)";g2.fillRect(sx+s*0.24,sy+s*0.28,s*0.52,Math.max(0.8,s*0.1));
   ink(.40);g2.fillRect(sx+s*0.24,sy+s*0.72,s*0.52,Math.max(0.8,s*0.09));

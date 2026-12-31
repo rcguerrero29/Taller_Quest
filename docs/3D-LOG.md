@@ -2717,6 +2717,26 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   for 10 frames, and one whose top is about as high as the camera shows for 3 to 6 frames on the way in; one with its top at 6.6 shows on the way in too, for 4 frames, over up to the whole picture.
 - **As it was, everywhere else.** With no `wide` a shop's front, leaves and squares, and an arcade's parts, are the base's byte for byte. No world here asks for either.
 
+### 2026-12-31 · a shop as wide as its building: two walls in one place (mq-v416)
+
+Seen in play from the street: the building's side wall broke up into steps and stripes of a second colour. The block of a shop walked into
+has a skin of its own round its sides, and in a shop as wide as its building that skin lay in the very place of the building's wall, so the
+card drew now one and now the other. On such a side whatever of the shop comes out to the side of its block now stops 0.02 short of it
+(`t3WalkTuck`), inside the building's wall, which is the one seen. The top of the wall keeps its width as a thin
+lid, or rain would fall between the two: the question about rain (F5) caught that. A shop with room beside it is made as it was, byte for byte. The question
+is I11 in `test/lib/walkin-inside.js`: rays from the four sides and from above, and no two faces in one place. It was red at 108 places.
+
+### 2026-12-31 · a shop as wide as its building: the side walls that nothing took away (mq-v415)
+
+A shop walked into is cut out of its building, and what is left goes nearly clear where it stands between the camera and him.
+What was asked was whether any of the building beyond the shop's own block stood in the way. Where the shop reaches both
+corners, the sides round those corners are still the building's from end to end, as thin as paper and with nothing behind them:
+no point of the way lies in them, so none was ever found, and with the camera turned a quarter either way he was drawn over a
+blank wall and the room was gone. The walls along the shop's block are now asked as a tall entrance is, by whether the way
+crosses them (`t3WalkFlanks`). Asked by I9 on every open square in every turn: 40 places hid him before, none after. A
+building that goes on past its shop is asked nothing new. In the same step the map drawn tile by tile shows a shop's furniture
+as things, where it was bare floor (I10).
+
 ### 2026-12-29 · a shop that opens soon: its goods in the windows, its doors shut (mq-v414)
 
 - **Why.** A street has shops nobody can walk into yet. A shop of the first kind is a front with a name and says nothing of that; one walked into needs a room, things and a keeper. Between them: a front with goods to look at,
@@ -2739,7 +2759,7 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   At night the goods get no light of their own, and an open shop of the first kind beside them looks darker inside than they do. The weight was held with a name of seven letters at three widths: one of fourteen, at 6.5 wide, is 60.4 in a hundred.
   The flat cameras draw no shop front, as before. The pages ask the 3D camera unturned. No room stands behind the doors: `deep` keeps the place for one.
 
-### 2026-12-30 · a count after a shop's name, and a lamp beside its sign (mq-v415)
+### 2026-12-30 · a count after a shop's name, and a lamp beside its sign (mq-v417)
 
 - **Why.** A shop walked into has a name and nothing that changes. Two small things on its front may now say something about it from the walk: a number after the name, and a lamp that is lit or dark. What they mean is the world's to say. Each is off unless a world asks.
 - **What a world says.** In the shop's `walk`: `count`, a whole number from 0 to 99, and `lamp`, `true` or `false`; or, for either, a function that answers one. The sign is baked once into the front's one mesh, so a plain value is read once. A function is asked when the rules are read and then
@@ -2753,3 +2773,6 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
 - **Checked.** `test/lib/walkin-count.js`, new, six sentences. Five in plain node, about fifteen seconds: the rules, each digit read back against a picture drawn by hand, the name the same whatever the count, the lamp measured, and nothing where no shop asks. One on a page, by day, at dusk and at night
   (`test/engine.smoke.js`, part `rest`). Twenty-eight faults planted by its `--selftest`, and five more of the page by hand in a copy; the list is at the foot of the file.
 - **Not done, and known.** The flat cameras draw neither, as they draw no name. The lamp is small: about ninety points of a picture 900 wide from four squares off. A count has no word beside it, so what it counts is the world's to make plain. The page asks the 3D camera unturned.
+- **A world's visitors as bodies in its shops alone, the same version (2026-12-31).** `VISITTAKE=["yard:shops"]`. A street with a crowd on it went past the line of 200,000 triangles and 550 pieces when every visitor was a body (277,613 and 684, measured with eighteen of them), since each one near you is a full one. With `:shops` only those standing in a shop one walks into are bodies: light ones through its glass from the walk, full ones round you once you are in, and a card for everybody on open ground.
+  `visitorOf` asks `olShopAt` for the square they stand on, so one who goes in or comes out changes with it. Held by sentence 7 of `test/lib/visitors.js`, red on four plants: everybody a body, the wrong way round, the word not heeded, a world and its shops both let in.
+- **And the wall of a shop as wide as its building (mq-v416), finished.** `t3WalkTuck` drew in only one end of a piece as wide as the whole shop, the skins under its roof. Each flush side is now taken in turn. Held off the parts by I11, with the shop as wide as its building and with room on one side or the other: red on one end only, on a piece moved and not narrowed, and on a thin one left where it was.

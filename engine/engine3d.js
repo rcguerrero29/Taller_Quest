@@ -1709,7 +1709,7 @@ function t3WalkPort(F,s,dx){const q=s.walk.doorway,P=WALKPORT,dh=t3WalkDoorHalf(
       cone:(x,y,rt,rb,h,a)=>put({s:"cyl",rt,rb,h,x:X+x,y:Y+y,sz:d/2/Math.max(rt,rb),rz:a,c:col}),
       ring:(x,y,r,t,arc,a)=>put({s:"torus",r,t,arc:arc||Math.PI*2,x:X+x,y:Y+y,rz:a||0,sz:d/2/t,c:col})});};
   lay(0.026,-0.032,P.out,0.004,shadeHex(c,-0.42),c,false);lay(0,0,P.out+0.004,0.045,ink,c,true);}
-/* ═══════════ A COUNT AFTER ITS NAME, AND A LAMP BESIDE ITS SIGN (mq-v415, 2026-12-30; engine.js, grep "A COUNT AFTER ITS NAME"; test/lib/walkin-count.js) ═══════════
+/* ═══════════ A COUNT AFTER ITS NAME, AND A LAMP BESIDE ITS SIGN (mq-v417, 2026-12-30; engine.js, grep "A COUNT AFTER ITS NAME"; test/lib/walkin-count.js) ═══════════
    What a shop walked into says of `count` and `lamp` in its `walk`, drawn. One that says neither has no part, no mesh and no work here.
    THE COUNT is written after the name on the name's own board, on the capitals' foot line, WALKSIGN.size of a capital tall, in raised
    digits lit as the letters are and warmer than they are (T3WALKSIGN.ink), each with the shade it throws on the board. The sign keeps room
@@ -2260,9 +2260,19 @@ function t3WalkRoom(s){const W=s.w,D=s.deep,S=WALKIN.side,T=WALKIN.wall,H=s.h,in
   [-1,1].forEach(k=>B.push(b(k*(W/2-S/2),H/2,-T/2,S,H,T,wall),...lamp(k*(W/2-S-0.35),2.02)));   /* and the two corners behind the side walls, so its block is whole to the rain */
   const side=()=>{const L=face(D,S);[-0.28,0.28].forEach(k=>L.push(...lamp(k*D,2.02)));return L;};
   return {floor:F,back:put(B,0,-D,0),left:put(side(),-W/2+S,-D/2,Math.PI/2),right:put(side(),W/2-S,-D/2,-Math.PI/2)};}
+/* A SHOP AS WIDE AS ITS BUILDING: its block's sides lie along the building's own walls, and two faces in one place flicker through each
+   other. So on each such side whatever of the shop comes out to the very side of its block, behind its front, stops `T3WALKTUCK` short of it,
+   inside the building's wall, which is the one seen. t3WalkFlush: those sides, -1 its left and 1 its right; a shop with room beside it has none
+   and is made as it always was */
+const T3WALKTUCK=0.02;
+const t3WalkFlush=(o,s)=>[...new Set(t3WalkFlanks(o,s).map(([a])=>Math.sign(t3WalkAt(s).in(a[0],a[1])[0])))];
+const t3WalkTuck=(L,s,K)=>(K||[]).reduce((L,k)=>L.flatMap(p=>{const e=p.s==="box"&&(p.z||0)<0&&(p.y||0)-p.h/2<=s.h-0.25;if(!e)return [p];
+  const key=Math.abs(Math.sin(p.ry||0))>0.5?"d":"w";if(!(Math.abs(k*(p.x||0)+p[key]/2-s.w/2)<T3WALKTUCK/2))return [p];
+  if(p[key]<=2*T3WALKTUCK)return [Object.assign({},p,{x:p.x-k*T3WALKTUCK})];const q=Object.assign({},p,{x:p.x-k*T3WALKTUCK/2,[key]:p[key]-T3WALKTUCK}),top=p.y+p.h/2;
+  return top<s.h-1e-6?[q]:[q,Object.assign({},p,{x:k*(s.w/2-T3WALKTUCK),y:top+0.002,h:0.004,[key]:2*T3WALKTUCK})];}),L);   /* the second: the top of the wall as wide as it was, a lid a hair over the building's, or rain would fall between the two */
 /* the shops walked into of this world, each a group in `grp`, its pieces made when they are wanted (below) */
 function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world],G=[];(L||[]).forEach((o,i)=>(o.shops||[]).forEach((s,k)=>{const A=t3WalkAt(s),g=new THREE.Group();
-  g.position.set(A.x,0,A.z);g.rotation.y=A.yaw;g.userData={walkin:s,outline:i,shop:k};g.userData.make=t3WalkMake(g,s);grp.add(g);G.push(g);}));
+  g.position.set(A.x,0,A.z);g.rotation.y=A.yaw;g.userData={walkin:s,outline:i,shop:k,flush:t3WalkFlush(o,s)};g.userData.make=t3WalkMake(g,s);grp.add(g);G.push(g);}));
   if(!G.length)return;grp.userData.shops=G;if(!T3.cam)G.forEach(g=>t3WalkMade(g));}   /* with no camera there is no "in the frame": whole at once */
 /* ---- THE SHOPS OF A LONG STREET (2026-12-25; test/lib/walkin-near.js) ----
    A street of six shops costs what a street of one does. Measured first, for one shop on a machine with no graphics card: about 60 ms to
@@ -2284,8 +2294,8 @@ function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world],G=[];(L||[])
    they should be. The pieces are made in the one order always, for where two faces lie at one depth the later made is the one seen. A
    world with no such shop does nothing here. */
 const T3WALKWAKE=Object.freeze({step:120,near:42,far:54,hide:12});
-function* t3WalkMake(g,s){const R=t3WalkRoom(s);for(const p of ["floor","back","left","right"]){yield* t3WalkBake(g,p,R[p]);yield;}
-  const f=t3WalkFront(s);yield;for(const p of ["front","roof"]){yield* t3WalkBake(g,p,f[p]);yield;}
+function* t3WalkMake(g,s){const R=t3WalkRoom(s);for(const p of ["floor","back","left","right"]){yield* t3WalkBake(g,p,t3WalkTuck(R[p],s,g.userData.flush));yield;}
+  const f=t3WalkFront(s);yield;for(const p of ["front","roof"]){yield* t3WalkBake(g,p,t3WalkTuck(f[p],s,g.userData.flush));yield;}
   if(f.sign){g.userData.sign=f.sign;t3WalkSignTick(g,s);}   /* its count and its lamp as the world says now (grep "A COUNT AFTER ITS NAME") */
   const T=t3WalkThings(s);for(let n=0;n<s.things.length;n++){(yield* t3WalkBake(g,"things",T[n]||[])).userData.thing=n;yield;}
   t3WalkDoors(g,s);yield "whole";yield* t3WalkHulls(s);}
@@ -2363,13 +2373,18 @@ function t3WalkPane(c,k){const u=c.userData;c.visible=k>0;if(!c.visible)return;i
   if(!u.pale3){u.whole3=c.material;u.pale3=c.material.clone();u.pale3.transparent=true;}u.pale3.color.copy(u.whole3.color);u.pale3.opacity=u.whole3.opacity*k;c.material=u.pale3;c.renderOrder=u.whole3.transparent?0:-1;}
 /* the tall entrance blocks of a building, each the line it stands along and its top, its crest with it: it stands over the roof olTopAt has, and before a shop it bars more than the roof */
 const t3WalkGates=o=>{const L=[];(o.fronts||[]).forEach(f=>{const a=o.pts[f.edge],b=o.pts[(f.edge+1)%o.pts.length],n=Math.hypot(b[0]-a[0],b[1]-a[1])||1,at=u=>[a[0]+(b[0]-a[0])*u/n,a[1]+(b[1]-a[1])*u/n];let u=0;(f.pieces||[]).forEach(p=>{if(p.kind==="gate")L.push([at(u),at(u+p.w),o.h+(p.lift||0)+(p.crest?T3CREST.rise:0)]);u+=p.w;});});return L;};
+/* the building's own walls along the sides of the block of its shop `s`: where the shop reaches a corner of its building, the side round that corner is still the
+   building's from end to end, a wall with no room behind it, and it bars him in the shop as a tall entrance does. None where the building goes on past the shop */
+const t3WalkFlanks=(o,s)=>[[1,2],[3,0]].flatMap(([i,j])=>{const p=s.block[i],q=s.block[j],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,dx=(q[0]-p[0])/l,dz=(q[1]-p[1])/l,at=u=>[p[0]+dx*u,p[1]+dz*u];
+  return o.pts.flatMap((a,k)=>{const E=[a,o.pts[(k+1)%o.pts.length]];if(E.some(c=>Math.abs((c[0]-p[0])*dz-(c[1]-p[1])*dx)>1e-6))return [];   /* a side of the building on the same line: the stretch of it beside the shop, however many stretches the side is in */
+    const U=E.map(c=>(c[0]-p[0])*dx+(c[1]-p[1])*dz),u0=Math.max(0,Math.min(...U)),u1=Math.min(l,Math.max(...U));return u1-u0>1e-6?[[at(u0),at(u1),o.h+olRise(o)]]:[];});});
 /* the outlines of this world that stand between the camera and the shop `s` he is in or before, or him: a Set of which. `out`: he is on the street.
    What is not in the frame, nor soon to be (half as much again), is not asked for, and a building nowhere near is dropped by the box round it */
 function t3WalkBars(s,out){const C=T3.cam.position,A=t3WalkAt(s),[qx,qy]=focusXY(),[tx,ty]=focusTile(),v=new THREE.Vector3(),hit=new Set(),cs=Math.cos(A.yaw),sn=Math.sin(A.yaw),P=[[qx+0.5,0.1,qy+0.5],[qx+0.5,1,qy+0.5]],from=qx===tx&&qy===ty?[[C.x,C.z]]:[[C.x,C.z],[C.x+tx-qx,C.z+ty-qy],[C.x+Math.sign(tx-qx)*2,C.z+Math.sign(ty-qy)*2]/* and from two squares on from where it is now */],W=s.w/2-0.4,n=Math.ceil(W*2/0.9),
     add=(x,y,z)=>{const p=[A.x+x*cs+z*sn,y,A.z-x*sn+z*cs];v.set(...p).project(T3.cam);if(Math.abs(v.x)<1.5&&Math.abs(v.y)<1.5&&v.z<1)P.push(p);};
   T3.cam.updateMatrixWorld();for(let i=0;i<=n;i++){const x=-W+2*W*i/n;for(let z=4.7;z>0.3-(s.deep||0);z-=0.8)add(x,0.05,z);if(out)[1,2.2].forEach(y=>add(x,y,0.1));}
   const X=P.map(p=>p[0]).concat(from.map(c=>c[0])),Z=P.map(p=>p[2]).concat(from.map(c=>c[1])),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z);
-  OUTL[world].forEach((o,i)=>{const xs=o.pts.map(p=>p[0]),zs=o.pts.map(p=>p[1]);if(Math.max(...xs)<x0||Math.min(...xs)>x1||Math.max(...zs)<z0||Math.min(...zs)>z1)return;const own=(o.shops||[]).indexOf(s)>=0,gates=t3WalkGates(o);
+  OUTL[world].forEach((o,i)=>{const xs=o.pts.map(p=>p[0]),zs=o.pts.map(p=>p[1]);if(Math.max(...xs)<x0||Math.min(...xs)>x1||Math.max(...zs)<z0||Math.min(...zs)>z1)return;const own=(o.shops||[]).indexOf(s)>=0,gates=own&&!out?t3WalkGates(o).concat(t3WalkFlanks(o,s)):t3WalkGates(o);
     if(from.some(([cx,cz])=>P.some(p=>{const dx=p[0]-cx,dy=p[1]-C.y,dz=p[2]-cz,l=Math.hypot(dx,dz);for(let t=0;t<l-0.3;t+=0.3){const k=t/l,x=cx+dx*k,z=cz+dz*k,y=C.y+dy*k;if(outlineIn(o.pts,x,z)&&!(own&&outlineIn(s.block,x,z))&&y<olTopAt(o,x,z))return true;}return gates.some(([a,b,top])=>{const ex=b[0]-a[0],ez=b[1]-a[1],q=dx*ez-dz*ex;if(!q)return false;const k=((a[0]-cx)*ez-(a[1]-cz)*ex)/q,m=((a[0]-cx)*dz-(a[1]-cz)*dx)/q;return k>0&&k*l<l-0.3&&m>=0&&m<=1&&C.y+dy*k<top;});})))hit.add(i);});
   return hit;}
 /* every building of a world with such shops, each frame, after t3Reveal has said which are glass. `want` those that go clear, `own` how far in he still is

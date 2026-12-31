@@ -760,7 +760,7 @@ the second square out from each door. The doors open a square and a half sooner,
 leaves sweep over. With a `doorway`, the painted one is a square wider too, so the `name` has less room: 8 letters on 6 tiles with a door one square in from the end.
 Left out, or `wide:1`, the shop is as it was. `test/lib/walkin-doors.js`, D9 to D11, holds it.
 
-*A count after its name, and a lamp beside its sign* (mq-v415). Two more things a shop walked into may say in its `walk`, one or both.
+*A count after its name, and a lamp beside its sign* (mq-v417). Two more things a shop walked into may say in its `walk`, one or both.
 `count` is a whole number from 0 to 99, or a function that answers one: it is written small after the name, on the name's own board, in lit
 digits eight tenths as tall as the capitals, and 0 writes none. `lamp` is `true` or `false`, or a function that answers one: a small lamp on an iron
 arm beside the board, at its end farther from the doors and over a person's head, lit while the answer is `true` and dark otherwise. A value is read
@@ -1282,6 +1282,9 @@ worlds by id. A visitor is somebody added while the game runs (`addChill`, `sync
   six cost under 18,000 triangles and 7 pieces. It is their own full body thinned, so its clothes, pattern, hair and skin are theirs, and it walks as the full one does;
 - *near you in your own room:* the full body, by the same lines as the people `PEOPLETAKE` names (8 squares, 12 bodies in all, the
   named first). A room is a shop walked into, or all that is not one.
+
+`"yard:shops"` in place of `"yard"` (mq-v417) asks for its shops alone: the visitors standing in a shop one walks into are bodies, and
+everybody on its open ground stays a card. Ask for that where many wait outside: near you each of them would be a full body.
 
 One of the two is drawn in every frame, never both and never neither, on one spot and facing one way. Until a visitor's bodies are made
 (one at a time, while the page is idle) their card stands. The mark of one with something to say hangs over the head, a picture of its own

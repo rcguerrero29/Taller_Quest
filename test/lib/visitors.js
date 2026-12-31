@@ -18,7 +18,9 @@
       but the person is on its floor.
    6. A light one who walks, walks: the feet move and turn the way they go. One with something to say keeps the mark over the head. One nearer the
       camera than he is stands in front of him. One who leaves is gone from the next frame. On a screen too small for bodies, and in a world that did not ask, they are cards. Somebody added with no look,
-      or one that cannot be read, is no body, and the camera and everybody else go on. Of a crowd, a bounded number stand, the nearest. The faults planted, each alone in a copy, are at the foot of the file. */
+      or one that cannot be read, is no body, and the camera and everybody else go on. Of a crowd, a bounded number stand, the nearest. The faults planted, each alone in a copy, are at the foot of the file.
+   7. ITS SHOPS ALONE. A world that asks for "wk:shops" gives bodies to the visitors standing in its shops, light from outside and full round him in there, and
+      everybody on its open ground is a card; one who goes in or comes out changes with the square they stand on. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const walkin = require('./walkin.js'), ROOT = path.resolve(__dirname, '..', '..'), sh = v => JSON.stringify(v);
 const SIX = [[9, 12], [9, 13], [13, 13], [15, 13], [11, 12], [14, 12]];
@@ -32,10 +34,11 @@ function askRules(F, say) { const src = fs.readFileSync(path.join(ROOT, 'engine/
     if (was !== null && sh(decl) !== was) F.push('1 · the rules: ' + why + ' was changed by being asked');
     if (word === null) { if (r.length) F.push('1 · the rules: ' + why + ' is refused: ' + r[0]); return; } n++;
     if (!r.some(m => m.includes(word))) F.push('1 · the rules: ' + why + ' did not go red saying ' + sh(word) + ': it named ' + (r.join('; ') || 'nothing')); };
-  ask('no list at all', undefined, null); ask('one world', ['wk'], null); ask('two worlds', ['wk', 'st'], null);
+  ask('no list at all', undefined, null); ask('one world', ['wk'], null); ask('two worlds', ['wk', 'st'], null); ask('one world\'s shops', ['wk:shops', 'st'], null);
   ask('a word', 'wk', 'is "wk", and it is a list'); ask('true', true, 'is true, and it is a list'); ask('nothing', null, 'is null, and it is a list'); ask('an object', { wk: 1 }, 'is an object, and it is a list'); ask('an empty list', [], 'is 0 long'); ask('a list too long', Array(41).fill('wk'), 'is 41 long');
   ask('a world nobody lays', ['nowhere'], 'VISITTAKE[0] is "nowhere", and it is no world'); ask('a name every object has', ['constructor'], 'is "constructor", and it is no world'); ask('a number', [3], 'is 3, and it is no world'); ask('a list in the list', [['wk']], 'is a list, and it is no world'); ask('a gap', [, 'wk'], 'VISITTAKE[0] is undefined'); /* eslint-disable-line no-sparse-arrays */
   ask('one named twice', ['wk', 'st', 'wk'], 'VISITTAKE[2] names "wk" again'); ask('a pack that takes no body', ['wk'], 'BODYTAKE does not take the person', false);
+  ask('the shops of a world nobody lays', ['nowhere:shops'], 'is "nowhere:shops", and it is no world'); ask('shops and nothing before', [':shops'], 'is ":shops", and it is no world'); ask('some other part of a world', ['wk:rooms'], 'is "wk:rooms", and it is no world'); ask('a world and its shops', ['wk', 'wk:shops'], 'VISITTAKE[1] names "wk" again');
   say.push(n + ' plants each named their rule'); }
 
 /* ── in the page ── */
@@ -136,10 +139,19 @@ async function askOn(ctx, F, say) { const g = await walkin.openPage(Object.assig
       if (T3.errors.some(e => /body/.test(e.where))) o.push(at + 'the camera noted ' + T3.errors.find(e => /body/.test(e.where)).msg); return o; }));
     took('6'); if (g.err.length) F.push('the page threw: ' + g.err[0].slice(0, 200)); } finally { await g.pp.close(); } }
 
+/* 7: a world that asks for its shops alone */
+async function askShops(ctx, F, say) { const g = await walkin.openPage(Object.assign({}, ctx, { outl: [walkin.building(walkin.WALK)], more: 'const VISITTAKE=["wk:shops"];' })); try { if (!await g.ev(() => typeof BODYON !== 'undefined' && BODYON)) { say.push('7 NOT ASKED: this pack takes no person\'s body'); return; }
+    const o = await g.ev(async help => { const o = [], at = '7 · its shops alone: '; camSet('3d'); __put(12, 17, 'up'); draw3d(); (0, eval)('(' + help + ')')(); if (T3.fail) return [at + 'the 3D camera gave up']; if (VISITBAD[0]) return [at + VISITBAD[0]];
+      const inn = [[9, 12], [14, 12]].map(([x, y], i) => __add(x, y, __look(i, {}))), out = [[10, 17], [14, 17]].map(([x, y], i) => __add(x, y, __look(i + 3, {}))), ways = L => L.map(n => __ways(n).join('+') || 'nothing').join(', '), want = async (i, u, when) => { if (await __till(() => ways(inn) === i + ', ' + i && ways(out) === u + ', ' + u, 120) < 0) o.push(at + when + ', the two in the shop are drawn as ' + ways(inn) + ' and the two on the walk as ' + ways(out) + ', and it is ' + i + ' and ' + u); };
+      await want('light', 'card', 'he on the walk beside two others'); __put(12, 13, 'up'); await want('full', 'card', 'he in the shop');
+      __put(12, 17, 'up'); await want('light', 'card', 'he out again'); const [a, b] = [inn[0], out[0]], [ax, ay, bx, by] = [a.x, a.y, b.x, b.y]; [a.x, a.y, b.x, b.y] = [bx, by, ax, ay]; [a, b].forEach(n => { n.fx = n.x; n.fy = n.y; });
+      if (await __till(() => ways([a, b]) === 'card, light', 120) < 0) o.push(at + 'one who came out and one who went in are drawn as ' + ways([a, b]) + ', and it is card, light'); return o; }, HELP.toString());
+    o.forEach(m => F.push(m)); if (g.err.length) F.push('7 · the page threw: ' + g.err[0].slice(0, 200)); if (!o.length) say.push('a world\'s shops alone: bodies in them, cards outside, and each changes at the door'); } finally { await g.pp.close(); } }
+
 async function visitorsCheck({ browser, file, boot, node, base }) { if (base === undefined) { const i = process.argv.indexOf('--base'); base = i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : 'origin/main'; }
   const F = [], say = [], game = node || !file || path.resolve(file) === path.join(ROOT, 'index.html');
   if (game) askRules(F, say); else say.push('NOT ASKED on a page that is not the game\'s own: a visitor\'s body is the engine\'s, whatever page is open');
-  if (!node && browser && game) { const ctx = { browser, file, boot, base }; for (const [k, f] of [['2 · off', askOff], ['with visitors', askOn]]) { const t = Date.now(); try { await f(ctx, F, say); } catch (e) { F.push(k + ': the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); } if (process.env.SHOW) console.log(k, Date.now() - t, 'ms'); } }
+  if (!node && browser && game) { const ctx = { browser, file, boot, base }; for (const [k, f] of [['2 · off', askOff], ['with visitors', askOn], ['7 · its shops alone', askShops]]) { const t = Date.now(); try { await f(ctx, F, say); } catch (e) { F.push(k + ': the page stopped the check: ' + String(e.message).split('\n')[0].slice(0, 240)); } if (process.env.SHOW) console.log(k, Date.now() - t, 'ms'); } }
   if (say.length) console.log('  COUNT-ONLY: visitors: ' + say.join('; ')); return F; }
 module.exports = visitorsCheck;
 
