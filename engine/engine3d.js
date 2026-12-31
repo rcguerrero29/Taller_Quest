@@ -7910,8 +7910,10 @@ function t3PeopleBodies(dt){
    one stands, and it stays until then; both stand on one spot, face one way and take one light. Near is a little further for one who is full
    (BODYHYST), so a step to and fro does not change it.
    Their bodies wait their turn with everybody's (t3PeopleMake, one each time the browser has a moment), and until the light one is made their card stands.
-   Bounded: VISITMOST light bodies stand, the nearest first; the others, of this world and of others, are kept hidden to VISITKEEP in all, then thrown away. */
-const VISITTRIS=2900,VISITMOST=60,VISITKEEP=90;
+   Bounded: VISITMOST light bodies stand, the nearest first; the others, of this world and of others, are kept hidden to VISITKEEP in all, then thrown away.
+   In a world that asked for its shops alone (VISITSHOPS, engine.js) no more than VISITFULL stand full, the nearest: six full ones round him in one
+   small room were 200,000 triangles. One who is full counts as BODYHYST nearer, so two at about one distance do not change places at each step. */
+const VISITTRIS=2900,VISITMOST=60,VISITKEEP=90,VISITFULL=2;
 const visitRoom=(x,y)=>typeof olShopAt==="function"&&olShopAt(world,x,y)||null;
 /* a visitor's look as one word, or null where they were added with none that can be read: they get no body, and everybody else keeps theirs */
 const visitLook=n=>{try{return peopleKey(npcWhimsy(n));}catch(e){return null;}};
@@ -7921,7 +7923,8 @@ const visitKey=(n,look)=>look+(n.hoodDown?"|down":"");
 function visitWho(w,qx,qy,room){const[hx,hy]=focusTile(),here=visitRoom(hx,hy),on=T3.peopleOn;
   const L=w.npcs.filter(n=>visitorOf(world,n)&&!(T3.peopleBad&&T3.peopleBad.has(n))).map(n=>{const look=visitLook(n);if(look===null)return null;const x=n.fx===undefined?n.x:n.fx,y=n.fy===undefined?n.y:n.fy,d=Math.hypot(x-qx,y-qy),B=on.get(n);
     return{n,look,x,y,d,near:visitRoom(n.x,n.y)===here&&d<=PEOPLENEAR+(B&&B.visible?BODYHYST:0)};}).filter(Boolean).sort((a,b)=>a.d-b.d);
-  L.filter(e=>e.near).slice(Math.max(0,room)).forEach(e=>{e.near=false;});
+  const near=L.filter(e=>e.near),few=VISITSHOPS.has(world);if(few){const of=e=>e.d-(on.get(e.n)&&on.get(e.n).visible?BODYHYST:0);near.sort((a,b)=>of(a)-of(b));}
+  near.slice(Math.max(0,few?Math.min(room,VISITFULL):room)).forEach(e=>{e.near=false;});
   L.forEach(e=>{let B=on.get(e.n);if(B&&(B.parent!==T3.scene||B.userData.key!==e.look)){B.parent&&B.parent.remove(B);t3Dispose(B);on.delete(e.n);B=null;}e.ready=e.near&&!!B;});   /* a full one in a look that is no longer theirs is made again, their light one standing meanwhile */
   T3.visitNear=new Set(L.filter(e=>e.near).map(e=>e.n));
   return{full:L.filter(e=>e.ready),light:L.filter(e=>!e.ready).slice(0,VISITMOST)};}

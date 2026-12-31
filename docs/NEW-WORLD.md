@@ -1283,8 +1283,8 @@ worlds by id. A visitor is somebody added while the game runs (`addChill`, `sync
 - *near you in your own room:* the full body, by the same lines as the people `PEOPLETAKE` names (8 squares, 12 bodies in all, the
   named first). A room is a shop walked into, or all that is not one.
 
-`"yard:shops"` in place of `"yard"` (mq-v417) asks for its shops alone: the visitors standing in a shop one walks into are bodies, and
-everybody on its open ground stays a card. Ask for that where many wait outside: near you each of them would be a full body.
+`"yard:shops"` in place of `"yard"` (mq-v417) asks for its shops alone: the visitors standing in a shop one walks into are bodies,
+the two nearest you full and the rest light, and everybody on its open ground stays a card. Ask for that where many wait outside: near you each of them would be a full body.
 
 One of the two is drawn in every frame, never both and never neither, on one spot and facing one way. Until a visitor's bodies are made
 (one at a time, while the page is idle) their card stands. The mark of one with something to say hangs over the head, a picture of its own

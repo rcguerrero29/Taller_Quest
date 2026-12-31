@@ -19,7 +19,7 @@
    6. A light one who walks, walks: the feet move and turn the way they go. One with something to say keeps the mark over the head. One nearer the
       camera than he is stands in front of him. One who leaves is gone from the next frame. On a screen too small for bodies, and in a world that did not ask, they are cards. Somebody added with no look,
       or one that cannot be read, is no body, and the camera and everybody else go on. Of a crowd, a bounded number stand, the nearest. The faults planted, each alone in a copy, are at the foot of the file.
-   7. ITS SHOPS ALONE. A world that asks for "wk:shops" gives bodies to the visitors standing in its shops, light from outside and full round him in there, and
+   7. ITS SHOPS ALONE. A world that asks for "wk:shops" gives bodies to the visitors standing in its shops, light from outside and, he in there, full for the two nearest him and light for the rest, and
       everybody on its open ground is a card; one who goes in or comes out changes with the square they stand on. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const walkin = require('./walkin.js'), ROOT = path.resolve(__dirname, '..', '..'), sh = v => JSON.stringify(v);
@@ -142,9 +142,11 @@ async function askOn(ctx, F, say) { const g = await walkin.openPage(Object.assig
 /* 7: a world that asks for its shops alone */
 async function askShops(ctx, F, say) { const g = await walkin.openPage(Object.assign({}, ctx, { outl: [walkin.building(walkin.WALK)], more: 'const VISITTAKE=["wk:shops"];' })); try { if (!await g.ev(() => typeof BODYON !== 'undefined' && BODYON)) { say.push('7 NOT ASKED: this pack takes no person\'s body'); return; }
     const o = await g.ev(async help => { const o = [], at = '7 · its shops alone: '; camSet('3d'); __put(12, 17, 'up'); draw3d(); (0, eval)('(' + help + ')')(); if (T3.fail) return [at + 'the 3D camera gave up']; if (VISITBAD[0]) return [at + VISITBAD[0]];
-      const inn = [[9, 12], [14, 12]].map(([x, y], i) => __add(x, y, __look(i, {}))), out = [[10, 17], [14, 17]].map(([x, y], i) => __add(x, y, __look(i + 3, {}))), ways = L => L.map(n => __ways(n).join('+') || 'nothing').join(', '), want = async (i, u, when) => { if (await __till(() => ways(inn) === i + ', ' + i && ways(out) === u + ', ' + u, 120) < 0) o.push(at + when + ', the two in the shop are drawn as ' + ways(inn) + ' and the two on the walk as ' + ways(out) + ', and it is ' + i + ' and ' + u); };
-      await want('light', 'card', 'he on the walk beside two others'); __put(12, 13, 'up'); await want('full', 'card', 'he in the shop');
-      __put(12, 17, 'up'); await want('light', 'card', 'he out again'); const [a, b] = [inn[0], out[0]], [ax, ay, bx, by] = [a.x, a.y, b.x, b.y]; [a.x, a.y, b.x, b.y] = [bx, by, ax, ay]; [a, b].forEach(n => { n.fx = n.x; n.fy = n.y; });
+      const inn = [[11, 12], [13, 13], [15, 13]].map(([x, y], i) => __add(x, y, __look(i, {}))), out = [[10, 17], [14, 17]].map(([x, y], i) => __add(x, y, __look(i + 3, {}))), ways = L => L.map(n => __ways(n).join('+') || 'nothing').join(', '), want = async (i, u, when) => { if (await __till(() => ways(inn) === i && ways(out) === u + ', ' + u, 120) < 0) o.push(at + when + ', the three in the shop are drawn as ' + ways(inn) + ' and the two on the walk as ' + ways(out) + ', and it is ' + i + ' and ' + u); };
+      const LLL = 'light, light, light', FFL = 'full, full, light', LFF = 'light, full, full';
+      await want(LLL, 'card', 'he on the walk beside two others'); __put(12, 13, 'up'); await want(FFL, 'card', 'he in the shop, nearest the first two');
+      __put(13, 12, 'up'); await want(FFL, 'card', 'he a step on, the first and the last nearly as near'); __put(14, 13, 'up'); await want(LFF, 'card', 'he by the last two'); __put(13, 12, 'up'); await want(LFF, 'card', 'he back a step, where nobody changes for so little');
+      __put(12, 17, 'up'); await want(LLL, 'card', 'he out again'); const [a, b] = [inn[0], out[0]], [ax, ay, bx, by] = [a.x, a.y, b.x, b.y]; [a.x, a.y, b.x, b.y] = [bx, by, ax, ay]; [a, b].forEach(n => { n.fx = n.x; n.fy = n.y; });
       if (await __till(() => ways([a, b]) === 'card, light', 120) < 0) o.push(at + 'one who came out and one who went in are drawn as ' + ways([a, b]) + ', and it is card, light'); return o; }, HELP.toString());
     o.forEach(m => F.push(m)); if (g.err.length) F.push('7 · the page threw: ' + g.err[0].slice(0, 200)); if (!o.length) say.push('a world\'s shops alone: bodies in them, cards outside, and each changes at the door'); } finally { await g.pp.close(); } }
 
