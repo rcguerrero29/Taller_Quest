@@ -11654,7 +11654,8 @@ function planTile(g2,ww,x,y,sx,sy,s,col){
   const SYMBOLIC={tree:1,nature:1,fence:1,transit:1,site:1,marker:1,furniture:1,appliance:1};
   const tree=ww.rows[y][x]===TREEG?treeAt(ww,x,y):null; /* a tree stood here (grep "TREES STOOD IN A WORLD") */
   if(tree){g2.fillStyle=ground;g2.fillRect(sx,sy,s,s);treeMark(g2,tree,sx+s*0.5,sy+s*0.5,s*0.42);return;}
-  if(!SYMBOLIC[kind]){                                  /* an area: exactly what the plan drew before */
+  const held=ww.rows[y][x]===SHOPG;                     /* a shop's furniture (grep "A SHOP WALKED INTO"): a thing on its floor, so it is drawn as one, below */
+  if(!SYMBOLIC[kind]&&!held){                           /* an area: exactly what the plan drew before */
     g2.fillStyle=named||(kind==="water"?"#4A4B52":ground);g2.fillRect(sx,sy,s,s);
     if(kind==="water"||g==="≈"){                        /* two ripples, so a canal is not a slab */
       g2.strokeStyle="rgba(255,255,255,.16)";g2.lineWidth=Math.max(0.7,s*0.07);
@@ -11703,7 +11704,7 @@ function planTile(g2,ww,x,y,sx,sy,s,col){
     g2.lineTo(sx+s*0.68,sy+s*0.46);g2.closePath();g2.fill();return;}
 
   /* furniture and appliances: a small object, drawn as an object */
-  const c=named||"#A79B86";
+  const c=!held&&named||"#A79B86";
   g2.fillStyle=c;g2.fillRect(sx+s*0.24,sy+s*0.28,s*0.52,s*0.46);
   g2.fillStyle="rgba(255,255,255,.26)";g2.fillRect(sx+s*0.24,sy+s*0.28,s*0.52,Math.max(0.8,s*0.1));
   ink(.40);g2.fillRect(sx+s*0.24,sy+s*0.72,s*0.52,Math.max(0.8,s*0.09));
