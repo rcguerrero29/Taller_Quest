@@ -2219,9 +2219,19 @@ function t3WalkRoom(s){const W=s.w,D=s.deep,S=WALKIN.side,T=WALKIN.wall,H=s.h,in
   [-1,1].forEach(k=>B.push(b(k*(W/2-S/2),H/2,-T/2,S,H,T,wall),...lamp(k*(W/2-S-0.35),2.02)));   /* and the two corners behind the side walls, so its block is whole to the rain */
   const side=()=>{const L=face(D,S);[-0.28,0.28].forEach(k=>L.push(...lamp(k*D,2.02)));return L;};
   return {floor:F,back:put(B,0,-D,0),left:put(side(),-W/2+S,-D/2,Math.PI/2),right:put(side(),W/2-S,-D/2,-Math.PI/2)};}
+/* A SHOP AS WIDE AS ITS BUILDING: its block's sides lie along the building's own walls, and two faces in one place flicker through each
+   other. So on each such side whatever of the shop comes out to the very side of its block, behind its front, stops `T3WALKTUCK` short of it,
+   inside the building's wall, which is the one seen. t3WalkFlush: those sides, -1 its left and 1 its right; a shop with room beside it has none
+   and is made as it always was */
+const T3WALKTUCK=0.02;
+const t3WalkFlush=(o,s)=>[...new Set(t3WalkFlanks(o,s).map(([a])=>Math.sign(t3WalkAt(s).in(a[0],a[1])[0])))];
+const t3WalkTuck=(L,s,K)=>K&&K.length?L.flatMap(p=>{const e=p.s==="box"&&(p.z||0)<0&&(p.y||0)-p.h/2<=s.h-0.25;if(!e)return [p];
+  const key=Math.abs(Math.sin(p.ry||0))>0.5?"d":"w",k=K.find(k=>Math.abs(k*(p.x||0)+p[key]/2-s.w/2)<T3WALKTUCK/2);if(!k)return [p];
+  if(p[key]<=2*T3WALKTUCK)return [Object.assign({},p,{x:p.x-k*T3WALKTUCK})];const q=Object.assign({},p,{x:p.x-k*T3WALKTUCK/2,[key]:p[key]-T3WALKTUCK}),top=p.y+p.h/2;
+  return top<s.h-1e-6?[q]:[q,Object.assign({},p,{x:k*(s.w/2-T3WALKTUCK),y:top+0.002,h:0.004,[key]:2*T3WALKTUCK})];}):L;   /* the second: the top of the wall as wide as it was, a lid a hair over the building's, or rain would fall between the two */
 /* the shops walked into of this world, each a group in `grp`, its pieces made when they are wanted (below) */
 function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world],G=[];(L||[]).forEach((o,i)=>(o.shops||[]).forEach((s,k)=>{const A=t3WalkAt(s),g=new THREE.Group();
-  g.position.set(A.x,0,A.z);g.rotation.y=A.yaw;g.userData={walkin:s,outline:i,shop:k};g.userData.make=t3WalkMake(g,s);grp.add(g);G.push(g);}));
+  g.position.set(A.x,0,A.z);g.rotation.y=A.yaw;g.userData={walkin:s,outline:i,shop:k,flush:t3WalkFlush(o,s)};g.userData.make=t3WalkMake(g,s);grp.add(g);G.push(g);}));
   if(!G.length)return;grp.userData.shops=G;if(!T3.cam)G.forEach(g=>t3WalkMade(g));}   /* with no camera there is no "in the frame": whole at once */
 /* ---- THE SHOPS OF A LONG STREET (2026-12-25; test/lib/walkin-near.js) ----
    A street of six shops costs what a street of one does. Measured first, for one shop on a machine with no graphics card: about 60 ms to
@@ -2243,8 +2253,8 @@ function t3WalkIns(grp){const L=typeof OUTL==="object"&&OUTL[world],G=[];(L||[])
    they should be. The pieces are made in the one order always, for where two faces lie at one depth the later made is the one seen. A
    world with no such shop does nothing here. */
 const T3WALKWAKE=Object.freeze({step:120,near:42,far:54,hide:12});
-function* t3WalkMake(g,s){const R=t3WalkRoom(s);for(const p of ["floor","back","left","right"]){yield* t3WalkBake(g,p,R[p]);yield;}
-  const f=t3WalkFront(s);yield;for(const p of ["front","roof"]){yield* t3WalkBake(g,p,f[p]);yield;}
+function* t3WalkMake(g,s){const R=t3WalkRoom(s);for(const p of ["floor","back","left","right"]){yield* t3WalkBake(g,p,t3WalkTuck(R[p],s,g.userData.flush));yield;}
+  const f=t3WalkFront(s);yield;for(const p of ["front","roof"]){yield* t3WalkBake(g,p,t3WalkTuck(f[p],s,g.userData.flush));yield;}
   const T=t3WalkThings(s);for(let n=0;n<s.things.length;n++){(yield* t3WalkBake(g,"things",T[n]||[])).userData.thing=n;yield;}
   t3WalkDoors(g,s);yield "whole";yield* t3WalkHulls(s);}
 function t3WalkMade(g,one){const u=g.userData;while(u.make&&(one||!u.whole)){const k=u.make.next();if(k.value==="whole")u.whole=true;if(k.done)u.make=null;if(one)return;}}
