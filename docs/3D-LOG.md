@@ -2717,6 +2717,15 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   for 10 frames, and one whose top is about as high as the camera shows for 3 to 6 frames on the way in; one with its top at 6.6 shows on the way in too, for 4 frames, over up to the whole picture.
 - **As it was, everywhere else.** With no `wide` a shop's front, leaves and squares, and an arcade's parts, are the base's byte for byte. No world here asks for either.
 
+### 2026-12-31 · a shop as wide as its building: two walls in one place (mq-v416)
+
+Seen in play from the street: the building's side wall broke up into steps and stripes of a second colour. The block of a shop walked into
+has a skin of its own round its sides, and in a shop as wide as its building that skin lay in the very place of the building's wall, so the
+card drew now one and now the other. On such a side whatever of the shop comes out to the side of its block now stops 0.02 short of it
+(`t3WalkTuck`), inside the building's wall, which is the one seen. The top of the wall keeps its width as a thin
+lid, or rain would fall between the two: the question about rain (F5) caught that. A shop with room beside it is made as it was, byte for byte. The question
+is I11 in `test/lib/walkin-inside.js`: rays from the four sides and from above, and no two faces in one place. It was red at 108 places.
+
 ### 2026-12-31 · a shop as wide as its building: the side walls that nothing took away (mq-v415)
 
 A shop walked into is cut out of its building, and what is left goes nearly clear where it stands between the camera and him.
