@@ -2717,6 +2717,17 @@ see-through there, as a tree is. `GAMEV` and `CACHE` mq-v258. Meridian declares 
   for 10 frames, and one whose top is about as high as the camera shows for 3 to 6 frames on the way in; one with its top at 6.6 shows on the way in too, for 4 frames, over up to the whole picture.
 - **As it was, everywhere else.** With no `wide` a shop's front, leaves and squares, and an arcade's parts, are the base's byte for byte. No world here asks for either.
 
+### 2026-12-31 · a shop as wide as its building: the side walls that nothing took away (mq-v415)
+
+A shop walked into is cut out of its building, and what is left goes nearly clear where it stands between the camera and him.
+What was asked was whether any of the building beyond the shop's own block stood in the way. Where the shop reaches both
+corners, the sides round those corners are still the building's from end to end, as thin as paper and with nothing behind them:
+no point of the way lies in them, so none was ever found, and with the camera turned a quarter either way he was drawn over a
+blank wall and the room was gone. The walls along the shop's block are now asked as a tall entrance is, by whether the way
+crosses them (`t3WalkFlanks`). Asked by I9 on every open square in every turn: 40 places hid him before, none after. A
+building that goes on past its shop is asked nothing new. In the same step the map drawn tile by tile shows a shop's furniture
+as things, where it was bare floor (I10).
+
 ### 2026-12-29 · a shop that opens soon: its goods in the windows, its doors shut (mq-v414)
 
 - **Why.** A street has shops nobody can walk into yet. A shop of the first kind is a front with a name and says nothing of that; one walked into needs a room, things and a keeper. Between them: a front with goods to look at,
