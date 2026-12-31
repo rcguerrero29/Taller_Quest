@@ -585,7 +585,7 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   const t=DS.length>1?(TS[0]+TS[1])/2:TS[0];   /* the middle of its doors */
   if(k.doorway&&typeof p.name==="string"&&p.name.length<=olNameRoom(p.w)){const [m,n]=olNameSpan(k,p.w,t-p.w/2),max=olNameRoom(n-m,WALKPORT);if(p.name.length>max)no("its name is "+p.name.length+" letters long, and beside its painted doorway a front "+p.w+" tiles wide has room for "+max);}
   if((k.count!==undefined||k.lamp!==undefined)&&typeof p.name==="string"&&p.name.length<=olNameRoom(p.w)){const x=t-p.w/2,[m,n]=olNameSpan(k,p.w,x),max=olSignRoom(k,p.w,x);   /* a name the rules above refuse is told there, once */
-    if(p.name.length<=olNameRoom(n-m,k.doorway?WALKPORT:undefined)&&p.name.length>max)no("its name is "+p.name.length+" letters long, and with "+[k.count!==undefined?"a count after it":"",k.lamp!==undefined?"a lamp beside its sign":""].filter(Boolean).join(" and ")+" a front "+p.w+" tiles wide has room for a name of "+max);}
+    if(p.name.length<=olNameRoom(n-m,k.doorway?WALKPORT:undefined)&&p.name.length>max)no("its name is "+p.name.length+" letters long and "+max+" fit, with "+[k.count!==undefined?"a count after it":"",k.lamp!==undefined?"a lamp beside its sign":""].filter(Boolean).join(" and ")+" on a front "+p.w+" tiles wide");}
   const taken={},boxes=k.things.map(q=>[q.at[0],q.at[1],q.at[0]+(q.w||1)-1,q.at[1]+(q.d||1)-1]);
   k.things.forEach((q,i)=>{const out=olThingSquares(q).find(s=>!R.has(key(s)));if(out)no("thing "+i+", a "+q.kind+", stands on ("+out+"), which is not in the room");
     olThingSquares(q).forEach(s=>{taken[key(s)]=i;});
@@ -2668,7 +2668,9 @@ const VISITON=new Set(),VISITSHOPS=new Set(),VISITBAD=[];   /* the worlds that a
 if(typeof VISITTAKE!=="undefined"){try{VISITBAD.push(...visitFaults(VISITTAKE,WORLD_DEFS,BODYON));if(!VISITBAD.length)VISITTAKE.forEach(v=>{const id=visitWorld(v);VISITON.add(id);if(id!==v)VISITSHOPS.add(id);});}catch(e){VISITBAD.push("VISITTAKE could not be read");VISITON.clear();}
   VISITBAD.slice(0,12).forEach(m=>mqwarn("visitors",m,true));}
 /* whether `n`, who stands in the world `id`, is a visitor that world gives a body */
-const visitorOf=(id,n)=>VISITON.has(id)&&!!n&&Object.prototype.hasOwnProperty.call(CHILLN,n.key)&&!PEOPLEON.has(n.npc)&&(!VISITSHOPS.has(id)||!!olShopAt(id,n.x,n.y));
+/* (visitHad: whether one standing anywhere in it may have had one, so a body made in a shop is let go when they have left it) */
+const visitHad=(id,n)=>VISITON.has(id)&&!!n&&Object.prototype.hasOwnProperty.call(CHILLN,n.key)&&!PEOPLEON.has(n.npc);
+const visitorOf=(id,n)=>visitHad(id,n)&&(!VISITSHOPS.has(id)||!!olShopAt(id,n.x,n.y));
 /* WHERE HIS NECK STARTS (mq-v398, 2026-12-25): the one line that says what neck a person has whose sliders nobody moved. `neckl` is
    how long it is and `neckf` how much it thickens toward his head; each is where its slider starts, a stop of that slider (0.1 apart).
    CHOOSE IT BEFORE THIS VERSION GOES OUT, NEVER AFTER: a look is saved with every row written out, so a look this version saves keeps

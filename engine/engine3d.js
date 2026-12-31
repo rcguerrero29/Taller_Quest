@@ -7852,7 +7852,7 @@ function t3PeopleBodies(dt){
   const drop=n=>{const B=on.get(n);if(B){B.parent&&B.parent.remove(B);t3Dispose(B);}on.delete(n);};
   const lit=LIGHTON.has("person"),light=lit?(T3.lightShown=new Map()):null;   /* who stands as a light body this frame (THE LIGHT STAND-IN) */
   if(lit&&T3.lightOn)[...T3.lightOn.keys()].forEach(k=>{if(k!=="me"&&T3.lightOn.get(k).parent!==T3.scene)lightDrop(k);});   /* a scene left behind */
-  const guests=typeof VISITON==="object"&&VISITON.size>0;   /* where the world gives its visitors bodies (THE VISITORS' BODIES); no such word beside an engine.js that does not know them */
+  const guests=typeof visitHad==="function"&&VISITON.size>0;   /* where the world gives its visitors bodies (THE VISITORS' BODIES); no such word beside an engine.js that does not know them */
   if(guests)visitTidy();
   if(!PEOPLEON.size&&!guests){[...on.keys()].forEach(drop);T3.peopleShown=shown;return shown;}
   if(!bodyScreenOK()){on.forEach(B=>{B.visible=false;});if(lit&&T3.lightOn)T3.lightOn.forEach((B,k)=>{if(k!=="me")B.visible=false;});T3.peopleShown=shown;return shown;}   /* a screen too small for bodies (BODYSCREEN): their cards */
@@ -7870,7 +7870,7 @@ function t3PeopleBodies(dt){
     else if(home&&home.npcs.includes(n))B.visible=false;
     else drop(n);});
   /* past PEOPLEKEEP, the bodies of other rooms go, the one shown longest ago first */
-  if(on.size>PEOPLEKEEP){const away=[...on.keys()].filter(n=>!w.npcs.includes(n)||guests&&visitorOf(world,n)&&!keep.has(n)).sort((a,b)=>on.get(a).userData.seen-on.get(b).userData.seen);
+  if(on.size>PEOPLEKEEP){const away=[...on.keys()].filter(n=>!w.npcs.includes(n)||guests&&visitHad(world,n)&&!keep.has(n)).sort((a,b)=>on.get(a).userData.seen-on.get(b).userData.seen);
     while(on.size>PEOPLEKEEP&&away.length)drop(away.shift());}
   if(lit&&T3.lightOn)[...T3.lightOn.keys()].forEach(k=>{if(k!=="me"&&!keep.has(k))lightDrop(k);});   /* out of reach: no light body kept */
   want.forEach(({n,x,y})=>{const lk=npcWhimsy(n),key=peopleKey(lk);let B=on.get(n);

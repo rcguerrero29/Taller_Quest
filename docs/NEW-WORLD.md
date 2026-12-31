@@ -765,8 +765,10 @@ Left out, or `wide:1`, the shop is as it was. `test/lib/walkin-doors.js`, D9 to 
 digits eight tenths as tall as the capitals, and 0 writes none. `lamp` is `true` or `false`, or a function that answers one: a small lamp on an iron
 arm beside the board, at its end farther from the doors and over a person's head, lit while the answer is `true` and dark otherwise. A value is read
 once, for the game keeps a copy of its own; a function is the world's own code, asked when the rules are read and then once a frame while its shop is
-in the frame, so a world changes its count or its lamp with nothing built again. Keep such a function small: it runs every frame. One that throws,
-or answers anything else, is refused at boot in a sentence; asked later, such an answer writes no count and leaves the lamp dark, and stops nothing.
+near enough to be drawn, so a world changes its count or its lamp with nothing built again. Keep such a function small: it runs every frame. One that throws,
+or answers anything else, is refused at boot in a sentence, and every building of the pack with it. **The first time it is asked, nothing of the game
+is there yet**: no `WORLDS`, nobody in them, no place he stands. So let it read a variable of the pack's own that starts at 0 (or `false`), and
+set that when the people come and go; asked later, such an answer writes no count and leaves the lamp dark, and stops nothing.
 Each takes room from the name whatever it shows, the room of two letters: 15 letters on 6 tiles with one of them and 13 with both, where 17 fit with
 neither, and one more is refused in words. So the name is never written smaller for them than the longest name its front already takes, and it does
 not move when the count changes. The lit lamp is a globe of light the night does not dim, with a small glow on the wall behind it; no light is added
