@@ -719,7 +719,7 @@ off the street with no change of place. Every square is a square of the WORLD, a
                        // goods bread | cakes | shirts | trousers | dresses | handbags | backpacks | marketbags
                        //       lamps | candles | notebooks | paper | pens | cards
   h:4.6,               // this shop's own height, 3.3 to 6 (left out, its building's)
-  top:"tiles",         // or "ledge", or "steps"
+  top:"tiles",         // or "ledge", or "steps", or "timber"
   windows:"arches",    // or "square"
   awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45",    // colours, each may be left out
   doorway:{c:"#B0302A", mark:"key"},   // a painted doorway round its doors (mq-v403), may be left out
@@ -735,7 +735,7 @@ go in by it. A world that says no `walk` has the squares, the steps and the buil
 
 *How it looks.* `c` its wall, bleached by the sun toward the top; `roof` the clay; `rise` how far its roofline climbs; `h` its own height,
 whatever its building's. `top:"tiles"` is a sloped roof between two end walls, `"ledge"` a flat one behind a low wall that rises in a curve
-over the middle, `"steps"` the same rising in steps. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
+over the middle, `"steps"` the same rising in steps, and `"timber"` (mq-v418) a low flat one whose deep edge of boards stands 0.74 out over the walk: there `rise` is how deep the edge is, and `roof` the colour of its wood. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
 frames and the furniture; `floor` and `inner` the boards and the plaster. Its `name` is written in raised letters lit from within: every
 capital from A to Z has a shape, and from mq-v403 so have the ones Spanish marks, `Á É Í Ó Ú Ü Ñ`, each typed as the one letter it is and
 not as a letter with a mark after it. Any other letter, a small one, a digit, a space or an `À` is refused. A long name is written smaller, so it

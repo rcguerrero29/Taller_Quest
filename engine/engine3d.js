@@ -1671,7 +1671,9 @@ const T3WALKSTEPS=Object.freeze([[0.17,1],[0.29,0.62],[0.4,0.28]]);   /* a front
 function t3WalkRoof(s){const W=s.w/2-T3WALKF.in,D=T3WALKF.d,back=-(s.deep+WALKIN.wall),zr=(D+back)/2,k=s.rise/(D-zr),y0=s.h+0.09;
   return {W,back,zr,k,y0,yr:y0+s.rise,slope:z=>y0+s.rise-Math.abs(z-zr)*k,
     crest:x=>{if(s.walk.top==="steps"){const q=T3WALKSTEPS.find(([k])=>Math.abs(x)<=s.w*k+0.051);return q?s.rise*q[1]:0;}const u=Math.abs(x)/(s.w*0.36);return u>=1?0:s.rise*(u<0.5?1-u*u*0.24:0.94*(1-Math.sqrt(Math.max(0,1-Math.pow((1-u)/0.5,2)))));}};}
-function t3WalkTop(s,x,z){const R=t3WalkRoof(s);if(s.walk.top!=="ledge"&&s.walk.top!=="steps")return R.slope(z)+0.08;return s.h+(z>-0.06?T3WALKF.low+R.crest(x)+0.06:T3WALKF.slab);}
+function t3WalkTop(s,x,z){const R=t3WalkRoof(s);if(s.walk.top==="timber")return s.h+s.rise+T3WALKTIMBER.up+0.03;if(s.walk.top!=="ledge"&&s.walk.top!=="steps")return R.slope(z)+0.08;return s.h+(z>-0.06?T3WALKF.low+R.crest(x)+0.06:T3WALKF.slab);}
+/* a timber roof: how far its edge comes out from the building's side, how thick the boards of that edge are, how far its top is over its height and its rise, and how far its foot is under its height */
+const T3WALKTIMBER=Object.freeze({out:0.74,thick:0.07,up:0.1,foot:0.05,c:"#8A6242"});
 /* the wood a shop's front is made of, and the doors with it */
 const t3WalkWood=s=>s.walk.wood||"#3F2C23";
 /* ---- A PAINTED DOORWAY (mq-v403; engine.js, grep "A PAINTED DOORWAY"; test/lib/walkin-doorway.js) ----
@@ -1824,7 +1826,7 @@ function t3WalkFront(s,opt){const O=Object.assign({},T3WALKOPT,opt),port=s.walk.
     F.push({s:"cone",r:L.r+0.005,h:0.07,x,y:y+L.r+0.03,z,c:iron,lamp:1},{s:"sph",r:L.r,x,y,z,c:L.dark,lamp:1},{s:"cyl",r:0.028,h:0.024,x,y:y-L.r-0.006,z,c:iron,lamp:1});sign.lamp={x,y,z,wall:D};}
   /* ---- the outside of the block's walls, where they stand over the building's roof ---- */
   const G=t3WalkRoof(s),bk=G.back;[-1,1].forEach(k=>r(k*(W/2-O.side),(H+3)/2,bk/2,0.006,H-3,-bk,sun(H),{cb:sun(3)}));r(0,(H+3)/2,bk+0.002,W,H-3,0.006,sun(H),{cb:sun(3)});
-  if(ledge)t3WalkLedge(r,s,G,{wall,clay,pale,sun,arches});else t3WalkTiles(R,r,s,G,{wall,clay,pale,sun,rnd,wide:O.clay,eave:O.eave});
+  if(s.walk.top==="timber")t3WalkTimber(r,s,G,{wood:s.roof||T3WALKTIMBER.c,sun,rnd});else if(ledge)t3WalkLedge(r,s,G,{wall,clay,pale,sun,arches});else t3WalkTiles(R,r,s,G,{wall,clay,pale,sun,rnd,wide:O.clay,eave:O.eave});
   const out={front:F,roof:R,wins:holes.filter(o=>!o.door).map(o=>({x0:o.x0,x1:o.x1,y0:T.sill,y1:T.top}))};if(sign.count||sign.lamp)out.sign=sign;return out;}
 /* clay tiles over the whole room, in courses, up to a ridge along the middle of it and down behind; the end walls stand a little over
    them, coped; the eave is out over the wall on its rafters */
@@ -1856,6 +1858,21 @@ function t3WalkLedge(r,s,G,C){const D=T3WALKF.d,H=s.h,L=T3WALKF.low,W=G.W,w1=C.s
   if(s.rise>=0.35){const y=H+L+s.rise*0.42;r(0,y,D+0.012,0.32,0.32,0.03,cope,{rz:Math.PI/4});r(0,y,D+0.026,0.2,0.2,0.02,C.pale,{rz:Math.PI/4});}
   /* the low wall round the other three sides */
   [-1,1].forEach(k=>{r(k*(W-0.06),H+0.12,G.back/2,0.12,0.24,-G.back,w1);r(k*(W-0.07),H+0.26,G.back/2,0.14,0.05,-G.back,cope);});r(0,H+0.12,G.back+0.06,2*W,0.24,0.12,w1);r(0,H+0.26,G.back+0.07,2*W,0.05,0.14,cope);}
+/* a timber roof (mq-v418): flat and low, with a deep edge of boards that stands out over the walk. As it is built: beams from the wall out to
+   the edge and boards over them, seen from the walk; the edge, courses of long boards nailed on, a dark gap between two and their ends never
+   in one line; a thin metal cap that sheds the rain; and the deck, a hand under the cap. `rise` is how deep the edge is */
+function t3WalkTimber(r,s,G,C){const D=T3WALKF.d,H=s.h,Q=T3WALKTIMBER,W=G.W,zo=Q.out,zb=G.back,foot=H-Q.foot,top=H+s.rise+Q.up,tall=top-foot,mid=(zo+zb)/2,run=zo-zb,th=Q.thick,dark=shadeHex(C.wood,-0.5),grey=mixHex(C.wood,"#B9B2A6",0.72);
+  r(0,top-0.09,mid,2*W-0.06,0.06,run-0.06,grey,{cb:shadeHex(grey,-0.2)});                                                                 /* the deck */
+  r(0,H+0.005,(D+zo-0.03)/2,2*W-0.06,0.03,zo-0.03-D,shadeHex(C.wood,0.06),{cb:shadeHex(C.wood,-0.12)});                                          /* the boards over the walk, */
+  const nb=Math.max(4,Math.round(2*W/0.62));for(let i=0;i<nb;i++)r(-W+th+0.06+(2*W-2*th-0.12)*i/(nb-1),H-0.045,(D+zo-th)/2,0.08,0.07,zo-th-D-0.004,shadeHex(C.wood,-0.2),{cb:dark});   /* and the beams they lie on */
+  /* the edge: what is seen in the gaps, then the boards */
+  const n=Math.max(2,Math.round(tall/0.16)),h=tall/n,side=(len,put)=>{const m=Math.max(1,Math.round(len/3.2));for(let j=0;j<n;j++){let a=-len/2;for(let i=0;i<=m&&a<len/2-1e-6;i++){const e=i===m?len/2:Math.min(len/2,-len/2+len*(i+(j%2?0.45:0.8))/m),t=(C.rnd(i*7+j,41)-0.5)*0.1,c=shadeHex(mixHex(C.wood,"#D9B98C",C.rnd(i+j*5,42)*0.1),t);put((a+e)/2,foot+h*(j+0.5),Math.max(0.02,e-a-0.008),h-0.014,c);a=e;}}};
+  const back=th-0.022;r(0,foot+tall/2,zo-0.02-back/2,2*W-0.006,tall-0.01,back,dark);r(0,foot+tall/2,zb+0.02+back/2,2*W-0.006,tall-0.01,back,dark);[-1,1].forEach(k=>r(k*(W-0.02-back/2),foot+tall/2,mid,back,tall-0.01,run-0.04,dark));
+  side(2*W,(x,y,w,q,c)=>{r(x,y,zo-0.01,w,q,0.02,c,{cb:shadeHex(c,-0.1)});r(x,y,zb+0.01,w,q,0.02,c,{cb:shadeHex(c,-0.1)});});
+  side(run-0.04,(z,y,w,q,c)=>[-1,1].forEach(k=>r(k*(W-0.01),y,mid+z,0.02,q,w,c,{cb:shadeHex(c,-0.1)})));
+  /* the cap, and the shade the roof throws on the wall */
+  const cap="#4A4641";[[zo+0.005-0.06,1],[zb+0.06,1]].forEach(([z])=>r(0,top+0.011,z,2*W,0.022,0.12,cap));[-1,1].forEach(k=>r(k*(W-0.06),top+0.011,mid,0.12,0.022,run-0.24,cap));
+  [[0.52,-0.08],[0.38,-0.16],[0.22,-0.26]].forEach(([q,d],i)=>r(0,H-q/2,D+0.008+i*0.002,s.w,q,0.003,shadeHex(C.sun(H),d)));}
 /* ---- WHAT IS INSIDE (held by test/lib/walkin-inside.js) ----
    t3WalkThings(s) one list of parts for each of s.things, in its order and in the shop's frame: the thing (kind, at, w, d, goods)
      standing on its own squares and no others (t3WalkAt(s).in takes a point of the world to the frame), its goods on it, the till

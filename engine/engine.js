@@ -473,7 +473,7 @@ const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows
    in clothes; `hooks` are a post of them, for bags; a `mirror` holds nothing; a `frame` has lamps hung from it and a `stand` that turns holds
    cards. Every other thing takes any */
 const WALKHOLDS=Object.freeze({rail:Object.freeze(["shirts","trousers","dresses","handbags","backpacks","marketbags"]),form:Object.freeze(["shirts","trousers","dresses"]),hooks:Object.freeze(["handbags","backpacks","marketbags"]),mirror:Object.freeze([]),frame:Object.freeze(["lamps"]),stand:Object.freeze(["cards"])});
-const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps"]),windows:Object.freeze(["arches","square"])});
+const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps","timber"]),windows:Object.freeze(["arches","square"])});
 /* what a shop that opens soon may say (grep "A SHOP THAT OPENS SOON"): its fields; the goods in its windows, a list of its own; and its windows, each with the
    one top drawn with them. SOONFRONT, in tiles: `most` and, by its windows, `low`, how tall it may be; `jamb` how far its door stays from the front's ends;
    `line` and `say` how many letters a line of its label and its sentence may have; `back`, `out` and `over` how far it reaches behind the side, in front
