@@ -440,7 +440,7 @@ function olTucked(P,e,end){const n=P.length,a=P[e],b=P[(e+1)%n],len=Math.hypot(b
     c=end?b:a,q=end?P[(e+2)%n]:P[(e+n-1)%n];return sg*((q[0]-c[0])*uy-(q[1]-c[1])*ux)<-1e-9;}
 /* A SHOP WALKED INTO (mq-v400): a `shop` piece that also says `walk` is entered straight from the street: its inside is a part
    of the same world, with no change of place, and its floor is squares like any other. What it says, an object:
-     {deep, door:[x,y], keeper:[x,y], things:[{kind, at:[x,y], w?, d?, goods?}, …], h?, top?, windows?, awn?, floor?, inner?, wood?, doorway?, wide?}
+     {deep, door:[x,y], keeper:[x,y], things:[{kind, at:[x,y], w?, d?, goods?}, …], h?, top?, above?, windows?, awn?, floor?, inner?, wood?, doorway?, wide?}
    `deep` tiles from the building's side to the room's back wall, on a half tile (WALKIN.deep). Every square is one of the WORLD's,
    as its people and doors are said. `door` the square its doorway stands on: the side must run through the middle of that row of
    squares, so whoever goes in stands exactly in the doorway, and the pair of doors is that one square wide, centred on it by
@@ -450,7 +450,7 @@ function olTucked(P,e,end){const n=P.length,a=P[e],b=P[(e+1)%n],len=Math.hypot(b
    the two as they go: those are kept plain floor too (olDoorSwing). `things` its furniture (WALKTHING): `at` the square nearest the world's corner (0,0), `w` across x and `d` down y in
    whole squares (left out, 1); `goods` what is on it (WALKGOODS; WALKHOLDS for a thing that not all of them can be laid on). One of them, and one only, is the counter, and `keeper` is the
    square whoever keeps the shop stands on, beside it. Its look: `h` how tall this shop is (left out, its building's h), `top` and
-   `windows` (WALKLOOK), `awn` a cloth awning, `floor`, `inner` (its walls inside) and `wood` colours (#rrggbb).
+   `windows` (WALKLOOK), `above` what stands on a flat roof, plants, sun panels or roof windows (WALKLOOK; mq-v420), `awn` a cloth awning, `floor`, `inner` (its walls inside) and `wood` colours (#rrggbb).
    `doorway` {c, mark}, mq-v403: A PAINTED DOORWAY round its doors, in the colour `c`, with one of the pictures of WALKPORT.marks on it. It is a look
    and no more: it reaches WALKPORT.side either way from the middle of the doors and WALKPORT.out from the side, which is on the building's own
    squares, so the way in is as wide as it was and the two squares before it as clear (olPortSide: round a doorway two squares wide, half a square more). The name goes on the longer stretch of the front beside it
@@ -467,13 +467,13 @@ function olTucked(P,e,end){const n=P.length,a=P[e],b=P[(e+1)%n],len=Math.hypot(b
    A shop that says no `walk` is checked, stamped and built exactly as before. The 3D camera stands it apart from its building, so
    it alone opens when somebody is in it (engine3d.js, grep "A SHOP WALKED INTO, IN 3D"). Held by test/lib/walkin.js. */
 const WALKIN=Object.freeze({deep:Object.freeze([3,8]),h:Object.freeze([SHOPFRONT.h,6]),side:0.2,wall:0.15,body:0.2,jamb:0.6,size:Object.freeze([1,6]),most:12,out:0.75,over:0.42});   /* `body` is BODYR, a person's half width; `out` how far its eave stands out and `over` how far its roofline stands over its height and its rise, at the most (structTop) */
-const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood","doorway","wide","count","lamp"]),WALKTHING=Object.freeze(["counter","shelf","table","rail","form","hooks","mirror","frame","stand"]),
+const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood","doorway","wide","count","lamp","above"]),WALKTHING=Object.freeze(["counter","shelf","table","rail","form","hooks","mirror","frame","stand"]),
   WALKGOODS=Object.freeze(["bread","cakes","shirts","trousers","dresses","handbags","backpacks","marketbags","lamps","candles","notebooks","paper","pens","cards"]);
 /* what a thing made for some goods takes (2026-12-25): a `rail` is what goods hang from, a row of pegs for bags; a `form` is the dressmaker's,
    in clothes; `hooks` are a post of them, for bags; a `mirror` holds nothing; a `frame` has lamps hung from it and a `stand` that turns holds
    cards. Every other thing takes any */
 const WALKHOLDS=Object.freeze({rail:Object.freeze(["shirts","trousers","dresses","handbags","backpacks","marketbags"]),form:Object.freeze(["shirts","trousers","dresses"]),hooks:Object.freeze(["handbags","backpacks","marketbags"]),mirror:Object.freeze([]),frame:Object.freeze(["lamps"]),stand:Object.freeze(["cards"])});
-const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps"]),windows:Object.freeze(["arches","square"])});
+const WALKLOOK=Object.freeze({top:Object.freeze(["tiles","ledge","steps","timber"]),windows:Object.freeze(["arches","square"]),above:Object.freeze(["plants","panels","windows"])});   /* `above` what stands on a flat roof */
 /* what a shop that opens soon may say (grep "A SHOP THAT OPENS SOON"): its fields; the goods in its windows, a list of its own; and its windows, each with the
    one top drawn with them. SOONFRONT, in tiles: `most` and, by its windows, `low`, how tall it may be; `jamb` how far its door stays from the front's ends;
    `line` and `say` how many letters a line of its label and its sentence may have; `back`, `out` and `over` how far it reaches behind the side, in front
@@ -550,6 +550,7 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   if(!olWalkDeep(k.deep))bad("deep is "+olSay(k.deep)+": a number of tiles from "+WALKIN.deep[0]+" to "+WALKIN.deep[1]+", on a half tile");
   if(k.h!==undefined&&!(typeof k.h==="number"&&isFinite(k.h)&&k.h>=WALKIN.h[0]&&k.h<=WALKIN.h[1]))no("h is "+olSay(k.h)+": a number of tiles from "+WALKIN.h[0]+" to "+WALKIN.h[1]);
   Object.keys(WALKLOOK).forEach(q=>{if(k[q]!==undefined&&WALKLOOK[q].indexOf(k[q])<0)no(q+" is "+olSay(k[q])+": one of "+WALKLOOK[q].map(v=>JSON.stringify(v)).join(", "));});
+  if(k.above!==undefined&&(k.top===undefined||k.top==="tiles"))no("above is "+olSay(k.above)+", and that stands on a flat roof: its top is \"ledge\", \"steps\" or \"timber\"");
   ["awn","floor","inner","wood"].forEach(q=>{if(k[q]!==undefined&&!hex(k[q]))no(q+" is "+olSay(k[q])+", not #rrggbb");});
   if(k.wide!==undefined&&k.wide!==1&&k.wide!==2)bad("wide is "+olSay(k.wide)+": its doorway is 1 square wide, or 2");
   if(k.count!==undefined){const a=olSignAsk(k.count),R=WALKSIGN.count,is="a whole number from "+R[0]+" to "+R[1];
@@ -2643,6 +2644,34 @@ const PEOPLEON=new Set(BODYON&&typeof PEOPLETAKE!=="undefined"&&Array.isArray(PE
    body (BODYON); a name it does not know is nothing, and a world that says nothing has their cards stand in, as before */
 const LIGHTKINDS=Object.freeze(["person"]);
 const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGHTTAKE)?LIGHTTAKE.filter(k=>LIGHTKINDS.includes(k)):[]);
+/* ---- sky-seam:begin ---- */
+/* THE SKY OVER A WORLD, AND THE OPEN GROUND PAST ITS LAST SQUARE (mq-v419, 2027-01-01). In the 3D camera both are near black, and a world under
+   the open sky may name its own, by its id: `const SKYLOOK={yard:{sky:"#BBD6E4",ground:"#CDB68C"}};` in a pack file the page loads before
+   engine/boot.js. Either may be left out, and is then as it was. `sky` is one colour for the day, and the evening's and the night's are made from it;
+   or {day,evening,night}, where only `day` must be said. `ground` is one colour, lit by the hour as the floor is. A world that is not named, and a
+   pack that says nothing, have what they had. The rules (skyFaults), asked once at boot and refused in words, all or nothing. Nothing but a look:
+   no square, no step, no flat camera. Held by test/lib/skylook.js */
+const SKYHOURS=Object.freeze(["day","evening","night"]);
+function skyFaults(decl,defs){const F=[];if(decl===undefined)return F;
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),obj=v=>!!v&&typeof v==="object"&&!Array.isArray(v),hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),
+    show=v=>typeof v==="string"?JSON.stringify(v.slice(0,20)):Array.isArray(v)?"a list":obj(v)?"an object":typeof v==="number"||typeof v==="boolean"||v===null||v===undefined?String(v):"a "+typeof v;
+  if(!obj(decl)||!Object.keys(decl).length)return ["SKYLOOK is "+(obj(decl)?"empty":show(decl))+", and it is an object that names a world of this pack, such as {yard:{sky:\"#BBD6E4\"}}"];
+  for(const id of Object.keys(decl)){const at="SKYLOOK, world "+show(id)+": ",v=decl[id];
+    if(!own(defs||{},id)){F.push(at+"no world this pack lays");continue;}
+    if(!obj(v)||!Object.keys(v).length){F.push(at+"is "+(obj(v)?"empty":show(v))+", and it says sky, ground or both");continue;}
+    Object.keys(v).forEach(k=>{if(k!=="sky"&&k!=="ground")F.push(at+"says "+show(k)+", and a world says sky and ground");});
+    if(own(v,"ground")&&!hex(v.ground))F.push(at+"ground is "+show(v.ground)+", and it is a colour such as \"#CDB68C\"");
+    if(own(v,"sky")&&!hex(v.sky)){if(!obj(v.sky)){F.push(at+"sky is "+show(v.sky)+", and it is a colour such as \"#BBD6E4\", or one for each of "+SKYHOURS.join(", "));continue;}
+      if(!own(v.sky,"day"))F.push(at+"sky says no day, and the others may be left out but not that");
+      Object.keys(v.sky).forEach(k=>{if(!SKYHOURS.includes(k))F.push(at+"sky says "+show(k)+", and its hours are "+SKYHOURS.join(", "));else if(!hex(v.sky[k]))F.push(at+"sky "+k+" is "+show(v.sky[k])+", and it is a colour such as \"#BBD6E4\"");});}}
+  return F;}
+/* what a world that passed the rules asked, its three hours worked out: the evening's sky is the day's warmed by a low sun, the night's nearly the night every world has */
+function skyOf(v){const has=(q,k)=>Object.prototype.hasOwnProperty.call(q,k)?q[k]:undefined,s=has(v,"sky"),g=has(v,"ground"),o={},mix=(a,b,k)=>"#"+[1,3,5].map(i=>{const p=parseInt(a.substr(i,2),16);return Math.round(p+(parseInt(b.substr(i,2),16)-p)*k).toString(16).padStart(2,"0");}).join("");   /* (a mixer of its own: this is asked before the engine's is made) */
+  if(s!==undefined){const d=typeof s==="string"?{day:s}:s;o.sky=Object.freeze({day:d.day,evening:has(d,"evening")||mix(d.day,"#E9A878",0.5),night:has(d,"night")||mix(d.day,"#14121F",0.86)});}if(g!==undefined)o.ground=g;return Object.freeze(o);}
+/* ---- sky-seam:end ---- */
+const SKYON=new Map(),SKYBAD=[];
+if(typeof SKYLOOK!=="undefined"){try{SKYBAD.push(...skyFaults(SKYLOOK,WORLD_DEFS));if(!SKYBAD.length)Object.keys(SKYLOOK).forEach(id=>SKYON.set(id,skyOf(SKYLOOK[id])));}catch(e){SKYBAD.push("SKYLOOK could not be read");SKYON.clear();}
+  SKYBAD.slice(0,12).forEach(m=>mqwarn("sky",m,true));}
 /* ---- visit-seam:begin ---- */
 /* WHICH WORLDS GIVE THEIR VISITORS BODIES (mq-v403, 2026-12-26). A visitor is somebody a world adds while it runs (addChill, syncChill): nobody
    on its map, so no name of theirs can be in PEOPLETAKE, and they were a flat card in every world. VISITTAKE is a pack's own list of its worlds,

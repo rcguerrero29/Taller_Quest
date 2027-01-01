@@ -4901,6 +4901,15 @@ function findChromium() {
     fails.push(...VB.map(m => 'a visitor\'s body: ' + m));
   }
 
+  /* ---- A SKY AND AN OPEN GROUND OF ITS OWN (mq-v419, engine/engine.js grep "THE SKY OVER A WORLD") ----
+     What is over a world and past its last square in the 3D camera, as it says, by day, evening and night; and where none says, the
+     engine's own, as before. The check is test/lib/skylook.js; its rules are asked there in plain node too. */
+  {
+    const skyLook = require('./lib/skylook.js');
+    const SL = await skyLook({ browser, file, boot });
+    fails.push(...SL.map(m => 'a sky of its own: ' + m));
+  }
+
   /* ---- AFTER THE 3D CAMERA'S BUTTONS, ENTER TALKS (mq-v367) ----
      The turn and zoom buttons give the keyboard's focus back after a click, so the next Enter beside a person talks and
      does not press the button again. The check is test/lib/turn-focus.js, a file of its own, with a real click and a real key. */

@@ -400,7 +400,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT OPENSOON
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES TREES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE VISITTAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES TREES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE VISITTAKE SKYLOOK BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -719,7 +719,7 @@ off the street with no change of place. Every square is a square of the WORLD, a
                        // goods bread | cakes | shirts | trousers | dresses | handbags | backpacks | marketbags
                        //       lamps | candles | notebooks | paper | pens | cards
   h:4.6,               // this shop's own height, 3.3 to 6 (left out, its building's)
-  top:"tiles",         // or "ledge", or "steps"
+  top:"tiles",         // or "ledge", or "steps", or "timber"
   windows:"arches",    // or "square"
   awn:"#2F6B5E", floor:"#B98A5E", inner:"#EFE3CF", wood:"#8E6B45",    // colours, each may be left out
   doorway:{c:"#B0302A", mark:"key"},   // a painted doorway round its doors (mq-v403), may be left out
@@ -735,7 +735,7 @@ go in by it. A world that says no `walk` has the squares, the steps and the buil
 
 *How it looks.* `c` its wall, bleached by the sun toward the top; `roof` the clay; `rise` how far its roofline climbs; `h` its own height,
 whatever its building's. `top:"tiles"` is a sloped roof between two end walls, `"ledge"` a flat one behind a low wall that rises in a curve
-over the middle, `"steps"` the same rising in steps. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
+over the middle, `"steps"` the same rising in steps, and `"timber"` (mq-v418) a low flat one whose deep edge of boards stands 0.74 out over the walk: there the edge is a little deeper than `rise`, and `roof` is the colour of its wood. On any of the last three, which are flat, `above` (mq-v420) sets `"plants"`, sun `"panels"` or roof `"windows"`. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
 frames and the furniture; `floor` and `inner` the boards and the plaster. Its `name` is written in raised letters lit from within: every
 capital from A to Z has a shape, and from mq-v403 so have the ones Spanish marks, `Á É Í Ó Ú Ü Ñ`, each typed as the one letter it is and
 not as a letter with a mark after it. Any other letter, a small one, a digit, a space or an `À` is refused. A long name is written smaller, so it
@@ -1276,6 +1276,12 @@ their look). A body is made while the page is idle, one at a time, and their car
 where it walks; standing, it faces the camera, as a card does. Their marks (something to say, an emote) stay above them. A world
 that names nobody, or takes no person's body, draws every person as a card, exactly as before. `engine/engine3d.js`, grep
 `THE OTHER PEOPLE'S BODIES`; asked by `test/engine.smoke.js`, part `body`, at a phone's and a laptop's size.
+
+**A sky and an open ground of its own** (mq-v419). In the 3D camera what is over a world and past its last square is near black. A world
+under the open sky may name its own: `const SKYLOOK={yard:{sky:"#BBD6E4",ground:"#C9B183"}};`, either or both, by the world's id. `sky` is the
+day's colour, and the evening's and the night's are made from it; or say them yourself, `sky:{day:"#BBD6E4",evening:"#E2B79A",night:"#1B1D2C"}`.
+`ground` is lit by the hour as the floor is, so give it your floor's colour and the two meet. At the game's own height the camera looks
+down, so most of what is seen is ground; the sky shows from low down, or on a tall narrow screen. A fault in the list turns all of it off and is told at boot.
 
 **And one line gives a world's visitors bodies** (mq-v403): `const VISITTAKE=["yard"];` beside `BODYTAKE=["person"]`, a list of your
 worlds by id. A visitor is somebody added while the game runs (`addChill`, `syncChill`), so no name of theirs can stand in
