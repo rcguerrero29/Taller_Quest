@@ -83,7 +83,7 @@ const REDS = [
   ['no depth', W_(w => { delete w.deep; }), 'deep is undefined'], ['off the half tile', W_(w => { w.deep = 5.3; }), 'deep is 5.3'], ['too shallow', W_(w => { w.deep = 2; }), 'deep is 2'], ['deeper than any', W_(w => { w.deep = 9; }), 'deep is 9'],
   ['deeper than the building', W_(w => { w.deep = 8; }, 0), null, b => { b.pts = [[5, 8], [19, 8], [19, 14.5], [5, 14.5]]; return b; }, 'would stand out of the back'],
   ['a height under a shop\'s', W_(w => { w.h = 3; }), 'h is 3'], ['a height in words', W_(w => { w.h = 'tall'; }), 'h is "tall"'],
-  ['a top nobody builds', W_(w => { w.top = 'dome'; }), 'top is "dome"'], ['windows nobody builds', W_(w => { w.windows = 'round'; }), 'windows is "round"'],
+  ['a top nobody builds', W_(w => { w.top = 'dome'; }), 'top is "dome"'], ['a roof with a thing on it nobody builds', W_(w => { w.top = 'timber'; w.above = 'pool'; }), 'above is "pool"'], ['plants on a sloped roof', W_(w => { w.top = 'tiles'; w.above = 'plants'; }), 'that stands on a flat roof'], ['plants, and no word of a flat roof', W_(w => { delete w.top; w.above = 'plants'; }), 'that stands on a flat roof'], ['windows nobody builds', W_(w => { w.windows = 'round'; }), 'windows is "round"'],
   ['a colour by name', W_(w => { w.floor = 'brown'; }), 'floor is "brown"'], ['markup for a colour', W_(w => { w.awn = '<b>'; }), 'awn is "<b>"'],
   ['no doorway', W_(w => { delete w.door; }), 'door is undefined'], ['a doorway between squares', W_(w => { w.door = [12.5, 14]; }), 'door is 12.5,14'],
   ['a doorway a row inside', W_(w => { w.door = [12, 13]; }), 'is not a square whose middle side 2 runs through'], ['a doorway at the end of the front', W_(w => { w.door = [8, 14]; }), 'nearer than 0.6 to the end'],

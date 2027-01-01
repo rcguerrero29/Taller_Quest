@@ -735,7 +735,7 @@ go in by it. A world that says no `walk` has the squares, the steps and the buil
 
 *How it looks.* `c` its wall, bleached by the sun toward the top; `roof` the clay; `rise` how far its roofline climbs; `h` its own height,
 whatever its building's. `top:"tiles"` is a sloped roof between two end walls, `"ledge"` a flat one behind a low wall that rises in a curve
-over the middle, `"steps"` the same rising in steps, and `"timber"` (mq-v418) a low flat one whose deep edge of boards stands 0.74 out over the walk: there the edge is a little deeper than `rise`, and `roof` is the colour of its wood. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
+over the middle, `"steps"` the same rising in steps, and `"timber"` (mq-v418) a low flat one whose deep edge of boards stands 0.74 out over the walk: there the edge is a little deeper than `rise`, and `roof` is the colour of its wood. On any of the last three, which are flat, `above` (mq-v420) sets `"plants"`, sun `"panels"` or roof `"windows"`. `windows:"arches"` or `"square"`, wide and clear: whoever passes sees the goods. `awn` hangs an awning; `wood` colours the
 frames and the furniture; `floor` and `inner` the boards and the plaster. Its `name` is written in raised letters lit from within: every
 capital from A to Z has a shape, and from mq-v403 so have the ones Spanish marks, `Á É Í Ó Ú Ü Ñ`, each typed as the one letter it is and
 not as a letter with a mark after it. Any other letter, a small one, a digit, a space or an `À` is refused. A long name is written smaller, so it
