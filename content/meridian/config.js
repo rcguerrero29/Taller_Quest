@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v418";
+const GAMEV="mq-v419";
+/* mq-v419 (2027-01-01): a world may name its own sky, by day, evening and night, and its own open ground past its last square, in place of the near black; no world here asks for either, so nothing here changes */
 /* mq-v418 (2027-01-01): a shop walked into may have a timber roof, flat and low, its deep edge of boards standing out over the walk; no world here asks for one, so nothing here changes */
 /* mq-v417 (2026-12-31): a shop walked into may write a small count after its name and stand a small lamp beside its sign, lit when its world says so, and a world may give bodies to its visitors inside its shops alone; no world here asks for any of it, so nothing here changes */
 /* mq-v416 (2026-12-31): a shop as wide as its building has its outer walls a hair inside the building's own, so the two no longer flicker through each other; no world here has such a shop, so nothing here changes */

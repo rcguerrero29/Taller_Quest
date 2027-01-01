@@ -400,7 +400,7 @@ became visible once a second world existed:
 **Optional — guarded by `typeof`, the engine simply does less without them:**
 `CAMDEF CAMERAS STAKES GROWTH SEASONS CHAPTERS ENDLESS INTERVIEW CRITTERS DOGNAMES EGGS CHATTER CHILL NPCACT TRV
 DECOR DECOART READS DOCS DOCUI BUILDTPL BUILDS TILEART TILEART_SIDE TILEMETA MAPCOL MAPDOT OPENSOON
-TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES TREES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE VISITTAKE BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
+TOWNLBL PLANDRAW PLANZOOM PLANDIRECTORY PLANPAGE DOORS DOORLOOK SOLIDX PETPASS PLANTDIALS OUTLINES STRUCTURES TREES BIKEAT LINES MOMENTS CREWLOTS CREWBUILDS PLACES FLOORS ANIMALS READERLOOK RECORDSRC HUDFACT TROLLEYAT OUTFITTAKE BODYTAKE BODYREST PEOPLETAKE VISITTAKE SKYLOOK BODYSCREEN PANELTAKE DIAGTAKE` (the outfits a
 world turns on, a list: §7; the jointed body of the person you steer and its joints moved by hand, §7; the other people who stand
 as bodies, §7; the screens on which the bodies stand, §7; the customizing panel the engine builds, §7) — and a template part's `link`
 (`{door:[dy,dx], landing:[x,y], exit:[x,y], interior:{rows, people, locs, arrive}}`, #10): the
@@ -1276,6 +1276,11 @@ their look). A body is made while the page is idle, one at a time, and their car
 where it walks; standing, it faces the camera, as a card does. Their marks (something to say, an emote) stay above them. A world
 that names nobody, or takes no person's body, draws every person as a card, exactly as before. `engine/engine3d.js`, grep
 `THE OTHER PEOPLE'S BODIES`; asked by `test/engine.smoke.js`, part `body`, at a phone's and a laptop's size.
+
+**A sky and an open ground of its own** (mq-v419). In the 3D camera what is over a world and past its last square is near black. A world
+under the open sky may name its own: `const SKYLOOK={yard:{sky:"#BBD6E4",ground:"#C9B183"}};`, either or both, by the world's id. `sky` is the
+day's colour, and the evening's and the night's are made from it; or say them yourself, `sky:{day:"#BBD6E4",evening:"#E2B79A",night:"#1B1D2C"}`.
+`ground` is tinted by the hour as the floor is, so give it your floor's colour and the two meet. A fault in the list turns all of it off and is told at boot.
 
 **And one line gives a world's visitors bodies** (mq-v403): `const VISITTAKE=["yard"];` beside `BODYTAKE=["person"]`, a list of your
 worlds by id. A visitor is somebody added while the game runs (`addChill`, `syncChill`), so no name of theirs can stand in

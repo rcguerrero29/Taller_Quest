@@ -2643,6 +2643,34 @@ const PEOPLEON=new Set(BODYON&&typeof PEOPLETAKE!=="undefined"&&Array.isArray(PE
    body (BODYON); a name it does not know is nothing, and a world that says nothing has their cards stand in, as before */
 const LIGHTKINDS=Object.freeze(["person"]);
 const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGHTTAKE)?LIGHTTAKE.filter(k=>LIGHTKINDS.includes(k)):[]);
+/* ---- sky-seam:begin ---- */
+/* THE SKY OVER A WORLD, AND THE OPEN GROUND PAST ITS LAST SQUARE (mq-v419, 2027-01-01). In the 3D camera both are near black, and a world under
+   the open sky may name its own, by its id: `const SKYLOOK={yard:{sky:"#BBD6E4",ground:"#CDB68C"}};` in a pack file the page loads before
+   engine/boot.js. Either may be left out, and is then as it was. `sky` is one colour for the day, and the evening's and the night's are made from it;
+   or {day,evening,night}, where only `day` must be said. `ground` is one colour, tinted by the hour as the floor is. A world that is not named, and a
+   pack that says nothing, have what they had. The rules (skyFaults), asked once at boot and refused in words, all or nothing. Nothing but a look:
+   no square, no step, no flat camera. Held by test/lib/skylook.js */
+const SKYHOURS=Object.freeze(["day","evening","night"]);
+function skyFaults(decl,defs){const F=[];if(decl===undefined)return F;
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),obj=v=>!!v&&typeof v==="object"&&!Array.isArray(v),hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v),
+    show=v=>typeof v==="string"?JSON.stringify(v.slice(0,20)):Array.isArray(v)?"a list":obj(v)?"an object":typeof v==="number"||typeof v==="boolean"||v===null||v===undefined?String(v):"a "+typeof v;
+  if(!obj(decl)||!Object.keys(decl).length)return ["SKYLOOK is "+(obj(decl)?"empty":show(decl))+", and it is an object that names a world of this pack, such as {yard:{sky:\"#BBD6E4\"}}"];
+  for(const id of Object.keys(decl)){const at="SKYLOOK, world "+show(id)+": ",v=decl[id];
+    if(!own(defs||{},id)){F.push(at+"no world this pack lays");continue;}
+    if(!obj(v)||!Object.keys(v).length){F.push(at+"is "+(obj(v)?"empty":show(v))+", and it says sky, ground or both");continue;}
+    Object.keys(v).forEach(k=>{if(k!=="sky"&&k!=="ground")F.push(at+"says "+show(k)+", and a world says sky and ground");});
+    if(own(v,"ground")&&!hex(v.ground))F.push(at+"ground is "+show(v.ground)+", and it is a colour such as \"#CDB68C\"");
+    if(own(v,"sky")&&!hex(v.sky)){if(!obj(v.sky)){F.push(at+"sky is "+show(v.sky)+", and it is a colour such as \"#BBD6E4\", or one for each of "+SKYHOURS.join(", "));continue;}
+      if(!own(v.sky,"day"))F.push(at+"sky says no day, and the others may be left out but not that");
+      Object.keys(v.sky).forEach(k=>{if(!SKYHOURS.includes(k))F.push(at+"sky says "+show(k)+", and its hours are "+SKYHOURS.join(", "));else if(!hex(v.sky[k]))F.push(at+"sky "+k+" is "+show(v.sky[k])+", and it is a colour such as \"#BBD6E4\"");});}}
+  return F;}
+/* what a world that passed the rules asked, its three hours worked out: the evening's sky is the day's warmed by a low sun, the night's nearly the night every world has */
+function skyOf(v){const s=v.sky,o={},mix=(a,b,k)=>"#"+[1,3,5].map(i=>{const p=parseInt(a.substr(i,2),16);return Math.round(p+(parseInt(b.substr(i,2),16)-p)*k).toString(16).padStart(2,"0");}).join("");   /* (a mixer of its own: this is asked before the engine's is made) */
+  if(s!==undefined){const d=typeof s==="string"?{day:s}:s;o.sky=Object.freeze({day:d.day,evening:d.evening||mix(d.day,"#E9A878",0.5),night:d.night||mix(d.day,"#14121F",0.86)});}if(v.ground!==undefined)o.ground=v.ground;return Object.freeze(o);}
+/* ---- sky-seam:end ---- */
+const SKYON=new Map(),SKYBAD=[];
+if(typeof SKYLOOK!=="undefined"){try{SKYBAD.push(...skyFaults(SKYLOOK,WORLD_DEFS));if(!SKYBAD.length)Object.keys(SKYLOOK).forEach(id=>SKYON.set(id,skyOf(SKYLOOK[id])));}catch(e){SKYBAD.push("SKYLOOK could not be read");SKYON.clear();}
+  SKYBAD.slice(0,12).forEach(m=>mqwarn("sky",m,true));}
 /* ---- visit-seam:begin ---- */
 /* WHICH WORLDS GIVE THEIR VISITORS BODIES (mq-v403, 2026-12-26). A visitor is somebody a world adds while it runs (addChill, syncChill): nobody
    on its map, so no name of theirs can be in PEOPLETAKE, and they were a flat card in every world. VISITTAKE is a pack's own list of its worlds,

@@ -3276,8 +3276,10 @@ function t3Build(key){
      middle of it and nothing of the world is roofed over. */
   {
     const aw=w.W*3+60, ah=w.H*3+60, ox=w.W/2, oz=w.H/2;
-    const am=new THREE.MeshBasicMaterial({color:new THREE.Color(tc(C.floor)).multiplyScalar(0.20)});
+    /* or the open ground the world named (SKYLOOK), tinted by the hour as the floor is, and not lit: its colour lies in its corners, since the hour's tint is its material's */
+    const open=(SKYON.get(world)||{}).ground,am=open?new THREE.MeshBasicMaterial({vertexColors:true}):new THREE.MeshBasicMaterial({color:new THREE.Color(tc(C.floor)).multiplyScalar(0.20)});if(open)T3.tintables.push(am);
     const strip=(cw,ch,cx2,cz2)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(cw,ch),am);
+      if(open){const q=new THREE.Color(tc(open)),n=m.geometry.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([q.r,q.g,q.b],i*3);m.geometry.setAttribute("color",new THREE.BufferAttribute(a,3));}
       m.rotation.x=-Math.PI/2;m.position.set(cx2,-0.05,cz2);m.userData={apron:true};grp.add(m);};
     const pad=(ah-w.H)/2, padx=(aw-w.W)/2;
     strip(aw, pad, ox, -pad/2);                    /* north of the map */
@@ -8167,6 +8169,7 @@ function t3Light(){
   T3.amb.intensity=ambI;T3.amb.color.set(ambC);
   T3.sun.intensity=sunI;
   T3.tint.set(tint);
+  {const s=SKYON.get(world);if(s&&s.sky)bg=s.sky[night?"night":themeName==="sunset"||edge?"evening":"day"];}   /* the world's own sky (engine.js, grep "THE SKY OVER A WORLD") */
   T3.scene.background.set(bg);
   T3.tintables.forEach(m=>m.color.copy(T3.tint));
   T3.lamplit=night&&!!OUTL[world];if(T3.lamplit)T3.tintables.forEach(m=>{if(m.userData.lamp)t3WalkLit(m);});   /* a shop walked into has its lamps lit (grep "BY LAMPLIGHT") */
