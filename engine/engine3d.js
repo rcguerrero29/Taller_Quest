@@ -3276,16 +3276,16 @@ function t3Build(key){
      middle of it and nothing of the world is roofed over. */
   {
     const aw=w.W*3+60, ah=w.H*3+60, ox=w.W/2, oz=w.H/2;
-    /* or the open ground the world named (SKYLOOK), tinted by the hour as the floor is, and not lit: its colour lies in its corners, since the hour's tint is its material's */
-    const open=(SKYON.get(world)||{}).ground,am=open?new THREE.MeshBasicMaterial({vertexColors:true}):new THREE.MeshBasicMaterial({color:new THREE.Color(tc(C.floor)).multiplyScalar(0.20)});if(open)T3.tintables.push(am);
+    /* or the open ground the world named (SKYLOOK): lit by the lamps and not tinted as well, as the ground of the map is (t3GroundMesh), so the two go
+       dark together; and a hair under the map's floor, reaching a little way in below its edge, so no line of sky shows between them */
+    const open=(SKYON.get(world)||{}).ground,am=open?new THREE.MeshLambertMaterial({color:new THREE.Color(tc(open))}):new THREE.MeshBasicMaterial({color:new THREE.Color(tc(C.floor)).multiplyScalar(0.20)}),lap=open?0.08:0,down=open?-0.012:-0.05;
     const strip=(cw,ch,cx2,cz2)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(cw,ch),am);
-      if(open){const q=new THREE.Color(tc(open)),n=m.geometry.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([q.r,q.g,q.b],i*3);m.geometry.setAttribute("color",new THREE.BufferAttribute(a,3));}
-      m.rotation.x=-Math.PI/2;m.position.set(cx2,-0.05,cz2);m.userData={apron:true};grp.add(m);};
+      m.rotation.x=-Math.PI/2;m.position.set(cx2,down,cz2);m.userData={apron:true};grp.add(m);};
     const pad=(ah-w.H)/2, padx=(aw-w.W)/2;
-    strip(aw, pad, ox, -pad/2);                    /* north of the map */
-    strip(aw, pad, ox, w.H+pad/2);                 /* south */
-    strip(padx, w.H, -padx/2, oz);                 /* west */
-    strip(padx, w.H, w.W+padx/2, oz);              /* east */
+    strip(aw, pad, ox, lap-pad/2);                   /* north of the map */
+    strip(aw, pad, ox, w.H-lap+pad/2);                 /* south */
+    strip(padx, w.H, lap-padx/2, oz);                 /* west */
+    strip(padx, w.H, w.W-lap+padx/2, oz);              /* east */
   }
   /* the standing world: boxes wear the facade art, everything else is a cutout */
   const faceTex={},flatTex={},wallMat={},boxMat={};

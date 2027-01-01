@@ -2647,7 +2647,7 @@ const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGH
 /* THE SKY OVER A WORLD, AND THE OPEN GROUND PAST ITS LAST SQUARE (mq-v419, 2027-01-01). In the 3D camera both are near black, and a world under
    the open sky may name its own, by its id: `const SKYLOOK={yard:{sky:"#BBD6E4",ground:"#CDB68C"}};` in a pack file the page loads before
    engine/boot.js. Either may be left out, and is then as it was. `sky` is one colour for the day, and the evening's and the night's are made from it;
-   or {day,evening,night}, where only `day` must be said. `ground` is one colour, tinted by the hour as the floor is. A world that is not named, and a
+   or {day,evening,night}, where only `day` must be said. `ground` is one colour, lit by the hour as the floor is. A world that is not named, and a
    pack that says nothing, have what they had. The rules (skyFaults), asked once at boot and refused in words, all or nothing. Nothing but a look:
    no square, no step, no flat camera. Held by test/lib/skylook.js */
 const SKYHOURS=Object.freeze(["day","evening","night"]);
@@ -2665,8 +2665,8 @@ function skyFaults(decl,defs){const F=[];if(decl===undefined)return F;
       Object.keys(v.sky).forEach(k=>{if(!SKYHOURS.includes(k))F.push(at+"sky says "+show(k)+", and its hours are "+SKYHOURS.join(", "));else if(!hex(v.sky[k]))F.push(at+"sky "+k+" is "+show(v.sky[k])+", and it is a colour such as \"#BBD6E4\"");});}}
   return F;}
 /* what a world that passed the rules asked, its three hours worked out: the evening's sky is the day's warmed by a low sun, the night's nearly the night every world has */
-function skyOf(v){const s=v.sky,o={},mix=(a,b,k)=>"#"+[1,3,5].map(i=>{const p=parseInt(a.substr(i,2),16);return Math.round(p+(parseInt(b.substr(i,2),16)-p)*k).toString(16).padStart(2,"0");}).join("");   /* (a mixer of its own: this is asked before the engine's is made) */
-  if(s!==undefined){const d=typeof s==="string"?{day:s}:s;o.sky=Object.freeze({day:d.day,evening:d.evening||mix(d.day,"#E9A878",0.5),night:d.night||mix(d.day,"#14121F",0.86)});}if(v.ground!==undefined)o.ground=v.ground;return Object.freeze(o);}
+function skyOf(v){const has=(q,k)=>Object.prototype.hasOwnProperty.call(q,k)?q[k]:undefined,s=has(v,"sky"),g=has(v,"ground"),o={},mix=(a,b,k)=>"#"+[1,3,5].map(i=>{const p=parseInt(a.substr(i,2),16);return Math.round(p+(parseInt(b.substr(i,2),16)-p)*k).toString(16).padStart(2,"0");}).join("");   /* (a mixer of its own: this is asked before the engine's is made) */
+  if(s!==undefined){const d=typeof s==="string"?{day:s}:s;o.sky=Object.freeze({day:d.day,evening:has(d,"evening")||mix(d.day,"#E9A878",0.5),night:has(d,"night")||mix(d.day,"#14121F",0.86)});}if(g!==undefined)o.ground=g;return Object.freeze(o);}
 /* ---- sky-seam:end ---- */
 const SKYON=new Map(),SKYBAD=[];
 if(typeof SKYLOOK!=="undefined"){try{SKYBAD.push(...skyFaults(SKYLOOK,WORLD_DEFS));if(!SKYBAD.length)Object.keys(SKYLOOK).forEach(id=>SKYON.set(id,skyOf(SKYLOOK[id])));}catch(e){SKYBAD.push("SKYLOOK could not be read");SKYON.clear();}

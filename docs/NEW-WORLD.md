@@ -1280,7 +1280,8 @@ that names nobody, or takes no person's body, draws every person as a card, exac
 **A sky and an open ground of its own** (mq-v419). In the 3D camera what is over a world and past its last square is near black. A world
 under the open sky may name its own: `const SKYLOOK={yard:{sky:"#BBD6E4",ground:"#C9B183"}};`, either or both, by the world's id. `sky` is the
 day's colour, and the evening's and the night's are made from it; or say them yourself, `sky:{day:"#BBD6E4",evening:"#E2B79A",night:"#1B1D2C"}`.
-`ground` is tinted by the hour as the floor is, so give it your floor's colour and the two meet. A fault in the list turns all of it off and is told at boot.
+`ground` is lit by the hour as the floor is, so give it your floor's colour and the two meet. At the game's own height the camera looks
+down, so most of what is seen is ground; the sky shows from low down, or on a tall narrow screen. A fault in the list turns all of it off and is told at boot.
 
 **And one line gives a world's visitors bodies** (mq-v403): `const VISITTAKE=["yard"];` beside `BODYTAKE=["person"]`, a list of your
 worlds by id. A visitor is somebody added while the game runs (`addChill`, `syncChill`), so no name of theirs can stand in
