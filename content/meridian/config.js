@@ -1,6 +1,7 @@
 /* game version — MUST match sw.js CACHE (the smoke test enforces the lockstep) */
 const GAMENAME="Meridian Quest"; /* the engine prints the name; the pack owns it */
-const GAMEV="mq-v416";
+const GAMEV="mq-v417";
+/* mq-v417 (2026-12-31): a shop walked into may write a small count after its name and stand a small lamp beside its sign, lit when its world says so, and a world may give bodies to its visitors inside its shops alone; no world here asks for any of it, so nothing here changes */
 /* mq-v416 (2026-12-31): a shop as wide as its building has its outer walls a hair inside the building's own, so the two no longer flicker through each other; no world here has such a shop, so nothing here changes */
 /* mq-v415 (2026-12-31): a shop as wide as its building shows its room whichever way the camera is turned, and its furniture is drawn on the map as things and not as floor; no world here has such a shop, so nothing here changes */
 /* mq-v414 (2026-12-29): a shop's front may say that it opens soon: goods in its windows, its doors shut with a label across them, and a line that says so when he comes up to them; no world here has such a front, so nothing here changes */

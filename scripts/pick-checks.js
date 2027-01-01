@@ -138,6 +138,10 @@ const CHECKS = [
      quick; then small worlds of its own in a browser, by real keys, and the game's own page held to the same page at {base}
      (test/engine.smoke.js also calls the browser half) */
   { self: 'test/lib/soon.js', run: 'node test/lib/soon.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'shell.css', 'vendor/', 'test/lib/soon-door.js', 'test/lib/soon-beside.js', 'test/lib/soon-page.js', 'test/lib/soon-see.js', 'test/lib/soon-weight.js', 'test/lib/walkin.js', 'test/lib/walkin-front.js', 'test/lib/outlines.js', 'test/lib/parts.js', 'test/lib/bike-boot.js'] },
+  /* a count after a shop's name and a lamp beside its sign: the rules, the digits read back, the lamp measured and a shop that asks
+     for neither held to {base} in plain node; then a page of test/lib/walkin.js's in a browser, the picture by day, at dusk and at
+     night (test/engine.smoke.js also calls the browser half) */
+  { self: 'test/lib/walkin-count.js', run: 'node test/lib/walkin-count.js --index index.html --base {base}', selftest: 'node test/lib/walkin-count.js --selftest --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/walkin.js', 'test/lib/walkin-front.js', 'test/lib/parts.js'] },
   /* a world's visitors as bodies: the rules in plain node, then pages of its own in a browser, and a world that asks for none held
      to the same page at {base} (test/engine.smoke.js also calls the browser half) */
   { self: 'test/lib/visitors.js', run: 'node test/lib/visitors.js --index index.html --base {base}', reads: ['engine/', 'content/', 'index.html', 'vendor/', 'test/lib/walkin.js'] },

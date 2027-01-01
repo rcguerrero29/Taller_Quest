@@ -760,6 +760,21 @@ the second square out from each door. The doors open a square and a half sooner,
 leaves sweep over. With a `doorway`, the painted one is a square wider too, so the `name` has less room: 8 letters on 6 tiles with a door one square in from the end.
 Left out, or `wide:1`, the shop is as it was. `test/lib/walkin-doors.js`, D9 to D11, holds it.
 
+*A count after its name, and a lamp beside its sign* (mq-v417). Two more things a shop walked into may say in its `walk`, one or both.
+`count` is a whole number from 0 to 99, or a function that answers one: it is written small after the name, on the name's own board, in lit
+digits eight tenths as tall as the capitals, and 0 writes none. `lamp` is `true` or `false`, or a function that answers one: a small lamp on an iron
+arm beside the board, at its end farther from the doors and over a person's head, lit while the answer is `true` and dark otherwise. A value is read
+once, for the game keeps a copy of its own; a function is the world's own code, asked when the rules are read and then once a frame while its shop is
+near enough to be drawn, so a world changes its count or its lamp with nothing built again. Keep such a function small: it runs every frame. One that throws,
+or answers anything else, is refused at boot in a sentence, and every building of the pack with it. **The first time it is asked, nothing of the game
+is there yet**: no `WORLDS`, nobody in them, no place he stands. So let it read a variable of the pack's own that starts at 0 (or `false`), and
+set that when the people come and go; asked later, such an answer writes no count and leaves the lamp dark, and stops nothing.
+Each takes room from the name whatever it shows, the room of two letters: 15 letters on 6 tiles with one of them and 13 with both, where 17 fit with
+neither, and one more is refused in words. So the name is never written smaller for them than the longest name its front already takes, and it does
+not move when the count changes. The lit lamp is a globe of light the night does not dim, with a small glow on the wall behind it; no light is added
+to the scene, so the rest of the front is lit as it was. It stands on no square and narrows no way in. Both are drawn in the 3D camera alone, as the
+name is. Left out, the shop is as it was. `test/lib/walkin-count.js` holds it.
+
 *Clothes and bags.* `shirts`, `trousers` and `dresses`, `handbags`, `backpacks` and `marketbags` go on a counter, a shelf or a table as bread
 does, folded or stood up; and four things are made for them. A `rail` is what goods hang from: clothes on hangers, side on and some facing
 him, and bags on pegs over a bench of them. Its long side at a wall, it stands against that wall; out on the floor it is hung on both sides.
@@ -1269,6 +1284,9 @@ worlds by id. A visitor is somebody added while the game runs (`addChill`, `sync
   six cost under 18,000 triangles and 7 pieces. It is their own full body thinned, so its clothes, pattern, hair and skin are theirs, and it walks as the full one does;
 - *near you in your own room:* the full body, by the same lines as the people `PEOPLETAKE` names (8 squares, 12 bodies in all, the
   named first). A room is a shop walked into, or all that is not one.
+
+`"yard:shops"` in place of `"yard"` (mq-v417) asks for its shops alone: the visitors standing in a shop one walks into are bodies,
+the two nearest you full and the rest light, and everybody on its open ground stays a card. Ask for that where many wait outside: near you each of them would be a full body.
 
 One of the two is drawn in every frame, never both and never neither, on one spot and facing one way. Until a visitor's bodies are made
 (one at a time, while the page is idle) their card stands. The mark of one with something to say hangs over the head, a picture of its own

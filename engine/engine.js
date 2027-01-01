@@ -467,7 +467,7 @@ function olTucked(P,e,end){const n=P.length,a=P[e],b=P[(e+1)%n],len=Math.hypot(b
    A shop that says no `walk` is checked, stamped and built exactly as before. The 3D camera stands it apart from its building, so
    it alone opens when somebody is in it (engine3d.js, grep "A SHOP WALKED INTO, IN 3D"). Held by test/lib/walkin.js. */
 const WALKIN=Object.freeze({deep:Object.freeze([3,8]),h:Object.freeze([SHOPFRONT.h,6]),side:0.2,wall:0.15,body:0.2,jamb:0.6,size:Object.freeze([1,6]),most:12,out:0.75,over:0.42});   /* `body` is BODYR, a person's half width; `out` how far its eave stands out and `over` how far its roofline stands over its height and its rise, at the most (structTop) */
-const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood","doorway","wide"]),WALKTHING=Object.freeze(["counter","shelf","table","rail","form","hooks","mirror","frame","stand"]),
+const WALKKEYS=Object.freeze(["deep","door","keeper","things","h","top","windows","awn","floor","inner","wood","doorway","wide","count","lamp"]),WALKTHING=Object.freeze(["counter","shelf","table","rail","form","hooks","mirror","frame","stand"]),
   WALKGOODS=Object.freeze(["bread","cakes","shirts","trousers","dresses","handbags","backpacks","marketbags","lamps","candles","notebooks","paper","pens","cards"]);
 /* what a thing made for some goods takes (2026-12-25): a `rail` is what goods hang from, a row of pegs for bags; a `form` is the dressmaker's,
    in clothes; `hooks` are a post of them, for bags; a `mirror` holds nothing; a `frame` has lamps hung from it and a `stand` that turns holds
@@ -494,6 +494,31 @@ const WALKPORT=Object.freeze({side:0.852,out:0.48,small:0.275,spare:0.3,marks:Ob
    doorway, whose doors have their middle at `x`, the longer of the two stretches beside it */
 const olPortSide=k=>WALKPORT.side+(k.wide===2?0.5:0);   /* how far a painted doorway reaches either way from the middle of its doors */
 function olNameSpan(k,w,x){if(!k||!k.doorway)return [-w/2,w/2];const m=olPortSide(k)+0.03,a=x-m+w/2,b=w/2-x-m;return a>=b?[-w/2,x-m]:[x+m,w/2];}
+/* ---- A COUNT AFTER ITS NAME, AND A LAMP BESIDE ITS SIGN (mq-v417, 2026-12-30; engine3d.js, grep "A COUNT AFTER ITS NAME"; test/lib/walkin-count.js) ----
+   A shop walked into may say two more things in its `walk`, and a shop that says neither is in every number the shop it was:
+     count   a whole number from 0 to 99, or a function that answers one. It is written small after the name, on the name's own board, in
+             lit digits; 0 writes none. A function is asked when the rules are read and then once a frame while its shop is in the frame, so a
+             world changes its count with nothing built again: only the digits are made anew, and only when the answer is another
+     lamp    true or false, or a function that answers one, asked the same way. A small lamp on an arm stands beside the sign, at the end of
+             its board farther from the doors (olLampEnd): dark, or lit, when the answer is true and nothing else
+   WHAT A FUNCTION ANSWERS is held to the same rule as a value when the rules are read: one that throws, or answers anything else, is refused
+   there in a sentence. Asked later, such an answer writes no count and leaves the lamp dark, and stops no frame (olCountOf, olLampOf).
+   ROOM. A count takes the room of `room` letters of the name and a lamp of `beside`, whether or not there is anything to write or to light,
+   so the name is never drawn smaller than the longest name the rules let through on that front with neither (olSignRoom; C2 of the
+   check holds the drawing to it). `size` how tall a digit is beside a capital; `lamp` how much of the sign's stretch the lamp takes
+   at its end (olSignSpan). */
+const WALKSIGN=Object.freeze({count:Object.freeze([0,99]),room:2,beside:2,size:0.8,lamp:0.5});
+const olSignAsk=v=>{if(typeof v!=="function")return {v};try{return {v:v(),f:true};}catch(e){return {f:true,threw:true};}};   /* what it says now: a value as it is, a function asked */
+const olSignSay=v=>typeof v==="function"?"a function":olSay(v);   /* a function is never written out in a sentence */
+const olCountOk=v=>Number.isInteger(v)&&v>=WALKSIGN.count[0]&&v<=WALKSIGN.count[1];
+const olCountOf=k=>{const a=olSignAsk(k.count);return !a.threw&&olCountOk(a.v)?a.v:0;},olLampOf=k=>{const a=olSignAsk(k.lamp);return !a.threw&&a.v===true;};
+/* the end of its sign the lamp stands at, -1 the left of a person facing it and 1 the right: the one farther from the doors, whose middle is at `x`;
+   beside a painted doorway that is the outer end of the stretch the name is on (olNameSpan), and with the doors in the middle, the right */
+const olLampEnd=(k,x)=>(k.doorway?x>=0:x>0)?-1:1;
+/* where the sign goes with a lamp beside it: the name's stretch, less the lamp's room at that end; with no lamp, the name's stretch itself */
+function olSignSpan(k,w,x){const S=olNameSpan(k,w,x);if(!k||k.lamp===undefined)return S;return olLampEnd(k,x)<0?[S[0]+WALKSIGN.lamp,S[1]]:[S[0],S[1]-WALKSIGN.lamp];}
+/* how many letters its name has room for, with what it says of a count and a lamp */
+function olSignRoom(k,w,x){const [m,n]=olNameSpan(k,w,x);return Math.max(0,olNameRoom(n-m,k.doorway?WALKPORT:undefined)-(k.count!==undefined?WALKSIGN.room:0)-(k.lamp!==undefined?WALKSIGN.beside:0));}
 const olWalkDeep=v=>typeof v==="number"&&isFinite(v)&&v*2===Math.round(v*2)&&v>=WALKIN.deep[0]&&v<=WALKIN.deep[1];
 const olList=v=>Array.isArray(v)&&String(Object.keys(v))===String([...v.keys()]);   /* a plain list: no gap in it, and no name of its own */
 const olSquare=v=>olList(v)&&v.length===2&&v.every(q=>Number.isInteger(q)&&Math.abs(q)<1e6);   /* a number so large that one more is the same number is no square: counting on from it never ends (2026-12-25) */
@@ -527,6 +552,10 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
   Object.keys(WALKLOOK).forEach(q=>{if(k[q]!==undefined&&WALKLOOK[q].indexOf(k[q])<0)no(q+" is "+olSay(k[q])+": one of "+WALKLOOK[q].map(v=>JSON.stringify(v)).join(", "));});
   ["awn","floor","inner","wood"].forEach(q=>{if(k[q]!==undefined&&!hex(k[q]))no(q+" is "+olSay(k[q])+", not #rrggbb");});
   if(k.wide!==undefined&&k.wide!==1&&k.wide!==2)bad("wide is "+olSay(k.wide)+": its doorway is 1 square wide, or 2");
+  if(k.count!==undefined){const a=olSignAsk(k.count),R=WALKSIGN.count,is="a whole number from "+R[0]+" to "+R[1];
+    if(a.threw)no("count is a function that throws when it is asked: it answers "+is);else if(!olCountOk(a.v))no(a.f?"count is a function that answers "+olSignSay(a.v)+": it answers "+is:"count is "+olSignSay(a.v)+": "+is+", or a function that answers one");}
+  if(k.lamp!==undefined){const a=olSignAsk(k.lamp);
+    if(a.threw)no("lamp is a function that throws when it is asked: it answers true or false");else if(a.v!==true&&a.v!==false)no(a.f?"lamp is a function that answers "+olSignSay(a.v)+": it answers true or false":"lamp is "+olSignSay(a.v)+": true or false, or a function that answers one");}
   if(k.doorway!==undefined){const q=k.doorway,of=["c","mark"],o=q&&typeof q==="object"&&!Array.isArray(q);
     if(!o)no("doorway is "+olSay(q)+": an object {c, mark}");
     else{const v=lent(q,of);if(v)no("its doorway only inherits its "+v+": each field is its own");
@@ -555,6 +584,8 @@ function olWalkFaults(P,e,u0,p,h,roof,pa,say,at){const k=p.walk,no=m=>say("front
     if(t-0.5<WALKIN.jamb-1e-9||t+0.5>p.w-WALKIN.jamb+1e-9){no("its doorway ("+q+") stands nearer than "+WALKIN.jamb+" to the end of its front");return;}}
   const t=DS.length>1?(TS[0]+TS[1])/2:TS[0];   /* the middle of its doors */
   if(k.doorway&&typeof p.name==="string"&&p.name.length<=olNameRoom(p.w)){const [m,n]=olNameSpan(k,p.w,t-p.w/2),max=olNameRoom(n-m,WALKPORT);if(p.name.length>max)no("its name is "+p.name.length+" letters long, and beside its painted doorway a front "+p.w+" tiles wide has room for "+max);}
+  if((k.count!==undefined||k.lamp!==undefined)&&typeof p.name==="string"&&p.name.length<=olNameRoom(p.w)){const x=t-p.w/2,[m,n]=olNameSpan(k,p.w,x),max=olSignRoom(k,p.w,x);   /* a name the rules above refuse is told there, once */
+    if(p.name.length<=olNameRoom(n-m,k.doorway?WALKPORT:undefined)&&p.name.length>max)no("its name is "+p.name.length+" letters long and "+max+" fit, with "+[k.count!==undefined?"a count after it":"",k.lamp!==undefined?"a lamp beside its sign":""].filter(Boolean).join(" and ")+" on a front "+p.w+" tiles wide");}
   const taken={},boxes=k.things.map(q=>[q.at[0],q.at[1],q.at[0]+(q.w||1)-1,q.at[1]+(q.d||1)-1]);
   k.things.forEach((q,i)=>{const out=olThingSquares(q).find(s=>!R.has(key(s)));if(out)no("thing "+i+", a "+q.kind+", stands on ("+out+"), which is not in the room");
     olThingSquares(q).forEach(s=>{taken[key(s)]=i;});
@@ -2617,23 +2648,29 @@ const LIGHTON=new Set(BODYON&&typeof LIGHTTAKE!=="undefined"&&Array.isArray(LIGH
    on its map, so no name of theirs can be in PEOPLETAKE, and they were a flat card in every world. VISITTAKE is a pack's own list of its worlds,
    by id, whose visitors stand in the 3D camera as bodies in their own look (engine/engine3d.js, grep "THE VISITORS' BODIES"): a light one, a
    single piece, while he is far or in another room, and the full one near him in theirs. A world that says nothing has every visitor as a card.
+   A world may ask for its shops alone, "yard:shops" (mq-v417): then only the visitors standing in a shop one walks into have a body, and everybody on
+   its open ground is a card, so a busy street costs what it did; who goes in or comes out changes with the square they stand on.
    The rules (visitFaults), asked once at boot and refused in words, all or nothing: a list, 1 to VISITWORLDS long, of worlds this pack lays, none
    twice, in a pack that takes the person's body. Held by test/lib/visitors.js */
 const VISITWORLDS=40;
+/* the world an entry names, and whether it asks for its shops alone */
+const visitWorld=v=>typeof v==="string"&&v.endsWith(":shops")?v.slice(0,-6):v;
 function visitFaults(decl,defs,takesBody){const F=[];if(decl===undefined)return F;
   const show=v=>typeof v==="string"?JSON.stringify(v.slice(0,20)):Array.isArray(v)?"a list":v&&typeof v==="object"?"an object":typeof v==="number"||typeof v==="boolean"||v===null||v===undefined?String(v):"a "+typeof v;
   if(!Array.isArray(decl)||!decl.length||decl.length>VISITWORLDS)return ["VISITTAKE is "+(Array.isArray(decl)?decl.length+" long":show(decl))+", and it is a list of 1 to "+VISITWORLDS+" worlds"];
   if(!takesBody)F.push("VISITTAKE gives visitors a body, and BODYTAKE does not take the person's");
-  for(let i=0;i<decl.length;i++){const id=decl[i],at="VISITTAKE["+i+"] ";
-    if(typeof id!=="string"||!Object.prototype.hasOwnProperty.call(defs||{},id))F.push(at+"is "+show(id)+", and it is no world this pack lays");
-    else if(decl.indexOf(id)!==i)F.push(at+"names "+show(id)+" again");}
+  for(let i=0;i<decl.length;i++){const id=visitWorld(decl[i]),at="VISITTAKE["+i+"] ";
+    if(typeof id!=="string"||!Object.prototype.hasOwnProperty.call(defs||{},id))F.push(at+"is "+show(decl[i])+", and it is no world this pack lays");
+    else if(decl.findIndex(v=>visitWorld(v)===id)!==i)F.push(at+"names "+show(id)+" again");}
   return F;}
 /* ---- visit-seam:end ---- */
-const VISITON=new Set(),VISITBAD=[];
-if(typeof VISITTAKE!=="undefined"){try{VISITBAD.push(...visitFaults(VISITTAKE,WORLD_DEFS,BODYON));if(!VISITBAD.length)VISITTAKE.forEach(id=>VISITON.add(id));}catch(e){VISITBAD.push("VISITTAKE could not be read");VISITON.clear();}
+const VISITON=new Set(),VISITSHOPS=new Set(),VISITBAD=[];   /* the worlds that asked, and those of them that asked for their shops alone */
+if(typeof VISITTAKE!=="undefined"){try{VISITBAD.push(...visitFaults(VISITTAKE,WORLD_DEFS,BODYON));if(!VISITBAD.length)VISITTAKE.forEach(v=>{const id=visitWorld(v);VISITON.add(id);if(id!==v)VISITSHOPS.add(id);});}catch(e){VISITBAD.push("VISITTAKE could not be read");VISITON.clear();}
   VISITBAD.slice(0,12).forEach(m=>mqwarn("visitors",m,true));}
 /* whether `n`, who stands in the world `id`, is a visitor that world gives a body */
-const visitorOf=(id,n)=>VISITON.has(id)&&!!n&&Object.prototype.hasOwnProperty.call(CHILLN,n.key)&&!PEOPLEON.has(n.npc);
+/* (visitHad: whether one standing anywhere in it may have had one, so a body made in a shop is let go when they have left it) */
+const visitHad=(id,n)=>VISITON.has(id)&&!!n&&Object.prototype.hasOwnProperty.call(CHILLN,n.key)&&!PEOPLEON.has(n.npc);
+const visitorOf=(id,n)=>visitHad(id,n)&&(!VISITSHOPS.has(id)||!!olShopAt(id,n.x,n.y));
 /* WHERE HIS NECK STARTS (mq-v398, 2026-12-25): the one line that says what neck a person has whose sliders nobody moved. `neckl` is
    how long it is and `neckf` how much it thickens toward his head; each is where its slider starts, a stop of that slider (0.1 apart).
    CHOOSE IT BEFORE THIS VERSION GOES OUT, NEVER AFTER: a look is saved with every row written out, so a look this version saves keeps
