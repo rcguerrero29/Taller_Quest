@@ -1744,7 +1744,7 @@ function t3WalkSignTick(g,s){const S=g.userData.sign;if(!S||g.visible===false)re
       if(n>0){S.cm=new THREE.Mesh(t3SignGeo(t3WalkCount(S.count,n)),S.ink||(S.ink=new THREE.MeshBasicMaterial({vertexColors:true})));S.cm.userData={lit:true,count:n};front.add(S.cm);}}}
   if(S.lamp){const on=olLampOf(s.walk);if(on!==S.on){S.on=on;const {x,y,z,wall}=S.lamp,T=T3WALKSIGN;
       if(on&&!S.lm){S.lm=new THREE.Mesh(t3SignGeo([{s:"sph",r:T.r+0.005,x,y,z,c:T.lit[0],cb:T.lit[1]}]),new THREE.MeshBasicMaterial({vertexColors:true}));S.lm.userData={lit:true,lamp:true};
-        S.hm=new THREE.Mesh(t3SignGeo(T.halo.map((r,i)=>({s:"cyl",r,h:0.001,x,y,z:wall+0.008+i*0.0006,rx:Math.PI/2,c:T.glow}))),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:T.a,depthWrite:false}));S.hm.userData={glass:true,halo:true};front.add(S.lm,S.hm);}
+        S.hm=new THREE.Mesh(t3SignGeo(T.halo.map((r,i)=>({s:"cyl",r,h:0.001,x,y,z:wall+0.0155+i*0.0006,rx:Math.PI/2,c:T.glow}))),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:T.a,depthWrite:false}));S.hm.userData={glass:true,halo:true};front.add(S.lm,S.hm);}
       if(S.lm){S.lm.visible=on;S.hm.visible=on;}}}}
 function t3WalkFront(s,opt){const O=Object.assign({},T3WALKOPT,opt),port=s.walk.doorway,T=T3WALKF,W=s.w,H=s.h,D=T.d,X0=-W/2,X1=W/2,dx=t3WalkDoorX(s),dh=t3WalkDoorHalf(s),arches=s.walk.windows!=="square",ledge=s.walk.top==="ledge"||s.walk.top==="steps",wall=s.c||"#D8C6BA",clay=s.roof||"#B5583A",awn=s.walk.awn,wood=t3WalkWood(s),
     pale=mixHex(wall,"#FFF6E4",0.55),stone="#A79C8C",iron="#2A2B2E",glass="#22323A",F=[],R=[],
@@ -1860,8 +1860,8 @@ function t3WalkLedge(r,s,G,C){const D=T3WALKF.d,H=s.h,L=T3WALKF.low,W=G.W,w1=C.s
   [-1,1].forEach(k=>{r(k*(W-0.06),H+0.12,G.back/2,0.12,0.24,-G.back,w1);r(k*(W-0.07),H+0.26,G.back/2,0.14,0.05,-G.back,cope);});r(0,H+0.12,G.back+0.06,2*W,0.24,0.12,w1);r(0,H+0.26,G.back+0.07,2*W,0.05,0.14,cope);}
 /* a timber roof (mq-v418): flat and low, with a deep edge of boards that stands out over the walk. As it is built: beams from the wall out to
    the edge and boards over them, seen from the walk; the edge, courses of long boards nailed on, a dark gap between two and their ends never
-   in one line; a thin metal cap that sheds the rain; and the deck, a hand under the cap. `rise` is how deep the edge is */
-function t3WalkTimber(r,s,G,C){const D=T3WALKF.d,H=s.h,Q=T3WALKTIMBER,W=G.W,zo=Q.out,zb=G.back,foot=H-Q.foot,top=H+s.rise+Q.up,tall=top-foot,mid=(zo+zb)/2,run=zo-zb,th=Q.thick,dark=shadeHex(C.wood,-0.5),grey=mixHex(C.wood,"#B9B2A6",0.72);
+   in one line in two courses running; a thin metal cap that sheds the rain; and the deck, a hand under the cap. The edge is a little deeper than `rise` */
+function t3WalkTimber(r,s,G,C){const D=T3WALKF.d,H=s.h,Q=T3WALKTIMBER,W=G.W,zo=Q.out,zb=G.back+0.005,foot=H-Q.foot,top=H+s.rise+Q.up,tall=top-foot,mid=(zo+zb)/2,run=zo-zb,th=Q.thick,dark=shadeHex(C.wood,-0.5),grey=mixHex(C.wood,"#B9B2A6",0.72);
   r(0,top-0.09,mid,2*W-0.06,0.06,run-0.06,grey,{cb:shadeHex(grey,-0.2)});                                                                 /* the deck */
   r(0,H+0.005,(D+zo-0.03)/2,2*W-0.06,0.03,zo-0.03-D,shadeHex(C.wood,0.06),{cb:shadeHex(C.wood,-0.12)});                                          /* the boards over the walk, */
   const nb=Math.max(4,Math.round(2*W/0.62));for(let i=0;i<nb;i++)r(-W+th+0.06+(2*W-2*th-0.12)*i/(nb-1),H-0.045,(D+zo-th)/2,0.08,0.07,zo-th-D-0.004,shadeHex(C.wood,-0.2),{cb:dark});   /* and the beams they lie on */
